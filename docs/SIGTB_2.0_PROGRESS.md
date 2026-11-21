@@ -104,11 +104,6 @@ Colonne « LOT » : lot du CDC section 39 qui portera le travail.
 4. Le LOT 01 n'est pas termine tant que la Tranche 0 n'est pas deployee et
    verifiee et que la CI ne s'execute pas : c'est le premier bloqueur.
 
-## 4bis. Moteur documentaire (D-106)
-
-Plan : `docs/SIGTB_2.0_MOTEUR_DOCUMENTS.md`. Tranches T1 (modeles + generation) a T5 (mobile).
-Classification A/B/C des 21 familles du catalogue. Etat : T1 en construction.
-
 ## 5. Tableau de suivi par lot
 
 | LOT | Intitule | Statut | Dependances | Bloqueurs / risques | PR |
@@ -162,5 +157,7 @@ Reference : audit de `origin/main` au commit `36777cc` et six decisions du propr
 | 7 | Chaine contractuelle et financiere | **Deployee le 2026-11-20** (`f423312`, D-125) | `dossier_financier`, `etat_creances`, `etat_paiements_fournisseur` ; ecrans | Verification utilisateur |
 | 8 | Command Center et tracabilite bidirectionnelle | **Deployee le 2026-11-20** (`f423312`, D-126, D-130) | `command_center`, `tracabilite_indicateur` (29 codes, chaine complete), `indicateurs_de_rotation` | Verification utilisateur |
 | 9 | Index, clotures et ecrans | **Deployee le 2026-11-20** (`f423312`, D-127, D-128, D-130) | 14 index, `etat_clotures`, onglets du Centre de pilotage et dossier integre | Verification utilisateur |
+| 10 | Moteur documentaire des fiches (D-131) | **Deployee le 2026-11-21** (`10d1b31`) | Modeles et circuits, documents figes avec empreinte, signatures/visas/refus, cachets habilites, retour du signe, controle, archivage, reimpression ; onglet Documents de la fiche et registre des cachets ; pgTAP 78 (23 assertions) ; fiche vierge, cachet physique, delegations, journal des impressions, documents du voyage (D-132) | Verification par les signataires sur une fiche reelle |
+| 11 | Toutes les familles de fiches et leurs liaisons metier (D-134) | **Deployee le 2026-11-21** (858cc1d) | 21 familles deployees ; 11 nouvelles liaisons (controle depart, livraison carburant, tickets CBG, cloture poste, achat, inventaire, kilometrage, pneu, stock entree/sortie/transfert) ; saisie generique par type ; 24 modeles et 26 etapes documentaires | Verification par les modules proprietaires |
 
 Le deploiement groupe des lots 2 a 9 est autorise par D-129 ; il reste soumis a sauvegarde verifiee, tests verts sur le serveur, release precedente conservee et controles apres deploiement.
