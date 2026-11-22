@@ -38,7 +38,7 @@ INSERT INTO public.drivers (id, name, license_number, license_category, license_
 
 -- Catalogue : les sept familles passent deployees.
 SELECT is((SELECT count(*)::int FROM public.fiches_catalogue WHERE statut = 'deployee'), 21,
-  'les 21 familles sont deployees (toutes)');
+  'dix familles deployees (FR, FP, FC + les sept de la vague 1)');
 
 -- FIMM : creation puis saisie -> declarer_immobilisation (D-025).
 SELECT pg_temp.se_connecter('00000000-0000-4000-8f77-000000000001');

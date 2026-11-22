@@ -151,6 +151,10 @@ export const ListeFiches = () => {
         { id: 'shift', libelle: 'Shift', valeur: (f) => nom(ref.shifts, f.shift_id) },
         { id: 'agent', libelle: 'Agent', valeur: (f) => f.agent },
         { id: 'etat', libelle: 'État', valeur: (f) => ETATS_FICHE[f.etat]?.libelle ?? f.etat, rendu: (f) => <Puce teinte={ETATS_FICHE[f.etat]?.teinte ?? 'gris'}>{ETATS_FICHE[f.etat]?.libelle ?? f.etat}</Puce> },
+        { id: 'documents', libelle: 'Documents', valeur: () => '', rendu: (f) => (
+          <a href={avecContexte(routeDetail(VUE_FICHES, f.id, 'documents'), contexte)} onClick={(e) => e.stopPropagation()}
+            className="rounded border border-stone-300 px-2 py-1 text-xs font-semibold text-orange-800">Documents</a>
+        ) },
         { id: 'impressions', libelle: 'Impressions', valeur: (f) => f.nb_impressions ?? 0, masquee: true },
         { id: 'version', libelle: 'Version', valeur: (f) => f.version, masquee: true },
       ]}
@@ -201,6 +205,16 @@ export const PreparationFiches = () => {
           poserAnnonce(`${crees.length} fiche(s) créée(s), ${lignes.length - crees.length} déjà existante(s).`);
           return { vers: crees.length ? avecContexte(routeLot('imprimer', crees), { date, site }) : avecContexte(routeListe(VUE_FICHES), { date, site }) };
         }
+        if (!['pointage_engins', 'carburant'].includes(valeurs.type)) {
+          const { data, error } = await supabase.rpc('creer_fiche_metier', {
+            p_type: valeurs.type, p_date: date, p_site_id: site,
+            p_vehicle_id: valeurs.engin || null, p_driver_id: null,
+            p_agent: valeurs.agent.trim() || null, p_note: null,
+          });
+          if (error) return { erreur: error.message };
+          poserAnnonce('Fiche créée.');
+          return { vers: routeDetail(VUE_FICHES, data as string) };
+        }
         const { data, error } = await supabase.rpc('creer_fiche', {
           p_type: valeurs.type, ...commun, p_vehicle_id: valeurs.type === 'pointage_engins' ? valeurs.engin || null : null,
           p_stockage_id: valeurs.type === 'carburant' ? valeurs.cuve : null,
@@ -248,6 +262,14 @@ export const PreparationFiches = () => {
             <select value={valeurs.cuve} onChange={(e) => poser('cuve', e.target.value)} className={CHAMP_FENETRE}>
               <option value="">Choisir</option>
               {cuves.map((c) => <option key={c.id} value={c.id}>{c.libelle}</option>)}
+            </select>
+          </ChampPage>
+        )}
+        {!['rotations', 'pointage_engins', 'carburant'].includes(valeurs.type) && (
+          <ChampPage libelle="Engin (optionnel)" aide="Rattache la fiche a un engin du site.">
+            <select value={valeurs.engin} onChange={(e) => poser('engin', e.target.value)} className={CHAMP_FENETRE}>
+              <option value="">Aucun</option>
+              {ref.engins.filter((e) => e.site_id === null || e.site_id === site).map((e) => <option key={e.id} value={e.id}>{e.libelle}</option>)}
             </select>
           </ChampPage>
         )}

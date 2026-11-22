@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { FileText } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { CHAMP_FENETRE } from '../ui/Fenetre';
@@ -12,6 +13,8 @@ import { lire, trouver } from '../ui/lecture';
 import { poserAnnonce, routeAction, routeDetail } from '../ui/routeur';
 import type { EvenementHistorique } from '../ui/evenements';
 import { BoutonBrouillon, SaisieCarburantPage, SaisiePointagePage } from './SaisiesFiche';
+import { DocumentsFiche } from '../Documents/DocumentsFiche';
+import { SaisieMetierPage } from './SaisieMetier';
 import {
   ETATS_FICHE, LIBELLES_ACTIONS, VUE_FICHES, actionPermise, actionsFiche, depuisBrouillon, erreursLigneRotation, estActionFiche,
   ligneVersServeur, motifImpressionRequis, type ActionFiche, type LigneRotationSaisie,
@@ -76,10 +79,13 @@ export const DetailFiche = ({ id }: { id: string }) => {
   }, [id]);
 
   const etat = fiche?.etat ?? '';
-  const actions = fiche ? actionsFiche(etat, fiche.type).map((a) => ({
-    id: a, libelle: LIBELLES_ACTIONS[a], visible: peutEcrire, vers: routeAction(VUE_FICHES, id, a),
-    ton: (a === 'annuler' || a === 'renvoyer' ? 'danger' : a === 'valider' || a.startsWith('saisir') ? 'principal' : 'secondaire') as 'danger' | 'principal' | 'secondaire',
-  })) : [];
+  const actions = fiche ? [
+    ...actionsFiche(etat, fiche.type).map((a) => ({
+      id: a, libelle: LIBELLES_ACTIONS[a], visible: peutEcrire, vers: routeAction(VUE_FICHES, id, a),
+      ton: (a === 'annuler' || a === 'renvoyer' ? 'danger' : a === 'valider' || a.startsWith('saisir') ? 'principal' : 'secondaire') as 'danger' | 'principal' | 'secondaire',
+    })),
+    { id: 'documents', libelle: 'Documents', icone: <FileText className="h-4 w-4" />, visible: true, vers: routeDetail(VUE_FICHES, id, 'documents') },
+  ] : [];
 
   return (
     <PageDetail
@@ -96,6 +102,7 @@ export const DetailFiche = ({ id }: { id: string }) => {
               ['Retournée le', dt(fiche.retournee_le)], ['Contrôlée le', dt(fiche.controle_le)], ['Écarts au dernier contrôle', fiche.nb_ecarts]] },
           ]} />
         ) },
+        { id: 'documents', libelle: 'Documents', contenu: fiche && <DocumentsFiche ficheId={id} typeFiche={fiche.type} peutEcrire={peutEcrire} /> },
         { id: 'rotations', libelle: 'Rotations', compte: lignes?.length ?? null, contenu: (
           <Relation<LigneFR> titre="Rotations déclarées" lignes={lignes} erreur={erreurs.lignes} vide="Aucune rotation saisie sur cette fiche." cle={(l) => l.id}
             lien={(l) => (l.trip_id ? routeDetail('trips', l.trip_id) : routeDetail(VUE_FICHES, id, 'rotations'))}
@@ -180,6 +187,7 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
     if (a === 'saisir-ligne') return <SaisieLigne fiche={fiche} />;
     if (a === 'saisir-pointage') return <SaisiePointagePage fiche={fiche} />;
     if (a === 'saisir-carburant') return <SaisieCarburantPage fiche={fiche} />;
+  if (a === 'saisir-metier') return <SaisieMetierPage fiche={fiche} />;
   }
   const interdit = !peutEcrire ? 'Droit d\'écriture requis.'
     : fiche && !actionPermise(a, fiche.etat, fiche.type) ? `Action impossible à l'état « ${ETATS_FICHE[fiche.etat]?.libelle ?? fiche.etat} ».` : null;
@@ -194,6 +202,7 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
       'saisir-ligne': async () => ({ error: { message: 'Saisie non permise' } }),
       'saisir-pointage': async () => ({ error: { message: 'Saisie non permise' } }),
       'saisir-carburant': async () => ({ error: { message: 'Saisie non permise' } }),
+      'saisir-metier': async () => ({ error: { message: 'Saisie non permise' } }),
       'terminer-saisie': () => supabase.rpc('changer_etat_fiche', { p_id: id, p_vers: 'saisie_terminee', p_motif: null, p_version: fiche.version }),
       soumettre: () => supabase.rpc('soumettre_fiche_controle', { p_id: id, p_version: fiche.version }),
       controler: () => supabase.rpc('controler_fiche', { p_id: id }),

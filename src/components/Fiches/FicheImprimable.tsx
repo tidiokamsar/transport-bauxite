@@ -15,7 +15,7 @@ export interface ContexteImpression {
   chauffeur: string;
 }
 
-const LIGNES_LIBRES = { rotations: 3, pointage_engins: 3, carburant: 8 };
+const LIGNES_LIBRES: Partial<Record<string, number>> = { rotations: 3, pointage_engins: 3, carburant: 8 };
 
 const Cellule = ({ children = '', large = false }: { children?: string; large?: boolean }) => (
   <td className={`border border-black px-1 py-2 align-top text-[11px] ${large ? 'w-40' : ''}`}>{children}</td>
@@ -54,7 +54,7 @@ export const FicheImprimable = ({ fiches, contextes, onFermer, pleinePage = fals
       {fiches.map((f, i) => {
         const c = contextes[f.id];
         const prevues = f.type === 'rotations' ? (f.contenu.voyages ?? []).map((v) => v.reference) : (f.contenu.engins ?? []).map((e) => e.registration);
-        const lignes = [...prevues, ...Array.from({ length: LIGNES_LIBRES[f.type] }, () => '')];
+        const lignes = [...prevues, ...Array.from({ length: LIGNES_LIBRES[f.type] ?? 0 }, () => '')];
         return (
           <article key={f.id} className={`mx-auto mb-6 bg-white p-8 text-black shadow ${f.type === 'rotations' ? 'page-paysage max-w-[297mm]' : 'max-w-[210mm]'} ${i < fiches.length - 1 ? 'saut-page' : ''}`} aria-label={`Fiche ${f.numero}`}>
             <header className="flex items-start justify-between border-b-2 border-black pb-2">

@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Historique } from '../ui/Historique';
 import { Informations, OngletPieces, PageDetail, Relation } from '../ui/PageDetail';
+import { FichesLiees } from '../Fiches/FichesLiees';
 import { Puce } from '../ui/Panneau';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
@@ -143,6 +144,7 @@ export const DetailPoste = ({ id }: { id: string }) => {
               ]} />
           </div>
         ) },
+        { id: 'fiches', libelle: 'Fiches terrain', contenu: (p && <FichesLiees titre="Fiches du poste" colonne="poste_id" valeur={id} siteId={p.site_id} types={['cloture_poste','incident','securite','environnement']} />) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={journal.erreur || evenements.erreur} source="postes_journal (états du poste), postes_evenements ; à défaut de journal, horodatages du poste" />
         ) },

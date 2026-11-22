@@ -5,7 +5,7 @@
 export type ObjetPiece = 'voyage' | 'ticket_pesee_cbg' | 'releve_compteur' | 'releve_cbg' | 'livraison_carburant_cbg'
   // D-091 (migration 20261121230000) : pneu, inspection et intervention de pneu.
   | 'pneu' | 'pneu_inspection' | 'pneu_intervention'
-  // Moteur documentaire : documents et cachets.
+  // D-131 : document imprime, signe et retourne ; image de cachet.
   | 'document' | 'cachet';
 
 /** Taille maximale d'un fichier, comme public.pieces_taille_max(). */
