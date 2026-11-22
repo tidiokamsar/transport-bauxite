@@ -6,7 +6,7 @@ import { PageAction } from '../ui/PageAction';
 import { ChampPage } from '../ui/PageFormulaire';
 import { lire, trouver } from '../ui/lecture';
 import { formatNombre } from '../Dashboard/indicateurs';
-import { AVEC_MOTIF, AVEC_PESEE, ETATS, LIVRES_SANS_TICKET, actionsPossibles, estEtat, tonnageVoyage, type Etat } from '../Trips/cycle';
+import { AVEC_MOTIF, AVEC_PESEE, ETATS, actionsPossibles, estEtat, tonnageVoyage, type Etat } from '../Trips/cycle';
 import { COLONNES_VOYAGE, type Voyage } from '../Trips/types';
 import { VUE_VOYAGES } from './DetailVoyage';
 
@@ -55,6 +55,8 @@ export const EtapeVoyage = ({ id, vers }: { id: string; vers: string }) => {
   const tonnage = voyage ? tonnageVoyage(voyage) : null;
   const interdit = !peutEcrire ? 'Droit d\'écriture sur les voyages requis.'
     : !cible ? `« ${vers} » n'est pas un état du voyage.`
+      // D-138 : KOGON ne pese pas ; le ticket se note sur la FR, le poids vient du releve CBG.
+      : pesee ? 'Aucune pesée KOGON : le numéro du ticket se note sur la fiche FR, le poids officiel vient du relevé CBG.'
       : voyage && !permise ? `Passage à « ${ETATS[cible].libelle} » impossible depuis « ${ETATS[etat].libelle} ».` : null;
   const pret = !!quand && !Number.isNaN(Date.parse(quand)) && (!pesee || (poidsValide(brut) && poidsValide(tare))) && (!reception || ticket.trim() !== '');
 
@@ -110,7 +112,7 @@ export const EtapeVoyage = ({ id, vers }: { id: string; vers: string }) => {
       )}
       {cible === 'DELIVERED' && etat === 'UNLOADING' && (
         <p role="note" className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800">
-          Livraison sans pesée CBG : le voyage ne sera pas facturable tant que le ticket CBG n&apos;est pas rattaché.
+          Le numéro du ticket CBG se note sur la fiche FR ; le voyage compte pour la facture quand la fiche est validée et que le relevé CBG porte ce ticket.
         </p>
       )}
       {cible === 'ACCEPTED' && (
@@ -123,41 +125,5 @@ export const EtapeVoyage = ({ id, vers }: { id: string; vers: string }) => {
   );
 };
 
-/** Rattachement motive du ticket CBG a un voyage deja livre sans ticket (D-078). */
-export const RattacherTicket = ({ id }: { id: string }) => {
-  const { hasPermission } = useAuth();
-  const peutEcrire = hasPermission('trips', 'create') || hasPermission('trips', 'edit');
-  const { voyage, erreur, chargement } = useVoyage(id);
-  const [quand, setQuand] = useState(() => versLocal(new Date()));
-  const [brut, setBrut] = useState('');
-  const [tare, setTare] = useState('');
-  const [ticket, setTicket] = useState('');
-  const [documentRef, setDocumentRef] = useState('');
-  const etat = voyage && estEtat(voyage.etat) ? voyage.etat : null;
-  const interdit = !peutEcrire ? 'Droit d\'écriture sur les voyages requis.'
-    : voyage && (!etat || !LIVRES_SANS_TICKET.includes(etat)) ? 'Le rattachement tardif concerne un voyage déjà pesé ou livré.' : null;
-  return (
-    <PageAction
-      vue={VUE_VOYAGES} module="Voyages & Rotations" reference={voyage?.reference ?? 'Voyage'} id={id}
-      titre={`Rattacher le ticket CBG : ${voyage?.reference ?? ''}`.trim()}
-      description="Voyage livré sans ticket : il n'est pas facturable tant que le ticket CBG n'est pas saisi. Le motif est conservé au journal."
-      motif="obligatoire" libelleConfirmer="Rattacher le ticket" interdit={interdit} chargement={chargement} erreurChargement={erreur}
-      pret={!!quand && ticket.trim() !== '' && poidsValide(brut) && poidsValide(tare)} messageSucces="Ticket CBG rattaché."
-      onExecuter={async (motif) => {
-        const { error } = await supabase.rpc('rattacher_ticket_cbg', {
-          p_trip_id: id, p_ticket: ticket.trim(), p_brut: nombre(brut), p_tare: nombre(tare), p_mesure_le: new Date(quand).toISOString(),
-          p_document_ref: documentRef.trim() || null, p_motif: motif,
-        });
-        return error ? error.message : null;
-      }}
-    >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <ChampPage libelle="Numéro du ticket CBG *"><input value={ticket} onChange={(e) => setTicket(e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
-        <ChampPage libelle="Heure de la pesée CBG *"><input type="datetime-local" value={quand} onChange={(e) => setQuand(e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
-        <ChampPage libelle="Poids brut (t) *"><input inputMode="decimal" value={brut} onChange={(e) => setBrut(e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
-        <ChampPage libelle="Tare (t) *"><input inputMode="decimal" value={tare} onChange={(e) => setTare(e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
-        <ChampPage libelle="Référence du document"><input value={documentRef} onChange={(e) => setDocumentRef(e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
-      </div>
-    </PageAction>
-  );
-};
+// Rattachement direct du ticket avec pesee KOGON retire (D-138) : le ticket
+// entre par la fiche FR (numero) ou par le releve CBG officiel (poids).

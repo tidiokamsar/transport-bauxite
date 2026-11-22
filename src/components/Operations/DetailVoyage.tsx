@@ -6,7 +6,7 @@ import { Informations, OngletPieces, PageDetail, Relation, type ActionPage } fro
 import { Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { lire, trouver } from '../ui/lecture';
 import { routeAction, routeDetail, useRoute } from '../ui/routeur';
-import { ETATS, LIVRES_SANS_TICKET, PHASES, actionsPossibles, estEtat, phaseDe } from '../Trips/cycle';
+import { AVEC_PESEE, ETATS, LIVRES_SANS_TICKET, PHASES, actionsPossibles, estEtat, phaseDe } from '../Trips/cycle';
 import { JustificationsFiche } from './JustificationFiche';
 import { VoyageSuivant } from '../Trips/VoyageSuivant';
 import { ListePieces } from '../ui/PiecesJointes';
@@ -16,6 +16,8 @@ import { DossierRotation } from '../Trips/DossierRotation';
 import { DocumentsVoyage } from '../Documents/DocumentsVoyage';
 import { FichesVoyage } from '../Fiches/FichesVoyage';
 import { FichesLiees } from '../Fiches/FichesLiees';
+import { LienFiche } from '../Fiches/socle/LienFiche';
+import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { COLONNES_VOYAGE, type Voyage } from '../Trips/types';
 import {
   COLONNES_JOURNAL, FAMILLES, RESULTATS, SOURCES, STATUTS, avecContexte, contexteDepuisRequete, deFamille, estSuspendu,
@@ -76,6 +78,7 @@ export const DetailVoyage = ({ id }: { id: string }) => {
   const [erreurControles, setErreurControles] = useState('');
   const [noms, setNoms] = useState<{ vehicule: Nom[]; chauffeur: Nom[]; site: Nom[]; shift: Nom[] }>({ vehicule: [], chauffeur: [], site: [], shift: [] });
   const [ticket, setTicket] = useState<{ id: string; ticket: string; net: number } | null | undefined>(undefined);
+  const [fr, setFr] = useState<{ fiche_id: string; numero: string; etat: string } | null>(null);
   const [heure, setHeure] = useState<Date | null>(null);
 
   const charger = useCallback(async () => {
@@ -89,6 +92,8 @@ export const DetailVoyage = ({ id }: { id: string }) => {
     setErreurJournal(j.erreur);
     const tk = await supabase.from('v_tickets_pesee_cbg_effectifs').select('id, ticket, net').eq('trip_id', id).maybeSingle();
     setTicket(tk.error ? undefined : tk.data ? { id: tk.data.id as string, ticket: tk.data.ticket as string, net: Number(tk.data.net) } : null);
+    const rf = await supabase.from('v_voyages_fiches').select('fiche_id, numero, etat').eq('trip_id', id).maybeSingle();
+    setFr(rf.error ? null : (rf.data as { fiche_id: string; numero: string; etat: string } | null));
     const c = await supabase.rpc('controles_voyage', { p_trip_id: id });
     setControles(c.error ? null : ((c.data ?? []) as Controle[]));
     setErreurControles(c.error ? `Contrôles indisponibles : ${c.error.message}` : '');
@@ -133,7 +138,9 @@ export const DetailVoyage = ({ id }: { id: string }) => {
     { id: 'fiches', libelle: 'Fiches du voyage', visible: hasPermission('trips', 'view'), vers: routeDetail(VUE_VOYAGES, id, 'fiches_metiers') },
   ];
   const possibles = estEtat(etat) ? actionsPossibles(etat) : { normales: [], exceptions: [] };
-  const etapes = [...possibles.normales.map((e) => ({ e, exception: false })), ...possibles.exceptions.map((e) => ({ e, exception: true }))];
+  // D-138 : aucune pesee KOGON ; le ticket se note sur la FR, le poids vient du releve CBG.
+  const etapes = [...possibles.normales.filter((e) => !AVEC_PESEE.includes(e)).map((e) => ({ e, exception: false })),
+    ...possibles.exceptions.map((e) => ({ e, exception: true }))];
   const synth = syntheseControles(controles ?? []);
   const ph = etat ? PHASES[phaseDe(etat)] : null;
   const affectations = deFamille(lignes, FAMILLES.affectations);
@@ -178,13 +185,14 @@ export const DetailVoyage = ({ id }: { id: string }) => {
                 )}
                 {ticket === null && estEtat(etat) && LIVRES_SANS_TICKET.includes(etat) && (
                   <section aria-label="Ticket CBG absent" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                    <p role="status">Aucun ticket CBG rattaché : ce voyage n'est pas facturable tant que le ticket n'est pas saisi.</p>
-                    {peutEcrire && <a href={routeAction(VUE_VOYAGES, id, 'ticket')} className="mt-2 inline-block rounded-lg bg-white px-3 py-2 font-semibold text-orange-800">Rattacher le ticket CBG</a>}
+                    <p role="status">Aucun ticket CBG : le numéro du ticket se note sur la fiche de rotation (FR) ; il compte à la validation de la fiche, le poids vient du relevé CBG.</p>
+                    {peutEcrire && <a href={routeSaisieFiche(VUE_VOYAGES, fr?.numero)} className="mt-2 inline-block rounded-lg bg-white px-3 py-2 font-semibold text-orange-800">Saisir la fiche FR</a>}
                   </section>
                 )}
                 {peutEcrire && <VoyageSuivant voyage={voyage} onModifie={charger} />}
                 <Informations groupes={[
-                  { titre: 'Voyage', champs: [['Référence', voyage.reference], ['Date prévue', voyage.planned_date], ['Shift', nom(noms.shift, voyage.shift_id)],
+                  { titre: 'Voyage', champs: [['Référence', voyage.reference], ['Fiche FR', <LienFiche key="fr" ficheId={fr?.fiche_id} numero={fr?.numero} etat={fr?.etat ?? null} peutEcrire={peutEcrire} />],
+                    ['Date prévue', voyage.planned_date], ['Shift', nom(noms.shift, voyage.shift_id)],
                     ['Rotation du shift', voyage.shift_sequence ?? null], ['Origine', libelles.origine], ['Destination', libelles.destination]] },
                   { titre: 'Affectation courante', champs: [['Camion', nom(noms.vehicule, voyage.vehicle_id)], ['Chauffeur', nom(noms.chauffeur, voyage.driver_id)],
                     ['Chargeuse ou pelle', nom(noms.vehicule, voyage.loader_vehicle_id)], ['Décisions Dispatch', journal ? affectations.length : null]] },

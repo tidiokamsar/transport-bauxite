@@ -1,0 +1,129 @@
+// Socle commun des fiches (D-138) : les quatre gestes, partout pareils.
+//   1. imprimer depuis le module (feuille numerotee, code-barres, trace) ;
+//   2. l'agent remplit, son chef vise sur le papier ;
+//   3. saisir au meme gabarit (numero tape ou scanne), scan joint a la fiche ;
+//   4. valider par une autre personne ; avant, rien ne compte.
+// Le serveur (migration 20261130100000) est seul juge : ce module lit le
+// gabarit et met en forme ; il n'applique aucune regle metier.
+import { supabase } from '../../../lib/supabase';
+import type { TeintePuce } from '../../ui/Panneau';
+import { horodater } from '../fiches';
+
+/** Etats visibles, miroir de fiche_etat_visible (les seize etats D-089 restent en base). */
+export type EtatVisible = 'imprimee' | 'saisie' | 'a_corriger' | 'validee' | 'annulee';
+
+export const ETATS_VISIBLES: Record<EtatVisible, { libelle: string; teinte: TeintePuce }> = {
+  imprimee: { libelle: 'Imprimée', teinte: 'bleu' },
+  saisie: { libelle: 'Saisie, en attente de validation', teinte: 'orange' },
+  a_corriger: { libelle: 'À corriger', teinte: 'rouge' },
+  validee: { libelle: 'Validée', teinte: 'vert' },
+  annulee: { libelle: 'Annulée', teinte: 'gris' },
+};
+
+/** Meme correspondance que public.fiche_etat_visible. */
+export const etatVisible = (etat: string | null | undefined): EtatVisible => {
+  if (etat === 'validee' || etat === 'archivee') return 'validee';
+  if (etat === 'annulee') return 'annulee';
+  if (etat === 'a_corriger') return 'a_corriger';
+  if (etat === 'saisie_en_cours' || etat === 'saisie_terminee' || etat === 'a_controler') return 'saisie';
+  return 'imprimee';
+};
+
+export interface ColonneGabarit {
+  cle: string; libelle: string; type: string;
+  etat_voyage?: string; moment?: string; heure?: string;
+}
+export interface SectionGabarit {
+  type: string; cle?: string; titre?: string; libelle?: string; texte?: string;
+  champs?: string[]; colonnes?: ColonneGabarit[]; lignes_libres?: number;
+  cases?: { role: string; libelle: string }[];
+}
+/** Gabarit unique (fiche_gabarit) : derniere version active du modele du type de fiche. */
+export interface Gabarit { code: string; version: number; nom: string; orientation: 'portrait' | 'paysage'; objectif: string | null; sections: SectionGabarit[] }
+
+export interface LignePrevue { trip_id: string; reference: string; etat: string; origine: string | null; destination: string | null; chauffeur: string | null }
+export interface LigneSaisie {
+  id: string; rang: number; trip_id: string | null; reference: string | null;
+  etapes: { cle?: string; quand?: string; gabarit?: string }[];
+  km_depart: number | null; km_arrivee: number | null; ticket_cbg: string | null; observations: string | null; socle: boolean;
+}
+export interface Ecart { code: string; gravite: 'info' | 'alerte'; libelle: string; objet: string | null; attendu: string | null; constate: string | null }
+export interface FicheFeuille {
+  id: string; numero: string; type: string; module: string; date_fiche: string; etat: string; etat_visible: EtatVisible; version: number;
+  site_id: string; site: string | null; shift_id: string | null; shift: string | null; shift_debut: string | null;
+  poste_id: string | null; poste_date: string | null; vehicle_id: string | null; engin: string | null;
+  driver_id: string | null; chauffeur: string | null; agent: string | null; nb_impressions: number; imprime_le: string | null;
+  note: string | null; nb_ecarts: number | null; saisie_le: string | null; valide_le: string | null; motif_renvoi: string | null;
+  saisie_par_moi: boolean; peut_ecrire: boolean;
+}
+export interface Societe { raison_sociale: string; rccm: string | null; nif: string | null; adresse: string | null; ville: string | null; pays: string | null; telephone: string | null; email: string | null }
+/** Retour de fiche_feuille : ce que porte le papier et ce que reprend l'ecran de saisie. */
+export interface Feuille { fiche: FicheFeuille; societe: Societe | null; gabarit: Gabarit | null; prevues: LignePrevue[]; lignes: LigneSaisie[]; ecarts: Ecart[] }
+
+export const grilleDe = (g: Gabarit | null | undefined) => g?.sections.find((s) => s.type === 'grille') ?? null;
+export const sectionDe = (g: Gabarit | null | undefined, type: string) => g?.sections.find((s) => s.type === type) ?? null;
+
+/** Lecture d'une feuille (droits et perimetre verifies par le serveur). */
+export const lireFeuille = async (id: string): Promise<{ feuille: Feuille | null; erreur: string }> => {
+  const { data, error } = await supabase.rpc('fiche_feuille', { p_id: id });
+  return { feuille: error ? null : (data as Feuille), erreur: error?.message ?? '' };
+};
+
+/** Numero tape ou scanne (douchette : numero puis Entree) vers l'identifiant de la fiche. */
+export const trouverFiche = async (numero: string): Promise<{ id: string | null; erreur: string }> => {
+  const { data, error } = await supabase.rpc('trouver_fiche', { p_numero: numero.trim() });
+  if (error) return { id: null, erreur: error.message };
+  return { id: (data as string | null) ?? null, erreur: data ? '' : `Aucune fiche n° ${numero.trim()} dans votre périmètre.` };
+};
+
+/** Geste 1 depuis un objet du module (voyage, engin, cuve, poste) : fiche reprise ou creee, impression tracee. */
+export const imprimerFiche = async (p: {
+  type: string; tripId?: string; date?: string; siteId?: string; shiftId?: string; vehicleId?: string; stockageId?: string;
+  posteId?: string; agent?: string; objetType?: string; objetId?: string; motif?: string;
+}): Promise<{ ficheId: string | null; numero: string; erreur: string }> => {
+  const { data, error } = await supabase.rpc('imprimer_fiche', {
+    p_type: p.type, p_trip_id: p.tripId ?? null, p_date: p.date ?? null, p_site_id: p.siteId ?? null, p_shift_id: p.shiftId ?? null,
+    p_vehicle_id: p.vehicleId ?? null, p_stockage_id: p.stockageId ?? null, p_poste_id: p.posteId ?? null,
+    p_agent: p.agent?.trim() || null, p_objet_type: p.objetType ?? null, p_objet_id: p.objetId ?? null, p_motif: p.motif?.trim() || null,
+  });
+  if (error) return { ficheId: null, numero: '', erreur: error.message };
+  const r = data as { fiche_id: string; numero: string };
+  return { ficheId: r.fiche_id, numero: r.numero, erreur: '' };
+};
+
+/** Lot de FR du poste (Dispatch) : une feuille par camion affecte. */
+export const imprimerFichesPoste = async (date: string, siteId: string, shiftId: string, agent?: string) => {
+  const { data, error } = await supabase.rpc('imprimer_fiches_rotation_poste', {
+    p_date: date, p_site_id: siteId, p_shift_id: shiftId, p_agent: agent?.trim() || null,
+  });
+  return { ids: ((data ?? []) as { fiche_id: string }[]).map((l) => l.fiche_id), erreur: error?.message ?? '' };
+};
+
+/** Reimpression d'une fiche connue : copie identifiee, meme numero. */
+export const reimprimerFiche = async (id: string, motif?: string) => {
+  const { error } = await supabase.rpc('tracer_impression_fiche', { p_id: id, p_objet_type: 'fiche', p_objet_id: id, p_motif: motif?.trim() || null });
+  return error?.message ?? '';
+};
+
+/** Heure HH:MM lue sur la feuille vers un instant ISO (shift passant minuit compris) ; vide ou illisible = null. */
+export const heureVersIso = (date: string, heure: string, debutShift: string | null): string | null => {
+  if (!/^\d{1,2}:\d{2}$/.test(heure.trim())) return null;
+  return horodater(date, heure.trim(), debutShift ? debutShift.slice(0, 5) : null).toISOString();
+};
+
+/** Instant ISO vers HH:MM local (reprise d'une saisie). */
+export const isoVersHeure = (iso: string | null | undefined) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+
+/** Heure d'une etape d'une ligne saisie (gabarit unique). */
+export const heureEtape = (l: LigneSaisie | undefined, cle: string) => l?.etapes.find((e) => e.cle === cle)?.quand ?? null;
+
+export const dateFr = (d: string | null | undefined) => (d ? new Date(d.length === 10 ? `${d}T00:00:00` : d).toLocaleDateString('fr-FR') : '');
+export const dateHeureFr = (d: string | null | undefined) => (d ? new Date(d).toLocaleString('fr-FR') : '');
+
+/** Adresse de la page « Saisir une fiche » d'un module (numero facultatif, prerempli). */
+export const routeSaisieFiche = (vue: string, numero?: string) =>
+  `#/${vue}/fiche/saisir${numero ? `?numero=${encodeURIComponent(numero)}` : ''}`;

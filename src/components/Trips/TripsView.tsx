@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, Download, Plus, Search } from 'lucide-react';
+import { BarChart3, Download, FileText, Plus, Search } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
@@ -16,6 +16,9 @@ import { DetailVoyage } from '../Operations/DetailVoyage';
 import { ActionVoyage } from '../Operations/ActionVoyage';
 import { avecContexte, contexteDepuisRequete, correspondRessources } from '../Operations/journal';
 import { BandeauContexte } from '../Operations/BandeauContexte';
+import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
+import { LienFiche } from '../Fiches/socle/LienFiche';
+import { routeSaisieFiche } from '../Fiches/socle/socle';
 
 // Voyages & Rotations (etape 2 de la reprise, CDC 12). Les voyages du jour
 // choisi, par phase du cycle ; chaque changement d'etat passe par la fiche
@@ -34,6 +37,10 @@ interface Shift { id: string; display_name: string }
 // du voyage (#/trips/<id>) et ses actions (#/trips/<id>/<action>).
 export const TripsView = () => {
   const route = useRoute();
+  // Geste 3 du socle des fiches (D-138) : #/trips/fiche/saisir?numero=...
+  if (route.vue === 'trips' && route.mode === 'action' && route.id === 'fiche' && route.action === 'saisir') {
+    return <SaisieFiche vue="trips" numeroInitial={route.requete.numero ?? ''} />;
+  }
   if (route.vue === 'trips' && route.mode === 'detail' && route.id) return <DetailVoyage id={route.id} />;
   if (route.vue === 'trips' && route.mode === 'action' && route.id && route.action) return <ActionVoyage id={route.id} action={route.action} />;
   return <RegistreVoyages />;
@@ -56,6 +63,7 @@ const RegistreVoyages = () => {
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [creation, setCreation] = useState(false);
   const [rapports, setRapports] = useState(false);
+  const [fiches, setFiches] = useState<Map<string, { fiche_id: string; numero: string; etat: string }>>(new Map());
 
   useEffect(() => {
     Promise.all([
@@ -79,6 +87,10 @@ const RegistreVoyages = () => {
     } else {
       setErreur('');
       setVoyages((data ?? []) as Voyage[]);
+      // Fiche FR de chaque voyage (D-138) : lien vers la fiche d'origine.
+      const ids = ((data ?? []) as Voyage[]).map((v) => v.id);
+      const rf = ids.length ? await supabase.from('v_voyages_fiches').select('trip_id, fiche_id, numero, etat').in('trip_id', ids) : null;
+      setFiches(new Map(((rf?.data ?? []) as { trip_id: string; fiche_id: string; numero: string; etat: string }[]).map((x) => [x.trip_id, x])));
     }
     setHeure(new Date());
   }, [date, siteId]);
@@ -167,6 +179,11 @@ const RegistreVoyages = () => {
             <BarChart3 className="h-4 w-4" /> Rapports par axe
           </button>
           {peutEcrire && (
+            <a href={routeSaisieFiche('trips')} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm hover:bg-stone-50">
+              <FileText className="h-4 w-4" /> Saisir une fiche
+            </a>
+          )}
+          {peutEcrire && (
             <button onClick={() => setCreation(true)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
               <Plus className="h-4 w-4" /> Nouveau voyage
             </button>
@@ -232,6 +249,7 @@ const RegistreVoyages = () => {
                   <th className="py-2 pr-3 font-medium">Origine → Destination</th>
                   <th className="py-2 pr-3 text-right font-medium">Tonnage</th>
                   <th className="py-2 pr-3 font-medium">État</th>
+                  <th className="py-2 pr-3 font-medium">Fiche</th>
                   <th className="py-2 font-medium">Mis à jour</th>
                 </tr>
               </thead>
@@ -250,6 +268,7 @@ const RegistreVoyages = () => {
                         {t ? <><b className="text-stone-900">{formatNombre(t.valeur, 1)} t</b> <span className="text-xs text-stone-400">{t.nature}</span></> : <span className="text-stone-400">—</span>}
                       </td>
                       <td className="py-2.5 pr-3"><Puce teinte={p.teinte}>{estEtat(v.etat) ? ETATS[v.etat].libelle : v.etat}</Puce></td>
+                      <td className="py-2.5 pr-3"><LienFiche ficheId={fiches.get(v.id)?.fiche_id} numero={fiches.get(v.id)?.numero} etat={fiches.get(v.id)?.etat ?? null} peutEcrire={peutEcrire} /></td>
                       <td className="py-2.5 text-stone-500">
                         {v.etat_modifie_le ? new Date(v.etat_modifie_le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}
                       </td>
