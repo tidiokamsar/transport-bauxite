@@ -39,6 +39,8 @@ export interface SectionGabarit {
   type: string; cle?: string; titre?: string; libelle?: string; texte?: string;
   champs?: (string | ChampGabarit)[]; colonnes?: ColonneGabarit[]; lignes_libres?: number;
   cases?: { role: string; libelle: string }[];
+  /** Grille dont les lignes viennent d'un parametrage (D-171 : points_controle_depart pour la FAV). */
+  prevues?: string;
 }
 /** Champ d'une section « formulaire » (FRET, D-143) : fiche a un seul objet, sans grille. */
 export interface ChampFormulaire {
@@ -95,6 +97,8 @@ export interface Feuille {
   brouillon?: { lignes?: Record<string, string>[]; entete?: Record<string, string>; observations?: string } | null;
   /** Moteur generique (D-170) : en-tete et lignes saisies, telles que lues sur la feuille. */
   generique?: { entete: Record<string, unknown>; lignes: (Record<string, unknown> & { rang: number; appliquee: boolean })[] } | null;
+  /** D-171 : lignes imprimees d'office, lues dans le parametrage (aucune valeur inventee : vide sans parametrage). */
+  lignes_parametrees?: Record<string, string>[];
 }
 
 /** Champs d'une section (releves, totaux) au format objet. */
@@ -115,13 +119,30 @@ export const champsFormulaire = (s: SectionGabarit | null | undefined): ChampFor
 export const grilleDe = (g: Gabarit | null | undefined) => g?.sections.find((s) => s.type === 'grille') ?? null;
 export const sectionDe = (g: Gabarit | null | undefined, type: string) => g?.sections.find((s) => s.type === type) ?? null;
 
+/**
+ * Lignes d'une grille lues dans un parametrage (D-171) : la FAV imprime les
+ * points de controle actifs (liste tenue par l'administrateur, D-054). Sans
+ * parametrage, aucune ligne : la feuille garde ses lignes libres.
+ */
+const LIGNES_PARAMETREES: Record<string, () => Promise<{ lignes: Record<string, string>[]; erreur: string }>> = {
+  points_controle_depart: async () => {
+    const { data, error } = await supabase.from('points_controle_depart').select('libelle').eq('actif', true).order('ordre').order('libelle');
+    return { lignes: ((data ?? []) as { libelle: string }[]).map((p) => ({ point: p.libelle })), erreur: error?.message ?? '' };
+  },
+};
+
 /** Lecture d'une feuille (droits et perimetre verifies par le serveur). */
 export const lireFeuille = async (id: string): Promise<{ feuille: Feuille | null; erreur: string }> => {
   const { data, error } = await supabase.rpc('fiche_feuille', { p_id: id });
   if (error || !data) return { feuille: null, erreur: error?.message ?? '' };
   // Les listes propres a un type (FR, FC, FCBG) sont absentes pour les autres types.
   const f = data as Feuille;
-  return { feuille: { ...f, lignes: f.lignes ?? [], prevues: f.prevues ?? [], ecarts: f.ecarts ?? [] }, erreur: '' };
+  const source = grilleDe(f.gabarit)?.prevues;
+  const parametrage = source && LIGNES_PARAMETREES[source] ? await LIGNES_PARAMETREES[source]() : null;
+  return {
+    feuille: { ...f, lignes: f.lignes ?? [], prevues: f.prevues ?? [], ecarts: f.ecarts ?? [], lignes_parametrees: parametrage?.lignes ?? [] },
+    erreur: parametrage?.erreur ? `Paramétrage indisponible : ${parametrage.erreur}` : '',
+  };
 };
 
 /** Numero tape ou scanne (douchette : numero puis Entree) vers l'identifiant de la fiche. */

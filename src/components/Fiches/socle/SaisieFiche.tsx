@@ -21,7 +21,9 @@ import {
 // objet ; l'immobilisation n'est cloturee qu'a la validation par le chef
 // d'exploitation), FCBG (saisir_fiche_pesee_agent, D-145 : l'agent KOGON
 // releve les pesees CBG ; brouillon serveur reprenable ; chaque ligne ne
-// devient un releve de la source 2 qu'a la validation).
+// devient un releve de la source 2 qu'a la validation). Moteur generique
+// (D-170, D-171) : toute fiche inscrite au registre serveur ; une grille
+// parametree (points de controle de la FAV) reprend les lignes imprimees.
 
 /** Types de fiche saisis au gabarit unique, avec leur fonction serveur. */
 const SAISIES: Record<string, { rpc: string; ajout: string; vide: string; note: string; validee: string }> = {
@@ -76,6 +78,8 @@ const lignesInitiales = (f: Feuille, colonnes: ColonneGabarit[]): Ligne[] => {
     if (f.generique.lignes.length) {
       return f.generique.lignes.map((l) => ({ rang: String(l.rang), trip_id: texte(l.trip_id), ...Object.fromEntries(colonnes.map((c) => [c.cle, texte(l[c.cle])])) }));
     }
+    // D-171 : lignes imprimees depuis le parametrage (points de controle de la FAV), dans le meme ordre.
+    if (f.lignes_parametrees?.length) return f.lignes_parametrees.map((l, i) => ({ ...ligneVide(i + 1), ...l }));
     return [1, 2, 3].map((r) => ligneVide(r));
   }
   if ((f.lignes ?? []).length) {

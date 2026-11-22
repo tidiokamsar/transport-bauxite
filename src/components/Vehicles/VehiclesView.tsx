@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Printer, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
@@ -16,6 +16,10 @@ import {
 import { DetailVehicule } from './DetailVehicule';
 import { FormulaireVehicule } from './FormulaireVehicule';
 import { ActionVehicule } from './ActionVehicule';
+import { ImpressionFiche } from '../Fiches/socle/ImpressionFiche';
+import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
+import { routeSaisieFiche } from '../Fiches/socle/socle';
+import { FICHES_FLOTTE, estCodeFicheFlotte, routeImpressionFicheFlotte } from './fichesFlotte';
 
 // Registre de la flotte (D-062) au standard des pages (D-090) : liste,
 // fiche consolidee, creation et modification en pleine page, actions de
@@ -25,6 +29,14 @@ import { ActionVehicule } from './ActionVehicule';
 
 export const VehiclesView = () => {
   const route = useRoute();
+  // D-171 : fiches FP et FAV (socle D-138) imprimees et saisies dans ce module.
+  if (route.vue === VUE_VEHICULES && route.mode === 'action' && route.id === 'fiche' && route.action === 'saisir') {
+    return <SaisieFiche vue={VUE_VEHICULES} numeroInitial={route.requete.numero ?? ''} />;
+  }
+  if (route.vue === VUE_VEHICULES && route.mode === 'action' && route.id === 'fiche' && route.action === 'imprimer') {
+    const code = estCodeFicheFlotte(route.requete.code) && route.requete.code !== 'FKM' ? route.requete.code : 'FP';
+    return <ImpressionFiche key={code} {...FICHES_FLOTTE[code]} enginInitial={route.requete.engin ?? ''} />;
+  }
   if (route.vue !== VUE_VEHICULES || route.mode === 'liste') return <ListeVehicules />;
   if (route.mode === 'nouveau') return <FormulaireVehicule />;
   if (route.mode === 'modifier') return <FormulaireVehicule id={route.id} />;
@@ -114,10 +126,27 @@ const ListeVehicules = () => {
       recherche={(v, t) => { const s = t.trim().toLowerCase(); return v.registration.toLowerCase().includes(s) || v.brand_model.toLowerCase().includes(s); }}
       cle={(v) => v.id}
       libelleOuverture={(v) => `Fiche ${v.registration}`}
-      actions={(hasPermission('vehicles', 'create')) && (
-        <a href={routeNouveau(VUE_VEHICULES)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
-          <Plus className="h-4 w-4" /> Nouvel engin
-        </a>
+      actions={(
+        <div className="flex flex-wrap gap-2">
+          {(hasPermission('maintenance', 'create') || hasPermission('maintenance', 'edit')) && (
+            <a href={routeImpressionFicheFlotte('FP')} className="flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-900">
+              <Printer className="h-4 w-4" /> Imprimer une fiche de pointage (FP)
+            </a>
+          )}
+          {(hasPermission('vehicles', 'create') || hasPermission('vehicles', 'edit')) && (
+            <a href={routeImpressionFicheFlotte('FAV')} className="flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-900">
+              <Printer className="h-4 w-4" /> Imprimer une fiche de contrôle (FAV)
+            </a>
+          )}
+          <a href={routeSaisieFiche(VUE_VEHICULES)} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700">
+            <ScanLine className="h-4 w-4" /> Saisir une fiche
+          </a>
+          {hasPermission('vehicles', 'create') && (
+            <a href={routeNouveau(VUE_VEHICULES)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
+              <Plus className="h-4 w-4" /> Nouvel engin
+            </a>
+          )}
+        </div>
       )}
       synthese={synthese}
       nomExport="vehicules"
