@@ -1,6 +1,6 @@
 # SIGTB : document de remise au propriétaire
 
-KOGON MINING SARL. Rédigé le 2026-11-22 à 22:17 UTC (`date -u`), sur `origin/main` `b945616`, par lecture du dépôt (aucun accès au serveur). C'est le document unique prévu par la « Condition d'arrêt » de `CLAUDE.md` : l'état par jalon, les preuves, et la liste exacte de ce que le propriétaire doit saisir ou fournir pour que le jalon J1 devienne « utilisable ».
+KOGON MINING SARL. Rédigé le 2026-11-22 à 22:17 UTC (`date -u`), sur `origin/main` `b945616`, par lecture du dépôt (aucun accès au serveur) ; mis à jour le 2026-11-22 vers 22:45 UTC après le déploiement de `ada5865` (fiche FER D-179, décisions des fiches D-180), contrôlé sur le serveur. C'est le document unique prévu par la « Condition d'arrêt » de `CLAUDE.md` : l'état par jalon, les preuves, et la liste exacte de ce que le propriétaire doit saisir ou fournir pour que le jalon J1 devienne « utilisable ».
 
 Vocabulaire (CLAUDE.md, bloc 1, section 5). Six états, chacun avec sa preuve :
 
@@ -19,7 +19,7 @@ Vocabulaire (CLAUDE.md, bloc 1, section 5). Six états, chacun avec sa preuve :
 
 ## 1. Synthèse
 
-**En production.** La plateforme tourne sur https://sigtb.infranetgn.com, version `b945616` (127 migrations), déployée le 2026-11-22 vers 22:10 UTC selon le compte rendu de la session de déploiement. La ligne correspondante reste à écrire au journal (`docs/SIGTB_2.0_HEBERGEMENT_VPS.md` section 11, dont la dernière ligne consignée est `9bd023e`, 126 migrations). Chaque déploiement de la série du 2026-11-22 a été précédé d'une sauvegarde, a rejoué les tests de la base sur le serveur et s'est terminé par un test de restauration « identique ». Sont en production : toute la chaîne J1 (planification, postes, dispatch, voyages, relevés kilométriques, pesée et relevés CBG, rapprochement, facture CBG signée par le Directeur Général, recouvrement) ; les registres J2 (Neemba, carburant, pneus, achats, stocks) ; le pilotage J3 (centre de pilotage, mes validations, centre des décisions devenu centre de contrôle) ; les lots 2 et 4 à 15 du cahier directeur (appareils, synchronisation, GPS et carte, flotte et géorepérage, événements terrain, centre de contrôle, cycles et jumeau 2D, dispatch recommandé, simulation). La base contient le jeu de **données d'exemple** D-084 (identifiants `dec0de00-`, numéros `DEMO-`, bandeau visible), désigné comme état de référence par D-099.
+**En production.** La plateforme tourne sur https://sigtb.infranetgn.com, version `ada5865` (129 migrations, jusqu'à `20261207110000`), déployée le 2026-11-22 vers 22:35 UTC (journal `docs/SIGTB_2.0_HEBERGEMENT_VPS.md` section 11). Chaque déploiement de la série du 2026-11-22 a été précédé d'une sauvegarde, a rejoué les tests de la base sur le serveur et s'est terminé par un test de restauration « identique ». Sont en production : toute la chaîne J1 (planification, postes, dispatch, voyages, relevés kilométriques, pesée et relevés CBG, rapprochement, facture CBG signée par le Directeur Général, recouvrement) ; les registres J2 (Neemba, carburant, pneus, achats, stocks) ; le pilotage J3 (centre de pilotage, mes validations, centre des décisions devenu centre de contrôle) ; les lots 2 et 4 à 15 du cahier directeur (appareils, synchronisation, GPS et carte, flotte et géorepérage, événements terrain, centre de contrôle, cycles et jumeau 2D, dispatch recommandé, simulation) ; les **25 fiches du catalogue D-144**, chacune imprimée, saisie et validée dans son module, l'effet métier n'ayant lieu qu'à la validation par une autre personne (D-138, D-170 à D-176, D-179), les saisies directes qu'elles remplacent étant retirées des écrans (D-180) ; les documents officiels branchés sur leurs données (D-146, D-175) et leur PDF produit et archivé par le serveur (D-177). La base contient le jeu de **données d'exemple** D-084 (identifiants `dec0de00-`, numéros `DEMO-`, bandeau visible), désigné comme état de référence par D-099.
 
 **Testé, mais en attente de matériel.** L'application Android « SIGTB Terrain » (lot 3) est compilée et passe 37 tests automatiques. En revanche, aucune tablette réelle n'a été enregistrée et aucune position réelle n'a été reçue. Les lots 2 à 9 ne peuvent donc pas atteindre leur critère de sortie (D-150, A8) : ils restent « testés et déployés », jamais « terminés ». Le lot 18 (télématique) attend le choix d'un boîtier.
 
@@ -98,7 +98,7 @@ La colonne « Déployé » renvoie au journal `docs/SIGTB_2.0_HEBERGEMENT_VPS.md
 | 10 | Intégration métier (tonnage) | D-148, D-149, D-155 | Scénario manuel consigné, pgTAP existants mis à jour ; pas de pgTAP dédié | PR #150, #152 | `a65a87e` | Ouvert : à vérifier sur données réelles |
 | 11, 12 | Jumeau numérique 2D, cycles et files | D-162 | pgTAP 85 (29) | PR #162 | `b45d43e` (117) | Ouvert : indicateurs sans données vérifiables |
 | 13, 14 | Dispatch assisté et recommandé | D-163, D-164 | pgTAP 86 | PR #163, #167, #168, #169 | `b45d43e`, puis `9bd023e` (126) | Ouvert : aucun dispatch avec ressources réelles |
-| 15 | Simulation et réaffectation proposée | D-165 | pgTAP 87 (47) | PR #173 | `b945616` (127) selon le compte rendu de 22:10 UTC ; ligne du journal à écrire | Ouvert : à rejouer sur données réelles |
+| 15 | Simulation et réaffectation proposée | D-165 | pgTAP 87 (47) | PR #173 | `b945616` (127) | Ouvert : à rejouer sur données réelles |
 | 16 | Optimisation de production | - | - | - | - | Non commencé : durée de données réelles à fixer (D-150, A4) |
 | 17 | Dispatch automatique contrôlé | - | - | - | - | Non commencé : même condition, plus un pilote concluant (CDC 18) |
 | 18 | Télématique professionnelle | - | - | - | - | Non commencé : choix du boîtier |
@@ -106,7 +106,17 @@ La colonne « Déployé » renvoie au journal `docs/SIGTB_2.0_HEBERGEMENT_VPS.md
 
 État de la qualité au 2026-11-22 :
 - 0 erreur TypeScript et 41 avertissements lint (`.github/ci-baseline.env`) ;
-- 81 fichiers pgTAP, 69 fichiers de tests unitaires et 50 scénarios E2E sur API simulée.
+- 81 fichiers pgTAP (rejeu local sur l'image Postgres de la production, 17.6.1.136), 69 fichiers de tests unitaires et 160 tests E2E (50 fichiers) sur API simulée, tous verts au 2026-11-22.
+
+### 2.3 Fiches terrain et documents officiels (D-137 à D-180)
+
+| Objet | Décisions | Testé (preuve) | Fusionné | Déployé | Utilisable |
+|---|---|---|---|---|---|
+| Socle des fiches (quatre gestes, numéro et code-barres, rien ne compte avant validation) | D-138, D-170, D-176 | pgTAP 71, 76, 77 ; E2E fiches | PR #136, #159, #164 | `f39d97a`, `9bd023e` | Non : comptes et référentiels réels absents |
+| 25 fiches : FR, FC, FRET, FCBG (pilotes) ; FP, FAV, FKM ; FPN, FPM, FEV, FACC ; FIMM, FM, FCL, FJC, FTC ; FCS, FPR, FDEM, FRE, FST, FRS, FTR, FINV ; FER | D-138 à D-145, D-171 à D-174, D-179 | pgTAP 76 (liste des 25 opérationnelles) ; scénarios de bout en bout rejoués en conteneur jetable par lot ; E2E | PR #164, #175 | `9bd023e`, `ada5865` | Non |
+| Retrait des saisies directes couvertes par une fiche ; validation d'une fiche de cuve = décision du registre carburant si la cuve est ouverte | D-180 | E2E 160/160 ; scénario carburant en conteneur jetable | PR #175 | `ada5865` | Non |
+| Documents officiels : état mensuel, état CBG, rapport de production, rapport journalier, facture CBG, PV d'inventaire, bon de commande, ordre de paiement, état contradictoire Neemba | D-137, D-146, D-175, D-176 | pgTAP 78 (54) | PR #134, #164 | `9bd023e` | Non : cachet physique DG à enregistrer (étape 7) |
+| PDF des documents produit et archivé par le serveur (empreinte, jamais remplacé) | D-177 | Scénario SQL en conteneur ; composition vérifiée hors serveur ; fonction en ligne (401 sans jeton, 405 en GET) | PR #165 | `9bd023e` | Non : premier PDF réel à produire (section 4, point 12) |
 
 ---
 
@@ -330,6 +340,8 @@ Chaque ligne de facture doit remonter à ses rotations, relevés et tickets. Mod
 | 8 | Lot 18 | Choix du boîtier télématique | Non commencé ; l'application fonctionne sans | Positions par tablette seulement |
 | 9 | Revues et tests longs | Reprise des revues indépendantes (D-085) et des suites longues : E2E, rejeu complet, CI locale (D-093) | Suspendues | D-085 fixe la reprise au plus tard avant la purge des données d'exemple ou la première opération financière réelle. Aucun regard séparé n'a porté sur les lots D-137 à D-177 |
 | 10 | Purge et première saisie réelle | Votre accord explicite (D-099, arrêt D-069) | Données d'exemple conservées | Aucune saisie réelle possible |
+| 11 | Droits des valideurs de la FAV | Les rôles `maintenance_chief` et `mechanic` écrivent sur les véhicules mais pas sur l'exploitation : ils peuvent saisir une FAV, pas la valider (D-180) | Aucun droit élargi ; la FAV est validée par le chef de parc (`fleet_manager`), viseur de son circuit | Si le chef de maintenance doit valider des FAV, lui donner le droit d'exploitation (Paramètres > Utilisateurs, D-036) |
+| 12 | Premier PDF réel | Faire signer un premier document officiel réel jusqu'au bout, puis produire son PDF | Rien n'est produit sans document signé | Contrôle restant du stockage : l'objet déposé par le serveur doit avoir un propriétaire vide ; sinon la confirmation refuse le fichier avec un message clair (D-177) |
 
 ---
 
@@ -342,7 +354,7 @@ Chaque ligne de facture doit remonter à ses rotations, relevés et tickets. Mod
 - Double authentification non activée (section 4, point 2).
 
 **Gravité moyenne**
-- Journal de production incomplet : la release `b945616` (127 migrations) n'a pas encore sa ligne au journal. Le test de restauration après PostGIS n'a pas de durée consignée (`docs/SIGTB_DEPLOYMENT_RUNBOOK.md` section 9, point 4).
+- Le test de restauration après PostGIS n'a pas de durée consignée (`docs/SIGTB_DEPLOYMENT_RUNBOOK.md` section 9, point 4).
 - Le décompte de location n'est pas branché ; le contrôle Neemba se fait sans franchise, minimum ni plafond (`docs/guides/guide-financier.md` section 2).
 - Pas de test pgTAP dédié au net SIGTB (D-155) ni à la consolidation (D-149).
 - Les refus d'authentification d'une tablette ne sont pas journalisés, et l'invitation n'a pas de limitation de débit (D-152, écarts a et e).
