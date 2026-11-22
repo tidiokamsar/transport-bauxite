@@ -2,7 +2,7 @@
 import {
   LayoutDashboard, Truck, Users, MapPin, Fuel, Wrench, FileText, BarChart3, Settings,
   CircleDot, Package, ShoppingCart, Banknote, UserCog, Bell, Gauge,
-  Cog, FileStack, Brain,
+  Cog, FileStack, Brain, MapPinned, Radio, TrendingUp, Radar,
   Target, Calculator, Activity, AlertTriangle, CalendarDays, Route, Waypoints,
   ShieldAlert, Briefcase, Timer, ClipboardList, Scale, Wallet, Handshake, Receipt, Building, BadgeCheck, ClipboardCheck, Inbox, Armchair, Clock, type LucideIcon,
 } from 'lucide-react';
@@ -37,6 +37,10 @@ export const MENU: MenuItem[] = [
     label: 'Exploitation',
     icon: Truck,
     children: [
+      { id: 'gps-tracking', label: 'Suivi GPS', icon: MapPinned },
+      { id: 'fleet-intelligence', label: 'Intelligence flotte', icon: Radio },
+      { id: 'route-history', label: 'Historique des trajets', icon: TrendingUp },
+      { id: 'geofencing', label: 'Géorepérage', icon: Radar },
       { id: 'sites', label: 'Sites', icon: MapPin },
       { id: 'shifts', label: 'Shifts', icon: Clock },
       { id: 'infrastructures', label: 'Infrastructures et fermetures', icon: Building },
@@ -146,10 +150,6 @@ export const MENU: MenuItem[] = [
  * (extensions a declencheur, ecrans non repris) : libelle de l'entete.
  */
 const HORS_MENU: Record<string, string> = {
-  'gps-tracking': 'Suivi GPS (plus tard)',
-  'fleet-intelligence': 'Intelligence flotte (plus tard)',
-  'route-history': 'Historique des trajets (plus tard)',
-  geofencing: 'Géorepérage (plus tard)',
   'iot-dashboard': 'Capteurs IoT (plus tard)',
   'fuel-sensors': 'Jauges connectées (plus tard)',
   'esg-tracking': 'Environnement (non repris)',
