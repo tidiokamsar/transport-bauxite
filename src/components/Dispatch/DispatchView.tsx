@@ -27,6 +27,8 @@ import { TableauDeBordDispatch } from './TableauDeBordDispatch';
 import { PanneauShift } from './PanneauShift';
 import { VoyagesParEtat } from './VoyagesParEtat';
 import { SupervisionDispatch } from './SupervisionDispatch';
+import { PanneauRecommandations } from './PanneauRecommandations';
+import { RessourcesDispatch } from './RessourcesDispatch';
 import { SANCTIONS_CONDUITE, SELECTION_SANCTIONS_CONDUITE, sanctionsConduiteParChauffeur, type SanctionConduite } from '../Drivers/infractions';
 
 // Dispatch Control Center (D-087, etend D-024 et D-066). Le systeme
@@ -66,9 +68,11 @@ const DECISIONS: Record<string, { libelle: string; teinte: 'vert' | 'orange' | '
   refusee: { libelle: 'Refusée', teinte: 'rouge' },
 };
 
-type Onglet = 'affectations' | 'voyages' | 'supervision' | 'shift' | 'journal';
+type Onglet = 'affectations' | 'recommandations' | 'ressources' | 'voyages' | 'supervision' | 'shift' | 'journal';
 const ONGLETS: { cle: Onglet; libelle: string }[] = [
   { cle: 'affectations', libelle: 'Affectations' },
+  { cle: 'recommandations', libelle: 'Recommandations' },
+  { cle: 'ressources', libelle: 'Ressources' },
   { cle: 'voyages', libelle: 'Voyages par état' },
   { cle: 'supervision', libelle: 'Supervision' },
   { cle: 'shift', libelle: 'Shift et préparation' },
@@ -575,6 +579,14 @@ export const DispatchView = () => {
           <Provenance source="voyages du shift, flotte, immobilisations, habilitations et chauffeurs ; recommandation par règles fixes (camion le moins chargé, chauffeur habituel sur 14 jours, file de chargement la plus courte) ; décisions historisées" heure={heure} />
           {site && <SimulationScenarios date={date} site={site} shift={shift} shifts={shifts} nomSite={nomSite} camionsDisponibles={camionsSite.length} />}
         </>
+      )}
+
+      {onglet === 'recommandations' && pret && (
+        <PanneauRecommandations date={date} site={site} shift={shift} peutEcrire={peutEcrire} actualisation={actualisation} onModifie={charger} />
+      )}
+
+      {onglet === 'ressources' && pret && (
+        <RessourcesDispatch date={date} site={site} shift={shift} actualisation={actualisation} />
       )}
 
       {onglet === 'voyages' && (

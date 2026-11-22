@@ -229,6 +229,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       'gps-tracking': 'gps_tracking',
       'geofencing': 'gps_tracking',
       'route-history': 'gps_tracking',
+      'jumeau-numerique': ['trips', 'gps_tracking'],
+      'cycles': 'trips',
       'fuel': 'fuel',
       'livraisons-cbg': 'fuel',
       'fuel-sensors': 'fuel',

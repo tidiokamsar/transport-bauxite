@@ -4,7 +4,7 @@ import {
   CircleDot, Package, ShoppingCart, Banknote, UserCog, Bell, Gauge,
   Cog, FileStack, Brain, MapPinned, Radio, TrendingUp, Radar,
   Target, Calculator, Activity, AlertTriangle, CalendarDays, Route, Waypoints,
-  ShieldAlert, Briefcase, Timer, ClipboardList, Scale, Wallet, Handshake, Receipt, Building, BadgeCheck, ClipboardCheck, Inbox, Armchair, Clock, Smartphone, type LucideIcon,
+  ShieldAlert, Briefcase, Timer, ClipboardList, Scale, Wallet, Handshake, Receipt, Building, BadgeCheck, ClipboardCheck, Inbox, Armchair, Clock, Smartphone, Map as IconeCarte, Hourglass, type LucideIcon,
 } from 'lucide-react';
 import { NOM_PRODUIT } from '../Brand/Marque';
 import { ecrireRoute, type RouteApp } from '../ui/routeur';
@@ -41,6 +41,8 @@ export const MENU: MenuItem[] = [
       { id: 'fleet-intelligence', label: 'Intelligence flotte', icon: Radio },
       { id: 'route-history', label: 'Historique des trajets', icon: TrendingUp },
       { id: 'geofencing', label: 'Géorepérage', icon: Radar },
+      { id: 'jumeau-numerique', label: 'Jumeau numérique', icon: IconeCarte },
+      { id: 'cycles', label: 'Cycles et files d\'attente', icon: Hourglass },
       { id: 'sites', label: 'Sites', icon: MapPin },
       { id: 'shifts', label: 'Shifts', icon: Clock },
       { id: 'infrastructures', label: 'Infrastructures et fermetures', icon: Building },

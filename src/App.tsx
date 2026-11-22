@@ -75,6 +75,8 @@ const VehicleDocumentsView = lazy(() => import('./components/Documents/VehicleDo
 const ESGTrackingView = lazy(() => import('./components/ESG/ESGTrackingView').then(m => ({ default: m.ESGTrackingView })));
 const IoTDashboardView = lazy(() => import('./components/IoT/IoTDashboardView').then(m => ({ default: m.IoTDashboardView })));
 const GeofencingView = lazy(() => import('./components/Geofencing/GeofencingView'));
+const CyclesView = lazy(() => import('./components/Cycles/CyclesView').then(m => ({ default: m.CyclesView })));
+const JumeauView = lazy(() => import('./components/Jumeau/JumeauView').then(m => ({ default: m.JumeauView })));
 const ControlesDepartView = lazy(() => import('./components/Hse/ControlesDepartView').then(m => ({ default: m.ControlesDepartView })));
 const PaiementsView = lazy(() => import('./components/Paiements/PaiementsView').then(m => ({ default: m.PaiementsView })));
 const FinanceView = lazy(() => import('./components/Finance/FinanceView').then(m => ({ default: m.FinanceView })));
@@ -204,6 +206,10 @@ const MainApp = () => {
         return <GPSTrackingView />;
       case 'geofencing':
         return <GeofencingView />;
+      case 'jumeau-numerique':
+        return <JumeauView />;
+      case 'cycles':
+        return <CyclesView />;
       case 'route-history':
         return <RouteHistoryView />;
       case 'fuel':
