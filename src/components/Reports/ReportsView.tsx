@@ -8,6 +8,7 @@ import {
   type LigneRapport, type TypeRapport,
 } from '../../lib/rapports';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
+import { TonnageProvisoireRetenu } from '../Pilotage/TonnageProvisoireRetenu';
 
 // Rapports standard (D-058) : chaque rapport est calcule par une fonction
 // serveur sur les donnees reelles, avec les droits et le perimetre du
@@ -106,6 +107,9 @@ export const ReportsView = () => {
   const titre = titreRapport(type, { jour, mois, debut, fin, site: nomSite(site || null),
     poste: posteChoisi ? `${libellePoste(posteChoisi)} · ${posteChoisi.date_poste.split('-').reverse().join('/')}` : null });
   const vide = rapportVide(lignes);
+  // Periode du tonnage provisoire / retenu (D-149) ; le rapport de poste n'a pas de total par shift, il n'en affiche pas.
+  const periodeTonnage = !args ? null : type === 'journalier' ? { debut: jour, fin: jour }
+    : type === 'mensuel' ? bornesMois(mois) : type === 'shift' ? null : { debut, fin };
   const sections = useMemo(() => grouperParSection(lignes ?? []), [lignes]);
 
   const exporter = () => exportToCSV(lignesExport(lignes ?? []), nomFichier(titre));
@@ -200,6 +204,11 @@ export const ReportsView = () => {
           <td className="py-1.5 pr-3 text-right">{cellule(x.incidents)}</td><td className="py-1.5 pr-3 text-right">{cellule(x.immobilisations_declarees)}</td>
           <td className="py-1.5 text-right">{cellule(x.heures_pointees)}</td></tr>)}</tbody></table></div>
       <p className="mt-2 text-xs text-stone-400">« — » : sans donnée ou non visible avec vos droits.</p>
+    </Panneau>}
+
+    {periodeTonnage && <Panneau titre="Tonnage provisoire et retenu">
+      <TonnageProvisoireRetenu debut={periodeTonnage.debut} fin={periodeTonnage.fin} site={site} parJour={type === 'mensuel'} />
+      <p className="mt-1 text-xs text-stone-500">Les lignes « Tonnes livrées » et « Tonnes acceptées » du rapport restent la saisie du cycle ; seule la colonne « Retenu » est la base facturable (D-149).</p>
     </Panneau>}
 
     <Panneau titre="Rapports figés">
