@@ -3,6 +3,7 @@ import { Check, RefreshCw, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
 import { messageErreur } from './controle';
+import { normaliserResultat } from './recommandations';
 
 // Recommandations calculees au serveur (D-163, niveau 2 du CDC 9.4) : le
 // serveur propose et explique, le dispatcher decide. Accepter passe par
@@ -61,8 +62,10 @@ export const PanneauRecommandations = ({
     const { data, error } = await supabase.rpc('recommander_affectations', { p_site: site, p_shift: shift, p_date: date });
     setEnCours(false);
     if (error) { setErreur('Recommandations non calculées : ' + messageErreur(error)); setResultat(null); return; }
+    const normalise = normaliserResultat(data);
+    if (!normalise) { setErreur('Recommandations non calculées : réponse du serveur inattendue.'); setResultat(null); return; }
     setErreur('');
-    setResultat(data as ResultatRecommandation);
+    setResultat(normalise);
   }, [date, site, shift]);
 
   useEffect(() => { calculer(); }, [calculer, actualisation]);
@@ -196,7 +199,7 @@ export const PanneauRecommandations = ({
         </div>
       )}
       <Provenance source={`recommander_affectations (serveur, déterministe) : critères pondérés configurables, contraintes bloquantes ; ${resultat?.journalise ? 'propositions journalisées et comparées aux décisions' : 'calcul non journalisé (lecture seule)'}`}
-        heure={resultat ? new Date(resultat.calcule_le) : null} />
+        heure={resultat?.calcule_le ? new Date(resultat.calcule_le) : null} />
     </Panneau>
   );
 };
