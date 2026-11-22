@@ -35,6 +35,10 @@ export const routeEspace = (espace: EspacePneus, filtres: Record<string, string>
 export const routeActionPneu = (id: string, action: string, requete: Record<string, string> = {}) =>
   ecrireRoute({ vue: VUE_PNEUS, mode: 'action', id, action, requete });
 
+/** Impression d'une fiche du module (D-172) : FPN (inspection, engin prerempli) ou FPM (mouvements). */
+export const routeImpressionFichePneu = (fiche: 'fpn' | 'fpm', engin?: string) =>
+  ecrireRoute({ vue: VUE_PNEUS, mode: 'action', id: 'fiche', action: 'imprimer', requete: { fiche, engin: engin ?? '' } });
+
 export const routeSaisie = (objet: 'carcasse' | 'configuration' | 'seuils' | 'critere', requete: Record<string, string> = {}) =>
   ecrireRoute({ vue: VUE_PNEUS, mode: 'nouveau', requete: objet === 'carcasse' ? requete : { objet, ...requete } });
 

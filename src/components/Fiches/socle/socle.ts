@@ -95,7 +95,13 @@ export interface Feuille {
   brouillon?: { lignes?: Record<string, string>[]; entete?: Record<string, string>; observations?: string } | null;
   /** Moteur generique (D-170) : en-tete et lignes saisies, telles que lues sur la feuille. */
   generique?: { entete: Record<string, unknown>; lignes: (Record<string, unknown> & { rang: number; appliquee: boolean })[] } | null;
+  /** Moteur generique : lignes preremplies avant toute saisie (FPN : positions de l'engin, D-172) et leur provenance. */
+  preremplies?: Record<string, unknown>[];
+  notePreremplissage?: string | null;
 }
+
+/** Types du moteur generique dont la feuille vierge est preremplie par une fonction serveur (D-172). */
+const PREREMPLISSAGE: Record<string, string> = { intervention_pneumatique: 'fiche_pneus_positions' };
 
 /** Champs d'une section (releves, totaux) au format objet. */
 export const champsSection = (s: SectionGabarit | null | undefined): ChampGabarit[] =>
@@ -121,7 +127,16 @@ export const lireFeuille = async (id: string): Promise<{ feuille: Feuille | null
   if (error || !data) return { feuille: null, erreur: error?.message ?? '' };
   // Les listes propres a un type (FR, FC, FCBG) sont absentes pour les autres types.
   const f = data as Feuille;
-  return { feuille: { ...f, lignes: f.lignes ?? [], prevues: f.prevues ?? [], ecarts: f.ecarts ?? [] }, erreur: '' };
+  const feuille: Feuille = { ...f, lignes: f.lignes ?? [], prevues: f.prevues ?? [], ecarts: f.ecarts ?? [] };
+  const rpc = PREREMPLISSAGE[f.fiche.type];
+  if (rpc && f.generique && !f.generique.lignes.length) {
+    const p = await supabase.rpc(rpc, { p_fiche_id: id });
+    if (p.error) return { feuille, erreur: `Préremplissage indisponible : ${p.error.message}` };
+    const r = p.data as { lignes?: Record<string, unknown>[]; note?: string | null } | null;
+    feuille.preremplies = r?.lignes ?? [];
+    feuille.notePreremplissage = r?.note ?? null;
+  }
+  return { feuille, erreur: '' };
 };
 
 /** Numero tape ou scanne (douchette : numero puis Entree) vers l'identifiant de la fiche. */

@@ -76,6 +76,10 @@ const lignesInitiales = (f: Feuille, colonnes: ColonneGabarit[]): Ligne[] => {
     if (f.generique.lignes.length) {
       return f.generique.lignes.map((l) => ({ rang: String(l.rang), trip_id: texte(l.trip_id), ...Object.fromEntries(colonnes.map((c) => [c.cle, texte(l[c.cle])])) }));
     }
+    // D-172 : feuille preremplie (FPN : positions de l'engin), memes lignes que le papier.
+    if (f.preremplies?.length) {
+      return f.preremplies.map((l, i) => ({ ...ligneVide(i + 1), ...Object.fromEntries(colonnes.map((c) => [c.cle, texte(l[c.cle])])) }));
+    }
     return [1, 2, 3].map((r) => ligneVide(r));
   }
   if ((f.lignes ?? []).length) {
@@ -128,8 +132,9 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
       setEntete({ ...Object.fromEntries(champsSection(sectionDe(l.feuille.gabarit, 'releves')).map((c) => [c.cle, fx[c.cle] == null ? '' : c.type === 'signature' ? (fx[c.cle] ? 'oui' : '') : String(fx[c.cle])])), ...enteteBrouillon });
       setMotif('');
       const r: Record<string, unknown> = l.feuille.generique ? (l.feuille.generique.lignes[0] ?? {}) : l.feuille.remise ?? {};
+      const datesHeures = new Set(champsFormulaire(sectionDe(l.feuille.gabarit, 'formulaire')).filter((c) => c.type === 'date_heure').map((c) => c.cle));
       setRemise(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null && v !== undefined)
-        .map(([k, v]) => [k, typeof v === 'boolean' ? v : k === 'fin_travaux' ? isoVersLocal(String(v)) : String(v)])));
+        .map(([k, v]) => [k, typeof v === 'boolean' ? v : k === 'fin_travaux' || datesHeures.has(k) ? isoVersLocal(String(v)) : String(v)])));
     }
   }, []);
   useEffect(() => { if (numeroInitial) ouvrir(numeroInitial); }, [numeroInitial, ouvrir]);
@@ -195,7 +200,10 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
       await recharger();
       return;
     }
-    const remplies = lignes.filter((l) => colonnes.some((c) => !['rang', 'voyage'].includes(c.type) && (l[c.cle] ?? '').trim() !== ''));
+    // D-172 : une ligne preremplie (position seule) laissee vide n'est pas une ligne saisie.
+    const prerempli = (l: Ligne, cle: string) => !feuille.generique?.lignes.length
+      && texte(feuille.preremplies?.[Number(l.rang) - 1]?.[cle]) === (l[cle] ?? '').trim();
+    const remplies = lignes.filter((l) => colonnes.some((c) => !['rang', 'voyage'].includes(c.type) && (l[c.cle] ?? '').trim() !== '' && !prerempli(l, c.cle)));
     if (!remplies.length) { setErreur(saisie.vide); return; }
     const p_lignes = remplies.map((l) => {
       const etapes: Record<string, string> = {};
@@ -422,6 +430,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                   {totaux.map((c) => <div key={c.cle}><dt className="inline text-stone-500">{c.libelle} : </dt><dd className="inline font-semibold text-stone-900">{valeurTotal(c.cle)}</dd></div>)}
                 </dl>
               )}
+              {feuille.notePreremplissage && !feuille.generique?.lignes.length && <p className="mt-2 text-xs text-stone-500">{feuille.notePreremplissage}</p>}
               <p className="mt-2 text-xs text-stone-500">{saisie.note}</p>
             </Panneau>
 

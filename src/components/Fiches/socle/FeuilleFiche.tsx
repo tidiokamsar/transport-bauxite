@@ -41,9 +41,12 @@ const valeurCellule = (c: ColonneGabarit, rang: number, reference: string, l: Li
   if (c.type === 'rang') return String(rang);
   if (c.type === 'voyage') return l?.reference ?? reference;
   // D-170 : feuille vierge du moteur generique : choix fermes et cases a cocher imprimes.
-  if (!l) return generique && c.options?.length ? c.options.map((o) => `☐ ${o.libelle}`).join('  ') : generique && c.type === 'case' ? '☐' : '';
+  const vierge = () => (generique && c.options?.length ? c.options.map((o) => `☐ ${o.libelle}`).join('  ') : generique && c.type === 'case' ? '☐' : '');
+  if (!l) return vierge();
   if (generique) {
     const v = (l as unknown as Record<string, unknown>)[c.cle];
+    // D-172 : ligne preremplie (position) : les autres cases restent a remplir.
+    if (v === null || v === undefined || v === '') return vierge();
     if (typeof v === 'boolean') return v ? '☒' : '☐';
     const o = c.options?.find((x) => x.valeur === v);
     return o ? o.libelle : v === null || v === undefined ? '' : String(v);
@@ -79,7 +82,7 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
   const valeurRemise = (cle: string) => {
     const v = remise?.[cle];
     if (v === null || v === undefined || v === '') return '';
-    if (cle === 'fin_travaux') return dateHeureFr(String(v));
+    if (cle === 'fin_travaux' || champsFormulaire(formulaire).some((c) => c.cle === cle && c.type === 'date_heure')) return dateHeureFr(String(v));
     return String(v);
   };
   const observations = sectionDe(g, 'observations');
@@ -90,6 +93,8 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
   // Lignes : saisies (copie), sinon prevues ; puis lignes libres.
   const lignes: { rang: number; reference: string; l?: LigneSaisie }[] = generique?.lignes.length
     ? generique.lignes.map((l) => ({ rang: l.rang, reference: '', l: l as unknown as LigneSaisie }))
+    : generique && feuille.preremplies?.length
+    ? feuille.preremplies.map((l, i) => ({ rang: i + 1, reference: '', l: l as unknown as LigneSaisie }))
     : feuille.lignes.length
     ? feuille.lignes.map((l) => ({ rang: l.rang, reference: l.reference ?? '', l }))
     : feuille.prevues.map((p, i) => ({ rang: i + 1, reference: p.reference }));
@@ -163,6 +168,8 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
           ))}</tbody>
         </table>
       )}
+
+      {generique && !generique.lignes.length && feuille.notePreremplissage && <p className="mt-1 text-[10px]">{feuille.notePreremplissage}</p>}
 
       {totaux.length > 0 && (
         <div className="mt-2 grid grid-cols-2 gap-3 text-[11px]">

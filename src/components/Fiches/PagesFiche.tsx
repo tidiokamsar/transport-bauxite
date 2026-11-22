@@ -140,6 +140,8 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
     if (a === 'saisir-carburant') { window.location.hash = routeSaisieFiche('fuel', fiche.numero); return null; }
     // D-143 : la FRET se saisit au gabarit unique, depuis la Maintenance (immobilisations).
     if (a === 'saisir-metier' && fiche.type === 'retour_atelier') { window.location.hash = routeSaisieFiche('immobilisations', fiche.numero); return null; }
+    // D-172 : FPN et FPM depuis Pneus, FEV et FACC depuis Incidents (HSE), au gabarit unique.
+    if (a === 'saisir-metier' && VUE_SAISIE_D172[fiche.type]) { window.location.hash = routeSaisieFiche(VUE_SAISIE_D172[fiche.type], fiche.numero); return null; }
   if (a === 'saisir-metier') return <SaisieMetierPage fiche={fiche} />;
   }
   const interdit = !peutEcrire ? 'Droit d\'écriture requis.'
@@ -190,6 +192,11 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
       )}
     </PageAction>
   );
+};
+
+/** Vue du module proprietaire ou se saisissent les fiches du lot D-172. */
+const VUE_SAISIE_D172: Record<string, string> = {
+  intervention_pneumatique: 'tires', mouvement_pneu: 'tires', evenement: 'incidents', accident: 'incidents',
 };
 
 const naviguerSaisie = (numero: string) => { window.location.hash = routeSaisieFiche('trips', numero); };

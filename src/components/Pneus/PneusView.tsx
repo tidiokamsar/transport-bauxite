@@ -18,14 +18,19 @@ import {
 import { DetailPneu } from './DetailPneu';
 import { ActionPneu } from './ActionPneu';
 import { FormulairePneus } from './FormulairesPneu';
+import { BoutonsFichesPneus, PageFichePneus } from './FichesPneus';
 
 // Gestion des pneus (D-052, D-091) au standard des pages (D-090) : dix
 // espaces sous l'entree de menu Pneus (#/tires?espace=...), fiche du pneu
 // (#/tires/<id>), saisies (#/tires/nouveau?objet=...), actions metier
-// (#/tires/<id>/<action>). Remplace l'ancien ecran a fenetres.
+// (#/tires/<id>/<action>). Remplace l'ancien ecran a fenetres. Fiches FPN et
+// FPM (D-172) : #/tires/fiche/imprimer?fiche=fpn|fpm et #/tires/fiche/saisir.
 
 export const PneusView = () => {
   const route = useRoute();
+  if (route.vue === VUE_PNEUS && route.mode === 'action' && route.id === 'fiche' && (route.action === 'imprimer' || route.action === 'saisir')) {
+    return <PageFichePneus action={route.action} requete={route.requete} />;
+  }
   if (route.vue !== VUE_PNEUS || route.mode === 'liste') return <EspacesPneus requete={route.vue === VUE_PNEUS ? route.requete : {}} />;
   if (route.mode === 'nouveau') return <FormulairePneus objet={route.requete.objet ?? 'carcasse'} requete={route.requete} />;
   const cible = lireIdRoute(route.id ?? '');
@@ -62,6 +67,7 @@ const EspacesPneus = ({ requete }: { requete: Record<string, string> }) => {
 
   return (
     <div className="space-y-5">
+      <BoutonsFichesPneus />
       <nav aria-label="Espaces du module Pneus" className="flex flex-wrap gap-1 border-b border-stone-200">
         {ESPACES_PNEUS.map(([e, libelle]) => (
           <a key={e} href={routeEspace(e)} aria-current={e === espace ? 'page' : undefined} onClick={() => setEspace(e)}
