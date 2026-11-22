@@ -102,7 +102,7 @@ pg_cron n'est pas activé. Comme la détection GPS (D-159), dans la crontab de l
 * * * * * docker exec sigtb-db psql -U supabase_admin -d postgres -qAtc "select public.verifier_delais_controle()" >> /var/log/sigtb/centre-controle.log 2>&1
 ```
 
-Expéditeur des courriels, toutes les 2 minutes (non installé par ce lot, aucun accès au serveur) :
+Expéditeur des courriels, toutes les 2 minutes (installé le 2026-11-22 : `/etc/cron.d/sigtb-courriels`, journal `/var/log/sigtb-courriels.log` ; rappels et escalades : `/etc/cron.d/sigtb-controle`, journal `/var/log/sigtb-controle.log`) :
 
 ```bash
 sudo install -m 750 deploy/vps/envoyer-courriels.sh /opt/sigtb/outils/envoyer-courriels.sh

@@ -83,6 +83,6 @@ Lecture : types GPS selon D-151 (`positions_lisibles`) ; autres types : administ
 ## 7. Écarts et suites
 
 - Transmission de `X-SIGTB-Jeton` par storage-api à Postgres non vérifiée sur la pile : contrôle à faire avec `scripts/integration-stockage.sh` ; repli : route Edge de dépôt.
-- Tâche de détection documentée, non installée.
+- Tâche de détection installée le 2026-11-22 : `/etc/cron.d/sigtb-evenements`, toutes les 5 minutes, journal `/var/log/sigtb-evenements.log`.
 - Qualification et traitement dans le Centre des décisions : lot 9.
 - Aucune donnée d'exemple d'événement (D-084) : les données de démonstration se chargent et se purgent sans changement.
