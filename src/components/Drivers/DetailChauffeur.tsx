@@ -11,6 +11,7 @@ import { lire, trouver, type Lecture } from '../ui/lecture';
 import { routeAction, routeModifier } from '../ui/routeur';
 import { CodeTablette } from './CodeTablette';
 import { InfractionsChauffeur } from './InfractionsChauffeur';
+import { NoteGeolocalisation } from './NoteGeolocalisation';
 import { TYPES_HABILITATION, etatHabilitation, type Habilitation } from './habilitations';
 import { SANCTIONS, TYPES_INFRACTION, type Infraction, type Sanction } from './infractions';
 import { CONTRATS_CHAUFFEUR, STATUTS_CHAUFFEUR, VUE_CHAUFFEURS, actionChauffeurPermise, joursAvant, type Chauffeur } from './chauffeur';
@@ -118,6 +119,9 @@ export const DetailChauffeur = ({ id }: { id: string }) => {
           contenu: <section className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte"><InfractionsChauffeur chauffeurId={id} /></section> },
         { id: 'tablette', libelle: 'Code tablette', contenu: (
           <section className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte"><CodeTablette chauffeurId={id} peutModifier={peutModifier} /></section>
+        ) },
+        { id: 'note-geoloc', libelle: 'Note de géolocalisation', contenu: (
+          <section className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte"><NoteGeolocalisation chauffeurId={id} peutModifier={peutModifier} /></section>
         ) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={erreurHistorique ? [] : historique} erreur={erreurHistorique} source="drivers (création), habilitations_chauffeur, infractions_chauffeur, sanctions_infraction"

@@ -44,12 +44,22 @@ Onglets de la fiche : Informations, Associations, Journal (chaque geste, son aut
 
 L'onglet affiche aussi l'état de la **note d'information géolocalisation** (D-151) : « Note d'information signée » ou « non signée ». Sans note enregistrée, le chauffeur ne peut pas ouvrir de service.
 
+## 5 bis. Enregistrer la note d'information signée (D-151)
+
+1. Faire signer au chauffeur la note d'information de géolocalisation (papier) ; conserver l'original.
+2. **Flotte > Chauffeurs** : la colonne **Note géoloc. (tablette)** indique « Signée », « Absente » ou « Périmée » ; le filtre **Note géolocalisation > Absente ou périmée** liste ceux qui ne peuvent pas encore utiliser la tablette. Un bandeau compte les chauffeurs actifs concernés.
+3. Fiche du chauffeur, onglet **Note de géolocalisation**, bloc **Enregistrer la note signée** : date de signature (au plus aujourd'hui) et version de la note (proposée = version en vigueur, réglage `geoloc_note_version_en_vigueur`, lisible par l'administrateur seulement). Valider.
+4. Erreur de saisie ou retrait du consentement : bloc **Annuler la note en cours**, motif obligatoire (3 caractères au moins). La note est conservée avec son motif, jamais supprimée ; le chauffeur ne peut plus ouvrir de service tant qu'une nouvelle note n'est pas enregistrée.
+5. Si l'administrateur change la version en vigueur, les notes des versions précédentes deviennent « Périmées » : refaire signer et enregistrer la nouvelle version.
+
+Droits : administrateur ou droit d'écriture sur les chauffeurs, dans votre périmètre de site (vérifié par le serveur, dont le message s'affiche en cas de refus).
+
 ## 6. Ouverture de service par le chauffeur
 
 Le serveur vérifie : tablette active et associée au camion, chauffeur affecté à ce camion dans un poste ouvert, code correct, note d'information enregistrée. Les positions ne sont acceptées que pendant un service ouvert ; elles ne sont visibles que par l'exploitation, la direction et l'administrateur, et conservées 12 mois (D-151).
 
 ## 7. Limites connues
 
-- Aucun écran ne permet d'enregistrer la note d'information : elle passe aujourd'hui par la fonction serveur `enregistrer_note_geolocalisation` (administrateur ou droit d'écriture `drivers`). Texte de la note et cadre légal à fournir par le propriétaire.
+- Le scan de la note signée ne peut pas encore être rattaché à l'écran (pièce facultative pour le serveur) : conserver l'original papier. Texte de la note et cadre légal à fournir par le propriétaire.
 - Pas d'écran pour annuler une invitation non utilisée : elle expire seule.
 - Les refus d'authentification d'une tablette ne sont pas journalisés (D-152, écart a).

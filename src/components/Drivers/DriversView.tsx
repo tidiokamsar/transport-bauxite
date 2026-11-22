@@ -10,6 +10,7 @@ import { CONTRATS_CHAUFFEUR, STATUTS_CHAUFFEUR, VUE_CHAUFFEURS, joursAvant, type
 import { DetailChauffeur } from './DetailChauffeur';
 import { FormulaireChauffeur } from './FormulaireChauffeur';
 import { ActionChauffeurPage } from './ActionChauffeur';
+import { COLONNES_NOTE, LIBELLES_NOTE, etatNote, lireVersionEnVigueur, noteActive, type EtatNote, type NoteGeoloc } from './noteGeoloc';
 
 // Registre des chauffeurs au standard des pages (D-090) : liste, fiche
 // (informations, voyages, habilitations, infractions, historique),
@@ -30,6 +31,10 @@ const ListeChauffeurs = () => {
   const [chauffeurs, setChauffeurs] = useState<Chauffeur[] | null>(null);
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
+  // Notes D-151 : null = non lues (erreur affichee a part, jamais « absente » par defaut).
+  const [notes, setNotes] = useState<NoteGeoloc[] | null>(null);
+  const [versionNote, setVersionNote] = useState<string | null>(null);
+  const [erreurNotes, setErreurNotes] = useState('');
   const aujourdhui = useMemo(() => new Date(), []);
 
   const charger = useCallback(async () => {
@@ -38,7 +43,16 @@ const ListeChauffeurs = () => {
     setErreur(error ? `Chauffeurs indisponibles : ${error.message}` : '');
     setChauffeurs(error ? null : (data ?? []) as Chauffeur[]);
     setHeure(new Date());
+    const [n, v] = await Promise.all([
+      supabase.from('notes_information_geoloc').select(COLONNES_NOTE).is('annulee_le', null),
+      lireVersionEnVigueur(),
+    ]);
+    setErreurNotes(n.error ? `Notes de géolocalisation indisponibles : ${n.error.message}` : '');
+    setNotes(n.error ? null : (n.data ?? []) as NoteGeoloc[]);
+    setVersionNote(v);
   }, []);
+
+  const etatNoteDe = useCallback((d: Chauffeur): EtatNote | null => (notes ? etatNote(noteActive(notes, d.id), versionNote) : null), [notes, versionNote]);
   useEffect(() => { charger(); }, [charger]);
 
   const colonnes = useMemo<ColonneListe<Chauffeur>[]>(() => [
@@ -56,13 +70,18 @@ const ListeChauffeurs = () => {
     { id: 'embauche', libelle: 'Embauche', valeur: (d) => d.hire_date, masquee: true },
     { id: 'statut', libelle: 'Statut', valeur: (d) => STATUTS_CHAUFFEUR[d.status]?.libelle ?? d.status,
       rendu: (d) => { const s = STATUTS_CHAUFFEUR[d.status]; return s ? <Puce teinte={s.teinte}>{s.libelle}</Puce> : d.status; } },
-  ], [aujourdhui]);
+    { id: 'note', libelle: 'Note géoloc. (tablette)', valeur: (d) => { const e = etatNoteDe(d); return e ? LIBELLES_NOTE[e] : 'Non lue'; },
+      rendu: (d) => { const e = etatNoteDe(d); return e === null ? <span className="text-stone-400">—</span>
+        : e === 'signee' ? <Puce teinte="vert">Signée</Puce> : <Puce teinte="orange">{LIBELLES_NOTE[e]} : tablette impossible</Puce>; } },
+  ], [aujourdhui, etatNoteDe]);
 
   const filtres = useMemo<FiltreListe<Chauffeur>[]>(() => [
     { id: 'statut', libelle: 'Statut', options: Object.entries(STATUTS_CHAUFFEUR).map(([k, v]) => ({ valeur: k, libelle: v.libelle })), correspond: (d, s) => d.status === s },
     { id: 'permis', libelle: 'Permis', options: [{ valeur: 'expire', libelle: 'Expiré' }, { valeur: 'bientot', libelle: 'Expire sous 30 jours' }],
       correspond: (d, v) => { const n = joursAvant(d.license_expiry, aujourdhui); return v === 'expire' ? n < 0 : n >= 0 && n <= 30; } },
-  ], [aujourdhui]);
+    { id: 'note', libelle: 'Note géolocalisation', options: [{ valeur: 'sans', libelle: 'Absente ou périmée' }, { valeur: 'signee', libelle: 'Signée' }],
+      correspond: (d, v) => { const e = etatNoteDe(d); return e !== null && (v === 'signee' ? e === 'signee' : e !== 'signee'); } },
+  ], [aujourdhui, etatNoteDe]);
 
   const liste = chauffeurs ?? [];
   const synthese = (
@@ -75,6 +94,11 @@ const ListeChauffeurs = () => {
       ] as [string, number][]).map(([l, n]) => (
         <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte"><p className="text-sm text-stone-500">{l}</p><p className="text-2xl font-black text-stone-900">{chauffeurs ? n : '—'}</p></div>
       ))}
+      {erreurNotes && <p className="col-span-2 rounded-lg bg-red-50 p-2 text-sm text-red-700 lg:col-span-4">{erreurNotes}</p>}
+      {notes && chauffeurs && (() => {
+        const sans = liste.filter((d) => d.status === 'active' && etatNoteDe(d) !== 'signee').length;
+        return sans > 0 && <p className="col-span-2 rounded-lg bg-orange-50 p-2 text-sm text-orange-800 lg:col-span-4">{sans} chauffeur(s) actif(s) sans note de géolocalisation valide : ouverture de service sur tablette impossible (D-151). Filtre « Note géolocalisation ».</p>;
+      })()}
     </section>
   );
 
