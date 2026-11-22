@@ -94,6 +94,19 @@ if [ "$archive_dump" -eq 0 ] && [ "$archive_cible" -gt 0 ]; then
   echo "en cas d'echec de la restauration, rearchiver par la migration 20261120120000 (appliquer-migrations.sh)"
 fi
 
+# 0. Extensions du dump (D-152 btree_gist, D-156 postgis...) : pg_restore -n ne
+#    restaure pas les objets EXTENSION, qui vivent hors des schemas restaures ;
+#    une contrainte d'exclusion ou une colonne geometrique echouerait sinon.
+#    Chaque extension du dump est creee si elle manque, dans le schema
+#    extensions (convention Supabase), hors de la transaction de restauration.
+extensions_dump=$(docker exec -i "$CONTENEUR" pg_restore --list < "$DUMP" | awk '$4 == "EXTENSION" && $5 == "-" {print $6}' | sort -u)
+for ext in $extensions_dump; do
+  case "$ext" in plpgsql) continue ;; esac
+  $PSQL -c "CREATE SCHEMA IF NOT EXISTS extensions; CREATE EXTENSION IF NOT EXISTS \"$ext\" WITH SCHEMA extensions;" >/dev/null 2>&1     || $PSQL -c "CREATE EXTENSION IF NOT EXISTS \"$ext\";" >/dev/null 2>&1     || echo "extension $ext indisponible dans l'image cible"
+done
+echo "extensions du dump verifiees : $(echo $extensions_dump | tr '
+' ' ')"
+
 # 1. Neutralisation des droits par defaut du schema public (tous les
 #    beneficiaires autres que le role proprietaire). Les CREATE SCHEMA
 #    ci-dessous sont hors de la transaction de restauration : en cas d'echec,
