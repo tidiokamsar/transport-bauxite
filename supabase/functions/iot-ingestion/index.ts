@@ -34,14 +34,19 @@ Deno.serve(async (req: Request) => {
   try {
     const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-    const { data: appareil, error: erreurAppareil } = await supabase
-      .from('iot_devices')
-      .select('device_id, status')
-      .eq('device_id', boitier)
-      .eq('api_key', cle)
-      .maybeSingle();
-    if (erreurAppareil) throw erreurAppareil;
-    if (!appareil || appareil.status !== 'active') return reponse(403, { erreur: 'Boîtier inconnu, clé invalide ou boîtier inactif' });
+    // D-152 : la cle n'est plus stockee en clair ; `appareil_authentifier`
+    // compare son hachage, refuse un jeton revoque, expire ou suspendu (28000)
+    // et met a jour la derniere communication. Le boitier doit etre actif et
+    // l'identifiant annonce doit etre celui du jeton.
+    const { data: lignes, error: erreurAppareil } = await supabase.rpc('appareil_authentifier', { p_jeton: cle });
+    if (erreurAppareil) {
+      if (erreurAppareil.code === '28000') return reponse(403, { erreur: 'Boîtier inconnu, clé invalide, expirée ou révoquée' });
+      throw erreurAppareil;
+    }
+    const appareil = (Array.isArray(lignes) ? lignes[0] : lignes) as { identifiant_materiel?: string; statut?: string } | null;
+    if (!appareil || appareil.identifiant_materiel !== boitier || appareil.statut !== 'actif') {
+      return reponse(403, { erreur: 'Boîtier inconnu, clé invalide ou boîtier inactif' });
+    }
 
     let corps: Record<string, unknown>;
     try {

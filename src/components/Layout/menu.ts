@@ -4,7 +4,7 @@ import {
   CircleDot, Package, ShoppingCart, Banknote, UserCog, Bell, Gauge,
   Cog, FileStack, Brain, MapPinned, Radio, TrendingUp, Radar,
   Target, Calculator, Activity, AlertTriangle, CalendarDays, Route, Waypoints,
-  ShieldAlert, Briefcase, Timer, ClipboardList, Scale, Wallet, Handshake, Receipt, Building, BadgeCheck, ClipboardCheck, Inbox, Armchair, Clock, type LucideIcon,
+  ShieldAlert, Briefcase, Timer, ClipboardList, Scale, Wallet, Handshake, Receipt, Building, BadgeCheck, ClipboardCheck, Inbox, Armchair, Clock, Smartphone, type LucideIcon,
 } from 'lucide-react';
 import { NOM_PRODUIT } from '../Brand/Marque';
 import { ecrireRoute, type RouteApp } from '../ui/routeur';
@@ -64,6 +64,7 @@ export const MENU: MenuItem[] = [
       { id: 'drivers', label: 'Chauffeurs', icon: Users },
       { id: 'habilitations', label: 'Habilitations chauffeurs', icon: BadgeCheck },
       { id: 'documents', label: 'Documents', icon: FileStack },
+      { id: 'appareils', label: 'Appareils', icon: Smartphone },
     ],
   },
   {
