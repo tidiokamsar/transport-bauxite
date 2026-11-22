@@ -35,9 +35,11 @@ export interface ColonneGabarit {
 }
 export interface SectionGabarit {
   type: string; cle?: string; titre?: string; libelle?: string; texte?: string;
-  champs?: string[]; colonnes?: ColonneGabarit[]; lignes_libres?: number;
+  champs?: (string | ChampGabarit)[]; colonnes?: ColonneGabarit[]; lignes_libres?: number;
   cases?: { role: string; libelle: string }[];
 }
+/** Champ d'une section « releves » ou « totaux » (FC : index de la pompe, totaux). */
+export interface ChampGabarit { cle: string; libelle: string; type?: string }
 /** Gabarit unique (fiche_gabarit) : derniere version active du modele du type de fiche. */
 export interface Gabarit { code: string; version: number; nom: string; orientation: 'portrait' | 'paysage'; objectif: string | null; sections: SectionGabarit[] }
 
@@ -45,7 +47,10 @@ export interface LignePrevue { trip_id: string; reference: string; etat: string;
 export interface LigneSaisie {
   id: string; rang: number; trip_id: string | null; reference: string | null;
   etapes: { cle?: string; quand?: string; gabarit?: string }[];
-  km_depart: number | null; km_arrivee: number | null; ticket_cbg: string | null; observations: string | null; socle: boolean;
+  km_depart?: number | null; km_arrivee?: number | null; ticket_cbg?: string | null; observations: string | null; socle: boolean;
+  // FC (D-140) : cles de la grille du gabarit FC.
+  vehicle_id?: string | null; engin?: string | null; beneficiaire?: string | null; compteur?: number | null;
+  litres?: number | null; signature?: string; comptabilisee?: boolean;
 }
 export interface Ecart { code: string; gravite: 'info' | 'alerte'; libelle: string; objet: string | null; attendu: string | null; constate: string | null }
 export interface FicheFeuille {
@@ -55,10 +60,26 @@ export interface FicheFeuille {
   driver_id: string | null; chauffeur: string | null; agent: string | null; nb_impressions: number; imprime_le: string | null;
   note: string | null; nb_ecarts: number | null; saisie_le: string | null; valide_le: string | null; motif_renvoi: string | null;
   saisie_par_moi: boolean; peut_ecrire: boolean;
+  stockage_id?: string | null; cuve?: string | null; index_pompe_debut?: number | null; index_pompe_fin?: number | null;
 }
 export interface Societe { raison_sociale: string; rccm: string | null; nif: string | null; adresse: string | null; ville: string | null; pays: string | null; telephone: string | null; email: string | null }
 /** Retour de fiche_feuille : ce que porte le papier et ce que reprend l'ecran de saisie. */
-export interface Feuille { fiche: FicheFeuille; societe: Societe | null; gabarit: Gabarit | null; prevues: LignePrevue[]; lignes: LigneSaisie[]; ecarts: Ecart[] }
+export interface Feuille {
+  fiche: FicheFeuille; societe: Societe | null; gabarit: Gabarit | null; prevues: LignePrevue[]; lignes: LigneSaisie[]; ecarts: Ecart[];
+  /** FC : engins du site, pour reconnaitre l'immatriculation lue sur la feuille. */
+  engins?: { id: string; registration: string }[];
+}
+
+/** Champs d'une section (releves, totaux) au format objet. */
+export const champsSection = (s: SectionGabarit | null | undefined): ChampGabarit[] =>
+  (s?.champs ?? []).filter((c): c is ChampGabarit => typeof c !== 'string');
+
+/** Total des litres d'une liste de valeurs saisies (virgule decimale admise) ; null si aucune. */
+export const totalLitres = (valeurs: (string | number | null | undefined)[]): number | null => {
+  const n = valeurs.map((v) => (v === null || v === undefined || String(v).trim() === '' ? null : Number(String(v).replace(',', '.'))))
+    .filter((v): v is number => v !== null && Number.isFinite(v));
+  return n.length ? Math.round(n.reduce((a, b) => a + b, 0) * 100) / 100 : null;
+};
 
 export const grilleDe = (g: Gabarit | null | undefined) => g?.sections.find((s) => s.type === 'grille') ?? null;
 export const sectionDe = (g: Gabarit | null | undefined, type: string) => g?.sections.find((s) => s.type === type) ?? null;
@@ -123,6 +144,10 @@ export const heureEtape = (l: LigneSaisie | undefined, cle: string) => l?.etapes
 
 export const dateFr = (d: string | null | undefined) => (d ? new Date(d.length === 10 ? `${d}T00:00:00` : d).toLocaleDateString('fr-FR') : '');
 export const dateHeureFr = (d: string | null | undefined) => (d ? new Date(d).toLocaleString('fr-FR') : '');
+
+/** Adresse de la page « Imprimer une fiche de distribution » du Carburant (cuve facultative, preremplie). */
+export const routeImpressionFicheCarburant = (cuve?: string) =>
+  `#/fuel/fiche/imprimer${cuve ? `?cuve=${encodeURIComponent(cuve)}` : ''}`;
 
 /** Adresse de la page « Saisir une fiche » d'un module (numero facultatif, prerempli). */
 export const routeSaisieFiche = (vue: string, numero?: string) =>

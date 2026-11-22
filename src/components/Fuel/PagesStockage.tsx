@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRightLeft, Ban, Gauge, PackagePlus, Pencil, RotateCcw } from 'lucide-react';
+import { ArrowRightLeft, Ban, Gauge, PackagePlus, Pencil, Printer, RotateCcw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
@@ -9,6 +9,7 @@ import { Historique } from '../ui/Historique';
 import { PageAction } from '../ui/PageAction';
 import { Informations, OngletPieces, PageDetail, Relation } from '../ui/PageDetail';
 import { FichesLiees } from '../Fiches/FichesLiees';
+import { routeImpressionFicheCarburant } from '../Fiches/socle/socle';
 import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
 import { Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
 import { SANS_SITE } from '../ui/referentiels';
@@ -98,6 +99,7 @@ export const FicheStockage = ({ id }: { id: string }) => {
       introuvable={stock.lignes !== null && !s}
       actions={[
         { id: 'reception', libelle: 'Réception CBG', icone: <PackagePlus className="h-4 w-4" />, ton: 'principal', visible: peutEcrire && Boolean(s?.actif), vers: nouveau('reception') },
+        { id: 'fiche-distribution', libelle: 'Imprimer une fiche de distribution', icone: <Printer className="h-4 w-4" />, visible: peutEcrire && Boolean(s?.actif), vers: routeImpressionFicheCarburant(id) },
         { id: 'inventaire', libelle: 'Inventaire', icone: <Gauge className="h-4 w-4" />, visible: peutEcrire && Boolean(s?.actif), vers: nouveau('inventaire') },
         { id: 'transfert', libelle: 'Transfert', icone: <ArrowRightLeft className="h-4 w-4" />, visible: peutEcrire && Boolean(s?.actif), vers: nouveau('transfert') },
         { id: 'modifier', libelle: 'Modifier', icone: <Pencil className="h-4 w-4" />, visible: peutEcrire && Boolean(s), vers: routeModifier(VUE_STOCKS, id) },
@@ -117,7 +119,7 @@ export const FicheStockage = ({ id }: { id: string }) => {
               ['Alerte', alerte && <Puce teinte={alerte.teinte}>{alerte.texte}</Puce>]] },
           ]} />
         ) },
-        { id: 'fiches', libelle: 'Fiches terrain', contenu: (s ? <FichesLiees titre="Fiches liées à la cuve" valeur={id} colonne="stockage_id" siteId={s.site_id} types={['livraison_carburant', 'inventaire']} /> : <SansDonnees message="Cuve introuvable" />) },
+        { id: 'fiches', libelle: 'Fiches terrain', contenu: (s ? <FichesLiees titre="Fiches liées à la cuve" valeur={id} colonne="stockage_id" siteId={s.site_id} types={['carburant', 'livraison_carburant', 'inventaire']} /> : <SansDonnees message="Cuve introuvable" />) },
         { id: 'relations', libelle: 'Registre', compte: mouvements.lignes?.length ?? null, contenu: (
           <div className="space-y-4">
             <div className="flex justify-end">
@@ -152,7 +154,7 @@ export const FicheStockage = ({ id }: { id: string }) => {
             </div>
           </div>
         ) },
-        { id: 'fiches', libelle: 'Fiches terrain', contenu: (s && <FichesLiees titre="Fiches de la cuve" colonne="stockage_id" valeur={id} siteId={s.site_id} types={['livraison_carburant','inventaire','securite','environnement']} />) },
+        { id: 'fiches', libelle: 'Fiches terrain', contenu: (s && <FichesLiees titre="Fiches de la cuve" colonne="stockage_id" valeur={id} siteId={s.site_id} types={['carburant','livraison_carburant','inventaire','securite','environnement']} />) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={mouvements.erreur || inventaires.erreur}
             source="stockages_carburant (déclaration), inventaires_carburant, mouvements_carburant (saisies et décisions)"
