@@ -28,8 +28,11 @@ describe('parametres lus par le serveur (D-061)', () => {
       'alerte_action_corrective_retard_active', 'alerte_controle_non_conforme_active', 'alerte_document_expire_active',
       'alerte_ecart_carburant_l', 'alerte_epi_echu_active', 'alerte_immobilisation_longue_h', 'alerte_inspection_retard_active',
       'alerte_intervention_retard_active', 'alerte_voyage_sans_ticket_h',
-      'carburant_validation_separee', 'clauses_renonciation_separee', 'consultation_offres_minimum', 'contrats_alerte_echeance_jours', 'controle_depart_exige',
-      'fournisseurs_alerte_documents_jours', 'kilometrage_validation_separee', 'mfa_exige', 'paiements_validation_separee',
+      'carburant_validation_separee', 'chauffeur_code_blocage_minutes', 'chauffeur_code_essais_max', 'clauses_renonciation_separee', 'consultation_offres_minimum', 'contrats_alerte_echeance_jours', 'controle_depart_exige',
+      'fournisseurs_alerte_documents_jours',
+      'gps_conservation_mois', 'gps_fraicheur_hors_ligne_secondes', 'gps_fraicheur_recente_secondes', 'gps_precision_aberrante_m',
+      'gps_precision_imprecise_m', 'gps_retard_ancienne_minutes', 'gps_service_tolerance_minutes', 'gps_tolerance_futur_secondes', 'gps_vitesse_max_kmh',
+      'kilometrage_validation_separee', 'mfa_exige', 'paiements_validation_separee',
       'planification_cloture_separee', 'pneu_inspection_max_jours', 'pneu_profondeur_min_mm', 'pneu_reforme_precoce_km',
       'tolerance_poids_cbg_t',
     ]);
@@ -46,6 +49,9 @@ describe('parametres lus par le serveur (D-061)', () => {
     expect(valeurValide(offres, '2')).toBe(true);
     expect(valeurValide(offres, '1.5')).toBe(false);
     expect(valeurValide(offres, '0')).toBe(false);
+    const gps = REGLAGES.find((r) => r.cle === 'gps_conservation_mois')!;
+    expect(valeurValide(gps, '12')).toBe(true);
+    expect(valeurValide(gps, '0')).toBe(false);
   });
 });
 

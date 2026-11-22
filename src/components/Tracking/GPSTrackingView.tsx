@@ -1,281 +1,187 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { MapPinned, RefreshCw, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { CarteCommune } from '../Carte/CarteCommune';
 import {
-  MapPinned, Navigation, AlertCircle, Clock, Gauge, RefreshCw, Activity, Filter, Download, Maximize2
-} from 'lucide-react';
-import { LiveMapView } from './LiveMapView';
+  COULEURS_DEFAUT, LIBELLES_ETAT_GPS, LIBELLES_FRAICHEUR, LIBELLES_QUALITE, fusionnerCouleurs, formaterAge, formaterCap, formaterHeure,
+  urlTuiles, type CouleursCarte, type EtatGps, type PositionCamion,
+} from '../Carte/carte';
+import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
+import { routeDetail, routeListe } from '../ui/routeur';
 
-interface VehiclePosition {
-  id: string;
-  vehicle_id: string;
-  registration: string;
-  latitude: number;
-  longitude: number;
-  speed_kmh: number;
-  heading: number;
-  timestamp: string;
-  driver_name?: string;
-  status: string;
-  fuel_level?: number;
-  engine_on: boolean;
+// Suivi GPS (D-156, CDC 7) : derniere position par camion lue dans
+// v_dernieres_positions (droits D-151 : exploitation, direction,
+// administrateur ; perimetre du camion). Age et fraicheur sur l'heure de
+// CAPTURE, seuils du serveur ; une position au-dela du seuil n'est jamais
+// presentee comme actuelle. Aucune valeur inventee : cap, vitesse ou
+// precision absents sont affiches comme tels. Rafraichissement periodique
+// (Realtime retire, D-016 ; A11), cadence du serveur.
+
+const ETATS: EtatGps[] = ['mouvement', 'arret', 'ancienne', 'non_qualifiee', 'anomalie'];
+const TEINTE_FRAICHEUR = { recente: 'vert', ancienne: 'orange', hors_ligne: 'gris' } as const;
+
+interface Parametres {
+  fraicheur_recente_s: number;
+  fraicheur_hors_ligne_s: number;
+  rafraichissement_s: number;
+  tuiles_url: string | null;
+  couleurs: Record<string, unknown>;
 }
 
+const nombre = (v: number | null, unite: string, decimales = 0) => (v === null || v === undefined ? 'non fournie' : `${Number(v).toFixed(decimales)} ${unite}`);
+
 export const GPSTrackingView = () => {
-  const [vehicles, setVehicles] = useState<VehiclePosition[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [autoRefresh, setAutoRefresh] = useState(true);
-  const [noGpsCount, setNoGpsCount] = useState(0);
+  const [positions, setPositions] = useState<PositionCamion[] | null>(null);
+  const [parametres, setParametres] = useState<Parametres | null>(null);
+  const [erreur, setErreur] = useState('');
+  const [luLe, setLuLe] = useState<Date | null>(null);
+  const [selection, setSelection] = useState<string | null>(null);
+  const [filtre, setFiltre] = useState<EtatGps | 'tous'>('tous');
+  const [auto, setAuto] = useState(true);
 
-  const fetchLivePositions = useCallback(async () => {
-    try {
-      // Récupérer les dernières positions GPS de chaque véhicule
-      const { data: vehiclesData, error: vehiclesError } = await supabase
-        .from('vehicles')
-        .select(`
-          id,
-          registration,
-          status
-        `)
-        .eq('gps_device_active', true)
-        .limit(50);
-
-      if (vehiclesError) throw vehiclesError;
-
-      if (vehiclesData && vehiclesData.length > 0) {
-        // Pour chaque véhicule, récupérer la dernière position GPS.
-        // Un véhicule sans relevé GPS n'est PAS affiché : aucune position
-        // n'est fabriquée, il est compté « sans signal ».
-        const positions = await Promise.all(
-          vehiclesData.map(async (vehicle): Promise<VehiclePosition | null> => {
-            const { data: gpsData } = await supabase
-              .from('iot_gps_readings')
-              .select('*')
-              .eq('vehicle_id', vehicle.id)
-              .order('reading_timestamp', { ascending: false })
-              .limit(1)
-              .maybeSingle();
-
-            if (!gpsData?.latitude || !gpsData?.longitude) {
-              return null;
-            }
-
-            // Récupérer le chauffeur actuel si en mission
-            const { data: tripData } = await supabase
-              .from('trips')
-              .select(`
-                driver_id,
-                drivers(name)
-              `)
-              .eq('vehicle_id', vehicle.id)
-              .in('status', ['in_progress', 'planned'])
-              .order('planned_date', { ascending: false })
-              .limit(1)
-              .single();
-
-            // Récupérer le niveau de carburant si disponible
-            const { data: fuelData } = await supabase
-              .from('iot_fuel_readings')
-              .select('fuel_level_percentage')
-              .eq('vehicle_id', vehicle.id)
-              .order('reading_timestamp', { ascending: false })
-              .limit(1)
-              .maybeSingle();
-
-            return {
-              id: vehicle.id,
-              vehicle_id: vehicle.id,
-              registration: vehicle.registration,
-              latitude: parseFloat(gpsData.latitude),
-              longitude: parseFloat(gpsData.longitude),
-              speed_kmh: parseFloat(gpsData.speed_kmh || 0),
-              heading: 0,
-              timestamp: gpsData.reading_timestamp || new Date().toISOString(),
-              driver_name: (tripData?.drivers as unknown as { name?: string } | null)?.name,
-              status: vehicle.status,
-              fuel_level: fuelData?.fuel_level_percentage,
-              engine_on: gpsData?.ignition_status ?? false
-            };
-          })
-        );
-
-        setNoGpsCount(positions.filter(p => p === null).length);
-        setVehicles(positions.filter((p): p is VehiclePosition => p !== null));
-      }
-    } catch (error) {
-      console.error('Error fetching GPS positions:', error);
-    } finally {
-      setLoading(false);
+  const charger = useCallback(async () => {
+    const [p, v] = await Promise.all([
+      supabase.rpc('gps_parametres'),
+      supabase.from('v_dernieres_positions').select('*').order('immatriculation'),
+    ]);
+    if (p.error || v.error) {
+      setErreur((p.error ?? v.error)?.message ?? 'Lecture impossible');
+      return;
     }
+    setErreur('');
+    setParametres(p.data as Parametres);
+    setPositions((v.data ?? []) as PositionCamion[]);
+    setLuLe(new Date());
   }, []);
 
+  useEffect(() => { charger(); }, [charger]);
+  const cadence = Math.max(10, parametres?.rafraichissement_s ?? 30);
   useEffect(() => {
-    fetchLivePositions();
+    if (!auto) return undefined;
+    const t = setInterval(charger, cadence * 1000);
+    return () => clearInterval(t);
+  }, [auto, cadence, charger]);
 
-    if (autoRefresh) {
-      const interval = setInterval(fetchLivePositions, 15000); // Refresh every 15 seconds
-      return () => clearInterval(interval);
-    }
-  }, [autoRefresh, fetchLivePositions]);
-
-  const movingVehicles = vehicles.filter(v => v.speed_kmh > 5).length;
-  const stoppedVehicles = vehicles.filter(v => v.speed_kmh <= 5).length;
-  const averageSpeed = vehicles.length > 0
-    ? Math.round(vehicles.reduce((sum, v) => sum + v.speed_kmh, 0) / vehicles.length)
-    : 0;
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
+  const couleurs: CouleursCarte = useMemo(() => (parametres ? fusionnerCouleurs(parametres.couleurs) : COULEURS_DEFAUT), [parametres]);
+  const tuiles = urlTuiles(parametres?.tuiles_url, import.meta.env.VITE_CARTE_TUILES_URL as string | undefined);
+  const visibles = (positions ?? []).filter((p) => filtre === 'tous' || p.etat_gps === filtre);
+  const choisi = (positions ?? []).find((p) => p.vehicle_id === selection) ?? null;
+  const compte = (e: EtatGps) => (positions ?? []).filter((p) => p.etat_gps === e).length;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Suivi GPS en Temps Réel</h1>
-          <p className="text-gray-600">Géolocalisation et télématique de la flotte</p>
-          {noGpsCount > 0 && (
-            <p className="mt-1 text-sm font-medium text-amber-600">
-              {noGpsCount} véhicule{noGpsCount > 1 ? 's' : ''} équipé{noGpsCount > 1 ? 's' : ''} sans signal GPS — non affiché{noGpsCount > 1 ? 's' : ''} sur la carte
-            </p>
-          )}
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-stone-900"><MapPinned className="h-6 w-6" /> Suivi GPS</h1>
+          <p className="text-sm text-stone-500">
+            Dernière position connue de chaque camion. « Récente » : capturée il y a moins de {parametres?.fraicheur_recente_s ?? '…'} s ;
+            au-delà de {parametres?.fraicheur_hors_ligne_s ?? '…'} s, le terminal est considéré hors ligne.
+          </p>
         </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setAutoRefresh(!autoRefresh)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg border ${
-              autoRefresh
-                ? 'bg-green-50 border-green-600 text-green-700'
-                : 'bg-gray-50 border-gray-300 text-gray-700'
-            }`}
-          >
-            <Activity className={`w-5 h-5 ${autoRefresh ? 'animate-pulse' : ''}`} />
-            Auto-refresh {autoRefresh ? 'ON' : 'OFF'}
-          </button>
-          <button
-            onClick={fetchLivePositions}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-          >
-            <RefreshCw className="w-5 h-5" />
-            Actualiser
+        <div className="flex items-center gap-2">
+          <label className="flex items-center gap-2 text-sm text-stone-600">
+            <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Relire toutes les {cadence} s
+          </label>
+          <button type="button" onClick={charger} className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-50">
+            <RefreshCw className="h-4 w-4" /> Relire
           </button>
         </div>
+      </header>
+
+      {erreur && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">Lecture impossible : {erreur}</div>}
+
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setFiltre('tous')}
+          className={`rounded-full border px-3 py-1 text-sm ${filtre === 'tous' ? 'border-stone-800 bg-stone-800 text-white' : 'border-stone-300'}`}>
+          Tous ({positions?.length ?? 0})
+        </button>
+        {ETATS.map((e) => (
+          <button key={e} type="button" onClick={() => setFiltre(e)} title={LIBELLES_ETAT_GPS[e]}
+            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm ${filtre === e ? 'border-stone-800' : 'border-stone-300'}`}>
+            <span className="h-3 w-3 rounded-full" style={{ backgroundColor: couleurs[e] }} />
+            {LIBELLES_ETAT_GPS[e]} ({compte(e)})
+          </button>
+        ))}
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-green-600 text-white p-6 rounded-lg shadow-sm">
-          <div className="flex items-center gap-4">
-            <Navigation className="w-8 h-8 opacity-80" />
-            <div>
-              <p className="text-sm opacity-90">En mouvement</p>
-              <p className="text-3xl font-bold">{movingVehicles}</p>
-              <p className="text-xs opacity-75">véhicules actifs</p>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="h-[520px] lg:col-span-2">
+          {positions === null && !erreur ? (
+            <div className="flex h-full items-center justify-center rounded-xl border border-stone-200 text-sm text-stone-500">Chargement…</div>
+          ) : positions && positions.length === 0 ? (
+            <div className="flex h-full items-center justify-center rounded-xl border border-stone-200">
+              <SansDonnees message="Sans données" detail="Aucune position reçue : aucune tablette ou aucun boîtier en service, ou aucun camion visible dans votre périmètre." />
             </div>
-          </div>
-        </div>
-
-        <div className="bg-orange-600 text-white p-6 rounded-lg shadow-sm">
-          <div className="flex items-center gap-4">
-            <Clock className="w-8 h-8 opacity-80" />
-            <div>
-              <p className="text-sm opacity-90">Arrêtés</p>
-              <p className="text-3xl font-bold">{stoppedVehicles}</p>
-              <p className="text-xs opacity-75">véhicules arrêtés</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-red-600 text-white p-6 rounded-lg shadow-sm">
-          <div className="flex items-center gap-4">
-            <AlertCircle className="w-8 h-8 opacity-80" />
-            <div>
-              <p className="text-sm opacity-90">Moteur éteint</p>
-              <p className="text-3xl font-bold">
-                {vehicles.filter(v => !v.engine_on).length}
-              </p>
-              <p className="text-xs opacity-75">véhicules éteints</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-blue-600 text-white p-6 rounded-lg shadow-sm">
-          <div className="flex items-center gap-4">
-            <Gauge className="w-8 h-8 opacity-80" />
-            <div>
-              <p className="text-sm opacity-90">Vitesse moy.</p>
-              <p className="text-3xl font-bold">{averageSpeed}</p>
-              <p className="text-xs opacity-75">km/h</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content - Carte plein écran */}
-      <div className="bg-white rounded-lg shadow-sm">
-        <div className="p-6 border-b border-gray-200 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <MapPinned className="w-5 h-5 text-blue-600" />
-            <h2 className="text-lg font-semibold text-gray-900">Carte interactive</h2>
-          </div>
-          <div className="flex items-center gap-2">
-            <button className="p-2 hover:bg-gray-100 rounded">
-              <Filter className="w-5 h-5 text-gray-600" />
-            </button>
-            <button className="p-2 hover:bg-gray-100 rounded">
-              <Download className="w-5 h-5 text-gray-600" />
-            </button>
-            <button className="p-2 hover:bg-gray-100 rounded">
-              <Maximize2 className="w-5 h-5 text-gray-600" />
-            </button>
-          </div>
-        </div>
-
-        {/* Carte GPS en temps réel */}
-        <div className="relative h-[60vh] min-h-[320px] bg-gray-100 sm:h-[700px]">
-          <LiveMapView />
-        </div>
-      </div>
-
-      {/* Alertes en temps réel */}
-      <div className="bg-white rounded-lg shadow-sm p-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 text-orange-600" />
-          Alertes en temps réel
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {vehicles.filter(v => v.speed_kmh === 0 && v.engine_on).length > 0 && (
-            <div className="p-4 bg-orange-50 border border-orange-200 rounded-lg">
-              <p className="text-sm font-medium text-orange-900">Arrêt prolongé</p>
-              <p className="text-xs text-orange-700 mt-1">
-                {vehicles.filter(v => v.speed_kmh === 0 && v.engine_on).length} véhicule(s) arrêté(s) moteur allumé
-              </p>
-            </div>
-          )}
-
-          {vehicles.filter(v => v.fuel_level && v.fuel_level < 20).length > 0 && (
-            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-              <p className="text-sm font-medium text-yellow-900">Carburant faible</p>
-              <p className="text-xs text-yellow-700 mt-1">
-                {vehicles.filter(v => v.fuel_level && v.fuel_level < 20).length} véhicule(s) niveau bas
-              </p>
-            </div>
-          )}
-
-          {vehicles.filter(v => v.speed_kmh > 80).length > 0 && (
-            <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-              <p className="text-sm font-medium text-red-900">Excès de vitesse</p>
-              <p className="text-xs text-red-700 mt-1">
-                {vehicles.filter(v => v.speed_kmh > 80).length} véhicule(s) au-dessus de 80 km/h
-              </p>
-            </div>
+          ) : (
+            <CarteCommune positions={visibles} couleurs={couleurs} tuilesUrl={tuiles} selection={selection} onSelection={setSelection} />
           )}
         </div>
+        <Panneau titre={choisi ? choisi.immatriculation : 'Camions'}
+          action={choisi && <button type="button" onClick={() => setSelection(null)} aria-label="Fermer la fiche"><X className="h-4 w-4" /></button>}>
+          {choisi ? <FicheCamion p={choisi} couleurs={couleurs} /> : (
+            <ul className="max-h-[440px] divide-y divide-stone-100 overflow-y-auto text-sm">
+              {visibles.length === 0 && <li className="py-3 text-stone-500">Sans données</li>}
+              {visibles.map((p) => (
+                <li key={p.vehicle_id}>
+                  <button type="button" onClick={() => setSelection(p.vehicle_id)} className="flex w-full items-center justify-between gap-2 py-2 text-left hover:bg-stone-50">
+                    <span className="flex items-center gap-2">
+                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: couleurs[p.etat_gps] }} />
+                      <span className="font-medium">{p.immatriculation}</span>
+                    </span>
+                    <span className="text-xs text-stone-500">{formaterAge(p.age_s)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panneau>
       </div>
+      <Provenance source="v_dernieres_positions (positions_gps, heure de capture), seuils gps_fraicheur_*" heure={luLe} />
     </div>
   );
 };
+
+const Ligne = ({ libelle, children }: { libelle: string; children: ReactNode }) => (
+  <div className="flex justify-between gap-3 py-1"><dt className="text-stone-500">{libelle}</dt><dd className="text-right font-medium text-stone-800">{children}</dd></div>
+);
+
+// Fiche contextuelle (CDC 7.2).
+const FicheCamion = ({ p, couleurs }: { p: PositionCamion; couleurs: CouleursCarte }) => (
+  <div className="space-y-3 text-sm">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-white" style={{ backgroundColor: couleurs[p.etat_gps] }}>
+        {LIBELLES_ETAT_GPS[p.etat_gps]}
+      </span>
+      <Puce teinte={TEINTE_FRAICHEUR[p.fraicheur]}>{LIBELLES_FRAICHEUR[p.fraicheur]} · {formaterAge(p.age_s)}</Puce>
+    </div>
+    {!p.est_actuelle && (
+      <p className="rounded-lg bg-stone-100 p-2 text-xs text-stone-600">Dernière position connue, pas une position actuelle.</p>
+    )}
+    <dl className="divide-y divide-stone-100">
+      <Ligne libelle="Chauffeur">{p.chauffeur_nom ?? 'aucun service ouvert'}</Ligne>
+      <Ligne libelle="Shift">{p.poste_libelle ?? '—'}{p.service_en_cours === false && p.service_id ? ' (service clos)' : ''}</Ligne>
+      <Ligne libelle="Site">{p.site_nom ?? '—'}</Ligne>
+      <Ligne libelle="Rotation">{p.trip_reference ? `${p.trip_reference} (${p.trip_etat})` : 'aucune en cours'}</Ligne>
+      <Ligne libelle="Vitesse">{nombre(p.vitesse_kmh, 'km/h', 1)}</Ligne>
+      <Ligne libelle="Cap">{formaterCap(p.cap_deg)}</Ligne>
+      <Ligne libelle="Précision">{nombre(p.precision_m, 'm', 1)}</Ligne>
+      <Ligne libelle="Capturée le">{formaterHeure(p.capture_le)}</Ligne>
+      <Ligne libelle="Reçue le">{formaterHeure(p.recu_le)}</Ligne>
+      <Ligne libelle="Qualité">{LIBELLES_QUALITE[p.qualite] ?? p.qualite}{p.motifs_qualite.length ? ` (${p.motifs_qualite.join(', ')})` : ''}</Ligne>
+      <Ligne libelle="Source">{p.source}{p.appareil_identifiant ? ` · ${p.appareil_identifiant}` : ''}</Ligne>
+      <Ligne libelle="Terminal">
+        {p.appareil_statut ?? '—'}
+        {p.appareil_batterie !== null ? ` · batterie ${p.appareil_batterie} %` : ''}
+        {p.appareil_derniere_communication ? ` · vu ${formaterHeure(p.appareil_derniere_communication)}` : ''}
+      </Ligne>
+      <Ligne libelle="État opérationnel">{p.etat_operationnel ?? '—'}</Ligne>
+    </dl>
+    <div className="flex flex-wrap gap-2 text-xs">
+      <a className="rounded-lg border border-stone-300 px-2 py-1 hover:bg-stone-50" href={routeDetail('vehicles', p.vehicle_id)}>Fiche camion</a>
+      {p.trip_id && <a className="rounded-lg border border-stone-300 px-2 py-1 hover:bg-stone-50" href={routeDetail('trips', p.trip_id)}>Voyage</a>}
+      <a className="rounded-lg border border-stone-300 px-2 py-1 hover:bg-stone-50" href={routeListe('route-history')}>Historique GPS</a>
+      <a className="rounded-lg border border-stone-300 px-2 py-1 hover:bg-stone-50" href={routeListe('incidents')}>Incidents</a>
+      <a className="rounded-lg border border-stone-300 px-2 py-1 hover:bg-stone-50" href={routeListe('maintenance')}>Maintenance</a>
+    </div>
+  </div>
+);

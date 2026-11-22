@@ -35,8 +35,8 @@ SELECT ok(NOT has_table_privilege('anon', 'public.vehicle_tracking', 'SELECT') A
 SELECT is((SELECT count(*)::int FROM pg_trigger WHERE tgrelid = 'public.trips'::regclass AND NOT tgisinternal
             AND tgname < 'garde_a_ressources_perimetre' AND tgname LIKE 'garde%'), 0,
   'la garde de perimetre des ressources passe avant les autres gardes de trips');
-SELECT ok(has_function_privilege('service_role', 'public.ingest_gps_data(text, numeric, numeric, numeric, numeric, numeric)', 'EXECUTE')
-          AND NOT has_function_privilege('authenticated', 'public.ingest_gps_data(text, numeric, numeric, numeric, numeric, numeric)', 'EXECUTE'),
+SELECT ok(has_function_privilege('service_role', 'public.ingest_gps_data(text, numeric, numeric, numeric, numeric, numeric, timestamptz, numeric, uuid)', 'EXECUTE')
+          AND NOT has_function_privilege('authenticated', 'public.ingest_gps_data(text, numeric, numeric, numeric, numeric, numeric, timestamptz, numeric, uuid)', 'EXECUTE'),
   'les positions arrivent seulement par l''ingestion (service_role)');
 
 -- Donnees : deux sites, un engin et un voyage par site
