@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { naviguer, routeDetail } from '../ui/routeur';
-import { VUE_PNEUS } from './socle';
+import { Puce } from '../ui/Panneau';
+import { VUE_PNEUS, appeler } from './socle';
 
 // Briques communes aux espaces et a la fiche Pneus (D-091).
 
@@ -41,3 +42,27 @@ export const Douchette = ({ action, libelle = 'Code SIGTB ou numéro de série' 
   );
 };
 
+/** Mention d'une valeur par defaut D-141 et action de confirmation (journalisee). */
+export const ConfirmerDefaut = ({ objet, id, peut, apres }: { objet: string; id: string; peut: boolean; apres: () => void }) => {
+  const [ouvert, setOuvert] = useState(false);
+  const [motif, setMotif] = useState('Valeur vérifiée');
+  const [erreur, setErreur] = useState('');
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <Puce teinte="orange">Valeur par défaut à vérifier</Puce>
+      {peut && !ouvert && <button type="button" onClick={() => setOuvert(true)} className="text-xs font-semibold text-orange-800 hover:underline">Confirmer</button>}
+      {ouvert && (
+        <>
+          <input aria-label="Motif de la confirmation" value={motif} onChange={(e) => setMotif(e.target.value)} className="rounded border border-stone-300 px-2 py-1 text-xs" />
+          <button type="button" onClick={async () => {
+            const e = await appeler('confirmer_parametre_pneu', { p_objet: objet, p_id: id, p_motif: motif.trim() });
+            if (e) { setErreur(e); return; }
+            setOuvert(false); apres();
+          }} className="rounded bg-orange-700 px-2 py-1 text-xs font-semibold text-white">Valider</button>
+          <button type="button" onClick={() => setOuvert(false)} className="text-xs text-stone-600">Annuler</button>
+        </>
+      )}
+      {erreur && <span role="alert" className="text-xs text-red-700">{erreur}</span>}
+    </span>
+  );
+};

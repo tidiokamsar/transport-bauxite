@@ -22,6 +22,11 @@ $$;
 SELECT plan(117);
 DELETE FROM public.settings WHERE key IN ('pneu_blocage_montage_actif', 'pneu_blocage_remise_service_actif', 'pneu_configuration_exigee',
                                           'achats_validation_separee');
+-- Valeurs par defaut D-141 (seuil generique, criteres de rechapage) mises de
+-- cote : ce test pose ses propres seuils et criteres.
+UPDATE public.pneus_seuils SET actif = false WHERE generique;
+UPDATE public.pneus_criteres_rechapage SET actif = false WHERE code IN
+  ('SANS-COUPURE-TRAVERSANTE', 'SANS-SEPARATION-NAPPES', 'FLANCS-SANS-HERNIE', 'CONTROLE-RECHAPEUR');
 
 -- Acteurs : U1 chef maintenance (ecriture, pas d'approbation), U2 directeur
 -- (approbation maintenance), U3 administrateur, U4 chauffeur (lecture),

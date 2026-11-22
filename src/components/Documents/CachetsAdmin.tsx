@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { ListePieces } from '../ui/PiecesJointes';
+import { imageCachet } from './documents';
 
 // Registre des cachets autorises et delegations de signature (D-131),
 // reserve a l'administrateur. Chaque cachet est lie a un responsable
@@ -12,6 +13,7 @@ interface Cachet {
   id: string; libelle: string; organisation: string; service: string | null;
   responsable: string | null; types_documents: string[]; valide_du: string; valide_au: string | null;
   actif: boolean; cree_le: string; motif_retrait: string | null; piece_id: string | null;
+  type_cachet: string; image_svg: string | null; note: string | null; retire_le: string | null;
 }
 interface Profil { id: string; full_name: string | null; role: string }
 interface Delegation {
@@ -40,10 +42,11 @@ export const CachetsAdmin = () => {
   const [finDelegation, setFinDelegation] = useState('');
   const [motifDelegation, setMotifDelegation] = useState('');
   const [imagePour, setImagePour] = useState<string | null>(null);
+  const [edition, setEdition] = useState<{ id: string; responsable: string; types: string; du: string; au: string; motif: string } | null>(null);
 
   const charger = useCallback(async () => {
     const [c, p, d] = await Promise.all([
-      supabase.from('documents_cachets').select('id, libelle, organisation, service, responsable, types_documents, valide_du, valide_au, actif, cree_le, motif_retrait, piece_id').order('cree_le', { ascending: false }),
+      supabase.from('documents_cachets').select('id, libelle, organisation, service, responsable, types_documents, valide_du, valide_au, actif, cree_le, motif_retrait, piece_id, type_cachet, image_svg, note, retire_le').order('cree_le', { ascending: false }),
       supabase.from('profiles').select('id, full_name, role').eq('status', 'active').order('full_name'),
       supabase.from('documents_delegations').select('id, delegant, delegataire, role_delegue, du, au, actif, motif, motif_retrait').order('cree_le', { ascending: false }),
     ]);
@@ -75,6 +78,20 @@ export const CachetsAdmin = () => {
     setEnCours(false);
     if (error) { setErreur(error.message); return; }
     setMotifRetrait(''); setMessage('Cachet retiré.'); charger();
+  };
+
+  const modifier = async () => {
+    if (!edition) return;
+    if (!edition.responsable || edition.motif.trim().length < 5) { setErreur('Responsable et motif (5 caractères au moins) obligatoires.'); return; }
+    setEnCours(true); setErreur(''); setMessage('');
+    const { error } = await supabase.rpc('modifier_cachet', {
+      p_cachet: edition.id, p_responsable: edition.responsable,
+      p_types: edition.types.split(',').map((x) => x.trim()).filter(Boolean),
+      p_valide_du: edition.du, p_valide_au: edition.au || null, p_motif: edition.motif.trim(),
+    });
+    setEnCours(false);
+    if (error) { setErreur(error.message); return; }
+    setEdition(null); setMessage('Cachet modifié (journalisé).'); charger();
   };
 
   const associerImage = async (cachetId: string) => {
@@ -153,18 +170,20 @@ export const CachetsAdmin = () => {
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-sm" aria-label="Cachets autorisés">
                   <thead><tr className="border-b border-stone-200 text-left text-stone-500">
-                    <th className="py-2">Libellé</th><th>Service</th><th>Responsable</th><th>Types</th><th>Validité</th><th>État</th><th>Action</th>
+                    <th className="py-2">Aperçu</th><th>Libellé</th><th>Service</th><th>Responsable</th><th>Types</th><th>Validité</th><th>État</th><th>Action</th>
                   </tr></thead>
                   <tbody>{cachets.map((c) => (
-                    <tr key={c.id} className="border-b border-stone-100">
-                      <td className="py-1.5">{c.libelle}<span className="block text-xs text-stone-500">{c.organisation}</span></td>
+                    <tr key={c.id} className="border-b border-stone-100 align-top">
+                      <td className="py-1.5">{c.image_svg ? <img src={imageCachet(c.image_svg)} alt={`Aperçu : ${c.libelle}`} className="h-20 w-20" /> : <span className="text-xs text-stone-500">{c.type_cachet === 'physique' ? 'Physique' : '—'}</span>}</td>
+                      <td className="py-1.5">{c.libelle}<span className="block text-xs text-stone-500">{c.organisation} · {c.type_cachet === 'electronique_interne' ? 'électronique interne' : 'physique'}</span>{c.note && <span className="block text-xs text-amber-800">{c.note}</span>}</td>
                       <td>{c.service ?? '—'}</td>
                       <td>{profils.find((p) => p.id === c.responsable)?.full_name ?? c.responsable ?? '—'}</td>
-                      <td className="text-xs">{c.types_documents.join(', ') || 'tous'}</td>
+                      <td className="text-xs">{c.types_documents.join(', ') || 'aucun (sans usage)'}</td>
                       <td>{date(c.valide_du)} → {c.valide_au ? date(c.valide_au) : 'sans fin'}</td>
                       <td><Puce teinte={c.actif ? 'vert' : 'gris'}>{c.actif ? 'Actif' : 'Retiré'}</Puce>{!c.actif && c.motif_retrait && <span className="block text-xs">{c.motif_retrait}</span>}</td>
                       <td className="space-x-2 whitespace-nowrap">
-                        {c.actif && <button onClick={() => setImagePour(imagePour === c.id ? null : c.id)} className="rounded border border-stone-300 px-2 py-1 text-xs">Image</button>}
+                        {c.actif && c.type_cachet === 'physique' && <button onClick={() => setImagePour(imagePour === c.id ? null : c.id)} className="rounded border border-stone-300 px-2 py-1 text-xs">Image</button>}
+                        {!c.retire_le && <button onClick={() => setEdition({ id: c.id, responsable: c.responsable ?? '', types: c.types_documents.join(', '), du: c.valide_du, au: c.valide_au ?? '', motif: '' })} className="rounded border border-stone-300 px-2 py-1 text-xs">Modifier</button>}
                         {c.actif && <button onClick={() => retirer(c.id)} disabled={enCours} className="rounded border border-red-200 px-2 py-1 text-xs text-red-700">Retirer</button>}
                       </td>
                     </tr>
@@ -172,6 +191,34 @@ export const CachetsAdmin = () => {
                 </table>
               </div>
             )}
+
+        {edition && (
+          <div className="mt-3 grid gap-3 rounded-lg border border-stone-200 p-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Modifier le cachet">
+            <label className="text-sm">Responsable habilité
+              <select value={edition.responsable} onChange={(e) => setEdition({ ...edition, responsable: e.target.value })} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2">
+                <option value="">Choisir</option>
+                {profils.map((p) => <option key={p.id} value={p.id}>{p.full_name ?? p.id} ({p.role})</option>)}
+              </select>
+            </label>
+            <label className="text-sm sm:col-span-2">Types autorisés (codes de modèles, séparés par des virgules ; vide = aucun usage)
+              <input value={edition.types} onChange={(e) => setEdition({ ...edition, types: e.target.value })} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2" />
+            </label>
+            <label className="text-sm">Valide du
+              <input type="date" value={edition.du} onChange={(e) => setEdition({ ...edition, du: e.target.value })} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2" />
+            </label>
+            <label className="text-sm">Valide au (vide = sans fin)
+              <input type="date" value={edition.au} onChange={(e) => setEdition({ ...edition, au: e.target.value })} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2" />
+            </label>
+            <label className="text-sm">Motif
+              <input value={edition.motif} onChange={(e) => setEdition({ ...edition, motif: e.target.value })} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2" />
+            </label>
+            <div className="flex items-end gap-2">
+              <button onClick={modifier} disabled={enCours} className="rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Enregistrer la modification</button>
+              <button onClick={() => setEdition(null)} className="rounded-lg px-3 py-2 text-sm text-stone-600">Annuler</button>
+            </div>
+            <p className="text-xs text-stone-500 sm:col-span-2 xl:col-span-3">Un cachet électronique s'appose seulement aux étapes dont le circuit demande un cachet électronique interne ; il ne remplace jamais un cachet physique exigé.</p>
+          </div>
+        )}
 
         {imagePour && (
           <div className="mt-3 rounded-lg border border-stone-200 p-3">
