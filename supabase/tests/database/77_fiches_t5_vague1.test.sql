@@ -37,8 +37,8 @@ INSERT INTO public.drivers (id, name, license_number, license_category, license_
   ('00000000-0000-4000-8f77-0000000000c1', 'Chauffeur T5', 'T5-1', 'C', current_date + 100, current_date - 100, 'active');
 
 -- Catalogue : les sept familles passent deployees.
-SELECT is((SELECT count(*)::int FROM public.fiches_catalogue WHERE statut = 'deployee'), 21,
-  'dix familles deployees (FR, FP, FC + les sept de la vague 1)');
+SELECT is((SELECT count(*)::int FROM public.v_fiches_catalogue_actives WHERE statut = 'deployee'), 18,
+  'fiches actives deployees : les 17 codes conserves et FCL (D-144)');
 
 -- FIMM : creation puis saisie -> declarer_immobilisation (D-025).
 SELECT pg_temp.se_connecter('00000000-0000-4000-8f77-000000000001');
@@ -48,7 +48,7 @@ CREATE TEMP TABLE fimm AS SELECT public.creer_fiche_metier(p_type := 'immobilisa
   p_agent := 'Agent T5') AS id;
 SELECT is((SELECT numero LIKE 'FIMM-%' FROM public.fiches_terrain WHERE id = (SELECT id FROM fimm)), true,
   'fiche FIMM numerotee');
-SELECT is((SELECT module_proprietaire FROM public.fiches_catalogue WHERE code = 'FIMM' AND statut = 'deployee'),
+SELECT is((SELECT module_proprietaire FROM public.v_fiches_catalogue_actives WHERE code = 'FIMM'),
   'maintenance', 'FIMM rattachee au module maintenance');
 CREATE TEMP TABLE immo AS SELECT public.saisir_ligne_fiche((SELECT id FROM fimm), 1,
   jsonb_build_object('vehicle_id', '00000000-0000-4000-8f77-0000000000b1',
@@ -84,19 +84,17 @@ SELECT lives_ok($$SELECT public.saisir_ligne_fiche((SELECT id FROM fret), 1,
 SELECT is((SELECT statut FROM public.immobilisations WHERE id = (SELECT id FROM immo2)), 'cloturee',
   'FRET : immobilisation cloturee par la saisie');
 
--- FSEC : incident securite (D-054) — module reports, admin.
+-- FSEC desactivee, FEV acceptee (D-144) — module reports, admin.
 RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-8f77-000000000003');
 SET LOCAL ROLE authenticated;
-CREATE TEMP TABLE fsec AS SELECT public.creer_fiche_metier(p_type := 'securite', p_date := current_date,
+SELECT throws_ok($$SELECT public.creer_fiche_metier(p_type := 'securite', p_date := current_date,
+  p_site_id := '00000000-0000-4000-8f77-0000000000a1', p_agent := 'Agent T5')$$,
+  '22023', NULL, 'FSEC desactivee par D-144 : creation refusee (remplacee par FEV)');
+CREATE TEMP TABLE fev AS SELECT public.creer_fiche_metier(p_type := 'evenement', p_date := current_date,
   p_site_id := '00000000-0000-4000-8f77-0000000000a1', p_agent := 'Agent T5') AS id;
-CREATE TEMP TABLE inc AS SELECT public.saisir_ligne_fiche((SELECT id FROM fsec), 1,
-  jsonb_build_object('gravite', 'moderate', 'description', 'Piste degradee au km 4',
-    'survenu_le', now(), 'lieu', 'km 4')) AS id;
-SELECT is((SELECT type FROM public.incidents WHERE id = (SELECT id FROM inc)), 'securite',
-  'FSEC : incident securite cree (D-054)');
-SELECT is((SELECT numero LIKE 'FSEC-%' FROM public.fiches_terrain WHERE id = (SELECT id FROM fsec)), true,
-  'fiche FSEC numerotee');
+SELECT is((SELECT numero LIKE 'FEV-%' FROM public.fiches_terrain WHERE id = (SELECT id FROM fev)), true,
+  'fiche FEV numerotee (D-144)');
 
 -- Droits : un chauffeur sans droit maintenance ne cree pas de fiche FIMM.
 RESET ROLE;

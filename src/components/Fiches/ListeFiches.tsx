@@ -14,7 +14,7 @@ import { lire } from '../ui/lecture';
 import { naviguer, poserAnnonce, routeDetail, routeListe, useRoute } from '../ui/routeur';
 import { avecContexte, contexteDepuisRequete, correspondRessources, dateDuContexte } from '../Operations/journal';
 import { BandeauContexte } from '../Operations/BandeauContexte';
-import { TYPES_FICHE, type TypeFiche } from './fiches';
+import { TYPES_FICHE, TYPES_RETIRES, type TypeFiche } from './fiches';
 import { ETATS_FICHE, VUE_FICHES, routeLot, tableauDeBordFiches } from './cycleFiche';
 
 // Fiches terrain au standard (D-090, D-088 suite) sur l'API du cycle D-089
@@ -226,7 +226,7 @@ export const PreparationFiches = () => {
       <SectionFormulaire titre="Fiche">
         <ChampPage libelle="Type de fiche *">
           <select value={valeurs.type} onChange={(e) => poser('type', e.target.value as TypeFiche)} className={CHAMP_FENETRE}>
-            {(Object.keys(TYPES_FICHE) as TypeFiche[]).map((t) => <option key={t} value={t}>{TYPES_FICHE[t].libelle}</option>)}
+            {(Object.keys(TYPES_FICHE) as TypeFiche[]).filter((t) => !TYPES_RETIRES.has(t)).map((t) => <option key={t} value={t}>{TYPES_FICHE[t].libelle}</option>)}
           </select>
         </ChampPage>
         <ChampPage libelle="Date d'opération *"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
