@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
+import { TONNAGE_NON_DEFINITIF } from '../Pilotage/pilotage';
 
 // Dossier de rotation (D-121) et controle de pesee (D-122), lus par les
 // fonctions serveur dossier_rotation et dossier_pesee. Le kilometrage n'est
@@ -60,7 +61,9 @@ export const DossierRotation = ({ tripId }: { tripId: string }) => {
       setErreur(e ? e.message : '');
       setDossier(d.error ? null : ((d.data ?? null) as DossierRotation | null));
       setPesee(p.error ? null : ((p.data ?? null) as DossierPesee | null));
-      setContributions(i.error ? [] : ((i.data ?? []) as Contribution[]));
+      // D-149 (I7) : « litres rattaches a la rotation » lit fuel_transactions.trip_id,
+      // qu'aucun ecrivain ne renseigne (la distribution cite l'engin) : retire.
+      setContributions(i.error ? [] : ((i.data ?? []) as Contribution[]).filter((x) => x.code !== 'litres_distribues'));
     });
   }, [tripId]);
 
@@ -117,7 +120,8 @@ export const DossierRotation = ({ tripId }: { tripId: string }) => {
                   </tr></thead>
                   <tbody>{contributions.map((x) => (
                     <tr key={x.code} className="border-b border-stone-100">
-                      <td className="py-1.5"><b>{x.libelle}</b><span className="block text-xs text-stone-500">{x.code}</span></td>
+                      <td className="py-1.5"><b>{x.libelle}</b><span className="block text-xs text-stone-500">{x.code}</span>
+                        {TONNAGE_NON_DEFINITIF[x.code] && <span className="block text-xs text-amber-800">{TONNAGE_NON_DEFINITIF[x.code]}</span>}</td>
                       <td>{x.periode_debut} au {x.periode_fin}</td><td>{valeur(x.contribution, x.unite)}</td><td className="text-xs">{x.source}</td>
                     </tr>
                   ))}</tbody>

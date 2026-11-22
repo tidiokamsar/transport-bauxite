@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, CheckCircle2, Download, Fuel, Info, Mountain, Printer, Target, Truck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { exportToCSV, imprimerTableau } from '../../lib/exports';
-import { FIABILITE, lignesExport, type Indicateur } from '../Pilotage/pilotage';
+import { FIABILITE, TONNAGE_NON_DEFINITIF, lignesExport, type Indicateur } from '../Pilotage/pilotage';
+import { TonnageProvisoireRetenu } from '../Pilotage/TonnageProvisoireRetenu';
 import { useSite } from '../../contexts/SiteContext';
 import { Embleme, NOM_PRODUIT } from '../Brand/Marque';
 import { Panneau, Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
@@ -117,7 +118,8 @@ const MentionKpi = ({ i }: { i: Indicateur | null }) => (
     {i ? <><Puce teinte={FIABILITE[i.fiabilite].teinte}>{FIABILITE[i.fiabilite].texte}</Puce>{' '}
       {i.source} · {i.periode_debut === i.periode_fin ? i.periode_debut : `${i.periode_debut} au ${i.periode_fin}`} ·{' '}
       {new Date(i.calcule_le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-      {i.detail ? <span className="block text-orange-800">{i.detail}</span> : null}</> : 'Indicateur indisponible'}
+      {i.detail ? <span className="block text-orange-800">{i.detail}</span> : null}
+      {TONNAGE_NON_DEFINITIF[i.code] ? <span className="block text-amber-800">{TONNAGE_NON_DEFINITIF[i.code]}</span> : null}</> : 'Indicateur indisponible'}
   </span>
 );
 
@@ -322,12 +324,15 @@ export const DashboardView = () => {
         </div>
       </section>
 
+      {/* Tonnage du jour en deux colonnes (D-149, I7) */}
+      <Panneau titre="Tonnage du jour : provisoire et retenu"><TonnageProvisoireRetenu debut={jourTexte} fin={jourTexte} site={siteId || ''} /></Panneau>
+
       {/* Indicateurs du jour */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4">
         <Tuile
           teinte="border-orange-100 bg-orange-50/70"
           icone={<Mountain className="h-9 w-9 text-orange-700" />}
-          titre="Tonnes livrées (jour)"
+          titre="Tonnes livrées (jour, non définitif)"
           valeur={valeurKpi('tonnes_livrees')}
           pied={<><Variation valeur={ecartVeille('tonnes_livrees')} /><MentionKpi i={k('tonnes_livrees')} /></>}
           droite={<Anneau pourcentage={calculs.pourcentagePlan} legende="du plan" />}
@@ -355,7 +360,7 @@ export const DashboardView = () => {
           titre="Carburant distribué"
           valeur={valeurKpi('litres_distribues')}
           pied={<>
-            <span className="text-sm text-stone-600">{k('litres_par_tonne')?.valeur == null ? 'L/T : sans données' : `${formatNombre(k('litres_par_tonne')!.valeur!, 2)} L/T`}</span>
+            <span className="text-sm text-stone-600">{k('litres_par_tonne')?.valeur == null ? 'L/T : sans données' : `${formatNombre(k('litres_par_tonne')!.valeur!, 2)} L/T (non définitif)`}</span>
             <MentionKpi i={k('litres_distribues')} />
           </>}
         />

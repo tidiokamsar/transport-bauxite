@@ -14,6 +14,7 @@ import { ListePieces } from '../ui/PiecesJointes';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { IncidentVoyage } from '../Trips/IncidentVoyage';
 import { DossierRotation } from '../Trips/DossierRotation';
+import { DossierTransversal, LienModule } from './DossierTransversal';
 import { DocumentsVoyage } from '../Documents/DocumentsVoyage';
 import { FichesVoyage } from '../Fiches/FichesVoyage';
 import { FichesLiees } from '../Fiches/FichesLiees';
@@ -32,7 +33,12 @@ import {
 
 export const VUE_VOYAGES = 'trips';
 
-export type VoyageDetail = Voyage & { km_start?: number | null; km_end?: number | null; shift_sequence?: number | null; estimated_distance_km?: number | null };
+// D-149 (I6) : km_start et km_end ne sont plus lus (aucun ecrivain) ; le
+// kilometrage vient des releves de compteur (dossier_rotation).
+export type VoyageDetail = Voyage & { shift_sequence?: number | null; estimated_distance_km?: number | null };
+
+interface TonnageVoyage { tonnes_provisoires: number | null; tonnes_retenues: number | null; statut_ligne: string | null; retenu_lisible: boolean; source_tonnage: string }
+interface Kilometrage { km_parcourus: number | null; source: string; nb_releves: number }
 
 interface Nom { id: string; libelle: string }
 
@@ -81,9 +87,11 @@ export const DetailVoyage = ({ id }: { id: string }) => {
   const [ticket, setTicket] = useState<{ id: string; ticket: string; net: number } | null | undefined>(undefined);
   const [fr, setFr] = useState<{ fiche_id: string; numero: string; etat: string } | null>(null);
   const [heure, setHeure] = useState<Date | null>(null);
+  const [tonnage, setTonnage] = useState<TonnageVoyage | null | undefined>(undefined);
+  const [km, setKm] = useState<Kilometrage | null | undefined>(undefined);
 
   const charger = useCallback(async () => {
-    const r = await lire<VoyageDetail>(supabase.from('trips').select(`${COLONNES_VOYAGE}, km_start, km_end, shift_sequence, estimated_distance_km`).eq('id', id), 'voyage');
+    const r = await lire<VoyageDetail>(supabase.from('trips').select(`${COLONNES_VOYAGE}, shift_sequence, estimated_distance_km`).eq('id', id), 'voyage');
     const v = trouver(r.lignes, id);
     setVoyage(v);
     setErreur(r.erreur);
@@ -95,6 +103,12 @@ export const DetailVoyage = ({ id }: { id: string }) => {
     setTicket(tk.error ? undefined : tk.data ? { id: tk.data.id as string, ticket: tk.data.ticket as string, net: Number(tk.data.net) } : null);
     const rf = await supabase.from('v_voyages_fiches').select('fiche_id, numero, etat').eq('trip_id', id).maybeSingle();
     setFr(rf.error ? null : (rf.data as { fiche_id: string; numero: string; etat: string } | null));
+    const [tg, dr] = await Promise.all([
+      supabase.from('v_tonnage_voyages').select('tonnes_provisoires, tonnes_retenues, statut_ligne, retenu_lisible, source_tonnage').eq('trip_id', id).maybeSingle(),
+      supabase.rpc('dossier_rotation', { p_trip: id }),
+    ]);
+    setTonnage(tg.error ? undefined : ((tg.data ?? null) as TonnageVoyage | null));
+    setKm(dr.error ? undefined : (((dr.data as { kilometrage?: Kilometrage } | null)?.kilometrage) ?? null));
     const c = await supabase.rpc('controles_voyage', { p_trip_id: id });
     setControles(c.error ? null : ((c.data ?? []) as Controle[]));
     setErreurControles(c.error ? `Contrôles indisponibles : ${c.error.message}` : '');
@@ -117,6 +131,9 @@ export const DetailVoyage = ({ id }: { id: string }) => {
   }, [charger]);
 
   const nom = (liste: Nom[], cle: unknown) => (typeof cle === 'string' ? liste.find((n) => n.id === cle)?.libelle ?? null : null);
+  // Lien vers la fiche de l'engin ou du chauffeur, seulement avec le droit de lecture du module (D-149).
+  const lienEngin = (vue: string, cle: string | null | undefined, libelle: string | null) =>
+    (cle && libelle ? <LienModule key={`${vue}-${cle}`} vue={vue} href={routeDetail(vue, cle)}>{libelle}</LienModule> : libelle);
   const lignes = useMemo(() => journal ?? [], [journal]);
   const suspendu = estSuspendu(lignes);
   const etat = voyage?.etat ?? null;
@@ -195,11 +212,19 @@ export const DetailVoyage = ({ id }: { id: string }) => {
                   { titre: 'Voyage', champs: [['Référence', voyage.reference], ['Fiche FR', <LienFiche key="fr" ficheId={fr?.fiche_id} numero={fr?.numero} etat={fr?.etat ?? null} peutEcrire={peutEcrire} />],
                     ['Date prévue', voyage.planned_date], ['Shift', nom(noms.shift, voyage.shift_id)],
                     ['Rotation du shift', voyage.shift_sequence ?? null], ['Origine', libelles.origine], ['Destination', libelles.destination]] },
-                  { titre: 'Affectation courante', champs: [['Camion', nom(noms.vehicule, voyage.vehicle_id)], ['Chauffeur', nom(noms.chauffeur, voyage.driver_id)],
-                    ['Chargeuse ou pelle', nom(noms.vehicule, voyage.loader_vehicle_id)], ['Décisions Dispatch', journal ? affectations.length : null]] },
+                  { titre: 'Affectation courante', champs: [
+                    ['Camion', lienEngin('vehicles', voyage.vehicle_id, nom(noms.vehicule, voyage.vehicle_id))],
+                    ['Chauffeur', lienEngin('drivers', voyage.driver_id, nom(noms.chauffeur, voyage.driver_id))],
+                    ['Chargeuse ou pelle', lienEngin('vehicles', voyage.loader_vehicle_id, nom(noms.vehicule, voyage.loader_vehicle_id))],
+                    ['Décisions Dispatch', journal ? affectations.length : null]] },
                   { titre: 'Exécution', champs: [['Départ réel', dt(voyage.actual_departure_time)], ['Arrivée réelle', dt(voyage.actual_arrival_time)],
-                    ['Compteur départ (km)', voyage.km_start ?? null], ['Compteur arrivée (km)', voyage.km_end ?? null],
-                    ['Net pesé (t)', voyage.net_weight_reception ?? voyage.net_weight ?? null], ['Tonnage accepté (t)', voyage.accepted_tonnage ?? null]] },
+                    ['Kilométrage mesuré', km === undefined ? 'Indisponible' : km === null || km.km_parcourus === null
+                      ? `Sans données (${km?.source ?? 'aucun relevé de compteur'})` : `${formatNombre(km.km_parcourus)} km · ${km.nb_releves} relevé(s) de compteur`],
+                    ['Tonnage provisoire (t)', tonnage === undefined ? 'Indisponible' : tonnage === null ? 'Voyage non livré'
+                      : tonnage.tonnes_provisoires === null ? '—' : `${formatNombre(tonnage.tonnes_provisoires, 2)} · non définitif`],
+                    ['Tonnage retenu (t)', tonnage === undefined ? 'Indisponible' : tonnage === null ? 'Voyage non livré'
+                      : !tonnage.retenu_lisible ? 'Non visible avec vos droits' : tonnage.tonnes_retenues === null ? '—' : formatNombre(tonnage.tonnes_retenues, 2)],
+                    ['Base du tonnage', tonnage ? tonnage.source_tonnage : null]] },
                   { titre: 'Contrôles', champs: controles ? [['Alertes', synth.alertes], ['Sans données', synth.sansDonnees], ['Conformes', synth.conformes]]
                     : [['État', erreurControles || 'Chargement…']] },
                 ]} />
@@ -207,8 +232,9 @@ export const DetailVoyage = ({ id }: { id: string }) => {
             ),
           },
           {
-            id: 'dossier', libelle: 'Dossier intégré', contenu: (
+            id: 'dossier', libelle: 'Dossier transversal', contenu: (
               <div className="space-y-4">
+                <DossierTransversal tripId={id} contexteDispatch={avecContexte('#/dispatch', ctx)} peutEcrire={peutEcrire} />
                 <DossierRotation tripId={id} />
                 <DocumentsVoyage tripId={id} peutEcrire={peutEcrire} />
               </div>

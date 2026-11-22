@@ -5,8 +5,9 @@ import { exportToCSV, imprimerTableau } from '../../lib/exports';
 import { Panneau, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
 import { SANS_SITE } from '../ui/referentiels';
 import {
-  comparerIndicateurs, FIABILITE, jourIso, lignesExport, lignesExportComparaison, PRUDENCE, type Indicateur,
+  comparerIndicateurs, FIABILITE, jourIso, lignesExport, lignesExportComparaison, PRUDENCE, TONNAGE_NON_DEFINITIF, type Indicateur,
 } from './pilotage';
+import { TonnageProvisoireRetenu } from './TonnageProvisoireRetenu';
 import { ChaineIntegree, TraceabiliteIndicateur } from './ChaineIntegree';
 
 // Centre de pilotage (D-057, D-068) : indicateurs de reference calcules par
@@ -133,10 +134,12 @@ export const CentrePilotageView = () => {
         <div className="flex items-start justify-between gap-2"><span className="text-sm font-semibold text-stone-700">{i.libelle}</span><Puce teinte={FIABILITE[i.fiabilite].teinte}>{FIABILITE[i.fiabilite].texte}</Puce></div>
         <p className="mt-1 text-2xl font-black text-stone-900">{valeurTexte(i)}</p>
         {i.detail && <p className="text-xs text-orange-800">{i.detail}</p>}
+        {TONNAGE_NON_DEFINITIF[i.code] && <p className="mt-1 text-xs text-amber-800"><Puce teinte="orange">Non définitif</Puce> {TONNAGE_NON_DEFINITIF[i.code]}</p>}
         <p className="mt-1 text-xs text-stone-500">Source : {i.source}{i.nature === 'instantane' ? ' · valeur à l\'heure du calcul' : ''}</p>
         <button onClick={() => setDetail(i)} className="mt-2 rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-700">Détail et traçabilité</button>
       </div>)}</div>
     </Panneau>)}
+    <Panneau titre="Tonnage provisoire et retenu"><TonnageProvisoireRetenu debut={debut} fin={fin} site={site} /></Panneau>
     {detail && <TraceabiliteIndicateur code={detail.code} libelle={detail.libelle} debut={debut} fin={fin} site={site} onFermer={() => setDetail(null)} />}
     <ChaineIntegree debut={debut} fin={fin} site={site} />
   </div>;
