@@ -14,14 +14,25 @@ import {
 import { FormulaireImmobilisation } from './FormulaireImmobilisation';
 import { DetailImmobilisation } from './DetailImmobilisation';
 import { ActionImmobilisationVue } from './ActionImmobilisation';
+import { ImpressionFicheRemise } from './RemiseService';
+import { routeSaisieRemise } from './fret';
+import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
 
 // Immobilisations des engins loues (D-022, D-025) aux pages standard
 // (D-090) : liste du mois (arrets, duree, imputation), synthese, fiche avec
 // journal et interventions du loueur, declaration en pleine page,
-// remise en service, correction et annulation en pages d'action.
+// correction et annulation en pages d'action. Remise en service : fiche FRET
+// (D-143) imprimee depuis l'immobilisation, saisie ici (« Saisir une fiche »),
+// validee par le chef d'exploitation ; plus de cloture directe.
 
 export const ImmobilisationsView = () => {
   const route = useRoute();
+  if (route.vue === VUE_IMMOBILISATIONS && route.mode === 'action' && route.id === 'fiche' && route.action === 'saisir') {
+    return <SaisieFiche vue={VUE_IMMOBILISATIONS} numeroInitial={route.requete.numero ?? ''} />;
+  }
+  if (route.vue === VUE_IMMOBILISATIONS && route.mode === 'action' && route.action === 'remise-service') {
+    return <ImpressionFicheRemise immobilisationId={route.id ?? ''} />;
+  }
   if (route.vue !== VUE_IMMOBILISATIONS || route.mode === 'liste') return <ListeImmobilisations />;
   if (route.mode === 'nouveau') return <FormulaireImmobilisation />;
   if (route.mode === 'action' && route.action) return <ActionImmobilisationVue id={route.id ?? ''} action={route.action} />;
@@ -174,9 +185,14 @@ const ListeImmobilisations = () => {
       libelleOuverture={(i) => `Fiche ${immat.get(i.vehicle_id) ?? 'engin'} du ${horodatage(i.debut)}`}
       synthese={synthese}
       actions={peutEcrire && (
-        <a href={routeNouveau(VUE_IMMOBILISATIONS)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
-          <Plus className="h-4 w-4" /> Déclarer une immobilisation
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <a href={routeSaisieRemise()} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+            Saisir une fiche
+          </a>
+          <a href={routeNouveau(VUE_IMMOBILISATIONS)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
+            <Plus className="h-4 w-4" /> Déclarer une immobilisation
+          </a>
+        </div>
       )}
       nomExport={`immobilisations-${mois}`}
       vide={{ message: 'Aucun arrêt ce mois-ci', detail: 'Tous les engins sont en service sur la période.' }}

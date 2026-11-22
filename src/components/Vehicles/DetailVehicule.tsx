@@ -9,6 +9,8 @@ import { Informations, OngletPieces, PageDetail, Relation } from '../ui/PageDeta
 import { Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { FichesLiees } from '../Fiches/FichesLiees';
 import { TareEngin } from './TareEngin';
+import { ImprimerFicheEngin } from './ImprimerFicheEngin';
+import { RemisesServiceListe } from '../Maintenance/RemiseService';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
 import { routeAction, routeDetail, routeModifier } from '../ui/routeur';
@@ -166,7 +168,14 @@ export const DetailVehicule = ({ id }: { id: string }) => {
               colonnes={[{ libelle: 'Effectué le', valeur: (x) => new Date(x.effectue_le).toLocaleString('fr-FR') }, { libelle: 'Résultat', valeur: (x) => x.resultat }]} />
           </div>
         ) },
-        { id: 'fiches', libelle: 'Fiches terrain', contenu: (v && <FichesLiees titre="Fiches de l'engin" colonne="vehicle_id" valeur={id} siteId={v.site_id ?? null} types={['controle_avant_depart','releve_kilometrique','immobilisation','retour_atelier','intervention_loueur','intervention_pneumatique','securite','accident','incident','environnement']} />) },
+        // D-143 : un seul bouton « Imprimer une fiche » (FR, FC, FRET) ; les autres codes : disponible prochainement.
+        { id: 'fiches', libelle: 'Fiches terrain', contenu: (v && (
+          <div className="space-y-4">
+            <ImprimerFicheEngin vehicleId={id} siteId={v.site_id ?? null} />
+            <RemisesServiceListe colonne="vehicle_id" valeur={id} titre="Remises en service (FRET) et réserves" />
+            <FichesLiees titre="Fiches de l'engin" colonne="vehicle_id" valeur={id} siteId={v.site_id ?? null} types={[]} />
+          </div>
+        )) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={journal.erreur} source="journal_flotte (propriété, suspension, remise en service, réforme) et immobilisations" />
         ) },

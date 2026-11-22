@@ -12,6 +12,7 @@ import {
   CANAUX, LIBELLE_STATUT_INTERVENTION, MODULE_INTERVENTIONS, TEINTES_INTERVENTION, VUE_INTERVENTIONS, actionInterventionInterdite,
   type ActionIntervention, type StatutIntervention,
 } from './interventions';
+import { routeImpressionRemise } from './fret';
 
 // Fiche d'une intervention du loueur (D-049, D-090) : demande, prise en
 // charge, fin et rapport, pieces remplacees, immobilisation rattachee,
@@ -84,7 +85,8 @@ export const DetailIntervention = ({ id }: { id: string }) => {
       actions={[
         { id: 'prendre', libelle: 'Prise en charge', icone: <Wrench className="h-4 w-4" />, visible: possible('prendre-en-charge'), ton: 'principal', vers: routeAction(VUE_INTERVENTIONS, id, 'prendre-en-charge') },
         { id: 'terminer', libelle: 'Fin d\'intervention', icone: <Flag className="h-4 w-4" />, visible: possible('terminer'), ton: 'principal', vers: routeAction(VUE_INTERVENTIONS, id, 'terminer') },
-        { id: 'valider', libelle: 'Valider la remise en service', icone: <CheckCircle2 className="h-4 w-4" />, visible: possible('valider'), ton: 'principal', vers: routeAction(VUE_INTERVENTIONS, id, 'valider') },
+        // D-143 : la remise en service se valide par la fiche FRET (une seule porte).
+        { id: 'valider', libelle: 'Imprimer / Saisir la fiche de remise en service', icone: <CheckCircle2 className="h-4 w-4" />, visible: possible('valider'), ton: 'principal', vers: routeImpressionRemise(i?.immobilisation_id ?? '') },
         { id: 'refuser', libelle: 'Refuser la remise en service', icone: <XCircle className="h-4 w-4" />, visible: possible('refuser'), ton: 'danger', vers: routeAction(VUE_INTERVENTIONS, id, 'refuser') },
       ]}
       onglets={!i ? [] : [

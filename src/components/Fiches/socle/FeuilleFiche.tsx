@@ -1,6 +1,7 @@
+import { CAUSES } from '../../Maintenance/immobilisations';
 import { CodeBarres } from './CodeBarres';
 import {
-  champsSection, dateFr, dateHeureFr, grilleDe, heureEtape, isoVersHeure, sectionDe, totalLitres,
+  champsFormulaire, champsSection, dateFr, dateHeureFr, grilleDe, heureEtape, isoVersHeure, sectionDe, totalLitres,
   type ColonneGabarit, type Feuille, type LigneSaisie,
 } from './socle';
 
@@ -9,11 +10,13 @@ import {
 // ordre, memes libelles que l'ecran de saisie. Lignes prevues = voyages du
 // camion connus de SIGTB ; des lignes libres restent pour les imprevus. Une
 // copie (reimpression) porte les valeurs deja saisies. FC (D-140) : cuve,
-// pompiste, index de la pompe (section « releves ») et totaux.
+// pompiste, index de la pompe (section « releves ») et totaux. FRET (D-143) :
+// immobilisation et intervention Neemba en en-tete, section « formulaire »
+// (un seul objet : cases a remplir, decision a cocher).
 
 const ENTETE: Record<string, string> = {
   fiche: 'Fiche', date: 'Date', site: 'Site', poste: 'Poste', engin: 'Camion ou engin', chauffeur: 'Chauffeur', agent: 'Agent destinataire',
-  cuve: 'Cuve source', pompiste: 'Pompiste',
+  cuve: 'Cuve source', pompiste: 'Pompiste', immobilisation: 'Immobilisation', intervention: 'Intervention Neemba',
 };
 
 const valeurEntete = (f: Feuille['fiche'], champ: string): string => {
@@ -26,6 +29,10 @@ const valeurEntete = (f: Feuille['fiche'], champ: string): string => {
     case 'chauffeur': return f.chauffeur ?? '';
     case 'agent': case 'pompiste': return f.agent ?? '';
     case 'cuve': return f.cuve ?? '';
+    case 'immobilisation': return f.immobilisation_debut
+      ? [CAUSES[f.immobilisation_cause as keyof typeof CAUSES] ?? f.immobilisation_cause, `depuis le ${dateHeureFr(f.immobilisation_debut)}`, f.immobilisation_description].filter(Boolean).join(' · ')
+      : '';
+    case 'intervention': return [f.intervention_numero, f.intervention_travaux].filter(Boolean).join(' · ') || (f.immobilisation_id ? 'aucune' : '');
     default: return '';
   }
 };
@@ -55,6 +62,14 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
     if (cle === 'total_litres') return String(totalLitres(feuille.lignes.map((l) => l.litres)) ?? '');
     if (cle === 'ecart_index' && f.index_pompe_debut != null && f.index_pompe_fin != null) return String(Number(f.index_pompe_fin) - Number(f.index_pompe_debut));
     return '';
+  };
+  const formulaire = sectionDe(g, 'formulaire');
+  const remise = feuille.remise ?? null;
+  const valeurRemise = (cle: string) => {
+    const v = remise?.[cle];
+    if (v === null || v === undefined || v === '') return '';
+    if (cle === 'fin_travaux') return dateHeureFr(String(v));
+    return String(v);
   };
   const observations = sectionDe(g, 'observations');
   const consignes = sectionDe(g, 'consignes');
@@ -100,6 +115,24 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
               <div key={c.cle} className="border border-black p-1"><span className="font-bold">{c.libelle} : </span>{valeurReleve(c.cle) || '……………………'}</div>
             ))}
           </div>
+        </section>
+      )}
+
+      {formulaire && (
+        <section className="mb-3 space-y-2 text-[11px]" aria-label={formulaire.titre ?? 'Formulaire'}>
+          {formulaire.titre && <p className="font-bold">{formulaire.titre}</p>}
+          {champsFormulaire(formulaire).filter((c) => !c.saisie_seule).map((c) => (
+            <div key={c.cle} className={`border border-black p-1 ${c.type === 'texte_long' ? 'min-h-14' : ''}`}>
+              <span className="font-bold">{c.libelle} : </span>
+              {c.type === 'choix' ? (
+                <span className="inline-flex flex-wrap gap-4">{(c.options ?? []).map((o) => (
+                  <span key={o.valeur}>{remise?.[c.cle] === o.valeur ? '☒' : '☐'} {o.libelle}</span>
+                ))}</span>
+              ) : c.type === 'case' ? (
+                <span>{remise?.[c.cle] === true ? '☒' : '☐'} oui · Observation : {(c.observation && valeurRemise(c.observation)) || '……………………………………'}</span>
+              ) : (valeurRemise(c.cle) || '……………………………………')}
+            </div>
+          ))}
         </section>
       )}
 

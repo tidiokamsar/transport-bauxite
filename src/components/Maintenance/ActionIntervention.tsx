@@ -12,13 +12,16 @@ import {
   ACTIONS_INTERVENTION, MODULE_INTERVENTIONS, VUE_INTERVENTIONS, actionInterventionInterdite, lireNombre, piecesValides,
   type ActionIntervention, type Piece, type StatutIntervention,
 } from './interventions';
+import { routeImpressionRemise, routeSaisieRemise } from './fret';
 
 // Actions d'une intervention du loueur en pleine page (D-049, D-090,
 // remplacent les window.prompt et les formulaires en ligne) :
 // prendre_en_charge_intervention, terminer_intervention (rapport, pieces),
-// valider_remise_en_service (validation, ou refus avec motif exige).
+// valider_remise_en_service (refus avec motif exige). D-143 : la validation
+// de la remise en service passe par la fiche FRET (une seule porte) ; la
+// fonction serveur reste (refus, autres chemins).
 
-interface Intervention { id: string; numero: string; vehicle_id: string; statut: StatutIntervention; fin_saisie_par: string | null }
+interface Intervention { id: string; numero: string; vehicle_id: string; immobilisation_id: string; statut: StatutIntervention; fin_saisie_par: string | null }
 
 const PIECE_VIDE: Piece = { designation: '', reference: '', quantite: '1', fournie_par: 'loueur' };
 const TITRES: Record<ActionIntervention, string> = {
@@ -38,7 +41,7 @@ export const ActionInterventionVue = ({ id, action }: { id: string; action: stri
   const poser = (k: keyof typeof champs, v: string) => setChamps((c) => ({ ...c, [k]: v }));
 
   useEffect(() => {
-    lire<Intervention>(supabase.from('v_interventions_loueur').select('id, numero, vehicle_id, statut, fin_saisie_par').eq('id', id), 'intervention').then(async (r) => {
+    lire<Intervention>(supabase.from('v_interventions_loueur').select('id, numero, vehicle_id, immobilisation_id, statut, fin_saisie_par').eq('id', id), 'intervention').then(async (r) => {
       const i = trouver(r.lignes, id);
       setIntervention(i);
       setErreur(r.erreur || (i ? '' : 'Intervention introuvable ou hors de votre périmètre.'));
@@ -61,6 +64,20 @@ export const ActionInterventionVue = ({ id, action }: { id: string; action: stri
     interdit: intervention ? actionInterventionInterdite(a, intervention.statut, peutEcrire, intervention.fin_saisie_par, user?.id ?? null) : null,
   };
   const resultat = ({ error }: { error: { message: string } | null }) => (error ? error.message : null);
+  if (a === 'valider') {
+    return (
+      <div className="space-y-3">
+        <h1 className="text-2xl font-black text-stone-900">Remise en service</h1>
+        <p className="text-sm text-stone-600">La remise en service se constate sur la fiche FRET : l'imprimer, la faire remplir par le technicien Neemba et viser par le chef de maintenance, la saisir, puis la faire valider par le chef d'exploitation. Cette validation vaut validation de la remise en service de l'intervention.</p>
+        {intervention && (
+          <div className="flex flex-wrap gap-2">
+            <a href={routeImpressionRemise(intervention.immobilisation_id)} className="rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white">Imprimer la fiche de remise en service</a>
+            <a href={routeSaisieRemise()} className="rounded-lg border border-stone-200 px-3 py-2 text-sm font-semibold text-stone-700">Saisir une fiche</a>
+          </div>
+        )}
+      </div>
+    );
+  }
   const quand = versIso(champs.quand);
   const quandValide = Boolean(quand) && new Date(quand ?? '').getTime() <= Date.now();
 
@@ -136,19 +153,17 @@ export const ActionInterventionVue = ({ id, action }: { id: string; action: stri
     );
   }
 
-  const valider = a === 'valider';
+  // Refus seulement (la validation passe par la FRET, voir plus haut).
   return (
     <PageAction
       {...commun}
-      description={valider
-        ? 'La validation clôture l\'immobilisation à l\'heure de fin de l\'intervention ; l\'engin redevient disponible.'
-        : 'Le refus renvoie l\'intervention en cours (prise en charge) ; le motif est conservé au journal.'}
-      motif={valider ? 'facultatif' : 'obligatoire'}
+      description="Le refus renvoie l'intervention en cours (prise en charge) ; le motif est conservé au journal."
+      motif="obligatoire"
       motifMinimum={1}
-      danger={!valider}
-      libelleConfirmer={valider ? 'Valider la remise en service' : 'Refuser la remise en service'}
-      messageSucces={valider ? 'Remise en service validée : immobilisation close, engin disponible.' : 'Remise en service refusée : l\'intervention reprend.'}
-      onExecuter={async (motif) => resultat(await supabase.rpc('valider_remise_en_service', { p_id: id, p_valider: valider, p_motif: motif || null }))}
+      danger
+      libelleConfirmer="Refuser la remise en service"
+      messageSucces="Remise en service refusée : l'intervention reprend."
+      onExecuter={async (motif) => resultat(await supabase.rpc('valider_remise_en_service', { p_id: id, p_valider: false, p_motif: motif || null }))}
     />
   );
 };

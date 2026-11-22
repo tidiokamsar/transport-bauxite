@@ -1,0 +1,109 @@
+import { useEffect, useState } from 'react';
+import { Printer } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
+import { ApercuFeuilles } from '../Fiches/socle/ApercuFeuilles';
+import { imprimerFiche, routeImpressionFicheCarburant } from '../Fiches/socle/socle';
+import { routeImpressionRemise } from '../Maintenance/fret';
+import { CHAMP_FENETRE } from '../ui/Fenetre';
+import { Panneau } from '../ui/Panneau';
+
+// « Imprimer une fiche » depuis la fiche de l'engin (D-143, catalogue D-144) :
+// remplace les boutons « Preparer : ... » herites. Ne propose que les fiches
+// branchees sur le socle des quatre gestes (D-138) : FR, FC, FRET. Les autres
+// codes du catalogue s'affichent « disponible prochainement », sans
+// formulaire vide. Le serveur reste seul juge (droits, perimetre, etat).
+
+/** Codes du catalogue D-144 rattaches a un engin, pas encore sur le socle. */
+const PROCHAINEMENT: [string, string][] = [
+  ['FP', 'Pointage des engins'], ['FAV', 'Contrôle avant utilisation'], ['FKM', 'Relevé kilométrique hors rotation'],
+  ['FPN', 'Inspection pneumatique'], ['FPM', 'Mouvement de pneu'], ['FIMM', 'Immobilisation'],
+  ['FM', 'Demande d\'intervention à Neemba'], ['FEV', 'Constat d\'événement'], ['FACC', 'Rapport d\'accident'],
+];
+
+interface Shift { id: string; display_name: string }
+const aujourdhui = () => new Date().toISOString().slice(0, 10);
+
+export const ImprimerFicheEngin = ({ vehicleId, siteId }: { vehicleId: string; siteId: string | null }) => {
+  const { hasPermission } = useAuth();
+  const peutTrips = hasPermission('trips', 'create') || hasPermission('trips', 'edit');
+  const peutMaintenance = hasPermission('maintenance', 'create') || hasPermission('maintenance', 'edit');
+  const [ouvert, setOuvert] = useState(false);
+  const [shifts, setShifts] = useState<Shift[]>([]);
+  const [immo, setImmo] = useState<{ id: string } | null | undefined>(undefined);
+  const [date, setDate] = useState(aujourdhui);
+  const [shift, setShift] = useState('');
+  const [erreur, setErreur] = useState('');
+  const [occupe, setOccupe] = useState(false);
+  const [apercu, setApercu] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!ouvert) return;
+    supabase.from('work_shifts').select('id, display_name').eq('is_active', true).order('shift_order')
+      .then(({ data }) => setShifts((data ?? []) as Shift[]));
+    supabase.from('immobilisations').select('id').eq('vehicle_id', vehicleId).eq('statut', 'ouverte').maybeSingle()
+      .then(({ data, error }) => { setImmo(error ? null : ((data as { id: string } | null) ?? null)); if (error) setErreur(error.message); });
+  }, [ouvert, vehicleId]);
+
+  const imprimerFr = async () => {
+    if (!siteId) return;
+    setOccupe(true); setErreur('');
+    const r = await imprimerFiche({ type: 'rotations', vehicleId, siteId, date, shiftId: shift || undefined, objetType: 'engin', objetId: vehicleId });
+    setOccupe(false);
+    if (r.erreur || !r.ficheId) { setErreur(r.erreur || 'Impression refusée.'); return; }
+    setApercu(r.ficheId);
+  };
+
+  if (apercu) return <ApercuFeuilles ids={[apercu]} onFermer={() => setApercu(null)} />;
+  return (
+    <Panneau titre="Imprimer une fiche">
+      <button onClick={() => setOuvert((o) => !o)} aria-expanded={ouvert}
+        className="flex items-center gap-2 rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white">
+        <Printer className="h-4 w-4" /> Imprimer une fiche
+      </button>
+      {ouvert && (
+        <div className="mt-3 space-y-3 text-sm">
+          {erreur && <p role="alert" className="rounded-lg bg-red-50 p-2 text-red-700">{erreur}</p>}
+          <section className="rounded-lg border border-stone-200 p-3">
+            <p className="font-semibold text-stone-800">FR · Fiche de rotation du camion</p>
+            {!siteId ? <p className="text-stone-500">Engin sans site : le rattacher à un site avant d'imprimer sa fiche.</p> : (
+              <div className="mt-2 flex flex-wrap items-end gap-2">
+                <label className="flex flex-col text-stone-700">Date
+                  <input type="date" value={date} max={aujourdhui()} onChange={(e) => setDate(e.target.value)} className={CHAMP_FENETRE} />
+                </label>
+                <label className="flex flex-col text-stone-700">Poste (shift)
+                  <select value={shift} onChange={(e) => setShift(e.target.value)} className={CHAMP_FENETRE} aria-label="Poste">
+                    <option value="">Tous les shifts du jour</option>
+                    {shifts.map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
+                  </select>
+                </label>
+                <button onClick={imprimerFr} disabled={!peutTrips || occupe} className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 font-semibold text-orange-900 disabled:opacity-50">Imprimer la FR</button>
+              </div>
+            )}
+            {!peutTrips && <p className="mt-1 text-xs text-stone-500">Droit d'écriture sur les voyages requis.</p>}
+          </section>
+          <section className="rounded-lg border border-stone-200 p-3">
+            <p className="font-semibold text-stone-800">FC · Distribution de carburant</p>
+            <p className="text-stone-500">Une feuille par cuve et par poste : elle s'imprime depuis le Carburant.</p>
+            <a href={routeImpressionFicheCarburant()} className="mt-1 inline-block font-semibold text-orange-800 hover:underline">Imprimer une fiche de distribution</a>
+          </section>
+          <section className="rounded-lg border border-stone-200 p-3">
+            <p className="font-semibold text-stone-800">FRET · Remise en service</p>
+            {immo === undefined ? <p role="status" className="text-stone-500">Chargement…</p>
+              : immo ? (
+                <a href={routeImpressionRemise(immo.id)} className={`mt-1 inline-block font-semibold ${peutMaintenance ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>
+                  Imprimer / Saisir la fiche de remise en service de l'immobilisation ouverte
+                </a>
+              ) : <p className="text-stone-500">Aucune immobilisation ouverte : la fiche de remise en service ne s'imprime que pour un engin immobilisé.</p>}
+          </section>
+          <section className="rounded-lg border border-dashed border-stone-200 p-3">
+            <p className="mb-1 font-semibold text-stone-700">Disponible prochainement</p>
+            <ul className="grid gap-1 text-stone-500 sm:grid-cols-2">
+              {PROCHAINEMENT.map(([code, libelle]) => <li key={code}><span className="font-mono">{code}</span> · {libelle}</li>)}
+            </ul>
+          </section>
+        </div>
+      )}
+    </Panneau>
+  );
+};
