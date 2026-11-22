@@ -118,9 +118,12 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
 
   const colonnes = useMemo(() => grilleDe(feuille?.gabarit)?.colonnes ?? [], [feuille]);
 
-  const ouvrir = useCallback(async (n: string) => {
+  // garderMessage : relecture apres une saisie, une validation ou un renvoi ;
+  // le message de confirmation qui vient d'etre pose reste affiche (D-178).
+  const ouvrir = useCallback(async (n: string, garderMessage = false) => {
     if (!n.trim()) return;
-    setErreur(''); setMessage('');
+    setErreur('');
+    if (!garderMessage) setMessage('');
     const r = await trouverFiche(n);
     if (!r.id) { setFeuille(null); setErreur(r.erreur); return; }
     const l = await lireFeuille(r.id);
@@ -144,7 +147,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
   }, []);
   useEffect(() => { if (numeroInitial) ouvrir(numeroInitial); }, [numeroInitial, ouvrir]);
 
-  const recharger = async () => { if (feuille) await ouvrir(feuille.fiche.numero); };
+  const recharger = async () => { if (feuille) await ouvrir(feuille.fiche.numero, true); };
   const f = feuille?.fiche;
   const saisissable = !!f && f.peut_ecrire && (f.etat_visible === 'imprimee' || f.etat_visible === 'a_corriger' || f.etat === 'saisie_en_cours');
   const correction = f?.etat_visible === 'a_corriger';
