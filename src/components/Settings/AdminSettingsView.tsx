@@ -9,9 +9,11 @@ import { JournalConnexions } from './JournalConnexions';
 import { Referentiels } from './Referentiels';
 import { ErreurFenetre, Fenetre } from '../ui/Fenetre';
 import { useAuth } from '../../contexts/AuthContext';
-import { Users, Building2, SlidersHorizontal, Edit, Plus, Search, UserX, UserCheck, MapPin, History, ListOrdered, FileStack } from 'lucide-react';
+import { Users, Building2, SlidersHorizontal, Edit, Plus, Search, UserX, UserCheck, MapPin, History, ListOrdered, FileStack, CircleDot } from 'lucide-react';
 import { useRoute } from '../ui/routeur';
 import { CatalogueFichesView } from '../Fiches/CatalogueFichesView';
+import { ParametragePneus } from '../Pneus/ParametragePneus';
+import { droitsPneus } from '../Pneus/socle';
 
 interface Profile {
   id: string;
@@ -32,6 +34,8 @@ export const AdminSettingsView = () => {
   // actif (is_admin) ; la fiche societe accepte aussi le droit settings. Le
   // statut actif reste controle par le serveur.
   const estAdmin = profile?.role === 'admin';
+  const droitsPneusLecteur = droitsPneus(hasPermission, profile?.role);
+  const accesPneus = estAdmin || hasPermission('maintenance', 'create') || hasPermission('maintenance', 'edit');
   // Onglet ouvert par l'adresse (#/settings?onglet=..., ex. redirection de
   // l'ancienne entree #/catalogue-fiches, D-139).
   const route = useRoute();
@@ -133,6 +137,8 @@ export const AdminSettingsView = () => {
     // Catalogue des fiches, cachets et delegations de signature (D-139) :
     // retire du menu, reserve a l'administrateur.
     ...(estAdmin ? [{ id: 'catalogue-fiches', label: 'Catalogue des fiches et cachets', icon: FileStack }] : []),
+    // Parametrage des pneus (D-141) : administrateur et ecriture maintenance.
+    ...(accesPneus ? [{ id: 'pneus', label: 'Pneus', icon: CircleDot }] : []),
     { id: 'general', label: 'Général', icon: SlidersHorizontal },
   ];
 
@@ -355,6 +361,7 @@ export const AdminSettingsView = () => {
       {activeTab === 'referentiels' && <Referentiels />}
 
       {activeTab === 'catalogue-fiches' && estAdmin && <CatalogueFichesView />}
+      {activeTab === 'pneus' && accesPneus && <ParametragePneus droits={droitsPneusLecteur} />}
 
       {activeTab === 'general' && (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">

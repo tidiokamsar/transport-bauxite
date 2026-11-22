@@ -17,7 +17,7 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(43);
+SELECT plan(45);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8f78-000000000001', 'exploit.doc@exemple.invalid'),
@@ -183,7 +183,14 @@ SELECT pg_temp.se_connecter('00000000-0000-4000-8f78-000000000003');
 SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE c1 AS SELECT public.enregistrer_cachet('Cachet direction', 'Direction',
   '00000000-0000-4000-8f78-000000000002', ARRAY['RAPPORT-PROD'], p_organisation := 'Organisation de test') AS id;
+-- D-141 : cachet electronique interne du meme responsable, pour le meme modele.
+CREATE TEMP TABLE c2 AS SELECT public.enregistrer_cachet('Cachet electronique direction', 'Direction',
+  '00000000-0000-4000-8f78-000000000002', ARRAY['RAPPORT-PROD'], p_organisation := 'Organisation de test',
+  p_type := 'electronique_interne') AS id;
 RESET ROLE;
+SELECT ok((SELECT count(*) FROM public.documents_cachets WHERE type_cachet = 'electronique_interne'
+            AND libelle LIKE 'Cachet electronique interne - %' AND image_svg LIKE '<svg%') >= 5,
+  'cinq cachets electroniques internes par service, image generee (D-141)');
 SELECT pg_temp.se_connecter('00000000-0000-4000-8f78-000000000002');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$SELECT public.signer_document(((SELECT j->>'id' FROM d2))::uuid, 'signe', 'signature_manuscrite_papier', NULL, (SELECT id FROM c1))$$,
@@ -200,6 +207,8 @@ SELECT throws_ok($$SELECT public.signer_document(((SELECT j->>'id' FROM d2))::uu
   '0A000', NULL, 'signature electronique qualifiee refusee');
 SELECT throws_ok($$SELECT public.signer_document(((SELECT j->>'id' FROM d2))::uuid, 'signe', 'signature_manuscrite_papier')$$,
   '22023', NULL, 'cachet obligatoire pour le directeur');
+SELECT throws_ok($$SELECT public.signer_document(((SELECT j->>'id' FROM d2))::uuid, 'signe', 'signature_manuscrite_papier', NULL, (SELECT id FROM c2))$$,
+  '22023', NULL, 'un cachet electronique ne remplace jamais le cachet physique exige (D-141)');
 SELECT is((public.signer_document(((SELECT j->>'id' FROM d2))::uuid, 'signe', 'signature_manuscrite_papier',
   NULL, (SELECT id FROM c1)))->>'statut', 'attente_retour', 'signe sur papier avec cachet physique : retour attendu');
 
