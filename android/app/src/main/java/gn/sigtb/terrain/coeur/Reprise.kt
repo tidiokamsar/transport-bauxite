@@ -27,17 +27,30 @@ object Reprise {
     /** Codes qui prouvent un refus du jeton d'appareil par SIGTB (contrats 3.4 et 12). */
     val CODES_JETON_REFUSE = setOf("28000", "jeton_invalide", "jeton_absent", "appareil_revoque")
 
-    fun classer(http: Int?, code: String?): ClasseEchec = when {
-        http == null -> ClasseEchec.TEMPORAIRE
-        code in CODES_JETON_REFUSE -> ClasseEchec.JETON_REFUSE
-        // Un 401 sans code SIGTB vient de la passerelle (cle publique absente ou refusee) :
-        // ce n'est pas une revocation, la tablette ne s'arrete pas pour autant.
-        http == 401 -> ClasseEchec.PASSERELLE
-        http == 403 && (code == "appareil_inactif" || code == "appareil_non_associe") -> ClasseEchec.APPAREIL_INACTIF
-        http == 426 -> ClasseEchec.VERSION_REFUSEE
-        http == 413 -> ClasseEchec.LOT_TROP_GRAND
-        http == 404 || http == 408 || http == 429 || http >= 500 -> ClasseEchec.TEMPORAIRE
-        else -> ClasseEchec.DEFINITIF
+    private val SQLSTATE = Regex("^[0-9A-Z]{5}$")
+
+    /**
+     * `message` : message d'erreur PostgREST ; les fonctions d'appareil le prefixent d'un code
+     * lisible (« appareil_inactif : ... », « lot_trop_grand : ... »).
+     */
+    fun classer(http: Int?, code: String?, message: String? = null): ClasseEchec {
+        val prefixe = message?.substringBefore(" :")?.trim()
+        return when {
+            http == null -> ClasseEchec.TEMPORAIRE
+            code in CODES_JETON_REFUSE -> ClasseEchec.JETON_REFUSE
+            code == "54000" || prefixe == "lot_trop_grand" || http == 413 -> ClasseEchec.LOT_TROP_GRAND
+            prefixe == "appareil_inactif" || prefixe == "appareil_non_associe" ||
+                code == "appareil_inactif" || code == "appareil_non_associe" -> ClasseEchec.APPAREIL_INACTIF
+            // Refus metier d'une RPC (42501 code chauffeur, chauffeur non affecte...) : PostgREST
+            // renvoie 401 ou 403 selon le role ; ce n'est ni la passerelle ni une revocation.
+            (http == 401 || http == 403) && code != null && SQLSTATE.matches(code) -> ClasseEchec.DEFINITIF
+            // Un 401 sans code SIGTB vient de la passerelle (cle publique absente ou refusee) :
+            // ce n'est pas une revocation, la tablette ne s'arrete pas pour autant.
+            http == 401 -> ClasseEchec.PASSERELLE
+            http == 426 -> ClasseEchec.VERSION_REFUSEE
+            http == 404 || http == 408 || http == 429 || http >= 500 -> ClasseEchec.TEMPORAIRE
+            else -> ClasseEchec.DEFINITIF
+        }
     }
 
     /**
@@ -56,13 +69,24 @@ object Reprise {
 /** Action locale pour une operation de la porte de synchronisation (contrats, section 7). */
 enum class ActionOperation { SYNCHRONISEE, A_ARBITRER, ERREUR_DEFINITIVE, A_RENVOYER }
 
+/**
+ * Accuses de `appareil_synchroniser` (sync_traiter_lot, migration 20261203110000) : `accepte`,
+ * `deja_recu` (avec `statut_origine`), `refuse` (avec `reessayable`), `a_arbitrer`. Les anciens
+ * statuts (ok, rejouee, erreur...) restent compris.
+ */
 object StatutsSynchronisation {
-    fun interpreter(statut: String?): ActionOperation = when (statut) {
-        "ok", "rejouee" -> ActionOperation.SYNCHRONISEE
-        "a_arbitrer" -> ActionOperation.A_ARBITRER
-        // « erreur » : statut actuel de D-103, archive cote serveur, equivalent a erreur_definitive.
-        "erreur_definitive", "erreur" -> ActionOperation.ERREUR_DEFINITIVE
-        // erreur_temporaire, statut absent ou inconnu : rien n'est presente comme synchronise.
-        else -> ActionOperation.A_RENVOYER
-    }
+    fun interpreter(statut: String?, reessayable: Boolean = false, statutOrigine: String? = null): ActionOperation =
+        when (statut) {
+            "accepte", "ok", "rejouee" -> ActionOperation.SYNCHRONISEE
+            "deja_recu" -> when (statutOrigine) {
+                null, "accepte", "ok" -> ActionOperation.SYNCHRONISEE
+                "a_arbitrer" -> ActionOperation.A_ARBITRER
+                else -> ActionOperation.ERREUR_DEFINITIVE
+            }
+            "a_arbitrer" -> ActionOperation.A_ARBITRER
+            "refuse" -> if (reessayable) ActionOperation.A_RENVOYER else ActionOperation.ERREUR_DEFINITIVE
+            "erreur_definitive", "erreur" -> ActionOperation.ERREUR_DEFINITIVE
+            // erreur_temporaire, statut absent ou inconnu : rien n'est presente comme synchronise.
+            else -> ActionOperation.A_RENVOYER
+        }
 }

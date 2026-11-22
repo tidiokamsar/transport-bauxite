@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import gn.sigtb.terrain.coeur.EtatService
 import gn.sigtb.terrain.coeur.ParametresFrequence
+import gn.sigtb.terrain.coeur.ParametresQualification
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,9 +37,15 @@ data class EtatLocal(
     /** serveur_le moins l'heure locale a la reception : affiche, jamais applique aux captures. */
     val deriveHorlogeMs: Long? = null,
     val jetonExpireMs: Long? = null,
+    // gps_parametres() si lisible par l'appareil (sinon valeurs par defaut)
+    val seuilArretKmh: Double? = null,
+    val precisionImpreciseM: Float? = null,
+    val parametresGpsEssaiMs: Long? = null,
     // Service du chauffeur (code chauffeur + tablette, contrats 3.7)
     val driverId: String? = null,
     val sessionServiceId: String? = null,
+    /** `collecte_autorisee` de l'objet service (session ouverte sur la tablette, D-157). */
+    val collecteAutorisee: Boolean? = null,
     val serviceRecuMs: Long? = null,
     val tripIdEnCours: String? = null,
     // Service et collecte
@@ -66,7 +73,7 @@ data class EtatLocal(
     val enregistree: Boolean get() = appareilId != null
 
     /** Service ouvert par un chauffeur sur cette tablette (sinon pas de collecte, D-151). */
-    val serviceOuvert: Boolean get() = driverId != null && enService == true
+    val serviceOuvert: Boolean get() = sessionServiceId != null
 
     /**
      * Etat de service pour la politique D-151. L'anciennete retenue est la plus ancienne des deux
@@ -75,17 +82,24 @@ data class EtatLocal(
     fun etatService(): EtatService? {
         val config = configurationRecueMs ?: return null
         val recue = serviceRecuMs?.let { minOf(it, config) } ?: config
-        return EtatService(etatAppareil, vehicleId, enService, noteInformationSignee, finPrevueMs, recue)
+        return EtatService(etatAppareil, vehicleId, enService, noteInformationSignee, finPrevueMs, recue, collecteAutorisee)
     }
 
     fun parametresFrequence(): ParametresFrequence {
-        val f = frequences ?: return ParametresFrequence()
-        return ParametresFrequence(
-            mouvementS = f.mouvementS,
-            lentS = f.lentS,
-            arretS = f.arretS,
-            immobilisationS = f.immobilisationS,
+        val defaut = ParametresFrequence()
+        val f = frequences
+        return defaut.copy(
+            mouvementS = f?.mouvementS ?: defaut.mouvementS,
+            lentS = f?.lentS ?: defaut.lentS,
+            arretS = f?.arretS ?: defaut.arretS,
+            immobilisationS = f?.immobilisationS ?: defaut.immobilisationS,
+            vitesseArretKmh = seuilArretKmh ?: defaut.vitesseArretKmh,
         )
+    }
+
+    fun parametresQualification(): ParametresQualification {
+        val defaut = ParametresQualification()
+        return defaut.copy(precisionMaxM = precisionImpreciseM ?: defaut.precisionMaxM)
     }
 }
 

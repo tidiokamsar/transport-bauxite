@@ -5,21 +5,22 @@ import java.io.File
 
 /**
  * Couche reseau isolee : l'application ne parle au serveur qu'a travers cette interface.
- * Les noms de routes et de fonctions sont regroupes dans [Routes].
- * Contrats : docs/SIGTB_API_CONTRACTS.md. Toutes les routes sont authentifiees par le jeton
- * d'appareil (aucun e-mail ni mot de passe de chauffeur, decision du proprietaire du 2026-11-22).
+ * Les noms de fonctions sont regroupes dans [Routes], l'analyse des reponses dans
+ * [AnalyseReponses]. Contrats : docs/SIGTB_API_CONTRACTS.md. Toutes les routes sont
+ * authentifiees par le jeton d'appareil (aucune session de chauffeur, D-157).
  */
 interface ApiTerrain {
     suspend fun echangerInvitation(code: String, inventaire: Inventaire): ResultatApi<Activation>
     suspend fun authentifier(identite: IdentiteAppareil): ResultatApi<EtatAppareil>
     suspend fun renouvelerJeton(identite: IdentiteAppareil): ResultatApi<JetonRenouvele>
-    suspend fun configuration(identite: IdentiteAppareil): ResultatApi<ConfigurationAppareil>
     suspend fun diagnostic(identite: IdentiteAppareil, sante: Sante): ResultatApi<Unit>
+    suspend fun parametresGps(identite: IdentiteAppareil): ResultatApi<ParametresGps>
     suspend fun envoyerPositions(identite: IdentiteAppareil, lot: LotPositions): ResultatApi<AccuseLot>
 
     suspend fun chauffeursAffectes(identite: IdentiteAppareil): ResultatApi<List<ChauffeurAffecte>>
     suspend fun ouvrirService(identite: IdentiteAppareil, driverId: String, code: String): ResultatApi<ServiceChauffeur>
-    suspend fun fermerService(identite: IdentiteAppareil): ResultatApi<Unit>
+    suspend fun fermerService(identite: IdentiteAppareil): ResultatApi<ServiceChauffeur>
+    suspend fun etatService(identite: IdentiteAppareil): ResultatApi<ServiceChauffeur>
 
     suspend fun synchroniser(identite: IdentiteAppareil, operations: List<OperationTerrain>): ResultatApi<List<ReponseOperation>>
 
@@ -57,17 +58,8 @@ data class EtatAppareil(
 
 data class JetonRenouvele(val jeton: String, val jetonExpireMs: Long?)
 
-/** Configuration Edge (lot 5) : frequences, taille de lot, version minimale, et service si fourni. */
-data class ConfigurationAppareil(
-    val mouvementS: Int?,
-    val lentS: Int?,
-    val arretS: Int?,
-    val immobilisationS: Int?,
-    val lotMax: Int?,
-    val versionMin: String?,
-    val serveurLeMs: Long?,
-    val service: ServiceChauffeur?,
-)
+/** Sous-ensemble de `gps_parametres()` utile a la tablette ; null = non fourni. */
+data class ParametresGps(val arretKmh: Double?, val precisionImpreciseM: Float?, val serveurLeMs: Long?)
 
 data class Sante(
     val batteriePct: Int?,
@@ -94,19 +86,24 @@ data class LotPositions(val lotClientId: String, val envoyeLe: String, val posit
 
 data class ChauffeurAffecte(val driverId: String, val nom: String)
 
-/** Objet `service` (contrats 3.7) : etat de service D-151 du camion de la tablette. */
+/** Objet `service` (gps_objet_service, D-157) : etat de service de la tablette. */
 data class ServiceChauffeur(
     val enService: Boolean?,
+    /** Session de service ouverte sur la tablette ; null = aucun service ouvert. */
     val sessionId: String?,
+    val collecteAutorisee: Boolean?,
     val driverId: String?,
     val chauffeurNom: String?,
+    val vehicleId: String?,
+    val immatriculation: String?,
     val posteLibelle: String?,
     val noteInformationSignee: Boolean?,
     val finPrevueMs: Long?,
     val tripIdEnCours: String?,
+    val serveurLeMs: Long?,
 )
 
-/** Operation de la porte `synchroniser_saisies_mobile` ; `params` deja serialises en JSON. */
+/** Operation de la porte `appareil_synchroniser` ; `params` deja serialises en JSON. */
 data class OperationTerrain(
     val clientId: String,
     val fonction: String,
@@ -114,15 +111,21 @@ data class OperationTerrain(
     val paramsJson: String,
 )
 
-data class ReponseOperation(val clientId: String?, val statut: String?, val objetId: String?, val message: String?)
+data class ReponseOperation(
+    val clientId: String?,
+    val statut: String?,
+    val statutOrigine: String?,
+    val reessayable: Boolean,
+    val objetId: String?,
+    val message: String?,
+)
 
 data class DemandePiece(
-    val objetType: String,
-    val objetId: String,
+    val evenementId: String,
     val nom: String,
     val typeMime: String,
     val taille: Long,
     val sha256: String,
 )
 
-data class PieceEnregistree(val id: String, val chemin: String, val bucket: String)
+data class PieceEnregistree(val id: String, val chemin: String, val bucket: String, val statut: String?)

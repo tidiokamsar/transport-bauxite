@@ -1,15 +1,21 @@
 package gn.sigtb.terrain.coeur
 
-/** Accuse du serveur pour un lot de positions (contrats d'API, section 4). */
+/**
+ * Accuse du serveur pour un lot de positions (`appareil_envoyer_positions`, contrats 4).
+ * `positions` : accuse par position (`acceptee`, `deja_recue`, `refusee` avec motif), quand le
+ * serveur le fournit ; sinon la regle de `derniere_sequence_acceptee` s'applique.
+ */
 data class AccuseLot(
-    val lotClientId: String,
+    val lotClientId: String?,
     val acceptees: Int,
     val dejaRecues: Int,
     val rejetees: List<Rejet>,
     val derniereSequenceAcceptee: Long?,
     val recuLe: String?,
+    val positions: List<AccusePosition> = emptyList(),
 ) {
     data class Rejet(val sequence: Long, val code: String)
+    data class AccusePosition(val sequence: Long?, val clientId: String?, val statut: String, val motif: String?)
 }
 
 /**
@@ -26,21 +32,35 @@ data class DecisionPurge(
 
 object FileEnvoi {
 
-    const val LOT_MAX_CONTRAT = 200
+    /** Plafond du serveur (`gps_lot_max`, 500 par defaut, migration 20261203090000). */
+    const val LOT_MAX_CONTRAT = 500
     const val LOT_MIN = 1
 
     /**
-     * Regle du contrat : le terminal ne purge que jusqu'a `derniere_sequence_acceptee`, et
-     * seulement apres l'accuse. Un accuse d'un autre lot ne purge rien.
+     * Rien n'est purge sans accuse. Accuse par position : acceptee ou deja recue -> purgee,
+     * refusee -> conservee avec son motif, absente -> remise en file. Sans accuse par position :
+     * purge jusqu'a `derniere_sequence_acceptee`. Un accuse d'un autre lot ne purge rien.
      */
     fun deciderPurge(sequencesDuLot: List<Long>, lotClientId: String, accuse: AccuseLot): DecisionPurge {
-        if (accuse.lotClientId != lotClientId) {
+        if (accuse.lotClientId != null && !accuse.lotClientId.equals(lotClientId, ignoreCase = true)) {
             return DecisionPurge(emptyList(), emptyMap(), sequencesDuLot.sorted())
         }
-        val rejets = accuse.rejetees.associate { it.sequence to it.code }
         val supprimer = mutableListOf<Long>()
         val rejeter = mutableMapOf<Long, String>()
         val remettre = mutableListOf<Long>()
+        if (accuse.positions.any { it.sequence != null }) {
+            val parSequence = accuse.positions.filter { it.sequence != null }.associateBy { it.sequence!! }
+            for (s in sequencesDuLot.sorted()) {
+                val a = parSequence[s]
+                when (a?.statut) {
+                    "acceptee", "deja_recue" -> supprimer += s
+                    "refusee" -> rejeter[s] = a?.motif ?: "refusee"
+                    else -> remettre += s
+                }
+            }
+            return DecisionPurge(supprimer, rejeter, remettre)
+        }
+        val rejets = accuse.rejetees.associate { it.sequence to it.code }
         val plafond = accuse.derniereSequenceAcceptee
         for (s in sequencesDuLot.sorted()) {
             val code = rejets[s]
@@ -53,10 +73,10 @@ object FileEnvoi {
         return DecisionPurge(supprimer, rejeter, remettre)
     }
 
-    /** Taille de lot apres un refus « lot trop grand » (413) : moitie, au moins 1. */
+    /** Taille de lot apres un refus « lot trop grand » : moitie, au moins 1. */
     fun reduireLot(actuel: Int): Int = (actuel / 2).coerceAtLeast(LOT_MIN)
 
-    /** Taille effective : celle du serveur (`lot_max`) bornee par le contrat. */
+    /** Taille effective : celle connue du serveur bornee par le plafond. */
     fun tailleLot(lotMaxServeur: Int?, reduit: Int?): Int {
         val base = (lotMaxServeur ?: LOT_MAX_CONTRAT).coerceIn(LOT_MIN, LOT_MAX_CONTRAT)
         return if (reduit != null) reduit.coerceIn(LOT_MIN, base) else base

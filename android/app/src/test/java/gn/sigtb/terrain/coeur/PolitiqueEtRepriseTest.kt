@@ -10,8 +10,8 @@ class PolitiqueEtRepriseTest {
 
     private fun service(
         etat: String? = "actif", vehicule: String? = "v1", enService: Boolean? = true, note: Boolean? = true,
-        fin: Long? = null, recue: Long = maintenant - 60_000,
-    ) = EtatService(etat, vehicule, enService, note, fin, recue)
+        fin: Long? = null, recue: Long = maintenant - 60_000, ouvert: Boolean? = true,
+    ) = EtatService(etat, vehicule, enService, note, fin, recue, ouvert)
 
     private fun decider(s: EtatService?, enregistree: Boolean = true, revoquee: Boolean = false, permission: Boolean = true) =
         PolitiqueCollecte.decider(enregistree, revoquee, false, permission, s, maintenant)
@@ -37,6 +37,9 @@ class PolitiqueEtRepriseTest {
         assertTrue(decider(service(etat = "suspendu")) is DecisionCollecte.Bloquee)
         assertTrue(decider(service(etat = "en_attente")) is DecisionCollecte.Bloquee)
         assertTrue(decider(service(etat = "remplace")) is DecisionCollecte.Bloquee)
+        // D-157 : sans session de service ouverte sur la tablette, pas de collecte
+        assertTrue(decider(service(ouvert = false)) is DecisionCollecte.Bloquee)
+        assertTrue(decider(service(ouvert = null)) is DecisionCollecte.Bloquee)
         assertTrue(decider(service(), revoquee = true) is DecisionCollecte.Bloquee)
         assertTrue(decider(service(), enregistree = false) is DecisionCollecte.Bloquee)
         assertTrue(decider(service(), permission = false) is DecisionCollecte.Bloquee)
@@ -68,6 +71,11 @@ class PolitiqueEtRepriseTest {
         assertEquals(ClasseEchec.TEMPORAIRE, Reprise.classer(429, "trop_de_requetes"))
         assertEquals(ClasseEchec.TEMPORAIRE, Reprise.classer(503, "indisponible"))
         assertEquals(ClasseEchec.DEFINITIF, Reprise.classer(400, "corps_invalide"))
+        // Production (dfc929b) : mauvais code chauffeur = 403 + 42501, refus du code, pas une revocation
+        assertEquals(ClasseEchec.DEFINITIF, Reprise.classer(403, "42501", "code chauffeur incorrect"))
+        assertEquals(ClasseEchec.DEFINITIF, Reprise.classer(401, "42501", "chauffeur_non_affecte : chauffeur non affecte"))
+        assertEquals(ClasseEchec.APPAREIL_INACTIF, Reprise.classer(400, "P0001", "appareil_inactif : appareil non actif"))
+        assertEquals(ClasseEchec.LOT_TROP_GRAND, Reprise.classer(500, "54000", "lot_trop_grand : 500 positions au plus par lot"))
     }
 
     @Test
@@ -88,6 +96,12 @@ class PolitiqueEtRepriseTest {
         assertEquals(ActionOperation.ERREUR_DEFINITIVE, StatutsSynchronisation.interpreter("erreur"))
         assertEquals(ActionOperation.A_RENVOYER, StatutsSynchronisation.interpreter("erreur_temporaire"))
         assertEquals(ActionOperation.A_RENVOYER, StatutsSynchronisation.interpreter(null))
+        // appareil_synchroniser (sync_traiter_lot)
+        assertEquals(ActionOperation.SYNCHRONISEE, StatutsSynchronisation.interpreter("accepte"))
+        assertEquals(ActionOperation.SYNCHRONISEE, StatutsSynchronisation.interpreter("deja_recu", false, "accepte"))
+        assertEquals(ActionOperation.ERREUR_DEFINITIVE, StatutsSynchronisation.interpreter("deja_recu", false, "refuse"))
+        assertEquals(ActionOperation.A_RENVOYER, StatutsSynchronisation.interpreter("refuse", true))
+        assertEquals(ActionOperation.ERREUR_DEFINITIVE, StatutsSynchronisation.interpreter("refuse", false))
     }
 
     @Test

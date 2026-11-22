@@ -1,0 +1,150 @@
+package gn.sigtb.terrain.reseau
+
+import gn.sigtb.terrain.coeur.AccuseLot
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
+import java.time.Instant
+import java.time.OffsetDateTime
+
+/**
+ * Analyse des reponses JSON du serveur, sans dependance Android ni reseau (testee sur JVM).
+ * Formes constatees dans les migrations deployees (dfc929b).
+ */
+object AnalyseReponses {
+
+    val json = Json { ignoreUnknownKeys = true }
+
+    /** Premiere ligne d'une RPC `RETURNS TABLE` (tableau JSON), ou l'objet lui-meme. */
+    fun ligne(e: JsonElement?): JsonObject? = when (e) {
+        is JsonArray -> e.firstOrNull() as? JsonObject
+        is JsonObject -> e
+        else -> null
+    }
+
+    fun activation(e: JsonElement?): Activation? {
+        val o = ligne(e) ?: return null
+        val id = o.texte("appareil_id") ?: return null
+        val jeton = o.texte("jeton") ?: return null
+        return Activation(id, jeton, o.instant("jeton_expire_le"))
+    }
+
+    fun etatAppareil(e: JsonElement?): EtatAppareil? {
+        val o = ligne(e) ?: return null
+        return EtatAppareil(o.texte("appareil_id"), o.texte("statut"), o.texte("vehicle_id"),
+            o.texte("immatriculation"), o.instant("jeton_expire_le"))
+    }
+
+    fun jetonRenouvele(e: JsonElement?): JetonRenouvele? {
+        val o = ligne(e) ?: return null
+        return o.texte("jeton")?.let { JetonRenouvele(it, o.instant("jeton_expire_le")) }
+    }
+
+    fun parametresGps(e: JsonElement?): ParametresGps? {
+        val o = e as? JsonObject ?: return null
+        return ParametresGps(o.decimal("arret_kmh"), o.decimal("precision_imprecise_m")?.toFloat(), o.instant("serveur_le"))
+    }
+
+    /** Accuse de `appareil_envoyer_positions` (gps_recevoir). */
+    fun accuseLot(e: JsonElement?): AccuseLot? {
+        val o = e as? JsonObject ?: return null
+        if (o["positions"] !is JsonArray && o["derniere_sequence_acceptee"] == null && o["acceptees"] == null) return null
+        val rejets = (o["rejetees"] as? JsonArray).orEmpty().mapNotNull { r ->
+            val ro = r as? JsonObject ?: return@mapNotNull null
+            val seq = ro.long("sequence") ?: return@mapNotNull null
+            AccuseLot.Rejet(seq, ro.texte("code") ?: "refusee")
+        }
+        val positions = (o["positions"] as? JsonArray).orEmpty().mapNotNull { p ->
+            val po = p as? JsonObject ?: return@mapNotNull null
+            val statut = po.texte("statut") ?: return@mapNotNull null
+            AccuseLot.AccusePosition(po.long("sequence"), po.texte("client_id"), statut, po.texte("motif"))
+        }
+        return AccuseLot(
+            lotClientId = o.texte("lot_client_id"),
+            acceptees = o.entier("acceptees") ?: 0,
+            dejaRecues = o.entier("deja_recues") ?: 0,
+            rejetees = rejets,
+            derniereSequenceAcceptee = o.long("derniere_sequence_acceptee"),
+            recuLe = o.texte("recu_le"),
+            positions = positions,
+        )
+    }
+
+    fun chauffeurs(e: JsonElement?): List<ChauffeurAffecte>? = (e as? JsonArray)?.mapNotNull { r ->
+        val o = r as? JsonObject ?: return@mapNotNull null
+        val id = o.texte("driver_id") ?: return@mapNotNull null
+        ChauffeurAffecte(id, o.texte("nom") ?: id)
+    }
+
+    /** `{ "service": {...} }` (ouvrir, fermer, etat) ou l'objet service seul. */
+    fun service(e: JsonElement?): ServiceChauffeur? {
+        val racine = e as? JsonObject ?: return null
+        val s = (racine["service"] as? JsonObject) ?: racine
+        if (s["en_service"] == null && s["collecte_autorisee"] == null) return null
+        return ServiceChauffeur(
+            enService = s.booleen("en_service"),
+            sessionId = s.texte("session_id"),
+            collecteAutorisee = s.booleen("collecte_autorisee"),
+            driverId = s.texte("driver_id"),
+            chauffeurNom = s.texte("chauffeur_nom"),
+            vehicleId = s.texte("vehicle_id"),
+            immatriculation = s.texte("immatriculation"),
+            posteLibelle = s.texte("poste_libelle"),
+            noteInformationSignee = s.booleen("note_information_signee"),
+            finPrevueMs = s.instant("fin_prevue_le"),
+            tripIdEnCours = s.texte("trip_id"),
+            serveurLeMs = s.instant("serveur_le"),
+        )
+    }
+
+    /** Accuses de `appareil_synchroniser` (sync_traiter_lot). */
+    fun operations(e: JsonElement?): List<ReponseOperation>? = (e as? JsonArray)?.mapNotNull { r ->
+        val o = r as? JsonObject ?: return@mapNotNull null
+        val res = o["resultat"] as? JsonObject
+        ReponseOperation(
+            clientId = o.texte("client_id"),
+            statut = o.texte("accuse") ?: o.texte("statut"),
+            statutOrigine = o.texte("statut_origine"),
+            reessayable = o.booleen("reessayable") ?: false,
+            objetId = res?.texte("id"),
+            message = o.texte("motif") ?: res?.texte("message"),
+        )
+    }
+
+    fun piece(e: JsonElement?): PieceEnregistree? {
+        val o = ligne(e) ?: return null
+        val id = o.texte("id") ?: return null
+        val chemin = o.texte("chemin") ?: return null
+        return PieceEnregistree(id, chemin, o.texte("bucket") ?: "pieces", o.texte("statut"))
+    }
+
+    /** Corps d'erreur PostgREST (`code`, `message`), GoTrue ou stockage (`statusCode`, `error`). */
+    fun erreur(http: Int, texte: String): ResultatApi.Echec {
+        val o = try { json.parseToJsonElement(texte) as? JsonObject } catch (e: Exception) { null }
+        val code = o?.texte("code") ?: o?.texte("error_code") ?: o?.texte("error")
+        val message = o?.texte("message") ?: o?.texte("msg") ?: o?.texte("error_description") ?: "Erreur HTTP $http"
+        return ResultatApi.Echec(http, code, message)
+    }
+
+    fun instantMs(iso: String): Long? = try {
+        Instant.parse(iso).toEpochMilli()
+    } catch (e: Exception) {
+        // PostgREST renvoie timestamptz avec decalage (+00:00).
+        try { OffsetDateTime.parse(iso).toInstant().toEpochMilli() } catch (e2: Exception) { null }
+    }
+
+    private fun JsonObject.texte(cle: String): String? = (this[cle] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
+    private fun JsonObject.entier(cle: String): Int? = (this[cle] as? JsonPrimitive)?.intOrNull
+    private fun JsonObject.long(cle: String): Long? = (this[cle] as? JsonPrimitive)?.longOrNull
+    private fun JsonObject.decimal(cle: String): Double? = (this[cle] as? JsonPrimitive)?.doubleOrNull
+    private fun JsonObject.booleen(cle: String): Boolean? = (this[cle] as? JsonPrimitive)?.booleanOrNull
+    private fun JsonObject.instant(cle: String): Long? = texte(cle)?.let(::instantMs)
+}
