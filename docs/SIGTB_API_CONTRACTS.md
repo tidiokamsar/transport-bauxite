@@ -86,6 +86,8 @@ Réponse `204`. En attendant cette route, `appareil_diagnostic(p_jeton, p_niveau
 
 ## 4. Envoi des positions par lot (lot 5)
 
+> **Implémenté (D-156, `20261203090000_positions_gps.sql`, non déployé)** : RPC `POST /rest/v1/rpc/appareil_envoyer_positions` `{ "p_positions": { "lot_client_id", "envoye_le", "positions": [...] } }` (ou le tableau seul), jeton dans l'en-tête `X-SIGTB-Jeton`, appareil `actif`, **500** positions au plus ; table `positions_gps` (et non `positions_brutes`), cœur `gps_recevoir` (service). Champs acceptés en plus : `client_id` (idempotence par appareil ; sans lui, `(appareil, sequence)`), `fournisseur`, `qualite_terminal` (`simulee` rend la position aberrante). Accusé : celui ci-dessous, avec `refusees` et le détail `positions` par position (`acceptee`, `deja_recue`, `refusee` et motif, dont `hors_service` et `appareil_non_associe` pour D-151). Erreurs : `28000`, `P0001 appareil_inactif`, `22023 corps_invalide`, `54000 lot_trop_grand`. La route Edge ci-dessous n'est pas créée. Boîtier : `iot-ingestion/gps` accepte `capture_le`, `precision_m`, `client_id`. Spécification : `docs/SIGTB_GEOSPATIAL_SPEC.md`.
+
 `POST /functions/v1/sigtb-terrain/v1/positions`
 
 ```json
@@ -178,7 +180,7 @@ Réutilise D-083 : `enregistrer_piece_jointe(module, objet, nom, type, taille, e
 
 | Ressource | Contenu | Lot |
 |---|---|---|
-| `v_dernieres_positions` | Dernière position par camion, âge, états GPS et déplacement, état opérationnel, rotation | 5 |
+| `v_dernieres_positions` | Dernière position par camion, âge et fraîcheur sur l'heure de capture, `etat_gps`, qualité, appareil, chauffeur, service, rotation en cours (implémentée, D-156 ; lecture D-151) | 5 |
 | `trajectoire_rotation(p_trip)` | Trajectoire fiable, distance calculée étiquetée, trous de collecte | 6 |
 | `v_presences_zone` | Entrées et sorties de zones | 7 |
 | `v_evenements_operationnels` | Événements par période et périmètre | 8 |
