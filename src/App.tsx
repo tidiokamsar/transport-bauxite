@@ -7,7 +7,8 @@ import { VerificationMfa } from './components/Auth/VerificationMfa';
 import { verificationRequise, type NiveauAssurance } from './components/Auth/mfa';
 import { supabase } from './lib/supabase';
 import { Sidebar } from './components/Layout/Sidebar';
-import { VUES_OPERATIONS, libelleVue, resoudreVue } from './components/Layout/menu';
+import { VUES_OPERATIONS, libelleVue, redirectionAdresse } from './components/Layout/menu';
+import { OngletsVue } from './components/Layout/OngletsVue';
 import { avecContexte, contexteDepuisRequete } from './components/Operations/journal';
 import { TopBar } from './components/Layout/TopBar';
 import { BandeauDemonstration } from './components/Layout/BandeauDemonstration';
@@ -18,7 +19,6 @@ import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
 import { Embleme } from './components/Brand/Marque';
 import { EVENEMENT_ALLER_A } from './components/ui/navigation';
 import { lireRoute, naviguer, routeListe, useRoute } from './components/ui/routeur';
-import { CatalogueFichesView } from './components/Fiches/CatalogueFichesView';
 
 const lireRouteCourante = () => lireRoute(window.location.hash);
 
@@ -29,6 +29,7 @@ const DispatchView = lazy(() => import('./components/Dispatch/DispatchView').the
 const ImmobilisationsView = lazy(() => import('./components/Maintenance/ImmobilisationsView').then(m => ({ default: m.ImmobilisationsView })));
 const ContratsView = lazy(() => import('./components/Contrats/ContratsView').then(m => ({ default: m.ContratsView })));
 const FichesView = lazy(() => import('./components/Fiches/FichesView').then(m => ({ default: m.FichesView })));
+const VueGeneraleOperations = lazy(() => import('./components/Operations/OperationsView').then(m => ({ default: m.VueGeneraleOperations })));
 const MonPosteView = lazy(() => import('./components/Contrats/MonPosteView').then(m => ({ default: m.MonPosteView })));
 const EngagementsView = lazy(() => import('./components/Contrats/EngagementsView').then(m => ({ default: m.EngagementsView })));
 const ComitesView = lazy(() => import('./components/Contrats/ComitesView').then(m => ({ default: m.ComitesView })));
@@ -101,17 +102,21 @@ const LoadingFallback = () => (
 );
 
 const MainApp = () => {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, signOut, canAccessModule } = useAuth();
   // Ecran courant porte par l'adresse (#/<vue>/..., D-090) : bouton retour
   // du navigateur, lien partageable ; le menu ouvre la liste telle qu'elle a
   // ete laissee (filtres conserves pendant la session).
   const route = useRoute();
   const currentView = route.vue || 'dashboard';
-  // Menu (D-088) : un alias de l'espace Operations transport ouvre l'ecran
-  // du module ; entre ecrans de cet espace, le contexte (date, site, shift,
-  // camion, chauffeur, voyage, rotation) suit dans l'adresse.
-  const setCurrentView = useCallback((entree: string) => {
-    const vue = resoudreVue(entree);
+  // Anciennes adresses (D-139 : fiches, catalogue, Operations transport,
+  // tableaux de bord fusionnes) : remplacees par l'ecran equivalent, sans
+  // page blanche (chargement affiche le temps du remplacement).
+  const redirection = redirectionAdresse(route);
+  useEffect(() => { if (redirection) naviguer(redirection, { remplacer: true }); }, [redirection]);
+  // Entre ecrans de la chaine transport, le contexte (date, site, shift,
+  // camion, chauffeur, voyage, rotation) suit dans l'adresse ; une ancienne
+  // entree (mes_validations, lien enregistre) passe par la redirection.
+  const setCurrentView = useCallback((vue: string) => {
     const depuis = lireRouteCourante();
     const garder = VUES_OPERATIONS.has(vue) && VUES_OPERATIONS.has(depuis.vue);
     naviguer(garder ? avecContexte(routeListe(vue), contexteDepuisRequete(depuis.requete)) : routeListe(vue));
@@ -155,9 +160,15 @@ const MainApp = () => {
   }
 
   const renderView = () => {
+    if (redirection) return <LoadingFallback />;
     switch (currentView) {
       case 'dashboard':
-        return <DashboardView />;
+        // Un seul tableau de bord d'accueil (D-139) ; le poste du charge de
+        // contrats en onglet pour qui a le droit contracts.
+        return <OngletsVue onglets={[
+          { id: 'apercu', libelle: 'Vue globale', contenu: () => <DashboardView /> },
+          ...(canAccessModule('mon-poste') ? [{ id: 'mon-poste', libelle: 'Mon poste (contrats)', contenu: () => <MonPosteView /> }] : []),
+        ]} />;
       case 'vehicles':
         return <VehiclesView />;
       case 'tires':
@@ -214,12 +225,8 @@ const MainApp = () => {
         return <PurchasesView />;
       case 'suppliers':
         return <SuppliersView />;
-      case 'catalogue-fiches':
-        return <CatalogueFichesView />;
       case 'fiches':
         return <FichesView />;
-      case 'mon-poste':
-        return <MonPosteView />;
       case 'engagements':
         return <EngagementsView />;
       case 'comites':
@@ -268,16 +275,21 @@ const MainApp = () => {
         return <InfrastructuresView />;
       case 'shifts':
         return <ShiftsView />;
-      case 'predictive-maintenance':
-        return <PredictiveMaintenanceView />;
-      case 'driver-behavior':
-        return <DriverBehaviorAnalyticsView />;
       case 'fleet-health':
-        return <FleetHealthDashboard />;
+        return <OngletsVue onglets={[
+          { id: 'sante', libelle: 'Santé de la flotte', contenu: () => <FleetHealthDashboard /> },
+          { id: 'fiabilite', libelle: 'Fiabilité des engins', contenu: () => <PredictiveMaintenanceView /> },
+          { id: 'chauffeurs', libelle: 'Performance chauffeurs', contenu: () => <DriverBehaviorAnalyticsView /> },
+        ]} />;
       case 'tco-analysis':
         return <TCOAnalysisView />;
       case 'centre-pilotage':
-        return <CentrePilotageView />;
+        // La « Vue generale » des operations du jour (ex-groupe Operations
+        // transport) devient un onglet du Centre de pilotage (D-139).
+        return <OngletsVue onglets={[
+          { id: 'indicateurs', libelle: 'Indicateurs de référence', contenu: () => <CentrePilotageView /> },
+          ...(canAccessModule('operations') ? [{ id: 'operations', libelle: 'Opérations du jour', contenu: () => <VueGeneraleOperations /> }] : []),
+        ]} />;
       case 'mes-validations':
       case 'notifications':
         return <MesValidationsView onAllerA={setCurrentView} />;
@@ -289,7 +301,6 @@ const MainApp = () => {
         return <PlanificationView />;
       case 'dispatch':
         return <DispatchView />;
-      case 'operations':
       case 'operations-journal':
       case 'operations-anomalies':
       case 'operations-controles':

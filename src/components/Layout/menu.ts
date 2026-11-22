@@ -1,12 +1,13 @@
 // Rubriques du menu lateral (maquette du proprietaire, 2026-11-09).
 import {
   LayoutDashboard, Truck, Users, MapPin, Fuel, Wrench, FileText, BarChart3, Settings,
-  CircleDot, Package, ShoppingCart, Banknote, UserCog, Bell, MapPinned, Gauge,
-  Cog, FileStack, TrendingUp, Leaf, Radio, Brain,
+  CircleDot, Package, ShoppingCart, Banknote, UserCog, Bell, Gauge,
+  Cog, FileStack, Brain,
   Target, Calculator, Activity, AlertTriangle, CalendarDays, Route, Waypoints,
   ShieldAlert, Briefcase, Timer, ClipboardList, Scale, Wallet, Handshake, Receipt, Building, BadgeCheck, ClipboardCheck, Inbox, Armchair, Clock, type LucideIcon,
 } from 'lucide-react';
 import { NOM_PRODUIT } from '../Brand/Marque';
+import { ecrireRoute, type RouteApp } from '../ui/routeur';
 
 export interface MenuItem {
   id: string;
@@ -15,23 +16,33 @@ export interface MenuItem {
   children?: MenuItem[];
 }
 
+// Menu nettoye (D-139, revue fonctionnelle du 2026-11-22, changements 1 et 10) :
+// - « Fiches terrain », « Catalogue des fiches » (passe dans Parametres,
+//   administrateur) et le groupe « Operations transport » sont retires ; ses
+//   ecrans propres (anomalies, journal, controles) rejoignent Exploitation ;
+// - six entrees qui supposent un materiel non choisi (suivi GPS, intelligence
+//   flotte, historique des trajets, georeperage, capteurs IoT, jauges
+//   connectees) et l'ecran Environnement (tables que rien n'alimente) sont
+//   retires du menu ; leur code et leur adresse restent (CLAUDE.md section 9) ;
+// - un seul point d'entree par public : « Mon tableau de bord » devient un
+//   onglet du Tableau de bord, la « Vue generale » des operations un onglet du
+//   Centre de pilotage, les trois analyses de la flotte un seul ecran.
 export const MENU: MenuItem[] = [
   { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
   { id: 'mes-validations', label: 'Mes validations', icon: Inbox },
   { id: 'centre-pilotage', label: 'Centre de pilotage', icon: Gauge },
+  { id: 'alerts', label: 'Centre des décisions', icon: Bell },
   {
     id: 'exploitation',
     label: 'Exploitation',
     icon: Truck,
     children: [
-      { id: 'gps-tracking', label: 'Suivi GPS', icon: MapPinned },
-      { id: 'fleet-intelligence', label: 'Intelligence flotte', icon: Radio },
-      { id: 'route-history', label: 'Historique des trajets', icon: TrendingUp },
-      { id: 'geofencing', label: 'Géorepérage', icon: Gauge },
       { id: 'sites', label: 'Sites', icon: MapPin },
       { id: 'shifts', label: 'Shifts', icon: Clock },
       { id: 'infrastructures', label: 'Infrastructures et fermetures', icon: Building },
-      { id: 'alerts', label: 'Centre des décisions', icon: Bell },
+      { id: 'operations-anomalies', label: 'Anomalies et écarts', icon: AlertTriangle },
+      { id: 'operations-journal', label: 'Journal des événements', icon: Activity },
+      { id: 'operations-controles', label: 'Contrôles et clôtures', icon: ClipboardCheck },
     ],
   },
   { id: 'planification', label: 'Planification', icon: CalendarDays },
@@ -39,30 +50,7 @@ export const MENU: MenuItem[] = [
   { id: 'dispatch', label: 'Dispatch', icon: Waypoints },
   { id: 'trips', label: 'Voyages & Rotations', icon: Route },
   { id: 'kilometrage', label: 'Kilométrage', icon: Gauge },
-  { id: 'fiches', label: 'Fiches terrain', icon: ClipboardList },
-  { id: 'catalogue-fiches', label: 'Catalogue des fiches', icon: FileStack },
   { id: 'tickets-cbg', label: 'Pesée CBG', icon: Scale },
-  // Espace Operations transport (D-088) : regroupe la chaine sans retirer les
-  // acces directs ci-dessus. Les entrees « op-* » sont des alias (ALIAS_MENU)
-  // qui ouvrent l'ecran du module avec le contexte de l'adresse.
-  {
-    id: 'operations-transport',
-    label: 'Opérations transport',
-    icon: Route,
-    children: [
-      { id: 'operations', label: 'Vue générale', icon: LayoutDashboard },
-      { id: 'op-planification', label: 'Objectifs planifiés', icon: CalendarDays },
-      { id: 'op-postes', label: 'Instances de shift', icon: Timer },
-      { id: 'op-dispatch', label: 'Affectation des voyages', icon: Waypoints },
-      { id: 'op-voyages', label: 'Registre des voyages', icon: Route },
-      { id: 'op-fiches', label: 'Cycle des fiches', icon: ClipboardList },
-      { id: 'op-pesee', label: 'Tickets et relevés CBG', icon: Scale },
-      { id: 'op-supervision', label: 'Supervision du jour', icon: Gauge },
-      { id: 'operations-anomalies', label: 'Anomalies et écarts', icon: AlertTriangle },
-      { id: 'operations-journal', label: 'Journal des événements', icon: Activity },
-      { id: 'operations-controles', label: 'Contrôles et clôtures', icon: ClipboardCheck },
-    ],
-  },
   {
     id: 'flotte',
     label: 'Flotte',
@@ -84,7 +72,6 @@ export const MENU: MenuItem[] = [
       { id: 'fuel-stocks', label: 'Réceptions, cuves et inventaires', icon: Package },
       { id: 'fuel-dashboard', label: 'Analyse carburant', icon: Brain },
       { id: 'fuel-anomalies', label: 'Anomalies', icon: AlertTriangle },
-      { id: 'fuel-sensors', label: 'Jauges connectées', icon: Gauge },
     ],
   },
   {
@@ -115,7 +102,6 @@ export const MENU: MenuItem[] = [
     label: 'Contrats & Finance',
     icon: Banknote,
     children: [
-      { id: 'mon-poste', label: 'Mon tableau de bord', icon: LayoutDashboard },
       { id: 'contrats', label: 'Dossier contractuel', icon: FileStack },
       { id: 'engagements', label: 'Engagements et rapport', icon: Target },
       { id: 'comites', label: 'Comités de contrat', icon: Handshake },
@@ -136,7 +122,7 @@ export const MENU: MenuItem[] = [
     children: [
       { id: 'hr-employees', label: 'Employés', icon: Users },
       { id: 'hr-attendance', label: 'Présences', icon: Cog },
-      { id: 'hr-payroll', label: 'Paie', icon: Banknote },
+      { id: 'hr-payroll', label: 'Paie (non reprise)', icon: Banknote },
       { id: 'controles-depart', label: 'Contrôles avant départ', icon: ClipboardCheck },
       { id: 'incidents', label: 'Incidents', icon: ShieldAlert },
       { id: 'hse-prevention', label: 'Prévention HSE', icon: ClipboardList },
@@ -149,31 +135,58 @@ export const MENU: MenuItem[] = [
     children: [
       { id: 'reports', label: 'Rapports', icon: BarChart3 },
       { id: 'tco-analysis', label: 'Coût direct par tonne', icon: Calculator },
-      { id: 'fleet-health', label: 'Santé de la flotte', icon: Activity },
-      { id: 'predictive-maintenance', label: 'Fiabilité des engins', icon: Brain },
-      { id: 'driver-behavior', label: 'Performance chauffeurs', icon: Target },
-      { id: 'iot-dashboard', label: 'Capteurs IoT', icon: Radio },
-      { id: 'esg-tracking', label: 'Environnement', icon: Leaf },
+      { id: 'fleet-health', label: 'Analyses de la flotte', icon: Activity },
     ],
   },
   { id: 'settings', label: 'Paramètres', icon: Settings },
 ];
 
-/** Alias du menu Operations transport (D-088) : entree -> ecran du module. */
-export const ALIAS_MENU: Record<string, string> = {
-  'op-planification': 'planification',
-  'op-postes': 'postes',
-  'op-dispatch': 'dispatch',
-  'op-voyages': 'trips',
-  'op-fiches': 'fiches',
-  'op-pesee': 'tickets-cbg',
-  'op-supervision': 'centre-pilotage',
+/**
+ * Ecrans retires du menu mais toujours atteignables par leur adresse
+ * (extensions a declencheur, ecrans non repris) : libelle de l'entete.
+ */
+const HORS_MENU: Record<string, string> = {
+  'gps-tracking': 'Suivi GPS (plus tard)',
+  'fleet-intelligence': 'Intelligence flotte (plus tard)',
+  'route-history': 'Historique des trajets (plus tard)',
+  geofencing: 'Géorepérage (plus tard)',
+  'iot-dashboard': 'Capteurs IoT (plus tard)',
+  'fuel-sensors': 'Jauges connectées (plus tard)',
+  'esg-tracking': 'Environnement (non repris)',
 };
 
-/** Ecran reellement ouvert par une entree du menu. */
-export const resoudreVue = (id: string): string => ALIAS_MENU[id] ?? id;
+/**
+ * Anciennes adresses (D-139) : vue retiree -> ecran equivalent. `liste` :
+ * seule la liste est redirigee (les pages d'une fiche, #/fiches/<id>, restent
+ * ouvertes depuis les modules et Mes validations).
+ */
+const ANCIENNES_VUES: Record<string, { vue: string; onglet?: string; liste?: boolean }> = {
+  'op-planification': { vue: 'planification' },
+  'op-postes': { vue: 'postes' },
+  'op-dispatch': { vue: 'dispatch' },
+  'op-voyages': { vue: 'trips' },
+  'op-fiches': { vue: 'mes-validations' },
+  'op-pesee': { vue: 'tickets-cbg' },
+  'op-supervision': { vue: 'centre-pilotage' },
+  operations: { vue: 'centre-pilotage', onglet: 'operations', liste: true },
+  fiches: { vue: 'mes-validations', liste: true },
+  'catalogue-fiches': { vue: 'settings', onglet: 'catalogue-fiches' },
+  'mon-poste': { vue: 'dashboard', onglet: 'mon-poste' },
+  'predictive-maintenance': { vue: 'fleet-health', onglet: 'fiabilite' },
+  'driver-behavior': { vue: 'fleet-health', onglet: 'chauffeurs' },
+};
 
-/** Ecrans de l'espace Operations transport : le contexte de l'adresse les suit. */
+/** Ecran reellement ouvert par une entree (ancienne adresse comprise). */
+export const resoudreVue = (id: string): string => ANCIENNES_VUES[id]?.vue ?? id;
+
+/** Adresse de remplacement d'une ancienne route, ou null si elle reste valable. */
+export const redirectionAdresse = (r: RouteApp): string | null => {
+  const cible = ANCIENNES_VUES[r.vue];
+  if (!cible || (cible.liste && r.mode !== 'liste')) return null;
+  return ecrireRoute({ vue: cible.vue, mode: 'liste', requete: { ...r.requete, ...(cible.onglet ? { onglet: cible.onglet } : {}) } });
+};
+
+/** Ecrans de la chaine transport : le contexte de l'adresse les suit. */
 export const VUES_OPERATIONS = new Set(['operations', 'operations-journal', 'operations-anomalies', 'operations-controles',
   'planification', 'postes', 'shifts', 'dispatch', 'trips', 'fiches', 'tickets-cbg', 'kilometrage']);
 
@@ -184,6 +197,5 @@ export const libelleVue = (id: string): string => {
     const enfant = item.children?.find((c) => c.id === id);
     if (enfant) return enfant.label;
   }
-  return NOM_PRODUIT;
+  return HORS_MENU[id] ?? NOM_PRODUIT;
 };
-

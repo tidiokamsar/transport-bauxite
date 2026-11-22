@@ -31,7 +31,7 @@ const ChoixDate = ({ date, setDate }: { date: string; setDate: (d: string) => vo
 
 interface VoyageJour { id: string; reference: string; etat: string | null; vehicle_id: string | null; departure_site_id: string | null; arrival_site_id: string | null }
 
-const VueGenerale = () => {
+export const VueGeneraleOperations = () => {
   const route = useRoute();
   const { siteId } = useSite();
   const { date, setDate } = useDate();
@@ -75,7 +75,7 @@ const VueGenerale = () => {
     { titre: 'Planification et shifts', vers: avecContexte('#/postes', ctx), valeur: postes ? String(postes.length) : '—', detail: 'instances de shift à cette date' },
     { titre: 'Dispatch', vers: avecContexte('#/dispatch', ctx), valeur: voyages ? String(parPhase.prevu) : '—', detail: 'voyages à affecter ou affectés' },
     { titre: 'Voyages & Rotations', vers: avecContexte('#/trips', ctx), valeur: voyages ? String(voyages.length) : '—', detail: 'voyages du jour' },
-    { titre: 'Fiches terrain', vers: avecContexte('#/fiches', ctx), valeur: fiches ? String(fiches.length) : '—', detail: 'fiches datées du jour' },
+    { titre: 'Fiches du jour', vers: '#/mes-validations', valeur: fiches ? String(fiches.length) : '—', detail: 'fiches datées du jour ; à valider dans Mes validations' },
     { titre: 'Pesée CBG', vers: avecContexte('#/tickets-cbg', ctx), valeur: anomalies === null ? '—' : String(anomalies), detail: 'anomalies de pesée non clôturées (tous jours)' },
     { titre: 'Journal des événements', vers: avecContexte('#/operations-journal', ctx), valeur: '', detail: 'chronologie unifiée' },
   ];
@@ -84,8 +84,8 @@ const VueGenerale = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-stone-900">Opérations transport</h1>
-          <p className="text-sm text-stone-500">Dispatch décide et affecte ; Voyages & Rotations suit l'exécution ; Fiches terrain documente ; les tickets CBG justifient.</p>
+          <h2 className="text-2xl font-black text-stone-900">Opérations du jour</h2>
+          <p className="text-sm text-stone-500">Dispatch décide et affecte ; Voyages & Rotations suit l'exécution ; la fiche validée fait foi ; les tickets CBG justifient.</p>
         </div>
         <ChoixDate date={date} setDate={setDate} />
       </div>
@@ -289,5 +289,5 @@ export const OperationsView = () => {
   if (route.vue === 'operations-journal') return <JournalOperations />;
   if (route.vue === 'operations-anomalies') return <AnomaliesOperations />;
   if (route.vue === 'operations-controles') return <ControlesOperations />;
-  return <VueGenerale />;
+  return <VueGeneraleOperations />;
 };

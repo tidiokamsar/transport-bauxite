@@ -5,7 +5,7 @@ import { Historique } from '../ui/Historique';
 import { Informations, OngletPieces, PageDetail, Relation, type ActionPage } from '../ui/PageDetail';
 import { Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { lire, trouver } from '../ui/lecture';
-import { routeAction, useRoute } from '../ui/routeur';
+import { routeAction, routeDetail, useRoute } from '../ui/routeur';
 import { ETATS, LIVRES_SANS_TICKET, PHASES, actionsPossibles, estEtat, phaseDe } from '../Trips/cycle';
 import { JustificationsFiche } from './JustificationFiche';
 import { VoyageSuivant } from '../Trips/VoyageSuivant';
@@ -130,7 +130,7 @@ export const DetailVoyage = ({ id }: { id: string }) => {
     { id: 'suspendre', libelle: 'Suspendre', visible: peutEcrire && !!voyage && !suspendu && !termine, vers: routeAction(VUE_VOYAGES, id, 'suspendre'), ton: 'danger' },
     { id: 'reprendre', libelle: 'Reprendre', visible: peutEcrire && suspendu, vers: routeAction(VUE_VOYAGES, id, 'reprendre'), ton: 'principal' },
     { id: 'dispatch', libelle: 'Voir dans Dispatch', visible: hasPermission('trips', 'view'), vers: avecContexte('#/dispatch', ctx) },
-    { id: 'fiches', libelle: 'Fiches terrain', visible: hasPermission('trips', 'view'), vers: avecContexte('#/fiches', ctx) },
+    { id: 'fiches', libelle: 'Fiches du voyage', visible: hasPermission('trips', 'view'), vers: routeDetail(VUE_VOYAGES, id, 'fiches_metiers') },
   ];
   const possibles = estEtat(etat) ? actionsPossibles(etat) : { normales: [], exceptions: [] };
   const etapes = [...possibles.normales.map((e) => ({ e, exception: false })), ...possibles.exceptions.map((e) => ({ e, exception: true }))];

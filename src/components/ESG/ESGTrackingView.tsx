@@ -4,6 +4,7 @@ import {
   Leaf, TrendingDown, Droplet, Wind, Recycle, AlertTriangle,
   BarChart3, Award, Target, RefreshCw
 } from 'lucide-react';
+import { BandeauNonRepris } from '../ui/Panneau';
 
 export const ESGTrackingView = () => {
   const [stats, setStats] = useState({
@@ -61,6 +62,12 @@ export const ESGTrackingView = () => {
 
   return (
     <div className="space-y-6">
+      <BandeauNonRepris>
+        Retiré du menu (D-139). Cet écran lit carbon_emissions, sustainability_kpis,
+        environmental_incidents et waste_management, que rien n'alimente dans SIGTB : les
+        zéros affichés ne sont pas des mesures. Les événements environnementaux se déclarent
+        dans Incidents.
+      </BandeauNonRepris>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">ESG & Durabilité</h1>

@@ -16,7 +16,9 @@ l'exploitation et le guide flotte.
 
 ## 1. Saisir une fiche terrain retournée
 
-Écran **Fiches terrain** : choisir la date, le site et le shift, puis sur
+Depuis l'objet de la fiche (onglet des fiches du voyage, du poste, de l'engin
+ou de la cuve), ou depuis **Mes validations** pour une fiche à valider (D-139 :
+l'entrée Fiches terrain est retirée du menu), ouvrir la fiche ; puis sur
 la fiche retournée cliquer **« Saisir »**.
 
 ### Fiche de rotations (FR)
