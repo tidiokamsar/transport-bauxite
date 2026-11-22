@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Printer, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { FAMILLES, imageCachet } from './documents';
@@ -6,7 +7,13 @@ import { FAMILLES, imageCachet } from './documents';
 // Rendu imprimable d'un document (D-131). Le contenu vient de
 // document_payload : donnees figees au moment de la generation, aucune
 // valeur inventee. L'impression et l'export PDF passent par le navigateur
-// (A4 portrait ou paysage).
+// (A4 portrait ou paysage) ; un seul composant de rendu pour tous les
+// documents officiels (D-146) : en-tete de la societe, reference, version du
+// modele, site, periode, emetteur, tableaux, totaux, zones de visa, de
+// signature et de cachet, pied de page repete avec reference et pagination,
+// mention COPIE n° x pour une reimpression. Rendu dans document.body pour
+// que l'impression ne sorte que le document, sur autant de pages que
+// necessaire.
 
 interface Colonne { cle: string; libelle: string }
 interface Signature { ordre: number; action: string; type_preuve: string; signataire: string | null; fonction: string | null; motif: string | null; le: string }
@@ -23,6 +30,9 @@ export interface Payload {
     tableaux?: { cle: string; titre: string; colonnes: Colonne[]; lignes: Record<string, unknown>[] }[];
     totaux?: Record<string, unknown> | null;
     description?: string | null; observations?: string | null;
+    notes?: string[] | null;
+    mois?: string | null;
+    emetteur?: { nom: string | null; role: string | null } | null;
     societe: { raison_sociale: string; rccm: string | null; nif: string | null; adresse: string | null; ville: string | null; telephone: string | null } | null;
     fiche: { numero: string; type: string; date_fiche: string; etat: string; agent: string | null; site: string | null; shift: string | null; camion: string | null; chauffeur: string | null; lignes: Record<string, unknown>[] } | null;
     voyage: { reference: string; date: string; etat: string; camion: string | null; chauffeur: string | null; depart: string | null; arrivee: string | null; net: number | null; tonnes_acceptees: number | null; tare: number | null; ticket: string | null; ticket_net: number | null } | null;
@@ -34,7 +44,14 @@ export interface Payload {
 
 const date = (d: string | null | undefined) => (d ? new Date(d.length === 10 ? `${d}T00:00:00` : d).toLocaleDateString('fr-FR') : '—');
 const dateHeure = (d: string | null | undefined) => (d ? new Date(d).toLocaleString('fr-FR') : '—');
-const nombre = (v: unknown) => (v === null || v === undefined || v === '' ? '' : String(v));
+const nombre = (v: unknown) => (v === null || v === undefined || v === ''
+  ? '' : typeof v === 'number' ? v.toLocaleString('fr-FR', { maximumFractionDigits: 3 }) : String(v));
+
+// Texte du pied de page imprime : chaine CSS echappee (aucune autre regle injectee).
+const piedDePage = (texte: string) => {
+  const t = texte.replace(/[\\"]/g, (c) => `\\${c}`).replace(/[\r\n<>]/g, ' ');
+  return `@media print { @page doc { @bottom-left { content: "${t}"; font-size: 8pt; } } @page doc-paysage { @bottom-left { content: "${t}"; font-size: 8pt; } } }`;
+};
 
 const COLONNES_CONNUES = ['rang', 'trip_reference', 'depart_le', 'arrivee_le', 'km_depart', 'km_arrivee', 'ticket_cbg', 'engin', 'litres', 'index_debut', 'index_fin', 'heures_marche', 'arrets', 'index_pompe', 'compteur', 'destinataire', 'observations'];
 
@@ -92,8 +109,10 @@ export const DocumentImprimable = ({ documentId, vierge, copie, onFermer }: { do
   const lignesAffichees: Record<string, unknown>[] = lignes.length > 0 ? lignes : Array.from({ length: 6 }, () => ({}));
   const libelle = (c: string) => grille?.find((x) => x.cle === c)?.libelle ?? LIBELLES[c] ?? c;
 
-  return (
-    <div className="fixed inset-0 z-[950] overflow-y-auto bg-stone-200/95 p-6">
+  const mentionEtat = payload?.statut === 'annule' ? 'DOCUMENT ANNULÉ' : payload?.statut === 'remplace' ? 'DOCUMENT REMPLACÉ PAR UNE NOUVELLE VERSION' : null;
+
+  return createPortal(
+    <div className="document-officiel fixed inset-0 z-[950] overflow-y-auto bg-stone-200/95 p-6">
       <div className="pas-imprime sticky top-0 z-10 mx-auto mb-4 flex max-w-[297mm] flex-wrap items-center justify-between gap-2 rounded-xl bg-stone-200/95 py-2">
         <p className="text-sm font-semibold text-stone-700">{payload?.reference ?? (payload?.donnees.vierge ? 'Gabarit vierge' : 'Document')} · {payload?.modele.nom ?? ''}</p>
         <div className="flex gap-2">
@@ -113,7 +132,7 @@ export const DocumentImprimable = ({ documentId, vierge, copie, onFermer }: { do
       {!payload && !erreur && <p className="mx-auto max-w-[210mm] text-sm text-stone-600">Chargement du document…</p>}
 
       {payload && (
-        <article className={`mx-auto bg-white p-8 text-black shadow ${payload.orientation === 'paysage' ? 'page-paysage max-w-[297mm]' : 'max-w-[210mm]'}`} aria-label={`Document ${payload.reference ?? payload.modele.code}`}>
+        <article className={`mx-auto bg-white p-8 text-black shadow ${payload.orientation === 'paysage' ? 'page-doc-paysage max-w-[297mm]' : 'page-doc max-w-[210mm]'}`} aria-label={`Document ${payload.reference ?? payload.modele.code}`}>
           <header className="flex items-start justify-between border-b-2 border-black pb-2">
             <div>
               <p className="text-lg font-black uppercase">{payload.donnees.societe?.raison_sociale ?? 'KOGON MINING SARL'}</p>
@@ -124,12 +143,14 @@ export const DocumentImprimable = ({ documentId, vierge, copie, onFermer }: { do
               <p className="font-bold">{FAMILLES[payload.famille] ?? payload.famille}</p>
               <p>Réf. <b>{payload.reference ?? 'sans numéro'}</b></p>
               {copie ? <p className="font-bold">COPIE n° {copie}</p> : null}
+              {(payload.version ?? 1) > 1 ? <p>Version {payload.version} du document</p> : null}
               <p>Modèle {payload.modele.code} v{payload.modele.version}</p>
               <p>Généré le {dateHeure(payload.genere_le)}</p>
             </div>
           </header>
 
           {payload.donnees.vierge && <p className="mt-1 text-center text-[10px] font-semibold">FORMULAIRE VIERGE</p>}
+          {mentionEtat && <p className="mt-1 border-2 border-black text-center text-xs font-black">{mentionEtat}</p>}
           <h1 className="mt-3 text-center text-base font-black uppercase">{payload.modele.nom}</h1>
           {payload.modele.objectif && <p className="mt-1 text-center text-[10px] italic">{payload.modele.objectif}</p>}
 
@@ -162,6 +183,8 @@ export const DocumentImprimable = ({ documentId, vierge, copie, onFermer }: { do
           {(payload.donnees.entete?.length ?? 0) > 0 && (
             <section className="mt-3 grid grid-cols-3 gap-x-3 gap-y-1 border border-black p-2 text-[10px]">
               {payload.donnees.entete!.map((e) => <p key={e.libelle}><b>{e.libelle}</b> {nombre(e.valeur) || '—'}</p>)}
+              {payload.donnees.mois && <p><b>Mois</b> {payload.donnees.mois}</p>}
+              {payload.donnees.emetteur && <p><b>Établi par</b> {payload.donnees.emetteur.nom ?? '—'}</p>}
             </section>
           )}
           {payload.donnees.description && <p className="mt-3 border border-black p-2 text-[10px]">{payload.donnees.description}</p>}
@@ -170,17 +193,23 @@ export const DocumentImprimable = ({ documentId, vierge, copie, onFermer }: { do
               <p className="text-[10px] font-bold uppercase">{t.titre}</p>
               <table className="w-full border-collapse text-[9px]">
                 <thead><tr>{t.colonnes.map((c) => <th key={c.cle} className="border border-black bg-stone-100 px-1 py-1 text-left">{c.libelle}</th>)}</tr></thead>
-                <tbody>{t.lignes.map((l, i) => (
-                  <tr key={i}>{t.colonnes.map((c) => <td key={c.cle} className="border border-black px-1 py-1 align-top">{nombre(l[c.cle])}</td>)}</tr>
-                ))}</tbody>
+                <tbody>{t.lignes.length === 0
+                  ? <tr><td colSpan={t.colonnes.length} className="border border-black px-1 py-1 italic">Sans données</td></tr>
+                  : t.lignes.map((l, i) => (
+                    <tr key={i}>{t.colonnes.map((c, j) => <td key={c.cle} className={`border border-black px-1 py-1 align-top ${j > 0 && typeof l[c.cle] === 'number' ? 'text-right' : ''}`}>{nombre(l[c.cle])}</td>)}</tr>
+                  ))}</tbody>
               </table>
             </section>
           ))}
           {payload.donnees.totaux && (
-            <section className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1 border border-black p-2 text-[10px]">
+            <section className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1 border-2 border-black p-2 text-[10px]">
+              <p className="col-span-3 font-bold uppercase">Totaux</p>
               {(payload.modele.sections?.find((x) => x.type === 'totaux')?.champs ?? Object.keys(payload.donnees.totaux).map((k) => ({ cle: k, libelle: k })))
                 .map((c) => <p key={c.cle}><b>{c.libelle}</b> {nombre(payload.donnees.totaux?.[c.cle]) || '—'}</p>)}
             </section>
+          )}
+          {(payload.donnees.notes?.length ?? 0) > 0 && (
+            <ul className="mt-2 list-disc pl-4 text-[9px]">{payload.donnees.notes!.map((n) => <li key={n}>{n}</li>)}</ul>
           )}
           {payload.donnees.observations && <p className="mt-2 border border-black p-2 text-[10px]"><b>Observations</b> {payload.donnees.observations}</p>}
 
@@ -197,7 +226,7 @@ export const DocumentImprimable = ({ documentId, vierge, copie, onFermer }: { do
             {payload.circuit.map((e) => {
               const s = signatureDe(e.ordre);
               return (
-                <div key={e.ordre} className={`border border-black p-2 ${e.cachet_requis ? 'col-span-2' : ''}`}>
+                <div key={e.ordre} className={`bloc-signature border border-black p-2 ${e.cachet_requis ? 'col-span-2' : ''}`}>
                   <p className="font-bold uppercase">{e.libelle} ({e.type === 'visa' ? 'visa' : 'signature'})</p>
                   <p className="text-[9px]">Rôle attendu : {e.role} · {e.etat === 'signe' ? 'signé' : e.etat === 'refuse' ? 'refusé' : 'en attente'}</p>
                   <div className="mt-2 grid grid-cols-2 gap-2">
@@ -223,11 +252,14 @@ export const DocumentImprimable = ({ documentId, vierge, copie, onFermer }: { do
           </section>
 
           <footer className="mt-4 border-t border-black pt-1 text-[8px] text-stone-700">
-            <p>{payload.reference ?? 'Gabarit vierge, sans numéro'}{copie ? ` · COPIE n° ${copie}` : ''} · empreinte {payload.hash_final ?? payload.hash_contenu ?? 'sans objet'} · pièces jointes : {payload.pieces.length} · page 1</p>
+            <p>{payload.reference ?? 'Gabarit vierge, sans numéro'}{copie ? ` · COPIE n° ${copie}` : ''} · empreinte {payload.hash_final ?? payload.hash_contenu ?? 'sans objet'} · pièces jointes : {payload.pieces.length}</p>
             <p>Document généré par SIGTB à partir des données autorisées ; il ne remplace pas les données métier.</p>
           </footer>
+          {/* Pied de page repete sur chaque page imprimee (marge basse) ; le numero de page vient de index.css. */}
+          <style>{piedDePage(`${payload.donnees.societe?.raison_sociale ?? 'KOGON MINING SARL'} · ${payload.modele.nom} · Réf. ${payload.reference ?? 'sans numéro'}${copie ? ` · COPIE n° ${copie}` : ''}`)}</style>
         </article>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 };

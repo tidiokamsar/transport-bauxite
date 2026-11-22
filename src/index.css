@@ -144,6 +144,25 @@
   .pas-imprime { display: none !important; }
 }
 
+/* Documents officiels (D-146, DocumentImprimable rendu dans body) : seul le
+   document sort, sur autant de pages A4 que necessaire ; en-tetes de tableau
+   repetes, pied de page repete (reference) et numero de page. */
+@media print {
+  @page doc { size: A4; margin: 12mm 12mm 16mm;
+    @bottom-right { content: "Page " counter(page) " / " counter(pages); font-size: 8pt; } }
+  @page doc-paysage { size: A4 landscape; margin: 10mm 10mm 14mm;
+    @bottom-right { content: "Page " counter(page) " / " counter(pages); font-size: 8pt; } }
+  body:has(> .document-officiel) > #root { display: none !important; }
+  body:has(> .document-officiel) .document-officiel,
+  body:has(> .document-officiel) .document-officiel * { visibility: visible !important; }
+  .document-officiel { position: static !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
+  .document-officiel article { box-shadow: none !important; max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  .document-officiel .page-doc { page: doc; }
+  .document-officiel .page-doc-paysage { page: doc-paysage; }
+  .document-officiel thead { display: table-header-group; }
+  .document-officiel tr, .document-officiel .bloc-signature { break-inside: avoid; }
+}
+
 /* Telephone (sous 640 px) : champs a 16 px (pas de zoom automatique iOS),
    cibles tactiles d'au moins 40 px, et tout tableau hors conteneur
    defilant defile dans sa propre largeur au lieu d'elargir la page. */
