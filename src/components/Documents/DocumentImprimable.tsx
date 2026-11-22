@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Printer, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { FAMILLES } from './documents';
+import { FAMILLES, imageCachet } from './documents';
 
 // Rendu imprimable d'un document (D-131). Le contenu vient de
 // document_payload : donnees figees au moment de la generation, aucune
@@ -10,7 +10,9 @@ import { FAMILLES } from './documents';
 
 interface Colonne { cle: string; libelle: string }
 interface Signature { ordre: number; action: string; type_preuve: string; signataire: string | null; fonction: string | null; motif: string | null; le: string }
-interface Etape { ordre: number; libelle: string; role: string; type: string; cachet_requis: boolean; etat: string }
+interface Etape { ordre: number; libelle: string; role: string; type: string; cachet_requis: boolean; cachet?: string; etat: string }
+// Cachet appose (D-141) : empreinte lue par cachets_apposes_document.
+interface CachetAppose { ordre: number | null; libelle: string; type_cachet: string; le: string; image_svg: string | null }
 export interface Payload {
   id: string | null; reference: string | null; copies?: number; version?: number; statut: string; famille: string; orientation: 'portrait' | 'paysage';
   hash_contenu: string | null; hash_final: string | null; genere_le: string;
@@ -57,9 +59,13 @@ const COLONNES_DEFAUT = ['designation', 'quantite', 'observation'];
 export const DocumentImprimable = ({ documentId, vierge, copie, onFermer }: { documentId?: string | null; vierge?: Payload | null; copie?: number | null; onFermer: () => void }) => {
   const [payload, setPayload] = useState<Payload | null>(vierge ?? null);
   const [erreur, setErreur] = useState('');
+  const [cachets, setCachets] = useState<CachetAppose[]>([]);
 
   useEffect(() => {
     if (!documentId) return;
+    supabase.rpc('cachets_apposes_document', { p_document: documentId }).then(({ data, error }) => {
+      setCachets(error ? [] : ((data ?? []) as CachetAppose[]));
+    });
     supabase.rpc('document_payload', { p_document: documentId }).then(({ data, error }) => {
       setErreur(error ? error.message : '');
       setPayload(error ? null : ((data ?? null) as Payload | null));
@@ -202,7 +208,14 @@ export const DocumentImprimable = ({ documentId, vierge, copie, onFermer }: { do
                   </div>
                   <div className="mt-3 flex gap-3">
                     <div className="h-14 flex-1 border border-dashed border-stone-500 p-1 text-[8px] text-stone-500">Signature</div>
-                    {e.cachet_requis && <div className="h-14 w-40 border border-dashed border-stone-500 p-1 text-[8px] text-stone-500">Cachet</div>}
+                    {e.cachet_requis && (() => {
+                      // Cachet electronique interne appose : son empreinte ; cachet physique : emplacement vide sur le papier.
+                      const appose = e.cachet === 'electronique_interne'
+                        ? cachets.find((c) => c.ordre === e.ordre && c.type_cachet === 'electronique_interne' && c.image_svg) : undefined;
+                      return appose?.image_svg
+                        ? <img src={imageCachet(appose.image_svg)} alt={`${appose.libelle}, apposé le ${dateHeure(appose.le)}`} className="h-24 w-24" />
+                        : <div className="h-14 w-40 border border-dashed border-stone-500 p-1 text-[8px] text-stone-500">{e.cachet === 'electronique_interne' ? 'Cachet électronique interne (non apposé)' : e.cachet === 'physique' ? 'Cachet physique' : 'Cachet'}</div>;
+                    })()}
                   </div>
                 </div>
               );

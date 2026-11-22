@@ -328,13 +328,14 @@ const FormulaireSeuils = ({ remplace }: { remplace?: string }) => {
   const s = ancien.lignes?.[0];
   const { valeurs: v, poser, modifie, initialiser } = useSaisie<Valeurs>({});
   useEffect(() => {
-    if (s) initialiser(Object.fromEntries(['dimension', 'marque', 'modele', 'application', ...CHAMPS_SEUILS.map(([k]) => k)].map((k) => [k, s[k] === null || s[k] === undefined ? '' : String(s[k])])));
+    if (s) initialiser({ ...Object.fromEntries(['dimension', 'marque', 'modele', 'application', ...CHAMPS_SEUILS.map(([k]) => k)].map((k) => [k, s[k] === null || s[k] === undefined ? '' : String(s[k])])), generique: s.generique ? 'true' : '' });
   }, [s, initialiser]);
   const p = (k: string, x: string) => poser(k, x);
   const numeriques = CHAMPS_SEUILS.map(([k]) => k);
   const erreurs = [
     !droits.parametrage ? 'Paramétrage réservé à l\'administrateur ou à un approbateur de la maintenance à périmètre global.' : '',
-    !['dimension', 'marque', 'modele', 'application'].some((k) => txt(v[k])) ? 'Portée requise : au moins une dimension, une marque, un modèle ou une application (aucun seuil universel).' : '',
+    v.generique !== 'true' && !['dimension', 'marque', 'modele', 'application'].some((k) => txt(v[k])) ? 'Portée requise : au moins une dimension, une marque, un modèle ou une application, ou portée générique cochée (D-141).' : '',
+    v.generique === 'true' && ['dimension', 'marque', 'modele', 'application'].some((k) => txt(v[k])) ? 'Portée générique : laisser dimension, marque, modèle et application vides.' : '',
     !numeriques.some((k) => txt(v[k])) ? 'Au moins un seuil requis.' : '',
     ...numeriques.filter((k) => nombreInvalide(v[k] ?? '')).map((k) => `Nombre illisible : ${CHAMPS_SEUILS.find(([c]) => c === k)?.[1]}`),
     !txt(v.motif) ? 'Motif requis.' : '',
@@ -344,7 +345,7 @@ const FormulaireSeuils = ({ remplace }: { remplace?: string }) => {
       description="Valeurs fournies par le propriétaire (fabricant, contrat, pratique du site). Un champ vide = pas de seuil pour ce critère. Le remplacement désactive l'ancienne ligne, journalisé."
       chargement={remplace ? ancien.lignes === null : false} erreurChargement={ancien.erreur || (remplace && ancien.lignes && !s ? 'Seuils à remplacer introuvables.' : undefined)}
       onSoumettre={async () => {
-        const r = await appel('definir_seuils_pneus', { p_valeurs: pourServeur(v, ['dimension', 'marque', 'modele', 'application', ...numeriques], numeriques), p_motif: txt(v.motif), p_remplace: s?.id });
+        const r = await appel('definir_seuils_pneus', { p_valeurs: { ...pourServeur(v, ['dimension', 'marque', 'modele', 'application', ...numeriques], numeriques), generique: v.generique === 'true' }, p_motif: txt(v.motif), p_remplace: s?.id });
         return r.erreur ? { erreur: r.erreur } : { vers: routeEspace('parametrage') };
       }}>
       <SectionFormulaire titre="Portée">
@@ -352,6 +353,7 @@ const FormulaireSeuils = ({ remplace }: { remplace?: string }) => {
         <Texte v={v} k="marque" poser={p} libelle="Marque" />
         <Texte v={v} k="modele" poser={p} libelle="Modèle" />
         <Texte v={v} k="application" poser={p} libelle="Application" />
+        <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={v.generique === 'true'} onChange={(e) => p('generique', e.target.checked ? 'true' : '')} /> Portée générique (toutes dimensions, marques et modèles) : s'applique quand aucune portée plus précise ne fixe la valeur.</label>
       </SectionFormulaire>
       <SectionFormulaire titre="Seuils">
         {CHAMPS_SEUILS.map(([k, l, u]) => <Nombre key={k} v={v} k={k} poser={p} libelle={`${l} (${u})`} />)}

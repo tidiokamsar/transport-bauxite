@@ -59,3 +59,6 @@ export const PREUVES: { valeur: string; libelle: string }[] = [
 ];
 
 export const estSignable = (statut: string) => statut === 'genere' || statut === 'en_signature';
+
+/** Image SVG generee par le serveur (cachet_svg), rendue en image : aucun script execute. */
+export const imageCachet = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

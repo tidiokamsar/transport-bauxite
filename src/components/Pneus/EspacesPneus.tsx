@@ -7,7 +7,7 @@ import { Relation } from '../ui/PageDetail';
 import { Panneau, Provenance, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
 import { naviguer, routeDetail } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
-import { Douchette } from './communsPneus';
+import { ConfirmerDefaut, Douchette } from './communsPneus';
 import { PerformancePneus } from './PerformancePneus';
 import {
   CATEGORIES_COUT, LIBELLE_GRAVITE, MOUVEMENTS, NATURES_INSPECTION, RECOMMANDATIONS, STATUTS_INTERVENTION, STATUTS_PROPOSITION,
@@ -421,10 +421,10 @@ export const EspaceCouts = () => {
 
 // ---------------------------------------------------------------- 10. parametrage
 
-interface Configuration { id: string; code: string; libelle: string; modele_engin: string; notes: string | null; actif: boolean; cree_le: string; modifie_le: string | null }
+interface Configuration { id: string; code: string; libelle: string; modele_engin: string; notes: string | null; actif: boolean; a_verifier?: boolean; cree_le: string; modifie_le: string | null }
 interface PositionConfig { id: string; configuration_id: string; code: string; libelle: string | null; essieu: number | null; cote: string | null; rang: string | null; secours: boolean; dimensions_admises: string[]; ordre: number | null; actif: boolean }
-export interface Seuils { id: string; dimension: string | null; marque: string | null; modele: string | null; application: string | null; actif: boolean; motif: string | null; cree_le: string; [k: string]: unknown }
-interface Critere { id: string; code: string; libelle: string; bloquant: boolean; dimension: string | null; marque: string | null; modele: string | null; actif: boolean }
+export interface Seuils { id: string; dimension: string | null; marque: string | null; modele: string | null; application: string | null; actif: boolean; generique?: boolean; a_verifier?: boolean; motif: string | null; cree_le: string; [k: string]: unknown }
+interface Critere { id: string; code: string; libelle: string; bloquant: boolean; dimension: string | null; marque: string | null; modele: string | null; actif: boolean; a_verifier?: boolean }
 interface JournalParam { id: string; objet: string; objet_id: string; action: string; motif: string | null; auteur: string | null; le: string }
 
 const portee = (s: { dimension: string | null; marque: string | null; modele: string | null; application?: string | null }) =>
@@ -444,7 +444,8 @@ export const EspaceParametrage = ({ droits }: { droits: DroitsPneus }) => {
       <div className="rounded-lg bg-stone-50 p-3 text-sm text-stone-600">
         À fournir par le propriétaire : configurations de positions par modèle d'engin (essieux, côtés, jumelage, secours, dimensions admises) ;
         seuils par dimension, marque, modèle ou application ; nombre de rechapages admis et critères d'acceptation des carcasses ;
-        décision d'activer les blocages (Paramètres, réglages <code>pneu_*</code>).
+        décision d'activer les blocages (Paramètres, onglet <a href="#/settings?onglet=pneus" className={LIEN}>Pneus</a>).
+        Les valeurs marquées « valeur par défaut à vérifier » sont des valeurs usuelles (D-141) à confirmer avec le fournisseur de pneus et le constructeur.
       </div>
       <Panneau titre="Configurations de positions par modèle d'engin" action={ecrire ? <a href={routeSaisie('configuration')} className={BOUTON_PRINCIPAL}><Plus className="h-4 w-4" /> Nouvelle configuration</a> : undefined}>
         <Erreur>{[confs.erreur, pos.erreur].filter(Boolean).join(' ')}</Erreur>
@@ -457,7 +458,7 @@ export const EspaceParametrage = ({ droits }: { droits: DroitsPneus }) => {
                   return (
                     <li key={c.id} className="rounded-xl border border-stone-200 p-3 text-sm">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p><b>{c.code}</b> · {c.libelle} · modèle « {c.modele_engin} » {!c.actif && <Puce teinte="gris">Retirée</Puce>}</p>
+                        <p><b>{c.code}</b> · {c.libelle} · modèle « {c.modele_engin} » {!c.actif && <Puce teinte="gris">Retirée</Puce>} {c.actif && c.a_verifier && <ConfirmerDefaut objet="configuration" id={c.id} peut={ecrire} apres={confs.recharger} />}</p>
                         {ecrire && (
                           <p className="flex gap-3">
                             <a href={routeSaisie('configuration', { code: c.code })} className={LIEN}>{c.actif ? 'Modifier' : 'Réactiver'}</a>
@@ -481,7 +482,7 @@ export const EspaceParametrage = ({ droits }: { droits: DroitsPneus }) => {
                 {seuils.lignes.map((s) => (
                   <li key={s.id} className="rounded-xl border border-stone-200 p-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p><b>Portée :</b> {portee(s)}</p>
+                      <p><b>Portée :</b> {s.generique ? 'Générique (toutes dimensions)' : portee(s)} {s.a_verifier && <ConfirmerDefaut objet="seuil" id={s.id} peut={ecrire} apres={seuils.recharger} />}</p>
                       {ecrire && (
                         <p className="flex gap-3">
                           <a href={routeSaisie('seuils', { remplace: s.id })} className={LIEN}>Remplacer</a>
@@ -501,7 +502,7 @@ export const EspaceParametrage = ({ droits }: { droits: DroitsPneus }) => {
         vide="Aucun critère : l'envoi au rechapage n'exige alors que le nombre de rechapages admis"
         colonnes={[
           { libelle: 'Code', valeur: (c) => (ecrire ? <a href={routeSaisie('critere', { code: c.code })} className={LIEN}>{c.code}</a> : c.code) },
-          { libelle: 'Libellé', valeur: (c) => c.libelle },
+          { libelle: 'Libellé', valeur: (c) => (c.a_verifier ? <>{c.libelle} <ConfirmerDefaut objet="critere" id={c.id} peut={ecrire} apres={crit.recharger} /></> : c.libelle) },
           { libelle: 'Bloquant', valeur: (c) => (c.bloquant ? 'Oui' : 'Non') },
           { libelle: 'Portée', valeur: (c) => portee(c) },
           { libelle: 'Actif', valeur: (c) => (c.actif ? 'Oui' : 'Non') },
