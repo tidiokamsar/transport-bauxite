@@ -38,6 +38,11 @@ export interface SectionGabarit {
   champs?: (string | ChampGabarit)[]; colonnes?: ColonneGabarit[]; lignes_libres?: number;
   cases?: { role: string; libelle: string }[];
 }
+/** Champ d'une section « formulaire » (FRET, D-143) : fiche a un seul objet, sans grille. */
+export interface ChampFormulaire {
+  cle: string; libelle: string; type: 'date_heure' | 'compteur' | 'case' | 'texte' | 'texte_long' | 'choix' | 'signature';
+  options?: { valeur: string; libelle: string }[]; observation?: string; saisie_seule?: boolean;
+}
 /** Champ d'une section « releves » ou « totaux » (FC : index de la pompe, totaux). */
 export interface ChampGabarit { cle: string; libelle: string; type?: string }
 /** Gabarit unique (fiche_gabarit) : derniere version active du modele du type de fiche. */
@@ -61,13 +66,21 @@ export interface FicheFeuille {
   note: string | null; nb_ecarts: number | null; saisie_le: string | null; valide_le: string | null; motif_renvoi: string | null;
   saisie_par_moi: boolean; peut_ecrire: boolean;
   stockage_id?: string | null; cuve?: string | null; index_pompe_debut?: number | null; index_pompe_fin?: number | null;
+  // FRET (D-143) : immobilisation d'origine et intervention Neemba liee.
+  immobilisation_id?: string | null; immobilisation_debut?: string | null; immobilisation_cause?: string | null;
+  immobilisation_statut?: string | null; immobilisation_description?: string | null;
+  intervention_numero?: string | null; intervention_travaux?: string | null; intervention_statut?: string | null;
 }
+/** Saisie de la remise en service (FRET), rangee sur la fiche jusqu'a la validation. */
+export type RemiseSaisie = Record<string, string | number | boolean | null>;
 export interface Societe { raison_sociale: string; rccm: string | null; nif: string | null; adresse: string | null; ville: string | null; pays: string | null; telephone: string | null; email: string | null }
 /** Retour de fiche_feuille : ce que porte le papier et ce que reprend l'ecran de saisie. */
 export interface Feuille {
   fiche: FicheFeuille; societe: Societe | null; gabarit: Gabarit | null; prevues: LignePrevue[]; lignes: LigneSaisie[]; ecarts: Ecart[];
   /** FC : engins du site, pour reconnaitre l'immatriculation lue sur la feuille. */
   engins?: { id: string; registration: string }[];
+  /** FRET : saisie de la remise en service (null tant que rien n'est saisi). */
+  remise?: RemiseSaisie | null;
 }
 
 /** Champs d'une section (releves, totaux) au format objet. */
@@ -80,6 +93,10 @@ export const totalLitres = (valeurs: (string | number | null | undefined)[]): nu
     .filter((v): v is number => v !== null && Number.isFinite(v));
   return n.length ? Math.round(n.reduce((a, b) => a + b, 0) * 100) / 100 : null;
 };
+
+/** Champs d'une section « formulaire » (FRET). */
+export const champsFormulaire = (s: SectionGabarit | null | undefined): ChampFormulaire[] =>
+  ((s?.champs ?? []) as unknown[]).filter((c): c is ChampFormulaire => typeof c === 'object' && c !== null && 'cle' in c);
 
 export const grilleDe = (g: Gabarit | null | undefined) => g?.sections.find((s) => s.type === 'grille') ?? null;
 export const sectionDe = (g: Gabarit | null | undefined, type: string) => g?.sections.find((s) => s.type === type) ?? null;
@@ -152,3 +169,16 @@ export const routeImpressionFicheCarburant = (cuve?: string) =>
 /** Adresse de la page « Saisir une fiche » d'un module (numero facultatif, prerempli). */
 export const routeSaisieFiche = (vue: string, numero?: string) =>
   `#/${vue}/fiche/saisir${numero ? `?numero=${encodeURIComponent(numero)}` : ''}`;
+
+/** Geste 1 de la FRET (D-143) : depuis une immobilisation ouverte ; une seule fiche active par immobilisation (reimpression = copie). */
+export const imprimerFicheRemiseService = async (immobilisationId: string, agent?: string, motif?: string) => {
+  const { data, error } = await supabase.rpc('imprimer_fiche_remise_service', {
+    p_immobilisation_id: immobilisationId, p_agent: agent?.trim() || null, p_motif: motif?.trim() || null,
+  });
+  if (error) return { ficheId: null, numero: '', erreur: error.message };
+  const r = data as { fiche_id: string; numero: string };
+  return { ficheId: r.fiche_id, numero: r.numero, erreur: '' };
+};
+
+/** Libelles des decisions de remise en service (FRET). */
+export const DECISIONS_REMISE: Record<string, string> = { apte: 'Apte', apte_reserves: 'Apte avec réserves', inapte: 'Inapte' };

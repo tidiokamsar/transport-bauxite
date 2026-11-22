@@ -11,10 +11,11 @@ import {
   versIso, versLocal, type ActionImmobilisation, type ImmobilisationFiche,
 } from './immobilisations';
 import { ChoixCause, ChoixImputation } from './FormulaireImmobilisation';
+import { routeImpressionRemise, routeSaisieRemise } from './fret';
 
 // Actions d'une immobilisation en pleine page (D-025, D-090, remplacent
-// FenetresImmobilisation) : remise en service (cloturer_immobilisation),
-// correction et annulation avec motif obligatoire (corriger_immobilisation,
+// FenetresImmobilisation) : remise en service par la fiche FRET (D-143,
+// renvoi ; plus de cloture directe), correction et annulation avec motif obligatoire (corriger_immobilisation,
 // annuler_immobilisation ; l'etat precedent reste au journal).
 
 export const ActionImmobilisationVue = ({ id, action }: { id: string; action: string }) => {
@@ -58,26 +59,16 @@ export const ActionImmobilisationVue = ({ id, action }: { id: string; action: st
   const resultat = ({ error }: { error: { message: string } | null }) => (error ? error.message : null);
 
   if (a === 'cloturer') {
+    // D-143 : ancienne adresse de la cloture directe : renvoi vers la fiche FRET.
     return (
-      <PageAction
-        {...commun}
-        titre="Remettre en service"
-        description="Heure réelle de remise en service ; l'engin redevient disponible pour la planification et le dispatch."
-        motif="aucun"
-        libelleConfirmer="Clôturer"
-        pret={Boolean(versIso(champs.fin))}
-        messageSucces="Immobilisation clôturée : engin remis en service."
-        onExecuter={async () => resultat(await supabase.rpc('cloturer_immobilisation', { p_id: id, p_fin: versIso(champs.fin), p_note: champs.note.trim() || null }))}
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <ChampPage libelle="Fin (heure réelle de remise en service) *">
-            <input type="datetime-local" value={champs.fin} onChange={(e) => poser('fin', e.target.value)} className={CHAMP_FENETRE} />
-          </ChampPage>
-          <ChampPage libelle="Note">
-            <input value={champs.note} onChange={(e) => poser('note', e.target.value)} className={CHAMP_FENETRE} />
-          </ChampPage>
+      <div className="space-y-3">
+        <h1 className="text-2xl font-black text-stone-900">Remettre en service</h1>
+        <p className="text-sm text-stone-600">La remise en service passe par la fiche FRET : l'imprimer, la faire remplir par le technicien Neemba et viser par le chef de maintenance, la saisir, puis la faire valider par le chef d'exploitation. L'immobilisation n'est clôturée qu'à cette validation, à l'heure de fin des travaux.</p>
+        <div className="flex flex-wrap gap-2">
+          <a href={routeImpressionRemise(id)} className="rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white">Imprimer la fiche de remise en service</a>
+          <a href={routeSaisieRemise()} className="rounded-lg border border-stone-200 px-3 py-2 text-sm font-semibold text-stone-700">Saisir une fiche</a>
         </div>
-      </PageAction>
+      </div>
     );
   }
 

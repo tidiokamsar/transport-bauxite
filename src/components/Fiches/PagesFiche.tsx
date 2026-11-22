@@ -138,6 +138,8 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
     if (a === 'saisir-pointage') return <SaisiePointagePage fiche={fiche} />;
     // D-140 : la FC se saisit au gabarit unique, depuis le module Carburant.
     if (a === 'saisir-carburant') { window.location.hash = routeSaisieFiche('fuel', fiche.numero); return null; }
+    // D-143 : la FRET se saisit au gabarit unique, depuis la Maintenance (immobilisations).
+    if (a === 'saisir-metier' && fiche.type === 'retour_atelier') { window.location.hash = routeSaisieFiche('immobilisations', fiche.numero); return null; }
   if (a === 'saisir-metier') return <SaisieMetierPage fiche={fiche} />;
   }
   const interdit = !peutEcrire ? 'Droit d\'écriture requis.'
