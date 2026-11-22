@@ -118,7 +118,7 @@ CREATE TEMP TABLE lotsync AS SELECT public.synchroniser_saisies_mobile(jsonb_bui
       'gravite', 'severe', 'description', 'Choc arriere au depot',
       'survenu_le', now(), 'lieu', 'depot'))))) AS sorties;
 SELECT is((SELECT e ->> 'statut' FROM jsonb_array_elements((SELECT sorties FROM lotsync)) e
-  WHERE e ->> 'client_id' = 't5-acc-1'), 'ok', 'sync mobile : ligne FACC saisie par le nouveau point d''entree');
+  WHERE e ->> 'client_id' = 't5-acc-1'), 'accepte', 'sync mobile : ligne FACC saisie par le nouveau point d''entree');
 SELECT is((SELECT type FROM public.incidents WHERE description = 'Choc arriere au depot'), 'accident',
   'FACC : incident accident cree via la sync');
 RESET ROLE;
