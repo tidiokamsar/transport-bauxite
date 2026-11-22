@@ -143,7 +143,9 @@ SELECT is((SELECT (etat, vehicle_id)::text FROM public.trips WHERE id = (SELECT 
   '(ASSIGNED,00000000-0000-4000-a660-0000000000b2)', 'le voyage prepare est affecte au camion qui vient de livrer');
 
 -- 2 bis. Habilitations (D-072 R2-C2) : un chauffeur non habilite est refuse a
--- l'affectation groupee et a l'enchainement.
+-- l'affectation groupee et a l'enchainement. Le troisieme voyage est livre
+-- avant l'exigence : depuis D-142, un chauffeur non habilite ne part plus.
+SELECT lives_ok($$SELECT pg_temp.livrer_maintenant((SELECT id FROM vs WHERE n = 3))$$, 'le troisieme voyage est livre');
 RESET ROLE;
 INSERT INTO public.habilitations_requises (type, note) VALUES ('visite_medicale', 'Test D-066');
 SELECT pg_temp.se_connecter('00000000-0000-4000-a660-000000000001');
@@ -159,7 +161,6 @@ CREATE TEMP TABLE hab AS
     'camion', '00000000-0000-4000-a660-0000000000b2', 'chauffeur', '00000000-0000-4000-a660-0000000000c2')));
 SELECT is((SELECT (resultat, raison LIKE 'Chauffeur non habilite%')::text FROM hab), '(refuse,t)',
   'affectation groupee : chauffeur non habilite refuse, raison rapportee');
-SELECT lives_ok($$SELECT pg_temp.livrer_maintenant((SELECT id FROM vs WHERE n = 3))$$, 'le troisieme voyage est livre');
 SELECT throws_like($$SELECT public.enchainer_voyage((SELECT id FROM vs WHERE n = 3), NULL)$$, '%non habilite%',
   'enchainement refuse : chauffeur non habilite a la date du voyage suivant');
 SELECT is((SELECT count(*)::int FROM public.trips WHERE notes LIKE 'Enchaîné après %'

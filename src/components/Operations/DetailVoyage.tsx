@@ -9,6 +9,7 @@ import { routeAction, routeDetail, useRoute } from '../ui/routeur';
 import { AVEC_PESEE, ETATS, LIVRES_SANS_TICKET, PHASES, actionsPossibles, estEtat, phaseDe } from '../Trips/cycle';
 import { JustificationsFiche } from './JustificationFiche';
 import { VoyageSuivant } from '../Trips/VoyageSuivant';
+import { JournalMetier } from './JournalMetier';
 import { ListePieces } from '../ui/PiecesJointes';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { IncidentVoyage } from '../Trips/IncidentVoyage';
@@ -233,6 +234,8 @@ export const DetailVoyage = ({ id }: { id: string }) => {
           { id: 'chronologie', libelle: 'Chronologie', compte: journal?.length ?? null,
             contenu: erreurJournal ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurJournal}</p>
               : <TableJournal lignes={journal} vide="Aucun événement enregistré." verifier={verifier} /> },
+          { id: 'journal', libelle: 'Journal',
+            contenu: <JournalMetier tripId={id} vehiculeIds={[voyage?.vehicle_id, voyage?.loader_vehicle_id]} chauffeurId={voyage?.driver_id} /> },
           {
             id: 'fiches_metiers', libelle: 'Fiches métiers', compte: fiches?.length ?? null, contenu: (
               <div className="space-y-4">
