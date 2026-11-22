@@ -69,13 +69,7 @@ $$;
 -- (D-170) l'ajoute a fiches_terrain.contenu, qui vaut une liste ('[]' par
 -- defaut) et non un objet : on lit l'objet, sinon le dernier element de la
 -- liste qui porte un en-tete.
-CREATE OR REPLACE FUNCTION public.fiche_entete_generique(p_fiche public.fiches_terrain)
-RETURNS jsonb LANGUAGE sql STABLE SET search_path = '' AS $$
-  SELECT coalesce(CASE jsonb_typeof(p_fiche.contenu)
-    WHEN 'object' THEN p_fiche.contenu -> 'entete'
-    WHEN 'array' THEN (SELECT e -> 'entete' FROM jsonb_array_elements(p_fiche.contenu) WITH ORDINALITY AS x(e, n)
-                        WHERE jsonb_typeof(e) = 'object' AND e ? 'entete' ORDER BY n DESC LIMIT 1) END, '{}'::jsonb);
-$$;
+-- fiche_entete_generique : definie par 20261206090000 (D-176).
 
 CREATE OR REPLACE FUNCTION public.fiche_libelle_etat_pneu(p_etat text)
 RETURNS text LANGUAGE sql IMMUTABLE SET search_path = '' AS $$

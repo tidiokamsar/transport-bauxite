@@ -62,8 +62,8 @@ SELECT is((SELECT string_agg(m.code || ':' || c.role_requis, ',' ORDER BY m.code
   'FAV:fleet_manager,FC:logistician,FDEM:logistician,FIMM:maintenance_chief,FINV:logistician,FR:operations_manager',
   'visa par le role responsable du module');
 SELECT is((SELECT count(*)::int FROM public.documents_circuits c
-            WHERE c.modele_version = 2 AND c.ordre = 2 AND c.role_requis = 'director' AND c.cachet = 'physique'), 6,
-  'documents officiels : signature du directeur avec cachet physique (dont RAPPORT-JOUR, FACT-CBG, ETAT-NEEMBA, D-175)');
+            WHERE c.modele_version = 2 AND c.ordre = 2 AND c.role_requis = 'director' AND c.cachet = 'physique'), 4,
+  'documents officiels : signature du directeur avec cachet physique (dont FACT-CBG, D-175 ; cachet DG limite par D-176 a D-144)');
 
 -- ---------------------------------------------------------------------
 -- Fiche vierge : ni document, ni numero, ni notification

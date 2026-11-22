@@ -28,7 +28,7 @@ export const PageFicheHse = ({ action, requete }: { action: string; requete: Rec
   if (action === 'saisir') return <SaisieFiche vue={VUE_INCIDENTS} numeroInitial={requete.numero ?? ''} />;
   const f = FICHES[requete.fiche === 'facc' ? 'facc' : 'fev'];
   return (
-    <ImpressionFiche key={f.type} type={f.type} module="reports" vue={VUE_INCIDENTS} titre={f.titre} description={f.description}
+    <ImpressionFiche key={f.type} type={f.type} module="trips" vue={VUE_INCIDENTS} titre={f.titre} description={f.description}
       engin={f.engin} poste={f.poste} libelleAgent={f.libelleAgent} enginInitial={requete.engin ?? ''} />
   );
 };

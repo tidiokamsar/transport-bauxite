@@ -431,7 +431,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.fiche_ligne_controle_avant_depart(p_fiche public.fiches_terrain, l jsonb)
 RETURNS uuid LANGUAGE plpgsql SET search_path = '' AS $$
 DECLARE
-  e jsonb := coalesce(p_fiche.contenu -> 'entete', '{}'::jsonb); x record; v_id uuid; v_point uuid;
+  e jsonb := public.fiche_entete_generique(p_fiche); x record; v_id uuid; v_point uuid;
   v_points jsonb := '[]'::jsonb; v_hors text[] := '{}'; v_quand timestamptz; v_libelle text; v_conducteur text;
 BEGIN
   IF p_fiche.vehicle_id IS NULL THEN
@@ -480,7 +480,7 @@ DECLARE
   f public.fiches_terrain; e jsonb; x record; p record; v_res text; v_quand timestamptz; v_ligne text; v_vus uuid[] := '{}'; v_point uuid;
 BEGIN
   SELECT * INTO f FROM public.fiches_terrain WHERE id = p_fiche_id;
-  e := coalesce(f.contenu -> 'entete', '{}'::jsonb);
+  e := public.fiche_entete_generique(f);
   IF NOT EXISTS (SELECT 1 FROM public.points_controle_depart WHERE actif) THEN
     INSERT INTO pg_temp.ecarts_fiche VALUES ('points_non_parametres', 'alerte',
       'Aucun point de controle parametre : la validation sera refusee (l''administrateur definit la liste)', f.numero, NULL, NULL);

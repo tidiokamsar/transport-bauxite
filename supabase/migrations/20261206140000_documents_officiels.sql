@@ -1236,7 +1236,7 @@ SELECT x.code, (SELECT coalesce(max(m.version), 0) + 1 FROM public.documents_mod
        x.nom, 'officiel', x.module, x.orientation, x.objectif, x.sections::jsonb, x.cachet, NULL, x.objet_type,
        x.jeu, x.periodique, x.etats::jsonb, true
   FROM (VALUES
-   ('RAPPORT-JOUR', 'Rapport journalier de production', 'reports', 'portrait', true, NULL, 'rapport_journalier', true, '{}',
+   ('RAPPORT-JOUR', 'Rapport journalier de production', 'reports', 'portrait', false, NULL, 'rapport_journalier', true, '{}',
     'Production validee d''un site sur un jour : rotations et tonnes, engins pointes, immobilisations, evenements des postes clos.',
     '[{"type":"entete","champs":["reference","periode","site","emetteur"]},
       {"type":"tableau","cle":"camion","titre":"Par camion","colonnes":[
@@ -1316,7 +1316,7 @@ SELECT x.code, (SELECT coalesce(max(m.version), 0) + 1 FROM public.documents_mod
         {"cle":"articles_comptes","libelle":"Articles comptes"},{"cle":"articles_en_ecart","libelle":"Articles en ecart"},
         {"cle":"cuves_mesurees","libelle":"Cuves mesurees"},{"cle":"ecart_litres","libelle":"Ecart cuves (L)"}]},
       {"type":"observations"},{"type":"signatures","source":"circuit"}]'),
-   ('BON-CMD', 'Bon de commande', 'purchases', 'portrait', true, 'bon_commande', 'bon_commande_officiel', false,
+   ('BON-CMD', 'Bon de commande', 'purchases', 'portrait', false, 'bon_commande', 'bon_commande_officiel', false,
     '{"bon_commande":["submitted","approved","partially_received","received","closed"]}',
     'Commande adressee a un fournisseur : articles, quantites, prix et totaux du bon soumis.',
     '[{"type":"entete","champs":["reference","bon","date","fournisseur","depot","livraison_prevue","etat"]},
@@ -1327,7 +1327,7 @@ SELECT x.code, (SELECT coalesce(max(m.version), 0) + 1 FROM public.documents_mod
       {"type":"totaux","champs":[
         {"cle":"lignes","libelle":"Lignes"},{"cle":"sous_total","libelle":"Sous-total"},{"cle":"taxes","libelle":"Taxes"},{"cle":"total","libelle":"Total"}]},
       {"type":"observations"},{"type":"signatures","source":"circuit"}]'),
-   ('ORDRE-PAIE', 'Ordre de paiement', 'purchases', 'portrait', true, 'paiement_fournisseur', 'ordre_paiement', false,
+   ('ORDRE-PAIE', 'Ordre de paiement', 'purchases', 'portrait', false, 'paiement_fournisseur', 'ordre_paiement', false,
     '{"paiement_fournisseur":["approuve","execute"]}',
     'Ordre de payer un bon a payer approuve, rapproche de la facture du loueur controlee ou de la commande et de ses receptions.',
     '[{"type":"entete","champs":["reference","bon_a_payer","beneficiaire","objet","montant","etat"]},
@@ -1344,7 +1344,7 @@ SELECT x.code, (SELECT coalesce(max(m.version), 0) + 1 FROM public.documents_mod
         {"cle":"engage","libelle":"Engage (proposes et approuves)"},{"cle":"paye","libelle":"Deja paye"},
         {"cle":"reste","libelle":"Reste a payer"},{"cle":"montant_execute","libelle":"Montant execute"}]},
       {"type":"observations"},{"type":"signatures","source":"circuit"}]'),
-   ('ETAT-NEEMBA', 'Etat contradictoire Neemba', 'maintenance', 'paysage', true, NULL, 'etat_neemba', true, '{}',
+   ('ETAT-NEEMBA', 'Etat contradictoire Neemba', 'maintenance', 'paysage', false, NULL, 'etat_neemba', true, '{}',
     'Etat contradictoire des heures validees, immobilisations et interventions du loueur sur la periode, engin par engin, avec les factures du loueur controlees.',
     '[{"type":"entete","champs":["reference","periode","site","emetteur"]},
       {"type":"tableau","cle":"engins","titre":"Par engin loue","colonnes":[
@@ -1376,25 +1376,26 @@ SELECT x.code, (SELECT coalesce(max(m.version), 0) + 1 FROM public.documents_mod
   ) AS x(code, nom, module, orientation, cachet, objet_type, jeu, periodique, etats, objectif, sections)
  WHERE NOT EXISTS (SELECT 1 FROM public.documents_modeles m WHERE m.code = x.code AND m.jeu_donnees = x.jeu);
 
--- Circuits (D-144) de la version branchee ; DG avec cachet physique.
+-- Circuits (D-144) de la version branchee ; cachet physique du DG sur la
+-- facture CBG seulement, comme D-144 (integration D-176).
 INSERT INTO public.documents_circuits (modele_code, modele_version, ordre, groupe, role_requis, libelle,
   type_etape, cachet_requis, cachet, obligatoire)
 SELECT m.code, m.version, x.ordre, x.ordre, x.role, x.libelle, x.type_etape, x.cachet <> 'aucun', x.cachet, true
   FROM (VALUES
     ('RAPPORT-JOUR', 'rapport_journalier', 1, 'operations_manager', 'Visa du chef d''exploitation', 'visa', 'aucun'),
-    ('RAPPORT-JOUR', 'rapport_journalier', 2, 'director', 'Signature du directeur general', 'signature', 'physique'),
+    ('RAPPORT-JOUR', 'rapport_journalier', 2, 'director', 'Signature du directeur general', 'signature', 'aucun'),
     ('FACT-CBG', 'facture_cbg', 1, 'accountant', 'Visa du comptable', 'visa', 'aucun'),
     ('FACT-CBG', 'facture_cbg', 2, 'director', 'Signature du directeur general', 'signature', 'physique'),
     ('PV-INV', 'pv_inventaire', 1, 'logistician', 'Visa du logisticien', 'visa', 'aucun'),
     ('PV-INV', 'pv_inventaire', 2, 'accountant', 'Visa du comptable', 'visa', 'aucun'),
     ('BON-CMD', 'bon_commande_officiel', 1, 'logistician', 'Visa du logisticien', 'visa', 'aucun'),
     ('BON-CMD', 'bon_commande_officiel', 2, 'accountant', 'Visa du comptable', 'visa', 'aucun'),
-    ('BON-CMD', 'bon_commande_officiel', 3, 'director', 'Signature du directeur general', 'signature', 'physique'),
+    ('BON-CMD', 'bon_commande_officiel', 3, 'director', 'Signature du directeur general', 'signature', 'aucun'),
     ('ORDRE-PAIE', 'ordre_paiement', 1, 'logistician', 'Visa du logisticien', 'visa', 'aucun'),
     ('ORDRE-PAIE', 'ordre_paiement', 2, 'accountant', 'Visa du comptable', 'visa', 'aucun'),
-    ('ORDRE-PAIE', 'ordre_paiement', 3, 'director', 'Signature du directeur general', 'signature', 'physique'),
+    ('ORDRE-PAIE', 'ordre_paiement', 3, 'director', 'Signature du directeur general', 'signature', 'aucun'),
     ('ETAT-NEEMBA', 'etat_neemba', 1, 'maintenance_chief', 'Visa du chef de maintenance', 'visa', 'aucun'),
-    ('ETAT-NEEMBA', 'etat_neemba', 2, 'director', 'Signature du directeur general', 'signature', 'physique')
+    ('ETAT-NEEMBA', 'etat_neemba', 2, 'director', 'Signature du directeur general', 'signature', 'aucun')
   ) AS x(code, jeu, ordre, role, libelle, type_etape, cachet)
   JOIN public.documents_modeles m ON m.code = x.code AND m.jeu_donnees = x.jeu
 ON CONFLICT (modele_code, modele_version, ordre) DO NOTHING;
