@@ -8,7 +8,10 @@ const maintenant = Date.now();
 const jeu = {
   profiles: PROFIL,
   sites: [{ id: SITE_MINE, name: 'Mine de Nimba' }, { id: SITE_DEPOT, name: 'Dépôt CBG' }],
-  infrastructures_site: [{ id: 'i1', site_id: SITE_DEPOT, type: 'pont_bascule', code: 'PB-01', libelle: 'Pont-bascule', capacite: 20, unite_capacite: 'camions/heure', actif: true }],
+  // Referentiel geographique unique (D-158) : lecture par v_zones_site.
+  v_zones_site: [{ id: 'i1', site_id: SITE_DEPOT, type: 'pont_bascule', categorie: 'ouvrage', code: 'PB-01', libelle: 'Pont-bascule', statut: 'en_service',
+    capacite: 20, unite_capacite: 'camions/heure', actif: true, couleur: null, geometrie: null, alerte_entree: false, alerte_sortie: false,
+    surface_m2: null, longueur_m: null, modifie_le: null }],
   fermetures_site: [{ id: 'f1', site_id: SITE_DEPOT, infrastructure_id: null, debut: new Date(maintenant - 3600_000).toISOString(),
     fin: new Date(maintenant + 86400_000).toISOString(), motif: 'Pont-bascule en panne', levee_le: null, motif_levee: null }],
 };

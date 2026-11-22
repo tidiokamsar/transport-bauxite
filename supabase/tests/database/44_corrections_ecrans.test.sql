@@ -178,23 +178,24 @@ SELECT is((SELECT count(*)::int FROM public.v_presences WHERE employee_id = '000
   'saisie annulee hors des presences en vigueur');
 
 -- 6. Georeperage (admin global).
+-- D-158 : geofence_zones et geofence_violations non reprises, lecture seule.
 SELECT throws_ok($$INSERT INTO public.geofence_zones (name, zone_type, geometry_type, radius_meters) VALUES ('Sans centre', 'mine', 'circle', 100)$$,
-  '23514', NULL, 'zone circulaire sans centre refusee (aucune position par defaut)');
+  '42501', NULL, 'geofence_zones en lecture seule (D-158)');
 SELECT throws_ok($$DELETE FROM public.geofence_zones WHERE id = '00000000-0000-4000-9d00-000000000042'$$,
   '42501', NULL, 'zone non supprimable : desactivation');
 SELECT throws_ok($$INSERT INTO public.geofence_violations (zone_id, vehicle_id, violation_type)
   VALUES ('00000000-0000-4000-9d00-000000000042', '00000000-0000-4000-9d00-0000000000b1', 'speeding')$$,
   '42501', NULL, 'aucune violation fabriquee depuis le navigateur');
 SELECT throws_ok($$UPDATE public.geofence_violations SET status = 'resolved' WHERE id = '00000000-0000-4000-9d00-000000000051'$$,
-  '23514', NULL, 'resolution sans commentaire refusee');
+  '42501', NULL, 'violations heritees en lecture seule (D-158)');
 RESET ROLE;
 
 -- Perimetre : admin du site A.
 SELECT pg_temp.se_connecter('00000000-0000-4000-9d00-000000000002');
 SET LOCAL ROLE authenticated;
 SELECT is((SELECT count(*)::int FROM public.geofence_zones WHERE name LIKE 'TEST-D061%'), 1, 'zones de son site seulement');
-SELECT lives_ok($$UPDATE public.geofence_violations SET status = 'acknowledged', acknowledged_by = auth.uid(), acknowledged_at = now()
-  WHERE id = '00000000-0000-4000-9d00-000000000051'$$, 'acquittement d''une violation de son site');
+SELECT throws_ok($$UPDATE public.geofence_violations SET status = 'acknowledged', acknowledged_by = auth.uid(), acknowledged_at = now()
+  WHERE id = '00000000-0000-4000-9d00-000000000051'$$, '42501', NULL, 'violations heritees non acquittables (D-158)');
 SELECT throws_ok($$SELECT public.annuler_ordre_travail('00000000-0000-4000-9d00-000000000022', 'Hors site')$$,
   '42501', NULL, 'annulation d''un ordre d''un autre site refusee');
 RESET ROLE;

@@ -180,31 +180,28 @@ test.describe('Corrections des ecrans herites (D-061)', () => {
     }
   });
 
-  test('georeperage : desactivation au lieu de suppression, aucune position par defaut', async ({ page }) => {
+  test('georeperage : referentiel unique, statut par fonction serveur, aucune position par defaut', async ({ page }) => {
+    // D-158 : zones lues dans v_zones_site, ecrites par fonctions serveur.
     await simulerApi(page, {
-      profiles: PROFIL, sites: [], geofence_violations: [], geofence_alerts: [],
-      geofence_zones: [{ id: 'z1', name: 'Fosse Nord', description: null, zone_type: 'mine', geometry_type: 'circle', polygon_coordinates: null,
-        center_lat: 10.5, center_lng: -13.5, radius_meters: 500, color: '#10B981', is_active: true, site_id: null, max_speed_kmh: null,
-        max_dwell_minutes: null, alert_on_entry: false, alert_on_exit: false, alert_on_dwell: false }],
+      profiles: PROFIL, sites: [], v_evenements_geographiques: [], v_presences_zones: [],
+      v_zones_site: [{ id: 'z1', site_id: null, site_nom: null, type: 'zone_interdite', categorie: 'zone', code: 'ZI-1', libelle: 'Fosse Nord',
+        statut: 'en_service', actif: true, en_vigueur: true, couleur: null, alerte_entree: true, alerte_sortie: false, valide_du: null, valide_au: null,
+        capacite: null, unite_capacite: null, description: null, surface_m2: 12000, longueur_m: null, presence_max_minutes: null, geofence_zone_id: null,
+        modifie_le: null, geometrie: { type: 'Polygon', coordinates: [[[-13.5, 10.5], [-13.49, 10.5], [-13.49, 10.51], [-13.5, 10.5]]] } }],
     });
     await page.route('**/tile.openstreetmap.org/**', (route) => route.abort());
-    const maj: { methode: string; corps: unknown }[] = [];
-    await page.route('**/rest/v1/geofence_zones*', (route) => {
-      if (route.request().method() !== 'GET') { maj.push({ methode: route.request().method(), corps: route.request().postDataJSON() }); return route.fulfill({ status: 204, body: '' }); }
-      return route.fallback();
-    });
-    page.on('dialog', (d) => d.accept());
+    const appels: unknown[] = [];
+    await page.route('**/rest/v1/rpc/changer_statut_zone_site*', (route) => { appels.push(route.request().postDataJSON()); return route.fulfill({ status: 204, body: '' }); });
+    page.on('dialog', (d) => d.accept('Travaux'));
     await aller(page, 'Exploitation', 'Géorepérage');
-    await expect(page.getByRole('note')).toContainText('Aucune détection automatique');
-    await page.getByRole('button', { name: 'Désactiver Fosse Nord' }).click();
-    await expect.poll(() => maj.length).toBe(1);
-    expect(maj[0]).toMatchObject({ methode: 'PATCH', corps: { is_active: false } });
+    await page.getByRole('cell', { name: /ZI-1/ }).click();
+    await page.getByRole('button', { name: 'Suspendre' }).click();
+    await expect.poll(() => appels.length).toBe(1);
+    expect(appels[0]).toMatchObject({ p_id: 'z1', p_statut: 'suspendue', p_motif: 'Travaux' });
 
-    await page.getByRole('button', { name: 'Nouvelle zone' }).click();
-    const f = page.getByRole('form', { name: 'Zone de géorepérage' });
-    await f.getByLabel('Nom *').fill('Parc');
-    await f.getByLabel('Type *').selectOption('parking');
-    await expect(f.getByLabel('Latitude du centre *')).toHaveValue('');
+    await page.getByRole('button', { name: 'Zone ou voie' }).click();
+    const f = page.getByRole('form', { name: 'Saisie de zone' });
+    await expect(f.getByLabel(/Sommets du polygone/)).toHaveValue('');
     await expect(page.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
   });
 

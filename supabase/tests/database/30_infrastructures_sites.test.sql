@@ -36,11 +36,12 @@ INSERT INTO public.drivers (id, name, license_number, license_category, license_
 -- Administrateur : referentiel et fermeture
 SELECT pg_temp.se_connecter('00000000-0000-4000-9c00-000000000001');
 SET LOCAL ROLE authenticated;
-SELECT lives_ok($$INSERT INTO public.infrastructures_site (site_id, type, code, libelle, capacite, unite_capacite)
-  VALUES ('00000000-0000-4000-9c00-0000000000a2', 'pont_bascule', 'TEST-PB-D047', 'Pont-bascule depot', 20, 'camions/heure')$$,
+-- Ecriture par fonction serveur depuis D-158.
+SELECT lives_ok($$SELECT public.enregistrer_zone_site(NULL, '00000000-0000-4000-9c00-0000000000a2', 'pont_bascule', 'TEST-PB-D047',
+  'Pont-bascule depot', NULL, '{"capacite": 20, "unite_capacite": "camions/heure"}')$$,
   'infrastructure declaree avec une capacite et son unite');
-SELECT throws_ok($$INSERT INTO public.infrastructures_site (site_id, type, code, libelle, capacite)
-  VALUES ('00000000-0000-4000-9c00-0000000000a2', 'atelier', 'TEST-AT-D047', 'Atelier', 5)$$,
+SELECT throws_ok($$SELECT public.enregistrer_zone_site(NULL, '00000000-0000-4000-9c00-0000000000a2', 'atelier', 'TEST-AT-D047',
+  'Atelier', NULL, '{"capacite": 5}')$$,
   '23514', NULL, 'capacite sans unite refusee');
 SELECT throws_ok($$INSERT INTO public.fermetures_site (site_id, debut, motif) VALUES ('00000000-0000-4000-9c00-0000000000a2', now(), ' ')$$,
   '23514', NULL, 'fermeture sans motif refusee');
