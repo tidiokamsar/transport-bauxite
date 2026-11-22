@@ -32,6 +32,7 @@ const LIBELLES_JOURNAL: Record<string, string> = {
   controle_conforme: 'Retour contrôlé conforme', controle_refuse: 'Retour refusé au contrôle',
   archive: 'Document archivé', annule: 'Document annulé', remplace: 'Remplacé par une nouvelle version',
   reimpression: 'Copie réimprimée', impression: 'Imprimé', telechargement: 'Téléchargé',
+  pdf_produit: 'PDF original produit et archivé (serveur)',
 };
 const jour = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR') : '—');
 
