@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ClipboardList, DoorClosed, FilePen, MessageSquarePlus, Printer, UserPlus } from 'lucide-react';
+import { CheckCircle2, ClipboardList, FilePen, MessageSquarePlus, Printer, UserPlus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Historique } from '../ui/Historique';
@@ -8,15 +8,18 @@ import { FichesLiees } from '../Fiches/FichesLiees';
 import { Puce } from '../ui/Panneau';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
-import { ecrireRoute, routeAction, routeDetail } from '../ui/routeur';
+import { routeAction, routeDetail } from '../ui/routeur';
 import {
   CATEGORIES_EVENEMENT, COLONNES_POSTE, LIBELLE_STATUT_POSTE, MODULE_POSTES, VUE_POSTES, actionPosteInterdite, resumeBilan, teintePoste, type Poste,
 } from './postes';
-import { routeImpressionFichePoste } from './typesFichesPoste';
+import { TEXTE_FICHES_POSTE, routeImpressionFichePoste } from './typesFichesPoste';
+import { MentionFiche } from '../Fiches/socle/RenvoiFiche';
+import { routeSaisieFiche } from '../Fiches/socle/socle';
 
 // Fiche d'un poste (D-048, D-090) : consignes et bilan, equipe et presence,
 // evenements, historique (journal des etats du poste et evenements
-// consignes), actions selon le droit et l'etat du poste.
+// consignes), actions selon le droit et l'etat du poste. D-180 : la cloture
+// et le pointage de presence se saisissent par les fiches FCS et FPR.
 
 interface Membre { id: string; poste_id: string; driver_id: string | null; vehicle_id: string | null; present: boolean | null; retard_minutes: number | null; motif_absence: string | null }
 interface Evenement { id: string; poste_id: string; survenu_le: string; categorie: keyof typeof CATEGORIES_EVENEMENT; description: string }
@@ -91,8 +94,6 @@ export const DetailPoste = ({ id }: { id: string }) => {
     evenements.lignes.map((e) => ({ id: `postes_evenements-${e.id}`, le: e.survenu_le, libelle: `Événement : ${CATEGORIES_EVENEMENT[e.categorie] ?? e.categorie}`, detail: e.description, source: 'postes_evenements' })),
   ) : null;
 
-  const pointer = (m: Membre, present: boolean) => ecrireRoute({ vue: VUE_POSTES, mode: 'action', id, action: 'pointer', requete: { membre: m.id, presence: present ? 'present' : 'absent' } });
-
   return (
     <PageDetail
       vue={VUE_POSTES}
@@ -111,17 +112,20 @@ export const DetailPoste = ({ id }: { id: string }) => {
           visible: Boolean(p) && peutImprimerFiche && ['planifie', 'ouvert', 'en_cours'].includes(p?.statut ?? ''), vers: routeImpressionFichePoste('cloture_poste', id) },
         { id: 'affecter', libelle: 'Ajouter un chauffeur', icone: <UserPlus className="h-4 w-4" />, visible: possible('affecter'), vers: routeAction(VUE_POSTES, id, 'affecter') },
         { id: 'consigner', libelle: 'Consigner un événement', icone: <MessageSquarePlus className="h-4 w-4" />, visible: possible('consigner'), vers: routeAction(VUE_POSTES, id, 'consigner') },
-        { id: 'cloturer', libelle: 'Clore le poste', icone: <DoorClosed className="h-4 w-4" />, visible: possible('cloturer'), ton: 'principal', vers: routeAction(VUE_POSTES, id, 'cloturer') },
         { id: 'valider', libelle: 'Valider la clôture', icone: <CheckCircle2 className="h-4 w-4" />, visible: possible('valider'), ton: 'principal', vers: routeAction(VUE_POSTES, id, 'valider') },
       ]}
       onglets={!p ? [] : [
         { id: 'informations', libelle: 'Informations', contenu: (
           <div className="space-y-4">
+            <MentionFiche texte={TEXTE_FICHES_POSTE} saisir={routeSaisieFiche(VUE_POSTES)} imprimer={[
+              { libelle: 'Imprimer la FPR', vers: routeImpressionFichePoste('presence_poste', id) },
+              { libelle: 'Imprimer la FCS', vers: routeImpressionFichePoste('cloture_poste', id) },
+            ]} />
             <Informations groupes={[
               { titre: 'Poste', champs: [['Date', new Date(`${p.date_poste}T00:00:00`).toLocaleDateString('fr-FR')], ['Shift', noms.shift || null], ['Site', noms.site || null],
                 ['Statut', LIBELLE_STATUT_POSTE[p.statut] ?? p.statut], ['Validé le', p.valide_le ? new Date(p.valide_le).toLocaleString('fr-FR') : null]] },
               { titre: 'Passation', champs: [['Consignes reçues', p.consignes_recues && <span className="whitespace-pre-line">{p.consignes_recues}</span>],
-                ['Consignes transmises', p.consignes_sortie ? <span className="whitespace-pre-line">{p.consignes_sortie}</span> : (droits.exploiter && possible('cloturer') ? 'À rédiger à la clôture' : null)],
+                ['Consignes transmises', p.consignes_sortie ? <span className="whitespace-pre-line">{p.consignes_sortie}</span> : (droits.exploiter && possible('cloturer') ? 'À rédiger sur la fiche de clôture (FCS)' : null)],
                 ['Rapport de poste', p.rapport && <span className="whitespace-pre-line">{p.rapport}</span>], ['Bilan figé', p.bilan ? resumeBilan(p.bilan) : null]] },
             ]} />
             <button type="button" onClick={() => window.print()} className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm"><Printer className="h-4 w-4" /> Imprimer le rapport</button>
@@ -136,13 +140,8 @@ export const DetailPoste = ({ id }: { id: string }) => {
                 { libelle: 'Présence', valeur: (m) => (m.present === null ? <Puce teinte="gris">Non pointé</Puce> : m.present
                   ? <Puce teinte="vert">Présent{m.retard_minutes ? ` (retard ${m.retard_minutes} min)` : ''}</Puce>
                   : <Puce teinte="rouge">Absent : {m.motif_absence}</Puce>) },
-                ...(possible('pointer') ? [{ libelle: 'Pointage', valeur: (m: Membre) => (
-                  <span className="flex gap-2 text-xs">
-                    <a href={pointer(m, true)} aria-label={`Présent ${nomMembre(m)}`} className="rounded border border-stone-300 px-2 py-1 font-semibold">Présent</a>
-                    <a href={pointer(m, false)} aria-label={`Absent ${nomMembre(m)}`} className="rounded border border-stone-300 px-2 py-1 font-semibold">Absent</a>
-                  </span>
-                ) }] : []),
-              ]} />
+              ]}
+              note="La présence se pointe par la feuille de présence FPR : Imprimer, puis Saisir une fiche." />
             <Relation titre="Événements" lignes={evenements.lignes} erreur={evenements.erreur} cle={(e) => e.id} vide="Aucun événement consigné"
               colonnes={[
                 { libelle: 'Heure', valeur: (e) => new Date(e.survenu_le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) },

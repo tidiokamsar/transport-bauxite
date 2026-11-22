@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowRightLeft, BookmarkPlus, ClipboardCheck, PackageMinus, PackagePlus, Plus, Printer, RefreshCw, ScanLine, Undo2, Warehouse } from 'lucide-react';
+import { BookmarkPlus, Plus, Printer, RefreshCw, ScanLine, Warehouse } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatNombre } from '../Dashboard/indicateurs';
@@ -20,13 +20,16 @@ import { ActionStock } from './ActionStock';
 import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { ImpressionFicheStock } from './ImpressionFicheStock';
-import { routeImpressionFicheStock } from './typesFichesStock';
+import { TEXTE_FICHES_MAGASIN, routeImpressionFicheStock } from './typesFichesStock';
+import { MentionFiche } from '../Fiches/socle/RenvoiFiche';
 
 // Registre des stocks magasin (D-044, D-067) au standard des pages (D-090) :
 // listes des articles, mouvements, reservations et depots (onglets), lots et
 // valorisation ; fiche de chaque objet (#/stock/<objet>-<id>), saisies en
 // pleine page (#/stock/nouveau?objet=...), annulation, levee et archivage en
 // pages d'action. Quantites calculees depuis les mouvements, jamais saisies.
+// D-180 : entrees, sorties, transferts, retours et inventaires par les fiches
+// du magasin seulement ; reservation, article et depot restent ici.
 
 export const StockView = () => {
   const route = useRoute();
@@ -207,12 +210,7 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
       {peutEcrire && <a href={routeImpressionFicheStock()} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-3 py-2 text-sm font-bold text-white shadow"><Printer className="h-4 w-4" /> Imprimer une fiche</a>}
       <a href={routeSaisieFiche(VUE_STOCK)} className={BOUTON}><ScanLine className="h-4 w-4" /> Saisir une fiche</a>
       {peutEcrire && <>
-      <a href={saisie('entry')} className={BOUTON}><PackagePlus className="h-4 w-4" /> Entrée</a>
-      <a href={saisie('exit')} className={BOUTON}><PackageMinus className="h-4 w-4" /> Sortie</a>
-      <a href={saisie('transfer')} className={BOUTON}><ArrowRightLeft className="h-4 w-4" /> Transfert</a>
-      <a href={saisie('return')} className={BOUTON}><Undo2 className="h-4 w-4" /> Retour</a>
       <a href={saisie('reservation')} className={BOUTON}><BookmarkPlus className="h-4 w-4" /> Réserver</a>
-      <a href={saisie('inventaire')} className={BOUTON}><ClipboardCheck className="h-4 w-4" /> Inventaire</a>
       <a href={saisie('article')} className={BOUTON}><Plus className="h-4 w-4" /> Article</a>
       <a href={saisie('depot')} className={BOUTON}><Warehouse className="h-4 w-4" /> Dépôt</a>
       </>}
@@ -220,14 +218,14 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
   );
   const commun = {
     vue: VUE_STOCK, titre: 'Stocks magasin', sousTitre: 'Quantités calculées depuis les mouvements. Aucune quantité ne se saisit ni ne se modifie.',
-    erreur, actions, synthese: onglets, onActualiser: charger,
+    erreur, actions, synthese: <div className="space-y-3"><MentionFiche texte={TEXTE_FICHES_MAGASIN} />{onglets}</div>, onActualiser: charger,
   };
   const provenance = <Provenance source="registre des mouvements (fonctions serveur) ; quantités par dépôt visibles dans votre périmètre" heure={heure} />;
 
   if (onglet === 'articles') {
     return <PageListe {...commun} lignes={articles} colonnes={colArticles} filtres={filtresArticles} cle={(a) => idRouteStock('article', a.id)}
       libelleOuverture={(a) => `Fiche ${a.item_code}`} placeholderRecherche="Rechercher (code, désignation)" nomExport="articles-stock"
-      vide={{ message: 'Aucun article', detail: 'Créez les articles, puis constituez leur stock par une entrée ou un inventaire.' }} provenance={provenance} />;
+      vide={{ message: 'Aucun article', detail: 'Créez les articles, puis constituez leur stock par une fiche de réception (FRE) ou d\'inventaire (FINV).' }} provenance={provenance} />;
   }
   if (onglet === 'mouvements') {
     return <PageListe {...commun} lignes={mouvements} colonnes={colMouvements} filtres={filtresMouvements} cle={(m) => idRouteStock('mouvement', m.id)}

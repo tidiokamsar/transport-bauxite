@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Printer } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
-import { routeAction, routeNouveau, useRoute } from '../ui/routeur';
+import { routeAction, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { formatNombre } from '../Dashboard/indicateurs';
 import {
   CAUSES, IMPUTATIONS, STATUTS_IMMOBILISATION, VUE_IMMOBILISATIONS, bornesMois, disponibilite, formatDuree, heuresDansPeriode, totalParImputation,
   type Cause, type Immobilisation, type Imputation,
 } from './immobilisations';
-import { FormulaireImmobilisation } from './FormulaireImmobilisation';
+import { MentionFiche, RenvoiFiche } from '../Fiches/socle/RenvoiFiche';
 import { DetailImmobilisation } from './DetailImmobilisation';
 import { ActionImmobilisationVue } from './ActionImmobilisation';
 import { ImpressionFicheRemise } from './RemiseService';
@@ -29,7 +29,8 @@ import { DocumentOfficielPeriode } from '../Documents/DocumentOfficielPeriode';
 // validee par le chef d'exploitation ; plus de cloture directe. D-173 :
 // fiche d'immobilisation FIMM (une feuille par arret d'engin) imprimee et
 // saisie ici ; demande d'intervention Neemba FM imprimee depuis
-// l'immobilisation ouverte. Rien ne compte avant la validation.
+// l'immobilisation ouverte. Rien ne compte avant la validation. D-180 :
+// plus de declaration directe, la FIMM est la seule saisie d'un arret.
 
 export const ImmobilisationsView = () => {
   const route = useRoute();
@@ -51,7 +52,7 @@ export const ImmobilisationsView = () => {
   }
   if (route.vue === VUE_IMMOBILISATIONS && route.mode === 'detail' && route.id === ID_ETAT_NEEMBA) return <EtatNeemba />;
   if (route.vue !== VUE_IMMOBILISATIONS || route.mode === 'liste') return <ListeImmobilisations />;
-  if (route.mode === 'nouveau') return <FormulaireImmobilisation />;
+  if (route.mode === 'nouveau') return <RenvoiImmobilisation />;
   if (route.mode === 'action' && route.action) return <ActionImmobilisationVue id={route.id ?? ''} action={route.action} />;
   // Pas de modification libre : la correction (motif obligatoire) est une action.
   if (route.mode === 'modifier') return <ActionImmobilisationVue id={route.id ?? ''} action="corriger" />;
@@ -74,6 +75,15 @@ const EtatNeemba = () => {
     </div>
   );
 };
+
+// D-180 : la declaration se fait par la fiche FIMM ; ancienne adresse de la
+// declaration directe (#/immobilisations/nouveau) renvoyee vers la fiche.
+const TEXTE_FIMM = "Les immobilisations se déclarent par la fiche FIMM : Imprimer, puis Saisir une fiche. L'engin n'est arrêté qu'à la validation par une autre personne.";
+const RenvoiImmobilisation = () => (
+  <RenvoiFiche titre="Déclarer une immobilisation" texte={TEXTE_FIMM} saisir={routeSaisieRemise()}
+    imprimer={{ libelle: 'Imprimer une fiche FIMM', vers: routeAction(VUE_IMMOBILISATIONS, 'fiche', 'imprimer') }}
+    retour={{ libelle: 'Immobilisations', vers: `#/${VUE_IMMOBILISATIONS}` }} />
+);
 
 const moisCourant = () => {
   const d = new Date();
@@ -153,6 +163,7 @@ const ListeImmobilisations = () => {
 
   const synthese = (
     <div className="space-y-4">
+      <MentionFiche texte={TEXTE_FIMM} />
       <label className="flex items-center gap-2 text-sm font-medium text-stone-700">
         Mois
         <input type="month" value={mois} onChange={(e) => e.target.value && setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm" />
@@ -226,9 +237,6 @@ const ListeImmobilisations = () => {
           </a>
           <a href={routeSaisieRemise()} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
             Saisir une fiche
-          </a>
-          <a href={routeNouveau(VUE_IMMOBILISATIONS)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
-            <Plus className="h-4 w-4" /> Déclarer une immobilisation
           </a>
         </div>
       )}

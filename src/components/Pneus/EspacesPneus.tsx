@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Printer } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { PageListe } from '../ui/PageListe';
@@ -12,9 +12,11 @@ import { PerformancePneus } from './PerformancePneus';
 import {
   CATEGORIES_COUT, LIBELLE_GRAVITE, MOUVEMENTS, NATURES_INSPECTION, RECOMMANDATIONS, STATUTS_INTERVENTION, STATUTS_PROPOSITION,
   TEINTE_GRAVITE, TYPES_INTERVENTION, VUE_PNEUS, COLONNES_INTERVENTION, date, dateHeure, gnf, indicateur, lireAlertesPneus, nombre,
-  routeActionPneu, routeEspace, routeSaisie, useLecture, CHAMPS_SEUILS, NATURES_EPISODE,
+  routeActionPneu, routeEspace, routeImpressionFichePneu, routeSaisie, useLecture, CHAMPS_SEUILS, NATURES_EPISODE, TEXTE_FICHES_PNEUS,
   type AlertePneu, type DroitsPneus, type Inspection, type Intervention, type PneuLigne, type Proposition,
 } from './socle';
+import { MentionFiche } from '../Fiches/socle/RenvoiFiche';
+import { routeSaisieFiche } from '../Fiches/socle/socle';
 
 const LIEN = 'font-semibold text-orange-800 hover:underline';
 const BOUTON = 'inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium hover:bg-stone-50';
@@ -90,18 +92,9 @@ export const EspaceMontage = ({ droits, engin }: { droits: DroitsPneus; engin?: 
             <a href={routeDetail(VUE_PNEUS, p.tire_id)} className={LIEN}>{p.code_sigtb}</a>
             <p>Profondeur : {nombre(pneu?.derniere_profondeur_mm, 'mm') ?? 'sans mesure'}</p>
             {nb > 0 && <p className="font-semibold text-red-700">{nb} anomalie{nb > 1 ? 's' : ''}</p>}
-            {droits.ecriture && (
-              <p className="mt-1 flex gap-2">
-                <a href={routeActionPneu(p.tire_id, 'demonter')} className={LIEN}>Démonter</a>
-                <a href={routeActionPneu(p.tire_id, 'permuter')} className={LIEN}>Permuter</a>
-              </p>
-            )}
           </>
         ) : (
-          <>
-            <p className="text-stone-500">Libre{p.dimensions_admises.length ? ` · ${p.dimensions_admises.join(', ')}` : ''}</p>
-            {droits.ecriture && engin && <a href={routeActionPneu(`engin-${engin}`, 'monter', { position: p.position })} className={LIEN}>Monter ici</a>}
-          </>
+          <p className="text-stone-500">Libre{p.dimensions_admises.length ? ` · ${p.dimensions_admises.join(', ')}` : ''}</p>
         )}
       </div>
     );
@@ -110,6 +103,7 @@ export const EspaceMontage = ({ droits, engin }: { droits: DroitsPneus; engin?: 
   return (
     <div className="space-y-5">
       <Titre titre="Montage et positions" sousTitre="Schéma des positions de l'engin, d'après la configuration de son modèle." />
+      <MentionFiche texte={TEXTE_FICHES_PNEUS} saisir={routeSaisieFiche(VUE_PNEUS)} />
       <Erreur>{engins.erreur}</Erreur>
       <label className="block max-w-md text-sm">
         <span className="mb-1 block font-medium text-stone-700">Engin</span>
@@ -123,7 +117,7 @@ export const EspaceMontage = ({ droits, engin }: { droits: DroitsPneus; engin?: 
         : positions.lignes === null || montes.lignes === null ? (positions.erreur || montes.erreur ? <Erreur>{positions.erreur} {montes.erreur}</Erreur> : <p role="status" className="text-sm text-stone-500">Chargement…</p>)
           : (
             <Panneau titre={`${vehicule?.registration ?? 'Engin'}${positions.lignes[0] ? ` · configuration ${positions.lignes[0].configuration}` : ''}`}
-              action={droits.ecriture ? <a href={routeActionPneu(`engin-${engin}`, 'monter')} className={BOUTON}><Plus className="h-4 w-4" /> Monter un pneu</a> : undefined}>
+              action={droits.ecriture ? <a href={routeImpressionFichePneu('fpm', engin)} className={BOUTON}><Printer className="h-4 w-4" /> Imprimer une fiche de mouvement (FPM)</a> : undefined}>
               {positions.lignes.length === 0 ? (
                 <ReferentielVide>
                   Aucune configuration de positions pour le modèle « {vehicule?.brand_model || 'non renseigné'} » : le schéma ne peut pas être dessiné.
@@ -155,7 +149,6 @@ export const EspaceMontage = ({ droits, engin }: { droits: DroitsPneus; engin?: 
                     {horsConfiguration.map((p) => (
                       <li key={p.id}>
                         <a href={routeDetail(VUE_PNEUS, p.id)} className={LIEN}>{p.code_sigtb}</a> · position {p.position ?? 'non renseignée'} · {nombre(p.derniere_profondeur_mm, 'mm') ?? 'sans mesure'}
-                        {droits.ecriture && <> · <a href={routeActionPneu(p.id, 'demonter')} className={LIEN}>Démonter</a> · <a href={routeActionPneu(p.id, 'permuter')} className={LIEN}>Permuter</a></>}
                       </li>
                     ))}
                   </ul>
@@ -189,7 +182,8 @@ export const EspaceInspections = ({ droits }: { droits: DroitsPneus }) => {
   ], []);
   return (
     <div className="space-y-4">
-      {droits.ecriture && <Douchette action="inspecter" libelle="Inspecter : code SIGTB ou numéro de série" />}
+      <MentionFiche texte={TEXTE_FICHES_PNEUS} saisir={routeSaisieFiche(VUE_PNEUS)}
+        imprimer={droits.ecriture ? { libelle: 'Imprimer une fiche FPN', vers: routeImpressionFichePneu('fpn') } : undefined} />
       <PageListe vue={VUE_PNEUS} titre="Inspections" sousTitre="Date réelle d'inspection distincte de la saisie ; un constat critique ouvre une proposition d'immobilisation (jamais automatique)."
         lignes={insp.lignes} erreur={[insp.erreur, codes.erreur].filter(Boolean).join(' ')} colonnes={colonnes} filtres={filtres}
         cle={(i) => i.id} libelleOuverture={(i) => `Inspection du ${dateHeure(i.inspecte_le)}`}

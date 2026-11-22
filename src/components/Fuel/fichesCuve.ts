@@ -3,8 +3,14 @@ import { routeAction } from '../ui/routeur';
 import { VUE_STOCKS } from './carburant';
 
 // Fiches de cuve du Carburant (D-173) : FCL, FJC, FTC, libelles et adresses.
+// D-180 : seules voies de saisie d'une reception, d'un transfert et d'un
+// inventaire de cuve ; la validation vaut decision du registre quand la
+// cuve est ouverte (stock valide connu).
 
 export type CodeFicheCuve = 'FCL' | 'FJC' | 'FTC';
+
+/** Phrase des ecrans du registre : ou se saisissent desormais les operations de cuve. */
+export const TEXTE_FICHES_CUVE = "Les réceptions CBG, transferts et inventaires de cuve se saisissent par les fiches FCL, FTC et FJC : Imprimer, puis Saisir une fiche. Cuve ouverte : la validation de la fiche par une autre personne vaut décision du registre.";
 
 export const FICHES_CUVE: Record<CodeFicheCuve, { type: string; nom: string; titre: string; description: string; agent: string; poste: boolean }> = {
   FCL: {
@@ -13,7 +19,7 @@ export const FICHES_CUVE: Record<CodeFicheCuve, { type: string; nom: string; tit
   },
   FJC: {
     type: 'inventaire_cuve', nom: 'inventaire de cuve', titre: "Imprimer une fiche d'inventaire de cuve (FJC)", agent: 'Agent qui mesure', poste: true,
-    description: "Une feuille par cuve et par mesure : méthode, hauteur lue, volume. L'inventaire n'entre au registre qu'à la validation de la fiche ; l'écart ne s'ajuste qu'à la décision du registre.",
+    description: "Une feuille par cuve et par mesure : méthode, hauteur lue, volume. L'inventaire n'entre au registre qu'à la validation de la fiche, qui ajuste l'écart quand la cuve est ouverte ; un inventaire d'ouverture se décide ensuite au registre.",
   },
   FTC: {
     type: 'transfert_cuves', nom: 'transfert entre cuves', titre: 'Imprimer une fiche de transfert entre cuves (FTC)', agent: 'Agent', poste: true,

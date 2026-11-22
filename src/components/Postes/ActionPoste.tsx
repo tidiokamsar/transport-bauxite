@@ -6,15 +6,20 @@ import { PageAction } from '../ui/PageAction';
 import { ChampPage } from '../ui/PageFormulaire';
 import { SansDonnees } from '../ui/Panneau';
 import { lire, trouver } from '../ui/lecture';
+import { routeDetail } from '../ui/routeur';
+import { routeSaisieFiche } from '../Fiches/socle/socle';
+import { RenvoiFiche } from '../Fiches/socle/RenvoiFiche';
 import {
-  ACTIONS_POSTE, CATEGORIES_EVENEMENT, COLONNES_POSTE, MODULE_POSTES, VUE_POSTES, actionPosteInterdite, lireRetard,
+  ACTIONS_POSTE, CATEGORIES_EVENEMENT, COLONNES_POSTE, MODULE_POSTES, VUE_POSTES, actionPosteInterdite,
   type ActionPoste, type Poste,
 } from './postes';
+import { FICHES_POSTE, TEXTE_FICHES_POSTE, routeImpressionFichePoste } from './typesFichesPoste';
 
 // Actions d'un poste en pleine page (D-048, D-090, remplace les
-// window.prompt) : chacune par sa fonction serveur existante. Le motif
-// d'absence est exige par pointer_presence ; les autres actions n'ont pas
-// de motif conserve (leurs champs propres sont la saisie).
+// window.prompt) : chacune par sa fonction serveur existante ; pas de motif
+// conserve (leurs champs propres sont la saisie). D-180 : le pointage de
+// presence et la cloture ne se saisissent plus ici mais par les fiches FPR
+// et FCS (pointer_presence, cloturer_shift a la validation).
 
 interface Membre { id: string; poste_id: string; driver_id: string | null; vehicle_id: string | null }
 
@@ -23,7 +28,7 @@ const TITRES: Record<ActionPoste, string> = {
   cloturer: 'Clore le poste', valider: 'Valider la clôture du poste',
 };
 
-export const ActionPosteVue = ({ id, action, requete }: { id: string; action: string; requete: Record<string, string> }) => {
+export const ActionPosteVue = ({ id, action }: { id: string; action: string; requete?: Record<string, string> }) => {
   const { hasPermission } = useAuth();
   const droits = { exploiter: hasPermission('trips', 'create') || hasPermission('trips', 'edit'), valider: hasPermission('planning', 'edit') };
   const [poste, setPoste] = useState<Poste | null>(null);
@@ -32,7 +37,7 @@ export const ActionPosteVue = ({ id, action, requete }: { id: string; action: st
   const [chargement, setChargement] = useState(true);
   const [membres, setMembres] = useState<Membre[]>([]);
   const [chauffeurs, setChauffeurs] = useState<{ id: string; name: string }[]>([]);
-  const [champs, setChamps] = useState({ chauffeur: '', retard: '', categorie: 'information', description: '', sortie: '', rapport: '' });
+  const [champs, setChamps] = useState({ chauffeur: '', categorie: 'information', description: '' });
   const poser = (k: keyof typeof champs, v: string) => setChamps((c) => ({ ...c, [k]: v }));
 
   useEffect(() => {
@@ -65,40 +70,18 @@ export const ActionPosteVue = ({ id, action, requete }: { id: string; action: st
   const a = action as ActionPoste;
   const commun = { vue: VUE_POSTES, module: MODULE_POSTES, reference, id, chargement, erreurChargement: erreur };
   const interditEtat = poste ? actionPosteInterdite(a, poste.statut, droits) : null;
-  const nomChauffeur = (driver: string | null) => chauffeurs.find((c) => c.id === driver)?.name ?? 'membre';
 
-  if (a === 'pointer') {
-    const membre = membres.find((m) => m.id === requete.membre) ?? null;
-    const present = requete.presence !== 'absent';
-    const retard = lireRetard(champs.retard);
+  // D-180 : pointage et cloture par les fiches FPR et FCS ; anciennes adresses renvoyees.
+  if (a === 'pointer' || a === 'cloturer') {
+    const type = a === 'pointer' ? 'presence_poste' : 'cloture_poste';
     return (
-      <PageAction
-        {...commun}
-        titre={`${present ? 'Présent' : 'Absent'} : ${membre ? nomChauffeur(membre.driver_id) : 'membre'}`}
-        description={present ? 'La présence est enregistrée sur le poste ; un retard se saisit en minutes.' : 'L\'absence est enregistrée avec son motif (exigé par le serveur).'}
-        motif={present ? 'aucun' : 'obligatoire'}
-        motifMinimum={1}
-        libelleConfirmer={present ? 'Pointer présent' : 'Pointer absent'}
-        interdit={interditEtat ?? (!chargement && !membre ? 'Membre introuvable dans l\'équipe de ce poste.' : null)}
-        pret={present ? retard.erreur === null : true}
-        messageSucces="Présence pointée."
-        onExecuter={async (motif) => {
-          const { error } = await supabase.rpc('pointer_presence', {
-            p_membre_id: membre?.id, p_present: present, p_retard_minutes: present ? retard.valeur : null, p_motif: present ? null : motif,
-          });
-          return error ? error.message : null;
-        }}
-      >
-        {present && (
-          <ChampPage libelle="Retard en minutes (vide si à l'heure)" erreur={retard.erreur}>
-            <input inputMode="numeric" value={champs.retard} onChange={(e) => poser('retard', e.target.value)} className={CHAMP_FENETRE} />
-          </ChampPage>
-        )}
-      </PageAction>
+      <RenvoiFiche titre={TITRES[a]} texte={TEXTE_FICHES_POSTE} saisir={routeSaisieFiche(VUE_POSTES)}
+        imprimer={{ libelle: `Imprimer la ${FICHES_POSTE[type].code}`, vers: routeImpressionFichePoste(type, id) }}
+        retour={{ libelle: reference, vers: routeDetail(VUE_POSTES, id) }} />
     );
   }
 
-  const definition: Record<Exclude<ActionPoste, 'pointer'>, {
+  const definition: Record<Exclude<ActionPoste, 'pointer' | 'cloturer'>, {
     pret: boolean; confirmer: string; succes: string; description: string; executer: () => PromiseLike<{ error: { message: string } | null }>; champs?: ReactNode;
   }> = {
     affecter: {
@@ -129,21 +112,6 @@ export const ActionPosteVue = ({ id, action, requete }: { id: string; action: st
           </ChampPage>
           <ChampPage libelle="Description *">
             <input value={champs.description} onChange={(e) => poser('description', e.target.value)} className={CHAMP_FENETRE} />
-          </ChampPage>
-        </div>
-      ),
-    },
-    cloturer: {
-      pret: Boolean(champs.sortie.trim()), confirmer: 'Clore le poste', succes: 'Poste clos : bilan figé, consignes transmises au poste suivant.',
-      description: 'La clôture fige le bilan (objectif, livraisons, présence, événements) et transmet les consignes au poste suivant du site.',
-      executer: () => supabase.rpc('cloturer_poste', { p_poste_id: id, p_consignes_sortie: champs.sortie.trim(), p_rapport: champs.rapport.trim() || null }),
-      champs: (
-        <div className="space-y-4">
-          <ChampPage libelle="Consignes pour le poste suivant * (même « rien à signaler »)">
-            <textarea value={champs.sortie} onChange={(e) => poser('sortie', e.target.value)} rows={3} className={CHAMP_FENETRE} />
-          </ChampPage>
-          <ChampPage libelle="Rapport de poste">
-            <textarea value={champs.rapport} onChange={(e) => poser('rapport', e.target.value)} rows={3} className={CHAMP_FENETRE} />
           </ChampPage>
         </div>
       ),

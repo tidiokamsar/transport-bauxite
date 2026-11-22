@@ -11,7 +11,7 @@ import { MOTIF_ANNULATION_RECEPTION, TYPES_OPERATION, etatAffiche, texteKm, type
 import {
   CATEGORIES_COUT, COLONNES_INTERVENTION, DECISIONS_REMISE, LIBELLE_GRAVITE, MODULE_PNEUS, NATURES_INSPECTION, RECOMMANDATIONS,
   STATUTS_INTERVENTION, STATUTS_PROPOSITION, TEINTE_GRAVITE, TYPES_INTERVENTION, VUE_PNEUS, date, dateHeure, droitsPneus, gnf,
-  indicateur, lireAlertesPneus, nombre, routeActionPneu, useLecture, NATURES_EPISODE,
+  indicateur, lireAlertesPneus, nombre, routeActionPneu, routeImpressionFichePneu, useLecture, NATURES_EPISODE,
   type AlertePneu, type Inspection, type Intervention, type PneuLigne, type Proposition,
 } from './socle';
 
@@ -73,10 +73,11 @@ export const DetailPneu = ({ id }: { id: string }) => {
   const a = (idAction: string, libelle: string, visible: boolean, ton: ActionPage['ton'] = 'secondaire'): ActionPage =>
     ({ id: idAction, libelle, visible, ton, vers: routeActionPneu(id, idAction) });
   const actions: ActionPage[] = [
-    a('monter', 'Monter', w && etat === 'stored', 'principal'),
-    a('demonter', 'Démonter', w && etat === 'active'),
-    a('permuter', 'Permuter', w && etat === 'active'),
-    a('inspecter', 'Inspecter', w && (etat === 'stored' || etat === 'active' || etat === 'damaged'), etat === 'active' ? 'principal' : 'secondaire'),
+    // D-180 : montage, demontage, permutation (FPM) et inspection (FPN) par fiche seulement.
+    { id: 'fiche-fpm', libelle: 'Imprimer une fiche de mouvement (FPM)', visible: w && (etat === 'stored' || etat === 'active'),
+      vers: routeImpressionFichePneu('fpm', t?.vehicle_id ?? undefined) },
+    { id: 'fiche-fpn', libelle: 'Imprimer une fiche d\'inspection (FPN)', visible: w && etat === 'active' && Boolean(t?.vehicle_id),
+      vers: routeImpressionFichePneu('fpn', t?.vehicle_id ?? undefined) },
     a('transferer', 'Transférer', w && (etat === 'stored' || etat === 'damaged')),
     a('envoyer-intervention', 'Envoyer en intervention', w && (etat === 'stored' || etat === 'damaged') && !ouverte),
     a('retour-intervention', 'Retour d\'intervention', w && ouverte?.statut === 'envoyee', 'principal'),

@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
-import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { PageAction } from '../ui/PageAction';
-import { ChampPage } from '../ui/PageFormulaire';
 import { SansDonnees } from '../ui/Panneau';
 import { lire, trouver } from '../ui/lecture';
-import type { SuiviArticle } from '../Stock/stock';
+import { routeDetail } from '../ui/routeur';
+import { VUE_STOCK } from '../Stock/stock';
+import { routeImpressionFicheStock } from '../Stock/typesFichesStock';
+import { routeSaisieFiche } from '../Fiches/socle/socle';
+import { RenvoiFiche } from '../Fiches/socle/RenvoiFiche';
 import {
-  ACTIONS_BON, COLONNES_BON, COLONNES_LIGNE_BON, COLONNES_RECEPTION, MODULE_ACHATS, RECEPTION_VIDE, VUE_ACHATS, actionBonInterdite, lignesReceptionPourServeur,
-  montantGnf, restantARecevoir, type ActionBon, type Bon, type LigneBon, type ReceptionBon, type SaisieReception,
+  ACTIONS_BON, COLONNES_BON, COLONNES_RECEPTION, MODULE_ACHATS, VUE_ACHATS, actionBonInterdite,
+  type ActionBon, type Bon, type ReceptionBon,
 } from './achats';
 
 // Actions d'un bon de commande en pleine page (D-053, D-090, remplacent les
 // window.prompt) : chacune par sa fonction serveur. Rejet, solde et
-// annulations exigent un motif (controle serveur : motif non vide).
+// annulations exigent un motif (controle serveur : motif non vide). D-180 :
+// la reception se saisit par la fiche FRE du magasin ; l'annulation d'une
+// reception (correction tracee) reste ici.
 
 const TITRES: Record<ActionBon, string> = {
   soumettre: 'Soumettre à approbation', approuver: 'Approuver le bon', rejeter: 'Rejeter le bon', receptionner: 'Réceptionner le bon',
@@ -29,27 +33,19 @@ export const ActionBonVue = ({ id, action, requete }: { id: string; action: stri
     receptionner: hasPermission('stock', 'create') || hasPermission('stock', 'edit'),
   };
   const [bon, setBon] = useState<Bon | null>(null);
-  const [lignes, setLignes] = useState<LigneBon[]>([]);
   const [receptions, setReceptions] = useState<ReceptionBon[]>([]);
-  const [suivis, setSuivis] = useState<Map<string, SuiviArticle>>(new Map());
   const [erreur, setErreur] = useState('');
   const [chargement, setChargement] = useState(true);
-  const [saisie, setSaisie] = useState<Record<string, SaisieReception>>({});
-  const [bl, setBl] = useState('');
 
   useEffect(() => {
     Promise.all([
       lire<Bon>(supabase.from('purchase_orders').select(COLONNES_BON).eq('id', id), 'bon de commande'),
-      lire<LigneBon>(supabase.from('purchase_order_items').select(COLONNES_LIGNE_BON).eq('purchase_order_id', id), 'lignes du bon'),
       lire<ReceptionBon>(supabase.from('deliveries').select(COLONNES_RECEPTION).eq('purchase_order_id', id), 'réceptions du bon'),
-      supabase.from('stock_items').select('id, suivi'),
-    ]).then(([b, l, r, a]) => {
+    ]).then(([b, r]) => {
       const ligne = trouver(b.lignes, id);
       setBon(ligne);
-      setLignes((l.lignes ?? []).filter((x) => x.purchase_order_id === id));
       setReceptions((r.lignes ?? []).filter((x) => x.purchase_order_id === id));
-      setSuivis(new Map(((a.data ?? []) as { id: string; suivi: SuiviArticle | null }[]).map((x) => [x.id, x.suivi ?? 'aucun'])));
-      setErreur(b.erreur || l.erreur || r.erreur || (a.error ? `Articles indisponibles : ${a.error.message}` : '') || (ligne ? '' : 'Bon de commande introuvable ou hors de votre périmètre.'));
+      setErreur(b.erreur || r.erreur || (ligne ? '' : 'Bon de commande introuvable ou hors de votre périmètre.'));
       setChargement(false);
     });
   }, [id]);
@@ -66,54 +62,14 @@ export const ActionBonVue = ({ id, action, requete }: { id: string; action: stri
     return error ? error.message : null;
   };
 
+  // D-180 : la reception d'un bon se saisit par la fiche FRE du magasin
+  // (receptionner_bon_commande a la validation) ; ancienne adresse renvoyee.
   if (a === 'receptionner') {
-    const suiviLigne = (l: LigneBon): SuiviArticle => (l.stock_item_id ? suivis.get(l.stock_item_id) ?? 'aucun' : 'aucun');
-    const corps = lignesReceptionPourServeur(lignes.map((l) => ({ ...l, suivi: suiviLigne(l) })), saisie);
-    const poser = (l: LigneBon, k: keyof SaisieReception, v: string) => setSaisie((s) => ({ ...s, [l.id]: { ...(s[l.id] ?? RECEPTION_VIDE), [k]: v } }));
     return (
-      <PageAction
-        {...commun}
-        titre={TITRES[a]}
-        description="Les quantités reçues entrent en stock au dépôt du bon ; une quantité refusée exige son motif. Les articles suivis exigent leurs lots ou numéros de série, chaque pneu son numéro."
-        motif="aucun"
-        libelleConfirmer="Enregistrer la réception"
-        interdit={interditEtat}
-        pret={corps !== null}
-        messageSucces="Réception enregistrée : les articles sont entrés en stock."
-        onExecuter={() => rpc('receptionner_bon_commande', { p_id: id, p_lignes: corps, p_bon_livraison: bl.trim() || null })}
-      >
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead><tr className="border-b text-left text-stone-500"><th className="py-2 pr-3">Ligne</th><th className="py-2 pr-3">Reste</th><th className="py-2 pr-3">Reçu maintenant</th><th className="py-2 pr-3">Refusé</th><th className="py-2 pr-3">Motif du refus</th><th className="py-2 pr-3">Lots, séries ou numéros de pneus</th></tr></thead>
-            <tbody>{lignes.map((l) => {
-              const s = saisie[l.id] ?? RECEPTION_VIDE;
-              const suivi = suiviLigne(l);
-              return (
-                <tr key={l.id} className="border-b border-stone-100">
-                  <td className="py-2 pr-3">{l.item_description}<span className="block text-xs text-stone-500">{montantGnf(l.unit_price)} l'unité{l.pneu_marque ? ' · pneus : un numéro par pneu reçu' : !l.stock_item_id ? ' · hors stock' : suivi !== 'aucun' ? (suivi === 'serie' ? ' · suivi par numéro de série' : ' · suivi par lot') : ''}</span></td>
-                  <td className="py-2 pr-3">{restantARecevoir(l.quantity, l.quantity_received)}</td>
-                  <td className="py-1 pr-2"><input aria-label={`Reçu ${l.item_description}`} inputMode="numeric" value={s.recue} onChange={(e) => poser(l, 'recue', e.target.value)} placeholder={`max ${restantARecevoir(l.quantity, l.quantity_received)}`} className={CHAMP_FENETRE} /></td>
-                  <td className="py-1 pr-2"><input aria-label={`Refusé ${l.item_description}`} inputMode="numeric" value={s.refusee} onChange={(e) => poser(l, 'refusee', e.target.value)} className={CHAMP_FENETRE} /></td>
-                  <td className="py-1 pr-2"><input aria-label={`Motif du refus ${l.item_description}`} value={s.motif} onChange={(e) => poser(l, 'motif', e.target.value)} className={CHAMP_FENETRE} /></td>
-                  <td className="py-1 pr-2">{l.pneu_marque
-                    ? <textarea aria-label={`Numéros des pneus ${l.item_description}`} rows={2} placeholder="Un numéro par ligne" value={s.pneus ?? ''} onChange={(e) => poser(l, 'pneus', e.target.value)} className={CHAMP_FENETRE} />
-                    : suivi !== 'aucun'
-                      ? <textarea aria-label={`Lots ${l.item_description}`} rows={2} placeholder={suivi === 'serie' ? 'Un numéro de série par ligne' : 'CODE QUANTITÉ, un lot par ligne'} value={s.lots ?? ''} onChange={(e) => poser(l, 'lots', e.target.value)} className={CHAMP_FENETRE} />
-                      : <span className="text-xs text-stone-400">—</span>}</td>
-                </tr>
-              );
-            })}</tbody>
-          </table>
-        </div>
-        {lignes.some((l) => l.pneu_marque) && (
-          <p role="note" className="rounded bg-orange-50 p-2 text-xs text-orange-800">
-            Pneus : chaque pneu reçu entre au registre des pneus. La réception ne pourra plus être annulée dès qu'un de ses pneus aura été monté ou mouvementé (D-067) ; vérifiez les numéros avant d'enregistrer.
-          </p>
-        )}
-        <ChampPage libelle="Bon de livraison du fournisseur">
-          <input value={bl} onChange={(e) => setBl(e.target.value)} className={CHAMP_FENETRE} />
-        </ChampPage>
-      </PageAction>
+      <RenvoiFiche titre={TITRES[a]} saisir={routeSaisieFiche(VUE_STOCK)}
+        texte={`La réception du bon ${bon?.po_number ?? ''} se saisit par la fiche FRE du magasin (numéro du bon sur la fiche) : Imprimer, puis Saisir une fiche dans Stocks. L'entrée en stock se fait à la validation par une autre personne.`}
+        imprimer={{ libelle: 'Imprimer une fiche FRE', vers: routeImpressionFicheStock('entree_magasin') }}
+        retour={{ libelle: bon?.po_number ?? 'Bon de commande', vers: routeDetail(VUE_ACHATS, id) }} />
     );
   }
 

@@ -16,12 +16,13 @@ import { SANS_SITE } from '../ui/referentiels';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
 import { useSaisie } from '../ui/pages';
-import { ecrireRoute, poserAnnonce, routeAction, routeDetail, routeListe, routeModifier } from '../ui/routeur';
+import { poserAnnonce, routeAction, routeDetail, routeListe, routeModifier } from '../ui/routeur';
 import { exportToCSV } from '../../lib/exports';
 import { LIBELLE_STATUT_DECISION, MODULE_STOCKS, VUE_LIVRAISONS, VUE_STOCKS, erreursStockage, idRoute, lireNombre } from './carburant';
 import { alerteStockage, LIBELLE_MOUVEMENT, LIBELLE_TYPE_STOCKAGE, type Stock } from './stocks';
 import { COLONNES_INVENTAIRE, COLONNES_MOUVEMENT, litres, type Inventaire, type Mouvement } from './registre';
 import { LiensFichesCuve } from './ImpressionFicheCuve';
+import { routeImpressionFicheCuve } from './fichesCuve';
 
 // Fiche, saisie et activation d'un stockage de carburant (D-041, D-090).
 // Le referentiel des stockages s'ecrit sur la table sous RLS
@@ -68,7 +69,6 @@ export const FicheStockage = ({ id }: { id: string }) => {
 
   const s = trouver(stock.lignes, id);
   const alerte = s ? alerteStockage(s) : null;
-  const nouveau = (objet: string, cle = 'stockage') => ecrireRoute({ vue: VUE_STOCKS, mode: 'nouveau', requete: { objet, [cle]: id } });
 
   const historique: EvenementHistorique[] | null = s && mouvements.lignes && inventaires.lignes ? fusionnerHistoriques(
     stockage?.cree_le ? [{ id: 'stockage-cree', le: stockage.cree_le, libelle: 'Stockage déclaré', auteur: stockage.cree_par, source: 'stockages_carburant.cree_le' }] : [],
@@ -99,10 +99,11 @@ export const FicheStockage = ({ id }: { id: string }) => {
       erreur={stock.erreur}
       introuvable={stock.lignes !== null && !s}
       actions={[
-        { id: 'reception', libelle: 'Réception CBG', icone: <PackagePlus className="h-4 w-4" />, ton: 'principal', visible: peutEcrire && Boolean(s?.actif), vers: nouveau('reception') },
+        // D-180 : reception, inventaire et transfert par les fiches de cuve seulement.
+        { id: 'reception', libelle: 'Imprimer une fiche de réception (FCL)', icone: <PackagePlus className="h-4 w-4" />, ton: 'principal', visible: peutEcrire && Boolean(s?.actif), vers: routeImpressionFicheCuve('FCL', id) },
         { id: 'fiche-distribution', libelle: 'Imprimer une fiche de distribution', icone: <Printer className="h-4 w-4" />, visible: peutEcrire && Boolean(s?.actif), vers: routeImpressionFicheCarburant(id) },
-        { id: 'inventaire', libelle: 'Inventaire', icone: <Gauge className="h-4 w-4" />, visible: peutEcrire && Boolean(s?.actif), vers: nouveau('inventaire') },
-        { id: 'transfert', libelle: 'Transfert', icone: <ArrowRightLeft className="h-4 w-4" />, visible: peutEcrire && Boolean(s?.actif), vers: nouveau('transfert') },
+        { id: 'inventaire', libelle: 'Imprimer une fiche d\'inventaire (FJC)', icone: <Gauge className="h-4 w-4" />, visible: peutEcrire && Boolean(s?.actif), vers: routeImpressionFicheCuve('FJC', id) },
+        { id: 'transfert', libelle: 'Imprimer une fiche de transfert (FTC)', icone: <ArrowRightLeft className="h-4 w-4" />, visible: peutEcrire && Boolean(s?.actif), vers: routeImpressionFicheCuve('FTC', id) },
         { id: 'modifier', libelle: 'Modifier', icone: <Pencil className="h-4 w-4" />, visible: peutEcrire && Boolean(s), vers: routeModifier(VUE_STOCKS, id) },
         { id: 'desactiver', libelle: 'Désactiver', icone: <Ban className="h-4 w-4" />, ton: 'danger', visible: peutEcrire && Boolean(s?.actif), vers: routeAction(VUE_STOCKS, id, 'desactiver') },
         { id: 'reactiver', libelle: 'Réactiver', icone: <RotateCcw className="h-4 w-4" />, visible: peutEcrire && Boolean(s) && !s?.actif, vers: routeAction(VUE_STOCKS, id, 'reactiver') },

@@ -1,35 +1,35 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ClipboardCheck, Plus, RefreshCw } from 'lucide-react';
+import { ClipboardCheck, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
-import { CATEGORIES_POINT, RESULTATS_CONTROLE, resultatControle, type PointControle, type Reponse, type ResultatPoint } from './hse';
+import { MentionFiche } from '../Fiches/socle/RenvoiFiche';
+import { routeSaisieFiche } from '../Fiches/socle/socle';
+import { routeImpressionFicheFlotte } from '../Vehicles/fichesFlotte';
+import { VUE_VEHICULES } from '../Vehicles/flotte';
+import { CATEGORIES_POINT, RESULTATS_CONTROLE, type PointControle, type ResultatPoint } from './hse';
 
 // Controle avant depart (D-054) : liste de points tenue par
 // l'administrateur, resultat calcule par le serveur. Quand le controle est
 // exige, le camion ne part pas au chargement sans controle du jour conforme
-// ou avec reserves.
+// ou avec reserves. D-180 : le controle se saisit par la fiche FAV
+// (Vehicules et engins) ; cet ecran garde la consultation et le parametrage.
 
 interface Controle { id: string; vehicle_id: string; driver_id: string | null; effectue_le: string; resultat: string; compteur_km: number | null; note: string | null }
 interface PointRelve { controle_id: string; libelle: string; bloquant: boolean; resultat: ResultatPoint; observation: string | null }
 interface Lib { id: string; libelle: string }
 
-const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm';
 const quand = (v: string) => new Date(v).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 
 export const ControlesDepartView = () => {
-  const { hasPermission, profile } = useAuth();
+  const { profile } = useAuth();
   const estAdmin = profile?.role === 'admin';
-  const peutEcrire = estAdmin || hasPermission('trips', 'create') || hasPermission('trips', 'edit');
   const [points, setPoints] = useState<PointControle[]>([]);
   const [controles, setControles] = useState<Controle[] | null>(null);
   const [releves, setReleves] = useState<PointRelve[]>([]);
   const [engins, setEngins] = useState<Lib[]>([]);
   const [chauffeurs, setChauffeurs] = useState<Lib[]>([]);
   const [exige, setExige] = useState<boolean | null>(null);
-  const [saisie, setSaisie] = useState(false);
-  const [entete, setEntete] = useState<Record<string, string>>({});
-  const [reponses, setReponses] = useState<Record<string, Reponse>>({});
   const [nouveauPoint, setNouveauPoint] = useState<Record<string, string>>({ categorie: 'freinage', bloquant: 'true' });
   const [erreur, setErreur] = useState('');
   const [message, setMessage] = useState('');
@@ -64,8 +64,6 @@ export const ControlesDepartView = () => {
   const engin = useMemo(() => new Map(engins.map((x) => [x.id, x.libelle])), [engins]);
   const chauffeur = useMemo(() => new Map(chauffeurs.map((x) => [x.id, x.libelle])), [chauffeurs]);
   const actifs = points.filter((p) => p.actif);
-  const attendu = resultatControle(points, reponses);
-  const repondre = (id: string, r: Partial<Reponse>) => setReponses({ ...reponses, [id]: { ...(reponses[id] ?? { resultat: '', observation: '' }), ...r } });
 
   const executer = async (action: () => PromiseLike<{ error: { message: string } | null }>, succes: string) => {
     setBusy(true); setErreur(''); setMessage('');
@@ -74,11 +72,6 @@ export const ControlesDepartView = () => {
     if (error) { setErreur(error.message); return false; }
     setMessage(succes); await charger(); return true;
   };
-  const enregistrer = () => executer(() => supabase.rpc('enregistrer_controle_depart', {
-    p_vehicle: entete.engin, p_driver: entete.chauffeur || null,
-    p_points: actifs.map((p) => ({ point: p.id, resultat: reponses[p.id]?.resultat, observation: reponses[p.id]?.observation.trim() || null })),
-    p_km: entete.km ? Number(entete.km.replace(',', '.')) : null, p_note: entete.note?.trim() || null,
-  }), 'Contrôle enregistré.').then((ok) => { if (ok) { setSaisie(false); setReponses({}); setEntete({}); } });
   const ajouterPoint = () => executer(() => supabase.from('points_controle_depart').insert({
     libelle: nouveauPoint.libelle?.trim(), categorie: nouveauPoint.categorie, bloquant: nouveauPoint.bloquant === 'true',
     ordre: points.length + 1,
@@ -97,33 +90,14 @@ export const ControlesDepartView = () => {
       <div><h2 className="text-2xl font-black text-stone-900">Contrôles avant départ</h2>
         <p className="text-sm text-stone-500">Chaque camion est contrôlé avant son premier départ ; un point bloquant non conforme empêche le départ quand le contrôle est exigé.</p></div>
       <div className="flex gap-2">
-        {peutEcrire && <button disabled={actifs.length === 0} onClick={() => { setSaisie(true); setReponses({}); setEntete({}); }} className="flex items-center gap-2 rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50"><Plus className="h-4 w-4" /> Contrôle</button>}
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
     </header>
     {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
     {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
     {actifs.length === 0 && <p className="rounded-lg bg-orange-50 p-3 text-sm text-orange-800">Aucun point de contrôle paramétré : l'administrateur définit la liste ci-dessous.</p>}
-
-    {saisie && <Panneau titre="Nouveau contrôle avant départ">
-      <div role="form" aria-label="Saisie contrôle" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <label className="text-sm">Camion *<select value={entete.engin ?? ''} onChange={(e) => setEntete({ ...entete, engin: e.target.value })} className={CHAMP}><option value="">Choisir</option>{engins.map((x) => <option key={x.id} value={x.id}>{x.libelle}</option>)}</select></label>
-        <label className="text-sm">Chauffeur<select value={entete.chauffeur ?? ''} onChange={(e) => setEntete({ ...entete, chauffeur: e.target.value })} className={CHAMP}><option value="">Non renseigné</option>{chauffeurs.map((x) => <option key={x.id} value={x.id}>{x.libelle}</option>)}</select></label>
-        <label className="text-sm">Compteur (km)<input inputMode="decimal" value={entete.km ?? ''} onChange={(e) => setEntete({ ...entete, km: e.target.value })} className={CHAMP} /></label>
-        <label className="text-sm">Observation générale<input value={entete.note ?? ''} onChange={(e) => setEntete({ ...entete, note: e.target.value })} className={CHAMP} /></label>
-      </div>
-      <ul className="mt-4 divide-y divide-stone-100 text-sm">{actifs.map((p) => { const r = reponses[p.id]; return <li key={p.id} className="flex flex-wrap items-center gap-3 py-2">
-        <span className="min-w-48 flex-1"><b>{p.libelle}</b> <span className="text-xs text-stone-500">{CATEGORIES_POINT[p.categorie] ?? p.categorie}{p.bloquant ? ' · bloquant' : ''}</span></span>
-        <select aria-label={`Résultat ${p.libelle}`} value={r?.resultat ?? ''} onChange={(e) => repondre(p.id, { resultat: e.target.value as ResultatPoint })} className="rounded border border-stone-300 px-2 py-1">
-          <option value="">À renseigner</option><option value="conforme">Conforme</option><option value="non_conforme">Non conforme</option><option value="sans_objet">Sans objet</option></select>
-        {r?.resultat === 'non_conforme' && <input aria-label={`Observation ${p.libelle}`} value={r.observation} onChange={(e) => repondre(p.id, { observation: e.target.value })} placeholder="Observation obligatoire" className="min-w-48 flex-1 rounded border border-stone-300 px-2 py-1" />}
-      </li>; })}</ul>
-      <p className="mt-3 text-sm">Résultat : {attendu ? <Puce teinte={RESULTATS_CONTROLE[attendu].teinte}>{RESULTATS_CONTROLE[attendu].texte}</Puce> : 'points à renseigner'}</p>
-      <div className="mt-3 flex gap-2">
-        <button disabled={busy || !entete.engin || !attendu} onClick={enregistrer} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer le contrôle</button>
-        <button onClick={() => setSaisie(false)} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Annuler</button>
-      </div>
-    </Panneau>}
+    <MentionFiche texte="Les contrôles avant départ se saisissent par la fiche FAV (Véhicules et engins) : Imprimer, puis Saisir une fiche. Le contrôle n'est enregistré qu'à la validation par une autre personne."
+      imprimer={{ libelle: 'Imprimer une fiche FAV', vers: routeImpressionFicheFlotte('FAV') }} saisir={routeSaisieFiche(VUE_VEHICULES)} />
 
     <Panneau titre="Contrôles des 7 derniers jours">
       {controles === null ? <p>Chargement…</p> : controles.length === 0 ? <SansDonnees message="Aucun contrôle enregistré" /> :
