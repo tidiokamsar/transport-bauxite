@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Printer, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
@@ -10,6 +10,11 @@ import { COLONNES_BON, STATUTS_BON, VUE_ACHATS, montantGnf, type Bon } from './a
 import { FormulaireBon } from './FormulaireBon';
 import { DetailBon } from './DetailBon';
 import { ActionBonVue } from './ActionBon';
+import { ImpressionFiche } from '../Fiches/socle/ImpressionFiche';
+import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
+import { routeSaisieFiche } from '../Fiches/socle/socle';
+import { ecrireRoute } from '../ui/routeur';
+import { DemandesApprovisionnement } from './DemandesApprovisionnement';
 
 // Achats (D-053) au standard des pages (D-090) : liste des bons de
 // commande, fiche (lignes, receptions, journal), brouillon en pleine page,
@@ -20,6 +25,18 @@ export const PurchasesView = () => {
   const route = useRoute();
   if (route.vue !== VUE_ACHATS || route.mode === 'liste') return <ListeBons />;
   if (route.mode === 'nouveau') return <FormulaireBon />;
+  // D-174 : demande de materiel ou d'approvisionnement (FDEM), imprimee et saisie ici (socle D-138).
+  if (route.mode === 'action' && route.id === 'fiche' && route.action === 'saisir') {
+    return <SaisieFiche vue={VUE_ACHATS} numeroInitial={route.requete.numero ?? ''} />;
+  }
+  if (route.mode === 'action' && route.id === 'fiche' && route.action === 'imprimer') {
+    return (
+      <ImpressionFiche type="demande_approvisionnement" module="purchases" vue={VUE_ACHATS}
+        titre="Imprimer une demande de matériel ou d'approvisionnement (FDEM)"
+        description="Le demandeur écrit l'article, la quantité, le besoin et le délai ; son chef vise. Aucun prix : l'acheteur établit le bon de commande après validation."
+        libelleAgent="Demandeur" />
+    );
+  }
   if (route.mode === 'modifier') return <FormulaireBon id={route.id ?? ''} />;
   if (route.mode === 'action' && route.action) return <ActionBonVue id={route.id ?? ''} action={route.action} requete={route.requete} />;
   return <DetailBon id={route.id ?? ''} />;
@@ -75,11 +92,22 @@ const ListeBons = () => {
       placeholderRecherche="Rechercher un bon, un fournisseur..."
       cle={(b) => b.id}
       libelleOuverture={(b) => `Ouvrir ${b.po_number}`}
-      actions={peutAcheter && (
-        <a href={routeNouveau(VUE_ACHATS)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
-          <Plus className="h-4 w-4" /> Nouveau bon de commande
+      actions={<>
+        {peutAcheter && (
+          <a href={routeNouveau(VUE_ACHATS)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
+            <Plus className="h-4 w-4" /> Nouveau bon de commande
+          </a>
+        )}
+        {peutAcheter && (
+          <a href={ecrireRoute({ vue: VUE_ACHATS, mode: 'action', id: 'fiche', action: 'imprimer' })} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+            <Printer className="h-4 w-4" /> Imprimer une demande (FDEM)
+          </a>
+        )}
+        <a href={routeSaisieFiche(VUE_ACHATS)} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+          <ScanLine className="h-4 w-4" /> Saisir une fiche
         </a>
-      )}
+      </>}
+      synthese={<DemandesApprovisionnement onTraitee={charger} />}
       nomExport="bons-de-commande"
       vide={{ message: 'Aucun bon de commande', detail: 'Un bon se crée en brouillon, puis se soumet à approbation.' }}
       onActualiser={charger}

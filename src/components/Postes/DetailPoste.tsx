@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, DoorClosed, MessageSquarePlus, Printer, UserPlus } from 'lucide-react';
+import { CheckCircle2, ClipboardList, DoorClosed, FilePen, MessageSquarePlus, Printer, UserPlus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Historique } from '../ui/Historique';
@@ -12,6 +12,7 @@ import { ecrireRoute, routeAction, routeDetail } from '../ui/routeur';
 import {
   CATEGORIES_EVENEMENT, COLONNES_POSTE, LIBELLE_STATUT_POSTE, MODULE_POSTES, VUE_POSTES, actionPosteInterdite, resumeBilan, teintePoste, type Poste,
 } from './postes';
+import { routeImpressionFichePoste } from './typesFichesPoste';
 
 // Fiche d'un poste (D-048, D-090) : consignes et bilan, equipe et presence,
 // evenements, historique (journal des etats du poste et evenements
@@ -27,6 +28,7 @@ const libelleEtat = (e: string | null) => (e ? LIBELLE_STATUT_POSTE[e as keyof t
 export const DetailPoste = ({ id }: { id: string }) => {
   const { hasPermission } = useAuth();
   const droits = { exploiter: hasPermission('trips', 'create') || hasPermission('trips', 'edit'), valider: hasPermission('planning', 'edit') };
+  const peutImprimerFiche = hasPermission('planning', 'create') || hasPermission('planning', 'edit');
   const [poste, setPoste] = useState<Lecture<Poste>>(attente);
   const [equipe, setEquipe] = useState<Lecture<Membre>>(attente);
   const [evenements, setEvenements] = useState<Lecture<Evenement>>(attente);
@@ -102,6 +104,11 @@ export const DetailPoste = ({ id }: { id: string }) => {
       erreur={poste.erreur}
       introuvable={poste.lignes !== null && !p}
       actions={[
+        // D-174 : fiches du poste imprimees depuis le poste, preremplies (FPR puis FCS).
+        { id: 'fiche-presence', libelle: 'Imprimer la feuille de présence (FPR)', icone: <ClipboardList className="h-4 w-4" />,
+          visible: Boolean(p) && peutImprimerFiche && ['planifie', 'ouvert', 'en_cours'].includes(p?.statut ?? ''), vers: routeImpressionFichePoste('presence_poste', id) },
+        { id: 'fiche-cloture', libelle: 'Imprimer la fiche de clôture (FCS)', icone: <FilePen className="h-4 w-4" />,
+          visible: Boolean(p) && peutImprimerFiche && ['planifie', 'ouvert', 'en_cours'].includes(p?.statut ?? ''), vers: routeImpressionFichePoste('cloture_poste', id) },
         { id: 'affecter', libelle: 'Ajouter un chauffeur', icone: <UserPlus className="h-4 w-4" />, visible: possible('affecter'), vers: routeAction(VUE_POSTES, id, 'affecter') },
         { id: 'consigner', libelle: 'Consigner un événement', icone: <MessageSquarePlus className="h-4 w-4" />, visible: possible('consigner'), vers: routeAction(VUE_POSTES, id, 'consigner') },
         { id: 'cloturer', libelle: 'Clore le poste', icone: <DoorClosed className="h-4 w-4" />, visible: possible('cloturer'), ton: 'principal', vers: routeAction(VUE_POSTES, id, 'cloturer') },
@@ -144,7 +151,7 @@ export const DetailPoste = ({ id }: { id: string }) => {
               ]} />
           </div>
         ) },
-        { id: 'fiches', libelle: 'Fiches terrain', contenu: (p && <FichesLiees titre="Fiches du poste" colonne="poste_id" valeur={id} siteId={p.site_id} types={['cloture_poste','incident','securite','environnement']} />) },
+        { id: 'fiches', libelle: 'Fiches terrain', contenu: (p && <FichesLiees titre="Fiches du poste" colonne="poste_id" valeur={id} siteId={p.site_id} types={['incident', 'securite', 'environnement']} />) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={journal.erreur || evenements.erreur} source="postes_journal (états du poste), postes_evenements ; à défaut de journal, horodatages du poste" />
         ) },
