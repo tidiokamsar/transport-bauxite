@@ -41,8 +41,9 @@ INSERT INTO public.contrat_tarifs (version_id, libelle, unite, prix, categorie_m
   ('00000000-0000-4000-9400-0000000000e1', 'Pelle TEST-H-PEL a l''heure', 'heure', 300, NULL, '00000000-0000-4000-9400-0000000000b3');
 -- Pointages signes : chargeuse 50 h, pelle 10 h.
 INSERT INTO public.sites (id, name, type) VALUES ('00000000-0000-4000-9400-0000000000a1', 'Mine Engins test', 'mine');
-INSERT INTO public.fiches_terrain (id, numero, type, date_fiche, site_id, statut) VALUES
-  ('00000000-0000-4000-9400-0000000000f1', 'FP-010910-911', 'pointage_engins', '2001-09-10', '00000000-0000-4000-9400-0000000000a1', 'saisie');
+-- D-148 (I3) : seuls les pointages des fiches validees comptent au controle.
+INSERT INTO public.fiches_terrain (id, numero, type, date_fiche, site_id, statut, etat) VALUES
+  ('00000000-0000-4000-9400-0000000000f1', 'FP-010910-911', 'pointage_engins', '2001-09-10', '00000000-0000-4000-9400-0000000000a1', 'saisie', 'validee');
 INSERT INTO public.pointages_engins (fiche_id, vehicle_id, index_debut, index_fin) VALUES
   ('00000000-0000-4000-9400-0000000000f1', '00000000-0000-4000-9400-0000000000b2', 500, 550),
   ('00000000-0000-4000-9400-0000000000f1', '00000000-0000-4000-9400-0000000000b3', 1000, 1010);

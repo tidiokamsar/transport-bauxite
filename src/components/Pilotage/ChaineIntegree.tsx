@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
-import { FIABILITE, type Fiabilite } from './pilotage';
+import { FIABILITE, TONNAGE_NON_DEFINITIF, type Fiabilite } from './pilotage';
+import { MentionTonnage } from './TonnageProvisoireRetenu';
+import { cumuler, lireTonnage, type CumulTonnage } from './tonnage';
 
 // Chaine integree (D-121 a D-126) : vues consolidees du Command Center et
 // tracabilite. Toutes les valeurs viennent de fonctions serveur ; aucune
@@ -17,12 +19,6 @@ interface LigneSituation {
   section: string; code: string; libelle: string; valeur: number | null; texte: string | null;
   unite: string | null; source: string; fiabilite: Fiabilite; periode_debut: string; periode_fin: string;
   calcule_le: string; detail: string | null; nature: string;
-}
-interface LigneConsolidation {
-  dimension: string; cle: string; libelle: string; tonnes_provisoires: number | null;
-  tonnes_validees: number | null; tonnes_livrees: number | null; voyages: number;
-  voyages_valides: number; voyages_sans_poids: number; source: string; fiabilite: Fiabilite;
-  periode_debut: string; periode_fin: string; detail: string | null;
 }
 interface LigneMaintenance {
   vehicle_id: string; immatriculation: string; site_id: string | null; site_nom: string | null;
@@ -48,6 +44,11 @@ interface LigneCloture {
   lignes: number | null; detail: string | null; source: string; fiabilite: Fiabilite;
 }
 
+const DIMENSIONS = [
+  { id: 'total', libelle: 'Total' }, { id: 'camion', libelle: 'Camion' }, { id: 'chauffeur', libelle: 'Chauffeur' },
+  { id: 'poste', libelle: 'Poste' }, { id: 'destination', libelle: 'Destination' },
+];
+
 const ONGLETS: { id: Onglet; libelle: string }[] = [
   { id: 'situation', libelle: 'Situation' },
   { id: 'production', libelle: 'Consolidation production' },
@@ -66,7 +67,8 @@ const RECOUVREMENT: Record<string, { texte: string; teinte: 'vert' | 'orange' | 
 export const ChaineIntegree = ({ debut, fin, site }: { debut: string; fin: string; site: string }) => {
   const [onglet, setOnglet] = useState<Onglet>('situation');
   const [situation, setSituation] = useState<LigneSituation[] | null>(null);
-  const [consolidation, setConsolidation] = useState<LigneConsolidation[] | null>(null);
+  const [consolidation, setConsolidation] = useState<CumulTonnage[] | null>(null);
+  const [majConsolidation, setMajConsolidation] = useState<{ majLe: string | null; heure: Date } | null>(null);
   const [maintenance, setMaintenance] = useState<LigneMaintenance[] | null>(null);
   const [creances, setCreances] = useState<LigneCreance[] | null>(null);
   const [clotures, setClotures] = useState<LigneCloture[] | null>(null);
@@ -81,9 +83,15 @@ export const ChaineIntegree = ({ debut, fin, site }: { debut: string; fin: strin
       if (error) setErreur(error.message);
       setSituation(error ? [] : ((data ?? []) as LigneSituation[]));
     } else if (onglet === 'production') {
-      const { data, error } = await supabase.rpc('consolidation_production', { p_debut: debut, p_fin: fin, p_site: pSite });
-      if (error) setErreur(error.message);
-      setConsolidation(error ? [] : ((data ?? []) as LigneConsolidation[]));
+      // D-149 (I7) : provisoire et retenu disjoints (v_production_tonnage),
+      // au lieu de « validé » = tonnage accepté saisi a la main.
+      const r = await lireTonnage(debut, fin, site, DIMENSIONS.map((d) => d.id));
+      if (r.erreur) setErreur(r.erreur);
+      const cumuls = cumuler(r.lignes ?? [], (l) => `${l.dimension}:${l.cle}`, (l) => l.libelle);
+      const rang = (d: string) => DIMENSIONS.findIndex((x) => x.id === d);
+      setConsolidation(cumuls.sort((a, b) => rang(a.dimension) - rang(b.dimension) || a.libelle.localeCompare(b.libelle)));
+      const total = cumuls.find((c) => c.dimension === 'total');
+      setMajConsolidation({ majLe: total?.majLe ?? null, heure: new Date() });
     } else if (onglet === 'maintenance') {
       const { data, error } = await supabase.rpc('situation_maintenance', { p_debut: debut, p_fin: fin, p_site: pSite });
       if (error) setErreur(error.message);
@@ -131,6 +139,7 @@ export const ChaineIntegree = ({ debut, fin, site }: { debut: string; fin: strin
                   </div>
                   <p className="mt-1 text-2xl font-black text-stone-900">{l.texte ?? valeur(l.valeur, l.unite)}</p>
                   {l.detail && <p className="text-xs text-orange-800">{l.detail}</p>}
+                  {TONNAGE_NON_DEFINITIF[l.code] && <p className="mt-1 text-xs text-amber-800">{TONNAGE_NON_DEFINITIF[l.code]}</p>}
                   <p className="mt-1 text-xs text-stone-500">Source : {l.source}{l.nature === 'instantane' ? " · valeur à l'heure du calcul" : ''}</p>
                 </div>
               ))}
@@ -144,19 +153,20 @@ export const ChaineIntegree = ({ debut, fin, site }: { debut: string; fin: strin
           <div className="overflow-x-auto">
             <table className="w-full text-sm" aria-label="Consolidation de la production">
               <thead><tr className="border-b border-stone-200 text-left text-stone-500">
-                <th className="py-2">Dimension</th><th>Libellé</th><th>Provisoire (t)</th><th>Validé (t)</th>
-                <th>Livré (t)</th><th>Voyages</th><th>Sans poids</th><th>Fiabilité</th>
+                <th className="py-2">Dimension</th><th>Libellé</th><th>Provisoire (t)</th><th>Voyages provisoires</th><th>Retenu (t)</th>
+                <th>Voyages retenus</th><th>Exclus</th><th>Sans poids</th><th>Voyages</th>
               </tr></thead>
               <tbody>{consolidation?.map((l) => (
-                <tr key={`${l.dimension}-${l.cle}`} className="border-b border-stone-100">
-                  <td className="py-1.5">{l.dimension}</td><td>{l.libelle}</td>
-                  <td>{valeur(l.tonnes_provisoires, null)}</td><td>{valeur(l.tonnes_validees, null)}</td>
-                  <td>{valeur(l.tonnes_livrees, null)}</td><td>{l.voyages}</td><td>{l.voyages_sans_poids}</td>
-                  <td><Puce teinte={FIABILITE[l.fiabilite].teinte}>{FIABILITE[l.fiabilite].texte}</Puce></td>
+                <tr key={l.cle} className="border-b border-stone-100">
+                  <td className="py-1.5">{DIMENSIONS.find((d) => d.id === l.dimension)?.libelle ?? l.dimension}</td><td>{l.libelle}</td>
+                  <td>{valeur(l.provisoires, null)}</td><td>{l.voyagesProvisoires}</td>
+                  <td>{l.retenuLisible ? valeur(l.retenues, null) : 'Non visible'}</td><td>{l.retenuLisible ? l.voyagesRetenus : '—'}</td>
+                  <td>{l.exclus}</td><td>{l.sansPoids}</td><td>{l.voyages}</td>
                 </tr>
               ))}</tbody>
             </table>
-            <p className="mt-2 text-xs text-stone-500">Provisoire = tonnage livré non encore validé par CBG ; validé = tonnage accepté sur un voyage accepté ou clôturé. Chaque voyage n'est compté qu'une fois par dimension.</p>
+            <p className="mt-2 text-xs text-stone-500">Provisoire = livré ou déclaré, pas encore retenu par le rapprochement (non définitif) ; retenu = base de la ligne de réconciliation facturable, valeur CBG qui fait foi. Un voyage n'est compté qu'une fois par dimension, dans une seule des deux colonnes ; une ligne exclue n'est comptée nulle part.</p>
+            <MentionTonnage debut={debut} fin={fin} majLe={majConsolidation?.majLe ?? null} heure={majConsolidation?.heure ?? null} />
           </div>
         ))}
 

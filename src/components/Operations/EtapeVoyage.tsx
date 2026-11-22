@@ -44,7 +44,6 @@ export const EtapeVoyage = ({ id, vers }: { id: string; vers: string }) => {
   const [tare, setTare] = useState('');
   const [ticket, setTicket] = useState('');
   const [documentRef, setDocumentRef] = useState('');
-  const [accepte, setAccepte] = useState('');
 
   const etat: Etat = voyage && estEtat(voyage.etat) ? voyage.etat : 'PLANNED';
   const cible = estEtat(vers) ? vers : null;
@@ -57,6 +56,8 @@ export const EtapeVoyage = ({ id, vers }: { id: string; vers: string }) => {
     : !cible ? `« ${vers} » n'est pas un état du voyage.`
       // D-138 : KOGON ne pese pas ; le ticket se note sur la FR, le poids vient du releve CBG.
       : pesee ? 'Aucune pesée KOGON : le numéro du ticket se note sur la fiche FR, le poids officiel vient du relevé CBG.'
+      // D-148 : l'acceptation des tonnes est la decision « facturable » de la reconciliation.
+      : cible === 'ACCEPTED' ? 'Le tonnage est accepté par la décision « facturable » de la réconciliation mensuelle (Facturation), pas depuis le voyage.'
       : voyage && !permise ? `Passage à « ${ETATS[cible].libelle} » impossible depuis « ${ETATS[etat].libelle} ».` : null;
   const pret = !!quand && !Number.isNaN(Date.parse(quand)) && (!pesee || (poidsValide(brut) && poidsValide(tare))) && (!reception || ticket.trim() !== '');
 
@@ -82,7 +83,6 @@ export const EtapeVoyage = ({ id, vers }: { id: string; vers: string }) => {
         }
         const donnees: Record<string, number> = {};
         if (pesee) { donnees.brut = nombre(brut); donnees.tare = nombre(tare); }
-        if (cible === 'ACCEPTED' && accepte.trim()) donnees.accepte = nombre(accepte);
         const { error } = await supabase.rpc('avancer_voyage', { p_trip_id: id, p_etat: cible, p_survenu_le: survenu, p_note: motif || null, p_donnees: donnees });
         return error ? error.message : null;
       }}
@@ -114,12 +114,6 @@ export const EtapeVoyage = ({ id, vers }: { id: string; vers: string }) => {
         <p role="note" className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800">
           Le numéro du ticket CBG se note sur la fiche FR ; le voyage compte pour la facture quand la fiche est validée et que le relevé CBG porte ce ticket.
         </p>
-      )}
-      {cible === 'ACCEPTED' && (
-        <ChampPage libelle="Tonnage accepté (t)">
-          <input inputMode="decimal" value={accepte} onChange={(e) => setAccepte(e.target.value)} className={CHAMP_FENETRE}
-            placeholder={tonnage ? `Vide = ${formatNombre(tonnage.valeur, 1)} t (${tonnage.nature})` : 'Requis : aucune pesée'} />
-        </ChampPage>
       )}
     </PageAction>
   );

@@ -88,3 +88,14 @@ export const PRUDENCE: Record<Prudence, { texte: string; teinte: TeintePuce }> =
   prudence: { texte: 'À interpréter avec prudence', teinte: 'orange' },
   non_comparable: { texte: 'Non comparable', teinte: 'gris' },
 };
+
+/**
+ * Indicateurs serveur dont la base de tonnage mele provisoire et retenu
+ * (D-149, I7) : affiches avec la mention « non definitif » et renvoyes vers
+ * les deux colonnes provisoire / retenu (v_production_tonnage).
+ */
+export const TONNAGE_NON_DEFINITIF: Record<string, string> = {
+  tonnes_livrees: 'Non définitif : mêle tonnage accepté, reçu et pesée au départ. Voir « Tonnage provisoire et retenu ».',
+  tonnes_acceptees: 'Tonnage accepté saisi sur le voyage, pas la décision de rapprochement. Voir la colonne « Retenu ».',
+  litres_par_tonne: 'Ratio non définitif : litres validés divisés par des tonnes livrées mêlées.',
+};

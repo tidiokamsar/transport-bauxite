@@ -255,11 +255,11 @@ CREATE TEMP TABLE em AS SELECT public.generer_etat_mensuel_production('00000000-
 SELECT is((SELECT d.document_number LIKE 'ETAT-MENS-PROD-%' AND d.periode_du = '2002-04-01' AND d.periode_au = '2002-04-30'
             FROM public.documents d WHERE d.id = ((SELECT j->>'id' FROM em))::uuid), true,
   'etat mensuel : numero de sa serie, mois civil complet');
-SELECT is((SELECT concat_ws('/', donnees->'totaux'->>'rotations', donnees->'totaux'->>'tonnes_declarees',
+SELECT is((SELECT concat_ws('/', donnees->'totaux'->>'rotations', coalesce(donnees->'totaux'->>'tonnes_declarees', 'aucune'),
              coalesce(donnees->'totaux'->>'tonnes_documentees', 'aucune'), donnees->'totaux'->>'tonnes_retenues',
              donnees->'totaux'->>'rotations_sans_ticket')
-            FROM public.documents WHERE id = ((SELECT j->>'id' FROM em))::uuid), '1/38/aucune/37/1',
-  'etat mensuel : declarees, documentees et retenues distinguees, sans valeur inventee');
+            FROM public.documents WHERE id = ((SELECT j->>'id' FROM em))::uuid), '1/aucune/aucune/37/1',
+  'etat mensuel : declarees (releve de l''agent seulement, D-148), documentees et retenues distinguees, sans valeur inventee');
 SELECT is((SELECT string_agg(e.role_requis || ':' || e.type_etape || ':' || e.cachet, ',' ORDER BY e.ordre)
             FROM public.documents_etapes e WHERE e.document_id = ((SELECT j->>'id' FROM em))::uuid),
   'operations_manager:visa:aucun,director:signature:physique', 'etat mensuel : visa du chef d''exploitation puis directeur avec cachet physique');

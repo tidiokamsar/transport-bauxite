@@ -14,6 +14,10 @@ const SERVEUR: [Etat, Etat][] = [
   ...(['LOADING', 'LOADED', 'WEIGHED_OUT', 'IN_TRANSIT', 'AT_DESTINATION', 'UNLOADING'] as Etat[]).map((e) => [e, 'INTERRUPTED'] as [Etat, Etat]),
 ];
 
+// D-148 : DELIVERED/DISPUTED vers ACCEPTED restent des transitions du serveur,
+// mais seulement par la decision de rapprochement : l'interface ne les propose pas.
+const PAR_RAPPROCHEMENT = new Set(['DELIVERED>ACCEPTED', 'DISPUTED>ACCEPTED']);
+
 describe('cycle de voyage', () => {
   it('18 etats (14 du cycle et 4 exceptionnels, CDC 12)', () => {
     expect(Object.keys(ETATS)).toHaveLength(18);
@@ -24,7 +28,7 @@ describe('cycle de voyage', () => {
       const { normales, exceptions } = actionsPossibles(de);
       return [...normales, ...exceptions].map((vers) => `${de}>${vers}`);
     });
-    expect(new Set(proposees)).toEqual(new Set(SERVEUR.map(([de, vers]) => `${de}>${vers}`)));
+    expect(new Set(proposees)).toEqual(new Set(SERVEUR.map(([de, vers]) => `${de}>${vers}`).filter((t) => !PAR_RAPPROCHEMENT.has(t))));
   });
 
   it('un voyage cloture ou annule n\'offre plus d\'action', () => {
@@ -40,11 +44,10 @@ describe('cycle de voyage', () => {
     expect(phaseDe(null)).toBe('prevu');
   });
 
-  it('tonnage : accepte, sinon recu, sinon charge, sinon absent', () => {
-    const base = { accepted_tonnage: null, net_weight_reception: null, net_weight: null, load_weight: null };
+  it('tonnage : accepte, sinon recu, sinon absent (aucun repli sur un poids KOGON, D-148)', () => {
+    const base = { accepted_tonnage: null, net_weight_reception: null };
     expect(tonnageVoyage(base)).toBeNull();
-    expect(tonnageVoyage({ ...base, net_weight: 40.7 })).toEqual({ valeur: 40.7, nature: 'chargé' });
-    expect(tonnageVoyage({ ...base, net_weight: 40.7, net_weight_reception: 40.2 })).toEqual({ valeur: 40.2, nature: 'reçu' });
-    expect(tonnageVoyage({ ...base, net_weight: 40.7, accepted_tonnage: 40 })).toEqual({ valeur: 40, nature: 'accepté' });
+    expect(tonnageVoyage({ ...base, net_weight_reception: 40.2 })).toEqual({ valeur: 40.2, nature: 'reçu' });
+    expect(tonnageVoyage({ ...base, net_weight_reception: 40.2, accepted_tonnage: 40 })).toEqual({ valeur: 40, nature: 'accepté' });
   });
 });

@@ -58,8 +58,10 @@ const SUITES: Partial<Record<Etat, Etat[]>> = {
   AT_DESTINATION: ['UNLOADING'],
   UNLOADING: ['WEIGHED_IN', 'DELIVERED'],
   WEIGHED_IN: ['DELIVERED'],
-  DELIVERED: ['ACCEPTED', 'DISPUTED', 'REJECTED'],
-  DISPUTED: ['ACCEPTED', 'REJECTED'],
+  // D-148 : l'acceptation des tonnes est la decision « facturable » de la
+  // reconciliation (decider_ligne_reconciliation), jamais un bouton du voyage.
+  DELIVERED: ['DISPUTED', 'REJECTED'],
+  DISPUTED: ['REJECTED'],
   ACCEPTED: ['CLOSED'],
   REJECTED: ['CLOSED'],
   INTERRUPTED: ['IN_TRANSIT', 'AT_DESTINATION', 'CANCELLED'],
@@ -92,15 +94,13 @@ export const actionsPossibles = (etat: Etat): { normales: Etat[]; exceptions: Et
 
 export const phaseDe = (etat: string | null | undefined): Phase => (estEtat(etat) ? ETATS[etat].phase : 'prevu');
 
-/** Tonnage le plus avance connu : accepte, sinon recu, sinon charge. */
+/** Tonnage le plus avance connu : accepte, sinon recu (ticket CBG). D-148 :
+ * plus de repli sur le poids KOGON au depart (KOGON ne pese pas, D-081). */
 export const tonnageVoyage = (v: {
   accepted_tonnage: number | null;
   net_weight_reception: number | null;
-  net_weight: number | null;
-  load_weight: number | null;
-}): { valeur: number; nature: 'accepté' | 'reçu' | 'chargé' } | null => {
+}): { valeur: number; nature: 'accepté' | 'reçu' } | null => {
   if (v.accepted_tonnage !== null) return { valeur: v.accepted_tonnage, nature: 'accepté' };
   if (v.net_weight_reception !== null) return { valeur: v.net_weight_reception, nature: 'reçu' };
-  const charge = v.net_weight ?? v.load_weight;
-  return charge === null ? null : { valeur: charge, nature: 'chargé' };
+  return null;
 };

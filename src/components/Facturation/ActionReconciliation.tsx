@@ -73,6 +73,7 @@ export const ActionReconciliation = ({ id, action, requete }: { id: string; acti
           <p>Voyage {ligne.reference} du {new Date(`${ligne.date_voyage}T00:00:00`).toLocaleDateString('fr-FR')} · base {ligne.tonnage_base ?? '—'} t · ticket {ligne.ticket ?? 'absent'}.</p>
           {ligne.anomalies.length > 0 && <p className="mt-1">Anomalies : {ligne.anomalies.map((x) => ANOMALIES[x]?.libelle ?? x).join(' ; ')}.</p>}
           {decision === 'aucune' && <p className="mt-1">La ligne revient à son statut calculé (à examiner si une anomalie bloquante subsiste).</p>}
+          {decision === 'facturable' && rec?.base_tonnage === 'recu' && ligne.etat === 'DELIVERED' && <p className="mt-1">Décision = acceptation des tonnes : le voyage passe à « accepté » avec {ligne.tonnage_base ?? '—'} t (net CBG, D-148).</p>}
         </>}
         motif={decision === 'aucune' ? 'aucun' : 'obligatoire'}
         motifMinimum={1}

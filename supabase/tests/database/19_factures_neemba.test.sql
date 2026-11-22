@@ -37,8 +37,9 @@ INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, veh
   ('00000000-0000-4000-9300-0000000000b2', 'TEST-NB-CHG', 'Test', 10, 'loader', 'active'),
   ('00000000-0000-4000-9300-0000000000b3', 'TEST-NB-3', 'Test', 40, 'tipper', 'active');
 -- Pointages signes : TEST-NB-1 100 h, chargeuse 50 h ; TEST-NB-3 aucun
-INSERT INTO public.fiches_terrain (id, numero, type, date_fiche, site_id, statut) VALUES
-  ('00000000-0000-4000-9300-0000000000f1', 'FP-010910-901', 'pointage_engins', '2001-09-10', '00000000-0000-4000-9300-0000000000a1', 'saisie');
+-- D-148 (I3) : seuls les pointages des fiches validees comptent au controle.
+INSERT INTO public.fiches_terrain (id, numero, type, date_fiche, site_id, statut, etat) VALUES
+  ('00000000-0000-4000-9300-0000000000f1', 'FP-010910-901', 'pointage_engins', '2001-09-10', '00000000-0000-4000-9300-0000000000a1', 'saisie', 'validee');
 INSERT INTO public.pointages_engins (fiche_id, vehicle_id, index_debut, index_fin) VALUES
   ('00000000-0000-4000-9300-0000000000f1', '00000000-0000-4000-9300-0000000000b1', 1000, 1100),
   ('00000000-0000-4000-9300-0000000000f1', '00000000-0000-4000-9300-0000000000b2', 500, 550);
@@ -63,7 +64,7 @@ SELECT is((SELECT (heures_attendues, taux_attendu, montant_attendu, ecart, heure
   WHERE libelle = 'TEST-NB-1'), '(100.00,100,10000.00,1000.00,10.00)', 'ligne camion : heures pointees, tarif du contrat, arret du loueur');
 SELECT is((SELECT ecart FROM public.factures_fournisseur_lignes WHERE libelle = 'TEST-NB-CHG'), 0.00::numeric, 'chargeuse conforme au tarif de sa categorie');
 SELECT is((SELECT (montant_attendu IS NULL, constat)::text FROM public.factures_fournisseur_lignes WHERE libelle = 'TEST-NB-3'),
-  '(t,"Aucun pointage sur la periode : heures non verifiables")', 'sans pointage : rien n''est estime');
+  '(t,"Aucun pointage valide sur la periode : heures non verifiables")', 'sans pointage : rien n''est estime');
 SELECT is((SELECT constat FROM public.factures_fournisseur_lignes WHERE libelle = 'Frais de mobilisation'), 'Ligne sans engin : non controlee',
   'ligne sans engin signalee');
 SELECT throws_ok($$UPDATE public.factures_fournisseur_lignes SET montant_attendu = 11000 WHERE libelle = 'TEST-NB-1'$$,
