@@ -5,7 +5,7 @@ import { Historique } from '../ui/Historique';
 import { Informations, OngletPieces, PageDetail, Relation, type ActionPage } from '../ui/PageDetail';
 import { Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { lire, trouver } from '../ui/lecture';
-import { routeAction, routeDetail, useRoute } from '../ui/routeur';
+import { routeAction, useRoute } from '../ui/routeur';
 import { ETATS, LIVRES_SANS_TICKET, PHASES, actionsPossibles, estEtat, phaseDe } from '../Trips/cycle';
 import { JustificationsFiche } from './JustificationFiche';
 import { VoyageSuivant } from '../Trips/VoyageSuivant';
@@ -13,6 +13,9 @@ import { ListePieces } from '../ui/PiecesJointes';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { IncidentVoyage } from '../Trips/IncidentVoyage';
 import { DossierRotation } from '../Trips/DossierRotation';
+import { DocumentsVoyage } from '../Documents/DocumentsVoyage';
+import { FichesVoyage } from '../Fiches/FichesVoyage';
+import { FichesLiees } from '../Fiches/FichesLiees';
 import { COLONNES_VOYAGE, type Voyage } from '../Trips/types';
 import {
   COLONNES_JOURNAL, FAMILLES, RESULTATS, SOURCES, STATUTS, avecContexte, contexteDepuisRequete, deFamille, estSuspendu,
@@ -195,7 +198,12 @@ export const DetailVoyage = ({ id }: { id: string }) => {
             ),
           },
           {
-            id: 'dossier', libelle: 'Dossier intégré', contenu: <DossierRotation tripId={id} />,
+            id: 'dossier', libelle: 'Dossier intégré', contenu: (
+              <div className="space-y-4">
+                <DossierRotation tripId={id} />
+                <DocumentsVoyage tripId={id} peutEcrire={peutEcrire} />
+              </div>
+            ),
           },
           {
             id: 'affectations', libelle: 'Affectations', compte: journal ? affectations.length : null, contenu: (
@@ -218,11 +226,11 @@ export const DetailVoyage = ({ id }: { id: string }) => {
             contenu: erreurJournal ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurJournal}</p>
               : <TableJournal lignes={journal} vide="Aucun événement enregistré." verifier={verifier} /> },
           {
-            id: 'fiches', libelle: 'Fiches terrain', compte: journal ? fiches.length : null, contenu: (
+            id: 'fiches_metiers', libelle: 'Fiches métiers', compte: fiches?.length ?? null, contenu: (
               <div className="space-y-4">
-                <Relation titre="Fiches reliées" lignes={journal ? fiches : null} erreur={erreurJournal} vide="Aucune fiche terrain reliée à ce voyage."
-                  cle={(f) => f.id} lien={(f) => routeDetail('fiches', f.id)}
-                  colonnes={[{ libelle: 'Fiche', valeur: (f) => f.numero }, { libelle: 'État', valeur: (f) => f.etat ?? '—' }]} />
+                <FichesVoyage tripId={id} departSiteId={voyage?.departure_site_id ?? null} />
+                <FichesLiees titre="Fiches liées au voyage" colonne="trip_id" valeur={id} siteId={voyage?.departure_site_id ?? null} types={['collecte_tickets', 'incident', 'securite', 'accident']} />
+
                 <TableJournal lignes={journal ? deFamille(lignes, FAMILLES.fiches) : null} vide="Aucune rotation déclarée sur une fiche FR." verifier={verifier} />
               </div>
             ),

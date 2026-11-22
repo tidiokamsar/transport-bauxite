@@ -25,7 +25,7 @@ export const ETATS_FICHE: Record<string, { libelle: string; teinte: TeintePuce }
 };
 
 export type ActionFiche =
-  | 'imprimer' | 'remettre' | 'retour' | 'saisir-ligne' | 'saisir-pointage' | 'saisir-carburant' | 'terminer-saisie' | 'soumettre'
+  | 'imprimer' | 'remettre' | 'retour' | 'saisir-ligne' | 'saisir-pointage' | 'saisir-carburant' | 'saisir-metier' | 'terminer-saisie' | 'soumettre'
   | 'controler' | 'renvoyer' | 'valider' | 'archiver' | 'annuler';
 
 export const LIBELLES_ACTIONS: Record<ActionFiche, string> = {
@@ -35,6 +35,7 @@ export const LIBELLES_ACTIONS: Record<ActionFiche, string> = {
   'saisir-ligne': 'Saisir une rotation',
   'saisir-pointage': 'Saisir un pointage',
   'saisir-carburant': 'Saisir une distribution',
+  'saisir-metier': 'Saisir une ligne metier',
   'terminer-saisie': 'Terminer la saisie',
   soumettre: 'Soumettre au contrôle',
   controler: 'Contrôler',
@@ -51,6 +52,7 @@ const PERMISES: Record<ActionFiche, string[]> = {
   'saisir-ligne': ['retournee', 'a_saisir', 'saisie_en_cours', 'a_corriger'],
   'saisir-pointage': ['retournee', 'a_saisir', 'saisie_en_cours', 'a_corriger'],
   'saisir-carburant': ['retournee', 'a_saisir', 'saisie_en_cours', 'a_corriger'],
+  'saisir-metier': ['retournee', 'a_saisir', 'saisie_en_cours', 'a_corriger'],
   'terminer-saisie': ['retournee', 'a_saisir', 'saisie_en_cours', 'a_corriger'],
   soumettre: ['saisie_terminee'],
   controler: ['a_controler'],
@@ -67,7 +69,9 @@ export const estActionFiche = (a: string): a is ActionFiche => a in PERMISES;
 
 /** Action proposee pour une fiche a cet etat (et de ce type pour la saisie des rotations). */
 export const actionPermise = (action: ActionFiche, etat: string, type: string): boolean =>
-  PERMISES[action].includes(etat) && (!(action in TYPE_SAISIE) || TYPE_SAISIE[action] === type);
+  PERMISES[action].includes(etat)
+  && (!(action in TYPE_SAISIE) || TYPE_SAISIE[action] === type)
+  && (action !== 'saisir-metier' || !['rotations', 'pointage_engins', 'carburant'].includes(type));
 
 export const actionsFiche = (etat: string, type: string): ActionFiche[] =>
   (Object.keys(PERMISES) as ActionFiche[]).filter((a) => actionPermise(a, etat, type));

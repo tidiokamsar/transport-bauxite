@@ -8,6 +8,7 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { Historique } from '../ui/Historique';
 import { PageAction } from '../ui/PageAction';
 import { Informations, OngletPieces, PageDetail, Relation } from '../ui/PageDetail';
+import { FichesLiees } from '../Fiches/FichesLiees';
 import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
 import { Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
 import { SANS_SITE } from '../ui/referentiels';
@@ -116,6 +117,7 @@ export const FicheStockage = ({ id }: { id: string }) => {
               ['Alerte', alerte && <Puce teinte={alerte.teinte}>{alerte.texte}</Puce>]] },
           ]} />
         ) },
+        { id: 'fiches', libelle: 'Fiches terrain', contenu: (s ? <FichesLiees titre="Fiches liées à la cuve" valeur={id} colonne="stockage_id" siteId={s.site_id} types={['livraison_carburant', 'inventaire']} /> : <SansDonnees message="Cuve introuvable" />) },
         { id: 'relations', libelle: 'Registre', compte: mouvements.lignes?.length ?? null, contenu: (
           <div className="space-y-4">
             <div className="flex justify-end">
@@ -150,6 +152,7 @@ export const FicheStockage = ({ id }: { id: string }) => {
             </div>
           </div>
         ) },
+        { id: 'fiches', libelle: 'Fiches terrain', contenu: (s && <FichesLiees titre="Fiches de la cuve" colonne="stockage_id" valeur={id} siteId={s.site_id} types={['livraison_carburant','inventaire','securite','environnement']} />) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={mouvements.erreur || inventaires.erreur}
             source="stockages_carburant (déclaration), inventaires_carburant, mouvements_carburant (saisies et décisions)"

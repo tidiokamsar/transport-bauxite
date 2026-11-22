@@ -7,6 +7,7 @@ import { PeseeFichesKogon } from './PeseeFichesKogon';
 import { PeseeRapprochement } from './PeseeRapprochement';
 import { PeseeAnomalies } from './PeseeAnomalies';
 import { DossierPeseeVoyage } from './DossierPeseeVoyage';
+import { FichesLiees } from './FichesLiees';
 import type { ContextePesee, VoyageRef } from './peseeContexte';
 import { FilAriane } from '../ui/PageDetail';
 import { ListePieces } from '../ui/PiecesJointes';
@@ -22,13 +23,14 @@ import { naviguer, useRoute } from '../ui/routeur';
 // (#/tickets-cbg/releves, /fiches, /rapprochement?releve=, /anomalies) ; les
 // pieces d'un releve s'ouvrent en page (#/tickets-cbg/pieces?releve=).
 
-type Onglet = 'releves' | 'fiches' | 'rapprochement' | 'anomalies' | 'dossier';
+type Onglet = 'releves' | 'fiches' | 'rapprochement' | 'anomalies' | 'dossier' | 'collecte';
 const ONGLETS: [Onglet, string][] = [
   ['releves', 'A. Relevés officiels CBG'],
   ['fiches', 'B. Fiches terrain KOGON'],
   ['rapprochement', 'C. Rapprochement'],
   ['anomalies', 'D. Anomalies et validations'],
   ['dossier', 'E. Dossier de pesée'],
+  ['collecte', 'F. Fiche de collecte de tickets'],
 ];
 
 export const TicketsCbgView = () => {
@@ -93,6 +95,7 @@ export const TicketsCbgView = () => {
       {onglet === 'rapprochement' && <PeseeRapprochement key={releveChoisi ?? ''} ctx={ctx} releveInitial={releveChoisi} />}
       {onglet === 'anomalies' && <PeseeAnomalies ctx={ctx} />}
       {onglet === 'dossier' && <DossierPeseeVoyage voyages={ctx.voyages} />}
+      {onglet === 'collecte' && route.id ? <FichesLiees titre={`Fiches de collecte du voyage ${route.id}`} valeur={route.id} colonne="trip_id" siteId={ctx.voyages.find((v) => v.id === route.id)?.departure_site_id ?? null} types={['collecte_tickets']} /> : <p className="text-sm text-stone-500">Choisir un voyage.</p>}
     </div>}
   </div>;
 };

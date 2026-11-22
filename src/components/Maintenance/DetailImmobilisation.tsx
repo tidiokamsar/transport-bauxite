@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Historique } from '../ui/Historique';
 import { Informations, OngletPieces, PageDetail, Relation } from '../ui/PageDetail';
+import { FichesLiees } from '../Fiches/FichesLiees';
 import { Puce } from '../ui/Panneau';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
@@ -110,6 +111,7 @@ export const DetailImmobilisation = ({ id }: { id: string }) => {
             ]}
             note="Les pointages des engins se saisissent sur les fiches terrain (Fiches terrain) ; ils servent au contrôle des factures du loueur." />
         ) },
+        { id: 'fiches', libelle: 'Fiches terrain', contenu: (i && <FichesLiees titre="Fiches de l'engin immobilisé" colonne="vehicle_id" valeur={i.vehicle_id} siteId={null} types={['retour_atelier','intervention_loueur']} />) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={journal.erreur} source="immobilisations_journal (déclaration, clôture, correction, annulation) ; à défaut, horodatages de l'immobilisation" />
         ) },

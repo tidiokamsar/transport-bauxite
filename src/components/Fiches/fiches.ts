@@ -2,7 +2,13 @@
 // papier en etapes horodatees du cycle de voyage. Les heures sont lues sur
 // la fiche ; aucune n'est deduite ni completee.
 
-export type TypeFiche = 'rotations' | 'pointage_engins' | 'carburant';
+export type TypeFiche = 'rotations' | 'pointage_engins' | 'carburant'
+  | 'immobilisation' | 'retour_atelier' | 'intervention_loueur'
+  | 'securite' | 'accident' | 'incident' | 'environnement'
+  | 'controle_avant_depart' | 'livraison_carburant' | 'collecte_tickets'
+  | 'cloture_poste' | 'demande_approvisionnement' | 'inventaire'
+  | 'releve_kilometrique' | 'intervention_pneumatique'
+  | 'entree_magasin' | 'sortie_magasin' | 'transfert_magasin';
 export type StatutFiche = 'preparee' | 'remise' | 'retournee' | 'saisie' | 'annulee';
 export type LieuPesee = 'depart' | 'arrivee';
 
@@ -10,6 +16,24 @@ export const TYPES_FICHE: Record<TypeFiche, { libelle: string; titre: string }> 
   rotations: { libelle: 'Rotations camion', titre: 'FICHE DE ROTATIONS' },
   pointage_engins: { libelle: 'Pointage des engins', titre: 'FICHE DE POINTAGE DES ENGINS' },
   carburant: { libelle: 'Carburant', titre: 'FICHE DE DISTRIBUTION DE CARBURANT' },
+  immobilisation: { libelle: 'Immobilisation', titre: "FICHE D'IMMOBILISATION" },
+  retour_atelier: { libelle: 'Retour atelier', titre: 'FICHE DE RETOUR ATELIER' },
+  intervention_loueur: { libelle: 'Intervention loueur', titre: "FICHE D'INTERVENTION LOUEUR" },
+  securite: { libelle: 'Constat securite', titre: 'FICHE DE CONSTAT SECURITE' },
+  accident: { libelle: 'Accident', titre: "FICHE D'ACCIDENT" },
+  incident: { libelle: 'Incident', titre: "FICHE D'INCIDENT" },
+  environnement: { libelle: 'Environnement', titre: 'FICHE ENVIRONNEMENT' },
+  controle_avant_depart: { libelle: 'Controle avant depart', titre: 'FICHE DE CONTROLE AVANT DEPART' },
+  livraison_carburant: { libelle: 'Livraison carburant CBG', titre: 'FICHE DE LIVRAISON CARBURANT' },
+  collecte_tickets: { libelle: 'Collecte tickets CBG', titre: 'FICHE DE COLLECTE DES TICKETS CBG' },
+  cloture_poste: { libelle: 'Cloture de poste', titre: 'FICHE DE CLOTURE DE POSTE' },
+  demande_approvisionnement: { libelle: "Demande d'approvisionnement", titre: "FICHE DE DEMANDE D'APPROVISIONNEMENT" },
+  inventaire: { libelle: 'Inventaire', titre: "FICHE D'INVENTAIRE" },
+  releve_kilometrique: { libelle: 'Releve kilometrique', titre: 'FICHE DE RELEVE KILOMETRIQUE' },
+  intervention_pneumatique: { libelle: 'Intervention pneumatique', titre: "FICHE D'INTERVENTION PNEUMATIQUE" },
+  entree_magasin: { libelle: 'Entree magasin', titre: "FICHE D'ENTREE EN MAGASIN" },
+  sortie_magasin: { libelle: 'Sortie magasin', titre: 'FICHE DE SORTIE DE MAGASIN' },
+  transfert_magasin: { libelle: 'Transfert magasin', titre: 'FICHE DE TRANSFERT INTER-MAGASINS' },
 };
 
 export const STATUTS_FICHE: Record<StatutFiche, { libelle: string; teinte: 'gris' | 'bleu' | 'orange' | 'vert' | 'rouge' }> = {

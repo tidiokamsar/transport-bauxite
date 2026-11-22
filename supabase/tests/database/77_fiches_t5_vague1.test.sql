@@ -37,7 +37,7 @@ INSERT INTO public.drivers (id, name, license_number, license_category, license_
   ('00000000-0000-4000-8f77-0000000000c1', 'Chauffeur T5', 'T5-1', 'C', current_date + 100, current_date - 100, 'active');
 
 -- Catalogue : les sept familles passent deployees.
-SELECT is((SELECT count(*)::int FROM public.fiches_catalogue WHERE statut = 'deployee'), 10,
+SELECT is((SELECT count(*)::int FROM public.fiches_catalogue WHERE statut = 'deployee'), 21,
   'dix familles deployees (FR, FP, FC + les sept de la vague 1)');
 
 -- FIMM : creation puis saisie -> declarer_immobilisation (D-025).
