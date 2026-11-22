@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { exportToCSV, imprimerTableau } from '../../lib/exports';
 import { FIABILITE, TONNAGE_NON_DEFINITIF, lignesExport, type Indicateur } from '../Pilotage/pilotage';
 import { TonnageProvisoireRetenu } from '../Pilotage/TonnageProvisoireRetenu';
+import { PanneauCyclesFlotte } from '../Cycles/PanneauCyclesFlotte';
 import { useSite } from '../../contexts/SiteContext';
 import { Embleme, NOM_PRODUIT } from '../Brand/Marque';
 import { Panneau, Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
@@ -372,6 +373,8 @@ export const DashboardView = () => {
           <button disabled={!donnees.kpi?.length} onClick={imprimerKpi} className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
         </div>
       </div>
+
+      <PanneauCyclesFlotte siteId={siteId || null} />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <Panneau titre="Production & Réalisation" className="xl:col-span-7" action={<span className="rounded-lg border border-stone-200 px-3 py-1.5 text-sm font-medium text-stone-700">Aujourd'hui</span>}>
