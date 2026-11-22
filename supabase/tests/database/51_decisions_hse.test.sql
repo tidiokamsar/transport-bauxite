@@ -58,13 +58,13 @@ DELETE FROM public.alertes_actualisation;
 SELECT pg_temp.se_connecter(NULL);
 INSERT INTO public.immobilisations (id, vehicle_id, debut, cause, imputation, description, statut) VALUES
   ('00000000-0000-4000-a680-0000000000d1', '00000000-0000-4000-a680-0000000000b1', now() - interval '100 hours', 'panne', 'loueur', 'Boite de vitesses', 'ouverte');
-INSERT INTO public.trips (id, reference, planned_date, vehicle_id, departure_site_id, etat, net_weight) VALUES
-  ('00000000-0000-4000-a680-000000000101', 'TD068-1', '2001-04-10', '00000000-0000-4000-a680-0000000000b1', '00000000-0000-4000-a680-0000000000a1', 'DELIVERED', 30),
-  ('00000000-0000-4000-a680-000000000102', 'TD068-2', '2001-04-11', '00000000-0000-4000-a680-0000000000b2', '00000000-0000-4000-a680-0000000000a1', 'DELIVERED', 20);
+INSERT INTO public.trips (id, reference, planned_date, vehicle_id, departure_site_id, etat, net_weight, net_weight_reception) VALUES
+  ('00000000-0000-4000-a680-000000000101', 'TD068-1', '2001-04-10', '00000000-0000-4000-a680-0000000000b1', '00000000-0000-4000-a680-0000000000a1', 'DELIVERED', 30, 30),
+  ('00000000-0000-4000-a680-000000000102', 'TD068-2', '2001-04-11', '00000000-0000-4000-a680-0000000000b2', '00000000-0000-4000-a680-0000000000a1', 'DELIVERED', 20, 20);
 -- Revue D-068 : une donnee par regle. Voyage du site A avec le camion du site B
 -- livre sans ticket ; incident sur ce voyage et action corrective en retard.
-INSERT INTO public.trips (id, reference, planned_date, vehicle_id, departure_site_id, etat, net_weight) VALUES
-  ('00000000-0000-4000-a680-000000000103', 'TD068-3', current_date, '00000000-0000-4000-a680-0000000000b3', '00000000-0000-4000-a680-0000000000a1', 'DELIVERED', 25);
+INSERT INTO public.trips (id, reference, planned_date, vehicle_id, departure_site_id, etat, net_weight, net_weight_reception) VALUES
+  ('00000000-0000-4000-a680-000000000103', 'TD068-3', current_date, '00000000-0000-4000-a680-0000000000b3', '00000000-0000-4000-a680-0000000000a1', 'DELIVERED', 25, 25);
 INSERT INTO public.trip_events (trip_id, etat_avant, etat_apres, survenu_le) VALUES
   ('00000000-0000-4000-a680-000000000103', 'IN_TRANSIT', 'DELIVERED', now() - interval '5 hours');
 INSERT INTO public.incidents (id, numero, incident_time, description, severity, type, trip_id, vehicle_id) VALUES
