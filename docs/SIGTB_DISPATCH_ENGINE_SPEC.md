@@ -12,7 +12,7 @@ D-024, D-066, D-087 et D-142 sans redéfinir leurs fonctions.
 |---|---|---|
 | 1. Dispatch assisté | Vue unique des ressources, affectation manuelle, groupée, réaffectation motivée, contrôles serveur, historique | Existant D-087 (`affecter_voyage`, `affecter_en_groupe`, `decider_affectation`, gardes) complété par `ressources_dispatch` |
 | 2. Recommandations expliquées | Calcul au serveur, critères pondérés configurables, contraintes bloquantes, alternatives, journal comparé aux décisions | Ce lot : `recommander_affectations` |
-| 3. Réaffectation dynamique proposée | Non commencé (section 7) | Déclencheur D-150 |
+| 3. Réaffectation dynamique proposée | Mode simulation et proposition seulement (section 9, D-165) ; réaffectation en continu non commencée (section 7) | Proposition livrée ; continu sur déclencheur D-150 |
 | 4. Automatisation contrôlée | Non commencé (section 7) | Déclencheur D-150 |
 
 Règle 4 du `CLAUDE.md` : aucune fonction de ce lot n'écrit sur `trips`. Seule
@@ -218,3 +218,120 @@ validées fixée par le propriétaire et son accord explicite.
   les camions.
 - Le score d'approche est relatif aux candidats du calcul.
 - Un lecteur sans droit d'écriture voit le calcul sans le journaliser.
+
+## 9. Simulation et réaffectation proposée (D-165, lot 15)
+
+Date : 2026-11-22 (`date -u`). Branche `lot-15/simulation`, migration
+`supabase/migrations/20261207090000_simulation.sql`, test pgTAP
+`supabase/tests/database/87_simulation.test.sql`. Niveau 3 du CDC 9.4 en
+mode **proposition** : la simulation lit l'état réel et n'écrit jamais dans
+`trips`, `decisions_dispatch`, `recommandations_dispatch`, `immobilisations`
+ni aucune table opérationnelle (vérifié par le test 87). Ses résultats sont
+étiquetés `SIMULATED` (règle 1 du `CLAUDE.md`), stockés à part et jamais
+mêlés aux indicateurs réels. Le niveau 4 (application automatique) reste
+interdit sans accord du propriétaire et données réelles (D-150).
+
+### 9.1 Scénario, base et hypothèses
+
+- **Scénario** (`simulation_scenarios`) : nom, auteur, date de création,
+  site, date de base, shift (ou journée), instant de départ de la
+  projection. Jamais supprimé ni modifié.
+- **Base** : état réel lu au lancement par `simulation_capturer_base` :
+  ressources du shift (`ressources_dispatch`, D-163 niveau 1), affectations
+  recommandées (`recommander_affectations` en mode **non journalisé**, D-163
+  niveau 2), voyages du périmètre, réalisé, objectif (dernière version),
+  temps de cycle et de chargement **mesurés** (`indicateurs_cycles`, D-162,
+  médianes sur `historique_jours` jours avant la date de base, jour exclu),
+  charge moyenne pesée (tonnage accepté ou net réception). Fenêtre : le
+  shift (fuseau Africa/Conakry) ou la journée ; pour une journée, les
+  ressources sont lues sur le shift actif couvrant l'instant.
+- **Hypothèses** (`simulation_hypotheses`, typées, contrôlées et normalisées
+  par `ajouter_hypothese_simulation`, retrait motivé par
+  `retirer_hypothese_simulation`, jamais supprimées) :
+
+| Type | Paramètres | Effet dans la projection |
+|---|---|---|
+| `panne_camion`, `panne_engin` | véhicule, à partir de | Fin de disponibilité à l'heure donnée |
+| `retrait_ressource` | véhicule, à partir de (facultatif) | Idem, dès l'instant de départ par défaut |
+| `ajout_ressource` | véhicule existant (remis en service) ou catégorie, nombre, capacité (camion) ; à partir de | Ressource ajoutée, étiquetée hypothétique |
+| `retard` | durée, camion (vide : tous) | Minutes retirées à la disponibilité |
+| `fermeture_zone` | site, ou ouvrage ; début ; fin ; détour | Site de chargement ou destination simulée : période fermée retirée de la disponibilité ; ouvrage : détour saisi, sinon non estimable |
+| `fermeture_route` | route ou tronçon (lot 7) ; début ; fin ; détour | Détour saisi ajouté au cycle ; sans détour : non estimable (aucun lien voyage-itinéraire) |
+| `saturation` | chargement ou destination ; attente supplémentaire | Minutes ajoutées à chaque rotation |
+| `changement_destination` | destination | Temps de cycle mesuré vers cette destination, sinon non estimable |
+| `objectif_modifie` | voyages, tonnes visés | Objectif comparé à la projection |
+
+### 9.2 Moteur (`simulation_projeter`, pur et déterministe)
+
+Aucune lecture de table, aucun `now()` : mêmes base et hypothèses, même
+résultat. Formules (publiées dans chaque résultat) :
+
+- rotations d'un camion = plancher(minutes disponibles / temps de cycle
+  retenu) ; minutes disponibles = reste de la fenêtre − fermetures − retards ;
+  temps de cycle retenu = médiane mesurée (destination simulée si mesurée,
+  sinon site) + saturations + détours ;
+- capacité de chargement = somme par engin de plancher(minutes disponibles /
+  temps de chargement mesuré) ; rotations = minimum (rotations permises par
+  les camions, capacité de chargement évaluée) ; file = excédent ;
+- attente moyenne et camions inactifs équivalents = minutes camions non
+  productives rapportées aux rotations ou à la fenêtre ;
+- tonnage = rotations × charge moyenne pesée.
+
+Donnée manquante : la grandeur est **« non estimable »** (valeur nulle et
+motif dans `non_estimables`), jamais remplacée par une valeur supposée. Le
+résultat porte ses entrées (mesurée ou non, source), la part mesurée et un
+niveau de confiance : élevée (20 rotations mesurées, fiabilité 80 %, toutes
+entrées mesurées), moyenne (5 rotations, 50 %), faible, non estimable (aucun
+temps de cycle mesuré). `simulation_calculer` rend la référence (base sans
+hypothèse), le scénario, les écarts et les propositions.
+
+### 9.3 Réaffectation proposée (`simulation_propositions`)
+
+Pour chaque camion ou engin perdu (panne, retrait) : voyages ouverts
+(DRAFT, PLANNED, ASSIGNED) et voyages recommandés qui le portent ;
+remplaçant pris dans les alternatives classées de la recommandation D-163
+(score, critères et contraintes déjà vérifiés), sinon le camion disponible
+le moins chargé du shift (chauffeur à choisir) ; engin perdu : engin
+disponible à la file la plus courte. Chaque proposition est expliquée. Elle
+n'est **jamais appliquée** : le dispatcher décide dans l'onglet Affectations
+(`decider_affectation`, `affecter_voyage`, contrôles inchangés).
+
+### 9.4 Résultats, rejeu, comparaison
+
+`lancer_simulation(scenario)` capture la base, prend les hypothèses
+actives, calcule et insère dans `simulation_resultats` (numéro par
+scénario, base, hypothèses, résultat, empreinte md5 des entrées, rotations,
+tonnage, confiance, part mesurée ; étiquette `SIMULATED` contrainte ;
+immuable : ni mise à jour ni suppression). `rejouer_simulation(resultat)`
+recalcule sur la base stockée et indique si le résultat est identique. Deux
+lancements se comparent à l'écran (tableau et barres SVG).
+
+### 9.5 Droits
+
+`simulation_autorise()` : administrateur, ou `operations_manager` et
+`fleet_manager` actifs avec la lecture des voyages ; `site_permis` du site
+du scénario pour toute écriture et pour la lecture (RLS). Aucune écriture
+directe sur les trois tables (fonctions `SECURITY DEFINER` seulement).
+
+### 9.6 Écran
+
+Dispatch, onglet **Simulation** (`src/components/Dispatch/PanneauSimulation.tsx`) :
+liste des scénarios, page de création (`#/dispatch/simulation/nouveau`, page
+formulaire D-090), page du scénario (`#/dispatch/simulation/<id>`) :
+hypothèses (ajout, retrait motivé), lancement, résultats, détail (référence,
+scénario, écarts, sources, confiance, non estimables, camions, propositions),
+rejeu, comparaison. Bandeau permanent « SIMULATION : aucune donnée réelle
+n'est modifiée ». L'ancienne simulation calculée dans le navigateur (D-066,
+onglet Affectations) reste en place ; son retrait est un lot ultérieur.
+
+### 9.7 Limites
+
+- L'état des ressources est celui du lancement ; l'instant fixe le début de
+  la projection (aucun historique d'état des camions n'est conservé). La
+  base capturée rend chaque résultat rejouable.
+- Une rotation commencée avant l'instant n'est pas prolongée ; une rotation
+  incomplète en fin de fenêtre n'est pas comptée (plancher).
+- Aucun lien voyage-route : une fermeture de route n'a d'effet que par le
+  détour saisi.
+- Une seule destination simulée (la plus fréquente du périmètre, ou celle de
+  l'hypothèse de changement).
