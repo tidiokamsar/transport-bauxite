@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRightLeft, Download, Gauge, PackagePlus, Plus, Printer, ScanLine } from 'lucide-react';
+import { Download, Plus, Printer, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
@@ -8,18 +8,18 @@ import { formatNombre } from '../Dashboard/indicateurs';
 import { PageListe } from '../ui/PageListe';
 import { Relation } from '../ui/PageDetail';
 import { Provenance, Puce } from '../ui/Panneau';
-import { ecrireRoute, routeDetail, routeNouveau, useRoute } from '../ui/routeur';
+import { routeDetail, routeNouveau, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { ParcoursCarburant } from './ParcoursCarburant';
 import { LIBELLE_STATUT_DECISION, VUE_STOCKS, idRoute, lireIdRoute } from './carburant';
 import { alerteStockage, LIBELLE_MOUVEMENT, LIBELLE_TYPE_STOCKAGE, type Stock } from './stocks';
 import { ActionStockage, FicheStockage, FormulaireStockage } from './PagesStockage';
 import { ActionInventaire, ActionMouvement, FicheInventaire, FicheMouvement } from './PagesMouvement';
-import { FormulaireInventaire, FormulaireReception, FormulaireTransfert } from './FormulairesRegistre';
 import { COLONNES_INVENTAIRE, COLONNES_MOUVEMENT, litres, type Inventaire, type Mouvement } from './registre';
 import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
+import { MentionFiche, RenvoiFiche } from '../Fiches/socle/RenvoiFiche';
 import { ImpressionFicheCuve } from './ImpressionFicheCuve';
-import { FICHES_CUVE, routeImpressionFicheCuve, routeSaisieFicheCuve, type CodeFicheCuve } from './fichesCuve';
+import { FICHES_CUVE, TEXTE_FICHES_CUVE, routeImpressionFicheCuve, routeSaisieFicheCuve, type CodeFicheCuve } from './fichesCuve';
 
 // Registre des mouvements de carburant (D-041) au standard des pages
 // (D-090) : le stock est la somme des mouvements valides. Toute saisie
@@ -29,7 +29,16 @@ import { FICHES_CUVE, routeImpressionFicheCuve, routeSaisieFicheCuve, type CodeF
 // Une vue, trois objets : stockage (identifiant brut), mouvement et
 // inventaire (identifiants prefixes, voir carburant.ts). D-173 : fiches de
 // cuve FCL (reception CBG), FJC (inventaire) et FTC (transfert) imprimees et
-// saisies ici ; elles n'entrent au registre qu'a leur validation.
+// saisies ici ; elles n'entrent au registre qu'a leur validation. D-180 :
+// plus de reception, transfert ni inventaire en saisie directe ; la
+// validation de la fiche vaut decision du registre quand la cuve est ouverte.
+
+/** Anciennes adresses des saisies directes (#/carburant-stocks/nouveau?objet=...). */
+const RENVOIS: Record<string, { code: CodeFicheCuve; titre: string }> = {
+  reception: { code: 'FCL', titre: 'Réception CBG en cuve' },
+  transfert: { code: 'FTC', titre: 'Transfert entre cuves' },
+  inventaire: { code: 'FJC', titre: 'Inventaire de cuve' },
+};
 
 export const StocksCarburantView = () => {
   const route = useRoute();
@@ -42,9 +51,14 @@ export const StocksCarburantView = () => {
   }
   if (route.vue !== VUE_STOCKS || route.mode === 'liste') return <ListeStockages />;
   if (route.mode === 'nouveau') {
-    if (route.requete.objet === 'reception') return <FormulaireReception stockage={route.requete.stockage} livraison={route.requete.livraison} />;
-    if (route.requete.objet === 'transfert') return <FormulaireTransfert source={route.requete.stockage} />;
-    if (route.requete.objet === 'inventaire') return <FormulaireInventaire stockage={route.requete.stockage} />;
+    const renvoi = RENVOIS[route.requete.objet ?? ''];
+    if (renvoi) {
+      return (
+        <RenvoiFiche titre={renvoi.titre} texte={TEXTE_FICHES_CUVE}
+          imprimer={{ libelle: `Imprimer une fiche ${renvoi.code}`, vers: routeImpressionFicheCuve(renvoi.code, route.requete.stockage) }}
+          saisir={routeSaisieFicheCuve()} retour={{ libelle: 'Réceptions, cuves et inventaires', vers: `#/${VUE_STOCKS}` }} />
+      );
+    }
     return <FormulaireStockage />;
   }
   const { objet, id } = lireIdRoute(route.id ?? '', ['mouvement', 'inventaire']);
@@ -125,11 +139,11 @@ const ListeStockages = () => {
     numero: m.numero, date: m.date_mouvement, stockage: code.get(m.stockage_id) ?? '', type: LIBELLE_MOUVEMENT[m.type],
     variation_litres: m.variation, piece: m.reference_piece ?? '', statut: m.statut, note: m.note ?? '', motif_decision: m.motif_decision ?? '',
   })), 'registre-carburant');
-  const nouveau = (objet: string) => ecrireRoute({ vue: VUE_STOCKS, mode: 'nouveau', requete: { objet } });
 
   return (
     <div className="space-y-5">
       <ParcoursCarburant vue={VUE_STOCKS} />
+      <MentionFiche texte={TEXTE_FICHES_CUVE} />
       <PageListe
         vue={VUE_STOCKS}
         titre="Réceptions, cuves et inventaires"
@@ -143,9 +157,6 @@ const ListeStockages = () => {
         libelleOuverture={(s) => `Fiche ${s.code}`}
         actions={<>
           {peutEcrire && <>
-            <a href={nouveau('reception')} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow"><PackagePlus className="h-4 w-4" /> Réception CBG</a>
-            <a href={nouveau('transfert')} className={BOUTON}><ArrowRightLeft className="h-4 w-4" /> Transfert</a>
-            <a href={nouveau('inventaire')} className={BOUTON}><Gauge className="h-4 w-4" /> Inventaire</a>
             <a href={routeNouveau(VUE_STOCKS)} className={BOUTON}><Plus className="h-4 w-4" /> Stockage</a>
             {(Object.keys(FICHES_CUVE) as CodeFicheCuve[]).map((c) => (
               <a key={c} href={routeImpressionFicheCuve(c)} className={BOUTON}><Printer className="h-4 w-4" /> Imprimer une fiche de {FICHES_CUVE[c].nom}</a>
@@ -155,7 +166,7 @@ const ListeStockages = () => {
           <button type="button" onClick={exporterRegistre} disabled={!mouvements?.length} className={`${BOUTON} disabled:opacity-50`}><Download className="h-4 w-4" /> Exporter le registre</button>
         </>}
         nomExport="stockages-carburant"
-        vide={{ message: 'Aucun stockage déclaré', detail: 'Déclarez chaque cuve fixe ou citerne mobile, puis son inventaire d\'ouverture.' }}
+        vide={{ message: 'Aucun stockage déclaré', detail: 'Déclarez chaque cuve fixe ou citerne mobile, puis son inventaire d\'ouverture (fiche FJC).' }}
         onActualiser={charger}
         provenance={<Provenance source="v_stocks_carburant (somme des mouvements validés)" heure={heure} />}
       />

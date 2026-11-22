@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, Download, FileText, Plus, Search } from 'lucide-react';
+import { BarChart3, Download, FileText, Plus, Printer, Search } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
@@ -17,6 +17,8 @@ import { ActionVoyage } from '../Operations/ActionVoyage';
 import { avecContexte, contexteDepuisRequete, correspondRessources } from '../Operations/journal';
 import { BandeauContexte } from '../Operations/BandeauContexte';
 import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
+import { ImpressionFiche } from '../Fiches/socle/ImpressionFiche';
+import { EcartsATraiter, ImpressionFicheEcartVoyage } from './EcartsRotation';
 import { LienFiche } from '../Fiches/socle/LienFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
 
@@ -41,6 +43,15 @@ export const TripsView = () => {
   if (route.vue === 'trips' && route.mode === 'action' && route.id === 'fiche' && route.action === 'saisir') {
     return <SaisieFiche vue="trips" numeroInitial={route.requete.numero ?? ''} />;
   }
+  // D-179 : FER vierge (voyage, camion et chauffeur notes a la main) ; preremplie depuis la fiche du voyage.
+  if (route.vue === 'trips' && route.mode === 'action' && route.id === 'fiche' && route.action === 'imprimer') {
+    return (
+      <ImpressionFiche type="ecart_rotation" module="trips" vue="trips" titre="Imprimer une fiche d'écart de rotation (FER)"
+        description="Feuille vierge : l'agent note la référence du voyage, le camion, le chauffeur et chaque écart constaté ; le chef d'exploitation vise. Depuis la fiche d'un voyage, « Signaler un écart (FER) » imprime la feuille préremplie."
+        libelleAgent="Agent qui constate" />
+    );
+  }
+  if (route.vue === 'trips' && route.mode === 'action' && route.id && route.action === 'ecart') return <ImpressionFicheEcartVoyage tripId={route.id} />;
   if (route.vue === 'trips' && route.mode === 'detail' && route.id) return <DetailVoyage id={route.id} />;
   if (route.vue === 'trips' && route.mode === 'action' && route.id && route.action) return <ActionVoyage id={route.id} action={route.action} />;
   return <RegistreVoyages />;
@@ -179,6 +190,11 @@ const RegistreVoyages = () => {
             <BarChart3 className="h-4 w-4" /> Rapports par axe
           </button>
           {peutEcrire && (
+            <a href="#/trips/fiche/imprimer" className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm hover:bg-stone-50">
+              <Printer className="h-4 w-4" /> Imprimer une fiche d'écart
+            </a>
+          )}
+          {peutEcrire && (
             <a href={routeSaisieFiche('trips')} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm hover:bg-stone-50">
               <FileText className="h-4 w-4" /> Saisir une fiche
             </a>
@@ -194,6 +210,8 @@ const RegistreVoyages = () => {
       {aucunSite && <ReferentielVide>{SANS_SITE} Un voyage relie un site de chargement à un site de déchargement.</ReferentielVide>}
 
       {rapports && <RapportsVoyages />}
+
+      <EcartsATraiter peutEcrire={peutEcrire} />
 
       <BandeauContexte nomCamion={(id) => nom(noms.vehicule, id)} nomChauffeur={(id) => nom(noms.chauffeur, id)} />
 

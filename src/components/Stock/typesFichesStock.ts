@@ -2,6 +2,9 @@
 import { ecrireRoute } from '../ui/routeur';
 import { VUE_STOCK } from './stock';
 
+/** D-180 : phrase des ecrans du magasin, seules voies de saisie des mouvements et de l'inventaire. */
+export const TEXTE_FICHES_MAGASIN = "Les entrées, sorties, transferts, retours et inventaires se saisissent par les fiches FRE, FST, FTR, FRS et FINV : Imprimer, puis Saisir une fiche. Rien n'est inscrit au registre avant la validation par une autre personne.";
+
 export const FICHES_STOCK = {
   sortie_magasin: { code: 'FST', titre: 'Sortie de stock', description: "Une ligne par article sorti : quantité, engin ou ordre de travail destinataire, signature du receveur. La sortie n'est inscrite au registre qu'à la validation." },
   retour_stock: { code: 'FRS', titre: 'Retour en stock', description: "Chaque retour cite sa sortie d'origine ; un article hors d'usage est tracé sans revenir en stock disponible." },

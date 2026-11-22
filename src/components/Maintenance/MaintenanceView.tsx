@@ -96,7 +96,7 @@ const ListeOrdres = () => {
     <PageListe
       vue={VUE_ORDRES}
       titre="Ordres de travail"
-      sousTitre="Numéro attribué par le serveur ; un ordre s'annule avec un motif, il ne se supprime pas. Les pièces sortent du registre des stocks depuis la fiche de l'ordre."
+      sousTitre="Numéro attribué par le serveur ; un ordre s'annule avec un motif, il ne se supprime pas. Les pièces sortent et reviennent par les fiches FST et FRS du magasin (Stocks : Imprimer, puis Saisir une fiche)."
       lignes={ordres}
       erreur={erreur}
       colonnes={colonnes}

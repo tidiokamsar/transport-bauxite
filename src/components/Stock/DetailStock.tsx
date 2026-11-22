@@ -13,6 +13,7 @@ import {
   VUE_STOCK, alerteArticle, idRouteStock,
   type ArticleStock, type DepotStock, type DisponibiliteStock, type MouvementStock, type ObjetStock, type Reservation, type SaisieStock,
 } from './stock';
+import { routeImpressionFicheStock } from './typesFichesStock';
 
 // Fiches du registre des stocks (D-044, D-067, D-090) : article, depot,
 // mouvement et reservation. Historique tire des mouvements enregistres
@@ -113,10 +114,11 @@ const FicheArticle = ({ id }: { id: string }) => {
       resume={a && <>{total} {a.unit_of_measure} en stock{reserve > 0 ? `, dont ${reserve} réservé(s)` : ''} (dépôts visibles)</>}
       chargement={article.lignes === null && !article.erreur} erreur={article.erreur} introuvable={article.lignes !== null && !a}
       actions={[
-        { id: 'entree', libelle: 'Entrée', icone: <PackagePlus className="h-4 w-4" />, visible: peutEcrire && actif, ton: 'principal', vers: saisie('entry', { article: id }) },
-        { id: 'sortie', libelle: 'Sortie', icone: <PackageMinus className="h-4 w-4" />, visible: peutEcrire && actif, vers: saisie('exit', { article: id }) },
+        // D-180 : entree, sortie et inventaire par les fiches du magasin (FRE, FST, FINV).
+        { id: 'entree', libelle: 'Imprimer une fiche de réception (FRE)', icone: <PackagePlus className="h-4 w-4" />, visible: peutEcrire && actif, ton: 'principal', vers: routeImpressionFicheStock('entree_magasin') },
+        { id: 'sortie', libelle: 'Imprimer une fiche de sortie (FST)', icone: <PackageMinus className="h-4 w-4" />, visible: peutEcrire && actif, vers: routeImpressionFicheStock('sortie_magasin') },
         { id: 'reserver', libelle: 'Réserver', icone: <BookmarkPlus className="h-4 w-4" />, visible: peutEcrire && actif, vers: saisie('reservation', { article: id }) },
-        { id: 'inventaire', libelle: 'Inventaire', icone: <ClipboardCheck className="h-4 w-4" />, visible: peutEcrire && actif, vers: saisie('inventaire', { article: id }) },
+        { id: 'inventaire', libelle: 'Imprimer une fiche d\'inventaire (FINV)', icone: <ClipboardCheck className="h-4 w-4" />, visible: peutEcrire && actif, vers: routeImpressionFicheStock('inventaire') },
         { id: 'modifier', libelle: 'Modifier', icone: <Pencil className="h-4 w-4" />, visible: peutEcrire && actif, vers: routeModifier(VUE_STOCK, idRouteStock('article', id)) },
         { id: 'archiver', libelle: 'Archiver', icone: <Archive className="h-4 w-4" />, visible: peutEcrire && actif, ton: 'danger', vers: routeAction(VUE_STOCK, idRouteStock('article', id), 'archiver') },
       ]}
@@ -316,8 +318,9 @@ const FicheReservation = ({ id }: { id: string }) => {
       resume={r && <>{ref.article(r.stock_item_id)} · {ref.depot(r.warehouse_id)} · reste {r.quantite_restante} sur {r.quantite}</>}
       chargement={reservation.lignes === null && !reservation.erreur} erreur={reservation.erreur} introuvable={reservation.lignes !== null && !r}
       actions={!r ? [] : [
-        { id: 'sortir', libelle: 'Sortir', icone: <PackageMinus className="h-4 w-4" />, visible: peutEcrire && active, ton: 'principal',
-          vers: saisie('exit', { article: r.stock_item_id, source: r.warehouse_id, reservation: r.id, quantite: String(r.quantite_restante) }) },
+        // D-180 : la reservation se consomme par une fiche FST qui la cite.
+        { id: 'sortir', libelle: 'Imprimer une fiche de sortie (FST)', icone: <PackageMinus className="h-4 w-4" />, visible: peutEcrire && active, ton: 'principal',
+          vers: routeImpressionFicheStock('sortie_magasin') },
         { id: 'lever', libelle: 'Lever', icone: <XCircle className="h-4 w-4" />, visible: peutEcrire && active, ton: 'danger', vers: routeAction(VUE_STOCK, idRouteStock('reservation', id), 'lever') },
       ]}
       onglets={!r ? [] : [

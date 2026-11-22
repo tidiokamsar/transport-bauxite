@@ -1,26 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Printer, ScanLine, Send } from 'lucide-react';
+import { Printer, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
-import { ecrireRoute, routeDetail, useRoute } from '../ui/routeur';
+import { routeDetail, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import {
   CANAUX, LIBELLE_STATUT_INTERVENTION, TEINTES_INTERVENTION, VUE_INTERVENTIONS, type StatutIntervention,
 } from './interventions';
-import { FormulaireIntervention } from './FormulaireIntervention';
 import { DetailIntervention } from './DetailIntervention';
 import { ActionInterventionVue } from './ActionIntervention';
 import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
+import { MentionFiche, RenvoiFiche } from '../Fiches/socle/RenvoiFiche';
 import { routeImpressionDemandeNeemba, routeSaisieDemandeNeemba } from './fm';
 
 // Interventions du loueur sur les engins immobilises (D-049) aux pages
-// standard (D-090) : liste, demande en pleine page depuis une
-// immobilisation, fiche (pieces remplacees, journal), prise en charge, fin
-// et decision de remise en service en pages d'action. D-173 : demande sur
-// papier FM imprimee depuis l'immobilisation, saisie ici (« Saisir une
-// fiche »), enregistree a la validation par une autre personne.
+// standard (D-090) : liste, fiche (pieces remplacees, journal), prise en
+// charge, fin et decision de remise en service en pages d'action. D-173 :
+// demande sur papier FM imprimee depuis l'immobilisation, saisie ici
+// (« Saisir une fiche »), enregistree a la validation par une autre
+// personne. D-180 : plus de demande directe, la FM est la seule saisie.
+
+const TEXTE_FM = "Les demandes d'intervention Neemba se saisissent par la fiche FM : Imprimer depuis l'immobilisation, puis Saisir une fiche.";
 
 export const InterventionsLoueurView = () => {
   const route = useRoute();
@@ -28,7 +30,14 @@ export const InterventionsLoueurView = () => {
     return <SaisieFiche vue={VUE_INTERVENTIONS} numeroInitial={route.requete.numero ?? ''} />;
   }
   if (route.vue !== VUE_INTERVENTIONS || route.mode === 'liste') return <ListeInterventions />;
-  if (route.mode === 'nouveau') return <FormulaireIntervention immobilisationId={route.requete.immobilisation ?? ''} />;
+  if (route.mode === 'nouveau') {
+    const immobilisation = route.requete.immobilisation ?? '';
+    return (
+      <RenvoiFiche titre="Demander l'intervention du loueur" texte={TEXTE_FM} saisir={routeSaisieDemandeNeemba()}
+        imprimer={immobilisation ? { libelle: 'Imprimer la fiche FM', vers: routeImpressionDemandeNeemba(immobilisation) } : undefined}
+        retour={{ libelle: 'Interventions Neemba', vers: `#/${VUE_INTERVENTIONS}` }} />
+    );
+  }
   if (route.mode === 'action' && route.action) return <ActionInterventionVue id={route.id ?? ''} action={route.action} />;
   return <DetailIntervention id={route.id ?? ''} />;
 };
@@ -93,6 +102,8 @@ const ListeInterventions = () => {
   ], []);
 
   const synthese = (
+    <div className="space-y-3">
+    <MentionFiche texte={TEXTE_FM} saisir={routeSaisieDemandeNeemba()} />
     <Panneau titre={`Immobilisations sans intervention demandée (${aDemander.length})`}>
       {aDemander.length === 0 ? <SansDonnees message="Aucune immobilisation en attente de demande" /> : (
         <ul className="divide-y divide-stone-100 text-sm">
@@ -106,8 +117,6 @@ const ListeInterventions = () => {
                 <span className="flex flex-wrap gap-1">
                   <a href={routeImpressionDemandeNeemba(m.id)} aria-label={`Imprimer la fiche FM ${engins.get(m.vehicle_id) ?? ''}`}
                     className="flex items-center gap-1 rounded border border-orange-200 bg-orange-50 px-2 py-1 text-xs font-bold text-orange-900"><Printer className="h-3 w-3" /> Imprimer la fiche FM</a>
-                  <a href={ecrireRoute({ vue: VUE_INTERVENTIONS, mode: 'nouveau', requete: { immobilisation: m.id } })} aria-label={`Demander l'intervention ${engins.get(m.vehicle_id) ?? ''}`}
-                    className="flex items-center gap-1 rounded bg-orange-700 px-2 py-1 text-xs font-bold text-white"><Send className="h-3 w-3" /> Demander l'intervention</a>
                 </span>
               )}
             </li>
@@ -115,6 +124,7 @@ const ListeInterventions = () => {
         </ul>
       )}
     </Panneau>
+    </div>
   );
 
   return (

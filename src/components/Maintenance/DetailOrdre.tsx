@@ -13,6 +13,7 @@ import {
   ATELIERS_ORDRE, COLONNES_ORDRE, MODULE_ORDRES, PRIORITES_ORDRE, STATUTS_ORDRE, TEINTE_STATUT_ORDRE, TYPES_ORDRE, VUE_ORDRES,
   actionOrdreInterdite, coutPieces, modificationOrdreInterdite, type ActionOrdre, type Ordre, type PieceOrdre,
 } from './ordres';
+import { routeImpressionFicheStock } from '../Stock/typesFichesStock';
 
 // Fiche d'un ordre de travail (D-061, D-090) : informations, engin et site,
 // pieces imputees (registre des stocks, D-044) et reservations (D-067),
@@ -115,8 +116,9 @@ export const DetailOrdre = ({ id }: { id: string }) => {
         { id: 'modifier', libelle: 'Modifier', icone: <Pencil className="h-4 w-4" />, visible: Boolean(o) && modificationOrdreInterdite(o?.status ?? '', droits.maintenance) === null, vers: routeModifier(VUE_ORDRES, id) },
         { id: 'demarrer', libelle: 'Démarrer', icone: <Play className="h-4 w-4" />, visible: possible('demarrer'), ton: 'principal', vers: routeAction(VUE_ORDRES, id, 'demarrer') },
         { id: 'terminer', libelle: 'Terminer', icone: <CheckCircle className="h-4 w-4" />, visible: possible('terminer'), ton: 'principal', vers: routeAction(VUE_ORDRES, id, 'terminer') },
-        { id: 'sortir', libelle: 'Sortir du stock', icone: <PackageMinus className="h-4 w-4" />, visible: possible('sortir'), vers: routeAction(VUE_ORDRES, id, 'sortir') },
-        { id: 'retourner', libelle: 'Retour au stock', icone: <Undo2 className="h-4 w-4" />, visible: possible('retourner'), vers: routeAction(VUE_ORDRES, id, 'retourner') },
+        // D-180 : les pieces sortent et reviennent par les fiches FST et FRS du magasin.
+        { id: 'sortir', libelle: 'Imprimer une fiche de sortie (FST)', icone: <PackageMinus className="h-4 w-4" />, visible: possible('sortir'), vers: routeImpressionFicheStock('sortie_magasin') },
+        { id: 'retourner', libelle: 'Imprimer une fiche de retour (FRS)', icone: <Undo2 className="h-4 w-4" />, visible: possible('retourner'), vers: routeImpressionFicheStock('retour_stock') },
         { id: 'annuler', libelle: 'Annuler l\'ordre', icone: <XCircle className="h-4 w-4" />, visible: possible('annuler'), ton: 'danger', vers: routeAction(VUE_ORDRES, id, 'annuler') },
       ]}
       onglets={!o ? [] : [
@@ -146,7 +148,7 @@ export const DetailOrdre = ({ id }: { id: string }) => {
                 { libelle: 'Nature', valeur: (l) => (l.cle === 'engin' ? 'Engin entretenu' : 'Site de l\'ordre') },
               ]} />
             <Relation titre="Pièces imputées (registre des stocks)" lignes={pieces.lignes} erreur={pieces.erreur} cle={(p) => p.mouvement_id}
-              vide="Aucune pièce imputée : les pièces se sortent du registre des stocks par l'action « Sortir du stock »."
+              vide="Aucune pièce imputée : les sorties de pièces se saisissent par la fiche FST du magasin (numéro de l'ordre sur la ligne) : Imprimer, puis Saisir une fiche dans Stocks."
               colonnes={[
                 { libelle: 'Mouvement', valeur: (p) => <span className={`font-mono text-xs ${p.annule ? 'line-through text-stone-400' : ''}`}>{p.numero}</span> },
                 { libelle: 'Date', valeur: (p) => new Date(p.date_mouvement).toLocaleString('fr-FR') },

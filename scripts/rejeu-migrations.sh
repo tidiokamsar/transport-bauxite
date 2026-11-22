@@ -16,7 +16,10 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.."
 
-IMAGE="${SIGTB_PG_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.106}"
+# Meme image que la production (deploy/vps/docker-compose.yml). La 17.6.1.106
+# s arretait (erreur de segmentation) sur un refus de droit d execution d une
+# fonction ; la 17.6.1.136 rend l erreur attendue (constat du 2026-11-22).
+IMAGE="${SIGTB_PG_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.136}"
 # PID, horodatage et alea : plusieurs rejeux paralleles (worktrees) ne partagent jamais un conteneur.
 NOM="sigtb-rejeu-$$-$(date +%s)-$RANDOM"
 LISTE_CONNUS="supabase/tests/echecs-connus.txt"  # absent depuis D-017 : aucun echec admis

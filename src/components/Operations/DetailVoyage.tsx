@@ -15,6 +15,7 @@ import { ListePieces } from '../ui/PiecesJointes';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { IncidentVoyage } from '../Trips/IncidentVoyage';
 import { DossierRotation } from '../Trips/DossierRotation';
+import { EcartsRotationVoyage } from '../Trips/EcartsRotation';
 import { DossierTransversal, LienModule } from './DossierTransversal';
 import { DocumentsVoyage } from '../Documents/DocumentsVoyage';
 import { FichesVoyage } from '../Fiches/FichesVoyage';
@@ -154,6 +155,8 @@ export const DetailVoyage = ({ id }: { id: string }) => {
     { id: 'suspendre', libelle: 'Suspendre', visible: peutEcrire && !!voyage && !suspendu && !termine, vers: routeAction(VUE_VOYAGES, id, 'suspendre'), ton: 'danger' },
     { id: 'reprendre', libelle: 'Reprendre', visible: peutEcrire && suspendu, vers: routeAction(VUE_VOYAGES, id, 'reprendre'), ton: 'principal' },
     { id: 'dispatch', libelle: 'Voir dans Dispatch', visible: hasPermission('trips', 'view'), vers: avecContexte('#/dispatch', ctx) },
+    // D-179 : FER preremplie depuis le voyage (le voyage n'est jamais corrige par la fiche).
+    { id: 'ecart', libelle: 'Signaler un écart (FER)', visible: peutEcrire && !!voyage, vers: routeAction(VUE_VOYAGES, id, 'ecart') },
     { id: 'fiches', libelle: 'Fiches du voyage', visible: hasPermission('trips', 'view'), vers: routeDetail(VUE_VOYAGES, id, 'fiches_metiers') },
   ];
   const possibles = estEtat(etat) ? actionsPossibles(etat) : { normales: [], exceptions: [] };
@@ -236,6 +239,7 @@ export const DetailVoyage = ({ id }: { id: string }) => {
             id: 'dossier', libelle: 'Dossier transversal', contenu: (
               <div className="space-y-4">
                 <DossierTransversal tripId={id} contexteDispatch={avecContexte('#/dispatch', ctx)} peutEcrire={peutEcrire} />
+                <EcartsRotationVoyage tripId={id} peutEcrire={peutEcrire} />
                 <DossierRotation tripId={id} />
                 <DocumentsVoyage tripId={id} peutEcrire={peutEcrire} />
               </div>
