@@ -8,14 +8,19 @@ import { FAMILLES } from './documents';
 // valeur inventee. L'impression et l'export PDF passent par le navigateur
 // (A4 portrait ou paysage).
 
+interface Colonne { cle: string; libelle: string }
 interface Signature { ordre: number; action: string; type_preuve: string; signataire: string | null; fonction: string | null; motif: string | null; le: string }
 interface Etape { ordre: number; libelle: string; role: string; type: string; cachet_requis: boolean; etat: string }
-interface Payload {
-  id: string; reference: string; statut: string; famille: string; orientation: 'portrait' | 'paysage';
-  hash_contenu: string; hash_final: string | null; genere_le: string;
-  modele: { code: string; version: number; nom: string; objectif: string | null };
+export interface Payload {
+  id: string | null; reference: string | null; copies?: number; version?: number; statut: string; famille: string; orientation: 'portrait' | 'paysage';
+  hash_contenu: string | null; hash_final: string | null; genere_le: string;
+  modele: { code: string; version: number; nom: string; objectif: string | null; type_fiche?: string | null; sections?: { type: string; colonnes?: Colonne[]; champs?: Colonne[] }[] };
   donnees: {
     vierge?: boolean;
+    entete?: { libelle: string; valeur: unknown }[];
+    tableaux?: { cle: string; titre: string; colonnes: Colonne[]; lignes: Record<string, unknown>[] }[];
+    totaux?: Record<string, unknown> | null;
+    description?: string | null; observations?: string | null;
     societe: { raison_sociale: string; rccm: string | null; nif: string | null; adresse: string | null; ville: string | null; telephone: string | null } | null;
     fiche: { numero: string; type: string; date_fiche: string; etat: string; agent: string | null; site: string | null; shift: string | null; camion: string | null; chauffeur: string | null; lignes: Record<string, unknown>[] } | null;
     voyage: { reference: string; date: string; etat: string; camion: string | null; chauffeur: string | null; depart: string | null; arrivee: string | null; net: number | null; tonnes_acceptees: number | null; tare: number | null; ticket: string | null; ticket_net: number | null } | null;
@@ -47,11 +52,14 @@ const COLONNES_TYPE: Record<string, string[]> = {
 };
 const COLONNES_DEFAUT = ['designation', 'quantite', 'observation'];
 
-export const DocumentImprimable = ({ documentId, onFermer }: { documentId: string; onFermer: () => void }) => {
-  const [payload, setPayload] = useState<Payload | null>(null);
+// `vierge` : gabarit de secours rendu par tracer_impression_vierge (aucun
+// document, aucun numero) ; sinon le document est lu par son identifiant.
+export const DocumentImprimable = ({ documentId, vierge, copie, onFermer }: { documentId?: string | null; vierge?: Payload | null; copie?: number | null; onFermer: () => void }) => {
+  const [payload, setPayload] = useState<Payload | null>(vierge ?? null);
   const [erreur, setErreur] = useState('');
 
   useEffect(() => {
+    if (!documentId) return;
     supabase.rpc('document_payload', { p_document: documentId }).then(({ data, error }) => {
       setErreur(error ? error.message : '');
       setPayload(error ? null : ((data ?? null) as Payload | null));
@@ -59,14 +67,16 @@ export const DocumentImprimable = ({ documentId, onFermer }: { documentId: strin
   }, [documentId]);
 
   const journaliser = async (action: 'impression' | 'telechargement') => {
-    await supabase.rpc('journaliser_document', { p_document: documentId, p_action: action });
+    if (documentId) await supabase.rpc('journaliser_document', { p_document: documentId, p_action: action });
     window.print();
   };
 
   const signatureDe = (ordre: number) => [...(payload?.signatures ?? [])].reverse().find((s) => s.ordre === ordre && s.action === 'signe') ?? null;
   const lignes = payload?.donnees.fiche?.lignes ?? [];
-  const typeFiche = payload?.donnees.fiche?.type ?? '';
-  const colonnes = lignes.length > 0
+  const typeFiche = payload?.donnees.fiche?.type ?? payload?.modele.type_fiche ?? '';
+  const grille = payload?.modele.sections?.find((x) => x.type === 'grille')?.colonnes ?? null;
+  const horsFiche = (payload?.donnees.tableaux?.length ?? 0) > 0 || (payload?.donnees.entete?.length ?? 0) > 0;
+  const colonnes = horsFiche ? [] : grille ? grille.map((c) => c.cle) : lignes.length > 0
     ? (() => {
         const cles = Object.keys(lignes[0]).filter((k) => !['id', 'fiche_id', 'cree_le', 'modifie_le', 'saisi_par', 'saisi_le', 'origine', 'modifie_par', 'modifie_le'].includes(k));
         const connues = COLONNES_CONNUES.filter((k) => cles.includes(k));
@@ -74,12 +84,12 @@ export const DocumentImprimable = ({ documentId, onFermer }: { documentId: strin
       })()
     : (COLONNES_TYPE[typeFiche] ?? COLONNES_DEFAUT);
   const lignesAffichees: Record<string, unknown>[] = lignes.length > 0 ? lignes : Array.from({ length: 6 }, () => ({}));
-  const libelle = (c: string) => LIBELLES[c] ?? c;
+  const libelle = (c: string) => grille?.find((x) => x.cle === c)?.libelle ?? LIBELLES[c] ?? c;
 
   return (
     <div className="fixed inset-0 z-[950] overflow-y-auto bg-stone-200/95 p-6">
       <div className="pas-imprime sticky top-0 z-10 mx-auto mb-4 flex max-w-[297mm] flex-wrap items-center justify-between gap-2 rounded-xl bg-stone-200/95 py-2">
-        <p className="text-sm font-semibold text-stone-700">{payload?.reference ?? 'Document'} · {payload?.modele.nom ?? ''}</p>
+        <p className="text-sm font-semibold text-stone-700">{payload?.reference ?? (payload?.donnees.vierge ? 'Gabarit vierge' : 'Document')} · {payload?.modele.nom ?? ''}</p>
         <div className="flex gap-2">
           <button onClick={() => journaliser('impression')} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white">
             <Printer className="h-4 w-4" /> Imprimer / PDF
@@ -97,7 +107,7 @@ export const DocumentImprimable = ({ documentId, onFermer }: { documentId: strin
       {!payload && !erreur && <p className="mx-auto max-w-[210mm] text-sm text-stone-600">Chargement du document…</p>}
 
       {payload && (
-        <article className={`mx-auto bg-white p-8 text-black shadow ${payload.orientation === 'paysage' ? 'page-paysage max-w-[297mm]' : 'max-w-[210mm]'}`} aria-label={`Document ${payload.reference}`}>
+        <article className={`mx-auto bg-white p-8 text-black shadow ${payload.orientation === 'paysage' ? 'page-paysage max-w-[297mm]' : 'max-w-[210mm]'}`} aria-label={`Document ${payload.reference ?? payload.modele.code}`}>
           <header className="flex items-start justify-between border-b-2 border-black pb-2">
             <div>
               <p className="text-lg font-black uppercase">{payload.donnees.societe?.raison_sociale ?? 'KOGON MINING SARL'}</p>
@@ -106,7 +116,8 @@ export const DocumentImprimable = ({ documentId, onFermer }: { documentId: strin
             </div>
             <div className="text-right text-[10px]">
               <p className="font-bold">{FAMILLES[payload.famille] ?? payload.famille}</p>
-              <p>Réf. <b>{payload.reference}</b></p>
+              <p>Réf. <b>{payload.reference ?? 'sans numéro'}</b></p>
+              {copie ? <p className="font-bold">COPIE n° {copie}</p> : null}
               <p>Modèle {payload.modele.code} v{payload.modele.version}</p>
               <p>Généré le {dateHeure(payload.genere_le)}</p>
             </div>
@@ -142,6 +153,31 @@ export const DocumentImprimable = ({ documentId, onFermer }: { documentId: strin
             </section>
           )}
 
+          {(payload.donnees.entete?.length ?? 0) > 0 && (
+            <section className="mt-3 grid grid-cols-3 gap-x-3 gap-y-1 border border-black p-2 text-[10px]">
+              {payload.donnees.entete!.map((e) => <p key={e.libelle}><b>{e.libelle}</b> {nombre(e.valeur) || '—'}</p>)}
+            </section>
+          )}
+          {payload.donnees.description && <p className="mt-3 border border-black p-2 text-[10px]">{payload.donnees.description}</p>}
+          {(payload.donnees.tableaux ?? []).map((t) => (
+            <section key={t.cle} className="mt-3">
+              <p className="text-[10px] font-bold uppercase">{t.titre}</p>
+              <table className="w-full border-collapse text-[9px]">
+                <thead><tr>{t.colonnes.map((c) => <th key={c.cle} className="border border-black bg-stone-100 px-1 py-1 text-left">{c.libelle}</th>)}</tr></thead>
+                <tbody>{t.lignes.map((l, i) => (
+                  <tr key={i}>{t.colonnes.map((c) => <td key={c.cle} className="border border-black px-1 py-1 align-top">{nombre(l[c.cle])}</td>)}</tr>
+                ))}</tbody>
+              </table>
+            </section>
+          ))}
+          {payload.donnees.totaux && (
+            <section className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1 border border-black p-2 text-[10px]">
+              {(payload.modele.sections?.find((x) => x.type === 'totaux')?.champs ?? Object.keys(payload.donnees.totaux).map((k) => ({ cle: k, libelle: k })))
+                .map((c) => <p key={c.cle}><b>{c.libelle}</b> {nombre(payload.donnees.totaux?.[c.cle]) || '—'}</p>)}
+            </section>
+          )}
+          {payload.donnees.observations && <p className="mt-2 border border-black p-2 text-[10px]"><b>Observations</b> {payload.donnees.observations}</p>}
+
           {colonnes.length > 0 && (
             <table className="mt-3 w-full border-collapse text-[9px]">
               <thead><tr>{colonnes.map((c) => <th key={c} className="border border-black bg-stone-100 px-1 py-1 text-left">{libelle(c)}</th>)}</tr></thead>
@@ -174,7 +210,7 @@ export const DocumentImprimable = ({ documentId, onFermer }: { documentId: strin
           </section>
 
           <footer className="mt-4 border-t border-black pt-1 text-[8px] text-stone-700">
-            <p>{payload.reference} · empreinte {payload.hash_final ?? payload.hash_contenu} · pièces jointes : {payload.pieces.length} · page 1</p>
+            <p>{payload.reference ?? 'Gabarit vierge, sans numéro'}{copie ? ` · COPIE n° ${copie}` : ''} · empreinte {payload.hash_final ?? payload.hash_contenu ?? 'sans objet'} · pièces jointes : {payload.pieces.length} · page 1</p>
             <p>Document généré par SIGTB à partir des données autorisées ; il ne remplace pas les données métier.</p>
           </footer>
         </article>

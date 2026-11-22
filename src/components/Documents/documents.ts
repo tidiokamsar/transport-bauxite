@@ -1,15 +1,18 @@
-// Documents des fiches (D-131) : modeles, statuts et libelles partages par
+// Documents des fiches (D-131, repris par D-137) : modeles, statuts et libelles partages par
 // les ecrans. Aucune valeur metier n'est calculee ici.
 
-export type StatutDocument = 'genere' | 'en_signature' | 'signe' | 'retourne' | 'archive' | 'a_corriger' | 'annule';
+export type StatutDocument = 'genere' | 'en_signature' | 'signe' | 'attente_retour' | 'retourne' | 'controle' | 'archive' | 'a_corriger' | 'remplace' | 'annule';
 
 export const STATUTS_DOCUMENT: Record<StatutDocument, { texte: string; teinte: 'vert' | 'orange' | 'rouge' | 'gris' | 'bleu' }> = {
   genere: { texte: 'Généré', teinte: 'bleu' },
   en_signature: { texte: 'En signature', teinte: 'orange' },
   signe: { texte: 'Signé', teinte: 'vert' },
+  attente_retour: { texte: 'Retour du papier attendu', teinte: 'orange' },
   retourne: { texte: 'Retour reçu', teinte: 'orange' },
+  controle: { texte: 'Retour contrôlé', teinte: 'vert' },
   archive: { texte: 'Archivé', teinte: 'gris' },
   a_corriger: { texte: 'À corriger', teinte: 'rouge' },
+  remplace: { texte: 'Remplacé', teinte: 'gris' },
   annule: { texte: 'Annulé', teinte: 'gris' },
 };
 
@@ -52,6 +55,7 @@ export const PREUVES: { valeur: string; libelle: string }[] = [
   { valeur: 'image_signature', libelle: 'Image de signature (non qualifiée)' },
   { valeur: 'signature_electronique_interne', libelle: 'Signature électronique interne' },
   { valeur: 'cachet_physique', libelle: 'Cachet physique apposé' },
+  { valeur: 'cachet_electronique', libelle: 'Cachet électronique interne' },
 ];
 
 export const estSignable = (statut: string) => statut === 'genere' || statut === 'en_signature';
