@@ -1,31 +1,34 @@
 import { expect, test } from '@playwright/test';
 import { PROFIL, simulerApi } from './api-simulee';
 
-// Catalogue des fiches (D-104, T2) : les 21 familles se lisent depuis la
-// vue active, avec leur statut reel (deployee/cible) et leurs rattachements.
+// Catalogue des fiches (D-104, catalogue de reference D-144) : les familles
+// se lisent depuis la vue active, avec leur etat d'integration reel et leurs
+// rattachements. Depuis D-139, le catalogue est un onglet des Parametres
+// (administrateur) ; l'ancienne adresse #/catalogue-fiches y renvoie.
 
+const base = { profils: [], pieces: [], champs: [], regles_validation: [], niveau: null, domaine: null, note: null, remplace_par: null };
 const FICHES = [
-  { code: 'FR', version: 1, nom: 'Rotations camion', objectif: 'Consigner chaque rotation.', module_proprietaire: 'trips',
+  { ...base, code: 'FR', version: 3, nom: 'Rotations camion', objectif: 'Consigner chaque rotation.', module_proprietaire: 'trips',
     modules_consommateurs: ['trips', 'dispatch', 'planning', 'invoices', 'contracts'], profils: ['agent terrain'], pieces: ['fiche signee'],
-    champs: [{ champ: 'voyage', obligatoire: true, regle: 'voyage livre' }], regles_validation: ['ticket unique'], statut: 'deployee' },
-  { code: 'FP', version: 1, nom: 'Pointage des engins', objectif: 'Pointer les heures.', module_proprietaire: 'trips',
-    modules_consommateurs: ['maintenance', 'contracts'], profils: [], pieces: [], champs: [], regles_validation: [], statut: 'deployee' },
-  { code: 'FCS', version: 1, nom: 'Cloture de poste', objectif: 'Cloturer un poste.', module_proprietaire: 'planning',
-    modules_consommateurs: ['planning', 'trips'], profils: [], pieces: [], champs: [], regles_validation: [], statut: 'cible' },
+    champs: [{ champ: 'voyage', obligatoire: true, regle: 'voyage livre' }], regles_validation: ['ticket unique'], niveau: 'T', etat_integration: 'operationnel' },
+  { ...base, code: 'FP', version: 3, nom: 'Pointage des engins', objectif: 'Pointer les heures.', module_proprietaire: 'maintenance',
+    modules_consommateurs: ['maintenance', 'contracts'], etat_integration: 'operationnel' },
+  { ...base, code: 'FER', version: 1, nom: 'Evenement de rotation', objectif: 'Consigner un evenement de rotation.', module_proprietaire: 'trips',
+    modules_consommateurs: ['planning', 'trips'], etat_integration: 'configuration_seule' },
 ];
 
 test.describe('Catalogue des fiches', () => {
-  test('les familles se lisent avec leur statut reel', async ({ page }) => {
-    await simulerApi(page, { profiles: PROFIL, v_fiches_catalogue_actives: FICHES });
+  test('les familles se lisent avec leur etat d\'integration reel', async ({ page }) => {
+    await simulerApi(page, { profiles: PROFIL, v_fiches_catalogue_actives: FICHES, fiches_catalogue: [], v_documents_modeles_courants: [] });
     await page.setViewportSize({ width: 1600, height: 1200 });
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Catalogue des fiches' }).click();
+    await page.goto('/#/catalogue-fiches');
+    await expect(page).toHaveURL(/#\/settings\?onglet=catalogue-fiches/);
     await expect(page.getByRole('heading', { name: 'Catalogue des fiches' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'FR · Rotations camion (v1)' })).toBeVisible();
-    await expect(page.getByText('Déployée').first()).toBeVisible();
-    await page.getByRole('button', { name: /FCS/ }).click();
-    await expect(page.getByRole('heading', { name: /FCS · Cloture de poste/ })).toBeVisible();
-    await expect(page.getByText('Cible').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'FR · Rotations camion (v3)' })).toBeVisible();
+    await expect(page.getByText('Opérationnelle').first()).toBeVisible();
+    await page.getByRole('navigation', { name: 'Familles de fiches' }).getByRole('button', { name: /FER/ }).click();
+    await expect(page.getByRole('heading', { name: /FER · Evenement de rotation/ })).toBeVisible();
+    await expect(page.getByText('Configuration seule').first()).toBeVisible();
     await expect(page.getByText('planning, trips')).toBeVisible();
   });
 });

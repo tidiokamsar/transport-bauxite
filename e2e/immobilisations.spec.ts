@@ -4,8 +4,8 @@ import { PROFIL, repondre, simulerApi } from './api-simulee';
 // Immobilisations des engins loues (D-022, D-025) avec l'API simulee, aux
 // pages standard (D-090) : liste du mois et synthese par imputation,
 // declaration en pleine page (imputation a choisir, aucune valeur par
-// defaut), fiche et annulation motivee en page d'action, cloture refusee
-// quand une intervention du loueur est en cours.
+// defaut), fiche et annulation motivee en page d'action, cloture directe
+// remplacee par la fiche de remise en service FRET (D-143).
 
 const ilYa = (heures: number) => new Date(Date.now() - heures * 3_600_000).toISOString();
 
@@ -58,7 +58,8 @@ test.describe('Immobilisations', () => {
     await page.getByRole('button', { name: /^Fiche RC-1001 du/ }).click();
     await expect(page).toHaveURL(/#\/immobilisations\/i1$/);
     const fiche = page.getByRole('article', { name: /^Fiche RC-1001 · Panne/ });
-    await expect(fiche.getByRole('link', { name: 'Remettre en service' })).toBeVisible();
+    // D-143 : la remise en service passe par la fiche FRET (une seule porte).
+    await expect(fiche.getByRole('link', { name: 'Imprimer / Saisir la fiche de remise en service' })).toBeVisible();
     await expect(fiche.getByRole('link', { name: 'Demander l\'intervention du loueur' })).toBeVisible();
     await fiche.getByRole('tab', { name: 'Historique' }).click();
     await expect(fiche.getByText('Immobilisation déclarée')).toBeVisible();
@@ -99,15 +100,18 @@ test.describe('Immobilisations', () => {
     await expect(page).toHaveURL(/#\/immobilisations\/nouvelle$/);
   });
 
-  test('cloture refusee par son adresse quand une intervention du loueur est en cours', async ({ page }) => {
+  test('cloture directe retiree : son adresse renvoie a la fiche de remise en service', async ({ page }) => {
+    // D-143 : l'immobilisation n'est cloturee qu'a la validation de la fiche
+    // FRET ; l'ancienne adresse de cloture n'offre plus de bouton Cloturer.
     await simulerApi(page, {
       profiles: PROFIL, vehicles: ENGINS, immobilisations: [OUVERTE],
       v_interventions_loueur: [{ id: 'x1', immobilisation_id: 'i1', statut: 'prise_en_charge' }],
     });
     await page.setViewportSize({ width: 1600, height: 1200 });
     await page.goto('/#/immobilisations/i1/cloturer');
-    await expect(page.getByText('Action impossible')).toBeVisible();
-    await expect(page.getByText(/se clôture par la validation de la remise en service/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Remettre en service' })).toBeVisible();
+    await expect(page.getByText(/La remise en service passe par la fiche FRET/)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Imprimer la fiche de remise en service' })).toHaveAttribute('href', '#/immobilisations/i1/remise-service');
     await expect(page.getByRole('button', { name: 'Clôturer' })).toHaveCount(0);
   });
 });

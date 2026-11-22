@@ -1,26 +1,30 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PROFIL, repondre, simulerApi } from './api-simulee';
 
-// Centre des decisions, comparaison de periodes et prevention HSE (D-068)
-// avec l'API simulee : alertes du serveur par priorite et resolution
-// motivee, ecart et prudence entre deux periodes, filtres transmis au
+// Centre des decisions (poste de commandement D-160), comparaison de
+// periodes et prevention HSE (D-068) avec l'API simulee : file des dossiers
+// par priorite et resolution motivee, ecart et prudence entre deux periodes, filtres transmis au
 // serveur, dotation EPI et signature d'un plan de prevention.
 
-const ELEMENTS = [
-  { nature: 'alerte', priorite: 3, gravite: 'warning', categorie: 'Maintenance', objet: 'Immobilisation longue : CAM-01', reference: null,
-    detail: 'Immobilisé depuis 100 h (seuil 48 h)', depuis: '2026-11-10T08:00:00Z', ecran: 'immobilisations', alerte_id: 'al2', statut: 'active',
-    regle: 'immobilisation_longue', condition_levee_le: '2026-11-14T08:00:00Z', detectee_le: '2026-11-12T08:00:00Z' },
-  { nature: 'validation', priorite: 2, gravite: null, categorie: 'Achats', objet: 'Bon de commande à approuver', reference: 'BC-2026-00009',
-    detail: '70000 GNF', depuis: '2026-11-14T08:00:00Z', ecran: 'purchases', alerte_id: null, statut: null, regle: null, condition_levee_le: null, detectee_le: null },
-  { nature: 'alerte', priorite: 1, gravite: 'critical', categorie: 'HSE', objet: 'Contrôle avant départ non conforme : CAM-02', reference: null,
-    detail: 'Freins : fuite', depuis: '2026-11-15T06:00:00Z', ecran: 'controles-depart', alerte_id: 'al1', statut: 'active',
-    regle: 'controle_non_conforme', condition_levee_le: null, detectee_le: '2026-11-15T06:05:00Z' },
+const dossier = (id: string, numero: string, titre: string, priorite: string, rang: number, etat: string, extra: Record<string, unknown> = {}) => ({
+  id, numero, origine: 'alerte', evenement_id: null, alerte_id: `al-${id}`, type: 'alerte', type_libelle: 'Alerte', source: 'alertes', module: 'alerts',
+  priorite, priorite_rang: rang, titre, etat, regle_code: null, regle_libelle: null, regle_a_confirmer: null, site_id: null, site_nom: null,
+  vehicle_id: null, immatriculation: null, driver_id: null, chauffeur_nom: null, trip_id: null, trip_reference: null,
+  detecte_le: '2026-11-15T06:00:00Z', ouvert_le: '2026-11-15T06:05:00Z', echeance_prise_en_charge: null, delai_depasse: false,
+  validation_requise: false, separation_requise: false, escalade_niveau: 0, qualifie_le: null, acquitte_le: null, affecte_a: null, affecte_nom: null,
+  affecte_role: null, affecte_le: null, consigne: null, intervention_le: null, resolu_par: null, resolu_nom: null, resolu_le: null, resolution: null,
+  valide_le: null, cloture_le: null, motif_cloture: null, sans_action: false, pour_moi: false, description: null, evenement_statut: null,
+  condition_levee_le: null, motif_levee: null, alerte_ecran: null, latitude: null, longitude: null, precision_m: null, position_capture_le: null,
+  position_fournie: false, recu_le: null, nb_pieces: 0, nb_objets: 0, ...extra,
+});
+// Volontairement dans le desordre : la file les trie par priorite puis anciennete.
+const DOSSIERS = [
+  dossier('d2', 'DC-2026-00002', 'Immobilisation longue : CAM-01', 'moyenne', 3, 'acquitte',
+    { acquitte_le: '2026-11-12T09:00:00Z', detecte_le: '2026-11-12T08:00:00Z', condition_levee_le: '2026-11-14T08:00:00Z', description: 'Immobilisé depuis 100 h (seuil 48 h)' }),
+  dossier('d1', 'DC-2026-00001', 'Contrôle avant départ non conforme : CAM-02', 'critique', 1, 'ouvert', { description: 'Freins : fuite' }),
 ];
-const REGLES = [
-  { regle: 'immobilisation_longue', libelle: 'Immobilisation longue', domaine: 'Maintenance', cle: 'alerte_immobilisation_longue_h', type_reglage: 'seuil', unite: 'h',
-    gravite: 'warning', description: 'Immobilisation ouverte', en_service: true, seuil: 48 },
-  { regle: 'ecart_carburant', libelle: 'Écart d\'inventaire carburant', domaine: 'Carburant', cle: 'alerte_ecart_carburant_l', type_reglage: 'seuil', unite: 'L',
-    gravite: 'warning', description: 'Inventaire', en_service: false, seuil: null },
+const VALIDATIONS = [
+  { categorie: 'Achats', objet: 'Bon de commande à approuver', reference: 'BC-2026-00009', detail: '70000 GNF', depuis: '2026-11-14T08:00:00Z', ecran: 'purchases' },
 ];
 
 const base = { calcule_le: '2026-11-15T12:00:00Z', detail: null, nature: 'periode' };
@@ -39,33 +43,40 @@ const ouvrir = async (page: Page, groupe: string, ecran: string) => {
 };
 
 test.describe('Centre des decisions et HSE (D-068)', () => {
-  test('alertes du serveur par priorite, resolution motivee', async ({ page }) => {
-    await simulerApi(page, { profiles: PROFIL });
+  test('file du centre de controle par priorite, resolution motivee, autres decisions', async ({ page }) => {
+    // D-160 : le Centre des decisions devient le poste de commandement : une
+    // file unique de dossiers (v_file_controle), triee par priorite puis
+    // anciennete ; le serveur decide (capacites, separation, motifs).
+    await simulerApi(page, { profiles: PROFIL, v_file_controle: DOSSIERS, dossiers_controle_journal: [], dossiers_controle_objets: [] });
     const actualisations: unknown[] = [];
     const resolutions: Record<string, unknown>[] = [];
-    await page.route('**/rest/v1/rpc/actualiser_alertes', (route) => { actualisations.push(1); return repondre(route, 0); });
-    await page.route('**/rest/v1/rpc/centre_decisions', (route) => repondre(route, ELEMENTS));
-    await page.route('**/rest/v1/rpc/regles_alertes', (route) => repondre(route, REGLES));
-    await page.route('**/rest/v1/rpc/resoudre_alerte', (route) => { resolutions.push(route.request().postDataJSON()); return repondre(route, null); });
+    await page.route('**/rest/v1/rpc/actualiser_file_controle', (route) => { actualisations.push(1); return repondre(route, 0); });
+    await page.route('**/rest/v1/rpc/mes_validations', (route) => repondre(route, VALIDATIONS));
+    await page.route('**/rest/v1/rpc/mes_capacites_centre', (route) => repondre(route, ['acquitter', 'intervenir', 'valider', 'cloturer']));
+    await page.route('**/rest/v1/rpc/resoudre_dossier', (route) => { resolutions.push(route.request().postDataJSON()); return repondre(route, null); });
     await ouvrir(page, 'Exploitation', 'Centre des décisions');
     await expect(page.getByRole('heading', { name: 'Centre des décisions' })).toBeVisible();
-    await expect(page.getByText('Contrôle avant départ non conforme : CAM-02')).toBeVisible();
-    const titres = await page.locator('h2').allInnerTexts();
-    const rang = (t: string) => titres.findIndex((x) => x.includes(t));
-    expect(rang('Critique')).toBeGreaterThan(-1);
-    expect(rang('Critique')).toBeLessThan(rang('Décision en attente'));
-    expect(rang('Décision en attente')).toBeLessThan(rang('Avertissement'));
-    await expect(page.getByText('Condition levée le')).toBeVisible();
-    await expect(page.getByText('Inactive : seuil non saisi (alerte_ecart_carburant_l)')).toBeVisible();
-    await expect(page.getByText('Active : seuil 48 h')).toBeVisible();
+    const lignes = page.getByRole('row');
+    await expect(lignes.nth(1)).toContainText('Contrôle avant départ non conforme : CAM-02');
+    await expect(lignes.nth(1)).toContainText('Critique');
+    await expect(lignes.nth(2)).toContainText('Immobilisation longue : CAM-01');
     expect(actualisations.length).toBeGreaterThan(0);
-    const resoudre = page.getByRole('button', { name: 'Résoudre Immobilisation longue : CAM-01' });
-    await expect(resoudre).toBeDisabled();
-    await page.getByLabel('Motif de résolution Immobilisation longue : CAM-01').fill('Remise en service validée');
-    await resoudre.click();
+
+    await page.getByRole('button', { name: 'Dossier DC-2026-00002' }).click();
+    await expect(page).toHaveURL(/#\/alerts\/d2$/);
+    await expect(page.getByText('Condition levée le')).toBeVisible();
+    await page.getByRole('link', { name: 'Résoudre', exact: true }).click();
+    const form = page.getByRole('form', { name: 'Résoudre' });
+    const confirmer = form.getByRole('button', { name: 'Résoudre' });
+    await expect(confirmer).toBeDisabled();
+    await form.getByLabel('Motif *').fill('Remise en service validée');
+    await confirmer.click();
     await expect.poll(() => resolutions.length).toBe(1);
-    expect(resolutions[0]).toMatchObject({ p_alerte: 'al2', p_motif: 'Remise en service validée' });
-    await page.getByRole('button', { name: 'Ouvrir Bon de commande à approuver' }).click();
+    expect(resolutions[0]).toMatchObject({ p_id: 'd2', p_resolution: 'Remise en service validée' });
+
+    await page.goto('/#/alerts');
+    await expect(page.getByText('Autres décisions en attente (1)')).toBeVisible();
+    await page.getByRole('button', { name: 'Ouvrir', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Achats', exact: true })).toBeVisible();
   });
 

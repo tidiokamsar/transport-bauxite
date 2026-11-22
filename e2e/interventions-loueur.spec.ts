@@ -2,9 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { ADMIN, PROFIL, repondre, simulerApi } from './api-simulee';
 
 // Interventions du loueur (D-049) avec l'API simulee, aux pages standard
-// (D-090) : retard signale, validation de la remise en service en page
-// d'action, demande en pleine page depuis une immobilisation, refus de la
-// decision par la personne qui a saisi la fin.
+// (D-090) : retard signale, remise en service par la fiche FRET (D-143),
+// demande en pleine page depuis une immobilisation, refus de la decision par
+// la personne qui a saisi la fin.
 
 const ilYa = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
 const INTERVENTION = {
@@ -33,7 +33,7 @@ const ouvrir = async (page: Page) => {
 };
 
 test.describe('Interventions du loueur', () => {
-  test('retard signale, remise en service validee, demande depuis une immobilisation', async ({ page }) => {
+  test('retard signale, remise en service par la fiche FRET, demande depuis une immobilisation', async ({ page }) => {
     await simulerApi(page, jeu);
     const appels: { fonction: string; corps: Record<string, unknown> }[] = [];
     for (const fonction of ['demander_intervention_loueur', 'valider_remise_en_service']) {
@@ -48,11 +48,11 @@ test.describe('Interventions du loueur', () => {
     await fiche.getByRole('tab', { name: /Pièces remplacées/ }).click();
     await expect(fiche.getByText('INJ-7')).toBeVisible();
 
-    await fiche.getByRole('link', { name: 'Valider la remise en service' }).click();
-    const decision = page.getByRole('form', { name: 'Valider la remise en service' });
-    await decision.getByRole('button', { name: 'Valider la remise en service' }).click();
-    await expect.poll(() => appels.length).toBe(1);
-    expect(appels[0]).toMatchObject({ fonction: 'valider_remise_en_service', corps: { p_id: 'i1', p_valider: true } });
+    // D-143 : la remise en service se valide par la fiche FRET (une seule porte),
+    // imprimee depuis l'immobilisation d'origine ; rien n'est decide ici.
+    await fiche.getByRole('link', { name: 'Imprimer / Saisir la fiche de remise en service' }).click();
+    await expect(page).toHaveURL(/#\/immobilisations\/m2\/remise-service$/);
+    expect(appels).toHaveLength(0);
 
     await page.goto('/#/interventions-loueur');
     await page.getByRole('link', { name: 'Demander l\'intervention CHG-01' }).click();
@@ -60,8 +60,8 @@ test.describe('Interventions du loueur', () => {
     await expect(f.getByLabel('Description *')).toHaveValue('Fuite hydraulique');
     await f.getByLabel('Délai contractuel d\'intervention (h)').fill('4');
     await page.getByRole('button', { name: 'Enregistrer la demande' }).click();
-    await expect.poll(() => appels.length).toBe(2);
-    expect(appels[1]).toMatchObject({ fonction: 'demander_intervention_loueur', corps: { p_immobilisation_id: 'm1', p_canal: 'courriel', p_description: 'Fuite hydraulique', p_delai_contractuel_heures: 4 } });
+    await expect.poll(() => appels.length).toBe(1);
+    expect(appels[0]).toMatchObject({ fonction: 'demander_intervention_loueur', corps: { p_immobilisation_id: 'm1', p_canal: 'courriel', p_description: 'Fuite hydraulique', p_delai_contractuel_heures: 4 } });
   });
 
   test('refus motive exige ; decision refusee a la personne qui a saisi la fin', async ({ page }) => {
@@ -80,9 +80,11 @@ test.describe('Interventions du loueur', () => {
   });
 
   test('la personne qui a saisi la fin ne decide pas de la remise en service', async ({ page }) => {
+    // Seule decision encore prise ici : le refus (la validation passe par la FRET,
+    // dont la validation exige aussi une autre personne que le saisisseur).
     await simulerApi(page, { ...jeu, v_interventions_loueur: [{ ...INTERVENTION, fin_saisie_par: ADMIN }] });
     await page.setViewportSize({ width: 1600, height: 1200 });
-    await page.goto('/#/interventions-loueur/i1/valider');
+    await page.goto('/#/interventions-loueur/i1/refuser');
     await expect(page.getByText('Action impossible')).toBeVisible();
     await expect(page.getByText(/autre personne que celle qui a saisi la fin/)).toBeVisible();
   });

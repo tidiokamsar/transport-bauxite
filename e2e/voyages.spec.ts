@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { aujourdhuiA, PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE } from './api-simulee';
 
 // Voyages & Rotations (CDC 12) avec l'API simulee : liste du jour par phase,
-// fiche du voyage, transition par la fonction serveur avancer_voyage et
+// fiche du voyage, transition par la fonction serveur avancer_voyage (sans
+// pesee au depart, D-142) et
 // creation par creer_voyage. Le serveur reste juge ; ici on verifie que
 // l'ecran envoie ce qui a ete saisi, sans valeur ajoutee.
 
@@ -60,13 +61,14 @@ test.describe('Voyages & Rotations', () => {
     await expect(page.getByRole('button', { name: 'Exporter' })).toBeDisabled();
   });
 
-  test('liste par phase, fiche, et pesee envoyee au serveur', async ({ page }) => {
+  test('liste par phase, fiche, et depart envoye au serveur sans pesee KOGON', async ({ page }) => {
     await simulerApi(page, {
       ...REFERENTIEL,
       trips: [
         voyage('t1', 'VYG-261110-001', 'LOADED'),
         voyage('t2', 'VYG-261110-002', 'ACCEPTED', { vehicle_id: 'v2', driver_id: 'c2', net_weight: 40.7, accepted_tonnage: 40 }),
-        voyage('t3', 'VYG-261110-003', 'IN_TRANSIT', { net_weight: 41.2 }),
+        // D-148 : le tonnage affiche est l'accepte, sinon le recu CBG ; jamais le poids KOGON.
+        voyage('t3', 'VYG-261110-003', 'IN_TRANSIT', { net_weight: 39, net_weight_reception: 41.2 }),
       ],
       trip_events: [
         { id: 'e1', etat_avant: null, etat_apres: 'ASSIGNED', survenu_le: aujourdhuiA(5), enregistre_le: aujourdhuiA(5), origine: 'declare', note: null, donnees: {} },
@@ -93,16 +95,18 @@ test.describe('Voyages & Rotations', () => {
     await fiche.getByRole('tab', { name: /^Chronologie/ }).click();
     await expect(fiche.getByRole('region', { name: 'Événements' })).toBeVisible();
     await fiche.getByRole('tab', { name: /^Synthèse/ }).click();
-    await fiche.getByRole('region', { name: 'Étape suivante' }).getByRole('link', { name: 'Pesée au départ' }).click();
-    const form = page.getByRole('form', { name: /Pesée au départ/ });
+    // D-142 : la pesee au depart est retiree (KOGON ne pese pas) ; l'etape suivante est le depart.
+    const etape = fiche.getByRole('region', { name: 'Étape suivante' });
+    await expect(etape.getByRole('link', { name: 'Pesée au départ' })).toHaveCount(0);
+    await etape.getByRole('link', { name: 'Départ' }).click();
+    const form = page.getByRole('form', { name: /Départ/ });
     await expect(form).toContainText('non pesé');
-    await form.getByLabel('Poids brut (t)').fill('56,4');
-    await form.getByLabel('Tare (t)').fill('15,7');
+    await expect(form.getByLabel('Poids brut (t)')).toHaveCount(0);
     await page.screenshot({ path: 'test-results/voyages-fiche.png' });
-    await form.getByRole('button', { name: /Enregistrer : Pesé au départ/ }).click();
+    await form.getByRole('button', { name: /Enregistrer : En route/ }).click();
 
     await expect.poll(() => corps).not.toBeNull();
-    expect(corps).toMatchObject({ p_trip_id: 't1', p_etat: 'WEIGHED_OUT', p_donnees: { brut: 56.4, tare: 15.7 }, p_note: null });
+    expect(corps).toMatchObject({ p_trip_id: 't1', p_etat: 'IN_TRANSIT', p_donnees: {}, p_note: null });
   });
 
   test('un refus du serveur est affiche tel quel', async ({ page }) => {

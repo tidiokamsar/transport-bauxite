@@ -110,7 +110,10 @@ test.describe('Suivi et recouvrement', () => {
       delai_recouvrement_jours: 38, factures_soldees: 2, creances_en_retard: 1, montant_en_retard: 400, factures_a_signer: 1,
       ecarts_detectes: 1000, ecarts_recouvres: 600, factures_fournisseur_controlees: 2,
     }]);
-    await aller(page, 'Mon tableau de bord');
+    // « Mon tableau de bord » est un onglet du Tableau de bord (D-139).
+    await page.setViewportSize({ width: 1600, height: 1200 });
+    await page.goto('/');
+    await page.getByRole('tab', { name: 'Mon poste (contrats)' }).click();
     await expect(page.getByText('4,5 j')).toBeVisible();
     await expect(page.getByText('1 000 / 600')).toBeVisible();
     await expect(page.getByText('Phase 6')).toBeVisible();

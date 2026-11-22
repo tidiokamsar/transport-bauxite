@@ -80,7 +80,7 @@ test.describe('Registre carburant', () => {
     const receptions: Record<string, unknown>[] = [];
     await page.route('**/rest/v1/rpc/receptionner_livraison_cbg', (route) => { receptions.push(route.request().postDataJSON()); return repondre(route, 'r1'); });
     await ouvrir(page);
-    await page.getByRole('link', { name: 'Réception CBG' }).click();
+    await page.getByRole('link', { name: 'Réception CBG', exact: true }).click();
     const f = page.getByRole('form', { name: 'Réception d\'une livraison CBG' });
     await f.getByLabel('Stockage de réception *').selectOption('s1');
     await f.getByLabel('Livraison CBG *').selectOption('l1');

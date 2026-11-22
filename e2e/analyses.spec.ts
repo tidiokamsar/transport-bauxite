@@ -45,26 +45,34 @@ test.describe('Écrans remis à niveau', () => {
       { vehicle_id: 'v2', heures_periode: 240, heures_arret: 36, pannes: 2, heures_pannes: 30, mttr_heures: 15, mtbf_heures: 102, disponibilite_pct: 85, derniere_panne: '2026-11-05T00:00:00Z', heures_loueur: 30 },
       { vehicle_id: 'v1', heures_periode: 240, heures_arret: 0, pannes: 0, heures_pannes: 0, mttr_heures: null, mtbf_heures: null, disponibilite_pct: 100, derniere_panne: null, heures_loueur: 0 },
     ]);
-    await aller(page, 'Reporting & Analyse', 'Fiabilité des engins');
+    // Les trois analyses de la flotte forment un seul ecran a onglets (D-139).
+    await aller(page, 'Reporting & Analyse', 'Analyses de la flotte');
+    await page.getByRole('tab', { name: 'Fiabilité des engins' }).click();
     await expect(page.getByText('15,0 h').first()).toBeVisible();
     await expect(page.getByText('92,5 %')).toBeVisible();
     await page.screenshot({ path: 'test-results/fiabilite.png', fullPage: true });
   });
 
-  test('plein unitaire : enregistre les litres sans inventer le prix', async ({ page }) => {
-    await simulerApi(page, { profiles: PROFIL, vehicles: ENGINS, drivers: [], fuel_transactions: [], stockages_carburant: [] });
-    // Saisie par la fonction serveur saisir_plein (D-062), plus d'insertion directe.
-    const envois: Record<string, unknown>[] = [];
+  test('distribution aux engins : prix jamais invente, saisie directe retiree au profit de la fiche FC', async ({ page }) => {
+    // D-140 : la saisie directe d'un plein (saisir_plein) est retiree ; chaque
+    // plein vient d'une fiche de distribution FC validee. Le prix n'est jamais
+    // saisi ni invente sur un plein : sans prix, la liste affiche un tiret.
+    const mois = new Date().toISOString().slice(0, 7);
+    await simulerApi(page, {
+      profiles: PROFIL, vehicles: ENGINS, drivers: [], stockages_carburant: [], fiches_carburant_lignes: [],
+      fuel_transactions: [{ id: 'p1', transaction_date: `${mois}-01`, reference: 'PL-001', vehicle_id: 'v1', driver_id: null, volume_liters: 250, unit_price: null, total_cost: null,
+        transaction_type: 'refuel', supplier: null, site_id: null, odometer_reading: null, notes: null, created_at: `${mois}-01T08:00:00Z`, created_by: null }],
+    });
+    const envois: unknown[] = [];
     await page.route('**/rest/v1/rpc/saisir_plein', (route) => { envois.push(route.request().postDataJSON()); return repondre(route, 'p1'); });
     await aller(page, 'Carburant', 'Distribution aux engins');
-    // Saisie en pleine page (D-090).
-    await page.getByRole('link', { name: 'Saisir un plein' }).click();
-    const f = page.getByRole('form', { name: 'Saisir un plein' });
-    await f.getByLabel('Engin *').selectOption({ label: 'RC-1001' });
-    await f.getByLabel('Litres *').fill('250');
-    await f.getByRole('button', { name: 'Enregistrer' }).click();
-    await expect.poll(() => envois.length).toBe(1);
-    expect(envois[0]).toMatchObject({ p_vehicle: 'v1', p_litres: 250, p_stockage: null });
-    expect(Object.keys(envois[0])).not.toContain('p_prix');
+    const ligne = page.getByRole('row').filter({ hasText: 'PL-001' });
+    await expect(ligne).toContainText('RC-1001');
+    await expect(ligne).toContainText('—');
+    await expect(page.getByRole('link', { name: 'Saisir un plein' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche de distribution' })).toHaveAttribute('href', '#/fuel/fiche/imprimer');
+    await page.goto('/#/fuel/nouveau');
+    await expect(page.getByText("Saisie directe d'un plein retirée")).toBeVisible();
+    expect(envois).toHaveLength(0);
   });
 });

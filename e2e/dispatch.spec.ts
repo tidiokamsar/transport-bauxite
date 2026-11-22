@@ -14,7 +14,7 @@ const aujourdhui = () => {
 const voyage = (id: string, reference: string, extra: Record<string, unknown> = {}) => ({
   id, reference, etat: 'PLANNED', departure_site_id: SITE_MINE, arrival_site_id: SITE_DEPOT,
   vehicle_id: null, driver_id: null, loader_vehicle_id: null,
-  status: 'planned', net_weight: null, load_weight: null, actual_arrival_time: null, ...extra,
+  status: 'planned', net_weight: null, load_weight: null, actual_arrival_time: null, accepted_tonnage: null, net_weight_reception: null, ...extra,
 });
 
 const JEU = {
