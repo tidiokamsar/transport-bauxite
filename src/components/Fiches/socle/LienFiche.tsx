@@ -19,7 +19,7 @@ interface Origine {
   scans: number | null; nb_ecarts: number | null; motif_renvoi: string | null; engin: string | null; voyage: string | null; site: string | null;
 }
 
-const OBJETS: Record<string, string> = { voyage: 'un voyage', poste: 'le poste', engin: 'un engin', cuve: 'une cuve', dispatch: 'le Dispatch', fiche: 'la fiche' };
+const OBJETS: Record<string, string> = { voyage: 'un voyage', poste: 'le poste', engin: 'un engin', cuve: 'une cuve', dispatch: 'le Dispatch', fiche: 'la fiche', immobilisation: 'une immobilisation' };
 
 export const EtatFiche = ({ etat }: { etat: string | null | undefined }) => {
   const e = ETATS_VISIBLES[etatVisible(etat)];

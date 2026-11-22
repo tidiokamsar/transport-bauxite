@@ -14,10 +14,14 @@ import {
   heuresDansPeriode, type ActionImmobilisation, type ImmobilisationFiche,
 } from './immobilisations';
 import { LIBELLE_STATUT_INTERVENTION, VUE_INTERVENTIONS } from './interventions';
+import { RemisesServiceListe } from './RemiseService';
+import { routeImpressionRemise } from './fret';
 
 // Fiche d'une immobilisation (D-025, D-049, D-090) : arret, imputation,
 // interventions du loueur rattachees, journal (immobilisations_journal),
-// actions selon le droit et l'etat.
+// actions selon le droit et l'etat. D-143 : la remise en service passe par la
+// fiche FRET (« Imprimer / Saisir la fiche de remise en service ») ; plus de
+// cloture directe depuis l'ecran (cloturer_immobilisation reste au serveur).
 
 interface Journal { id: string; immobilisation_id: string; action: string; motif: string | null; auteur: string | null; le: string }
 interface InterventionResume { id: string; numero: string; immobilisation_id: string; statut: keyof typeof LIBELLE_STATUT_INTERVENTION; demande_le: string; technicien: string | null }
@@ -76,7 +80,8 @@ export const DetailImmobilisation = ({ id }: { id: string }) => {
       actions={[
         { id: 'demander', libelle: 'Demander l\'intervention du loueur', icone: <Send className="h-4 w-4" />, visible: demandePossible,
           vers: ecrireRoute({ vue: VUE_INTERVENTIONS, mode: 'nouveau', requete: { immobilisation: id } }) },
-        { id: 'cloturer', libelle: 'Remettre en service', icone: <Wrench className="h-4 w-4" />, visible: possible('cloturer'), ton: 'principal', vers: routeAction(VUE_IMMOBILISATIONS, id, 'cloturer') },
+        { id: 'remise', libelle: 'Imprimer / Saisir la fiche de remise en service', icone: <Wrench className="h-4 w-4" />,
+          visible: Boolean(i) && peutEcrire && i?.statut === 'ouverte', ton: 'principal', vers: routeImpressionRemise(id) },
         { id: 'corriger', libelle: 'Corriger', icone: <PenLine className="h-4 w-4" />, visible: possible('corriger'), vers: routeAction(VUE_IMMOBILISATIONS, id, 'corriger') },
         { id: 'annuler', libelle: 'Annuler', icone: <Ban className="h-4 w-4" />, visible: possible('annuler'), ton: 'danger', vers: routeAction(VUE_IMMOBILISATIONS, id, 'annuler') },
       ]}
@@ -84,7 +89,7 @@ export const DetailImmobilisation = ({ id }: { id: string }) => {
         { id: 'informations', libelle: 'Informations', contenu: (
           <div className="space-y-3">
             {interventionEnCours && i.statut === 'ouverte' && (
-              <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Intervention du loueur en cours : la remise en service se valide depuis l'intervention (Interventions Neemba).</p>
+              <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Intervention du loueur en cours : sa fin se saisit dans Interventions Neemba ; la remise en service se constate sur la fiche FRET, validée par le chef d'exploitation.</p>
             )}
             <Informations groupes={[
               { titre: 'Arrêt', champs: [
@@ -98,6 +103,7 @@ export const DetailImmobilisation = ({ id }: { id: string }) => {
                 ['Déclarée le', dateHeure(i.declare_le)], ['Clôturée le', dateHeure(i.cloture_le)],
               ] },
             ]} />
+            <RemisesServiceListe colonne="immobilisation_id" valeur={i.id} titre="Fiche de remise en service (FRET)" />
           </div>
         ) },
         { id: 'relations', libelle: 'Interventions du loueur', compte: interventions.lignes?.length ?? null, contenu: (
@@ -111,7 +117,7 @@ export const DetailImmobilisation = ({ id }: { id: string }) => {
             ]}
             note="Les pointages des engins se saisissent sur les fiches terrain (Fiches terrain) ; ils servent au contrôle des factures du loueur." />
         ) },
-        { id: 'fiches', libelle: 'Fiches terrain', contenu: (i && <FichesLiees titre="Fiches de l'engin immobilisé" colonne="vehicle_id" valeur={i.vehicle_id} siteId={null} types={['retour_atelier','intervention_loueur']} />) },
+        { id: 'fiches', libelle: 'Fiches terrain', contenu: (i && <FichesLiees titre="Fiches de l'engin immobilisé" colonne="vehicle_id" valeur={i.vehicle_id} siteId={null} types={['intervention_loueur']} />) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={journal.erreur} source="immobilisations_journal (déclaration, clôture, correction, annulation) ; à défaut, horodatages de l'immobilisation" />
         ) },

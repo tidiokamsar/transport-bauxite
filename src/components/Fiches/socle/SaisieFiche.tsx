@@ -6,7 +6,7 @@ import { Panneau, SansDonnees } from '../../ui/Panneau';
 import { ListePieces } from '../../ui/PiecesJointes';
 import { EtatFiche } from './LienFiche';
 import {
-  champsSection, dateFr, grilleDe, heureEtape, heureVersIso, isoVersHeure, lireFeuille, sectionDe, totalLitres, trouverFiche,
+  champsFormulaire, champsSection, dateFr, grilleDe, heureEtape, heureVersIso, isoVersHeure, lireFeuille, sectionDe, totalLitres, trouverFiche,
   type ColonneGabarit, type Feuille,
 } from './socle';
 
@@ -16,7 +16,10 @@ import {
 // libelles) ; le scan se joint a la fiche ; la validation revient a une autre
 // personne. Avant validation, rien ne compte (regle serveur).
 // Pilotes : FR (saisir_fiche_rotation, D-138), FC (saisir_fiche_carburant,
-// D-140 : index de la pompe, engin lu sur la feuille, signature, aucun prix).
+// D-140 : index de la pompe, engin lu sur la feuille, signature, aucun prix),
+// FRET (saisir_fiche_remise_service, D-143 : section « formulaire », un seul
+// objet ; l'immobilisation n'est cloturee qu'a la validation par le chef
+// d'exploitation).
 
 /** Types de fiche saisis au gabarit unique, avec leur fonction serveur. */
 const SAISIES: Record<string, { rpc: string; ajout: string; vide: string; note: string; validee: string }> = {
@@ -30,6 +33,19 @@ const SAISIES: Record<string, { rpc: string; ajout: string; vide: string; note: 
     note: "Aucun prix sur la fiche : les prix viennent des bons de livraison CBG. Les pleins ne sortent de la cuve qu'à la validation.",
     validee: 'distributions inscrites au registre carburant',
   },
+  retour_atelier: {
+    rpc: 'saisir_fiche_remise_service', ajout: '', vide: 'Fin des travaux et décision à recopier depuis la feuille.',
+    note: "Rien n'est appliqué avant validation : l'immobilisation n'est clôturée, et l'engin remis à disposition, qu'à la validation par le chef d'exploitation (ni le saisisseur ni le chef de maintenance viseur). « Inapte » : l'immobilisation reste ouverte.",
+    validee: 'remise en service appliquée selon la décision',
+  },
+};
+
+/** Instant ISO vers la valeur d'un champ datetime-local (heure locale). */
+const isoVersLocal = (iso: string) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
 type Ligne = Record<string, string>;
@@ -63,6 +79,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
   const [observations, setObservations] = useState('');
   const [entete, setEntete] = useState<Record<string, string>>({});
   const [motif, setMotif] = useState('');
+  const [remise, setRemise] = useState<Record<string, string | boolean>>({});
   const [occupe, setOccupe] = useState(false);
 
   const colonnes = useMemo(() => grilleDe(feuille?.gabarit)?.colonnes ?? [], [feuille]);
@@ -81,6 +98,9 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
       const fx = l.feuille.fiche as unknown as Record<string, unknown>;
       setEntete(Object.fromEntries(champsSection(sectionDe(l.feuille.gabarit, 'releves')).map((c) => [c.cle, fx[c.cle] == null ? '' : String(fx[c.cle])])));
       setMotif('');
+      const r = l.feuille.remise ?? {};
+      setRemise(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null && v !== undefined)
+        .map(([k, v]) => [k, typeof v === 'boolean' ? v : k === 'fin_travaux' ? isoVersLocal(String(v)) : String(v)])));
     }
   }, []);
   useEffect(() => { if (numeroInitial) ouvrir(numeroInitial); }, [numeroInitial, ouvrir]);
@@ -93,6 +113,8 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
   const maj = (i: number, cle: string, v: string) => setLignes((ls) => ls.map((l, k) => (k === i ? { ...l, [cle]: v } : l)));
   const saisie = f ? SAISIES[f.type] : undefined;
   const releves = sectionDe(feuille?.gabarit, 'releves');
+  const formulaire = sectionDe(feuille?.gabarit, 'formulaire');
+  const champsRemise = champsFormulaire(formulaire);
   const totaux = champsSection(sectionDe(feuille?.gabarit, 'totaux'));
   const valeurTotal = (cle: string): string => {
     if (cle === 'total_litres') return String(totalLitres(lignes.map((l) => l.litres)) ?? '—');
@@ -105,6 +127,20 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
   const envoyer = async () => {
     if (!f || !feuille) return;
     if (!saisie) return;
+    if (formulaire) {
+      const fin = typeof remise.fin_travaux === 'string' && remise.fin_travaux ? new Date(remise.fin_travaux) : null;
+      if (!fin || Number.isNaN(fin.getTime()) || !remise.decision) { setErreur(saisie.vide); return; }
+      const p_remise: Record<string, unknown> = { ...remise, fin_travaux: fin.toISOString() };
+      setOccupe(true); setErreur('');
+      const { data, error } = await supabase.rpc(saisie.rpc, {
+        p_fiche_id: f.id, p_remise, p_observations: observations.trim() || null, p_motif: motif.trim() || null, p_version: f.version,
+      });
+      setOccupe(false);
+      if (error) { setErreur(error.message); return; }
+      setMessage(`Fiche ${f.numero} saisie : ${(data as { ecarts: number }).ecarts} écart(s) au contrôle. Rien n'est appliqué avant validation par le chef d'exploitation.`);
+      await recharger();
+      return;
+    }
     const remplies = lignes.filter((l) => colonnes.some((c) => !['rang', 'voyage'].includes(c.type) && (l[c.cle] ?? '').trim() !== ''));
     if (!remplies.length) { setErreur(saisie.vide); return; }
     const p_lignes = remplies.map((l) => {
@@ -164,7 +200,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
           Numéro de la fiche
           <span className="relative">
             <ScanLine className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
-            <input autoFocus value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="FR-AAMMJJ-NNN ou FC-AAMMJJ-NNN"
+            <input autoFocus value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="FR-, FC- ou FRET-AAMMJJ-NNN"
               className={`${CHAMP_FENETRE} w-64 pl-9 font-mono`} aria-label="Numéro de la fiche" />
           </span>
         </label>
@@ -175,12 +211,13 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
 
       {feuille && f && (
         !saisie ? (
-          <SansDonnees message={`Fiche ${f.numero}`} detail="La saisie au gabarit unique est ouverte pour les fiches de rotation (FR) et de distribution de carburant (FC). Les autres familles suivent." />
+          <SansDonnees message={`Fiche ${f.numero}`} detail="La saisie au gabarit unique est ouverte pour les fiches de rotation (FR), de distribution de carburant (FC) et de remise en service (FRET). Les autres familles suivent." />
         ) : (
           <>
             <Panneau titre={<span className="flex flex-wrap items-center gap-2">{feuille.gabarit?.nom ?? 'Fiche'} n° <span className="font-mono">{f.numero}</span> <EtatFiche etat={f.etat} /></span>}>
               <p className="mb-3 text-sm text-stone-600">
-                {[dateFr(f.date_fiche), f.site, f.cuve && `cuve ${f.cuve}`, f.shift && `shift ${f.shift}`, f.engin && `camion ${f.engin}`, f.chauffeur && `chauffeur ${f.chauffeur}`, f.agent && `${f.type === 'carburant' ? 'pompiste' : 'agent'} ${f.agent}`].filter(Boolean).join(' · ')}
+                {[dateFr(f.date_fiche), f.site, f.cuve && `cuve ${f.cuve}`, f.immobilisation_debut && `immobilisation du ${new Date(f.immobilisation_debut).toLocaleString('fr-FR')}`,
+                  f.intervention_numero && `intervention ${f.intervention_numero}`, f.shift && `shift ${f.shift}`, f.engin && `camion ${f.engin}`, f.chauffeur && `chauffeur ${f.chauffeur}`, f.agent && `${f.type === 'carburant' ? 'pompiste' : 'agent'} ${f.agent}`].filter(Boolean).join(' · ')}
                 {' · '}modèle {feuille.gabarit?.code} v{feuille.gabarit?.version}
               </p>
               {correction && f.motif_renvoi && <p className="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-700">À corriger : {f.motif_renvoi}</p>}
@@ -198,7 +235,55 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
               {feuille.engins && feuille.engins.length > 0 && (
                 <datalist id={`engins-${f.id}`}>{feuille.engins.map((e) => <option key={e.id} value={e.registration} />)}</datalist>
               )}
-              <div className="overflow-x-auto">
+              {formulaire && (
+                <fieldset className="mb-3 grid gap-3 sm:grid-cols-2" aria-label={formulaire.titre ?? 'Formulaire'}>
+                  {champsRemise.map((c) => {
+                    const val = remise[c.cle];
+                    const poser = (v: string | boolean) => setRemise((x) => ({ ...x, [c.cle]: v }));
+                    if (c.type === 'choix') {
+                      return (
+                        <div key={c.cle} role="radiogroup" aria-label={c.libelle} className="text-sm text-stone-700 sm:col-span-2">
+                          <p className="mb-1 font-medium">{c.libelle} *</p>
+                          <div className="flex flex-wrap gap-4">{(c.options ?? []).map((o) => (
+                            <label key={o.valeur} className="flex items-center gap-1">
+                              <input type="radio" name={`${f.id}-${c.cle}`} checked={val === o.valeur} disabled={!saisissable} onChange={() => poser(o.valeur)} /> {o.libelle}
+                            </label>
+                          ))}</div>
+                        </div>
+                      );
+                    }
+                    if (c.type === 'case' || c.type === 'signature') {
+                      const obs = c.observation;
+                      return (
+                        <div key={c.cle} className="text-sm text-stone-700">
+                          <label className="flex items-center gap-2 font-medium">
+                            <input type="checkbox" checked={val === true} disabled={!saisissable} onChange={(e) => poser(e.target.checked)} aria-label={c.libelle} />
+                            {c.libelle}{c.type === 'signature' ? ' (présente sur la feuille)' : ''}
+                          </label>
+                          {obs && (
+                            <input value={String(remise[obs] ?? '')} disabled={!saisissable} placeholder="Observation"
+                              onChange={(e) => setRemise((x) => ({ ...x, [obs]: e.target.value }))}
+                              aria-label={`${c.libelle} : observation`} className={`${CHAMP_FENETRE} mt-1`} />
+                          )}
+                        </div>
+                      );
+                    }
+                    return (
+                      <label key={c.cle} className={`flex flex-col text-sm font-medium text-stone-700 ${c.type === 'texte_long' ? 'sm:col-span-2' : ''}`}>
+                        {c.libelle}{c.type === 'date_heure' ? ' *' : ''}
+                        {c.type === 'texte_long' ? (
+                          <textarea value={String(val ?? '')} rows={2} disabled={!saisissable} onChange={(e) => poser(e.target.value)} className={CHAMP_FENETRE} />
+                        ) : (
+                          <input value={String(val ?? '')} disabled={!saisissable} onChange={(e) => poser(e.target.value)}
+                            type={c.type === 'date_heure' ? 'datetime-local' : 'text'} inputMode={c.type === 'compteur' ? 'decimal' : undefined}
+                            className={CHAMP_FENETRE} />
+                        )}
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              )}
+              {!formulaire && <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead><tr className="border-b border-stone-200 text-left text-stone-500">
                     {colonnes.map((c) => <th key={c.cle} className="px-1 py-2 font-medium">{c.libelle}</th>)}
@@ -230,8 +315,8 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                     </tr>
                   ))}</tbody>
                 </table>
-              </div>
-              {saisissable && (
+              </div>}
+              {saisissable && !formulaire && (
                 <button type="button" onClick={() => setLignes((ls) => [...ls, ligneVide(ls.length + 1)])} className="mt-2 flex items-center gap-1 text-sm font-semibold text-orange-800">
                   <Plus className="h-4 w-4" /> {saisie.ajout}
                 </button>

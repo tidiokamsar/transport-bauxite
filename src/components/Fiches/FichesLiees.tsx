@@ -69,17 +69,17 @@ export const FichesLiees = ({ titre, colonne, valeur, siteId, types }: {
   return (
     <Panneau titre={titre}>
       {erreur && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-      <div className="mb-4 flex flex-wrap gap-2">
+      {types.length > 0 && <div className="mb-4 flex flex-wrap gap-2">
         {types.map((t) => (
           <button key={t} onClick={() => preparer(t)} disabled={enCours || !site}
             className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-900 disabled:opacity-50">
             <FilePlus2 className="h-3.5 w-3.5" /> Préparer : {TYPES_FICHE[t as keyof typeof TYPES_FICHE]?.libelle ?? t}
           </button>
         ))}
-      </div>
-      {!site && <p className="mb-3 text-xs text-stone-500">Aucun site rattaché : les fiches ne peuvent pas être préparées.</p>}
+      </div>}
+      {!site && types.length > 0 && <p className="mb-3 text-xs text-stone-500">Aucun site rattaché : les fiches ne peuvent pas être préparées.</p>}
       {fiches === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
-        : fiches.length === 0 ? <SansDonnees message="Aucune fiche liée" detail="Préparer une fiche ci-dessus ou depuis Fiches terrain." />
+        : fiches.length === 0 ? <SansDonnees message="Aucune fiche liée" detail={types.length ? 'Préparer une fiche ci-dessus ou depuis Fiches terrain.' : 'Imprimer une fiche ci-dessus.'} />
           : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm" aria-label={titre}>
