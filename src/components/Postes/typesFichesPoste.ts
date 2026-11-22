@@ -7,6 +7,9 @@ export const FICHES_POSTE = {
   cloture_poste: { code: 'FCS', libelle: 'Clôture et passation de poste' },
 } as const;
 export type TypeFichePoste = keyof typeof FICHES_POSTE;
+
+/** D-180 : phrase des ecrans du poste, seules voies de saisie de la cloture et de la presence. */
+export const TEXTE_FICHES_POSTE = "La clôture du poste et le pointage de présence se saisissent par les fiches FCS et FPR : Imprimer, puis Saisir une fiche. Ils ne comptent qu'à la validation par une autre personne.";
 export const estTypeFichePoste = (t: string | undefined): t is TypeFichePoste => t === 'presence_poste' || t === 'cloture_poste';
 
 /** Adresse de la page d'impression d'une fiche de poste (poste et type facultatifs). */

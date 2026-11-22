@@ -32,7 +32,7 @@ const capturer = async (page: Page, fonctions: string[], reponses: Record<string
 };
 
 test.describe('Corrections des ecrans herites (D-061)', () => {
-  test('ordre de travail : annulation motivee et pieces sorties du stock', async ({ page }) => {
+  test('ordre de travail : annulation motivee et pieces sorties par la fiche FST', async ({ page }) => {
     await simulerApi(page, {
       profiles: PROFIL, vehicles: [ENGIN], sites: [],
       maintenance_orders: [{ id: 'o1', work_order_number: 'OT-2026-00001', title: 'Vérin de benne', description: 'Fuite', maintenance_type: 'corrective',
@@ -66,16 +66,12 @@ test.describe('Corrections des ecrans herites (D-061)', () => {
     await fiche.getByRole('tab', { name: /Pièces et liens/ }).click();
     await expect(page.getByText('MVT-2026-000001')).toBeVisible();
     await expect(page.getByText(/30\s000 GNF/)).toBeVisible();
-    await fiche.getByRole('link', { name: 'Sortir du stock' }).click();
-    const f = page.getByRole('form', { name: 'Sortir une pièce du stock' });
-    await f.getByLabel('Article *').selectOption('a1');
-    await f.getByLabel('Depuis le dépôt *').selectOption('d1');
-    await f.getByLabel('Quantité *').fill('1');
-    await f.getByRole('button', { name: 'Enregistrer le mouvement' }).click();
-    await expect.poll(() => appels.filter((a) => a.fonction === 'mouvement_stock').length).toBe(1);
-    expect(appels.find((a) => a.fonction === 'mouvement_stock')?.corps).toMatchObject({
-      p_article: 'a1', p_type: 'exit', p_quantite: 1, p_depot_source: 'd1', p_ordre_maintenance: 'o1', p_vehicle_id: 'v1', p_prix_unitaire: 15000,
-    });
+    // D-180 : les pieces sortent par la fiche FST du magasin, plus de sortie directe.
+    await expect(fiche.getByRole('link', { name: 'Sortir du stock' })).toHaveCount(0);
+    await page.goto('/#/maintenance/o1/sortir');
+    await expect(page.getByRole('form', { name: 'Sortir une pièce du stock' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche FST' })).toHaveAttribute('href', /#\/stock\/fiche\/imprimer\?type=sortie_magasin/);
+    expect(appels.filter((a) => a.fonction === 'mouvement_stock')).toHaveLength(0);
 
     await page.goto('/#/maintenance');
     await page.getByRole('link', { name: 'Nouvel ordre de travail' }).click();

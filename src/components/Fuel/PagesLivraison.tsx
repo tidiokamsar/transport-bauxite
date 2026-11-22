@@ -18,6 +18,7 @@ import {
   LIBELLE_STATUT_DECISION, LIBELLE_STATUT_FACTURE_CBG, MODULE_LIVRAISONS, VUE_LIVRAISONS, VUE_STOCKS, controleFactureInterdit, erreursFactureCbg,
   erreursLivraison, idRoute, lireNombre, monnaie, type StatutDecision, type StatutFactureCbg,
 } from './carburant';
+import { routeImpressionFicheCuve } from './fichesCuve';
 
 // Fiches et saisies des livraisons et factures carburant CBG (D-034, D-083,
 // D-090). Ecriture par enregistrer_livraison_cbg,
@@ -107,9 +108,10 @@ export const FicheLivraison = ({ id }: { id: string }) => {
       erreur={livraison.erreur}
       introuvable={livraison.lignes !== null && !l}
       actions={[
-        { id: 'receptionner', libelle: 'Réceptionner en cuve', icone: <PackagePlus className="h-4 w-4" />, ton: 'principal',
+        // D-180 : la reception en cuve se saisit par la fiche FCL (bon de cette livraison).
+        { id: 'receptionner', libelle: 'Imprimer la fiche de réception en cuve (FCL)', icone: <PackagePlus className="h-4 w-4" />, ton: 'principal',
           visible: peutEcrire && receptions.lignes !== null && !receptionnee,
-          vers: ecrireRoute({ vue: VUE_STOCKS, mode: 'nouveau', requete: { objet: 'reception', livraison: id } }) },
+          vers: routeImpressionFicheCuve('FCL') },
         { id: 'facturer', libelle: 'Rattacher à une facture', icone: <FilePlus className="h-4 w-4" />,
           visible: peutEcrire && factures.lignes !== null && !facturee,
           vers: ecrireRoute({ vue: VUE_LIVRAISONS, mode: 'nouveau', requete: { objet: 'facture', livraison: id } }) },

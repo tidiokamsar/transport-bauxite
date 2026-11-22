@@ -35,6 +35,9 @@ export const routeEspace = (espace: EspacePneus, filtres: Record<string, string>
 export const routeActionPneu = (id: string, action: string, requete: Record<string, string> = {}) =>
   ecrireRoute({ vue: VUE_PNEUS, mode: 'action', id, action, requete });
 
+/** D-180 : phrase des ecrans Pneus, seules voies de saisie des montages, demontages, permutations et inspections. */
+export const TEXTE_FICHES_PNEUS = "Les montages, démontages, permutations et inspections de pneus se saisissent par les fiches FPM et FPN : Imprimer, puis Saisir une fiche. Rien ne change avant la validation par une autre personne.";
+
 /** Impression d'une fiche du module (D-172) : FPN (inspection, engin prerempli) ou FPM (mouvements). */
 export const routeImpressionFichePneu = (fiche: 'fpn' | 'fpm', engin?: string) =>
   ecrireRoute({ vue: VUE_PNEUS, mode: 'action', id: 'fiche', action: 'imprimer', requete: { fiche, engin: engin ?? '' } });

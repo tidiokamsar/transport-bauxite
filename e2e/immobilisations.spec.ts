@@ -3,9 +3,9 @@ import { PROFIL, repondre, simulerApi } from './api-simulee';
 
 // Immobilisations des engins loues (D-022, D-025) avec l'API simulee, aux
 // pages standard (D-090) : liste du mois et synthese par imputation,
-// declaration en pleine page (imputation a choisir, aucune valeur par
-// defaut), fiche et annulation motivee en page d'action, cloture directe
-// remplacee par la fiche de remise en service FRET (D-143).
+// declaration par la seule fiche FIMM (D-180), fiche et annulation motivee
+// en page d'action, cloture directe remplacee par la fiche de remise en
+// service FRET (D-143).
 
 const ilYa = (heures: number) => new Date(Date.now() - heures * 3_600_000).toISOString();
 
@@ -60,7 +60,9 @@ test.describe('Immobilisations', () => {
     const fiche = page.getByRole('article', { name: /^Fiche RC-1001 · Panne/ });
     // D-143 : la remise en service passe par la fiche FRET (une seule porte).
     await expect(fiche.getByRole('link', { name: 'Imprimer / Saisir la fiche de remise en service' })).toBeVisible();
-    await expect(fiche.getByRole('link', { name: 'Demander l\'intervention du loueur' })).toBeVisible();
+    // D-180 : la demande au loueur passe par la fiche FM seulement.
+    await expect(fiche.getByRole('link', { name: 'Demander l\'intervention du loueur' })).toHaveCount(0);
+    await expect(fiche.getByRole('link', { name: 'Imprimer la demande d\'intervention Neemba (FM)' })).toBeVisible();
     await fiche.getByRole('tab', { name: 'Historique' }).click();
     await expect(fiche.getByText('Immobilisation déclarée')).toBeVisible();
 
@@ -75,7 +77,7 @@ test.describe('Immobilisations', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Immobilisation annulée' })).toBeVisible();
   });
 
-  test('declaration en pleine page : imputation obligatoire, envoi a declarer_immobilisation', async ({ page }) => {
+  test('declaration directe retiree (D-180) : la fiche FIMM est la seule saisie', async ({ page }) => {
     await simulerApi(page, { profiles: PROFIL, vehicles: ENGINS });
     const corps: Record<string, unknown>[] = [];
     await page.route('**/rest/v1/rpc/declarer_immobilisation', (route) => {
@@ -83,21 +85,16 @@ test.describe('Immobilisations', () => {
       return repondre(route, 'nouvelle');
     });
     await ouvrir(page);
-    await page.getByRole('link', { name: 'Déclarer une immobilisation' }).click();
-    const f = page.getByRole('form', { name: 'Déclarer une immobilisation' });
-    await expect(f).toContainText('maintenance à la charge du loueur, pneus et carburant à la charge de l\'exploitant');
-    await f.getByLabel('Engin *').selectOption({ label: 'CAT-980L-01' });
-    await f.getByLabel('Cause *').selectOption({ label: 'Attente de pièce' });
-    await f.getByLabel('Description *').fill('Vérin de godet');
-    await f.getByRole('button', { name: 'Déclarer' }).click();
-    await expect(page.getByRole('alert')).toContainText('Imputation requise');
+    await expect(page.getByRole('link', { name: 'Déclarer une immobilisation' })).toHaveCount(0);
+    await expect(page.getByRole('note').filter({ hasText: 'se déclarent par la fiche FIMM' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche d\'immobilisation' })).toHaveAttribute('href', '#/immobilisations/fiche/imprimer');
+    // L'ancienne adresse de la declaration renvoie vers la fiche, sans formulaire.
+    await page.goto('/#/immobilisations/nouveau');
+    await expect(page.getByRole('heading', { name: 'Déclarer une immobilisation' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche FIMM' })).toHaveAttribute('href', '#/immobilisations/fiche/imprimer');
+    await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', /#\/immobilisations\/fiche\/saisir/);
+    await expect(page.getByRole('form', { name: 'Déclarer une immobilisation' })).toHaveCount(0);
     expect(corps).toHaveLength(0);
-    await f.getByLabel('Imputation *').selectOption({ label: 'Loueur' });
-    await f.getByLabel('Référence d\'intervention du loueur').fill('NM-2611-016');
-    await f.getByRole('button', { name: 'Déclarer' }).click();
-    await expect.poll(() => corps.length).toBe(1);
-    expect(corps[0]).toMatchObject({ p_vehicle_id: 'l1', p_cause: 'attente_piece', p_imputation: 'loueur', p_description: 'Vérin de godet', p_reference_loueur: 'NM-2611-016' });
-    await expect(page).toHaveURL(/#\/immobilisations\/nouvelle$/);
   });
 
   test('cloture directe retiree : son adresse renvoie a la fiche de remise en service', async ({ page }) => {

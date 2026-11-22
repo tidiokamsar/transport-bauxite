@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PROFIL, repondre, simulerApi } from './api-simulee';
 
-// HSE (D-054) avec l'API simulee : controle avant depart (resultat
-// calcule, observation obligatoire), incident et action corrective.
+// HSE (D-054) avec l'API simulee : controle avant depart (consultation ;
+// saisie par la fiche FAV, D-180), incident et action corrective.
 
 const jeu = {
   profiles: PROFIL,
@@ -28,22 +28,18 @@ const ouvrir = async (page: Page, ecran: string) => {
 };
 
 test.describe('HSE', () => {
-  test('controle avant depart : point bloquant non conforme, observation obligatoire', async ({ page }) => {
-    await simulerApi(page, jeu);
+  test('controle avant depart : saisie par la fiche FAV seulement (D-180), points et controles consultables', async ({ page }) => {
+    await simulerApi(page, { ...jeu, controles_depart: [{ id: 'k1', vehicle_id: 'v1', driver_id: 'c1', effectue_le: new Date().toISOString(), resultat: 'non_conforme', compteur_km: null, note: 'Fiche FAV-261122-001' }] });
     const appels: Record<string, unknown>[] = [];
     await page.route('**/rest/v1/rpc/enregistrer_controle_depart', (route) => { appels.push(route.request().postDataJSON()); return repondre(route, 'ok'); });
     await ouvrir(page, 'Contrôles avant départ');
-    await page.getByRole('button', { name: 'Contrôle', exact: true }).click();
-    const f = page.getByRole('form', { name: 'Saisie contrôle' });
-    await f.getByLabel('Camion *').selectOption('v1');
-    await page.getByLabel('Résultat Freins').selectOption('non_conforme');
-    await page.getByLabel('Résultat Rétroviseurs').selectOption('conforme');
-    await expect(page.getByRole('button', { name: 'Enregistrer le contrôle' })).toBeDisabled();
-    await page.getByLabel('Observation Freins').fill('Pédale molle');
-    await expect(page.locator('p', { hasText: 'Résultat :' })).toContainText('Non conforme');
-    await page.getByRole('button', { name: 'Enregistrer le contrôle' }).click();
-    await expect.poll(() => appels.length).toBe(1);
-    expect(appels[0]).toMatchObject({ p_vehicle: 'v1', p_points: [{ point: 'pt1', resultat: 'non_conforme', observation: 'Pédale molle' }, { point: 'pt2', resultat: 'conforme', observation: null }] });
+    await expect(page.getByRole('button', { name: 'Contrôle', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('note').filter({ hasText: 'se saisissent par la fiche FAV' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche FAV' })).toHaveAttribute('href', '#/vehicles/fiche/imprimer?code=FAV');
+    await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', '#/vehicles/fiche/saisir');
+    await expect(page.getByText('Fiche FAV-261122-001')).toBeVisible();
+    await expect(page.getByText('1. Freins')).toBeVisible();
+    expect(appels).toHaveLength(0);
   });
 
   test('incident : action en retard signalee, realisation avec preuve', async ({ page }) => {

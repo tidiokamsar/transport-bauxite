@@ -12,6 +12,7 @@ import {
   COLONNES_BON, COLONNES_LIGNE_BON, COLONNES_RECEPTION, LIBELLE_EVENEMENT_ACHAT, MODULE_ACHATS, STATUTS_BON, VUE_ACHATS, actionBonInterdite, montantGnf, operationsPossibles,
   type ActionBon, type Bon, type LigneBon, type ReceptionBon,
 } from './achats';
+import { routeImpressionFicheStock } from '../Stock/typesFichesStock';
 
 // Fiche d'un bon de commande (D-053, D-090) : en-tete, lignes et
 // receptions (avec refus motives), historique tire de achats_journal,
@@ -93,7 +94,8 @@ export const DetailBon = ({ id }: { id: string }) => {
         { id: 'soumettre', libelle: 'Soumettre à approbation', icone: <Send className="h-4 w-4" />, visible: possible('soumettre'), ton: 'principal', vers: routeAction(VUE_ACHATS, id, 'soumettre') },
         { id: 'approuver', libelle: 'Approuver', icone: <CheckCircle2 className="h-4 w-4" />, visible: possible('approuver'), ton: 'principal', vers: routeAction(VUE_ACHATS, id, 'approuver') },
         { id: 'rejeter', libelle: 'Rejeter', icone: <XCircle className="h-4 w-4" />, visible: possible('rejeter'), ton: 'danger', vers: routeAction(VUE_ACHATS, id, 'rejeter') },
-        { id: 'receptionner', libelle: 'Réceptionner', icone: <PackageCheck className="h-4 w-4" />, visible: possible('receptionner'), ton: 'principal', vers: routeAction(VUE_ACHATS, id, 'receptionner') },
+        // D-180 : la reception se saisit par la fiche FRE du magasin.
+        { id: 'receptionner', libelle: 'Imprimer la fiche de réception (FRE)', icone: <PackageCheck className="h-4 w-4" />, visible: possible('receptionner'), ton: 'principal', vers: routeImpressionFicheStock('entree_magasin') },
         { id: 'solder', libelle: 'Solder', visible: possible('solder'), vers: routeAction(VUE_ACHATS, id, 'solder') },
         { id: 'annuler', libelle: 'Annuler le bon', icone: <Ban className="h-4 w-4" />, visible: possible('annuler'), ton: 'danger', vers: routeAction(VUE_ACHATS, id, 'annuler') },
       ]}

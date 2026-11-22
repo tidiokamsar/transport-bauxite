@@ -9,14 +9,19 @@ import { ReferentielVide, SansDonnees } from '../ui/Panneau';
 import { SANS_SITE } from '../ui/referentiels';
 import { routeDetail } from '../ui/routeur';
 import {
-  COLONNES_INTERVENTION, DECISIONS_REMISE, MODULE_PNEUS, NATURES_INSPECTION, RECOMMANDATIONS, TYPES_INTERVENTION, VUE_PNEUS,
-  appeler, droitsPneus, lireDate, lireIdRoute, lireNombre, nombreInvalide, nouvelleCle, routeEspace, texte, useLecture,
+  COLONNES_INTERVENTION, DECISIONS_REMISE, MODULE_PNEUS, TYPES_INTERVENTION, VUE_PNEUS,
+  TEXTE_FICHES_PNEUS, appeler, droitsPneus, lireDate, lireIdRoute, lireNombre, nombreInvalide, nouvelleCle, routeEspace, routeImpressionFichePneu, texte, useLecture,
   type Intervention, type PneuLigne, type Proposition,
 } from './socle';
+import { RenvoiFiche } from '../Fiches/socle/RenvoiFiche';
+import { routeSaisieFiche } from '../Fiches/socle/socle';
 
 // Actions metier du module Pneus en pleine page (D-090) : chacune appelle
 // la fonction serveur D-091 ; motif obligatoire quand le serveur l'exige,
 // soumission unique (PageAction), erreur du serveur affichee telle quelle.
+// D-180 : montage, demontage, permutation et inspection ne se saisissent
+// plus ici mais par les fiches FPM et FPN (fonctions appelees a la
+// validation) ; transfert, intervention, decisions et reforme restent.
 
 const ETATS_LIBELLE: Record<string, string> = { stored: 'en stock', active: 'monté', damaged: 'à décider', retired: 'réformé', en_intervention: 'en intervention' };
 const OUVERTES = ['envoyee', 'retournee', 'controlee'];
@@ -37,86 +42,26 @@ const SelectSite = ({ valeur, poser, exclure }: { valeur: string; poser: (v: str
   );
 };
 
-export const ActionPneu = ({ idRoute, action, requete }: { idRoute: string; action: string; requete: Record<string, string> }) => {
+export const ActionPneu = ({ idRoute, action }: { idRoute: string; action: string; requete?: Record<string, string> }) => {
   const cible = lireIdRoute(idRoute);
   if (cible.prefixe === 'configuration' || cible.prefixe === 'seuils') return <ActionParametrage idRoute={idRoute} prefixe={cible.prefixe} id={cible.id} action={action} />;
-  if (action === 'monter') return <Monter idRoute={idRoute} tireId={cible.prefixe ? null : cible.id} enginId={cible.prefixe === 'engin' ? cible.id : null} position={requete.position} />;
+  // D-180 : montage, demontage, permutation et inspection par les fiches FPM
+  // et FPN ; les anciennes adresses renvoient vers la fiche.
+  if (ACTIONS_PAR_FICHE.includes(action)) {
+    const fiche = action === 'inspecter' ? 'fpn' : 'fpm';
+    const engin = cible.prefixe === 'engin' ? cible.id : undefined;
+    return (
+      <RenvoiFiche titre={TITRES_PAR_FICHE[action] ?? 'Pneu'} texte={TEXTE_FICHES_PNEUS} saisir={routeSaisieFiche(VUE_PNEUS)}
+        imprimer={{ libelle: fiche === 'fpn' ? 'Imprimer une fiche FPN' : 'Imprimer une fiche FPM', vers: routeImpressionFichePneu(fiche, engin) }}
+        retour={{ libelle: 'Pneus', vers: cible.prefixe ? routeDetail(VUE_PNEUS, idRoute) : routeDetail(VUE_PNEUS, cible.id) }} />
+    );
+  }
   if (cible.prefixe) return <SansDonnees message="Action inconnue" detail={`« ${action} » n'est pas une action de l'engin.`} />;
   return <ActionSurPneu id={cible.id} action={action} />;
 };
 
-// ---------------------------------------------------------------- montage
-
-interface PositionLibre { position: string; libelle: string | null; tire_id: string | null; dimensions_admises: string[]; brand_model?: string }
-
-const Monter = ({ idRoute, tireId, enginId, position }: { idRoute: string; tireId: string | null; enginId: string | null; position?: string }) => {
-  const { hasPermission, profile } = useAuth();
-  const droits = droitsPneus(hasPermission, profile?.role);
-  const [cle] = useState(nouvelleCle);
-  const [pneu, setPneu] = useState(tireId ?? '');
-  const [engin, setEngin] = useState(enginId ?? '');
-  const [pos, setPos] = useState(position ?? '');
-  const [le, setLe] = useState('');
-  const [km, setKm] = useState('');
-  const [prof, setProf] = useState('');
-  const [pression, setPression] = useState('');
-  const [note, setNote] = useState('');
-  const stock = useLecture<PneuLigne>(() => supabase.from('v_pneus').select('*').eq('status', 'stored').order('code_sigtb'), 'pneus en stock');
-  const engins = useLecture<{ id: string; registration: string; brand_model: string | null }>(
-    () => supabase.from('vehicles').select('id, registration, brand_model').neq('status', 'sold').order('registration'), 'engins');
-  const positions = useLecture<PositionLibre>(
-    () => (engin ? supabase.from('v_pneus_positions_engins').select('position, libelle, tire_id, dimensions_admises').eq('vehicle_id', engin).order('ordre') : Promise.resolve({ data: [], error: null })),
-    'positions', [engin]);
-  const choisi = (stock.lignes ?? []).find((p) => p.id === pneu);
-  const vehicule = (engins.lignes ?? []).find((v) => v.id === engin);
-  const libres = (positions.lignes ?? []).filter((p) => !p.tire_id);
-  const avecConfiguration = (positions.lignes ?? []).length > 0;
-  const erreurs = [erreurNombre(km), erreurNombre(prof), erreurNombre(pression)].filter(Boolean);
-  const pret = Boolean(pneu && engin && pos.trim()) && erreurs.length === 0;
-  const interdit = !droits.ecriture ? 'Droit d\'écriture sur la flotte ou la maintenance requis.'
-    : tireId && stock.lignes && !choisi ? 'Seul un pneu en stock et réutilisable se monte.' : null;
-  const reference = tireId ? choisi?.code_sigtb ?? 'Pneu' : vehicule?.registration ?? 'Engin';
-
-  return (
-    <PageAction vue={VUE_PNEUS} module={MODULE_PNEUS} reference={reference} id={idRoute} titre={`Monter un pneu${vehicule ? ` sur ${vehicule.registration}` : ''}`}
-      description="Le serveur contrôle la configuration du modèle (position connue, dimension admise), l'unicité position/pneu et les blocages de sécurité (défaut critique, profondeur sous le seuil)."
-      motif="aucun" libelleConfirmer="Monter" pret={pret} interdit={interdit}
-      chargement={stock.lignes === null || engins.lignes === null} erreurChargement={[stock.erreur, engins.erreur].filter(Boolean).join(' ') || undefined}
-      messageSucces="Pneu monté." versApres={engin ? routeDetail(VUE_PNEUS, `engin-${engin}`) : undefined}
-      onExecuter={() => appeler('monter_pneu', {
-        p_tire: pneu, p_vehicle: engin, p_position: pos.trim(), p_date: lireDate(le), p_km: lireNombre(km), p_profondeur_mm: lireNombre(prof),
-        p_pression_bar: lireNombre(pression), p_note: texte(note), p_cle_client: cle,
-      })}>
-      <Grille>
-        <Champ libelle="Pneu *">
-          <select value={pneu} onChange={(e) => setPneu(e.target.value)} disabled={Boolean(tireId)} className={CHAMP_FENETRE}>
-            <option value="">Choisir un pneu en stock</option>
-            {(stock.lignes ?? []).map((p) => <option key={p.id} value={p.id}>{p.code_sigtb}{p.numero_serie ? ` · ${p.numero_serie}` : ''} · {[p.brand, p.dimension].filter(Boolean).join(' ')}</option>)}
-          </select>
-        </Champ>
-        <Champ libelle="Engin *">
-          <select value={engin} onChange={(e) => { setEngin(e.target.value); setPos(''); }} disabled={Boolean(enginId)} className={CHAMP_FENETRE}>
-            <option value="">Choisir un engin</option>
-            {(engins.lignes ?? []).map((v) => <option key={v.id} value={v.id}>{v.registration}{v.brand_model ? ` · ${v.brand_model}` : ''}</option>)}
-          </select>
-        </Champ>
-        <Champ libelle="Position *" aide={engin && !avecConfiguration ? 'Aucune configuration pour ce modèle : position libre (refusée si le blocage « configuration exigée » est activé).' : undefined}>
-          {avecConfiguration ? (
-            <select value={pos} onChange={(e) => setPos(e.target.value)} className={CHAMP_FENETRE}>
-              <option value="">Choisir une position libre</option>
-              {libres.map((p) => <option key={p.position} value={p.position}>{p.position}{p.libelle ? ` · ${p.libelle}` : ''}{p.dimensions_admises.length ? ` (${p.dimensions_admises.join(', ')})` : ''}</option>)}
-            </select>
-          ) : <input value={pos} onChange={(e) => setPos(e.target.value)} className={CHAMP_FENETRE} />}
-        </Champ>
-        <Champ libelle="Date réelle du montage" aide="Vide = maintenant"><input type="datetime-local" value={le} onChange={(e) => setLe(e.target.value)} className={CHAMP_FENETRE} /></Champ>
-        <Champ libelle="Compteur de l'engin (km)" aide="Sans compteur, les km et le coût au km de ce montage ne seront pas calculables." erreur={erreurNombre(km)}><input inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} className={CHAMP_FENETRE} /></Champ>
-        <Champ libelle="Profondeur mesurée (mm)" erreur={erreurNombre(prof)}><input inputMode="decimal" value={prof} onChange={(e) => setProf(e.target.value)} className={CHAMP_FENETRE} /></Champ>
-        <Champ libelle="Pression mesurée (bar)" erreur={erreurNombre(pression)}><input inputMode="decimal" value={pression} onChange={(e) => setPression(e.target.value)} className={CHAMP_FENETRE} /></Champ>
-        <Champ libelle="Note"><input value={note} onChange={(e) => setNote(e.target.value)} className={CHAMP_FENETRE} /></Champ>
-      </Grille>
-    </PageAction>
-  );
-};
+const ACTIONS_PAR_FICHE = ['monter', 'demonter', 'permuter', 'inspecter'];
+const TITRES_PAR_FICHE: Record<string, string> = { monter: 'Monter un pneu', demonter: 'Démonter un pneu', permuter: 'Permuter un pneu', inspecter: 'Inspecter un pneu' };
 
 // ---------------------------------------------------------------- actions sur un pneu
 
@@ -133,10 +78,6 @@ const ActionSurPneu = ({ id, action }: { id: string; action: string }) => {
   const pneu = pneuL.lignes?.[0] ?? null;
   const itv = itvL.lignes?.[0] ?? null;
   const prop = propL.lignes?.[0] ?? null;
-  const vehicule = pneu?.vehicle_id ?? '';
-  const positions = useLecture<PositionLibre>(
-    () => (vehicule && action === 'permuter' ? supabase.from('v_pneus_positions_engins').select('position, libelle, tire_id, dimensions_admises').eq('vehicle_id', vehicule).order('ordre') : Promise.resolve({ data: [], error: null })),
-    'positions', [vehicule, action]);
   const criteres = useLecture<{ code: string; libelle: string; bloquant: boolean; dimension: string | null; marque: string | null; modele: string | null }>(
     () => (action === 'envoyer-intervention' ? supabase.from('pneus_criteres_rechapage').select('code, libelle, bloquant, dimension, marque, modele').eq('actif', true).order('code') : Promise.resolve({ data: [], error: null })),
     'critères de rechapage', [action]);
@@ -144,8 +85,6 @@ const ActionSurPneu = ({ id, action }: { id: string; action: string }) => {
     () => (['envoyer-intervention'].includes(action) ? supabase.from('suppliers').select('id, company_name').order('company_name') : Promise.resolve({ data: [], error: null })), 'fournisseurs', [action]);
   const bons = useLecture<{ id: string; po_number: string }>(
     () => (action === 'retour-intervention' ? supabase.from('purchase_orders').select('id, po_number').order('po_number', { ascending: false }).limit(300) : Promise.resolve({ data: [], error: null })), 'bons de commande', [action]);
-  const [zones, setZones] = useState<{ zone: string; mm: string }[]>([{ zone: '', mm: '' }]);
-  const [constats, setConstats] = useState<{ code: string; gravite: string; description: string }[]>([]);
 
   const etat = pneu?.status;
   const ecr = droits.ecriture ? null : 'Droit d\'écriture sur la flotte ou la maintenance requis.';
@@ -177,45 +116,6 @@ const ActionSurPneu = ({ id, action }: { id: string; action: string }) => {
   }, [criteres.lignes, pneu]);
 
   switch (action) {
-    case 'demonter':
-      return (
-        <PageAction {...commun} titre={`Démonter ${pneu?.code_sigtb ?? ''}`} motif="obligatoire" motifMinimum={1} libelleConfirmer="Démonter"
-          interdit={ecr ?? etatRequis(['active'], 'Seul un pneu monté se démonte')} pret={Boolean(val('etat') && val('site')) && nombres('km', 'prof')}
-          messageSucces="Pneu démonté." description="Le compteur au démontage ne peut pas être inférieur à celui du montage ; sans compteur, les km de ce montage restent inconnus."
-          onExecuter={(motif) => appeler('demonter_pneu', { p_tire: id, p_motif: motif, p_etat: val('etat'), p_site: val('site'), p_date: lireDate(val('le')), p_km: lireNombre(val('km')), p_profondeur_mm: lireNombre(val('prof')), p_note: texte(val('note')), p_cle_client: cle })}>
-          <Grille>
-            {choix('etat', 'État au démontage *', { stored: 'Réutilisable (en stock)', damaged: 'À décider (endommagé)' })}
-            <Champ libelle="Site de stockage *"><SelectSite valeur={val('site')} poser={poser('site')} /></Champ>
-            {champDate('le', 'Date réelle')}
-            {champNombre('km', 'Compteur de l\'engin (km)')}
-            {champNombre('prof', 'Profondeur mesurée (mm)')}
-            {champTexte('note', 'Note')}
-          </Grille>
-        </PageAction>
-      );
-    case 'permuter': {
-      const autres = (positions.lignes ?? []).filter((p) => p.position !== pneu?.position);
-      return (
-        <PageAction {...commun} titre={`Permuter ${pneu?.code_sigtb ?? ''}`} motif="facultatif" libelleConfirmer="Permuter"
-          interdit={ecr ?? etatRequis(['active'], 'Seul un pneu monté se permute')} pret={Boolean(val('pos').trim()) && nombres('km')}
-          description={`Position actuelle : ${pneu?.position ?? 'non renseignée'}. Si la nouvelle position est occupée, les deux pneus échangent leur place (contrôle de compatibilité par le serveur).`}
-          messageSucces="Pneu permuté."
-          onExecuter={(motif) => appeler('permuter_pneu', { p_tire: id, p_position: val('pos').trim(), p_date: lireDate(val('le')), p_km: lireNombre(val('km')), p_motif: texte(motif) })}>
-          <Grille>
-            <Champ libelle="Nouvelle position *">
-              {autres.length ? (
-                <select value={val('pos')} onChange={(e) => poser('pos')(e.target.value)} className={CHAMP_FENETRE}>
-                  <option value="">Choisir</option>
-                  {autres.map((p) => <option key={p.position} value={p.position}>{p.position}{p.tire_id ? ' (occupée : échange)' : ' (libre)'}</option>)}
-                </select>
-              ) : <input value={val('pos')} onChange={(e) => poser('pos')(e.target.value)} className={CHAMP_FENETRE} />}
-            </Champ>
-            {champDate('le', 'Date réelle')}
-            {champNombre('km', 'Compteur de l\'engin (km)')}
-          </Grille>
-        </PageAction>
-      );
-    }
     case 'transferer':
       return (
         <PageAction {...commun} titre={`Transférer ${pneu?.code_sigtb ?? ''}`} motif="obligatoire" motifMinimum={1} libelleConfirmer="Transférer"
@@ -227,63 +127,6 @@ const ActionSurPneu = ({ id, action }: { id: string; action: string }) => {
           </Grille>
         </PageAction>
       );
-    case 'inspecter': {
-      const mesures = Object.fromEntries(zones.filter((z) => z.zone.trim() && z.mm.trim()).map((z) => [z.zone.trim(), lireNombre(z.mm)]));
-      const zonesOk = zones.every((z) => (!z.zone.trim() && !z.mm.trim()) || (z.zone.trim() && z.mm.trim() && !nombreInvalide(z.mm)));
-      const constatsOk = constats.every((c) => c.code.trim() && c.gravite);
-      const aMesure = Object.keys(mesures).length > 0 || Boolean(val('pression').trim() || val('temp').trim());
-      const pret = Boolean(val('le') && val('nature')) && zonesOk && constatsOk && nombres('pression', 'temp', 'km')
-        && (val('nature') === 'mesure' ? aMesure : aMesure || constats.length > 0);
-      return (
-        <PageAction {...commun} titre={`Inspecter ${pneu?.code_sigtb ?? ''}`} motif="aucun" libelleConfirmer="Enregistrer l'inspection"
-          interdit={ecr ?? etatRequis(['stored', 'active', 'damaged'], 'Pneu réformé ou en intervention : inspection refusée')} pret={pret}
-          messageSucces="Inspection enregistrée." versApres={routeDetail(VUE_PNEUS, id, 'inspections')}
-          description="Profondeur retenue : minimum des zones ; écart calculé à partir de deux zones. Un constat critique sur un pneu monté crée une proposition d'immobilisation (décision humaine)."
-          onExecuter={() => appeler('inspecter_pneu_detail', {
-            p_tire: id, p_inspecte_le: lireDate(val('le')), p_nature: val('nature'), p_mesures: Object.keys(mesures).length ? mesures : undefined,
-            p_pression_bar: lireNombre(val('pression')), p_temperature_c: lireNombre(val('temp')),
-            p_constats: constats.length ? constats.map((c) => ({ code: c.code.trim(), gravite: c.gravite, description: texte(c.description) })) : undefined,
-            p_recommandation: texte(val('reco')), p_km: lireNombre(val('km')), p_note: texte(val('note')), p_cle_client: cle,
-          })}>
-          <Grille>
-            {champDate('le', 'Date réelle de l\'inspection *', 'Distincte de la saisie')}
-            {choix('nature', 'Nature *', NATURES_INSPECTION)}
-          </Grille>
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-stone-700">Profondeur par zone (mm)</legend>
-            {zones.map((z, i) => (
-              <div key={i} className="flex gap-2">
-                <input aria-label={`Zone ${i + 1}`} placeholder="Zone (ex. EXT)" value={z.zone} onChange={(e) => setZones((l) => l.map((x, j) => (j === i ? { ...x, zone: e.target.value } : x)))} className={CHAMP_FENETRE} />
-                <input aria-label={`Profondeur zone ${i + 1}`} inputMode="decimal" placeholder="mm" value={z.mm} onChange={(e) => setZones((l) => l.map((x, j) => (j === i ? { ...x, mm: e.target.value } : x)))} className={CHAMP_FENETRE} />
-                <button type="button" onClick={() => setZones((l) => l.filter((_, j) => j !== i))} className="rounded-lg px-2 text-sm text-stone-500 hover:bg-stone-100">Retirer</button>
-              </div>
-            ))}
-            <button type="button" onClick={() => setZones((l) => [...l, { zone: '', mm: '' }])} className="text-sm font-semibold text-orange-800">Ajouter une zone</button>
-          </fieldset>
-          <Grille>
-            {champNombre('pression', 'Pression (bar)', 'Seulement si mesurée')}
-            {champNombre('temp', 'Température (°C)', 'Seulement si mesurée')}
-            {champNombre('km', 'Compteur de l\'engin (km)')}
-            {choix('reco', 'Recommandation', RECOMMANDATIONS, 'Aucune saisie')}
-          </Grille>
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-stone-700">Constats</legend>
-            {constats.map((c, i) => (
-              <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_10rem_2fr_auto]">
-                <input aria-label={`Code du constat ${i + 1}`} placeholder="Code" value={c.code} onChange={(e) => setConstats((l) => l.map((x, j) => (j === i ? { ...x, code: e.target.value } : x)))} className={CHAMP_FENETRE} />
-                <select aria-label={`Gravité du constat ${i + 1}`} value={c.gravite} onChange={(e) => setConstats((l) => l.map((x, j) => (j === i ? { ...x, gravite: e.target.value } : x)))} className={CHAMP_FENETRE}>
-                  <option value="">Gravité</option><option value="info">Info</option><option value="majeur">Majeur</option><option value="critique">Critique</option>
-                </select>
-                <input aria-label={`Description du constat ${i + 1}`} placeholder="Description" value={c.description} onChange={(e) => setConstats((l) => l.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} className={CHAMP_FENETRE} />
-                <button type="button" onClick={() => setConstats((l) => l.filter((_, j) => j !== i))} className="rounded-lg px-2 text-sm text-stone-500 hover:bg-stone-100">Retirer</button>
-              </div>
-            ))}
-            <button type="button" onClick={() => setConstats((l) => [...l, { code: '', gravite: '', description: '' }])} className="text-sm font-semibold text-orange-800">Ajouter un constat</button>
-          </fieldset>
-          {champTexte('note', 'Note')}
-        </PageAction>
-      );
-    }
     case 'envoyer-intervention': {
       const rechapage = val('type') === 'rechapage';
       const critOk = !rechapage || applicables.every((c) => val(`crit.${c.code}`) !== '');

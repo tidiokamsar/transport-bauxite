@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Ban, PenLine, Printer, Send, Wrench } from 'lucide-react';
+import { Ban, PenLine, Printer, Wrench } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Historique } from '../ui/Historique';
@@ -8,7 +8,7 @@ import { FichesLiees } from '../Fiches/FichesLiees';
 import { Puce } from '../ui/Panneau';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
-import { ecrireRoute, routeAction, routeDetail } from '../ui/routeur';
+import { routeAction, routeDetail } from '../ui/routeur';
 import {
   CAUSES, COLONNES_IMMOBILISATION, IMPUTATIONS, MODULE_IMMOBILISATIONS, STATUTS_IMMOBILISATION, VUE_IMMOBILISATIONS, actionImmobilisationInterdite, formatDuree,
   heuresDansPeriode, type ActionImmobilisation, type ImmobilisationFiche,
@@ -79,9 +79,8 @@ export const DetailImmobilisation = ({ id }: { id: string }) => {
       erreur={immo.erreur}
       introuvable={immo.lignes !== null && !i}
       actions={[
-        { id: 'demander', libelle: 'Demander l\'intervention du loueur', icone: <Send className="h-4 w-4" />, visible: demandePossible,
-          vers: ecrireRoute({ vue: VUE_INTERVENTIONS, mode: 'nouveau', requete: { immobilisation: id } }) },
-        // D-173 : demande d'intervention sur papier (FM), validee par une autre personne.
+        // D-173 : demande d'intervention sur papier (FM), validee par une autre
+        // personne ; D-180 : seule voie (la demande directe est retiree).
         { id: 'fiche-fm', libelle: "Imprimer la demande d'intervention Neemba (FM)", icone: <Printer className="h-4 w-4" />, visible: demandePossible,
           vers: routeImpressionDemandeNeemba(id) },
         { id: 'remise', libelle: 'Imprimer / Saisir la fiche de remise en service', icone: <Wrench className="h-4 w-4" />,
