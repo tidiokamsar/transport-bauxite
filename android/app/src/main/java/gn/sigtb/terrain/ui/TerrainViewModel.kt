@@ -1,0 +1,153 @@
+package gn.sigtb.terrain.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import gn.sigtb.terrain.PhotoPrete
+import gn.sigtb.terrain.SigtbTerrainApp
+import gn.sigtb.terrain.coeur.TypeDeclaration
+import gn.sigtb.terrain.donnees.DeclarationLocale
+import gn.sigtb.terrain.donnees.EtatLocal
+import gn.sigtb.terrain.localisation.Capteurs
+import gn.sigtb.terrain.localisation.ServiceCollecte
+import gn.sigtb.terrain.sync.Planificateur
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** Lecture instantanee de la tablette, rafraichie toutes les 5 s tant qu'un ecran l'observe. */
+data class Instantane(
+    val maintenantMs: Long = System.currentTimeMillis(),
+    val batteriePct: Int? = null,
+    val enCharge: Boolean = false,
+    val reseau: String = "inconnu",
+    val gpsActive: Boolean = false,
+    val localisationActive: Boolean = false,
+    val permissionPrecise: Boolean = false,
+    val permissionArrierePlan: Boolean = false,
+    val permissionNotifications: Boolean = false,
+    val batterieNonOptimisee: Boolean = false,
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TerrainViewModel(app: Application) : AndroidViewModel(app) {
+
+    val terrain = (app as SigtbTerrainApp).terrain
+    val etat: StateFlow<EtatLocal> = terrain.etat.etat
+
+    private val appareil = etat.map { it.appareilId }.distinctUntilChanged()
+
+    val positionsEnAttente: StateFlow<Int> = appareil
+        .flatMapLatest { id -> if (id == null) flowOf(0) else terrain.base.positions().compterEnAttente(id) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val plusAncienneEnAttente: StateFlow<Long?> = appareil
+        .flatMapLatest { id -> if (id == null) flowOf(null) else terrain.base.positions().plusAncienneEnAttente(id) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val positionsAncienAppareil: StateFlow<Int> = appareil
+        .flatMapLatest { id -> if (id == null) flowOf(0) else terrain.base.positions().compterAncienAppareil(id) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val positionsRejetees: StateFlow<Int> = terrain.base.positions().compterRejetees()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val declarationsEnAttente: StateFlow<Int> = terrain.base.declarations().compterEnAttente()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val declarationsEnErreur: StateFlow<Int> = terrain.base.declarations().compterEnErreur()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val declarationsRecentes: StateFlow<List<DeclarationLocale>> = terrain.base.declarations().recentes()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val instantane: StateFlow<Instantane> = flow {
+        while (true) {
+            val c = getApplication<Application>()
+            emit(
+                Instantane(
+                    maintenantMs = System.currentTimeMillis(),
+                    batteriePct = Capteurs.batteriePct(c),
+                    enCharge = Capteurs.enCharge(c),
+                    reseau = Capteurs.reseau(c),
+                    gpsActive = Capteurs.gpsActive(c),
+                    localisationActive = Capteurs.localisationSystemeActive(c),
+                    permissionPrecise = Capteurs.permissionPrecise(c),
+                    permissionArrierePlan = Capteurs.permissionArrierePlan(c),
+                    permissionNotifications = Capteurs.permissionNotifications(c),
+                    batterieNonOptimisee = Capteurs.optimisationBatterieIgnoree(c),
+                ),
+            )
+            delay(5_000)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Instantane())
+
+    private val _occupe = MutableStateFlow(false)
+    val occupe: StateFlow<Boolean> = _occupe.asStateFlow()
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    fun effacerMessage() { _message.value = null }
+
+    private fun lancer(action: suspend () -> String?) {
+        if (_occupe.value) return
+        _occupe.value = true
+        viewModelScope.launch {
+            try {
+                _message.value = action()
+            } finally {
+                _occupe.value = false
+            }
+        }
+    }
+
+    fun enregistrer(code: String, numeroSerie: String) = lancer {
+        terrain.enregistrer(code, numeroSerie) ?: run {
+            Planificateur.installerSurveillance(getApplication())
+            "Tablette enregistree. En attente de validation par l'administrateur."
+        }
+    }
+
+    fun connecter(identifiant: String, motDePasse: String) = lancer {
+        terrain.connecterChauffeur(identifiant, motDePasse) ?: "Chauffeur connecte"
+    }
+
+    fun deconnecter() {
+        terrain.deconnecterChauffeur()
+        _message.value = "Chauffeur deconnecte"
+    }
+
+    fun declarer(type: TypeDeclaration, observation: String, photos: List<PhotoPrete>) = lancer {
+        terrain.creerDeclaration(type, observation, photos)
+        "Declaration enregistree sur la tablette. Envoi des que le reseau le permet."
+    }
+
+    fun actualiser() = lancer {
+        if (terrain.rafraichirConfiguration()) "Configuration recue du serveur" else "Configuration non recue (voir le diagnostic)"
+    }
+
+    fun demarrerService() {
+        terrain.etat.maj { it.copy(serviceDemande = true) }
+        ServiceCollecte.demarrer(getApplication(), origine = "ecran")
+    }
+
+    fun arreterService() {
+        ServiceCollecte.arreter(getApplication())
+    }
+
+    fun envoyerMaintenant() {
+        Planificateur.envoyerBientot(getApplication())
+        _message.value = "Envoi demande (attend le reseau)"
+    }
+}

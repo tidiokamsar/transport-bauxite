@@ -1,0 +1,19 @@
+# Aucun binaire, SDK, cle ni secret dans git (D-153).
+.gradle/
+build/
+app/build/
+local.properties
+captures/
+.idea/
+*.iml
+.cxx/
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+signature.properties
+secrets.properties
+# Wrapper : seul gradle-wrapper.properties est suivi ; le jar et les scripts
+# sont produits par `gradle wrapper` (docs/SIGTB_GPS_ANDROID_SPEC.md, section 9).
+gradle/wrapper/gradle-wrapper.jar

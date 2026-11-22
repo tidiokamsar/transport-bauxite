@@ -68,6 +68,8 @@ L'index complet est dans [docs/README.md](docs/README.md). Points d'entree :
 - Configuration de l'environnement : [docs/SETUP.md](docs/SETUP.md)
 - Perimetre fonctionnel : [docs/MODULES_AUDIT.md](docs/MODULES_AUDIT.md)
 - Deploiement production : [docs/deploiement/PRODUCTION.md](docs/deploiement/PRODUCTION.md)
+- Application Android « SIGTB Terrain » (dossier `android/`, lot 3, D-153) :
+  [docs/SIGTB_GPS_ANDROID_SPEC.md](docs/SIGTB_GPS_ANDROID_SPEC.md)
 
 ## Etat du projet
 
