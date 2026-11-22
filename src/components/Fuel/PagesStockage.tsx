@@ -21,6 +21,7 @@ import { exportToCSV } from '../../lib/exports';
 import { LIBELLE_STATUT_DECISION, MODULE_STOCKS, VUE_LIVRAISONS, VUE_STOCKS, erreursStockage, idRoute, lireNombre } from './carburant';
 import { alerteStockage, LIBELLE_MOUVEMENT, LIBELLE_TYPE_STOCKAGE, type Stock } from './stocks';
 import { COLONNES_INVENTAIRE, COLONNES_MOUVEMENT, litres, type Inventaire, type Mouvement } from './registre';
+import { LiensFichesCuve } from './ImpressionFicheCuve';
 
 // Fiche, saisie et activation d'un stockage de carburant (D-041, D-090).
 // Le referentiel des stockages s'ecrit sur la table sous RLS
@@ -119,7 +120,7 @@ export const FicheStockage = ({ id }: { id: string }) => {
               ['Alerte', alerte && <Puce teinte={alerte.teinte}>{alerte.texte}</Puce>]] },
           ]} />
         ) },
-        { id: 'fiches', libelle: 'Fiches terrain', contenu: (s ? <FichesLiees titre="Fiches liées à la cuve" valeur={id} colonne="stockage_id" siteId={s.site_id} types={['carburant', 'livraison_carburant', 'inventaire']} /> : <SansDonnees message="Cuve introuvable" />) },
+        { id: 'fiches', libelle: 'Fiches terrain', contenu: (s ? <><LiensFichesCuve cuve={id} /><FichesLiees titre="Fiches liées à la cuve" valeur={id} colonne="stockage_id" siteId={s.site_id} types={[]} /></> : <SansDonnees message="Cuve introuvable" />) },
         { id: 'relations', libelle: 'Registre', compte: mouvements.lignes?.length ?? null, contenu: (
           <div className="space-y-4">
             <div className="flex justify-end">
@@ -154,7 +155,7 @@ export const FicheStockage = ({ id }: { id: string }) => {
             </div>
           </div>
         ) },
-        { id: 'fiches', libelle: 'Fiches terrain', contenu: (s && <FichesLiees titre="Fiches de la cuve" colonne="stockage_id" valeur={id} siteId={s.site_id} types={['carburant','livraison_carburant','inventaire','securite','environnement']} />) },
+        { id: 'fiches', libelle: 'Fiches terrain', contenu: (s && <><LiensFichesCuve cuve={id} /><FichesLiees titre="Fiches de la cuve" colonne="stockage_id" valeur={id} siteId={s.site_id} types={[]} /></>) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={mouvements.erreur || inventaires.erreur}
             source="stockages_carburant (déclaration), inventaires_carburant, mouvements_carburant (saisies et décisions)"

@@ -9,6 +9,7 @@ import { Informations, OngletPieces, PageDetail, Relation } from '../ui/PageDeta
 import { Puce, SansDonnees } from '../ui/Panneau';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
+import { DocumentOfficielObjet } from '../Documents/DocumentOfficielObjet';
 import { routeAction, routeDetail } from '../ui/routeur';
 import {
   ACTIONS_INVENTAIRE, ACTIONS_MOUVEMENT, LIBELLE_STATUT_DECISION, METHODES_MESURE, MODULE_STOCKS, VUE_LIVRAISONS, VUE_PLEINS, VUE_STOCKS,
@@ -208,6 +209,9 @@ export const ActionMouvement = ({ id, action }: { id: string; action: string }) 
 
 export const FicheInventaire = ({ id }: { id: string }) => {
   const peutEcrire = useEcriture();
+  const { hasPermission } = useAuth();
+  // PV d'inventaire (D-175) : document du module Stocks.
+  const peutPv = hasPermission('stock', 'create') || hasPermission('stock', 'edit');
   const [inventaire, setInventaire] = useState<Lecture<Inventaire>>(attente);
   const [ajustements, setAjustements] = useState<Lecture<Mouvement>>(attente);
   const [code, setCode] = useState('');
@@ -267,6 +271,11 @@ export const FicheInventaire = ({ id }: { id: string }) => {
         ) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} source="inventaires_carburant (saisie et décision)" />
+        ) },
+        { id: 'document', libelle: 'PV d\'inventaire', contenu: (
+          <DocumentOfficielObjet modele="PV-INV" objetType="inventaire" objetId={id} titre="Procès-verbal d'inventaire (document officiel)"
+            peutGenerer={peutPv}
+            condition={i.statut === 'valide' ? null : 'Le PV se génère sur un inventaire validé.'} />
         ) },
         { id: 'pieces', libelle: 'Pièces jointes', contenu: <OngletPieces objetType={null} objetId={id} peutDeposer={false} libelleObjet="un inventaire de carburant" /> },
       ]}

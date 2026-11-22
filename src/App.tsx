@@ -53,6 +53,7 @@ const FacturesView = lazy(() => import('./components/Facturation/FacturesView').
 const ReconciliationView = lazy(() => import('./components/Facturation/ReconciliationView').then(m => ({ default: m.ReconciliationView })));
 const ReportsView = lazy(() => import('./components/Reports/ReportsView').then(m => ({ default: m.ReportsView })));
 const EtatMensuelProduction = lazy(() => import('./components/Reports/EtatMensuelProduction').then(m => ({ default: m.EtatMensuelProduction })));
+const RapportJournalier = lazy(() => import('./components/Reports/RapportJournalier').then(m => ({ default: m.RapportJournalier })));
 const PageDocument = lazy(() => import('./components/Documents/PageDocument').then(m => ({ default: m.PageDocument })));
 const AdminSettingsView = lazy(() => import('./components/Settings/AdminSettingsView').then(m => ({ default: m.AdminSettingsView })));
 const PneusView = lazy(() => import('./components/Pneus/PneusView').then(m => ({ default: m.PneusView })));
@@ -269,6 +270,7 @@ const MainApp = () => {
         return <OngletsVue onglets={[
           { id: 'rapports', libelle: 'Rapports', contenu: () => <ReportsView /> },
           { id: 'etat-mensuel', libelle: 'État mensuel de production', contenu: () => <EtatMensuelProduction /> },
+          { id: 'rapport-journalier', libelle: 'Rapport journalier', contenu: () => <RapportJournalier /> },
         ]} />;
       case 'esg-tracking':
         return <ESGTrackingView />;

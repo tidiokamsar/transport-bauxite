@@ -171,7 +171,7 @@ export const DetailVehicule = ({ id }: { id: string }) => {
         // D-143 : un seul bouton « Imprimer une fiche » (FR, FC, FRET) ; les autres codes : disponible prochainement.
         { id: 'fiches', libelle: 'Fiches terrain', contenu: (v && (
           <div className="space-y-4">
-            <ImprimerFicheEngin vehicleId={id} siteId={v.site_id ?? null} />
+            <ImprimerFicheEngin vehicleId={id} siteId={v.site_id ?? null} typeEngin={v.vehicle_type ?? null} />
             <RemisesServiceListe colonne="vehicle_id" valeur={id} titre="Remises en service (FRET) et réserves" />
             <FichesLiees titre="Fiches de l'engin" colonne="vehicle_id" valeur={id} siteId={v.site_id ?? null} types={[]} />
           </div>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowRightLeft, BookmarkPlus, ClipboardCheck, PackageMinus, PackagePlus, Plus, RefreshCw, Undo2, Warehouse } from 'lucide-react';
+import { ArrowRightLeft, BookmarkPlus, ClipboardCheck, PackageMinus, PackagePlus, Plus, Printer, RefreshCw, ScanLine, Undo2, Warehouse } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatNombre } from '../Dashboard/indicateurs';
@@ -17,6 +17,10 @@ import { ValorisationStock } from './ValorisationStock';
 import { FormulaireStock } from './FormulaireStock';
 import { DetailStock } from './DetailStock';
 import { ActionStock } from './ActionStock';
+import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
+import { routeSaisieFiche } from '../Fiches/socle/socle';
+import { ImpressionFicheStock } from './ImpressionFicheStock';
+import { routeImpressionFicheStock } from './typesFichesStock';
 
 // Registre des stocks magasin (D-044, D-067) au standard des pages (D-090) :
 // listes des articles, mouvements, reservations et depots (onglets), lots et
@@ -28,6 +32,13 @@ export const StockView = () => {
   const route = useRoute();
   if (route.vue !== VUE_STOCK || route.mode === 'liste') return <ListeStock requete={route.vue === VUE_STOCK ? route.requete : {}} />;
   if (route.mode === 'nouveau') return <FormulaireStock objet={route.requete.objet} requete={route.requete} />;
+  // D-174 : fiches du magasin (FRE, FST, FRS, FTR, FINV), imprimees et saisies ici (socle D-138).
+  if (route.mode === 'action' && route.id === 'fiche' && route.action === 'saisir') {
+    return <SaisieFiche vue={VUE_STOCK} numeroInitial={route.requete.numero ?? ''} />;
+  }
+  if (route.mode === 'action' && route.id === 'fiche' && route.action === 'imprimer') {
+    return <ImpressionFicheStock typeInitial={route.requete.type ?? ''} />;
+  }
   const cible = lireIdRouteStock(route.id ?? '');
   if (!cible) return <SansDonnees message="Fiche introuvable" detail="Adresse de fiche inconnue dans le registre des stocks." />;
   if (route.mode === 'modifier') return <FormulaireStock objet={cible.objet} id={cible.id} requete={route.requete} />;
@@ -191,9 +202,12 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
       ))}
     </div>
   );
-  const actions: ReactNode = peutEcrire && (
+  const actions: ReactNode = (
     <>
-      <a href={saisie('entry')} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-3 py-2 text-sm font-bold text-white shadow"><PackagePlus className="h-4 w-4" /> Entrée</a>
+      {peutEcrire && <a href={routeImpressionFicheStock()} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-3 py-2 text-sm font-bold text-white shadow"><Printer className="h-4 w-4" /> Imprimer une fiche</a>}
+      <a href={routeSaisieFiche(VUE_STOCK)} className={BOUTON}><ScanLine className="h-4 w-4" /> Saisir une fiche</a>
+      {peutEcrire && <>
+      <a href={saisie('entry')} className={BOUTON}><PackagePlus className="h-4 w-4" /> Entrée</a>
       <a href={saisie('exit')} className={BOUTON}><PackageMinus className="h-4 w-4" /> Sortie</a>
       <a href={saisie('transfer')} className={BOUTON}><ArrowRightLeft className="h-4 w-4" /> Transfert</a>
       <a href={saisie('return')} className={BOUTON}><Undo2 className="h-4 w-4" /> Retour</a>
@@ -201,6 +215,7 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
       <a href={saisie('inventaire')} className={BOUTON}><ClipboardCheck className="h-4 w-4" /> Inventaire</a>
       <a href={saisie('article')} className={BOUTON}><Plus className="h-4 w-4" /> Article</a>
       <a href={saisie('depot')} className={BOUTON}><Warehouse className="h-4 w-4" /> Dépôt</a>
+      </>}
     </>
   );
   const commun = {

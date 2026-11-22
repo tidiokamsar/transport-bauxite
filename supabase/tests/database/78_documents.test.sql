@@ -47,11 +47,11 @@ INSERT INTO public.trips (id, reference, planned_date, vehicle_id, departure_sit
 -- ---------------------------------------------------------------------
 -- Modeles : version 2, trois familles, gabarit, circuit par module
 -- ---------------------------------------------------------------------
-SELECT is((SELECT count(*)::int FROM public.v_documents_modeles_courants WHERE version >= 2), 24,
-  'vingt-quatre modeles courants en version 2 ou plus (FCB-L, FSEC, FINC, FENV inactifs, D-144)');
+SELECT is((SELECT count(*)::int FROM public.v_documents_modeles_courants WHERE version >= 2), 37,
+  '37 modeles courants en version 2 ou plus (FCB-L, FSEC, FINC, FENV inactifs, D-144 ; six officiels branches, D-175 ; FPM, FEV, FCL, FJC, FTC, FPR, FRS en v2, D-172 a D-174)');
 SELECT is((SELECT count(*) FILTER (WHERE famille = 'collecte') || '/' || count(*) FILTER (WHERE famille = 'controle')
              || '/' || count(*) FILTER (WHERE famille = 'officiel') FROM public.v_documents_modeles_courants),
-  '16/13/4', 'trois familles reelles : collecte, controle, officiel (catalogue D-144 et etat mensuel D-146)');
+  '16/13/10', 'trois familles reelles : collecte, controle, officiel (catalogue D-144, etat mensuel D-146, officiels D-175)');
 SELECT is((SELECT count(*)::int FROM public.documents_modeles WHERE version = 1 AND sections = '[]'::jsonb), 24,
   'version 1 intacte (24 modeles, gabarit d''origine)');
 SELECT is((SELECT count(*)::int FROM public.documents_modeles WHERE version = 2 AND jsonb_array_length(sections) < 4), 0,
@@ -62,8 +62,8 @@ SELECT is((SELECT string_agg(m.code || ':' || c.role_requis, ',' ORDER BY m.code
   'FAV:fleet_manager,FC:logistician,FDEM:logistician,FIMM:maintenance_chief,FINV:logistician,FR:operations_manager',
   'visa par le role responsable du module');
 SELECT is((SELECT count(*)::int FROM public.documents_circuits c
-            WHERE c.modele_version = 2 AND c.ordre = 2 AND c.role_requis = 'director' AND c.cachet = 'physique'), 3,
-  'documents officiels : signature du directeur avec cachet physique');
+            WHERE c.modele_version = 2 AND c.ordre = 2 AND c.role_requis = 'director' AND c.cachet = 'physique'), 4,
+  'documents officiels : signature du directeur avec cachet physique (dont FACT-CBG, D-175 ; cachet DG limite par D-176 a D-144)');
 
 -- ---------------------------------------------------------------------
 -- Fiche vierge : ni document, ni numero, ni notification

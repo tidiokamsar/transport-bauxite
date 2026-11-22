@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Ban, PenLine, Send, Wrench } from 'lucide-react';
+import { Ban, PenLine, Printer, Send, Wrench } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Historique } from '../ui/Historique';
@@ -16,6 +16,7 @@ import {
 import { LIBELLE_STATUT_INTERVENTION, VUE_INTERVENTIONS } from './interventions';
 import { RemisesServiceListe } from './RemiseService';
 import { routeImpressionRemise } from './fret';
+import { routeImpressionDemandeNeemba } from './fm';
 
 // Fiche d'une immobilisation (D-025, D-049, D-090) : arret, imputation,
 // interventions du loueur rattachees, journal (immobilisations_journal),
@@ -80,6 +81,9 @@ export const DetailImmobilisation = ({ id }: { id: string }) => {
       actions={[
         { id: 'demander', libelle: 'Demander l\'intervention du loueur', icone: <Send className="h-4 w-4" />, visible: demandePossible,
           vers: ecrireRoute({ vue: VUE_INTERVENTIONS, mode: 'nouveau', requete: { immobilisation: id } }) },
+        // D-173 : demande d'intervention sur papier (FM), validee par une autre personne.
+        { id: 'fiche-fm', libelle: "Imprimer la demande d'intervention Neemba (FM)", icone: <Printer className="h-4 w-4" />, visible: demandePossible,
+          vers: routeImpressionDemandeNeemba(id) },
         { id: 'remise', libelle: 'Imprimer / Saisir la fiche de remise en service', icone: <Wrench className="h-4 w-4" />,
           visible: Boolean(i) && peutEcrire && i?.statut === 'ouverte', ton: 'principal', vers: routeImpressionRemise(id) },
         { id: 'corriger', libelle: 'Corriger', icone: <PenLine className="h-4 w-4" />, visible: possible('corriger'), vers: routeAction(VUE_IMMOBILISATIONS, id, 'corriger') },
@@ -117,7 +121,7 @@ export const DetailImmobilisation = ({ id }: { id: string }) => {
             ]}
             note="Les pointages des engins se saisissent sur les fiches terrain (Fiches terrain) ; ils servent au contrôle des factures du loueur." />
         ) },
-        { id: 'fiches', libelle: 'Fiches terrain', contenu: (i && <FichesLiees titre="Fiches de l'engin immobilisé" colonne="vehicle_id" valeur={i.vehicle_id} siteId={null} types={['intervention_loueur']} />) },
+        { id: 'fiches', libelle: 'Fiches terrain', contenu: (i && <FichesLiees titre="Fiches de l'engin immobilisé" colonne="vehicle_id" valeur={i.vehicle_id} siteId={null} types={[]} />) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={journal.erreur} source="immobilisations_journal (déclaration, clôture, correction, annulation) ; à défaut, horodatages de l'immobilisation" />
         ) },
