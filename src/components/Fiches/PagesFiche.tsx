@@ -11,7 +11,7 @@ import { SansDonnees } from '../ui/Panneau';
 import { lire, trouver } from '../ui/lecture';
 import { routeAction, routeDetail } from '../ui/routeur';
 import type { EvenementHistorique } from '../ui/evenements';
-import { SaisieCarburantPage, SaisiePointagePage } from './SaisiesFiche';
+import { SaisiePointagePage } from './SaisiesFiche';
 import { DocumentsFiche } from '../Documents/DocumentsFiche';
 import { routeSaisieFiche } from './socle/socle';
 import { SaisieMetierPage } from './SaisieMetier';
@@ -136,7 +136,8 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
     // D-138 : la FR se saisit au gabarit unique, depuis Voyages (meme page partout).
     if (a === 'saisir-ligne') { naviguerSaisie(fiche.numero); return null; }
     if (a === 'saisir-pointage') return <SaisiePointagePage fiche={fiche} />;
-    if (a === 'saisir-carburant') return <SaisieCarburantPage fiche={fiche} />;
+    // D-140 : la FC se saisit au gabarit unique, depuis le module Carburant.
+    if (a === 'saisir-carburant') { window.location.hash = routeSaisieFiche('fuel', fiche.numero); return null; }
   if (a === 'saisir-metier') return <SaisieMetierPage fiche={fiche} />;
   }
   const interdit = !peutEcrire ? 'Droit d\'écriture requis.'

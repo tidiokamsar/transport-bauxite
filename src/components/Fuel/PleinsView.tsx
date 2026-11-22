@@ -1,32 +1,56 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Printer, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { PageListe } from '../ui/PageListe';
-import { Provenance } from '../ui/Panneau';
-import { routeNouveau, useRoute } from '../ui/routeur';
+import { Panneau, Provenance } from '../ui/Panneau';
+import { useRoute } from '../ui/routeur';
+import { LienFiche } from '../Fiches/socle/LienFiche';
+import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
+import { routeImpressionFicheCarburant, routeSaisieFiche } from '../Fiches/socle/socle';
+import { ImpressionFicheCarburant } from './ImpressionFicheCarburant';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { ParcoursCarburant } from './ParcoursCarburant';
 import { VUE_PLEINS } from './carburant';
-import { COLONNES_PLEIN, FichePlein, FormulairePlein, type Plein } from './PagesPlein';
+import { COLONNES_PLEIN, FichePlein, type Plein } from './PagesPlein';
 
 // Pleins et remplissages de cuve (D-030, D-062) au standard des pages
 // (D-090) : liste du mois, fiche d'un plein (mouvement de cuve lie,
-// historique), saisie en pleine page par la fonction serveur saisir_plein
-// (droit carburant, perimetre de l'engin, reference attribuee par le
-// serveur, cuve optionnelle qui cree une distribution a valider). Le prix est
-// porte par les livraisons CBG, jamais saisi sur un plein individuel. Un
-// plein ne se modifie pas : la distribution d'une cuve s'annule par un
-// contre-mouvement dans le registre.
+// historique). Une seule porte pour distribuer (D-140) : la fiche de
+// distribution FC, imprimee depuis la cuve ou depuis cet ecran, saisie au
+// gabarit unique et validee par une autre personne (socle D-138). La saisie
+// directe d'un plein (saisir_plein) est retiree de l'interface ; la fonction
+// serveur reste (aucun autre ecran ne l'appelle). Le prix est porte par les
+// livraisons CBG, jamais saisi sur un plein. Un plein ne se modifie pas : la
+// distribution d'une cuve s'annule par un contre-mouvement dans le registre.
 
 export const PleinsView = () => {
   const route = useRoute();
+  if (route.vue === VUE_PLEINS && route.mode === 'action' && route.id === 'fiche' && route.action === 'saisir') {
+    return <SaisieFiche vue={VUE_PLEINS} numeroInitial={route.requete.numero ?? ''} />;
+  }
+  if (route.vue === VUE_PLEINS && route.mode === 'action' && route.id === 'fiche' && route.action === 'imprimer') {
+    return <ImpressionFicheCarburant cuveInitiale={route.requete.cuve ?? ''} />;
+  }
   if (route.vue !== VUE_PLEINS || route.mode === 'liste') return <ListePleins />;
-  if (route.mode === 'nouveau') return <FormulairePlein />;
+  if (route.mode === 'nouveau') return <SaisieDirecteRetiree />;
   return <FichePlein id={route.id ?? ''} />;
 };
+
+// Ancienne adresse « Saisir un plein » : renvoi vers la fiche de distribution.
+const SaisieDirecteRetiree = () => (
+  <Panneau titre="Saisie directe d'un plein retirée">
+    <p className="text-sm text-stone-600">Chaque plein passe par la fiche de distribution FC : imprimer la feuille, la faire remplir et signer, la saisir, puis la faire valider par une autre personne.</p>
+    <div className="mt-3 flex flex-wrap gap-2">
+      <a href={routeImpressionFicheCarburant()} className="rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white">Imprimer une fiche de distribution</a>
+      <a href={routeSaisieFiche(VUE_PLEINS)} className="rounded-lg border border-stone-200 px-3 py-2 text-sm font-semibold text-stone-700">Saisir une fiche</a>
+    </div>
+  </Panneau>
+);
+
+interface OrigineFiche { fuel_transaction_id: string; fiche_id: string; fiches_terrain: { numero: string; etat: string } | null }
 
 const moisCourant = () => new Date().toISOString().slice(0, 7);
 // Mois choisi pendant la session : le retour a la liste le conserve.
@@ -41,6 +65,7 @@ const ListePleins = () => {
   const [pleins, setPleins] = useState<Plein[] | null>(null);
   const [engins, setEngins] = useState<Map<string, string>>(new Map());
   const [chauffeurs, setChauffeurs] = useState<Map<string, string>>(new Map());
+  const [fiches, setFiches] = useState<Map<string, OrigineFiche>>(new Map());
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
 
@@ -51,11 +76,16 @@ const ListePleins = () => {
       .gte('transaction_date', `${mois}-01`).lte('transaction_date', `${mois}-${String(new Date(a, m, 0).getDate()).padStart(2, '0')}`)
       .order('transaction_date', { ascending: false });
     if (siteId) q = q.eq('site_id', siteId);
-    const [p, v, d] = await Promise.all([
+    const fin = `${mois}-${String(new Date(a, m, 0).getDate()).padStart(2, '0')}`;
+    const [p, v, d, o] = await Promise.all([
       q,
       supabase.from('vehicles').select('id, registration').order('registration'),
       supabase.from('drivers').select('id, name').order('name'),
+      // Origine : ligne de fiche qui porte la transaction (D-140, LienFiche).
+      supabase.from('fiches_carburant_lignes').select('fuel_transaction_id, fiche_id, fiches_terrain(numero, etat)')
+        .not('fuel_transaction_id', 'is', null).gte('distribue_le', `${mois}-01T00:00:00Z`).lte('distribue_le', `${fin}T23:59:59Z`),
     ]);
+    setFiches(new Map(((o.data ?? []) as unknown as OrigineFiche[]).map((x) => [x.fuel_transaction_id, x])));
     setErreur(p.error ? `Pleins indisponibles : ${p.error.message}` : '');
     setPleins(p.error ? null : ((p.data ?? []) as Plein[]));
     setEngins(new Map(((v.data ?? []) as { id: string; registration: string }[]).map((x) => [x.id, x.registration])));
@@ -86,8 +116,14 @@ const ListePleins = () => {
     { id: 'montant', libelle: 'Montant', valeur: (x) => x.total_cost, rendu: (x) => (x.total_cost === null ? '—' : formatNombre(Number(x.total_cost))), alignement: 'droite' },
     { id: 'site', libelle: 'Site', valeur: (x) => (x.site_id ? nomSite.get(x.site_id) ?? null : null), masquee: true },
     { id: 'compteur', libelle: 'Compteur', valeur: (x) => x.odometer_reading, masquee: true },
-    { id: 'origine', libelle: 'Origine', valeur: (x) => [x.notes, x.supplier].filter(Boolean).join(' · ') || null },
-  ], [engins, chauffeurs, nomSite]);
+    { id: 'origine', libelle: 'Origine', valeur: (x) => fiches.get(x.id)?.fiches_terrain?.numero ?? ([x.notes, x.supplier].filter(Boolean).join(' · ') || null),
+      rendu: (x) => {
+        const o = fiches.get(x.id);
+        return o?.fiches_terrain
+          ? <LienFiche ficheId={o.fiche_id} numero={o.fiches_terrain.numero} peutEcrire={peutEcrire} />
+          : <span className="text-stone-600">{[x.notes, x.supplier].filter(Boolean).join(' · ') || '—'}</span>;
+      } },
+  ], [engins, chauffeurs, nomSite, fiches, peutEcrire]);
   const filtres = useMemo<FiltreListe<Plein>[]>(() => [
     { id: 'type', libelle: 'Type', options: [{ valeur: 'refuel', libelle: 'Plein' }, { valeur: 'tank_fill', libelle: 'Remplissage cuve' }], correspond: (x, v) => x.transaction_type === v },
   ], []);
@@ -98,7 +134,7 @@ const ListePleins = () => {
       <PageListe
         vue={VUE_PLEINS}
         titre="Distribution aux engins"
-        sousTitre="Pleins saisis un par un ou par fiche carburant FC ; prix et factures suivis dans « Livraisons et factures CBG »"
+        sousTitre="Chaque plein vient d'une fiche de distribution FC validée ; prix et factures suivis dans « Livraisons et factures CBG »"
         lignes={pleins}
         erreur={erreur}
         colonnes={colonnes}
@@ -109,10 +145,13 @@ const ListePleins = () => {
         actions={<>
           <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm" />
           {peutEcrire && (
-            <a href={routeNouveau(VUE_PLEINS)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
-              <Plus className="h-4 w-4" /> Saisir un plein
+            <a href={routeImpressionFicheCarburant()} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
+              <Printer className="h-4 w-4" /> Imprimer une fiche de distribution
             </a>
           )}
+          <a href={routeSaisieFiche(VUE_PLEINS)} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+            <ScanLine className="h-4 w-4" /> Saisir une fiche
+          </a>
         </>}
         synthese={(
           <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Synthèse des pleins">
@@ -124,9 +163,9 @@ const ListePleins = () => {
           </section>
         )}
         nomExport={`pleins-${mois}`}
-        vide={{ message: 'Aucun mouvement ce mois-ci', detail: 'Saisissez un plein ou une fiche carburant.' }}
+        vide={{ message: 'Aucun mouvement ce mois-ci', detail: 'Imprimez une fiche de distribution, faites-la remplir, saisissez-la puis faites-la valider.' }}
         onActualiser={charger}
-        provenance={<Provenance source="transactions carburant (fiches carburant et saisies unitaires)" heure={heure} />}
+        provenance={<Provenance source="transactions carburant (fiches de distribution validées ; saisies unitaires antérieures)" heure={heure} />}
       />
     </div>
   );

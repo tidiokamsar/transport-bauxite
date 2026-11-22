@@ -6,7 +6,7 @@ import { Panneau, SansDonnees } from '../../ui/Panneau';
 import { ListePieces } from '../../ui/PiecesJointes';
 import { EtatFiche } from './LienFiche';
 import {
-  dateFr, grilleDe, heureEtape, heureVersIso, isoVersHeure, lireFeuille, sectionDe, trouverFiche,
+  champsSection, dateFr, grilleDe, heureEtape, heureVersIso, isoVersHeure, lireFeuille, sectionDe, totalLitres, trouverFiche,
   type ColonneGabarit, type Feuille,
 } from './socle';
 
@@ -15,6 +15,22 @@ import {
 // reprend EXACTEMENT le gabarit du papier (memes cases, meme ordre, memes
 // libelles) ; le scan se joint a la fiche ; la validation revient a une autre
 // personne. Avant validation, rien ne compte (regle serveur).
+// Pilotes : FR (saisir_fiche_rotation, D-138), FC (saisir_fiche_carburant,
+// D-140 : index de la pompe, engin lu sur la feuille, signature, aucun prix).
+
+/** Types de fiche saisis au gabarit unique, avec leur fonction serveur. */
+const SAISIES: Record<string, { rpc: string; ajout: string; vide: string; note: string; validee: string }> = {
+  rotations: {
+    rpc: 'saisir_fiche_rotation', ajout: 'Ajouter une rotation', vide: 'Aucune rotation remplie : recopier la feuille ligne par ligne.',
+    note: 'Aucun poids sur la fiche : le poids officiel vient du relevé CBG. Les heures et le compteur ne modifient pas le suivi en direct du voyage.',
+    validee: 'compteurs et ticket appliqués au voyage',
+  },
+  carburant: {
+    rpc: 'saisir_fiche_carburant', ajout: 'Ajouter une distribution', vide: 'Aucune distribution remplie : recopier la feuille ligne par ligne.',
+    note: "Aucun prix sur la fiche : les prix viennent des bons de livraison CBG. Les pleins ne sortent de la cuve qu'à la validation.",
+    validee: 'distributions inscrites au registre carburant',
+  },
+};
 
 type Ligne = Record<string, string>;
 
@@ -34,7 +50,8 @@ const lignesInitiales = (f: Feuille, colonnes: ColonneGabarit[]): Ligne[] => {
       return x;
     });
   }
-  return f.prevues.length ? f.prevues.map((p, i) => ligneVide(i + 1, p.trip_id)) : [ligneVide(1)];
+  if (f.prevues.length) return f.prevues.map((p, i) => ligneVide(i + 1, p.trip_id));
+  return f.fiche.type === 'carburant' ? [1, 2, 3].map((r) => ligneVide(r)) : [ligneVide(1)];
 };
 
 export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroInitial?: string }) => {
@@ -44,6 +61,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
   const [message, setMessage] = useState('');
   const [lignes, setLignes] = useState<Ligne[]>([]);
   const [observations, setObservations] = useState('');
+  const [entete, setEntete] = useState<Record<string, string>>({});
   const [motif, setMotif] = useState('');
   const [occupe, setOccupe] = useState(false);
 
@@ -60,6 +78,8 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
     if (l.feuille) {
       setLignes(lignesInitiales(l.feuille, grilleDe(l.feuille.gabarit)?.colonnes ?? []));
       setObservations(l.feuille.fiche.note ?? '');
+      const fx = l.feuille.fiche as unknown as Record<string, unknown>;
+      setEntete(Object.fromEntries(champsSection(sectionDe(l.feuille.gabarit, 'releves')).map((c) => [c.cle, fx[c.cle] == null ? '' : String(fx[c.cle])])));
       setMotif('');
     }
   }, []);
@@ -71,11 +91,22 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
   const correction = f?.etat_visible === 'a_corriger';
 
   const maj = (i: number, cle: string, v: string) => setLignes((ls) => ls.map((l, k) => (k === i ? { ...l, [cle]: v } : l)));
+  const saisie = f ? SAISIES[f.type] : undefined;
+  const releves = sectionDe(feuille?.gabarit, 'releves');
+  const totaux = champsSection(sectionDe(feuille?.gabarit, 'totaux'));
+  const valeurTotal = (cle: string): string => {
+    if (cle === 'total_litres') return String(totalLitres(lignes.map((l) => l.litres)) ?? '—');
+    const d = totalLitres([entete.index_pompe_debut]);
+    const fin = totalLitres([entete.index_pompe_fin]);
+    if (cle === 'ecart_index') return d !== null && fin !== null ? String(Math.round((fin - d) * 100) / 100) : '—';
+    return '—';
+  };
 
   const envoyer = async () => {
     if (!f || !feuille) return;
+    if (!saisie) return;
     const remplies = lignes.filter((l) => colonnes.some((c) => !['rang', 'voyage'].includes(c.type) && (l[c.cle] ?? '').trim() !== ''));
-    if (!remplies.length) { setErreur('Aucune rotation remplie : recopier la feuille ligne par ligne.'); return; }
+    if (!remplies.length) { setErreur(saisie.vide); return; }
     const p_lignes = remplies.map((l) => {
       const etapes: Record<string, string> = {};
       const o: Record<string, unknown> = { rang: Number(l.rang), etapes };
@@ -86,15 +117,19 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
         if (c.type === 'heure') {
           const iso = heureVersIso(f.date_fiche, v, f.shift_debut);
           if (iso) etapes[c.cle] = iso;
-        } else o[c.cle] = v;
+        } else if (c.type === 'signature') o[c.cle] = v === 'oui';
+        else o[c.cle] = v;
       });
+      // FC : une seule heure par ligne, a plat (pas d'etapes).
+      if (f.type === 'carburant') { Object.assign(o, etapes); delete o.etapes; }
       return o;
     });
     const illisible = remplies.some((l) => colonnes.some((c) => c.type === 'heure' && (l[c.cle] ?? '').trim() && !heureVersIso(f.date_fiche, l[c.cle], f.shift_debut)));
     if (illisible) { setErreur('Heure illisible : format HH:MM.'); return; }
     setOccupe(true); setErreur('');
-    const { data, error } = await supabase.rpc('saisir_fiche_rotation', {
+    const { data, error } = await supabase.rpc(saisie.rpc, {
       p_fiche_id: f.id, p_lignes, p_observations: observations.trim() || null, p_motif: motif.trim() || null, p_version: f.version,
+      ...(f.type === 'carburant' ? { p_entete: entete } : {}),
     });
     setOccupe(false);
     if (error) { setErreur(error.message); return; }
@@ -111,7 +146,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
       : await supabase.rpc('renvoyer_fiche_correction', { p_id: f.id, p_motif: motif.trim() });
     setOccupe(false);
     if (error) { setErreur(error.message); return; }
-    setMessage(valider ? `Fiche ${f.numero} validée : compteurs et ticket appliqués au voyage.` : `Fiche ${f.numero} renvoyée à corriger.`);
+    setMessage(valider ? `Fiche ${f.numero} validée : ${saisie?.validee ?? 'données appliquées'}.` : `Fiche ${f.numero} renvoyée à corriger.`);
     await recharger();
   };
 
@@ -129,7 +164,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
           Numéro de la fiche
           <span className="relative">
             <ScanLine className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
-            <input autoFocus value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="FR-AAMMJJ-NNN"
+            <input autoFocus value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="FR-AAMMJJ-NNN ou FC-AAMMJJ-NNN"
               className={`${CHAMP_FENETRE} w-64 pl-9 font-mono`} aria-label="Numéro de la fiche" />
           </span>
         </label>
@@ -139,16 +174,30 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
       {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
 
       {feuille && f && (
-        f.type !== 'rotations' ? (
-          <SansDonnees message={`Fiche ${f.numero}`} detail="La saisie au gabarit unique est ouverte pour la fiche de rotation (pilote 1). Les autres familles suivent." />
+        !saisie ? (
+          <SansDonnees message={`Fiche ${f.numero}`} detail="La saisie au gabarit unique est ouverte pour les fiches de rotation (FR) et de distribution de carburant (FC). Les autres familles suivent." />
         ) : (
           <>
             <Panneau titre={<span className="flex flex-wrap items-center gap-2">{feuille.gabarit?.nom ?? 'Fiche'} n° <span className="font-mono">{f.numero}</span> <EtatFiche etat={f.etat} /></span>}>
               <p className="mb-3 text-sm text-stone-600">
-                {[dateFr(f.date_fiche), f.site, f.shift && `shift ${f.shift}`, f.engin && `camion ${f.engin}`, f.chauffeur && `chauffeur ${f.chauffeur}`, f.agent && `agent ${f.agent}`].filter(Boolean).join(' · ')}
+                {[dateFr(f.date_fiche), f.site, f.cuve && `cuve ${f.cuve}`, f.shift && `shift ${f.shift}`, f.engin && `camion ${f.engin}`, f.chauffeur && `chauffeur ${f.chauffeur}`, f.agent && `${f.type === 'carburant' ? 'pompiste' : 'agent'} ${f.agent}`].filter(Boolean).join(' · ')}
                 {' · '}modèle {feuille.gabarit?.code} v{feuille.gabarit?.version}
               </p>
               {correction && f.motif_renvoi && <p className="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-700">À corriger : {f.motif_renvoi}</p>}
+              {releves && (
+                <fieldset className="mb-3 flex flex-wrap gap-3">
+                  <legend className="mb-1 text-sm font-semibold text-stone-700">{releves.titre}</legend>
+                  {champsSection(releves).map((c) => (
+                    <label key={c.cle} className="flex flex-col text-sm text-stone-700">{c.libelle}
+                      <input value={entete[c.cle] ?? ''} disabled={!saisissable} inputMode="decimal" onChange={(e) => setEntete((x) => ({ ...x, [c.cle]: e.target.value }))}
+                        className={`${CHAMP_FENETRE} w-40`} aria-label={c.libelle} />
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              {feuille.engins && feuille.engins.length > 0 && (
+                <datalist id={`engins-${f.id}`}>{feuille.engins.map((e) => <option key={e.id} value={e.registration} />)}</datalist>
+              )}
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead><tr className="border-b border-stone-200 text-left text-stone-500">
@@ -164,9 +213,15 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                                 <option value="">Hors SIGTB</option>
                                 {feuille.prevues.map((p) => <option key={p.trip_id} value={p.trip_id}>{p.reference}</option>)}
                               </select>
+                            ) : c.type === 'signature' ? (
+                              <label className="flex items-center gap-1 text-xs text-stone-600">
+                                <input type="checkbox" checked={l[c.cle] === 'oui'} disabled={!saisissable} onChange={(e) => maj(i, c.cle, e.target.checked ? 'oui' : '')}
+                                  aria-label={`${c.libelle} ligne ${l.rang}`} /> signée
+                              </label>
                             ) : (
                               <input value={l[c.cle] ?? ''} disabled={!saisissable} onChange={(e) => maj(i, c.cle, e.target.value)}
-                                type={c.type === 'heure' ? 'time' : 'text'} inputMode={c.type === 'km' ? 'decimal' : undefined}
+                                list={c.type === 'engin' ? `engins-${f.id}` : undefined}
+                                type={c.type === 'heure' ? 'time' : 'text'} inputMode={['km', 'compteur', 'litres'].includes(c.type) ? 'decimal' : undefined}
                                 aria-label={`${c.libelle} ligne ${l.rang}`}
                                 className={`${CHAMP_FENETRE} ${c.type === 'texte' ? 'min-w-40' : c.type === 'heure' ? 'w-28' : 'w-28'}`} />
                             )}
@@ -178,7 +233,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
               </div>
               {saisissable && (
                 <button type="button" onClick={() => setLignes((ls) => [...ls, ligneVide(ls.length + 1)])} className="mt-2 flex items-center gap-1 text-sm font-semibold text-orange-800">
-                  <Plus className="h-4 w-4" /> Ajouter une rotation
+                  <Plus className="h-4 w-4" /> {saisie.ajout}
                 </button>
               )}
               {observationsSection && (
@@ -186,7 +241,12 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                   <textarea value={observations} disabled={!saisissable} onChange={(e) => setObservations(e.target.value)} rows={2} className={CHAMP_FENETRE} />
                 </label>
               )}
-              <p className="mt-2 text-xs text-stone-500">Aucun poids sur la fiche : le poids officiel vient du relevé CBG. Les heures et le compteur ne modifient pas le suivi en direct du voyage.</p>
+              {totaux.length > 0 && (
+                <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm" aria-label="Totaux">
+                  {totaux.map((c) => <div key={c.cle}><dt className="inline text-stone-500">{c.libelle} : </dt><dd className="inline font-semibold text-stone-900">{valeurTotal(c.cle)}</dd></div>)}
+                </dl>
+              )}
+              <p className="mt-2 text-xs text-stone-500">{saisie.note}</p>
             </Panneau>
 
             <Panneau titre="Scan ou photo de la feuille">

@@ -8,7 +8,7 @@ const ETAPES_CARBURANT = [
   { numero: 1, titre: 'Livraison CBG', detail: 'quantité et prix au litre du bon', vue: 'livraisons-cbg' },
   { numero: 2, titre: 'Réception en cuve', detail: 'volume mesuré, motif si écart', vue: 'fuel-stocks' },
   { numero: 3, titre: 'Validation', detail: 'par une autre personne', vue: 'fuel-stocks' },
-  { numero: 4, titre: 'Distribution aux engins', detail: 'plein ou fiche carburant FC', vue: 'fuel' },
+  { numero: 4, titre: 'Distribution aux engins', detail: 'fiche de distribution FC, validée', vue: 'fuel' },
   { numero: 5, titre: 'Inventaire', detail: 'volume compté, écart validé', vue: 'fuel-stocks' },
   { numero: 6, titre: 'Contrôle facture CBG', detail: 'facture contre livraisons', vue: 'livraisons-cbg' },
 ] as const;

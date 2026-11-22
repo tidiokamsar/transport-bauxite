@@ -1,23 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
 import { formatNombre } from '../Dashboard/indicateurs';
-import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { Historique } from '../ui/Historique';
 import { Informations, OngletPieces, PageDetail, Relation } from '../ui/PageDetail';
-import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
-import { Puce, ReferentielVide } from '../ui/Panneau';
+import { Puce } from '../ui/Panneau';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
-import { useSaisie } from '../ui/pages';
-import { poserAnnonce, routeDetail, routeListe } from '../ui/routeur';
+import { routeDetail } from '../ui/routeur';
 import {
-  LIBELLE_STATUT_DECISION, MODULE_PLEINS, VUE_PLEINS, VUE_STOCKS, erreursPlein, idRoute, lireNombre, type StatutDecision,
+  LIBELLE_STATUT_DECISION, MODULE_PLEINS, VUE_PLEINS, VUE_STOCKS, idRoute, type StatutDecision,
 } from './carburant';
 import { LIBELLE_MOUVEMENT } from './stocks';
 
-// Fiche et saisie d'un plein (D-062, D-090).
+// Fiche d'un plein (D-062, D-090).
 
 export interface Plein {
   id: string; transaction_date: string; reference: string; vehicle_id: string | null; driver_id: string | null;
@@ -122,92 +118,5 @@ export const FichePlein = ({ id }: { id: string }) => {
   );
 };
 
-interface Engin { id: string; registration: string; site_id: string | null }
-interface Cuve { id: string; code: string; libelle: string; site_id: string }
-const aujourdhui = () => new Date().toISOString().slice(0, 10);
-
-export const FormulairePlein = () => {
-  const { hasPermission } = useAuth();
-  const peutEcrire = hasPermission('fuel', 'create') || hasPermission('fuel', 'edit');
-  const [engins, setEngins] = useState<Engin[] | null>(null);
-  const [cuves, setCuves] = useState<Cuve[]>([]);
-  const [chauffeurs, setChauffeurs] = useState<{ id: string; name: string }[]>([]);
-  const [erreurChargement, setErreurChargement] = useState('');
-  const { valeurs: f, poser, modifie } = useSaisie({ date: aujourdhui(), engin: '', chauffeur: '', litres: '', compteur: '', cuve: '', note: '' });
-
-  useEffect(() => {
-    Promise.all([
-      supabase.from('vehicles').select('id, registration, site_id').neq('status', 'sold').order('registration'),
-      supabase.from('drivers').select('id, name').order('name'),
-      supabase.from('stockages_carburant').select('id, code, libelle, site_id').eq('actif', true).order('code'),
-    ]).then(([v, d, c]) => {
-      setErreurChargement(v.error ? `Engins indisponibles : ${v.error.message}` : '');
-      setEngins((v.data ?? []) as Engin[]);
-      setChauffeurs((d.data ?? []) as { id: string; name: string }[]);
-      setCuves((c.data ?? []) as Cuve[]);
-    });
-  }, []);
-
-  const siteEngin = engins?.find((x) => x.id === f.engin)?.site_id ?? null;
-  const cuvesPossibles = useMemo(() => cuves.filter((c) => !siteEngin || c.site_id === siteEngin), [cuves, siteEngin]);
-  const erreurs = [...(!peutEcrire ? ['Droit d\'écriture sur le carburant requis.'] : []), ...erreursPlein(f)];
-
-  const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
-    const { data, error } = await supabase.rpc('saisir_plein', {
-      p_vehicle: f.engin, p_date: f.date, p_litres: lireNombre(f.litres), p_driver: f.chauffeur || null,
-      p_compteur: lireNombre(f.compteur), p_stockage: f.cuve || null, p_note: f.note.trim() || null,
-    });
-    if (error) return { erreur: error.message };
-    poserAnnonce(f.cuve ? 'Plein enregistré : la distribution en cuve attend sa validation dans le registre.' : 'Plein enregistré.');
-    return { vers: typeof data === 'string' && data ? routeDetail(VUE_PLEINS, data) : routeListe(VUE_PLEINS) };
-  };
-
-  return (
-    <PageFormulaire
-      vue={VUE_PLEINS}
-      module={MODULE_PLEINS}
-      titre="Saisir un plein"
-      description="La référence est attribuée par le serveur ; le prix n'est jamais saisi sur un plein (il vient des livraisons CBG)."
-      modifie={modifie}
-      erreurs={erreurs}
-      onSoumettre={soumettre}
-      libelleSoumettre="Enregistrer"
-      chargement={engins === null}
-      erreurChargement={erreurChargement}
-    >
-      {engins?.length === 0 && <ReferentielVide>Aucun engin enregistré : créez d'abord les engins (Flotte → Véhicules et engins).</ReferentielVide>}
-      <SectionFormulaire titre="Plein">
-        <ChampPage libelle="Date *">
-          <input type="date" value={f.date} onChange={(e) => poser('date', e.target.value)} className={CHAMP_FENETRE} />
-        </ChampPage>
-        <ChampPage libelle="Engin *">
-          <select value={f.engin} onChange={(e) => { poser('engin', e.target.value); poser('cuve', ''); }} className={CHAMP_FENETRE}>
-            <option value="">Choisir</option>
-            {(engins ?? []).map((e) => <option key={e.id} value={e.id}>{e.registration}</option>)}
-          </select>
-        </ChampPage>
-        <ChampPage libelle="Chauffeur">
-          <select value={f.chauffeur} onChange={(e) => poser('chauffeur', e.target.value)} className={CHAMP_FENETRE}>
-            <option value="">Non renseigné</option>
-            {chauffeurs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </ChampPage>
-        <ChampPage libelle="Litres *">
-          <input inputMode="decimal" value={f.litres} onChange={(e) => poser('litres', e.target.value)} className={CHAMP_FENETRE} />
-        </ChampPage>
-        <ChampPage libelle="Compteur km ou horamètre">
-          <input inputMode="decimal" value={f.compteur} onChange={(e) => poser('compteur', e.target.value)} className={CHAMP_FENETRE} />
-        </ChampPage>
-        <ChampPage libelle="Cuve ou citerne de prélèvement" aide="Un prélèvement en cuve crée une distribution à valider dans le registre des stocks.">
-          <select value={f.cuve} onChange={(e) => poser('cuve', e.target.value)} className={CHAMP_FENETRE}>
-            <option value="">Hors stockage suivi (station, autre)</option>
-            {cuvesPossibles.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.libelle}</option>)}
-          </select>
-        </ChampPage>
-        <ChampPage libelle="Note" className="sm:col-span-2">
-          <input value={f.note} onChange={(e) => poser('note', e.target.value)} className={CHAMP_FENETRE} />
-        </ChampPage>
-      </SectionFormulaire>
-    </PageFormulaire>
-  );
-};
+// Saisie directe d'un plein (saisir_plein) retiree de l'interface (D-140) :
+// chaque plein passe par la fiche de distribution FC (socle D-138).
