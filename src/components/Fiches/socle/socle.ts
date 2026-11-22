@@ -99,7 +99,13 @@ export interface Feuille {
   generique?: { entete: Record<string, unknown>; lignes: (Record<string, unknown> & { rang: number; appliquee: boolean })[] } | null;
   /** D-171 : lignes imprimees d'office, lues dans le parametrage (aucune valeur inventee : vide sans parametrage). */
   lignes_parametrees?: Record<string, string>[];
+  /** Moteur generique : lignes preremplies avant toute saisie (FPN : positions de l'engin, D-172) et leur provenance. */
+  preremplies?: Record<string, unknown>[];
+  notePreremplissage?: string | null;
 }
+
+/** Types du moteur generique dont la feuille vierge est preremplie par une fonction serveur (D-172). */
+const PREREMPLISSAGE: Record<string, string> = { intervention_pneumatique: 'fiche_pneus_positions' };
 
 /** Champs d'une section (releves, totaux) au format objet. */
 export const champsSection = (s: SectionGabarit | null | undefined): ChampGabarit[] =>
@@ -139,10 +145,17 @@ export const lireFeuille = async (id: string): Promise<{ feuille: Feuille | null
   const f = data as Feuille;
   const source = grilleDe(f.gabarit)?.prevues;
   const parametrage = source && LIGNES_PARAMETREES[source] ? await LIGNES_PARAMETREES[source]() : null;
-  return {
-    feuille: { ...f, lignes: f.lignes ?? [], prevues: f.prevues ?? [], ecarts: f.ecarts ?? [], lignes_parametrees: parametrage?.lignes ?? [] },
-    erreur: parametrage?.erreur ? `Paramétrage indisponible : ${parametrage.erreur}` : '',
-  };
+  const feuille: Feuille = { ...f, lignes: f.lignes ?? [], prevues: f.prevues ?? [], ecarts: f.ecarts ?? [], lignes_parametrees: parametrage?.lignes ?? [] };
+  if (parametrage?.erreur) return { feuille, erreur: `Paramétrage indisponible : ${parametrage.erreur}` };
+  const rpc = PREREMPLISSAGE[f.fiche.type];
+  if (rpc && f.generique && !f.generique.lignes.length) {
+    const p = await supabase.rpc(rpc, { p_fiche_id: id });
+    if (p.error) return { feuille, erreur: `Préremplissage indisponible : ${p.error.message}` };
+    const r = p.data as { lignes?: Record<string, unknown>[]; note?: string | null } | null;
+    feuille.preremplies = r?.lignes ?? [];
+    feuille.notePreremplissage = r?.note ?? null;
+  }
+  return { feuille, erreur: '' };
 };
 
 /** Numero tape ou scanne (douchette : numero puis Entree) vers l'identifiant de la fiche. */

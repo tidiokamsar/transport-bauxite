@@ -7,20 +7,22 @@ import { imprimerFiche, routeImpressionFicheCarburant } from '../Fiches/socle/so
 import { routeImpressionRemise } from '../Maintenance/fret';
 import { TYPES_CAMION, TYPES_ENGIN } from '../Dispatch/recommandation';
 import { routeImpressionFicheFlotte } from './fichesFlotte';
+import { routeImpressionFichePneu } from '../Pneus/socle';
+import { routeImpressionFicheHse } from '../Incidents/routesHse';
 import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { Panneau } from '../ui/Panneau';
 
 // « Imprimer une fiche » depuis la fiche de l'engin (D-143, catalogue D-144) :
 // remplace les boutons « Preparer : ... » herites. Ne propose que les fiches
-// branchees sur le socle des quatre gestes (D-138) : FR, FC, FRET, et FP, FAV,
-// FKM au moteur generique (D-171, selon le type de l'engin). Les autres
+// branchees sur le socle des quatre gestes (D-138) : FR, FC, FRET, FP, FAV,
+// FKM (D-171, selon le type de l'engin), FPN, FPM et FACC (D-172 ; la FEV,
+// feuille du poste, s'imprime depuis Incidents). Les autres
 // codes du catalogue s'affichent « disponible prochainement », sans
 // formulaire vide. Le serveur reste seul juge (droits, perimetre, etat).
 
 /** Codes du catalogue D-144 rattaches a un engin, pas encore sur le socle. */
 const PROCHAINEMENT: [string, string][] = [
-  ['FPN', 'Inspection pneumatique'], ['FPM', 'Mouvement de pneu'], ['FIMM', 'Immobilisation'],
-  ['FM', 'Demande d\'intervention à Neemba'], ['FEV', 'Constat d\'événement'], ['FACC', 'Rapport d\'accident'],
+  ['FIMM', 'Immobilisation'], ['FM', 'Demande d\'intervention à Neemba'],
 ];
 
 interface Shift { id: string; display_name: string }
@@ -122,6 +124,20 @@ export const ImprimerFicheEngin = ({ vehicleId, siteId, typeEngin = null }: { ve
               <a href={routeImpressionFicheFlotte('FKM', vehicleId)} className={`mt-1 inline-block font-semibold ${peutTrips ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>Imprimer une fiche de relevé</a>
             </section>
           )}
+          <section className="rounded-lg border border-stone-200 p-3">
+            <p className="font-semibold text-stone-800">FPN · Inspection pneumatique · FPM · Mouvement de pneu</p>
+            <p className="text-stone-500">Feuilles du module Pneus, préremplies avec cet engin.</p>
+            <div className="mt-1 flex flex-wrap gap-3">
+              <a href={routeImpressionFichePneu('fpn', vehicleId)} className={`font-semibold ${peutMaintenance ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>Imprimer la FPN de l'engin</a>
+              <a href={routeImpressionFichePneu('fpm', vehicleId)} className={`font-semibold ${peutMaintenance ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>Imprimer une FPM</a>
+            </div>
+            {!peutMaintenance && <p className="mt-1 text-xs text-stone-500">Droit d'écriture sur la maintenance requis.</p>}
+          </section>
+          <section className="rounded-lg border border-stone-200 p-3">
+            <p className="font-semibold text-stone-800">FACC · Rapport d'accident</p>
+            <p className="text-stone-500">Rapport du module Incidents (HSE), prérempli avec cet engin.</p>
+            <a href={routeImpressionFicheHse('facc', vehicleId)} className="mt-1 inline-block font-semibold text-orange-800 hover:underline">Imprimer un rapport d'accident</a>
+          </section>
           <section className="rounded-lg border border-dashed border-stone-200 p-3">
             <p className="mb-1 font-semibold text-stone-700">Disponible prochainement</p>
             <ul className="grid gap-1 text-stone-500 sm:grid-cols-2">

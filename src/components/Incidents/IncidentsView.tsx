@@ -4,10 +4,15 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { GRAVITES, STATUTS_INCIDENT, TYPES_INCIDENT } from '../Hse/hse';
+import { useRoute } from '../ui/routeur';
+import { BoutonsFichesHse, PageFicheHse } from './FichesHse';
+import { VUE_INCIDENTS } from './routesHse';
 
 // Incidents HSE (D-054) : declaration rattachee a un voyage, un engin ou
 // un site ; analyse (cause), actions correctives avec responsable et
-// echeance, cloture quand toutes les actions sont soldees.
+// echeance, cloture quand toutes les actions sont soldees. Fiches FEV et
+// FACC (D-172) : #/incidents/fiche/imprimer?fiche=fev|facc et
+// #/incidents/fiche/saisir.
 
 interface Incident {
   id: string; numero: string | null; type: string | null; severity: string; description: string; incident_time: string;
@@ -22,6 +27,14 @@ const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm';
 const quand = (v: string) => new Date(v).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 
 export const IncidentsView = () => {
+  const route = useRoute();
+  if (route.vue === VUE_INCIDENTS && route.mode === 'action' && route.id === 'fiche' && (route.action === 'imprimer' || route.action === 'saisir')) {
+    return <PageFicheHse action={route.action} requete={route.requete} />;
+  }
+  return <RegistreIncidents />;
+};
+
+const RegistreIncidents = () => {
   const { hasPermission, profile } = useAuth();
   const peutEcrire = profile?.role === 'admin' || hasPermission('trips', 'create') || hasPermission('trips', 'edit');
   const [incidents, setIncidents] = useState<Incident[] | null>(null);
@@ -105,6 +118,7 @@ export const IncidentsView = () => {
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-2xl font-black text-stone-900">Incidents HSE</h2>
         <p className="text-sm text-stone-500">Déclaration, analyse de la cause, actions correctives suivies jusqu'à la clôture.</p></div>
+      <BoutonsFichesHse />
       <div className="flex gap-2">
         {peutEcrire && <button onClick={() => { setSaisie(true); setChamps({ gravite: 'minor', type: 'presque_accident' }); }} className="flex items-center gap-2 rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white"><Plus className="h-4 w-4" /> Déclarer un incident</button>}
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>

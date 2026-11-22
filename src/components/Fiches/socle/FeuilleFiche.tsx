@@ -37,16 +37,16 @@ const valeurEntete = (f: Feuille['fiche'], champ: string): string => {
   }
 };
 
-const valeurCellule = (c: ColonneGabarit, rang: number, reference: string, l: LigneSaisie | undefined, generique = false, parametree = false): string => {
+const valeurCellule = (c: ColonneGabarit, rang: number, reference: string, l: LigneSaisie | undefined, generique = false): string => {
   if (c.type === 'rang') return String(rang);
   if (c.type === 'voyage') return l?.reference ?? reference;
   // D-170 : feuille vierge du moteur generique : choix fermes et cases a cocher imprimes.
-  const vierge = generique && c.options?.length ? c.options.map((o) => `☐ ${o.libelle}`).join('  ') : generique && c.type === 'case' ? '☐' : '';
-  if (!l) return vierge;
+  const vierge = () => (generique && c.options?.length ? c.options.map((o) => `☐ ${o.libelle}`).join('  ') : generique && c.type === 'case' ? '☐' : '');
+  if (!l) return vierge();
   if (generique) {
     const v = (l as unknown as Record<string, unknown>)[c.cle];
-    // D-171 : ligne imprimee depuis le parametrage (point de controle) : seules ses cles sont remplies.
-    if (parametree && (v === null || v === undefined || v === '')) return vierge;
+    // D-171, D-172 : ligne imprimee depuis le parametrage ou preremplie : les autres cases restent a remplir.
+    if (v === null || v === undefined || v === '') return vierge();
     if (typeof v === 'boolean') return v ? '☒' : '☐';
     const o = c.options?.find((x) => x.valeur === v);
     return o ? o.libelle : v === null || v === undefined ? '' : String(v);
@@ -82,7 +82,7 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
   const valeurRemise = (cle: string) => {
     const v = remise?.[cle];
     if (v === null || v === undefined || v === '') return '';
-    if (cle === 'fin_travaux') return dateHeureFr(String(v));
+    if (cle === 'fin_travaux' || champsFormulaire(formulaire).some((c) => c.cle === cle && c.type === 'date_heure')) return dateHeureFr(String(v));
     return String(v);
   };
   const observations = sectionDe(g, 'observations');
@@ -95,6 +95,8 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
     ? generique.lignes.map((l) => ({ rang: l.rang, reference: '', l: l as unknown as LigneSaisie }))
     : generique && feuille.lignes_parametrees?.length
     ? feuille.lignes_parametrees.map((l, i) => ({ rang: i + 1, reference: '', l: l as unknown as LigneSaisie, parametree: true }))
+    : generique && feuille.preremplies?.length
+    ? feuille.preremplies.map((l, i) => ({ rang: i + 1, reference: '', l: l as unknown as LigneSaisie }))
     : feuille.lignes.length
     ? feuille.lignes.map((l) => ({ rang: l.rang, reference: l.reference ?? '', l }))
     : feuille.prevues.map((p, i) => ({ rang: i + 1, reference: p.reference }));
@@ -162,12 +164,14 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
           <tbody>{lignes.map((x) => (
             <tr key={x.rang}>{grille.colonnes?.map((c) => (
               <td key={c.cle} className={`border border-black px-1 py-2 align-top text-[11px] ${c.type === 'texte' ? 'w-40' : ''}`}>
-                {valeurCellule(c, x.rang, x.reference, x.l, !!generique, x.parametree)}
+                {valeurCellule(c, x.rang, x.reference, x.l, !!generique)}
               </td>
             ))}</tr>
           ))}</tbody>
         </table>
       )}
+
+      {generique && !generique.lignes.length && feuille.notePreremplissage && <p className="mt-1 text-[10px]">{feuille.notePreremplissage}</p>}
 
       {totaux.length > 0 && (
         <div className="mt-2 grid grid-cols-2 gap-3 text-[11px]">
