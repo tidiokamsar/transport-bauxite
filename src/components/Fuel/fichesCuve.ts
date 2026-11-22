@@ -1,0 +1,28 @@
+import { routeSaisieFiche } from '../Fiches/socle/socle';
+import { routeAction } from '../ui/routeur';
+import { VUE_STOCKS } from './carburant';
+
+// Fiches de cuve du Carburant (D-173) : FCL, FJC, FTC, libelles et adresses.
+
+export type CodeFicheCuve = 'FCL' | 'FJC' | 'FTC';
+
+export const FICHES_CUVE: Record<CodeFicheCuve, { type: string; nom: string; titre: string; description: string; agent: string; poste: boolean }> = {
+  FCL: {
+    type: 'livraison_carburant', nom: 'réception CBG', titre: 'Imprimer une fiche de réception CBG (FCL)', agent: 'Réceptionnaire', poste: false,
+    description: "Une feuille par livraison : bon CBG, litres annoncés, jauges avant et après, litres mesurés et acceptés, signée par le chauffeur CBG et le réceptionnaire. Aucun prix sur la fiche : la livraison (bon et prix) se saisit dans « Livraisons et factures CBG » avant la validation de la fiche.",
+  },
+  FJC: {
+    type: 'inventaire_cuve', nom: 'inventaire de cuve', titre: "Imprimer une fiche d'inventaire de cuve (FJC)", agent: 'Agent qui mesure', poste: true,
+    description: "Une feuille par cuve et par mesure : méthode, hauteur lue, volume. L'inventaire n'entre au registre qu'à la validation de la fiche ; l'écart ne s'ajuste qu'à la décision du registre.",
+  },
+  FTC: {
+    type: 'transfert_cuves', nom: 'transfert entre cuves', titre: 'Imprimer une fiche de transfert entre cuves (FTC)', agent: 'Agent', poste: true,
+    description: "Une feuille par cuve source et par poste : une ligne par transfert (cuve destination, index de la pompe, litres). Un transfert n'est jamais une consommation ; le stock de la cuve source est contrôlé par le serveur.",
+  },
+};
+
+/** Adresse de la page d'impression d'une fiche de cuve (cuve facultative, preremplie). */
+export const routeImpressionFicheCuve = (code: CodeFicheCuve, cuve?: string) =>
+  `${routeAction(VUE_STOCKS, 'fiche', 'imprimer')}?type=${code}${cuve ? `&cuve=${encodeURIComponent(cuve)}` : ''}`;
+/** Page « Saisir une fiche » des cuves (FCL, FJC, FTC). */
+export const routeSaisieFicheCuve = (numero?: string) => routeSaisieFiche(VUE_STOCKS, numero);

@@ -128,8 +128,10 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
       setEntete({ ...Object.fromEntries(champsSection(sectionDe(l.feuille.gabarit, 'releves')).map((c) => [c.cle, fx[c.cle] == null ? '' : c.type === 'signature' ? (fx[c.cle] ? 'oui' : '') : String(fx[c.cle])])), ...enteteBrouillon });
       setMotif('');
       const r: Record<string, unknown> = l.feuille.generique ? (l.feuille.generique.lignes[0] ?? {}) : l.feuille.remise ?? {};
+      // D-173 : tout champ date et heure du formulaire se reprend en heure locale.
+      const datesHeures = new Set(champsFormulaire(sectionDe(l.feuille.gabarit, 'formulaire')).filter((c) => c.type === 'date_heure').map((c) => c.cle));
       setRemise(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null && v !== undefined)
-        .map(([k, v]) => [k, typeof v === 'boolean' ? v : k === 'fin_travaux' ? isoVersLocal(String(v)) : String(v)])));
+        .map(([k, v]) => [k, typeof v === 'boolean' ? v : k === 'fin_travaux' || datesHeures.has(k) ? isoVersLocal(String(v)) : String(v)])));
     }
   }, []);
   useEffect(() => { if (numeroInitial) ouvrir(numeroInitial); }, [numeroInitial, ouvrir]);
@@ -356,7 +358,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                     }
                     return (
                       <label key={c.cle} className={`flex flex-col text-sm font-medium text-stone-700 ${c.type === 'texte_long' ? 'sm:col-span-2' : ''}`}>
-                        {c.libelle}{c.type === 'date_heure' ? ' *' : ''}
+                        {c.libelle}{c.type === 'date_heure' || c.obligatoire ? ' *' : ''}
                         {c.type === 'texte_long' ? (
                           <textarea value={String(val ?? '')} rows={2} disabled={!saisissable} onChange={(e) => poser(e.target.value)} className={CHAMP_FENETRE} />
                         ) : (

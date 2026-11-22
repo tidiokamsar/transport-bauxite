@@ -5,20 +5,24 @@ import { useAuth } from '../../contexts/AuthContext';
 import { ApercuFeuilles } from '../Fiches/socle/ApercuFeuilles';
 import { imprimerFiche, routeImpressionFicheCarburant } from '../Fiches/socle/socle';
 import { routeImpressionRemise } from '../Maintenance/fret';
+import { routeImpressionDemandeNeemba } from '../Maintenance/fm';
+import { VUE_IMMOBILISATIONS } from '../Maintenance/immobilisations';
+import { ecrireRoute } from '../ui/routeur';
 import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { Panneau } from '../ui/Panneau';
 
 // « Imprimer une fiche » depuis la fiche de l'engin (D-143, catalogue D-144) :
 // remplace les boutons « Preparer : ... » herites. Ne propose que les fiches
-// branchees sur le socle des quatre gestes (D-138) : FR, FC, FRET. Les autres
+// branchees sur le socle des quatre gestes (D-138) : FR, FC, FRET, et depuis
+// D-173 FIMM et FM (demande Neemba d'une immobilisation ouverte). Les autres
 // codes du catalogue s'affichent « disponible prochainement », sans
 // formulaire vide. Le serveur reste seul juge (droits, perimetre, etat).
 
 /** Codes du catalogue D-144 rattaches a un engin, pas encore sur le socle. */
 const PROCHAINEMENT: [string, string][] = [
   ['FP', 'Pointage des engins'], ['FAV', 'Contrôle avant utilisation'], ['FKM', 'Relevé kilométrique hors rotation'],
-  ['FPN', 'Inspection pneumatique'], ['FPM', 'Mouvement de pneu'], ['FIMM', 'Immobilisation'],
-  ['FM', 'Demande d\'intervention à Neemba'], ['FEV', 'Constat d\'événement'], ['FACC', 'Rapport d\'accident'],
+  ['FPN', 'Inspection pneumatique'], ['FPM', 'Mouvement de pneu'],
+  ['FEV', 'Constat d\'événement'], ['FACC', 'Rapport d\'accident'],
 ];
 
 interface Shift { id: string; display_name: string }
@@ -30,7 +34,7 @@ export const ImprimerFicheEngin = ({ vehicleId, siteId }: { vehicleId: string; s
   const peutMaintenance = hasPermission('maintenance', 'create') || hasPermission('maintenance', 'edit');
   const [ouvert, setOuvert] = useState(false);
   const [shifts, setShifts] = useState<Shift[]>([]);
-  const [immo, setImmo] = useState<{ id: string } | null | undefined>(undefined);
+  const [immo, setImmo] = useState<{ id: string; imputation: string } | null | undefined>(undefined);
   const [date, setDate] = useState(aujourdhui);
   const [shift, setShift] = useState('');
   const [erreur, setErreur] = useState('');
@@ -41,8 +45,8 @@ export const ImprimerFicheEngin = ({ vehicleId, siteId }: { vehicleId: string; s
     if (!ouvert) return;
     supabase.from('work_shifts').select('id, display_name').eq('is_active', true).order('shift_order')
       .then(({ data }) => setShifts((data ?? []) as Shift[]));
-    supabase.from('immobilisations').select('id').eq('vehicle_id', vehicleId).eq('statut', 'ouverte').maybeSingle()
-      .then(({ data, error }) => { setImmo(error ? null : ((data as { id: string } | null) ?? null)); if (error) setErreur(error.message); });
+    supabase.from('immobilisations').select('id, imputation').eq('vehicle_id', vehicleId).eq('statut', 'ouverte').maybeSingle()
+      .then(({ data, error }) => { setImmo(error ? null : ((data as { id: string; imputation: string } | null) ?? null)); if (error) setErreur(error.message); });
   }, [ouvert, vehicleId]);
 
   const imprimerFr = async () => {
@@ -95,6 +99,26 @@ export const ImprimerFicheEngin = ({ vehicleId, siteId }: { vehicleId: string; s
                   Imprimer / Saisir la fiche de remise en service de l'immobilisation ouverte
                 </a>
               ) : <p className="text-stone-500">Aucune immobilisation ouverte : la fiche de remise en service ne s'imprime que pour un engin immobilisé.</p>}
+          </section>
+          <section className="rounded-lg border border-stone-200 p-3">
+            <p className="font-semibold text-stone-800">FIMM · Immobilisation</p>
+            {immo === undefined ? <p role="status" className="text-stone-500">Chargement…</p>
+              : immo ? <p className="text-stone-500">Immobilisation déjà ouverte pour cet engin : une nouvelle fiche serait refusée à la validation.</p>
+                : (
+                  <a href={ecrireRoute({ vue: VUE_IMMOBILISATIONS, mode: 'action', id: 'fiche', action: 'imprimer', requete: { engin: vehicleId } })}
+                    className={`mt-1 inline-block font-semibold ${peutMaintenance ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>
+                    Imprimer une fiche d'immobilisation pour cet engin
+                  </a>
+                )}
+          </section>
+          <section className="rounded-lg border border-stone-200 p-3">
+            <p className="font-semibold text-stone-800">FM · Demande d'intervention à Neemba</p>
+            {immo === undefined ? <p role="status" className="text-stone-500">Chargement…</p>
+              : immo && immo.imputation !== 'exploitant' ? (
+                <a href={routeImpressionDemandeNeemba(immo.id)} className={`mt-1 inline-block font-semibold ${peutMaintenance ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>
+                  Imprimer / Saisir la demande d'intervention de l'immobilisation ouverte
+                </a>
+              ) : <p className="text-stone-500">{immo ? "Immobilisation imputée à l'exploitant : pas d'intervention Neemba." : "Aucune immobilisation ouverte : la demande s'imprime pour un engin immobilisé."}</p>}
           </section>
           <section className="rounded-lg border border-dashed border-stone-200 p-3">
             <p className="mb-1 font-semibold text-stone-700">Disponible prochainement</p>

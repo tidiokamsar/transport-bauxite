@@ -140,6 +140,12 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
     if (a === 'saisir-carburant') { window.location.hash = routeSaisieFiche('fuel', fiche.numero); return null; }
     // D-143 : la FRET se saisit au gabarit unique, depuis la Maintenance (immobilisations).
     if (a === 'saisir-metier' && fiche.type === 'retour_atelier') { window.location.hash = routeSaisieFiche('immobilisations', fiche.numero); return null; }
+    // D-173 : FIMM (immobilisations), FM (interventions Neemba), FCL, FJC, FTC (cuves) au gabarit, dans leur module.
+    if (a === 'saisir-metier' && fiche.type === 'immobilisation') { window.location.hash = routeSaisieFiche('immobilisations', fiche.numero); return null; }
+    if (a === 'saisir-metier' && fiche.type === 'intervention_loueur') { window.location.hash = routeSaisieFiche('interventions-loueur', fiche.numero); return null; }
+    if (a === 'saisir-metier' && ['livraison_carburant', 'inventaire_cuve', 'transfert_cuves'].includes(fiche.type)) {
+      window.location.hash = routeSaisieFiche('fuel-stocks', fiche.numero); return null;
+    }
   if (a === 'saisir-metier') return <SaisieMetierPage fiche={fiche} />;
   }
   const interdit = !peutEcrire ? 'Droit d\'écriture requis.'

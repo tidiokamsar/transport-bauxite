@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Printer } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
-import { routeNouveau, useRoute } from '../ui/routeur';
+import { routeAction, routeNouveau, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { formatNombre } from '../Dashboard/indicateurs';
 import {
@@ -17,18 +17,33 @@ import { ActionImmobilisationVue } from './ActionImmobilisation';
 import { ImpressionFicheRemise } from './RemiseService';
 import { routeSaisieRemise } from './fret';
 import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
+import { ImpressionFiche } from '../Fiches/socle/ImpressionFiche';
+import { ImpressionFicheDemandeNeemba } from './DemandeNeemba';
 
 // Immobilisations des engins loues (D-022, D-025) aux pages standard
 // (D-090) : liste du mois (arrets, duree, imputation), synthese, fiche avec
 // journal et interventions du loueur, declaration en pleine page,
 // correction et annulation en pages d'action. Remise en service : fiche FRET
 // (D-143) imprimee depuis l'immobilisation, saisie ici (« Saisir une fiche »),
-// validee par le chef d'exploitation ; plus de cloture directe.
+// validee par le chef d'exploitation ; plus de cloture directe. D-173 :
+// fiche d'immobilisation FIMM (une feuille par arret d'engin) imprimee et
+// saisie ici ; demande d'intervention Neemba FM imprimee depuis
+// l'immobilisation ouverte. Rien ne compte avant la validation.
 
 export const ImmobilisationsView = () => {
   const route = useRoute();
   if (route.vue === VUE_IMMOBILISATIONS && route.mode === 'action' && route.id === 'fiche' && route.action === 'saisir') {
     return <SaisieFiche vue={VUE_IMMOBILISATIONS} numeroInitial={route.requete.numero ?? ''} />;
+  }
+  if (route.vue === VUE_IMMOBILISATIONS && route.mode === 'action' && route.id === 'fiche' && route.action === 'imprimer') {
+    return (
+      <ImpressionFiche type="immobilisation" module="maintenance" vue={VUE_IMMOBILISATIONS} engin="obligatoire" enginInitial={route.requete.engin ?? ''}
+        titre="Imprimer une fiche d'immobilisation (FIMM)" libelleAgent="Conducteur ou opérateur"
+        description="Une feuille par arrêt d'engin : début, cause, imputation et constat, signée par le conducteur et visée par le chef de maintenance. L'engin n'est déclaré immobilisé qu'à la validation dans SIGTB par une autre personne que le saisisseur." />
+    );
+  }
+  if (route.vue === VUE_IMMOBILISATIONS && route.mode === 'action' && route.action === 'demande-neemba') {
+    return <ImpressionFicheDemandeNeemba immobilisationId={route.id ?? ''} />;
   }
   if (route.vue === VUE_IMMOBILISATIONS && route.mode === 'action' && route.action === 'remise-service') {
     return <ImpressionFicheRemise immobilisationId={route.id ?? ''} />;
@@ -186,6 +201,9 @@ const ListeImmobilisations = () => {
       synthese={synthese}
       actions={peutEcrire && (
         <div className="flex flex-wrap gap-2">
+          <a href={routeAction(VUE_IMMOBILISATIONS, 'fiche', 'imprimer')} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+            <Printer className="h-4 w-4" /> Imprimer une fiche d'immobilisation
+          </a>
           <a href={routeSaisieRemise()} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
             Saisir une fiche
           </a>
