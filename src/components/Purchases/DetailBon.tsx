@@ -6,6 +6,7 @@ import { Historique } from '../ui/Historique';
 import { Informations, OngletPieces, PageDetail, Relation } from '../ui/PageDetail';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
+import { DocumentOfficielObjet } from '../Documents/DocumentOfficielObjet';
 import { ecrireRoute, routeAction, routeDetail, routeModifier } from '../ui/routeur';
 import {
   COLONNES_BON, COLONNES_LIGNE_BON, COLONNES_RECEPTION, LIBELLE_EVENEMENT_ACHAT, MODULE_ACHATS, STATUTS_BON, VUE_ACHATS, actionBonInterdite, montantGnf, operationsPossibles,
@@ -135,6 +136,11 @@ export const DetailBon = ({ id }: { id: string }) => {
         ) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={journal.erreur} source="achats_journal (création, modification, soumission, décision, réceptions, solde, annulation)" />
+        ) },
+        { id: 'document', libelle: 'Document officiel', contenu: (
+          <DocumentOfficielObjet modele="BON-CMD" objetType="bon_commande" objetId={id} titre="Bon de commande (document officiel)"
+            peutGenerer={droits.acheter}
+            condition={['draft', 'rejected', 'cancelled'].includes(b.status) ? 'Le bon de commande officiel se génère une fois le bon soumis (ni brouillon, ni rejeté, ni annulé).' : null} />
         ) },
         { id: 'pieces', libelle: 'Pièces jointes', contenu: <OngletPieces objetType={null} objetId={id} peutDeposer={false} libelleObjet="un bon de commande" /> },
       ]}

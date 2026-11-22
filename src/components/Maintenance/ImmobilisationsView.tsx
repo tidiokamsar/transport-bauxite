@@ -17,6 +17,7 @@ import { ActionImmobilisationVue } from './ActionImmobilisation';
 import { ImpressionFicheRemise } from './RemiseService';
 import { routeSaisieRemise } from './fret';
 import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
+import { DocumentOfficielPeriode } from '../Documents/DocumentOfficielPeriode';
 
 // Immobilisations des engins loues (D-022, D-025) aux pages standard
 // (D-090) : liste du mois (arrets, duree, imputation), synthese, fiche avec
@@ -33,6 +34,7 @@ export const ImmobilisationsView = () => {
   if (route.vue === VUE_IMMOBILISATIONS && route.mode === 'action' && route.action === 'remise-service') {
     return <ImpressionFicheRemise immobilisationId={route.id ?? ''} />;
   }
+  if (route.vue === VUE_IMMOBILISATIONS && route.mode === 'detail' && route.id === ID_ETAT_NEEMBA) return <EtatNeemba />;
   if (route.vue !== VUE_IMMOBILISATIONS || route.mode === 'liste') return <ListeImmobilisations />;
   if (route.mode === 'nouveau') return <FormulaireImmobilisation />;
   if (route.mode === 'action' && route.action) return <ActionImmobilisationVue id={route.id ?? ''} action={route.action} />;
@@ -42,6 +44,21 @@ export const ImmobilisationsView = () => {
 };
 
 interface Engin { id: string; registration: string; status: string }
+
+// Etat contradictoire Neemba (D-175) : document officiel de periode du module
+// Maintenance, ouvert a #/immobilisations/etat-neemba.
+const ID_ETAT_NEEMBA = 'etat-neemba';
+const EtatNeemba = () => {
+  const { hasPermission } = useAuth();
+  return (
+    <div className="space-y-4">
+      <a href={`#/${VUE_IMMOBILISATIONS}`} className="text-sm font-semibold text-orange-800 hover:underline">← Immobilisations</a>
+      <DocumentOfficielPeriode modele="ETAT-NEEMBA" titre="État contradictoire Neemba" unJour={false} siteObligatoire={false}
+        peutGenerer={hasPermission('maintenance', 'create') || hasPermission('maintenance', 'edit')}
+        description="Heures de marche des fiches validées, immobilisations par imputation, interventions demandées au loueur et factures du loueur contrôlées, engin par engin (engins loués du registre Flotte). Visa du chef de maintenance, puis signature du directeur général avec cachet physique." />
+    </div>
+  );
+};
 
 const moisCourant = () => {
   const d = new Date();
@@ -186,6 +203,9 @@ const ListeImmobilisations = () => {
       synthese={synthese}
       actions={peutEcrire && (
         <div className="flex flex-wrap gap-2">
+          <a href={`#/${VUE_IMMOBILISATIONS}/${ID_ETAT_NEEMBA}`} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+            État contradictoire Neemba
+          </a>
           <a href={routeSaisieRemise()} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
             Saisir une fiche
           </a>

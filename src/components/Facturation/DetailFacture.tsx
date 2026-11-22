@@ -10,6 +10,7 @@ import { identifiantSur, lire, trouver, type Lecture } from '../ui/lecture';
 import { routeAction, routeDetail } from '../ui/routeur';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { DossierFinancier } from './DossierFinancier';
+import { DocumentOfficielObjet } from '../Documents/DocumentOfficielObjet';
 import {
   ANOMALIES, JOURNAL_FACTURE, NIVEAUX_RELANCE, STATUTS_FACTURE, STATUTS_LIGNE, VUE_FACTURES, VUE_RECONCILIATION, VUE_RECOUVREMENT, actionFactureInterdite,
   libelleFacture, montant, statutLigne, type ActionFacture, type Facture,
@@ -140,6 +141,11 @@ export const DetailFacture = ({ id }: { id: string }) => {
             ]} />
         ) },
         { id: 'dossier', libelle: 'Dossier financier', contenu: <DossierFinancier factureId={id} /> },
+        { id: 'document', libelle: 'Document officiel', contenu: (
+          <DocumentOfficielObjet modele="FACT-CBG" objetType="facture" objetId={id} titre="Facture CBG (document officiel)"
+            peutGenerer={droits.ecrire}
+            condition={f.statut === 'emise' ? null : 'Le document officiel se génère une fois la facture émise (numéro définitif, signée par le Directeur Général).'} />
+        ) },
         { id: 'relations', libelle: 'Relations', contenu: (
           <div className="grid gap-4 lg:grid-cols-2">
             <Relation titre="Contrat et réconciliation" cle={(x) => x.id} vide="Aucun rattachement visible"

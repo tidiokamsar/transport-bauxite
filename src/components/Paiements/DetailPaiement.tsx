@@ -7,6 +7,7 @@ import { Informations, OngletPieces, PageDetail, Relation } from '../ui/PageDeta
 import { Puce } from '../ui/Panneau';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
+import { DocumentOfficielObjet } from '../Documents/DocumentOfficielObjet';
 import { routeAction, routeDetail } from '../ui/routeur';
 import {
   MODES_PAIEMENT, MODULE_PAIEMENTS, STATUTS_PAIEMENT, VUE_PAIEMENTS, actionPaiementInterdite, montantPaiement, routeBonAPayer,
@@ -23,6 +24,8 @@ const jour = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateSt
 export const DetailPaiement = ({ id }: { id: string }) => {
   const { hasPermission, profile } = useAuth();
   const droits = { saisir: hasPermission('invoices', 'create') || hasPermission('invoices', 'edit'), approuver: hasPermission('invoices', 'approve'), moi: profile?.id ?? null };
+  // Ordre de paiement (D-175) : document du module Achats, genere par un compte ayant l'ecriture sur les achats.
+  const peutOrdonner = hasPermission('purchases', 'create') || hasPermission('purchases', 'edit');
   const [paiement, setPaiement] = useState<Lecture<Paiement>>(attente);
   const [piece, setPiece] = useState<Lecture<PiecePayable>>(attente);
   const [freres, setFreres] = useState<Lecture<Paiement>>(attente);
@@ -113,6 +116,11 @@ export const DetailPaiement = ({ id }: { id: string }) => {
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} source="paiements_fournisseur (propose_le, decide_le, execute_saisi_le, controle_le)"
             absent="Aucune table de journal pour les paiements : l'historique est lu dans les horodatages du paiement ; l'annulation n'est pas horodatée (motif dans les informations)." />
+        ) },
+        { id: 'document', libelle: 'Ordre de paiement', contenu: (
+          <DocumentOfficielObjet modele="ORDRE-PAIE" objetType="paiement_fournisseur" objetId={id} titre="Ordre de paiement (document officiel)"
+            peutGenerer={peutOrdonner}
+            condition={['approuve', 'execute'].includes(p.statut) ? null : "L'ordre de paiement se génère sur un bon à payer approuvé (ou exécuté), rapproché de sa facture contrôlée ou de sa commande reçue."} />
         ) },
         { id: 'pieces', libelle: 'Pièces jointes', contenu: <OngletPieces objetType={null} objetId={id} peutDeposer={false} libelleObjet="un paiement fournisseur" /> },
       ]}
