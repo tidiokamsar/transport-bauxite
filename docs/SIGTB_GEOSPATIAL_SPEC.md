@@ -1,6 +1,8 @@
-# SIGTB : spécification géospatiale (lot 5, D-156)
+# SIGTB : spécification géospatiale (lots 5, 6 et 7 ; D-156, D-158)
 
-Statut : développé et testé (pgTAP `81_positions_gps`, 48 assertions), non fusionné, non déployé. Aucune position réelle tant qu'aucune tablette ni aucun boîtier n'est en service (critère de sortie du lot 3). Migration `supabase/migrations/20261203090000_positions_gps.sql`.
+Lots 6 et 7 (intelligence flotte, trajets, géorepérage, référentiel unique) : sections 10 à 16, D-158.
+
+Statut du lot 5 : développé et testé (pgTAP `81_positions_gps`, 48 assertions), non fusionné, non déployé. Aucune position réelle tant qu'aucune tablette ni aucun boîtier n'est en service (critère de sortie du lot 3). Migration `supabase/migrations/20261203090000_positions_gps.sql`.
 
 Références : CDC directeur 5.1, 5.3, 5.7, 6.4, 7, 13 ; D-151 (géolocalisation des chauffeurs) ; D-152 (appareils) ; D-154 (synchronisation) ; D-157 (connexion chauffeur, contrat 3.7) ; `docs/SIGTB_API_CONTRACTS.md` sections 3.7, 4 et 10 ; `docs/SIGTB_GPS_ANDROID_SPEC.md` section 7.
 
@@ -94,3 +96,75 @@ docker exec sigtb-db psql -U supabase_admin -d postgres -X -c "SELECT public.gps
 4. Boîtier : `iot_devices.vehicle_id` écrit sans association historisée n'est pas reconnu (D-152 écart c) ; seule `appareils_associations` fait foi.
 5. Purge non planifiée tant que la tâche du VPS n'est pas posée ; pg_cron non activé.
 6. Pas de revue indépendante (D-085) ; E2E non relancés (D-093) ; aucun matériel réel.
+
+## 10. Lots 6 et 7 : socle (D-158)
+
+Statut : développé et testé (pgTAP `82_flotte_georeperage`, 40 assertions ; `81_positions_gps` toujours vert), non fusionné, non déployé. Migration unique `supabase/migrations/20261203100000_flotte_georeperage.sql`, additive et idempotente (rejouée deux fois). **PostGIS est requis** : la migration s'arrête avec un message explicite s'il manque (le repli de la section 1 ne couvrait que la réception des positions).
+
+**Position qualifiée** (`gps_position_qualifiee`) : qualité `bonne` ou `ancienne` (transmise en différé, heure de capture fiable). `imprecise`, `aberrante` et `non_qualifiee` n'entrent dans aucun calcul d'état, de trajet ni d'événement ; elles restent lisibles (anomalies).
+
+Réglages ajoutés (entiers `gps_*`, déjà validés par `valider_reglage`, exposés par `gps_parametres()` et dans Paramètres > Réglages serveur) :
+
+| Réglage | Défaut | Usage |
+|---|---|---|
+| `gps_immobilisation_prolongee_minutes` | 30 | Immobilisation prolongée (états) |
+| `gps_rayon_arret_m` | 50 | Déplacement en deçà = pas de mouvement (états) |
+| `gps_trajet_coupure_minutes` | 10 | Écart qui coupe un trajet en segments |
+| `gps_arret_minimum_minutes` | 3 | Durée minimale d'un arrêt |
+| `gps_trajet_periode_max_jours` | 7 | Période maximale d'une requête de trajet |
+| `gps_hysteresis_positions` | 2 | Positions consécutives qui confirment une entrée ou une sortie |
+| `gps_hysteresis_m` | 20 | Marge hors zone en deçà de laquelle une sortie n'est pas observée |
+
+## 11. États de flotte (CDC 5.3)
+
+Vue `v_etats_flotte` (security_invoker, une ligne par camion non vendu) : quatre dimensions **distinctes**.
+
+| Dimension | Valeurs | Règle |
+|---|---|---|
+| Déplacement | `mouvement`, `arret`, `immobilisation_prolongee`, `inconnu` | Dernière position qualifiée ; `inconnu` si absente, plus vieille que `gps_fraicheur_hors_ligne_secondes` ou sans vitesse ni position précédente ; mouvement si vitesse ≥ `gps_arret_kmh` (sinon vitesse moyenne depuis la position qualifiée précédente) ; immobile depuis le dernier mouvement (vitesse ≥ seuil ou écart > `gps_rayon_arret_m`, fenêtre de 24 h) au-delà de `gps_immobilisation_prolongee_minutes` = immobilisation prolongée |
+| GPS et communication | `actif`, `imprecis`, `ancien`, `indisponible`, `hors_ligne` | `hors_ligne` : aucune réception ni communication du terminal associé depuis le seuil hors ligne ; `indisponible` : terminal communiquant sans position qualifiée récente ; `imprecis` : dernière position reçue imprécise ; `ancien` : au-delà du seuil récent ; sinon `actif` |
+| État opérationnel | `immobilise`, `indisponible`, `en_voyage`, `en_poste`, `disponible` | Immobilisation ouverte, statut de flotte (maintenance, immobilisé), voyage actif, équipe d'un poste ouvert : **jamais déduit du GPS** |
+| Écart | `immobilise_en_mouvement`, `voyage_immobile`, `mouvement_hors_service` | Confrontation des deux premières dimensions, signalée sans rien modifier |
+
+Sans droit de lecture des positions (D-151), les dimensions GPS valent `inconnu` / `hors_ligne` ou `indisponible` et `positions_visibles = false` ; l'écran le dit.
+
+## 12. Trajets
+
+- `trajet_positions(p_vehicle, p_debut, p_fin)` : positions qualifiées de la période dans l'ordre de capture, numéro de `segment` (nouveau segment après un écart > `gps_trajet_coupure_minutes` : un trou n'est **jamais** comblé) et numéro d'`arret` (positions immobiles consécutives couvrant au moins `gps_arret_minimum_minutes`). Période ≤ `gps_trajet_periode_max_jours`, sinon `22023`.
+- `trajets_camion(...)` : par segment, début, fin, durée, nombre de positions, `distance_estimee_m` (longueur géodésique PostGIS de la ligne des positions qualifiées), `nature_distance = 'estimee_gps_non_facturable'` (D-033, D-150 : jamais une base de facturation), vitesse maximale fournie, arrêts, trace GeoJSON.
+- `arrets_camion(...)` : début, fin, durée observés, coordonnées de la **première** position immobile (aucune moyenne).
+- SECURITY INVOKER : la RLS D-151 de `positions_gps` s'applique (réponse vide pour un rôle non autorisé).
+
+## 13. Référentiel géographique unique
+
+- `infrastructures_site` (D-047) devient l'unique référentiel : ouvrages existants (point de chargement, dépôt de réception, pont-bascule, station carburant, atelier, zone de sécurité) ; **zones** `zone_attente`, `depot_engins`, `zone_interdite`, `zone_temporaire` (fin de validité obligatoire), `perimetre_site`, `poste_controle` (polygone obligatoire) ; **voies** `route`, `troncon` (ligne, ou polygone de corridor). Colonnes ajoutées : `geom extensions.geometry(Geometry, 4326)` (valide, index GiST), `statut` (`en_service`, `suspendue`, `archivee` ; `actif` = non archivé), `valide_du`, `valide_au`, `alerte_entree`, `alerte_sortie`, `presence_max_minutes`, `vitesse_max_kmh`, `couleur`, `description`, `modifie_par`, `modifie_le`, `geofence_zone_id`, `reprise`. Le site devient facultatif pour une zone ou une voie (lecture par les seuls profils globaux, règle `site_permis`).
+- Écriture par `enregistrer_zone_site(p_id, p_site, p_type, p_code, p_libelle, p_geometrie GeoJSON, p_details, p_motif)` et `changer_statut_zone_site(p_id, p_statut, p_motif)` seulement : droit d'écriture `settings` ou `trips` (exploitation) ou administrateur, et `site_permis`. Site, type et code immuables ; modification et changement de statut motivés ; archivage définitif ; jamais de suppression. Une géométrie modifiée réinitialise le suivi des événements de la zone. Les politiques et privilèges d'écriture directe sont retirés.
+- Historique append-only `infrastructures_site_versions` (état complet après chaque écriture, géométrie GeoJSON, motif, auteur).
+- Lecture : `v_zones_site` (catégorie, géométrie GeoJSON, surface ou longueur géodésique, `en_vigueur`).
+- **Reprise** de `geofence_zones` par `geo_reprendre_geofence_zones()` (service, rejouable) : cercle → polygone géodésique de 32 sommets ; polygone `[lat, lng]` ou `{lat, lng}` → polygone fermé ; type : loading → point_chargement, depot → depot_engins, parking → zone_attente, maintenance → atelier, restricted → zone_interdite, route → route, customs → poste_controle, mine → perimetre_site ; `is_active = false` → `suspendue` ; alertes, durée, vitesse, couleur reprises ; **ligne d'origine complète dans `reprise`** ; version `reprise`. Géométrie absente ou invalide : écartée, comptée, laissée dans `geofence_zones`. `geofence_zones`, `geofence_violations`, `geofence_alerts`, `geofence_zone_assignments`, `geofences` : commentées « Non reprise (D-158) », écritures retirées aux comptes, aucune suppression.
+- Les cinq écritures directes de l'ancien écran Géorepérage et les deux de l'écran Infrastructures sont supprimées.
+
+## 14. Événements géographiques
+
+- Table `evenements_geographiques` (immuable) : camion, zone, `type` (`entree`, `sortie`), `survenu_le` = **heure de capture** de la première position confirmante, coordonnées de cette position, chauffeur, `entree_le` et `duree_presence_s` pour une sortie (NULL si l'entrée n'a pas été observée), `incertitude_s` (écart avec la position qualifiée précédente : le franchissement a eu lieu dans cet intervalle), `positions_confirmation`. Unicité (camion, zone, type, heure) : aucun doublon.
+- Calcul **côté serveur** par `calculer_evenements_geographiques(p_vehicules)` : zones polygonales en service et valides à l'heure de capture ; observation dedans (`st_covers`), dehors (au-delà de `gps_hysteresis_m`), neutre dans la marge ; un changement n'est confirmé qu'après `gps_hysteresis_positions` observations consécutives ; le premier état d'un couple camion-zone n'émet rien. État incrémental dans `geo_curseurs`. Déclencheur d'instruction `geo_apres_positions` après chaque insertion dans `positions_gps` (un échec n'empêche pas la réception : avertissement, reprise au calcul suivant) ; recalcul à la demande `actualiser_evenements_geographiques()` (lecteurs des positions, écriture du référentiel, administrateur).
+- Lecture : `v_evenements_geographiques` (zone, camion, chauffeur, `sous_alerte`, `trip_id` du voyage dont la fenêtre physique couvre l'heure, `nature = 'indice_gps'`), `v_presences_zones` (dernière transition = entrée), `v_voyage_fenetres` (du premier état après l'affectation au premier état terminal, `trip_events`). RLS : mêmes lecteurs que les positions (D-151).
+- **Le GPS ne prouve jamais un chargement ni un déchargement** (CDC 10) : ces événements sont affichés comme indices dans l'onglet « Indices GPS » du voyage, jamais utilisés comme transition.
+- **Alertes** par le registre D-068 : règles `geo_entree_zone` (critique) et `geo_sortie_zone` (avertissement) ajoutées au catalogue (`alerte_geo_*_active`, actives par défaut) ; une alerte n'est candidate que si la zone le demande (`alerte_entree`, vrai par défaut pour une zone interdite ; `alerte_sortie` pour une zone sensible) ; module `gps_tracking`, objet `evenement_geo` ; `alerte_objet_permis` borne sa lecture aux lecteurs des positions (D-151). L'alerte reste jusqu'à sa résolution motivée.
+
+## 15. Écrans
+
+- **Intelligence flotte** (`FleetIntelligenceView`) : synthèse des quatre dimensions, anomalies (sans position récente, terminaux hors ligne, positions aberrantes des 24 h, écarts), carte commune des dernières positions qualifiées, tableau par camion avec âge de la capture et terminal.
+- **Historique des trajets** (`RouteHistoryView`) : camion et période, segments colorés sur la carte commune, arrêts, curseur temporel de relecture, distance « estimée GPS, non facturable », export CSV des positions.
+- **Géorepérage** (`GeofencingView`) : carte commune avec la couche des zones et voies (`CoucheZones`), saisie par liste de coordonnées « latitude, longitude » ou import GeoJSON (aucun plugin de dessin ajouté ; une géométrie importée multi-parties est conservée telle quelle tant que le texte n'est pas modifié), aperçu, statut, présences en cours, événements filtrables (zone, type, camion, période), recalcul.
+- **Sites > Infrastructures** : liste unique (ouvrages, zones, voies) avec forme, carte des zones et routes, écriture par les fonctions serveur.
+- Carte commune : props `children` (couches) et `cadrage` / `centre` ; Suivi GPS inchangé.
+
+## 16. Écarts et limites (D-158)
+
+1. Une position reçue **après** le traitement de sa période (heure de capture antérieure au curseur du couple camion-zone) n'est pas rejouée ; un recalcul complet d'une zone passe par la modification de sa géométrie (réinitialisation) ou une opération de service.
+2. Les voies (lignes) n'ont pas d'événements ; la durée de présence de référence (`presence_max_minutes`) et la vitesse maximale sont conservées sans alerte (à brancher sur besoin nommé).
+3. `geofence-monitor` est laissée hors service (réponse 410, jamais déployée).
+4. Zone sans site : visible des seuls profils globaux.
+5. Écran Géorepérage : édition du premier anneau seulement par saisie de coordonnées (une géométrie multi-parties s'importe en GeoJSON).
+6. Pas de revue indépendante (D-085), E2E non relancés (D-093), aucun matériel réel : « testé », jamais « terminé » (A8).
