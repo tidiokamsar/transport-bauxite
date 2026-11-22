@@ -6,6 +6,7 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { Historique } from '../ui/Historique';
 import { Informations, OngletPieces, PageDetail, Relation, type ActionPage } from '../ui/PageDetail';
 import { PageAction } from '../ui/PageAction';
+import { PagesRegles } from './ReglesControle';
 import { PageListe } from '../ui/PageListe';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { lire, trouver, type Lecture } from '../ui/lecture';
@@ -43,7 +44,7 @@ const useContexte = () => {
 
 export const CentreDecisionsView = ({ onAllerA }: { onAllerA: (vue: string) => void }) => {
   const route = useRoute();
-  if (route.vue === VUE_CENTRE && route.id === 'regles') return <PageRegles />;
+  if (route.vue === VUE_CENTRE && route.id === 'regles') return <PagesRegles route={route} />;
   if (route.vue === VUE_CENTRE && route.mode === 'detail' && route.id) return <DetailDossier id={route.id} />;
   if (route.vue === VUE_CENTRE && route.mode === 'action' && route.id && route.action) return <ActionDossierPage id={route.id} action={route.action as ActionDossier} />;
   return <FileControle onAllerA={onAllerA} />;
@@ -371,47 +372,5 @@ const ActionDossierPage = ({ id, action }: { id: string; action: ActionDossier }
       onExecuter={c.executer} messageSucces={c.succes}>
       {c.champs}
     </PageAction>
-  );
-};
-
-// 4. Regles et notifications ---------------------------------------------------------------------------
-interface Regle {
-  id: string; code: string; libelle: string; origine: string; type_evenement: string; source: string | null; priorite: Priorite;
-  ouvrir_dossier: boolean; roles_destinataires: string[]; delai_prise_en_charge_minutes: number | null; escalade_roles: string[];
-  escalade_delai_minutes: number | null; validation_requise: boolean; separation_resolution_validation: boolean; actif: boolean; a_confirmer: boolean;
-}
-interface Canal { canal: string; actif: boolean; note: string }
-
-const PageRegles = () => {
-  const [regles, setRegles] = useState<Lecture<Regle>>({ lignes: null, erreur: '' });
-  const [canaux, setCanaux] = useState<Canal[]>([]);
-  useEffect(() => {
-    lire<Regle>(supabase.from('regles_controle').select('*').order('priorite').order('code'), 'règles').then(setRegles);
-    supabase.from('canaux_notification').select('canal, actif, note').then(({ data }) => setCanaux((data ?? []) as Canal[]));
-  }, []);
-  const roles = (r: string[]) => (r.length ? r.map((x) => ROLES_CENTRE[x] ?? x).join(', ') : '—');
-  const lignes = regles.lignes ? [...regles.lignes].sort((a, b) => a.priorite.localeCompare(b.priorite) || a.code.localeCompare(b.code)) : null;
-  return (
-    <div className="space-y-5">
-      <a href={`#/${VUE_CENTRE}`} className="text-sm text-stone-600 hover:text-stone-900">← Centre des décisions</a>
-      <h1 className="text-2xl font-black text-stone-900">Règles et notifications du centre de contrôle</h1>
-      <p className="text-sm text-stone-600">Priorités par défaut du cahier des charges (11.3). Les valeurs marquées « à confirmer » sont des propositions en attente du propriétaire ;
-        l'administrateur les enregistre par la fonction serveur <code>enregistrer_regle_controle</code> (journalisée).</p>
-      <Relation titre="Règles" lignes={lignes} erreur={regles.erreur} cle={(r) => r.id} vide="Aucune règle"
-        colonnes={[
-          { libelle: 'Règle', valeur: (r) => <span><b>{r.libelle}</b><span className="block text-xs text-stone-500">{r.origine === 'alerte' ? 'Alerte' : 'Événement'} {r.type_evenement}{r.source ? ` · ${r.source}` : ''}</span></span> },
-          { libelle: 'Priorité', valeur: (r) => <Puce teinte={priorite(r.priorite).teinte}>{priorite(r.priorite).libelle}</Puce> },
-          { libelle: 'Destinataires', valeur: (r) => roles(r.roles_destinataires) },
-          { libelle: 'Prise en charge', valeur: (r) => (r.delai_prise_en_charge_minutes ? `${r.delai_prise_en_charge_minutes} min` : 'Sans délai') },
-          { libelle: 'Escalade', valeur: (r) => (r.escalade_delai_minutes ? `${roles(r.escalade_roles)} après ${r.escalade_delai_minutes} min` : '—') },
-          { libelle: 'Clôture', valeur: (r) => (r.validation_requise ? (r.separation_resolution_validation ? 'Validation par un tiers' : 'Validation') : 'Directe') },
-          { libelle: 'État', valeur: (r) => <Puce teinte={!r.actif ? 'gris' : r.a_confirmer ? 'orange' : 'vert'}>{!r.actif ? 'Inactive' : r.a_confirmer ? 'À confirmer' : 'Confirmée'}</Puce> },
-        ]} />
-      <Panneau titre="Canaux de notification">
-        <ul className="divide-y divide-stone-100 text-sm">{canaux.map((c) => (
-          <li key={c.canal} className="flex flex-wrap justify-between gap-2 py-2"><span><b>{c.canal}</b> <span className="text-xs text-stone-500">{c.note}</span></span>
-            <Puce teinte={c.actif ? 'vert' : 'gris'}>{c.actif ? 'Actif' : 'Désactivé'}</Puce></li>))}</ul>
-      </Panneau>
-    </div>
   );
 };

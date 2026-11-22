@@ -414,3 +414,26 @@ redemarrer ensuite par `docker compose up -d --no-deps storage`.
   buckets, objets, pieces, politiques, proprietaire et droits de
   `storage.objects` identiques ; 2 fichiers sur 2 retrouves avec leur
   taille (2026-11-16).
+
+## 13. Courriels du centre de controle (D-161)
+
+Expediteur `deploy/vps/envoyer-courriels.sh` (bash + python3 standard) : lit les
+courriels en attente par `public.courriels_a_envoyer` dans `sigtb-db`, les envoie
+par le SMTP deja configure pour GoTrue (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+`SMTP_PASS`, `SMTP_ADMIN_EMAIL`, `SMTP_SENDER_NAME` de `/opt/sigtb/pile/.env`, lus
+sans etre affiches ni journalises) et rend compte par `public.marquer_courriel`.
+Verrou `flock` (/var/lock/sigtb-courriels.lock) : une execution a la fois.
+
+Installation (non faite par le lot ; a executer sur le serveur) :
+
+```bash
+sudo install -m 750 deploy/vps/envoyer-courriels.sh /opt/sigtb/outils/envoyer-courriels.sh
+sudo /opt/sigtb/outils/envoyer-courriels.sh --essai   # affiche, n'envoie rien
+echo '*/2 * * * * root /opt/sigtb/outils/envoyer-courriels.sh >> /var/log/sigtb-courriels.log 2>&1' | sudo tee /etc/cron.d/sigtb-courriels
+sudo chmod 644 /etc/cron.d/sigtb-courriels
+```
+
+Journal `/var/log/sigtb-courriels.log` : identifiant de ligne, statut, code
+d'erreur SMTP ; ni adresse ni secret. Arret : supprimer `/etc/cron.d/sigtb-courriels`
+ou `definir_canal_notification('courriel', false)`. Suivi en base :
+`select statut, count(*) from public.notifications_sortie group by 1;`

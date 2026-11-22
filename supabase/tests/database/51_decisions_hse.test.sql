@@ -21,7 +21,7 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(109);
+SELECT plan(111);
 
 CREATE FUNCTION pg_temp.actualiser() RETURNS void
 LANGUAGE sql SECURITY DEFINER AS $$
@@ -230,8 +230,21 @@ SELECT is((SELECT priorite FROM public.centre_decisions() WHERE alerte_id = (SEL
 SELECT throws_ok($$SELECT public.resoudre_alerte((SELECT id FROM al), '  ')$$, '22023', NULL, 'resolution sans motif refusee');
 SELECT lives_ok($$SELECT public.prendre_en_compte_alerte((SELECT id FROM al))$$, 'alerte prise en compte');
 SELECT lives_ok($$SELECT public.resoudre_alerte((SELECT id FROM al), 'Piece commandee, suivi Neemba')$$, 'alerte resolue avec motif');
-SELECT is((SELECT status || ' ' || (resolue_par = '00000000-0000-4000-a680-000000000002')::text FROM public.alerts WHERE id = (SELECT id FROM al)),
-  'resolved true', 'resolution tracee (auteur)');
+-- D-161 : alerte d'un dossier eleve -> dossier resolu, a valider par un tiers ;
+-- l'alerte n'est resolue qu'a la validation (ici par la direction).
+SELECT is((SELECT a.status || ' ' || d.etat || ' ' || (d.resolu_par = '00000000-0000-4000-a680-000000000002')::text
+             FROM public.alerts a JOIN public.dossiers_controle d ON d.alerte_id = a.id WHERE a.id = (SELECT id FROM al)),
+  'acknowledged resolu true', 'D-161 : resolution tracee (auteur), dossier a valider, alerte non resolue');
+RESET ROLE;
+SELECT pg_temp.se_connecter('00000000-0000-4000-a680-000000000003');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$SELECT public.valider_dossier((SELECT id FROM public.dossiers_controle WHERE alerte_id = (SELECT id FROM al)), 'Controle fait')$$,
+  'D-161 : validation par une autre personne (direction)');
+RESET ROLE;
+SELECT pg_temp.se_connecter('00000000-0000-4000-a680-000000000002');
+SET LOCAL ROLE authenticated;
+SELECT is((SELECT status || ' ' || (resolue_par = '00000000-0000-4000-a680-000000000003')::text || ' ' || motif_resolution FROM public.alerts WHERE id = (SELECT id FROM al)),
+  'resolved true Piece commandee, suivi Neemba', 'alerte resolue a la validation, motif de la resolution conserve');
 SELECT pg_temp.actualiser();
 SELECT is((SELECT count(*)::integer FROM public.alerts WHERE regle = 'immobilisation_longue' AND reference_id = '00000000-0000-4000-a680-0000000000d1'), 1,
   'alerte resolue : pas recreee pour le meme objet');
