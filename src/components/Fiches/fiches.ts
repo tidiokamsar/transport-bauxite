@@ -24,8 +24,8 @@ export const TYPES_FICHE: Record<TypeFiche, { libelle: string; titre: string }> 
   incident: { libelle: 'Incident', titre: "FICHE D'INCIDENT" },
   environnement: { libelle: 'Environnement', titre: 'FICHE ENVIRONNEMENT' },
   controle_avant_depart: { libelle: 'Controle avant depart', titre: 'FICHE DE CONTROLE AVANT DEPART' },
-  livraison_carburant: { libelle: 'Livraison carburant CBG', titre: 'FICHE DE LIVRAISON CARBURANT' },
-  collecte_tickets: { libelle: 'Collecte tickets CBG', titre: 'FICHE DE COLLECTE DES TICKETS CBG' },
+  livraison_carburant: { libelle: 'Livraison CBG et reception en cuve', titre: 'FICHE DE LIVRAISON CBG ET RECEPTION EN CUVE' },
+  collecte_tickets: { libelle: "Releve de pesee de l'agent KOGON", titre: "RELEVE DE PESEE DE L'AGENT KOGON" },
   cloture_poste: { libelle: 'Cloture de poste', titre: 'FICHE DE CLOTURE DE POSTE' },
   demande_approvisionnement: { libelle: "Demande d'approvisionnement", titre: "FICHE DE DEMANDE D'APPROVISIONNEMENT" },
   inventaire: { libelle: 'Inventaire', titre: "FICHE D'INVENTAIRE" },
@@ -35,6 +35,10 @@ export const TYPES_FICHE: Record<TypeFiche, { libelle: string; titre: string }> 
   sortie_magasin: { libelle: 'Sortie magasin', titre: 'FICHE DE SORTIE DE MAGASIN' },
   transfert_magasin: { libelle: 'Transfert magasin', titre: 'FICHE DE TRANSFERT INTER-MAGASINS' },
 };
+
+// Types desactives par D-144 (FSEC, FINC, FENV fusionnees dans FEV) :
+// leurs fiches existantes restent consultables, aucune nouvelle creation.
+export const TYPES_RETIRES: ReadonlySet<TypeFiche> = new Set<TypeFiche>(['securite', 'incident', 'environnement']);
 
 export const STATUTS_FICHE: Record<StatutFiche, { libelle: string; teinte: 'gris' | 'bleu' | 'orange' | 'vert' | 'rouge' }> = {
   preparee: { libelle: 'Préparée', teinte: 'gris' },

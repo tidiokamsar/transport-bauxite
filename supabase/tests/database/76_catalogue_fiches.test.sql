@@ -1,6 +1,6 @@
 -- Tests (D-104, T2) : catalogue versionne des fiches. Source documentaire
--- unique lisible par le web et le mobile : 21 familles, statut reel
--- (deployee/cible), lecture pour tout compte connecte, ecriture
+-- unique lisible par le web et le mobile : 25 fiches (D-144), etat
+-- d'integration reel, lecture pour tout compte connecte, ecriture
 -- administrative seule, version active par code. Tout est annule.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
@@ -27,19 +27,21 @@ ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status;
 
 -- Structure et contenu initial.
 SELECT has_table('public', 'fiches_catalogue', 'table du catalogue');
-SELECT is((SELECT count(*)::int FROM public.fiches_catalogue), 21, '21 familles initialisees');
-SELECT is((SELECT count(*)::int FROM public.fiches_catalogue WHERE statut = 'deployee'), 21,
-  'dix fiches deployees (FR, FP, FC + vague 1 : FIMM, FRET, FM, FSEC, FACC, FINC, FENV)');
-SELECT is((SELECT count(*)::int FROM public.v_fiches_catalogue_actives WHERE statut = 'deployee'), 21,
-  'dix versions actives deployees (FR, FP, FC + vague 1)');
-SELECT ok((SELECT count(*) = 21 FROM public.v_fiches_catalogue_actives), 'une version active par code');
+SELECT is((SELECT count(*)::int FROM public.fiches_catalogue), 46,
+  'historique conserve : 21 versions 1, 17 versions 2, 8 codes crees (D-144)');
+SELECT is((SELECT string_agg(code, ',' ORDER BY code) FROM public.v_fiches_catalogue_actives
+            WHERE etat_integration = 'operationnel'), 'FC,FR,FRET', 'etat d''integration reel : FR, FC et FRET operationnelles');
+SELECT is((SELECT string_agg(DISTINCT c.code, ',' ORDER BY c.code) FROM public.fiches_catalogue c
+            WHERE NOT EXISTS (SELECT 1 FROM public.v_fiches_catalogue_actives a WHERE a.code = c.code)),
+  'FCB-L,FENV,FINC,FSEC', 'codes desactives par D-144, jamais supprimes');
+SELECT ok((SELECT count(*) = 25 FROM public.v_fiches_catalogue_actives), '25 fiches actives (D-144 et son erratum)');
 SELECT is((SELECT modules_consommateurs FROM public.fiches_catalogue WHERE code = 'FR' AND version = 1),
   ARRAY['trips','dispatch','planning','invoices','contracts'], 'rattachements de la fiche FR conserves');
 
 -- Droits : lecture pour tout connecte, ecriture administrative seule.
 SELECT pg_temp.se_connecter('00000000-0000-4000-8f76-000000000002');
 SET LOCAL ROLE authenticated;
-SELECT is((SELECT count(*)::int FROM public.v_fiches_catalogue_actives), 21,
+SELECT is((SELECT count(*)::int FROM public.v_fiches_catalogue_actives), 25,
   'un chauffeur lit le catalogue (menus et formulaires)');
 SELECT throws_ok($$INSERT INTO public.fiches_catalogue (code, nom, objectif, module_proprietaire)
   VALUES ('FX', 'Fiche interdite', 'test', 'trips')$$,

@@ -35,7 +35,7 @@ export const MODELE_PAR_TYPE: Record<string, string> = {
   incident: 'FINC',
   environnement: 'FENV',
   controle_avant_depart: 'FAV',
-  livraison_carburant: 'FCB-L',
+  livraison_carburant: 'FCL',
   collecte_tickets: 'FCBG',
   cloture_poste: 'FCS',
   demande_approvisionnement: 'FDEM',
