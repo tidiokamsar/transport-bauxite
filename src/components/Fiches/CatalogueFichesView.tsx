@@ -5,9 +5,10 @@ import { Panneau, Puce } from '../ui/Panneau';
 import { CachetsAdmin } from '../Documents/CachetsAdmin';
 import { DocumentImprimable, type Payload } from '../Documents/DocumentImprimable';
 
-// Catalogue versionne des fiches (D-104, T2) : source documentaire unique
-// des 21 familles, lisible par le web et le mobile. Les fonctions serveur
-// du cycle (D-089) font autorite ; ce catalogue decrit, il n'execute pas.
+// Catalogue versionne des fiches (D-104, T2 ; catalogue de reference D-144) :
+// source documentaire unique, lisible par le web et le mobile. Les fonctions
+// serveur du cycle (D-089) font autorite ; ce catalogue decrit, il n'execute
+// pas. L'etat affiche est l'etat d'integration REEL constate dans le code.
 
 interface FicheCatalogue {
   code: string;
@@ -20,20 +21,32 @@ interface FicheCatalogue {
   pieces: string[];
   champs: { champ: string; obligatoire: boolean; regle?: string }[];
   regles_validation: string[];
-  statut: 'deployee' | 'en_construction' | 'cible';
+  niveau: 'T' | 'D' | null;
+  domaine: string | null;
+  etat_integration: EtatIntegration;
+  note: string | null;
+  remplace_par: string | null;
 }
 
-const STATUTS: Record<FicheCatalogue['statut'], { l: string; t: 'vert' | 'orange' | 'gris' }> = {
-  deployee: { l: 'Déployée', t: 'vert' },
-  en_construction: { l: 'En construction', t: 'orange' },
-  cible: { l: 'Cible', t: 'gris' },
+type EtatIntegration = 'configuration_seule' | 'formulaire_non_connecte' | 'connecte_incomplet' | 'operationnel';
+
+const ETATS: Record<EtatIntegration, { l: string; t: 'vert' | 'orange' | 'gris' | 'rouge' }> = {
+  operationnel: { l: 'Opérationnelle', t: 'vert' },
+  connecte_incomplet: { l: 'Connectée, incomplète', t: 'orange' },
+  formulaire_non_connecte: { l: 'Formulaire non connecté', t: 'rouge' },
+  configuration_seule: { l: 'Configuration seule', t: 'gris' },
 };
+
+const NIVEAUX: Record<'T' | 'D', string> = { T: 'Terrain', D: 'Double contrôle' };
+
+const COLONNES = 'code, version, nom, objectif, module_proprietaire, modules_consommateurs, profils, pieces, champs, regles_validation, niveau, domaine, etat_integration, note, remplace_par';
 
 export const CatalogueFichesView = () => {
   const { profile } = useAuth();
   const [fiches, setFiches] = useState<FicheCatalogue[] | null>(null);
   const [choisie, setChoisie] = useState<string | null>(null);
   const [erreur, setErreur] = useState('');
+  const [historique, setHistorique] = useState<FicheCatalogue[]>([]);
   const [modelesDoc, setModelesDoc] = useState<{ code: string; nom: string; famille: string; module: string }[]>([]);
   const [docVierge, setDocVierge] = useState<Payload | null>(null);
   const [erreurDoc, setErreurDoc] = useState('');
@@ -51,13 +64,23 @@ export const CatalogueFichesView = () => {
   };
 
   const charger = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('v_fiches_catalogue_actives')
-      .select('code, version, nom, objectif, module_proprietaire, modules_consommateurs, profils, pieces, champs, regles_validation, statut')
-      .order('code');
-    if (error) { setErreur(error.message); setFiches([]); return; }
-    setFiches((data as FicheCatalogue[] | null) ?? []);
-    setChoisie((c) => c ?? (data?.[0] as FicheCatalogue | undefined)?.code ?? null);
+    const [actives, inactives] = await Promise.all([
+      supabase.from('v_fiches_catalogue_actives').select(COLONNES).order('code'),
+      supabase.from('fiches_catalogue').select(COLONNES).eq('active', false).order('code').order('version', { ascending: false }),
+    ]);
+    if (actives.error) { setErreur(actives.error.message); setFiches([]); return; }
+    const liste = (actives.data as FicheCatalogue[] | null) ?? [];
+    setFiches(liste);
+    if (inactives.error) setErreur(inactives.error.message);
+    // Historique : codes sans aucune version active (derniere version connue).
+    const codesActifs = new Set(liste.map((f) => f.code));
+    const vus = new Set<string>();
+    setHistorique(((inactives.data as FicheCatalogue[] | null) ?? []).filter((f) => {
+      if (codesActifs.has(f.code) || vus.has(f.code)) return false;
+      vus.add(f.code);
+      return true;
+    }));
+    setChoisie((c) => c ?? liste[0]?.code ?? null);
   }, []);
   useEffect(() => { charger(); }, [charger]);
 
@@ -67,7 +90,7 @@ export const CatalogueFichesView = () => {
     <div className="space-y-4">
       <div>
         <h2 className="text-2xl font-black text-stone-900">Catalogue des fiches</h2>
-        <p className="text-stone-500">Source unique des familles de fiches (D-104) : champs, règles, profils et rattachements aux modules. Les fonctions serveur font autorité.</p>
+        <p className="text-stone-500">Catalogue de référence (D-144) : champs, règles, profils et rattachements aux modules. L’état affiché est l’intégration réelle dans l’application ; les fonctions serveur font autorité.</p>
       </div>
       {erreur && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
       {fiches === null ? <div className="h-16" /> : fiches.length === 0 ? (
@@ -80,10 +103,10 @@ export const CatalogueFichesView = () => {
                 className={`w-full rounded-2xl border p-3 text-left shadow-carte ${choisie === f.code ? 'border-orange-400 bg-orange-50' : 'border-stone-200 bg-white'}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono font-bold">{f.code}</span>
-                  <Puce teinte={STATUTS[f.statut].t}>{STATUTS[f.statut].l}</Puce>
+                  <Puce teinte={ETATS[f.etat_integration]?.t ?? 'gris'}>{ETATS[f.etat_integration]?.l ?? f.etat_integration}</Puce>
                 </div>
                 <p className="text-sm text-stone-700">{f.nom}</p>
-                <p className="text-xs text-stone-500">v{f.version} · {f.module_proprietaire} · {f.modules_consommateurs.length} modules</p>
+                <p className="text-xs text-stone-500">v{f.version} · {f.module_proprietaire}{f.niveau ? ` · ${NIVEAUX[f.niveau]}` : ''}{f.domaine ? ` · ${f.domaine}` : ''}</p>
               </button>
             ))}
           </nav>
@@ -96,7 +119,10 @@ export const CatalogueFichesView = () => {
                   <div><dt className="text-stone-500">Modules consommateurs</dt><dd className="font-semibold">{fiche.modules_consommateurs.join(', ') || '—'}</dd></div>
                   <div><dt className="text-stone-500">Profils autorisés</dt><dd>{fiche.profils.join(', ') || '—'}</dd></div>
                   <div><dt className="text-stone-500">Pièces justificatives</dt><dd>{fiche.pieces.join(' ; ') || '—'}</dd></div>
+                  <div><dt className="text-stone-500">Niveau</dt><dd>{fiche.niveau ? NIVEAUX[fiche.niveau] : '—'}</dd></div>
+                  <div><dt className="text-stone-500">État d’intégration réel</dt><dd className="font-semibold">{ETATS[fiche.etat_integration]?.l ?? fiche.etat_integration}</dd></div>
                 </dl>
+                {fiche.note && <p className="mt-3 rounded-lg bg-stone-50 p-2 text-sm text-stone-600">{fiche.note}</p>}
                 {fiche.champs?.length > 0 && (
                   <div className="mt-4 overflow-x-auto">
                     <table className="w-full text-sm">
@@ -128,6 +154,21 @@ export const CatalogueFichesView = () => {
             </div>
           )}
         </div>
+      )}
+      {historique.length > 0 && (
+        <details className="rounded-2xl border border-stone-200 bg-white p-3 shadow-carte">
+          <summary className="cursor-pointer text-sm font-semibold text-stone-700">Historique : fiches désactivées ({historique.length})</summary>
+          <p className="mt-2 text-xs text-stone-500">Jamais supprimées : leurs fiches déjà créées restent consultables ; aucune nouvelle création.</p>
+          <ul className="mt-2 space-y-2 text-sm">
+            {historique.map((f) => (
+              <li key={f.code} className="border-b border-stone-100 pb-2">
+                <span className="font-mono font-bold">{f.code}</span> · {f.nom} (v{f.version})
+                {f.remplace_par && <span className="text-stone-500"> · remplacée par <span className="font-mono">{f.remplace_par}</span></span>}
+                {f.note && <p className="text-xs text-stone-500">{f.note}</p>}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       <Panneau titre="Modèles documentaires (toutes les fiches)">
         <p className="mb-2 text-xs text-stone-500">La fiche vierge remise à l’agent est la fiche numérotée du cycle, imprimée depuis son module. Le gabarit ci-dessous est un secours sans numéro, journalisé, non signable. Les documents renseignés se génèrent depuis la fiche, l’objet du module ou la période.</p>
