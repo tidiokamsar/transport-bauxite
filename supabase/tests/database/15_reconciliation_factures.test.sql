@@ -14,7 +14,7 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(38);
+SELECT plan(39);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8f00-000000000001', 'contrats.rec@exemple.invalid'),
@@ -64,8 +64,22 @@ SET LOCAL ROLE authenticated;
 
 SELECT throws_ok($$SELECT public.ouvrir_reconciliation('00000000-0000-4000-8f00-0000000000c1', (SELECT debut FROM p), (SELECT fin FROM p), NULL, 2,
   '00000000-0000-4000-8f00-0000000000a1')$$, '22023', NULL, 'base de tonnage exigee');
-CREATE TEMP TABLE r AS SELECT public.ouvrir_reconciliation('00000000-0000-4000-8f00-0000000000c1', (SELECT debut FROM p), (SELECT fin FROM p),
-  'accepte', 2, '00000000-0000-4000-8f00-0000000000a1') AS id;
+-- D-148 : la base « accepte » n'est plus admise a l'ouverture ; la
+-- reconciliation historique en base « accepte » est posee hors session.
+SELECT throws_ok($$SELECT public.ouvrir_reconciliation('00000000-0000-4000-8f00-0000000000c1', (SELECT debut FROM p), (SELECT fin FROM p),
+  'accepte', 2, '00000000-0000-4000-8f00-0000000000a1')$$, '22023', NULL, 'base accepte retiree pour une nouvelle reconciliation (D-148)');
+RESET ROLE;
+SELECT pg_temp.se_connecter(NULL);
+CREATE TEMP TABLE r (id uuid);
+GRANT SELECT ON r TO authenticated;
+WITH x AS (
+  INSERT INTO public.reconciliations (contrat_id, periode_debut, periode_fin, base_tonnage, tolerance_ecart_pct, site_depart_id, statut)
+  SELECT '00000000-0000-4000-8f00-0000000000c1', debut, fin, 'accepte', 2, '00000000-0000-4000-8f00-0000000000a1', 'ouverte' FROM p
+  RETURNING id)
+INSERT INTO r SELECT id FROM x;
+SELECT pg_temp.se_connecter('00000000-0000-4000-8f00-000000000001');
+SET LOCAL ROLE authenticated;
+SELECT public.actualiser_reconciliation((SELECT id FROM r));
 SELECT is((SELECT count(*)::int FROM public.reconciliation_lignes WHERE reconciliation_id = (SELECT id FROM r)), 4,
   'voyages livres de la periode et du trajet seulement');
 -- D-081 : sans releve officiel CBG importe, tonnage_cbg reste vide et la ligne
@@ -112,7 +126,7 @@ SELECT throws_ok($$SELECT public.rectifier_ticket_pesee_cbg('00000000-0000-4000-
 SELECT is((SELECT (tonnage_facturable, voyages_facturables)::text FROM public.reconciliations WHERE id = (SELECT id FROM r)), '(37,1)',
   'tonnage facturable fige a la cloture');
 SELECT throws_ok($$SELECT public.ouvrir_reconciliation('00000000-0000-4000-8f00-0000000000c1', (SELECT debut FROM p), (SELECT fin FROM p),
-  'accepte', 2, '00000000-0000-4000-8f00-0000000000a1')$$, '22023', NULL, 'periode deja reconciliee');
+  'recu', 2, '00000000-0000-4000-8f00-0000000000a1')$$, '22023', NULL, 'periode deja reconciliee');
 
 CREATE TEMP TABLE f AS SELECT public.generer_facture((SELECT id FROM r), 18) AS id;
 SELECT is((SELECT (montant_ht, montant_taxe, montant_ttc)::text FROM public.factures WHERE id = (SELECT id FROM f)), '(185.00,33.30,218.30)',

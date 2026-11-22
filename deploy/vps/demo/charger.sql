@@ -386,6 +386,13 @@ SELECT public.saisir_pointage(pg_temp.v('fiche_pointage'), pg_temp.demo_id(3, 5)
   'Chargement des 4 rotations ; arret pluie de 13 h a 14 h', '[]'::jsonb);
 SELECT public.suivre_fiche(pg_temp.v('fiche_pointage'), 'retournee', NULL, pg_temp.j(2, '18:10'));
 SELECT public.terminer_saisie_fiche(pg_temp.v('fiche_pointage'), 'Pointage signe par le conducteur');
+-- D-148 (I3) : seuls les pointages des fiches validees comptent au controle
+-- Neemba : soumission, controle, validation par une autre personne.
+SELECT public.soumettre_fiche_controle(pg_temp.v('fiche_pointage'), NULL);
+SELECT pg_temp.agir(pg_temp.demo_id(5, 2));
+SELECT public.controler_fiche(pg_temp.v('fiche_pointage'));
+SELECT public.valider_fiche(pg_temp.v('fiche_pointage'), 'Pointage controle contre l''horametre');
+SELECT pg_temp.agir(pg_temp.demo_id(5, 4));
 
 -- 4.3 Immobilisation de DEMO-T03 a J-1 (freins), imputee au loueur, en
 --     cours : le camion est immobilise, le dispatch du jour l'a ecarte.

@@ -75,7 +75,7 @@ export const FormulaireReconciliation = () => {
         <ChampPage libelle="Mois *"><input type="month" value={f.mois} onChange={(e) => poser('mois', e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
         <ChampPage libelle="Base de tonnage facturé *">
           <select value={f.base} onChange={(e) => poser('base', e.target.value)} className={CHAMP_FENETRE}>
-            <option value="">Choisir (selon le contrat)</option>{Object.entries(BASES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            <option value="">Choisir (selon le contrat)</option>{Object.entries(BASES).filter(([k]) => k === 'recu').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </ChampPage>
         <ChampPage libelle="Tolérance d'écart chargé / reçu (%) *">

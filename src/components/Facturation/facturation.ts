@@ -23,6 +23,7 @@ export const ANOMALIES: Record<string, { libelle: string; bloquante: boolean }> 
   ticket_rectifie: { libelle: 'Ticket CBG rectifié (décision d\'un approbateur distinct)', bloquante: true },
   net_superieur_capacite: { libelle: 'Net du ticket supérieur à la capacité du camion (unité à vérifier : tonnes)', bloquante: true },
   sans_fiche: { libelle: 'Sans fiche terrain', bloquante: false },
+  acceptation_ecart: { libelle: 'Voyage accepté avec un autre tonnage que la base actuelle (à revoir)', bloquante: true },
 };
 
 export type StatutLigne = 'facturable' | 'a_examiner' | 'exclue';
