@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { PayrollModal } from './PayrollModal';
 import { PayrollDetailsModal } from './PayrollDetailsModal';
+import { BandeauNonRepris } from '../ui/Panneau';
 import { DollarSign, Plus, Edit, Download, CheckCircle, Clock, TrendingUp, Eye, UserCircle } from 'lucide-react';
 
 export const PayrollView = () => {
@@ -33,15 +34,9 @@ export const PayrollView = () => {
     setLoading(false);
   };
 
-  const handleApprove = async (id: string) => {
-    await supabase.from('payroll_records').update({ status: 'approved', approval_date: new Date().toISOString() }).eq('id', id);
-    fetchData();
-  };
-
-  const handlePay = async (id: string) => {
-    await supabase.from('payroll_records').update({ status: 'paid', payment_date: new Date().toISOString() }).eq('id', id);
-    fetchData();
-  };
+  // Approbation et marquage « paye » retires (D-139) : ils ecrivaient
+  // directement payroll_records, sans regle serveur, sans journal ni
+  // separation des taches. Ils reviendront avec une fonction serveur.
 
   const handleViewDetails = (id: string) => {
     setSelectedPayrollId(id);
@@ -115,6 +110,11 @@ export const PayrollView = () => {
 
   return (
     <div className="space-y-6">
+      <BandeauNonRepris>
+        Écran hérité de l'ancien outil. L'approbation et le marquage « payé » sont désactivés tant
+        qu'aucune règle serveur (séparation des tâches, journal) n'existe. Les montants affichés ne
+        valent ni bulletin ni ordre de paiement.
+      </BandeauNonRepris>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Gestion de la Paie</h1>
@@ -240,22 +240,15 @@ export const PayrollView = () => {
                         >
                           <Edit className="w-4 h-4" />
                         </button>
-                        {p.status === 'pending' && (
+                        {(p.status === 'pending' || p.status === 'approved') && (
                           <button
-                            onClick={() => handleApprove(p.id)}
-                            className="p-1 text-green-600 hover:bg-green-50 rounded"
-                            title="Approuver"
+                            type="button"
+                            disabled
+                            className="p-1 text-stone-300 rounded cursor-not-allowed"
+                            title="Approbation et paiement désactivés : aucune règle serveur (écran non repris)"
+                            aria-label="Approbation et paiement désactivés"
                           >
-                            <CheckCircle className="w-4 h-4" />
-                          </button>
-                        )}
-                        {p.status === 'approved' && (
-                          <button
-                            onClick={() => handlePay(p.id)}
-                            className="p-1 text-green-600 hover:bg-green-50 rounded"
-                            title="Marquer comme payé"
-                          >
-                            <DollarSign className="w-4 h-4" />
+                            {p.status === 'pending' ? <CheckCircle className="w-4 h-4" /> : <DollarSign className="w-4 h-4" />}
                           </button>
                         )}
                       </div>

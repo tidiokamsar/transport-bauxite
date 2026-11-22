@@ -122,14 +122,14 @@ correspondant (`src/contexts/AuthContext.tsx`). Un administrateur voit tout.
 | dashboard | Tableau de bord, Mes validations |
 | vehicles | Véhicules et engins, Pneus, Documents |
 | drivers | Chauffeurs, Habilitations chauffeurs |
-| trips | Voyages & Rotations, Dispatch, Postes de travail, Fiches terrain, Kilométrage, Tickets CBG, Infrastructures et fermetures, Contrôles avant départ, Prévention HSE |
+| trips | Voyages & Rotations, Dispatch, Postes de travail, Kilométrage, Tickets CBG, Infrastructures et fermetures, Contrôles avant départ, Prévention HSE, Anomalies et écarts, Journal des événements, Contrôles et clôtures (Fiches terrain retirée du menu, D-139) |
 | planning | Planification |
-| gps_tracking | Suivi GPS, Intelligence flotte, Historique des trajets, Géorepérage |
+| gps_tracking | Suivi GPS, Intelligence flotte, Historique des trajets, Géorepérage (hors menu depuis D-139, adresse conservée) |
 | fuel | Distribution aux engins, Livraisons et factures CBG, Réceptions, cuves et inventaires, Analyse carburant, Anomalies, Jauges connectées |
 | maintenance | Immobilisations, Interventions Neemba, Ordres de travail, Préventif |
 | stock | Stocks |
 | purchases | Achats, Fournisseurs |
-| contracts | Mon tableau de bord, Dossier contractuel, Engagements et rapport, Comités de contrat, Contrôle factures Neemba |
+| contracts | Tableau de bord (onglet Mon poste), Dossier contractuel, Engagements et rapport, Comités de contrat, Contrôle factures Neemba |
 | invoices | Réconciliation mensuelle, Facturation, Recouvrement, Paiements fournisseurs |
 | costs | Coûts |
 | hr | Employés, Présences, Paie |

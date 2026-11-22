@@ -10,10 +10,11 @@ interface PayrollDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
   payrollId: string;
-  onSuccess: () => void;
+  /** Conserve pour l'appelant ; inutilise depuis le retrait de l'approbation (D-139). */
+  onSuccess?: () => void;
 }
 
-export const PayrollDetailsModal = ({ isOpen, onClose, payrollId, onSuccess }: PayrollDetailsModalProps) => {
+export const PayrollDetailsModal = ({ isOpen, onClose, payrollId }: PayrollDetailsModalProps) => {
   const [loading, setLoading] = useState(true);
   const [payroll, setPayroll] = useState<any>(null);
   const [employee, setEmployee] = useState<any>(null);
@@ -99,33 +100,8 @@ export const PayrollDetailsModal = ({ isOpen, onClose, payrollId, onSuccess }: P
     alert(`Email envoyé à ${employee.email} (Fonctionnalité à implémenter avec service email)`);
   };
 
-  const handleApprove = async () => {
-    if (!confirm('Approuver cette fiche de paie?')) return;
-    const { error } = await supabase
-      .from('payroll_records')
-      .update({ status: 'approved', approval_date: new Date().toISOString() })
-      .eq('id', payrollId);
-
-    if (!error) {
-      alert('Fiche de paie approuvée');
-      fetchPayrollData();
-      onSuccess();
-    }
-  };
-
-  const handlePay = async () => {
-    if (!confirm('Marquer cette paie comme payée?')) return;
-    const { error } = await supabase
-      .from('payroll_records')
-      .update({ status: 'paid', payment_date: new Date().toISOString() })
-      .eq('id', payrollId);
-
-    if (!error) {
-      alert('Paie marquée comme payée');
-      fetchPayrollData();
-      onSuccess();
-    }
-  };
+  // Approbation et marquage « paye » retires (D-139) : ecriture directe de
+  // payroll_records sans regle serveur ni separation des taches.
 
   const generateBulletinHTML = () => {
     const baseSalary = parseFloat(payroll?.base_salary || 0);
@@ -537,22 +513,15 @@ export const PayrollDetailsModal = ({ isOpen, onClose, payrollId, onSuccess }: P
             Envoyer par email
           </button>
         </div>
-        {payroll?.status === 'draft' && (
+        {(payroll?.status === 'draft' || payroll?.status === 'pending') && (
           <button
-            onClick={handleApprove}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center justify-center gap-2"
+            type="button"
+            disabled
+            title="Désactivé : aucune règle serveur (écran non repris)"
+            className="px-4 py-2 bg-stone-200 text-stone-500 rounded-lg cursor-not-allowed flex items-center justify-center gap-2"
           >
             <CheckCircle className="w-4 h-4" />
-            Approuver
-          </button>
-        )}
-        {payroll?.status === 'pending' && (
-          <button
-            onClick={handlePay}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center justify-center gap-2"
-          >
-            <CheckCircle className="w-4 h-4" />
-            Marquer payé
+            {payroll?.status === 'draft' ? 'Approuver' : 'Marquer payé'} (désactivé)
           </button>
         )}
       </>}

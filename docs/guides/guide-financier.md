@@ -113,7 +113,7 @@ arrondi, plafond ni minimum.
 | Rapport de performance | `generer_rapport_performance` : instantané figé par contrat et par mois, régénérable tant qu'il n'est pas remis ; `marquer_rapport_remis` : date non future et destinataire nommé, ensuite immuable ; imprimable. |
 | Recouvrement | Vue `v_creances`. `enregistrer_encaissement` : date entre l'émission et aujourd'hui, montant au plus égal au reste dû (TTC, plus avoirs émis, moins encaissements) ; modes virement, chèque, espèces, compensation, autre. `relancer` : après l'échéance seulement, niveaux 1 rappel, 2 relance, 3 mise en demeure (ensuite, suite hors application) ; canaux courrier, e-mail, téléphone, remise en main propre ; lettre imprimable. |
 | Comités de contrat | Comités et actions, écriture sous droit `contracts`. |
-| Mon tableau de bord | Les indicateurs de la fiche de poste sur 12 mois (`indicateurs_charge_contrats`) et la liste de clôture du mois écoulé. |
+| Tableau de bord, onglet « Mon poste (contrats) » (D-139) | Les indicateurs de la fiche de poste sur 12 mois (`indicateurs_charge_contrats`) et la liste de clôture du mois écoulé. |
 
 ## 6. Kilomètres facturables (D-043)
 
