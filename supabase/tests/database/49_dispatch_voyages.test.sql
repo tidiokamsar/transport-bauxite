@@ -245,13 +245,14 @@ BEGIN
   PERFORM public.avancer_voyage(p_trip, 'AT_LOADING', p_debut, NULL, '{}'::jsonb);
   PERFORM public.avancer_voyage(p_trip, 'LOADING', p_debut + interval '5 minutes', NULL, '{}'::jsonb);
   PERFORM public.avancer_voyage(p_trip, 'LOADED', p_debut + interval '10 minutes', NULL, '{}'::jsonb);
-  IF p_brut IS NOT NULL THEN
-    PERFORM public.avancer_voyage(p_trip, 'WEIGHED_OUT', p_debut + interval '12 minutes', NULL,
-      jsonb_build_object('brut', p_brut, 'tare', 15));
-  END IF;
   PERFORM public.avancer_voyage(p_trip, 'IN_TRANSIT', p_debut + interval '15 minutes', NULL, '{}'::jsonb);
   PERFORM public.avancer_voyage(p_trip, 'AT_DESTINATION', p_debut + (p_minutes - 10) * interval '1 minute', NULL, '{}'::jsonb);
   PERFORM public.avancer_voyage(p_trip, 'UNLOADING', p_debut + (p_minutes - 5) * interval '1 minute', NULL, '{}'::jsonb);
+  -- D-155 : poids du ticket CBG a la reception (plus de repli sur la pesee au depart).
+  IF p_brut IS NOT NULL THEN
+    PERFORM public.avancer_voyage(p_trip, 'WEIGHED_IN', p_debut + (p_minutes - 2) * interval '1 minute', NULL,
+      jsonb_build_object('brut', p_brut, 'tare', 15));
+  END IF;
   PERFORM public.avancer_voyage(p_trip, 'DELIVERED', p_debut + p_minutes * interval '1 minute', NULL, '{}'::jsonb);
 END;
 $$;

@@ -37,7 +37,7 @@ INSERT INTO public.fuel_transactions (transaction_date, vehicle_id, volume_liter
   ('2001-10-05', '00000000-0000-4000-9000-0000000000b1', 100, 10, 1000, 'refuel', 'TEST-IOT-P2'),
   ('2001-10-06', '00000000-0000-4000-9000-0000000000b2', 200, 10, 2000, 'refuel', 'TEST-IOT-P3'),
   ('2001-10-07', '00000000-0000-4000-9000-0000000000b2', 50, 10, 500, 'refuel', 'TEST-IOT-P4');
-INSERT INTO public.trips (reference, planned_date, vehicle_id, etat, net_weight, accepted_tonnage) VALUES
+INSERT INTO public.trips (reference, planned_date, vehicle_id, etat, net_weight_reception, accepted_tonnage) VALUES
   ('TIOT-1', '2001-10-05', '00000000-0000-4000-9000-0000000000b1', 'ACCEPTED', 40, 40),
   ('TIOT-2', '2001-10-05', '00000000-0000-4000-9000-0000000000b1', 'ACCEPTED', 40, 40),
   ('TIOT-3', '2001-10-06', '00000000-0000-4000-9000-0000000000b2', 'DELIVERED', 40, NULL);

@@ -41,6 +41,7 @@ const STATUT_PESEE: Record<string, { texte: string; teinte: 'vert' | 'orange' | 
   dans_tolerance: { texte: 'Dans la tolérance', teinte: 'vert' },
   ecart: { texte: 'Écart hors tolérance', teinte: 'rouge' },
   tare_absente: { texte: 'Tare absente', teinte: 'orange' },
+  brut_absent: { texte: 'Brut absent', teinte: 'orange' },
   net_cbg_absent: { texte: 'Net CBG absent', teinte: 'orange' },
   sans_ticket: { texte: 'Sans ticket CBG', teinte: 'gris' },
 };

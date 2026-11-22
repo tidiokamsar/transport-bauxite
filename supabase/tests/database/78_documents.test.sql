@@ -17,7 +17,7 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(51);
+SELECT plan(54);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8f78-000000000001', 'exploit.doc@exemple.invalid'),
@@ -187,7 +187,19 @@ CREATE TEMP TABLE c1 AS SELECT public.enregistrer_cachet('Cachet direction', 'Di
 CREATE TEMP TABLE c2 AS SELECT public.enregistrer_cachet('Cachet electronique direction', 'Direction',
   '00000000-0000-4000-8f78-000000000002', ARRAY['RAPPORT-PROD'], p_organisation := 'Organisation de test',
   p_type := 'electronique_interne') AS id;
+-- D-155 : cachet PHYSIQUE de la Direction generale cree au registre par la
+-- migration (compte dg@ absent ici : responsable designe par l'administrateur).
+CREATE TEMP TABLE cdg AS SELECT id FROM public.documents_cachets
+ WHERE libelle = 'Cachet physique - Direction generale' AND retire_le IS NULL;
+SELECT lives_ok($$SELECT public.modifier_cachet((SELECT id FROM cdg), '00000000-0000-4000-8f78-000000000002',
+  (SELECT types_documents FROM public.documents_cachets WHERE id = (SELECT id FROM cdg)), current_date, NULL, 'Test D-155')$$,
+  'cachet physique de la direction : responsable designe par l''administrateur');
 RESET ROLE;
+SELECT is((SELECT concat_ws('|', type_cachet, service, types_documents @> ARRAY['ETAT-CBG', 'ETAT-MENS-PROD', 'RAPPORT-PROD'],
+             image_svg IS NULL, valide_du <= current_date, actif)
+            FROM public.documents_cachets WHERE id = (SELECT id FROM cdg)),
+  'physique|Direction generale|t|t|t|t',
+  'D-155 : cachet physique de la direction au registre, sans image, pour les modeles a cachet physique');
 SELECT ok((SELECT count(*) FROM public.documents_cachets WHERE type_cachet = 'electronique_interne'
             AND libelle LIKE 'Cachet electronique interne - %' AND image_svg LIKE '<svg%') >= 5,
   'cinq cachets electroniques internes par service, image generee (D-141)');
@@ -209,8 +221,10 @@ SELECT throws_ok($$SELECT public.signer_document(((SELECT j->>'id' FROM d2))::uu
   '22023', NULL, 'cachet obligatoire pour le directeur');
 SELECT throws_ok($$SELECT public.signer_document(((SELECT j->>'id' FROM d2))::uuid, 'signe', 'signature_manuscrite_papier', NULL, (SELECT id FROM c2))$$,
   '22023', NULL, 'un cachet electronique ne remplace jamais le cachet physique exige (D-141)');
+SELECT throws_ok($$SELECT public.signer_document(((SELECT j->>'id' FROM d2))::uuid, 'signe', 'cachet_physique', NULL, (SELECT id FROM cdg))$$,
+  '22023', NULL, 'D-155 : un cachet seul ne signe pas l''etape du directeur');
 SELECT is((public.signer_document(((SELECT j->>'id' FROM d2))::uuid, 'signe', 'signature_manuscrite_papier',
-  NULL, (SELECT id FROM c1)))->>'statut', 'attente_retour', 'signe sur papier avec cachet physique : retour attendu');
+  NULL, (SELECT id FROM cdg)))->>'statut', 'attente_retour', 'signe sur papier avec le cachet physique de la direction : retour attendu');
 
 -- Archivage bloque tant que le papier n'est pas revenu et controle.
 RESET ROLE;

@@ -45,7 +45,7 @@ INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, veh
 -- (shift jour), 1 livre la nuit, 1 en route, 1 annule, 1 livre sur un
 -- autre site, et 2 livres la veille (statistiques).
 SELECT pg_temp.se_connecter(NULL);
-INSERT INTO public.trips (reference, planned_date, vehicle_id, departure_site_id, arrival_site_id, shift_id, status, net_weight) VALUES
+INSERT INTO public.trips (reference, planned_date, vehicle_id, departure_site_id, arrival_site_id, shift_id, status, net_weight_reception) VALUES
   ('TPL-1', current_date, '00000000-0000-4000-8a00-0000000000b1', '00000000-0000-4000-8a00-0000000000a1', '00000000-0000-4000-8a00-0000000000a2', '00000000-0000-4000-8a00-0000000000d1', 'completed', 40.5),
   ('TPL-2', current_date, '00000000-0000-4000-8a00-0000000000b2', '00000000-0000-4000-8a00-0000000000a1', '00000000-0000-4000-8a00-0000000000a2', '00000000-0000-4000-8a00-0000000000d1', 'completed', 39.5),
   ('TPL-3', current_date, '00000000-0000-4000-8a00-0000000000b1', '00000000-0000-4000-8a00-0000000000a1', '00000000-0000-4000-8a00-0000000000a2', '00000000-0000-4000-8a00-0000000000d2', 'completed', 41.0),
