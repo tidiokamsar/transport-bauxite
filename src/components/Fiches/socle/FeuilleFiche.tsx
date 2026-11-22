@@ -37,13 +37,16 @@ const valeurEntete = (f: Feuille['fiche'], champ: string): string => {
   }
 };
 
-const valeurCellule = (c: ColonneGabarit, rang: number, reference: string, l: LigneSaisie | undefined, generique = false): string => {
+const valeurCellule = (c: ColonneGabarit, rang: number, reference: string, l: LigneSaisie | undefined, generique = false, parametree = false): string => {
   if (c.type === 'rang') return String(rang);
   if (c.type === 'voyage') return l?.reference ?? reference;
   // D-170 : feuille vierge du moteur generique : choix fermes et cases a cocher imprimes.
-  if (!l) return generique && c.options?.length ? c.options.map((o) => `☐ ${o.libelle}`).join('  ') : generique && c.type === 'case' ? '☐' : '';
+  const vierge = generique && c.options?.length ? c.options.map((o) => `☐ ${o.libelle}`).join('  ') : generique && c.type === 'case' ? '☐' : '';
+  if (!l) return vierge;
   if (generique) {
     const v = (l as unknown as Record<string, unknown>)[c.cle];
+    // D-171 : ligne imprimee depuis le parametrage (point de controle) : seules ses cles sont remplies.
+    if (parametree && (v === null || v === undefined || v === '')) return vierge;
     if (typeof v === 'boolean') return v ? '☒' : '☐';
     const o = c.options?.find((x) => x.valeur === v);
     return o ? o.libelle : v === null || v === undefined ? '' : String(v);
@@ -88,8 +91,10 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
   const paysage = g?.orientation === 'paysage';
   const exemplaire = f.nb_impressions <= 1 ? 'Original' : `Copie n° ${f.nb_impressions - 1}`;
   // Lignes : saisies (copie), sinon prevues ; puis lignes libres.
-  const lignes: { rang: number; reference: string; l?: LigneSaisie }[] = generique?.lignes.length
+  const lignes: { rang: number; reference: string; l?: LigneSaisie; parametree?: boolean }[] = generique?.lignes.length
     ? generique.lignes.map((l) => ({ rang: l.rang, reference: '', l: l as unknown as LigneSaisie }))
+    : generique && feuille.lignes_parametrees?.length
+    ? feuille.lignes_parametrees.map((l, i) => ({ rang: i + 1, reference: '', l: l as unknown as LigneSaisie, parametree: true }))
     : feuille.lignes.length
     ? feuille.lignes.map((l) => ({ rang: l.rang, reference: l.reference ?? '', l }))
     : feuille.prevues.map((p, i) => ({ rang: i + 1, reference: p.reference }));
@@ -157,7 +162,7 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
           <tbody>{lignes.map((x) => (
             <tr key={x.rang}>{grille.colonnes?.map((c) => (
               <td key={c.cle} className={`border border-black px-1 py-2 align-top text-[11px] ${c.type === 'texte' ? 'w-40' : ''}`}>
-                {valeurCellule(c, x.rang, x.reference, x.l, !!generique)}
+                {valeurCellule(c, x.rang, x.reference, x.l, !!generique, x.parametree)}
               </td>
             ))}</tr>
           ))}</tbody>

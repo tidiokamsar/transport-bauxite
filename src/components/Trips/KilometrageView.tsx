@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Gauge, PenLine, Plus, RefreshCw } from 'lucide-react';
+import { CheckCircle2, Gauge, PenLine, Plus, Printer, RefreshCw, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { exportToCSV } from '../../lib/exports';
@@ -7,6 +7,11 @@ import { formatNombre } from '../Dashboard/indicateurs';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { BoutonPieces } from '../ui/PiecesJointes';
 import { ETATS_LIVRES, MOMENTS, mesurer, motifRequis, type MomentReleve, type Releve } from './kilometrage';
+import { useRoute } from '../ui/routeur';
+import { ImpressionFiche } from '../Fiches/socle/ImpressionFiche';
+import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
+import { routeSaisieFiche } from '../Fiches/socle/socle';
+import { FICHES_FLOTTE, VUE_KILOMETRAGE, routeImpressionFicheFlotte } from '../Vehicles/fichesFlotte';
 
 // Kilometrage des voyages (D-043) : releves d'odometre saisis depuis les
 // fiches, distance mesuree, distance de reference, distance validee par une
@@ -24,7 +29,19 @@ const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const km = (x: number | null | undefined) => (x === null || x === undefined ? '—' : `${formatNombre(Number(x), 0)} km`);
 const nombre = (v: string) => (v.trim() === '' ? null : Number(v.replace(/\s/g, '').replace(',', '.')));
 
+// D-171 : fiche FKM (releve hors rotation, socle D-138) imprimee et saisie ici.
 export const KilometrageView = () => {
+  const route = useRoute();
+  if (route.vue === VUE_KILOMETRAGE && route.mode === 'action' && route.id === 'fiche' && route.action === 'saisir') {
+    return <SaisieFiche vue={VUE_KILOMETRAGE} numeroInitial={route.requete.numero ?? ''} />;
+  }
+  if (route.vue === VUE_KILOMETRAGE && route.mode === 'action' && route.id === 'fiche' && route.action === 'imprimer') {
+    return <ImpressionFiche {...FICHES_FLOTTE.FKM} enginInitial={route.requete.engin ?? ''} />;
+  }
+  return <KilometrageVoyages />;
+};
+
+const KilometrageVoyages = () => {
   const { hasPermission } = useAuth();
   const peutSaisir = hasPermission('trips', 'create') || hasPermission('trips', 'edit');
   const peutValider = hasPermission('contracts', 'edit');
@@ -129,6 +146,14 @@ export const KilometrageView = () => {
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-xs text-stone-600">Du<input type="date" value={du} onChange={(e) => setDu(e.target.value)} className={CHAMP} /></label>
         <label className="text-xs text-stone-600">Au<input type="date" value={au} onChange={(e) => setAu(e.target.value)} className={CHAMP} /></label>
+        {peutSaisir && (
+          <a href={routeImpressionFicheFlotte('FKM')} className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900">
+            <Printer className="h-4 w-4" /> Imprimer une fiche hors rotation (FKM)
+          </a>
+        )}
+        <a href={routeSaisieFiche(VUE_KILOMETRAGE)} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700">
+          <ScanLine className="h-4 w-4" /> Saisir une fiche
+        </a>
         <button onClick={exporter} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm">Exporter CSV</button>
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>

@@ -11,10 +11,11 @@ import { SansDonnees } from '../ui/Panneau';
 import { lire, trouver } from '../ui/lecture';
 import { routeAction, routeDetail } from '../ui/routeur';
 import type { EvenementHistorique } from '../ui/evenements';
-import { SaisiePointagePage } from './SaisiesFiche';
 import { DocumentsFiche } from '../Documents/DocumentsFiche';
 import { routeSaisieFiche } from './socle/socle';
 import { SaisieMetierPage } from './SaisieMetier';
+import { VUE_VEHICULES } from '../Vehicles/flotte';
+import { VUE_KILOMETRAGE } from '../Vehicles/fichesFlotte';
 import {
   ETATS_FICHE, LIBELLES_ACTIONS, VUE_FICHES, actionPermise, actionsFiche, estActionFiche,
   motifImpressionRequis, type ActionFiche,
@@ -135,7 +136,10 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
   if (fiche && peutEcrire && actionPermise(a, fiche.etat, fiche.type)) {
     // D-138 : la FR se saisit au gabarit unique, depuis Voyages (meme page partout).
     if (a === 'saisir-ligne') { naviguerSaisie(fiche.numero); return null; }
-    if (a === 'saisir-pointage') return <SaisiePointagePage fiche={fiche} />;
+    // D-171 : FP et FAV se saisissent au gabarit unique dans Vehicules et engins, FKM dans Kilometrage.
+    if (a === 'saisir-pointage') { window.location.hash = routeSaisieFiche(VUE_VEHICULES, fiche.numero); return null; }
+    if (a === 'saisir-metier' && fiche.type === 'controle_avant_depart') { window.location.hash = routeSaisieFiche(VUE_VEHICULES, fiche.numero); return null; }
+    if (a === 'saisir-metier' && fiche.type === 'releve_kilometrique') { window.location.hash = routeSaisieFiche(VUE_KILOMETRAGE, fiche.numero); return null; }
     // D-140 : la FC se saisit au gabarit unique, depuis le module Carburant.
     if (a === 'saisir-carburant') { window.location.hash = routeSaisieFiche('fuel', fiche.numero); return null; }
     // D-143 : la FRET se saisit au gabarit unique, depuis la Maintenance (immobilisations).

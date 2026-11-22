@@ -60,6 +60,7 @@ const useEngins = (siteId: string) => {
 
 const VIDE_FP: SaisiePointage = { vehicle_id: '', index_debut: '', index_fin: '', heures_productives: '', periode_debut: '', periode_fin: '', operateur: '', observations: '', motif: '' };
 
+// Plus atteint depuis D-171 : la FP se saisit au gabarit unique (Vehicules et engins).
 export const SaisiePointagePage = ({ fiche }: { fiche: FicheSaisie }) => {
   const initial = depuisBrouillon(fiche, 'pointage', { ...VIDE_FP, vehicle_id: fiche.vehicle_id ?? '' });
   const { valeurs, poser, modifie } = useSaisie(initial);

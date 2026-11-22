@@ -5,18 +5,20 @@ import { useAuth } from '../../contexts/AuthContext';
 import { ApercuFeuilles } from '../Fiches/socle/ApercuFeuilles';
 import { imprimerFiche, routeImpressionFicheCarburant } from '../Fiches/socle/socle';
 import { routeImpressionRemise } from '../Maintenance/fret';
+import { TYPES_CAMION, TYPES_ENGIN } from '../Dispatch/recommandation';
+import { routeImpressionFicheFlotte } from './fichesFlotte';
 import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { Panneau } from '../ui/Panneau';
 
 // « Imprimer une fiche » depuis la fiche de l'engin (D-143, catalogue D-144) :
 // remplace les boutons « Preparer : ... » herites. Ne propose que les fiches
-// branchees sur le socle des quatre gestes (D-138) : FR, FC, FRET. Les autres
+// branchees sur le socle des quatre gestes (D-138) : FR, FC, FRET, et FP, FAV,
+// FKM au moteur generique (D-171, selon le type de l'engin). Les autres
 // codes du catalogue s'affichent « disponible prochainement », sans
 // formulaire vide. Le serveur reste seul juge (droits, perimetre, etat).
 
 /** Codes du catalogue D-144 rattaches a un engin, pas encore sur le socle. */
 const PROCHAINEMENT: [string, string][] = [
-  ['FP', 'Pointage des engins'], ['FAV', 'Contrôle avant utilisation'], ['FKM', 'Relevé kilométrique hors rotation'],
   ['FPN', 'Inspection pneumatique'], ['FPM', 'Mouvement de pneu'], ['FIMM', 'Immobilisation'],
   ['FM', 'Demande d\'intervention à Neemba'], ['FEV', 'Constat d\'événement'], ['FACC', 'Rapport d\'accident'],
 ];
@@ -24,8 +26,11 @@ const PROCHAINEMENT: [string, string][] = [
 interface Shift { id: string; display_name: string }
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
-export const ImprimerFicheEngin = ({ vehicleId, siteId }: { vehicleId: string; siteId: string | null }) => {
+export const ImprimerFicheEngin = ({ vehicleId, siteId, typeEngin = null }: { vehicleId: string; siteId: string | null; typeEngin?: string | null }) => {
   const { hasPermission } = useAuth();
+  const peutVehicules = hasPermission('vehicles', 'create') || hasPermission('vehicles', 'edit');
+  const enginChargement = TYPES_ENGIN.includes(typeEngin ?? '');
+  const camion = TYPES_CAMION.includes(typeEngin ?? '');
   const peutTrips = hasPermission('trips', 'create') || hasPermission('trips', 'edit');
   const peutMaintenance = hasPermission('maintenance', 'create') || hasPermission('maintenance', 'edit');
   const [ouvert, setOuvert] = useState(false);
@@ -96,6 +101,27 @@ export const ImprimerFicheEngin = ({ vehicleId, siteId }: { vehicleId: string; s
                 </a>
               ) : <p className="text-stone-500">Aucune immobilisation ouverte : la fiche de remise en service ne s'imprime que pour un engin immobilisé.</p>}
           </section>
+          <section className="rounded-lg border border-stone-200 p-3">
+            <p className="font-semibold text-stone-800">FAV · Contrôle avant utilisation</p>
+            <p className="text-stone-500">Une feuille par engin, points de contrôle du paramétrage.</p>
+            <a href={routeImpressionFicheFlotte('FAV', vehicleId)} className={`mt-1 inline-block font-semibold ${peutVehicules ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>Imprimer une fiche de contrôle</a>
+            {!peutVehicules && <p className="mt-1 text-xs text-stone-500">Droit d'écriture sur les véhicules requis.</p>}
+          </section>
+          {enginChargement && (
+            <section className="rounded-lg border border-stone-200 p-3">
+              <p className="font-semibold text-stone-800">FP · Pointage de l'engin</p>
+              <p className="text-stone-500">Une feuille par poste : horamètre, heures productives, arrêts.</p>
+              <a href={routeImpressionFicheFlotte('FP', vehicleId)} className={`mt-1 inline-block font-semibold ${peutMaintenance ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>Imprimer une fiche de pointage</a>
+              {!peutMaintenance && <p className="mt-1 text-xs text-stone-500">Droit d'écriture sur la maintenance requis.</p>}
+            </section>
+          )}
+          {camion && (
+            <section className="rounded-lg border border-stone-200 p-3">
+              <p className="font-semibold text-stone-800">FKM · Relevé kilométrique hors rotation</p>
+              <p className="text-stone-500">Atelier, repositionnement : les relevés d'une rotation vont sur la FR.</p>
+              <a href={routeImpressionFicheFlotte('FKM', vehicleId)} className={`mt-1 inline-block font-semibold ${peutTrips ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>Imprimer une fiche de relevé</a>
+            </section>
+          )}
           <section className="rounded-lg border border-dashed border-stone-200 p-3">
             <p className="mb-1 font-semibold text-stone-700">Disponible prochainement</p>
             <ul className="grid gap-1 text-stone-500 sm:grid-cols-2">
