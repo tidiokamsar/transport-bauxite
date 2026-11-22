@@ -161,3 +161,9 @@ Reference : audit de `origin/main` au commit `36777cc` et six decisions du propr
 | 11 | Toutes les familles de fiches et leurs liaisons metier (D-134) | **Deployee le 2026-11-21** (858cc1d) | 21 familles deployees ; 11 nouvelles liaisons (controle depart, livraison carburant, tickets CBG, cloture poste, achat, inventaire, kilometrage, pneu, stock entree/sortie/transfert) ; saisie generique par type ; 24 modeles et 26 etapes documentaires | Verification par les modules proprietaires |
 
 Le deploiement groupe des lots 2 a 9 est autorise par D-129 ; il reste soumis a sauvegarde verifiee, tests verts sur le serveur, release precedente conservee et controles apres deploiement.
+
+## 2026-11-22 - Reprise du moteur documentaire (D-137)
+
+- Etat : **Developpe et teste** (branche `lot-23/documents-reprise`), non fusionne, non deploye.
+- Migration `20261130090000_documents_reprise.sql` (additive, idempotente) ; test pgTAP 78 reecrit (43 assertions).
+- Serveur seulement ; l'integration des documents dans les modules est le lot suivant.

@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Puce } from '../ui/Panneau';
 import { CachetsAdmin } from '../Documents/CachetsAdmin';
-import { DocumentImprimable } from '../Documents/DocumentImprimable';
+import { DocumentImprimable, type Payload } from '../Documents/DocumentImprimable';
 
 // Catalogue versionne des fiches (D-104, T2) : source documentaire unique
 // des 21 familles, lisible par le web et le mobile. Les fonctions serveur
@@ -35,19 +35,19 @@ export const CatalogueFichesView = () => {
   const [choisie, setChoisie] = useState<string | null>(null);
   const [erreur, setErreur] = useState('');
   const [modelesDoc, setModelesDoc] = useState<{ code: string; nom: string; famille: string; module: string }[]>([]);
-  const [docVierge, setDocVierge] = useState<string | null>(null);
+  const [docVierge, setDocVierge] = useState<Payload | null>(null);
   const [erreurDoc, setErreurDoc] = useState('');
 
   useEffect(() => {
-    supabase.from('documents_modeles').select('code, nom, famille, module').eq('actif', true).order('code')
+    supabase.from('v_documents_modeles_courants').select('code, nom, famille, module').order('code')
       .then(({ data }) => setModelesDoc((data ?? []) as { code: string; nom: string; famille: string; module: string }[]));
   }, []);
 
   const genererVierge = async (code: string) => {
     setErreurDoc('');
-    const { data, error } = await supabase.rpc('generer_document', { p_modele: code, p_vierge: true });
+    const { data, error } = await supabase.rpc('tracer_impression_vierge', { p_modele: code, p_site: profile?.site_id ?? null, p_nombre: 1 });
     if (error) { setErreurDoc(error.message); return; }
-    setDocVierge((data as { id?: string } | null)?.id ?? null);
+    setDocVierge((data ?? null) as Payload | null);
   };
 
   const charger = useCallback(async () => {
@@ -130,7 +130,7 @@ export const CatalogueFichesView = () => {
         </div>
       )}
       <Panneau titre="Modèles documentaires (toutes les fiches)">
-        <p className="mb-2 text-xs text-stone-500">Un document vierge se génère pour chaque modèle déployé, sans donnée préremplie. Les documents renseignés se génèrent depuis la fiche ou le voyage.</p>
+        <p className="mb-2 text-xs text-stone-500">La fiche vierge remise à l’agent est la fiche numérotée du cycle, imprimée depuis son module. Le gabarit ci-dessous est un secours sans numéro, journalisé, non signable. Les documents renseignés se génèrent depuis la fiche, l’objet du module ou la période.</p>
         {erreurDoc && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurDoc}</p>}
         <div className="overflow-x-auto">
           <table className="w-full text-sm" aria-label="Modèles documentaires">
@@ -143,13 +143,13 @@ export const CatalogueFichesView = () => {
                 <td>{m.nom}</td>
                 <td>{m.famille === 'officiel' ? 'Document officiel' : m.famille === 'controle' ? 'Contrôle' : 'Collecte terrain'}</td>
                 <td>{m.module}</td>
-                <td><button onClick={() => genererVierge(m.code)} className="rounded border border-stone-300 px-2 py-1 text-xs font-semibold text-orange-800">Document vierge</button></td>
+                <td><button onClick={() => genererVierge(m.code)} className="rounded border border-stone-300 px-2 py-1 text-xs font-semibold text-orange-800">Gabarit vierge</button></td>
               </tr>
             ))}</tbody>
           </table>
         </div>
       </Panneau>
-      {docVierge && <DocumentImprimable documentId={docVierge} onFermer={() => setDocVierge(null)} />}
+      {docVierge && <DocumentImprimable vierge={docVierge} onFermer={() => setDocVierge(null)} />}
       {profile?.role === 'admin' && <CachetsAdmin />}
     </div>
   );

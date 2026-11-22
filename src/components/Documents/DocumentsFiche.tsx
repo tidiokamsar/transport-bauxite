@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { ListePieces } from '../ui/PiecesJointes';
-import { DocumentImprimable } from './DocumentImprimable';
+import { DocumentImprimable, type Payload } from './DocumentImprimable';
 import { estSignable, MODELE_PAR_TYPE, PREUVES, STATUTS_DOCUMENT, type StatutDocument } from './documents';
 
 // Documents d'une fiche (D-131) : generation, impression, visas et
@@ -33,7 +33,8 @@ export const DocumentsFiche = ({ ficheId, typeFiche, peutEcrire }: { ficheId: st
   const [cachets, setCachets] = useState<Cachet[]>([]);
   const [pieces, setPieces] = useState<Piece[]>([]);
   const [pieceChoisie, setPieceChoisie] = useState('');
-  const [vierge, setVierge] = useState(false);
+  const [gabarit, setGabarit] = useState<Payload | null>(null);
+  const [copie, setCopie] = useState<number | null>(null);
 
   const modele = MODELE_PAR_TYPE[typeFiche] ?? null;
 
@@ -68,11 +69,41 @@ export const DocumentsFiche = ({ ficheId, typeFiche, peutEcrire }: { ficheId: st
   const generer = async () => {
     if (!modele) { setErreur('Aucun modèle documentaire pour ce type de fiche.'); return; }
     setEnCours(true); setErreur(''); setMessage('');
-    const { data, error } = await supabase.rpc('generer_document', { p_modele: modele, p_fiche: ficheId, p_vierge: vierge });
+    const { data, error } = await supabase.rpc('generer_document', { p_modele: modele, p_fiche: ficheId });
     setEnCours(false);
     if (error) { setErreur(error.message); return; }
-    setMessage(`Document généré${vierge ? ' (fiche vierge)' : ''} : ${(data as { reference?: string } | null)?.reference ?? ''}.`);
+    setMessage(`Document généré : ${(data as { reference?: string } | null)?.reference ?? ''}.`);
     charger();
+  };
+
+  // Gabarit de secours non numéroté (D-137) : la fiche vierge normale est la
+  // fiche numérotée du cycle, imprimée depuis la fiche elle-même.
+  const gabaritVierge = async () => {
+    if (!modele) return;
+    setEnCours(true); setErreur(''); setMessage('');
+    const { data, error } = await supabase.rpc('tracer_impression_vierge', { p_modele: modele, p_site: profile?.site_id ?? null, p_nombre: 1 });
+    setEnCours(false);
+    if (error) { setErreur(error.message); return; }
+    setGabarit((data ?? null) as Payload | null);
+  };
+
+  const corriger = async (doc: Doc) => {
+    if (motif.trim().length < 5) { setErreur('Motif de correction obligatoire (5 caractères au moins).'); return; }
+    setEnCours(true); setErreur(''); setMessage('');
+    const { data, error } = await supabase.rpc('corriger_document', { p_document: doc.id, p_motif: motif.trim() });
+    setEnCours(false);
+    if (error) { setErreur(error.message); return; }
+    setMotif('');
+    setMessage(`Nouvelle version : ${(data as { reference?: string } | null)?.reference ?? ''}.`); charger();
+  };
+
+  const annuler = async (doc: Doc) => {
+    if (motif.trim().length < 5) { setErreur("Motif d'annulation obligatoire (5 caractères au moins)."); return; }
+    setEnCours(true); setErreur(''); setMessage('');
+    const { error } = await supabase.rpc('annuler_document', { p_document: doc.id, p_motif: motif.trim() });
+    setEnCours(false);
+    if (error) { setErreur(error.message); return; }
+    setMotif(''); setMessage('Document annulé.'); charger();
   };
 
   const agir = async (doc: Doc, action: 'signe' | 'refuse' | 'retour_correction') => {
@@ -122,7 +153,9 @@ export const DocumentsFiche = ({ ficheId, typeFiche, peutEcrire }: { ficheId: st
     setEnCours(false);
     if (error) { setErreur(error.message); return; }
     setMotif('');
-    setMessage(`Copie identifiée : ${(data as { reference?: string } | null)?.reference ?? ''}.`);
+    const c = data as { reference?: string; copie?: number } | null;
+    setMessage(`Copie n° ${c?.copie ?? ''} du document ${c?.reference ?? ''}.`);
+    setCopie(c?.copie ?? null); setApercu(doc.id);
     charger();
   };
 
@@ -136,9 +169,7 @@ export const DocumentsFiche = ({ ficheId, typeFiche, peutEcrire }: { ficheId: st
             </button>
           )}
           {peutEcrire && modele && (
-            <label className="flex items-center gap-2 text-xs text-stone-600">
-              <input type="checkbox" checked={vierge} onChange={(e) => setVierge(e.target.checked)} /> Fiche vierge (sans données préremplies)
-            </label>
+            <button onClick={gabaritVierge} disabled={enCours} className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm">Gabarit vierge (sans numéro)</button>
           )}
           <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
         </div>
@@ -162,7 +193,7 @@ export const DocumentsFiche = ({ ficheId, typeFiche, peutEcrire }: { ficheId: st
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <Puce teinte={st.teinte}>{st.texte}</Puce>
-                          <button onClick={() => setApercu(doc.id)} className="flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs"><Printer className="h-3 w-3" /> Aperçu / imprimer</button>
+                          <button onClick={() => { setCopie(null); setApercu(doc.id); }} className="flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs"><Printer className="h-3 w-3" /> Aperçu / imprimer</button>
                           <button onClick={() => setOuvert(ouvertIci ? null : doc.id)} className="rounded border border-stone-300 px-2 py-1 text-xs">{ouvertIci ? 'Fermer' : 'Actions'}</button>
                         </div>
                       </div>
@@ -195,7 +226,7 @@ export const DocumentsFiche = ({ ficheId, typeFiche, peutEcrire }: { ficheId: st
                             </div>
                           )}
 
-                          {doc.statut === 'signe' && (
+                          {(doc.statut === 'signe' || doc.statut === 'attente_retour') && (
                             <div className="space-y-2">
                               <p className="font-semibold">Document signé retourné</p>
                               <ListePieces objetType="document" objetId={doc.id} peutDeposer={peutEcrire} />
@@ -218,9 +249,20 @@ export const DocumentsFiche = ({ ficheId, typeFiche, peutEcrire }: { ficheId: st
                             </div>
                           )}
 
-                          {(doc.statut === 'signe' || doc.statut === 'retourne') && (
+                          {!estSignable(doc.statut) && !['archive', 'remplace', 'annule'].includes(doc.statut) && (
+                            <label className="block text-xs">Motif (correction, annulation, réimpression)
+                              <input value={motif} onChange={(e) => setMotif(e.target.value)} className="mt-1 w-full rounded border border-stone-300 px-2 py-1" />
+                            </label>
+                          )}
+                          {doc.statut === 'a_corriger' && (
+                            <button onClick={() => corriger(doc)} disabled={enCours} className="rounded-lg bg-orange-800 px-3 py-1.5 text-xs font-semibold text-white">Corriger : nouvelle version</button>
+                          )}
+                          {!['archive', 'remplace', 'annule'].includes(doc.statut) && (
+                            <button onClick={() => annuler(doc)} disabled={enCours} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700">Annuler le document</button>
+                          )}
+                          {['signe', 'attente_retour', 'retourne', 'controle', 'archive'].includes(doc.statut) && (
                             <div className="flex flex-wrap gap-2">
-                              <button onClick={() => archiver(doc)} disabled={enCours} className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold">Archiver</button>
+                              {(doc.statut === 'signe' || doc.statut === 'controle') && <button onClick={() => archiver(doc)} disabled={enCours} className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold">Archiver</button>}
                               <button onClick={() => reimprimer(doc)} disabled={enCours} className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold">Réimprimer une copie identifiée</button>
                             </div>
                           )}
@@ -237,7 +279,8 @@ export const DocumentsFiche = ({ ficheId, typeFiche, peutEcrire }: { ficheId: st
             )}
       </Panneau>
 
-      {apercu && <DocumentImprimable documentId={apercu} onFermer={() => setApercu(null)} />}
+      {apercu && <DocumentImprimable key={`${apercu}-${copie ?? 0}`} documentId={apercu} copie={copie} onFermer={() => { setApercu(null); setCopie(null); }} />}
+      {gabarit && <DocumentImprimable vierge={gabarit} onFermer={() => setGabarit(null)} />}
     </div>
   );
 };
