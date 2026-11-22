@@ -37,10 +37,17 @@ const valeurEntete = (f: Feuille['fiche'], champ: string): string => {
   }
 };
 
-const valeurCellule = (c: ColonneGabarit, rang: number, reference: string, l: LigneSaisie | undefined): string => {
+const valeurCellule = (c: ColonneGabarit, rang: number, reference: string, l: LigneSaisie | undefined, generique = false): string => {
   if (c.type === 'rang') return String(rang);
   if (c.type === 'voyage') return l?.reference ?? reference;
-  if (!l) return '';
+  // D-170 : feuille vierge du moteur generique : choix fermes et cases a cocher imprimes.
+  if (!l) return generique && c.options?.length ? c.options.map((o) => `☐ ${o.libelle}`).join('  ') : generique && c.type === 'case' ? '☐' : '';
+  if (generique) {
+    const v = (l as unknown as Record<string, unknown>)[c.cle];
+    if (typeof v === 'boolean') return v ? '☒' : '☐';
+    const o = c.options?.find((x) => x.valeur === v);
+    return o ? o.libelle : v === null || v === undefined ? '' : String(v);
+  }
   if (c.type === 'heure') return isoVersHeure(heureEtape(l, c.cle));
   if (c.type === 'signature') return l.signature === 'oui' ? 'signé' : '';
   const v = (l as unknown as Record<string, unknown>)[c.cle];
@@ -53,8 +60,9 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
   const entete = (sectionDe(g, 'entete')?.champs ?? ['fiche', 'date', 'site']).filter((c): c is string => typeof c === 'string');
   const releves = sectionDe(g, 'releves');
   const totaux = champsSection(sectionDe(g, 'totaux'));
+  const generique = feuille.generique ?? null;
   const valeurReleve = (cle: string) => {
-    const v = (f as unknown as Record<string, unknown>)[cle];
+    const v = generique ? generique.entete[cle] : (f as unknown as Record<string, unknown>)[cle];
     if (typeof v === 'boolean') return v ? 'oui' : '';
     return v === null || v === undefined ? '' : String(v);
   };
@@ -67,7 +75,7 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
     return '';
   };
   const formulaire = sectionDe(g, 'formulaire');
-  const remise = feuille.remise ?? null;
+  const remise: Record<string, unknown> | null = generique ? (generique.lignes[0] ?? null) : feuille.remise ?? null;
   const valeurRemise = (cle: string) => {
     const v = remise?.[cle];
     if (v === null || v === undefined || v === '') return '';
@@ -80,7 +88,9 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
   const paysage = g?.orientation === 'paysage';
   const exemplaire = f.nb_impressions <= 1 ? 'Original' : `Copie n° ${f.nb_impressions - 1}`;
   // Lignes : saisies (copie), sinon prevues ; puis lignes libres.
-  const lignes: { rang: number; reference: string; l?: LigneSaisie }[] = feuille.lignes.length
+  const lignes: { rang: number; reference: string; l?: LigneSaisie }[] = generique?.lignes.length
+    ? generique.lignes.map((l) => ({ rang: l.rang, reference: '', l: l as unknown as LigneSaisie }))
+    : feuille.lignes.length
     ? feuille.lignes.map((l) => ({ rang: l.rang, reference: l.reference ?? '', l }))
     : feuille.prevues.map((p, i) => ({ rang: i + 1, reference: p.reference }));
   const libres = grille?.lignes_libres ?? 0;
@@ -147,7 +157,7 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
           <tbody>{lignes.map((x) => (
             <tr key={x.rang}>{grille.colonnes?.map((c) => (
               <td key={c.cle} className={`border border-black px-1 py-2 align-top text-[11px] ${c.type === 'texte' ? 'w-40' : ''}`}>
-                {valeurCellule(c, x.rang, x.reference, x.l)}
+                {valeurCellule(c, x.rang, x.reference, x.l, !!generique)}
               </td>
             ))}</tr>
           ))}</tbody>

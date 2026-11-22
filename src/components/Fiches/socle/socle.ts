@@ -32,6 +32,8 @@ export const etatVisible = (etat: string | null | undefined): EtatVisible => {
 export interface ColonneGabarit {
   cle: string; libelle: string; type: string;
   etat_voyage?: string; moment?: string; heure?: string;
+  /** Moteur generique (D-170) : liste fermee et champ obligatoire. */
+  options?: { valeur: string; libelle: string }[]; obligatoire?: boolean;
 }
 export interface SectionGabarit {
   type: string; cle?: string; titre?: string; libelle?: string; texte?: string;
@@ -42,6 +44,7 @@ export interface SectionGabarit {
 export interface ChampFormulaire {
   cle: string; libelle: string; type: 'date_heure' | 'compteur' | 'case' | 'texte' | 'texte_long' | 'choix' | 'signature';
   options?: { valeur: string; libelle: string }[]; observation?: string; saisie_seule?: boolean;
+  obligatoire?: boolean;
 }
 /** Champ d'une section « releves » ou « totaux » (FC : index de la pompe, totaux). */
 export interface ChampGabarit { cle: string; libelle: string; type?: string }
@@ -90,6 +93,8 @@ export interface Feuille {
   remise?: RemiseSaisie | null;
   /** FCBG : brouillon serveur reprenable (lignes, en-tete, observations). */
   brouillon?: { lignes?: Record<string, string>[]; entete?: Record<string, string>; observations?: string } | null;
+  /** Moteur generique (D-170) : en-tete et lignes saisies, telles que lues sur la feuille. */
+  generique?: { entete: Record<string, unknown>; lignes: (Record<string, unknown> & { rang: number; appliquee: boolean })[] } | null;
 }
 
 /** Champs d'une section (releves, totaux) au format objet. */
@@ -113,7 +118,10 @@ export const sectionDe = (g: Gabarit | null | undefined, type: string) => g?.sec
 /** Lecture d'une feuille (droits et perimetre verifies par le serveur). */
 export const lireFeuille = async (id: string): Promise<{ feuille: Feuille | null; erreur: string }> => {
   const { data, error } = await supabase.rpc('fiche_feuille', { p_id: id });
-  return { feuille: error ? null : (data as Feuille), erreur: error?.message ?? '' };
+  if (error || !data) return { feuille: null, erreur: error?.message ?? '' };
+  // Les listes propres a un type (FR, FC, FCBG) sont absentes pour les autres types.
+  const f = data as Feuille;
+  return { feuille: { ...f, lignes: f.lignes ?? [], prevues: f.prevues ?? [], ecarts: f.ecarts ?? [] }, erreur: '' };
 };
 
 /** Numero tape ou scanne (douchette : numero puis Entree) vers l'identifiant de la fiche. */

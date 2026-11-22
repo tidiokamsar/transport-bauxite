@@ -1,9 +1,9 @@
 -- Tests (D-104, T5 vague 1) : FIMM, FRET, FM, FSEC, FACC, FINC, FENV
 -- deviennent des fiches du cycle, chacune rattachee a sa fonction metier
 -- existante (D-025 immobilisations, D-049 interventions loueur, D-054
--- incidents HSE). La saisie cree l'objet metier dans la meme transaction,
--- le journal du cycle trace la ligne, la sync mobile accepte le nouveau
--- point d'entree. Tout est annule en fin de transaction.
+-- incidents HSE). Depuis D-170 (regle D-138), la saisie range les lignes et
+-- l'objet metier n'est cree qu'a la validation par une autre personne ; la
+-- sync mobile accepte le point d'entree. Tout est annule en fin de transaction.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
@@ -17,7 +17,7 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(14);
+SELECT plan(15);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8f77-000000000001', 'exploit.t5@exemple.invalid'),
@@ -40,7 +40,8 @@ INSERT INTO public.drivers (id, name, license_number, license_category, license_
 SELECT is((SELECT count(*)::int FROM public.v_fiches_catalogue_actives WHERE statut = 'deployee'), 18,
   'fiches actives deployees : les 17 codes conserves et FCL (D-144)');
 
--- FIMM : creation puis saisie -> declarer_immobilisation (D-025).
+-- FIMM : creation, saisie au gabarit, puis validation par une autre personne
+-- (D-138, D-170) : rien n'est applique avant la validation.
 SELECT pg_temp.se_connecter('00000000-0000-4000-8f77-000000000001');
 SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE fimm AS SELECT public.creer_fiche_metier(p_type := 'immobilisation', p_date := current_date,
@@ -50,39 +51,50 @@ SELECT is((SELECT numero LIKE 'FIMM-%' FROM public.fiches_terrain WHERE id = (SE
   'fiche FIMM numerotee');
 SELECT is((SELECT module_proprietaire FROM public.v_fiches_catalogue_actives WHERE code = 'FIMM'),
   'maintenance', 'FIMM rattachee au module maintenance');
-CREATE TEMP TABLE immo AS SELECT public.saisir_ligne_fiche((SELECT id FROM fimm), 1,
-  jsonb_build_object('vehicle_id', '00000000-0000-4000-8f77-0000000000b1',
-    'debut', now() - interval '2 hours', 'cause', 'panne', 'imputation', 'loueur',
-    'description', 'Fuite hydraulique')) AS id;
+SELECT public.saisir_fiche_generique((SELECT id FROM fimm), '{}'::jsonb, jsonb_build_array(jsonb_build_object('rang', 1,
+  'vehicle_id', '00000000-0000-4000-8f77-0000000000b1', 'debut', now() - interval '2 hours', 'cause', 'panne',
+  'imputation', 'loueur', 'description', 'Fuite hydraulique')));
+SELECT is((SELECT count(*)::int FROM public.immobilisations WHERE vehicle_id = '00000000-0000-4000-8f77-0000000000b1'), 0,
+  'FIMM : rien n''est applique avant la validation (D-138, D-170)');
+SELECT is((SELECT etat FROM public.fiches_terrain WHERE id = (SELECT id FROM fimm)), 'a_controler',
+  'saisie au gabarit : fiche soumise et controlee');
+RESET ROLE;
+SELECT pg_temp.se_connecter('00000000-0000-4000-8f77-000000000003');
+SET LOCAL ROLE authenticated;
+SELECT public.valider_fiche((SELECT id FROM fimm), 'Validation du test', NULL);
+CREATE TEMP TABLE immo AS SELECT objet_id AS id FROM public.fiches_lignes_generiques WHERE fiche_id = (SELECT id FROM fimm);
 SELECT is((SELECT statut FROM public.immobilisations WHERE id = (SELECT id FROM immo)), 'ouverte',
-  'FIMM : immobilisation ouverte par la saisie (D-025)');
-SELECT is((SELECT etat FROM public.fiches_terrain WHERE id = (SELECT id FROM fimm)), 'saisie_en_cours',
-  'etat du cycle avance a la saisie');
+  'FIMM : immobilisation ouverte a la validation par une autre personne (D-025)');
 
--- FM : intervention loueur rattachee a la meme immobilisation (D-049).
+-- FM : intervention loueur rattachee a la meme immobilisation (D-049), a la validation.
+RESET ROLE;
+SELECT pg_temp.se_connecter('00000000-0000-4000-8f77-000000000001');
+SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE fm AS SELECT public.creer_fiche_metier(p_type := 'intervention_loueur', p_date := current_date,
   p_site_id := '00000000-0000-4000-8f77-0000000000a1', p_agent := 'Agent T5') AS id;
-CREATE TEMP TABLE inte AS SELECT public.saisir_ligne_fiche((SELECT id FROM fm), 1,
-  jsonb_build_object('immobilisation_id', (SELECT id FROM immo), 'quand', now(),
-    'canal', 'telephone', 'description', 'Intervention hydraulique demandee')) AS id;
-SELECT ok((SELECT id FROM inte) IS NOT NULL, 'FM : intervention loueur creee (D-049)');
+SELECT public.saisir_fiche_generique((SELECT id FROM fm), '{}'::jsonb, jsonb_build_array(jsonb_build_object('rang', 1,
+  'immobilisation_id', (SELECT id FROM immo), 'quand', now(), 'canal', 'telephone',
+  'description', 'Intervention hydraulique demandee')));
+RESET ROLE;
+SELECT pg_temp.se_connecter('00000000-0000-4000-8f77-000000000003');
+SET LOCAL ROLE authenticated;
+SELECT public.valider_fiche((SELECT id FROM fm), 'Validation du test', NULL);
+CREATE TEMP TABLE inte AS SELECT objet_id AS id FROM public.fiches_lignes_generiques WHERE fiche_id = (SELECT id FROM fm);
+SELECT ok((SELECT id FROM inte) IS NOT NULL, 'FM : intervention loueur creee a la validation (D-049)');
 SELECT is((SELECT count(*)::int FROM public.interventions_journal WHERE intervention_id = (SELECT id FROM inte)), 1,
   'FM : journal de l''intervention trace');
 
--- FRET : cloture d'une deuxieme immobilisation (sans intervention active).
-CREATE TEMP TABLE fimm2 AS SELECT public.creer_fiche_metier(p_type := 'immobilisation', p_date := current_date,
-  p_site_id := '00000000-0000-4000-8f77-0000000000a1', p_agent := 'Agent T5') AS id;
-CREATE TEMP TABLE immo2 AS SELECT public.saisir_ligne_fiche((SELECT id FROM fimm2), 1,
-  jsonb_build_object('vehicle_id', '00000000-0000-4000-8f77-0000000000b2',
-    'debut', now() - interval '1 hour', 'cause', 'maintenance_planifiee', 'imputation', 'exploitant',
-    'description', 'Revision periodique')) AS id;
+-- FRET : fiche pilote (D-143), saisie par sa fonction dediee seulement.
+RESET ROLE;
+SELECT pg_temp.se_connecter('00000000-0000-4000-8f77-000000000001');
+SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE fret AS SELECT public.creer_fiche_metier(p_type := 'retour_atelier', p_date := current_date,
   p_site_id := '00000000-0000-4000-8f77-0000000000a1', p_agent := 'Agent T5') AS id;
-SELECT lives_ok($$SELECT public.saisir_ligne_fiche((SELECT id FROM fret), 1,
-  jsonb_build_object('immobilisation_id', (SELECT id FROM immo2), 'fin', now(), 'note', 'Repare'))$$,
-  'FRET : immobilisation cloturee');
-SELECT is((SELECT statut FROM public.immobilisations WHERE id = (SELECT id FROM immo2)), 'cloturee',
-  'FRET : immobilisation cloturee par la saisie');
+SELECT throws_ok($$SELECT public.saisir_ligne_fiche((SELECT id FROM fret), 1,
+  jsonb_build_object('immobilisation_id', (SELECT id FROM immo), 'fin', now(), 'note', 'Repare'))$$,
+  '22023', NULL, 'FRET : pas de saisie par saisir_ligne_fiche (fonction dediee D-143)');
+SELECT is((SELECT statut FROM public.immobilisations WHERE id = (SELECT id FROM immo)), 'ouverte',
+  'immobilisation toujours ouverte : aucune cloture hors validation d''une FRET');
 
 -- FSEC desactivee, FEV acceptee (D-144) — module reports, admin.
 RESET ROLE;
@@ -119,8 +131,8 @@ CREATE TEMP TABLE lotsync AS SELECT public.synchroniser_saisies_mobile(jsonb_bui
       'survenu_le', now(), 'lieu', 'depot'))))) AS sorties;
 SELECT is((SELECT e ->> 'statut' FROM jsonb_array_elements((SELECT sorties FROM lotsync)) e
   WHERE e ->> 'client_id' = 't5-acc-1'), 'accepte', 'sync mobile : ligne FACC saisie par le nouveau point d''entree');
-SELECT is((SELECT type FROM public.incidents WHERE description = 'Choc arriere au depot'), 'accident',
-  'FACC : incident accident cree via la sync');
+SELECT is((SELECT count(*)::int FROM public.incidents WHERE description = 'Choc arriere au depot'), 0,
+  'FACC : ligne rangee via la sync, aucun incident avant la validation (D-170)');
 RESET ROLE;
 
 SELECT finish();

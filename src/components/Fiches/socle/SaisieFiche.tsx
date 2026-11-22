@@ -47,6 +47,13 @@ const SAISIES: Record<string, { rpc: string; ajout: string; vide: string; note: 
   },
 };
 
+/** Moteur generique (D-170) : toute fiche inscrite au registre serveur. */
+const GENERIQUE = {
+  rpc: 'saisir_fiche_generique', ajout: 'Ajouter une ligne', vide: 'Aucune ligne remplie : recopier la feuille ligne par ligne.',
+  note: "Rien n'est appliqué avant la validation par une autre personne : chaque ligne passe alors par la fonction métier du module, avec ses contrôles.",
+  validee: 'lignes appliquées au module',
+};
+
 /** Types de fiche dont la grille porte une seule heure par ligne, a plat. */
 const HEURE_A_PLAT = ['carburant', 'collecte_tickets'];
 
@@ -62,8 +69,16 @@ type Ligne = Record<string, string>;
 
 const ligneVide = (rang: number, tripId = ''): Ligne => ({ rang: String(rang), trip_id: tripId });
 
+const texte = (v: unknown) => (v === null || v === undefined ? '' : typeof v === 'boolean' ? (v ? 'oui' : '') : String(v));
+
 const lignesInitiales = (f: Feuille, colonnes: ColonneGabarit[]): Ligne[] => {
-  if (f.lignes.length) {
+  if (f.generique) {
+    if (f.generique.lignes.length) {
+      return f.generique.lignes.map((l) => ({ rang: String(l.rang), trip_id: texte(l.trip_id), ...Object.fromEntries(colonnes.map((c) => [c.cle, texte(l[c.cle])])) }));
+    }
+    return [1, 2, 3].map((r) => ligneVide(r));
+  }
+  if ((f.lignes ?? []).length) {
     return f.lignes.map((l) => {
       const x: Ligne = { rang: String(l.rang), trip_id: l.trip_id ?? '' };
       colonnes.forEach((c) => {
@@ -107,10 +122,12 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
       setLignes(lignesInitiales(l.feuille, grilleDe(l.feuille.gabarit)?.colonnes ?? []));
       setObservations(l.feuille.brouillon?.observations ?? l.feuille.fiche.note ?? '');
       const fx = l.feuille.fiche as unknown as Record<string, unknown>;
-      const enteteBrouillon = l.feuille.lignes.length ? {} : l.feuille.brouillon?.entete ?? {};
+      const enteteBrouillon = l.feuille.generique
+        ? Object.fromEntries(Object.entries(l.feuille.generique.entete).map(([k, v]) => [k, texte(v)]))
+        : (l.feuille.lignes ?? []).length ? {} : l.feuille.brouillon?.entete ?? {};
       setEntete({ ...Object.fromEntries(champsSection(sectionDe(l.feuille.gabarit, 'releves')).map((c) => [c.cle, fx[c.cle] == null ? '' : c.type === 'signature' ? (fx[c.cle] ? 'oui' : '') : String(fx[c.cle])])), ...enteteBrouillon });
       setMotif('');
-      const r = l.feuille.remise ?? {};
+      const r: Record<string, unknown> = l.feuille.generique ? (l.feuille.generique.lignes[0] ?? {}) : l.feuille.remise ?? {};
       setRemise(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null && v !== undefined)
         .map(([k, v]) => [k, typeof v === 'boolean' ? v : k === 'fin_travaux' ? isoVersLocal(String(v)) : String(v)])));
     }
@@ -123,7 +140,8 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
   const correction = f?.etat_visible === 'a_corriger';
 
   const maj = (i: number, cle: string, v: string) => setLignes((ls) => ls.map((l, k) => (k === i ? { ...l, [cle]: v } : l)));
-  const saisie = f ? SAISIES[f.type] : undefined;
+  const generique = !!feuille?.generique;
+  const saisie = f ? SAISIES[f.type] ?? (generique ? GENERIQUE : undefined) : undefined;
   const releves = sectionDe(feuille?.gabarit, 'releves');
   const formulaire = sectionDe(feuille?.gabarit, 'formulaire');
   const champsRemise = champsFormulaire(formulaire);
@@ -141,6 +159,28 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
   const envoyer = async () => {
     if (!f || !feuille) return;
     if (!saisie) return;
+    const p_entete = Object.fromEntries(champsSection(releves).map((c) => [c.cle, c.type === 'signature' ? entete[c.cle] === 'oui' : (entete[c.cle] ?? '').trim()]));
+    // D-170 : fiche a un seul objet au moteur generique : le formulaire est la ligne 1.
+    if (formulaire && generique) {
+      const manquant = champsRemise.find((c) => c.obligatoire && (remise[c.cle] === undefined || remise[c.cle] === ''));
+      if (manquant) { setErreur(`Champ obligatoire : ${manquant.libelle}.`); return; }
+      const ligne: Record<string, unknown> = { rang: 1 };
+      champsRemise.forEach((c) => {
+        const v = remise[c.cle];
+        if (c.observation && remise[c.observation]) ligne[c.observation] = remise[c.observation];
+        if (v === undefined || v === '') return;
+        ligne[c.cle] = c.type === 'date_heure' && typeof v === 'string' ? new Date(v).toISOString() : v;
+      });
+      setOccupe(true); setErreur('');
+      const { data, error } = await supabase.rpc(saisie.rpc, {
+        p_fiche_id: f.id, p_entete, p_lignes: [ligne], p_observations: observations.trim() || null, p_motif: motif.trim() || null, p_version: f.version,
+      });
+      setOccupe(false);
+      if (error) { setErreur(error.message); return; }
+      setMessage(`Fiche ${f.numero} saisie : ${(data as { ecarts: number }).ecarts} écart(s) au contrôle. Elle ne compte qu'après validation par une autre personne.`);
+      await recharger();
+      return;
+    }
     if (formulaire) {
       const fin = typeof remise.fin_travaux === 'string' && remise.fin_travaux ? new Date(remise.fin_travaux) : null;
       if (!fin || Number.isNaN(fin.getTime()) || !remise.decision) { setErreur(saisie.vide); return; }
@@ -161,6 +201,16 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
       const etapes: Record<string, string> = {};
       const o: Record<string, unknown> = { rang: Number(l.rang), etapes };
       if (l.trip_id) o.trip_id = l.trip_id;
+      // D-170 : moteur generique : valeurs telles que lues (heure HH:MM a plat).
+      if (generique) {
+        colonnes.forEach((c) => {
+          const v = (l[c.cle] ?? '').trim();
+          if (!v || ['rang', 'voyage'].includes(c.type)) return;
+          o[c.cle] = c.type === 'signature' || c.type === 'case' ? v === 'oui' : v;
+        });
+        delete o.etapes;
+        return o;
+      }
       colonnes.forEach((c) => {
         const v = (l[c.cle] ?? '').trim();
         if (!v || ['rang', 'voyage'].includes(c.type)) return;
@@ -174,13 +224,16 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
       if (HEURE_A_PLAT.includes(f.type)) { Object.assign(o, etapes); delete o.etapes; }
       return o;
     });
-    const illisible = remplies.some((l) => colonnes.some((c) => c.type === 'heure' && (l[c.cle] ?? '').trim() && !heureVersIso(f.date_fiche, l[c.cle], f.shift_debut)));
+    const obligatoire = colonnes.find((c) => c.obligatoire && remplies.some((l) => !(l[c.cle] ?? '').trim()));
+    if (generique && obligatoire) { setErreur(`Colonne obligatoire non remplie : ${obligatoire.libelle}.`); return; }
+    const illisible = !generique && remplies.some((l) => colonnes.some((c) => c.type === 'heure' && (l[c.cle] ?? '').trim() && !heureVersIso(f.date_fiche, l[c.cle], f.shift_debut)));
     if (illisible) { setErreur('Heure illisible : format HH:MM.'); return; }
     setOccupe(true); setErreur('');
     const { data, error } = await supabase.rpc(saisie.rpc, {
       p_fiche_id: f.id, p_lignes, p_observations: observations.trim() || null, p_motif: motif.trim() || null, p_version: f.version,
       ...(f.type === 'carburant' ? { p_entete: entete } : {}),
-      ...(f.type === 'collecte_tickets' ? { p_entete: Object.fromEntries(champsSection(releves).map((c) => [c.cle, c.type === 'signature' ? entete[c.cle] === 'oui' : (entete[c.cle] ?? '').trim()])) } : {}),
+      ...(generique ? { p_entete } : {}),
+      ...(f.type === 'collecte_tickets' ? { p_entete } : {}),
     });
     setOccupe(false);
     if (error) { setErreur(error.message); return; }
@@ -228,7 +281,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
           Numéro de la fiche
           <span className="relative">
             <ScanLine className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
-            <input autoFocus value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="FR-, FC-, FRET- ou FCBG-AAMMJJ-NNN"
+            <input autoFocus value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Numéro imprimé, ex. FR-AAMMJJ-NNN"
               className={`${CHAMP_FENETRE} w-64 pl-9 font-mono`} aria-label="Numéro de la fiche" />
           </span>
         </label>
@@ -239,7 +292,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
 
       {feuille && f && (
         !saisie ? (
-          <SansDonnees message={`Fiche ${f.numero}`} detail="La saisie au gabarit unique est ouverte pour les fiches de rotation (FR), de distribution de carburant (FC), de remise en service (FRET) et de relevé de pesée de l'agent KOGON (FCBG). Les autres familles suivent." />
+          <SansDonnees message={`Fiche ${f.numero}`} detail="Ce type de fiche n'a pas encore de saisie au gabarit unique." />
         ) : (
           <>
             <Panneau titre={<span className="flex flex-wrap items-center gap-2">{feuille.gabarit?.nom ?? 'Fiche'} n° <span className="font-mono">{f.numero}</span> <EtatFiche etat={f.etat} /></span>}>
@@ -331,10 +384,15 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                                 <option value="">Hors SIGTB</option>
                                 {feuille.prevues.map((p) => <option key={p.trip_id} value={p.trip_id}>{p.reference}</option>)}
                               </select>
-                            ) : c.type === 'signature' ? (
+                            ) : c.options?.length ? (
+                              <select value={l[c.cle] ?? ''} disabled={!saisissable} onChange={(e) => maj(i, c.cle, e.target.value)} className={`${CHAMP_FENETRE} min-w-28`} aria-label={`${c.libelle} ligne ${l.rang}`}>
+                                <option value="">—</option>
+                                {c.options.map((o) => <option key={o.valeur} value={o.valeur}>{o.libelle}</option>)}
+                              </select>
+                            ) : c.type === 'signature' || c.type === 'case' ? (
                               <label className="flex items-center gap-1 text-xs text-stone-600">
                                 <input type="checkbox" checked={l[c.cle] === 'oui'} disabled={!saisissable} onChange={(e) => maj(i, c.cle, e.target.checked ? 'oui' : '')}
-                                  aria-label={`${c.libelle} ligne ${l.rang}`} /> signée
+                                  aria-label={`${c.libelle} ligne ${l.rang}`} /> {c.type === 'case' ? 'oui' : 'signée'}
                               </label>
                             ) : (
                               <input value={l[c.cle] ?? ''} disabled={!saisissable} onChange={(e) => maj(i, c.cle, e.target.value)}
