@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { PROFIL, repondre, simulerApi } from './api-simulee';
 
 // Stocks avances et pneumatiques (D-067) avec l'API simulee : reservation,
-// sortie sur reservation, lots exiges, valorisation partielle, reception de
-// pneus depuis un bon de commande, performance par marque et modele.
+// sortie sur reservation et reception de bon par les fiches FST et FRE
+// (D-180), valorisation partielle, performance par marque et modele.
 
 const capturer = async (page: Page, fonctions: string[]) => {
   const appels: { fonction: string; corps: Record<string, unknown> }[] = [];
@@ -21,7 +21,7 @@ const ouvrir = async (page: Page, groupe: string, vue: string) => {
 };
 
 test.describe('Stocks avances (D-067)', () => {
-  test('reservation, sortie sur reservation, lots exiges, valorisation partielle', async ({ page }) => {
+  test('reservation, sortie sur reservation par la fiche FST, valorisation partielle', async ({ page }) => {
     await simulerApi(page, {
       profiles: PROFIL,
       stock_items: [
@@ -67,28 +67,14 @@ test.describe('Stocks avances (D-067)', () => {
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0]).toMatchObject({ fonction: 'reserver_stock', corps: { p_article: 'a1', p_depot: 'd1', p_quantite: 2, p_affectation: 'Chantier nord', p_ordre_maintenance: null } });
 
-    // Sortie sur reservation depuis la fiche de la reservation.
+    // D-180 : la reservation se consomme par une fiche FST qui la cite ; plus de sortie directe.
     await page.goto('/#/stock/reservation-r1');
     await expect(page.getByRole('article', { name: 'Fiche RES-2026-00001' })).toBeVisible();
-    await page.getByRole('link', { name: 'Sortir', exact: true }).click();
-    const f = page.getByRole('form', { name: 'Sortie de stock' });
-    await expect(f.getByLabel('Réservation consommée')).toHaveValue('r1');
-    await f.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-    await expect.poll(() => appels.length).toBe(2);
-    expect(appels[1]).toMatchObject({ fonction: 'mouvement_stock', corps: { p_article: 'a1', p_type: 'exit', p_quantite: 3, p_depot_source: 'd1', p_reservation: 'r1', p_lots: null } });
-
-    // Article suivi par lot : la sortie est bloquee tant que les lots manquent.
+    await expect(page.getByRole('link', { name: 'Sortir', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche de sortie (FST)' })).toHaveAttribute('href', /fiche\/imprimer\?type=sortie_magasin/);
     await page.goto('/#/stock/nouveau?objet=exit');
-    await f.getByLabel('Article *').selectOption('a2');
-    await f.getByLabel('Depuis *').selectOption('d1');
-    await f.getByLabel('Quantité *').fill('2');
-    await f.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-    await expect(f.getByText('Saisie à compléter :')).toBeVisible();
-    expect(appels).toHaveLength(2);
-    await f.getByLabel(/Lots \(un par ligne/).fill('l1 2');
-    await f.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-    await expect.poll(() => appels.length).toBe(3);
-    expect(appels[2]).toMatchObject({ fonction: 'mouvement_stock', corps: { p_article: 'a2', p_type: 'exit', p_lots: [{ code: 'L1', quantite: 2 }], p_reservation: null } });
+    await expect(page.getByRole('form', { name: 'Sortie de stock' })).toHaveCount(0);
+    expect(appels).toHaveLength(1);
 
     await page.goto('/#/stock?onglet=lots');
     await page.getByLabel('Tracer un lot').fill('l1');
@@ -115,7 +101,7 @@ test.describe('Stocks avances (D-067)', () => {
     expect(appels[0]).toMatchObject({ fonction: 'lever_reservation_stock', corps: { p_id: 'r1', p_motif: 'Travaux reportés' } });
   });
 
-  test('bon de commande avec ligne de pneus, reception des pneus et des lots', async ({ page }) => {
+  test('bon de commande avec ligne de pneus, reception par la fiche FRE', async ({ page }) => {
     await simulerApi(page, {
       profiles: PROFIL,
       purchase_orders: [{ id: 'po1', po_number: 'BC-2026-00009', po_date: '2026-11-18', supplier_id: 'f1', warehouse_id: 'w1', status: 'approved',
@@ -145,21 +131,15 @@ test.describe('Stocks avances (D-067)', () => {
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0]).toMatchObject({ fonction: 'enregistrer_bon_commande', corps: { p_lignes: [{ article: null, quantite: 2, prix_unitaire: 3000000, pneu: { marque: 'Michelin', modele: 'XDR', dimension: null } }] } });
 
+    // D-180 : la reception se saisit par la fiche FRE du magasin (lots et pneus sur la fiche).
     await page.goto('/#/purchases');
     await page.getByRole('button', { name: 'Ouvrir BC-2026-00009' }).click();
-    await page.getByRole('link', { name: 'Réceptionner', exact: true }).click();
-    const r = page.getByRole('form', { name: 'Réceptionner le bon' });
-    await r.getByLabel('Reçu Huile moteur').fill('4');
-    await r.getByLabel('Reçu Pneu Michelin XDR').fill('2');
-    await r.getByLabel('Numéros des pneus Pneu Michelin XDR').fill('pn-001\npn-002');
-    await expect(r.getByRole('button', { name: 'Enregistrer la réception' })).toBeDisabled();
-    await r.getByLabel('Lots Huile moteur').fill('L9 4');
-    await r.getByRole('button', { name: 'Enregistrer la réception' }).click();
-    await expect.poll(() => appels.length).toBe(2);
-    expect(appels[1]).toMatchObject({ fonction: 'receptionner_bon_commande', corps: { p_id: 'po1', p_lignes: [
-      { ligne: 'l1', recue: 4, lots: [{ code: 'L9', quantite: 4 }] },
-      { ligne: 'l3', recue: 2, pneus: [{ numero: 'PN-001' }, { numero: 'PN-002' }] },
-    ] } });
+    await expect(page.getByRole('link', { name: 'Réceptionner', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Imprimer la fiche de réception (FRE)' })).toHaveAttribute('href', /fiche\/imprimer\?type=entree_magasin/);
+    await page.goto('/#/purchases/po1/receptionner');
+    await expect(page.getByRole('form', { name: 'Réceptionner le bon' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche FRE' })).toBeVisible();
+    expect(appels).toHaveLength(1);
   });
 
   test('performance des pneus par marque et modele, exclus comptes', async ({ page }) => {

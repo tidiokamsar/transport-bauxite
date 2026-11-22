@@ -4,7 +4,7 @@ import { PROFIL, SITE_MINE, repondre, simulerApi } from './api-simulee';
 // Registre carburant (D-041) avec l'API simulee, au standard des pages
 // (D-090) : stock calcule (ou « sans donnees »), decision sur un mouvement
 // a valider depuis sa fiche, rejet motive, reception d'une livraison CBG
-// avec motif d'ecart en pleine page.
+// par la seule fiche FCL (D-180).
 
 const STOCKS = [
   { id: 's1', code: 'CUVE-01', libelle: 'Cuve principale', type: 'cuve_fixe', site_id: SITE_MINE, capacite_litres: 30000, seuil_alerte_litres: 5000,
@@ -75,24 +75,19 @@ test.describe('Registre carburant', () => {
     expect(decisions[0]).toEqual({ p_id: 'm2', p_valider: false, p_motif: 'Fiche en double' });
   });
 
-  test('reception d\'une livraison CBG avec ecart motive, en pleine page', async ({ page }) => {
+  test('reception d\'une livraison CBG par la seule fiche FCL (D-180)', async ({ page }) => {
     await simulerApi(page, jeu);
     const receptions: Record<string, unknown>[] = [];
     await page.route('**/rest/v1/rpc/receptionner_livraison_cbg', (route) => { receptions.push(route.request().postDataJSON()); return repondre(route, 'r1'); });
     await ouvrir(page);
-    await page.getByRole('link', { name: 'Réception CBG', exact: true }).click();
-    const f = page.getByRole('form', { name: 'Réception d\'une livraison CBG' });
-    await f.getByLabel('Stockage de réception *').selectOption('s1');
-    await f.getByLabel('Livraison CBG *').selectOption('l1');
-    await f.getByLabel('Volume mesuré (L) *').fill('4950');
-    await f.getByLabel('Volume accepté (L) *').fill('4950');
-    await f.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-    await expect(f.getByRole('alert')).toContainText('motif requis');
+    await expect(page.getByRole('link', { name: 'Réception CBG', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('note').filter({ hasText: 'se saisissent par les fiches FCL, FTC et FJC' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche de réception CBG' })).toHaveAttribute('href', '#/fuel-stocks/fiche/imprimer?type=FCL');
+    // Ancienne adresse de la saisie directe : renvoi vers la fiche, sans formulaire.
+    await page.goto('/#/fuel-stocks/nouveau?objet=reception&stockage=s1');
+    await expect(page.getByRole('form', { name: 'Réception d\'une livraison CBG' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche FCL' })).toHaveAttribute('href', '#/fuel-stocks/fiche/imprimer?type=FCL&cuve=s1');
+    await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', '#/fuel-stocks/fiche/saisir');
     expect(receptions).toHaveLength(0);
-    await f.getByLabel(/Motif d'écart/).fill('50 L manquants a la jauge');
-    await f.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-    await expect.poll(() => receptions.length).toBe(1);
-    expect(receptions[0]).toMatchObject({ p_livraison_id: 'l1', p_stockage_id: 's1', p_volume_mesure: 4950, p_volume_accepte: 4950, p_methode: 'jauge', p_motif_ecart: '50 L manquants a la jauge' });
-    await expect(page).toHaveURL(/#\/fuel-stocks\/s1$/);
   });
 });

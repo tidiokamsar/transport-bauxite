@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PROFIL, repondre, simulerApi } from './api-simulee';
 
 // Registre des stocks magasin (D-044) avec l'API simulee : quantite calculee
-// par depot, sortie par fonction serveur, annulation d'un mouvement.
+// par depot, sortie par la fiche FST (D-180), annulation d'un mouvement.
 
 const jeu = {
   profiles: PROFIL,
@@ -23,7 +23,7 @@ const ouvrir = async (page: Page) => {
 };
 
 test.describe('Stocks magasin', () => {
-  test('quantites par depot, alerte de seuil, sortie et annulation par le serveur', async ({ page }) => {
+  test('quantites par depot, alerte de seuil, sortie par la fiche FST, annulation par le serveur', async ({ page }) => {
     await simulerApi(page, jeu);
     const appels: { fonction: string; corps: Record<string, unknown> }[] = [];
     for (const fonction of ['mouvement_stock', 'annuler_mouvement_stock']) {
@@ -33,15 +33,14 @@ test.describe('Stocks magasin', () => {
     await expect(page.getByText('MAG-A 3 · ATL-A 1')).toBeVisible();
     await expect(page.getByRole('table').getByText('Sous le seuil')).toBeVisible();
 
-    await page.getByRole('link', { name: 'Sortie', exact: true }).click();
-    const f = page.getByRole('form', { name: 'Sortie de stock' });
-    await f.getByLabel('Article *').selectOption('a1');
-    await f.getByLabel('Depuis *').selectOption('d1');
-    await f.getByLabel('Quantité *').fill('2');
-    await f.getByLabel('Pièce (bon, ordre de travail)').fill('OT-12');
-    await f.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-    await expect.poll(() => appels.length).toBe(1);
-    expect(appels[0]).toMatchObject({ fonction: 'mouvement_stock', corps: { p_article: 'a1', p_type: 'exit', p_quantite: 2, p_depot_source: 'd1', p_depot_destination: null, p_reference: 'OT-12' } });
+    // D-180 : entree, sortie, transfert, retour et inventaire par les fiches du magasin.
+    await expect(page.getByRole('link', { name: 'Sortie', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Entrée', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('note').filter({ hasText: 'se saisissent par les fiches FRE, FST, FTR, FRS et FINV' })).toBeVisible();
+    await page.goto('/#/stock/nouveau?objet=exit');
+    await expect(page.getByRole('form', { name: 'Sortie de stock' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche FST' })).toHaveAttribute('href', /fiche\/imprimer\?type=sortie_magasin/);
+    expect(appels).toHaveLength(0);
 
     // Annulation : fiche du mouvement, puis page d'action avec motif obligatoire.
     await page.goto('/#/stock');
@@ -53,8 +52,8 @@ test.describe('Stocks magasin', () => {
     await expect(a.getByRole('button', { name: 'Annuler le mouvement' })).toBeDisabled();
     await a.getByLabel('Motif *').fill('Saisie sur le mauvais article');
     await a.getByRole('button', { name: 'Annuler le mouvement' }).click();
-    await expect.poll(() => appels.length).toBe(2);
-    expect(appels[1]).toMatchObject({ fonction: 'annuler_mouvement_stock', corps: { p_id: 'm1', p_motif: 'Saisie sur le mauvais article' } });
+    await expect.poll(() => appels.length).toBe(1);
+    expect(appels[0]).toMatchObject({ fonction: 'annuler_mouvement_stock', corps: { p_id: 'm1', p_motif: 'Saisie sur le mauvais article' } });
   });
 
   test('fiche article : stock par depot, mouvements et historique', async ({ page }) => {

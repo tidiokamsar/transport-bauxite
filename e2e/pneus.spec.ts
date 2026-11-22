@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { PROFIL, repondre, simulerApi } from './api-simulee';
 
 // Cycle de vie des pneus (D-052, espaces du module D-091) avec l'API
-// simulee : registre sans donnees inventees, montage en page d'action par
-// monter_pneu, reforme motivee par reformer_pneu. L'ancienne annulation d'une
+// simulee : registre sans donnees inventees, montage par la seule fiche FPM
+// (D-180), reforme motivee par reformer_pneu. L'ancienne annulation d'une
 // operation depuis l'historique n'existe plus : une erreur se corrige par une
 // operation tracee (correction motivee) ou se constate sur une fiche FPM.
 
@@ -25,7 +25,7 @@ const jeu = {
 };
 
 test.describe('Pneus', () => {
-  test('registre, montage par monter_pneu et reforme motivee', async ({ page }) => {
+  test('registre, montage par la fiche FPM et reforme motivee', async ({ page }) => {
     await simulerApi(page, jeu);
     const appels: { fonction: string; corps: Record<string, unknown> }[] = [];
     for (const fonction of ['monter_pneu', 'reformer_pneu']) {
@@ -40,16 +40,15 @@ test.describe('Pneus', () => {
     await expect(monte).toContainText('4 mm');
     await expect(page.getByRole('row').filter({ hasText: 'PN-001' })).toContainText('En stock');
 
-    // Montage en page d'action : position libre sans configuration, telle que saisie (espaces retires).
+    // D-180 : montage par la seule fiche FPM ; l'ancienne page d'action renvoie vers la fiche.
     await page.goto('/#/tires/p1/monter');
-    const f = page.getByRole('form', { name: 'Monter un pneu' });
-    await expect(f.getByRole('button', { name: 'Monter' })).toBeDisabled();
-    await f.getByLabel('Engin *').selectOption('v1');
-    await page.getByRole('form', { name: 'Monter un pneu sur CAM-01' }).getByLabel('Position *').fill(' AV D ');
-    await page.getByLabel('Compteur de l\'engin (km)').fill('15200');
-    await page.getByRole('button', { name: 'Monter', exact: true }).click();
-    await expect.poll(() => appels.length).toBe(1);
-    expect(appels[0]).toMatchObject({ fonction: 'monter_pneu', corps: { p_tire: 'p1', p_vehicle: 'v1', p_position: 'AV D', p_km: 15200 } });
+    await expect(page.getByRole('form', { name: 'Monter un pneu' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Monter un pneu' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche FPM' })).toHaveAttribute('href', /#\/tires\/fiche\/imprimer\?fiche=fpm/);
+    await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', '#/tires/fiche/saisir');
+    await page.goto('/#/tires/p1');
+    await expect(page.getByRole('link', { name: 'Monter', exact: true })).toHaveCount(0);
+    expect(appels).toHaveLength(0);
 
     // Reforme : motif exige, definitive, envoyee a reformer_pneu.
     await page.goto('/#/tires/p1/reformer');
@@ -58,7 +57,7 @@ test.describe('Pneus', () => {
     await expect(confirmer).toBeDisabled();
     await r.getByLabel('Motif *').fill('Carcasse coupée');
     await confirmer.click();
-    await expect.poll(() => appels.length).toBe(2);
-    expect(appels[1]).toMatchObject({ fonction: 'reformer_pneu', corps: { p_tire: 'p1', p_motif: 'Carcasse coupée' } });
+    await expect.poll(() => appels.length).toBe(1);
+    expect(appels[0]).toMatchObject({ fonction: 'reformer_pneu', corps: { p_tire: 'p1', p_motif: 'Carcasse coupée' } });
   });
 });

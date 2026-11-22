@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PROFIL, repondre, simulerApi } from './api-simulee';
 
 // Circuit achat (D-053) avec l'API simulee : creation d'un brouillon,
-// approbation, reception partielle avec refus motive.
+// approbation, reception par la fiche FRE du magasin (D-180).
 
 const BON = {
   id: 'po1', po_number: 'BC-2026-00007', po_date: '2026-11-14', supplier_id: 'f1', warehouse_id: 'w1', status: 'approved',
@@ -49,21 +49,15 @@ test.describe('Circuit achat', () => {
     expect(appels[0]).toMatchObject({ fonction: 'enregistrer_bon_commande', corps: { p_id: null, p_fournisseur: 'f1', p_depot: 'w1', p_taxes: 0,
       p_lignes: [{ article: 'a1', designation: null, quantite: 4, prix_unitaire: 5000 }] } });
 
-    // Le bon approuve s'ouvre depuis la liste ; la reception est une page d'action.
+    // Le bon approuve s'ouvre depuis la liste ; D-180 : la reception se saisit
+    // par la fiche FRE du magasin (receptionner_bon_commande a la validation).
     await page.goto('/#/purchases');
     await page.getByRole('button', { name: 'Ouvrir BC-2026-00007' }).click();
     await expect(page.getByRole('article', { name: 'Fiche BC-2026-00007' })).toBeVisible();
-    await page.getByRole('link', { name: 'Réceptionner', exact: true }).click();
-    const r = page.getByRole('form', { name: 'Réceptionner le bon' });
-    await r.getByLabel('Reçu Filtre à huile').fill('6');
-    await r.getByLabel('Refusé Filtre à huile').fill('1');
-    await expect(r.getByRole('button', { name: 'Enregistrer la réception' })).toBeDisabled();
-    await r.getByLabel('Motif du refus Filtre à huile').fill('Carton abîmé');
-    await r.getByRole('button', { name: 'Enregistrer la réception' }).click();
-    await expect.poll(() => appels.length).toBe(2);
-    expect(appels[1]).toMatchObject({ fonction: 'receptionner_bon_commande', corps: { p_id: 'po1', p_lignes: [{ ligne: 'l1', recue: 6, refusee: 1, motif_refus: 'Carton abîmé' }] } });
-    await expect(page.getByRole('article', { name: 'Fiche BC-2026-00007' })).toBeVisible();
-    await expect(page.getByText('Réception enregistrée : les articles sont entrés en stock.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Réceptionner', exact: true })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Imprimer la fiche de réception (FRE)' }).click();
+    await expect(page).toHaveURL(/#\/stock\/fiche\/imprimer\?type=entree_magasin/);
+    expect(appels).toHaveLength(1);
   });
 
   test('rejet motive en page d\'action, refuse au demandeur du bon', async ({ page }) => {

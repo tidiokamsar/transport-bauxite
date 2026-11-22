@@ -3,7 +3,7 @@ import { ADMIN, PROFIL, repondre, simulerApi } from './api-simulee';
 
 // Interventions du loueur (D-049) avec l'API simulee, aux pages standard
 // (D-090) : retard signale, remise en service par la fiche FRET (D-143),
-// demande en pleine page depuis une immobilisation, refus de la decision par
+// demande par la seule fiche FM (D-180), refus de la decision par
 // la personne qui a saisi la fin.
 
 const ilYa = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
@@ -54,14 +54,15 @@ test.describe('Interventions du loueur', () => {
     await expect(page).toHaveURL(/#\/immobilisations\/m2\/remise-service$/);
     expect(appels).toHaveLength(0);
 
+    // D-180 : la demande se saisit par la seule fiche FM, imprimee depuis l'immobilisation.
     await page.goto('/#/interventions-loueur');
-    await page.getByRole('link', { name: 'Demander l\'intervention CHG-01' }).click();
-    const f = page.getByRole('form', { name: 'Demande d\'intervention' });
-    await expect(f.getByLabel('Description *')).toHaveValue('Fuite hydraulique');
-    await f.getByLabel('Délai contractuel d\'intervention (h)').fill('4');
-    await page.getByRole('button', { name: 'Enregistrer la demande' }).click();
-    await expect.poll(() => appels.length).toBe(1);
-    expect(appels[0]).toMatchObject({ fonction: 'demander_intervention_loueur', corps: { p_immobilisation_id: 'm1', p_canal: 'courriel', p_description: 'Fuite hydraulique', p_delai_contractuel_heures: 4 } });
+    await expect(page.getByRole('link', { name: 'Demander l\'intervention CHG-01' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Imprimer la fiche FM CHG-01' })).toHaveAttribute('href', '#/immobilisations/m1/demande-neemba');
+    await expect(page.getByRole('note').filter({ hasText: 'se saisissent par la fiche FM' })).toBeVisible();
+    await page.goto('/#/interventions-loueur/nouveau?immobilisation=m1');
+    await expect(page.getByRole('form', { name: 'Demande d\'intervention' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Imprimer la fiche FM' })).toHaveAttribute('href', '#/immobilisations/m1/demande-neemba');
+    expect(appels).toHaveLength(0);
   });
 
   test('refus motive exige ; decision refusee a la personne qui a saisi la fin', async ({ page }) => {

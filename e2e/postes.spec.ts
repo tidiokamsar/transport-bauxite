@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { PROFIL, SITE_MINE, repondre, simulerApi } from './api-simulee';
 
 // Postes de travail (D-048) avec l'API simulee, aux pages standard (D-090) :
-// liste, fiche (passation affichee), pointage d'absence motive et cloture
-// avec consignes en pages d'action, ouverture en pleine page.
+// liste, fiche (passation affichee), pointage et cloture par les fiches FPR
+// et FCS (D-180), ouverture en pleine page.
 
 const jour = new Date().toISOString().slice(0, 10);
 const POSTE = {
@@ -23,7 +23,7 @@ const ouvrir = async (page: Page) => {
 };
 
 test.describe('Postes de travail', () => {
-  test('passation affichee, absence motivee, cloture avec consignes', async ({ page }) => {
+  test('passation affichee, presence et cloture par les fiches FPR et FCS', async ({ page }) => {
     await simulerApi(page, jeu);
     const appels: { fonction: string; corps: Record<string, unknown> }[] = [];
     for (const fonction of ['pointer_presence', 'cloturer_poste', 'ouvrir_poste']) {
@@ -35,25 +35,21 @@ test.describe('Postes de travail', () => {
     const fiche = page.getByRole('article', { name: /^Fiche Jour · Mine de Nimba/ });
     await expect(fiche.getByText('Piste nord dégradée')).toBeVisible();
 
+    // D-180 : cloture et pointage par les fiches FCS et FPR seulement.
+    await expect(fiche.getByRole('note').filter({ hasText: 'se saisissent par les fiches FCS et FPR' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Clore le poste' })).toHaveCount(0);
     await fiche.getByRole('tab', { name: /Équipe et événements/ }).click();
-    await page.getByRole('link', { name: 'Absent Mamadou Camara' }).click();
-    const absence = page.getByRole('form', { name: 'Absent : Mamadou Camara' });
-    const confirmer = absence.getByRole('button', { name: 'Pointer absent' });
-    await expect(confirmer).toBeDisabled();
-    await absence.getByLabel('Motif *').fill('Malade');
-    await confirmer.click();
-    await expect.poll(() => appels.length).toBe(1);
-    expect(appels[0]).toMatchObject({ fonction: 'pointer_presence', corps: { p_membre_id: 'm1', p_present: false, p_motif: 'Malade' } });
-    await expect(page.getByRole('status').filter({ hasText: 'Présence pointée.' })).toBeVisible();
+    await expect(page.getByText('Non pointé')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Absent Mamadou Camara' })).toHaveCount(0);
+    await expect(page.getByText(/La présence se pointe par la feuille de présence FPR/)).toBeVisible();
 
-    await page.getByRole('link', { name: 'Clore le poste' }).click();
-    const cloture = page.getByRole('form', { name: 'Clore le poste' });
-    const clore = cloture.getByRole('button', { name: 'Clore le poste' });
-    await expect(clore).toBeDisabled();
-    await cloture.getByLabel(/Consignes pour le poste suivant/).fill('Rouler à 20 km/h sur la piste nord');
-    await clore.click();
-    await expect.poll(() => appels.length).toBe(2);
-    expect(appels[1]).toMatchObject({ fonction: 'cloturer_poste', corps: { p_poste_id: 'p1', p_consignes_sortie: 'Rouler à 20 km/h sur la piste nord' } });
+    // Les anciennes adresses renvoient vers la fiche, sans formulaire.
+    await page.goto('/#/postes/p1/cloturer');
+    await expect(page.getByRole('form', { name: 'Clore le poste' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Imprimer la FCS' })).toHaveAttribute('href', /cloture_poste/);
+    await page.goto('/#/postes/p1/pointer?membre=m1&presence=absent');
+    await expect(page.getByRole('link', { name: 'Imprimer la FPR' })).toHaveAttribute('href', /presence_poste/);
+    expect(appels).toHaveLength(0);
   });
 
   test('ouverture d\'un poste en pleine page', async ({ page }) => {
