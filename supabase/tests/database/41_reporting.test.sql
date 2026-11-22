@@ -96,25 +96,25 @@ SELECT is(pg_temp.v((SELECT r FROM j), 'Tonnes chargées (pesée départ)') || '
   '82|0|- ; 39|1|-', 'tonnes chargees et recues, pesee manquante comptee');
 SELECT is(pg_temp.v((SELECT r FROM j), 'Tonnes acceptées'), '38|0|1 voyage(s) livré(s) non encore accepté(s)', 'tonnes acceptees, attente signalee');
 SELECT is(pg_temp.v((SELECT r FROM j), 'Tonnes livrées (convention D-023)') || ' ; ' || pg_temp.v((SELECT r FROM j), 'Taux de réalisation'),
-  '80|0|Tonnage accepté, sinon reçu, sinon chargé ; 40.0|-|-', 'tonnes livrees et taux de realisation sur l''objectif');
+  '38|1|Tonnage accepté, sinon net de réception CBG (D-155) ; 19.0|-|-', 'tonnes livrees et taux de realisation sur l''objectif');
 SELECT is(pg_temp.v((SELECT r FROM j), 'Tickets de pesée') || ' ; ' || pg_temp.v((SELECT r FROM j), 'Voyages livrés sans ticket'),
   '1|-|- ; 1|-|-', 'tickets CBG et voyage livre sans ticket');
 SELECT is(pg_temp.v((SELECT r FROM j), 'Gasoil distribué (pleins)') || ' ; ' || pg_temp.v((SELECT r FROM j), 'Montant des pleins valorisés')
        || ' ; ' || pg_temp.v((SELECT r FROM j), 'Litres par tonne livrée'),
-  '400|-|- ; 3000|1|Devise non enregistrée sur les pleins ; 5.000|-|-', 'carburant (site de l''engin a defaut), plein sans prix compte');
+  '400|-|- ; 3000|1|Devise non enregistrée sur les pleins ; 10.526|-|-', 'carburant (site de l''engin a defaut), plein sans prix compte');
 SELECT is(pg_temp.v((SELECT r FROM j), 'Incidents déclarés') || ' ; ' || pg_temp.v((SELECT r FROM j), 'Dont gravité sévère ou critique'),
   '1|-|- ; 1|-|-', 'incidents du jour');
 SELECT is(pg_temp.v((SELECT r FROM j), 'Heures d''immobilisation') || ' ; ' || pg_temp.v((SELECT r FROM j), 'Heures pointées'),
   '10.0|-|Bornées à la période et à l''heure actuelle ; 8|-|-', 'immobilisation et heures pointees');
 SELECT is(pg_temp.v((SELECT r FROM j), 'Coûts directs saisis (GNF)') || ' ; ' || pg_temp.v((SELECT r FROM j), 'Coût direct par tonne livrée (GNF)'),
-  '1600|-|1 dépense(s) ; hors location des engins ; 20.00|-|-', 'cout direct (annule exclu) et cout par tonne');
+  '1600|-|1 dépense(s) ; hors location des engins ; 42.11|-|-', 'cout direct (annule exclu) et cout par tonne');
 CREATE TEMP TABLE vide AS SELECT pg_temp.jr('2001-05-11', '00000000-0000-4000-a800-0000000000a1') AS r;
 SELECT is(pg_temp.v((SELECT r FROM vide), 'Tonnes chargées (pesée départ)') || ' ; ' || pg_temp.v((SELECT r FROM vide), 'Objectif de production'),
   '-|0|Sans données ; -|-|Sans objectif saisi', 'jour sans donnees : NULL signale, jamais 0 tonne');
 SELECT is((SELECT voyages || '/' || voyages_livres || '/' || tonnes_livrees || '/' || litres || '/' || heures_pointees
              FROM public.rapport_mensuel_par_jour('2001-05-20', '00000000-0000-4000-a800-0000000000a1') WHERE jour = '2001-05-10')
           || ' ; ' || (SELECT count(*) FROM public.rapport_mensuel_par_jour('2001-05-20', '00000000-0000-4000-a800-0000000000a1')),
-  '4/2/80/400/8 ; 31', 'tableau jour x indicateur du mois');
+  '4/2/38/400/8 ; 31', 'tableau jour x indicateur du mois');
 
 -- Rapport de shift, partenaires
 CREATE TEMP TABLE s AS SELECT jsonb_agg(to_jsonb(r)) AS r FROM public.rapport_shift('00000000-0000-4000-a800-0000000000d1') r;

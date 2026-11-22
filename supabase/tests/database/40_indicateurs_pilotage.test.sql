@@ -28,7 +28,7 @@ INSERT INTO public.sites (id, name, type) VALUES ('00000000-0000-4000-a700-00000
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status, site_id) VALUES
   ('00000000-0000-4000-a700-0000000000b1', 'TEST-D057-1', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-a700-0000000000a1');
 SELECT pg_temp.se_connecter(NULL);
-INSERT INTO public.trips (id, reference, planned_date, vehicle_id, departure_site_id, etat, net_weight) VALUES
+INSERT INTO public.trips (id, reference, planned_date, vehicle_id, departure_site_id, etat, net_weight_reception) VALUES
   ('00000000-0000-4000-a700-000000000101', 'TD057-1', '2001-03-10', '00000000-0000-4000-a700-0000000000b1', '00000000-0000-4000-a700-0000000000a1', 'DELIVERED', 30),
   ('00000000-0000-4000-a700-000000000102', 'TD057-2', '2001-03-10', '00000000-0000-4000-a700-0000000000b1', '00000000-0000-4000-a700-0000000000a1', 'DELIVERED', NULL);
 

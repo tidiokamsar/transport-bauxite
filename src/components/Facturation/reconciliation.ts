@@ -18,7 +18,22 @@ export interface LigneReconciliation {
   ticket: string | null; fiche: string | null; anomalies: string[]; decision: string | null; motif_decision: string | null;
   decide_par?: string | null; decide_le?: string | null;
   ticket_brut: number | null; ticket_tare: number | null; ticket_document_ref: string | null; ticket_rectifie: boolean;
+  // D-151 / D-155 : calcules par le serveur et conserves sur la ligne.
+  net_cbg?: number | null; net_sigtb?: number | null; ecart_net_sigtb_t?: number | null; ecart_net_sigtb_pct?: number | null;
+  statut_net_sigtb?: StatutNetSigtb | null;
 }
+
+export type StatutNetSigtb = 'sans_pesee' | 'brut_absent' | 'tare_absente' | 'net_cbg_absent' | 'dans_seuil' | 'hors_seuil';
+
+/** Miroir de public.calcul_net_sigtb : libelle du statut du net SIGTB. */
+export const STATUTS_NET_SIGTB: Record<StatutNetSigtb, string> = {
+  sans_pesee: 'aucune pesée CBG',
+  brut_absent: 'brut absent',
+  tare_absente: 'tare absente',
+  net_cbg_absent: 'net CBG absent',
+  dans_seuil: 'dans le seuil',
+  hors_seuil: 'hors seuil',
+};
 
 export const comptesLignes = (lignes: Pick<LigneReconciliation, 'decision' | 'anomalies' | 'tonnage_base'>[]) => {
   const c = { facturable: 0, a_examiner: 0, exclue: 0, tonnes: 0 };

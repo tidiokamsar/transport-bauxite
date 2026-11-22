@@ -5,16 +5,16 @@ import {
 } from './indicateurs';
 
 const voyage = (net: number | null, charge: number | null, arrivee: string | null) => ({
-  net_weight: net,
-  load_weight: charge,
+  accepted_tonnage: net,
+  net_weight_reception: charge,
   actual_arrival_time: arrivee,
 });
 
 describe('indicateurs du tableau de bord', () => {
-  it('tonnage : poids net, sinon chargement, sinon absent', () => {
-    expect(tonnageVoyage({ net_weight: 52, load_weight: 60 })).toBe(52);
-    expect(tonnageVoyage({ net_weight: null, load_weight: 60 })).toBe(60);
-    expect(tonnageVoyage({ net_weight: null, load_weight: null })).toBeNull();
+  it('tonnage : accepte, sinon net de reception CBG, sinon absent', () => {
+    expect(tonnageVoyage({ accepted_tonnage: 52, net_weight_reception: 60 })).toBe(52);
+    expect(tonnageVoyage({ accepted_tonnage: null, net_weight_reception: 60 })).toBe(60);
+    expect(tonnageVoyage({ accepted_tonnage: null, net_weight_reception: null })).toBeNull();
   });
 
   it('bilan : un voyage sans poids est compte a part, pas comme 0 tonne cache', () => {

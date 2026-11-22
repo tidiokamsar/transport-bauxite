@@ -24,6 +24,7 @@ export const ANOMALIES: Record<string, { libelle: string; bloquante: boolean }> 
   net_superieur_capacite: { libelle: 'Net du ticket supérieur à la capacité du camion (unité à vérifier : tonnes)', bloquante: true },
   sans_fiche: { libelle: 'Sans fiche terrain', bloquante: false },
   acceptation_ecart: { libelle: 'Voyage accepté avec un autre tonnage que la base actuelle (à revoir)', bloquante: true },
+  ecart_net_sigtb: { libelle: 'Écart net SIGTB (brut CBG − tare SIGTB) / net CBG hors seuil (à valider ; le net CBG fait foi)', bloquante: true },
 };
 
 export type StatutLigne = 'facturable' | 'a_examiner' | 'exclue';

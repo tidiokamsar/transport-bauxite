@@ -3,8 +3,8 @@
 // absente reste absente (null) et l'ecran affiche « sans donnees ».
 
 export interface VoyageTermine {
-  net_weight: number | null;
-  load_weight: number | null;
+  accepted_tonnage: number | null;
+  net_weight_reception: number | null;
   actual_arrival_time: string | null;
 }
 
@@ -13,9 +13,9 @@ export interface VehiculeEtat {
   status: string;
 }
 
-/** Tonnage d'un voyage : poids net pese, sinon poids de chargement saisi. */
-export const tonnageVoyage = (v: Pick<VoyageTermine, 'net_weight' | 'load_weight'>): number | null =>
-  v.net_weight ?? v.load_weight ?? null;
+/** Tonnage d'un voyage : tonnage accepte, sinon net de reception CBG ; jamais la pesee KOGON au depart (D-155). */
+export const tonnageVoyage = (v: Pick<VoyageTermine, 'accepted_tonnage' | 'net_weight_reception'>): number | null =>
+  v.accepted_tonnage ?? v.net_weight_reception ?? null;
 
 export interface Bilan {
   voyages: number;

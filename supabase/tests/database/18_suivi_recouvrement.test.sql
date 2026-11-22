@@ -37,7 +37,7 @@ INSERT INTO public.contrat_engagements (version_id, indicateur, libelle, seuil, 
   ('00000000-0000-4000-9200-0000000000e1', 'autre', 'Clause libre', 1, 'u', 'minimum', 'mois', 4);
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status) VALUES
   ('00000000-0000-4000-9200-0000000000b1', 'TEST-SUIVI-1', 'Test', 40, 'tipper', 'active');
-INSERT INTO public.trips (id, reference, planned_date, vehicle_id, etat, net_weight) VALUES
+INSERT INTO public.trips (id, reference, planned_date, vehicle_id, etat, net_weight_reception) VALUES
   ('00000000-0000-4000-9200-000000000101', 'TSUIVI-1', '2001-11-05', '00000000-0000-4000-9200-0000000000b1', 'ACCEPTED', 38),
   ('00000000-0000-4000-9200-000000000102', 'TSUIVI-2', '2001-11-05', '00000000-0000-4000-9200-0000000000b1', 'ACCEPTED', 36);
 INSERT INTO public.trip_events (trip_id, etat_avant, etat_apres, survenu_le) VALUES
