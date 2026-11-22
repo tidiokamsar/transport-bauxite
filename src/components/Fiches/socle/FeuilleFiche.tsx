@@ -55,11 +55,14 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
   const totaux = champsSection(sectionDe(g, 'totaux'));
   const valeurReleve = (cle: string) => {
     const v = (f as unknown as Record<string, unknown>)[cle];
+    if (typeof v === 'boolean') return v ? 'oui' : '';
     return v === null || v === undefined ? '' : String(v);
   };
   const valeurTotal = (cle: string): string => {
     if (!feuille.lignes.length) return '';
     if (cle === 'total_litres') return String(totalLitres(feuille.lignes.map((l) => l.litres)) ?? '');
+    if (cle === 'nombre_pesees') return String(feuille.lignes.length);
+    if (cle === 'total_net') return String(totalLitres(feuille.lignes.map((l) => l.net ?? (l.brut != null && l.tare != null ? Number(l.brut) - Number(l.tare) : null))) ?? '');
     if (cle === 'ecart_index' && f.index_pompe_debut != null && f.index_pompe_fin != null) return String(Number(f.index_pompe_fin) - Number(f.index_pompe_debut));
     return '';
   };

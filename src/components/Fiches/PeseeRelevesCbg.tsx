@@ -76,7 +76,7 @@ export const PeseeRelevesCbg = ({ ctx, onRapproche }: { ctx: ContextePesee; onRa
     {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
 
     {ctx.peutEcrire && <Panneau titre="Importer un relevé officiel CBG (CSV)">
-      <p className="mb-2 text-xs text-stone-500">Colonnes exigées : ticket, date, et net (ou brut et tare) ; immatriculation reconnue. Séparateur ; ou ,. Le relevé est conservé tel que reçu, son empreinte SHA-256 empêche un second import du même fichier. Excel : enregistrer en CSV ; PDF et photos : pièces jointes (lot à venir).</p>
+      <p className="mb-2 text-xs text-stone-500">Colonnes exigées : ticket, date, et net (ou brut et tare) ; immatriculation reconnue. Séparateur ; ou ,. Le relevé est conservé tel que reçu, son empreinte SHA-256 empêche un second import du même fichier. Le fichier original (CSV, Excel, PDF ou photo) se conserve en pièce jointe du relevé (bouton Pièces) : Excel, PDF et photos sont gardés tels quels, sans extraction automatique ; pour l'import, enregistrer le tableur en CSV.</p>
       <div role="form" aria-label="Import du relevé" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <label className="text-sm">Fichier CSV *<input aria-label="Fichier du relevé" type="file" accept=".csv,text/csv" onChange={(e) => lireFichier(e.target.files?.[0])} className={CHAMP} /></label>
         <label className="text-sm">Référence du relevé *<input value={c('reference')} onChange={(e) => poser('reference', e.target.value)} className={CHAMP} /></label>

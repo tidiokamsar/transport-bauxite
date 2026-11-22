@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, ScanLine } from 'lucide-react';
+import { Plus, Save, ScanLine } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import { CHAMP_FENETRE } from '../../ui/Fenetre';
 import { Panneau, SansDonnees } from '../../ui/Panneau';
@@ -19,7 +19,9 @@ import {
 // D-140 : index de la pompe, engin lu sur la feuille, signature, aucun prix),
 // FRET (saisir_fiche_remise_service, D-143 : section « formulaire », un seul
 // objet ; l'immobilisation n'est cloturee qu'a la validation par le chef
-// d'exploitation).
+// d'exploitation), FCBG (saisir_fiche_pesee_agent, D-145 : l'agent KOGON
+// releve les pesees CBG ; brouillon serveur reprenable ; chaque ligne ne
+// devient un releve de la source 2 qu'a la validation).
 
 /** Types de fiche saisis au gabarit unique, avec leur fonction serveur. */
 const SAISIES: Record<string, { rpc: string; ajout: string; vide: string; note: string; validee: string }> = {
@@ -38,7 +40,15 @@ const SAISIES: Record<string, { rpc: string; ajout: string; vide: string; note: 
     note: "Rien n'est appliqué avant validation : l'immobilisation n'est clôturée, et l'engin remis à disposition, qu'à la validation par le chef d'exploitation (ni le saisisseur ni le chef de maintenance viseur). « Inapte » : l'immobilisation reste ouverte.",
     validee: 'remise en service appliquée selon la décision',
   },
+  collecte_tickets: {
+    rpc: 'saisir_fiche_pesee_agent', ajout: 'Ajouter une pesée', vide: 'Aucune pesée remplie : recopier la feuille ligne par ligne.',
+    note: "L'agent KOGON relève la pesée CBG, il ne pèse pas : sa fiche ne devient jamais un ticket officiel. Chaque ligne ne devient un relevé (source 2) qu'à la validation par le chef d'exploitation, puis elle est rapprochée du relevé officiel CBG et de la rotation.",
+    validee: "relevés de l'agent enregistrés (source 2) et rattachés aux rotations retrouvées",
+  },
 };
+
+/** Types de fiche dont la grille porte une seule heure par ligne, a plat. */
+const HEURE_A_PLAT = ['carburant', 'collecte_tickets'];
 
 /** Instant ISO vers la valeur d'un champ datetime-local (heure locale). */
 const isoVersLocal = (iso: string) => {
@@ -66,8 +76,9 @@ const lignesInitiales = (f: Feuille, colonnes: ColonneGabarit[]): Ligne[] => {
       return x;
     });
   }
+  if (f.brouillon?.lignes?.length) return f.brouillon.lignes.map((l, i) => ({ ...l, rang: l.rang || String(i + 1) }));
   if (f.prevues.length) return f.prevues.map((p, i) => ligneVide(i + 1, p.trip_id));
-  return f.fiche.type === 'carburant' ? [1, 2, 3].map((r) => ligneVide(r)) : [ligneVide(1)];
+  return HEURE_A_PLAT.includes(f.fiche.type) ? [1, 2, 3].map((r) => ligneVide(r)) : [ligneVide(1)];
 };
 
 export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroInitial?: string }) => {
@@ -94,9 +105,10 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
     setErreur(l.erreur);
     if (l.feuille) {
       setLignes(lignesInitiales(l.feuille, grilleDe(l.feuille.gabarit)?.colonnes ?? []));
-      setObservations(l.feuille.fiche.note ?? '');
+      setObservations(l.feuille.brouillon?.observations ?? l.feuille.fiche.note ?? '');
       const fx = l.feuille.fiche as unknown as Record<string, unknown>;
-      setEntete(Object.fromEntries(champsSection(sectionDe(l.feuille.gabarit, 'releves')).map((c) => [c.cle, fx[c.cle] == null ? '' : String(fx[c.cle])])));
+      const enteteBrouillon = l.feuille.lignes.length ? {} : l.feuille.brouillon?.entete ?? {};
+      setEntete({ ...Object.fromEntries(champsSection(sectionDe(l.feuille.gabarit, 'releves')).map((c) => [c.cle, fx[c.cle] == null ? '' : c.type === 'signature' ? (fx[c.cle] ? 'oui' : '') : String(fx[c.cle])])), ...enteteBrouillon });
       setMotif('');
       const r = l.feuille.remise ?? {};
       setRemise(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null && v !== undefined)
@@ -107,7 +119,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
 
   const recharger = async () => { if (feuille) await ouvrir(feuille.fiche.numero); };
   const f = feuille?.fiche;
-  const saisissable = !!f && f.peut_ecrire && (f.etat_visible === 'imprimee' || f.etat_visible === 'a_corriger');
+  const saisissable = !!f && f.peut_ecrire && (f.etat_visible === 'imprimee' || f.etat_visible === 'a_corriger' || f.etat === 'saisie_en_cours');
   const correction = f?.etat_visible === 'a_corriger';
 
   const maj = (i: number, cle: string, v: string) => setLignes((ls) => ls.map((l, k) => (k === i ? { ...l, [cle]: v } : l)));
@@ -118,6 +130,8 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
   const totaux = champsSection(sectionDe(feuille?.gabarit, 'totaux'));
   const valeurTotal = (cle: string): string => {
     if (cle === 'total_litres') return String(totalLitres(lignes.map((l) => l.litres)) ?? '—');
+    if (cle === 'nombre_pesees') return String(lignes.filter((l) => (l.ticket ?? '').trim() || (l.net ?? '').trim() || (l.brut ?? '').trim()).length);
+    if (cle === 'total_net') return String(totalLitres(lignes.map((l) => l.net)) ?? '—');
     const d = totalLitres([entete.index_pompe_debut]);
     const fin = totalLitres([entete.index_pompe_fin]);
     if (cle === 'ecart_index') return d !== null && fin !== null ? String(Math.round((fin - d) * 100) / 100) : '—';
@@ -156,8 +170,8 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
         } else if (c.type === 'signature') o[c.cle] = v === 'oui';
         else o[c.cle] = v;
       });
-      // FC : une seule heure par ligne, a plat (pas d'etapes).
-      if (f.type === 'carburant') { Object.assign(o, etapes); delete o.etapes; }
+      // FC, FCBG : une seule heure par ligne, a plat (pas d'etapes).
+      if (HEURE_A_PLAT.includes(f.type)) { Object.assign(o, etapes); delete o.etapes; }
       return o;
     });
     const illisible = remplies.some((l) => colonnes.some((c) => c.type === 'heure' && (l[c.cle] ?? '').trim() && !heureVersIso(f.date_fiche, l[c.cle], f.shift_debut)));
@@ -166,11 +180,25 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
     const { data, error } = await supabase.rpc(saisie.rpc, {
       p_fiche_id: f.id, p_lignes, p_observations: observations.trim() || null, p_motif: motif.trim() || null, p_version: f.version,
       ...(f.type === 'carburant' ? { p_entete: entete } : {}),
+      ...(f.type === 'collecte_tickets' ? { p_entete: Object.fromEntries(champsSection(releves).map((c) => [c.cle, c.type === 'signature' ? entete[c.cle] === 'oui' : (entete[c.cle] ?? '').trim()])) } : {}),
     });
     setOccupe(false);
     if (error) { setErreur(error.message); return; }
     const n = (data as { ecarts: number }).ecarts;
     setMessage(`Fiche ${f.numero} saisie : ${n} écart(s) au contrôle. Elle ne compte qu'après validation par une autre personne.`);
+    await recharger();
+  };
+
+  // FCBG : brouillon serveur (socle enregistrer_brouillon_fiche), reprenable sur un autre poste.
+  const enregistrerBrouillon = async () => {
+    if (!f) return;
+    setOccupe(true); setErreur('');
+    const { error } = await supabase.rpc('enregistrer_brouillon_pesee_agent', {
+      p_fiche_id: f.id, p_brouillon: { lignes, entete, observations }, p_version: f.version,
+    });
+    setOccupe(false);
+    if (error) { setErreur(error.message); return; }
+    setMessage(`Brouillon de la fiche ${f.numero} enregistré sur le serveur : il se reprend en rouvrant ce numéro. Rien ne compte avant la saisie et la validation.`);
     await recharger();
   };
 
@@ -200,7 +228,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
           Numéro de la fiche
           <span className="relative">
             <ScanLine className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
-            <input autoFocus value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="FR-, FC- ou FRET-AAMMJJ-NNN"
+            <input autoFocus value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="FR-, FC-, FRET- ou FCBG-AAMMJJ-NNN"
               className={`${CHAMP_FENETRE} w-64 pl-9 font-mono`} aria-label="Numéro de la fiche" />
           </span>
         </label>
@@ -211,7 +239,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
 
       {feuille && f && (
         !saisie ? (
-          <SansDonnees message={`Fiche ${f.numero}`} detail="La saisie au gabarit unique est ouverte pour les fiches de rotation (FR), de distribution de carburant (FC) et de remise en service (FRET). Les autres familles suivent." />
+          <SansDonnees message={`Fiche ${f.numero}`} detail="La saisie au gabarit unique est ouverte pour les fiches de rotation (FR), de distribution de carburant (FC), de remise en service (FRET) et de relevé de pesée de l'agent KOGON (FCBG). Les autres familles suivent." />
         ) : (
           <>
             <Panneau titre={<span className="flex flex-wrap items-center gap-2">{feuille.gabarit?.nom ?? 'Fiche'} n° <span className="font-mono">{f.numero}</span> <EtatFiche etat={f.etat} /></span>}>
@@ -224,10 +252,15 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
               {releves && (
                 <fieldset className="mb-3 flex flex-wrap gap-3">
                   <legend className="mb-1 text-sm font-semibold text-stone-700">{releves.titre}</legend>
-                  {champsSection(releves).map((c) => (
+                  {champsSection(releves).map((c) => c.type === 'signature' ? (
+                    <label key={c.cle} className="flex items-center gap-2 self-end text-sm text-stone-700">
+                      <input type="checkbox" checked={entete[c.cle] === 'oui'} disabled={!saisissable} onChange={(e) => setEntete((x) => ({ ...x, [c.cle]: e.target.checked ? 'oui' : '' }))} aria-label={c.libelle} />
+                      {c.libelle} (présente sur la feuille)
+                    </label>
+                  ) : (
                     <label key={c.cle} className="flex flex-col text-sm text-stone-700">{c.libelle}
-                      <input value={entete[c.cle] ?? ''} disabled={!saisissable} inputMode="decimal" onChange={(e) => setEntete((x) => ({ ...x, [c.cle]: e.target.value }))}
-                        className={`${CHAMP_FENETRE} w-40`} aria-label={c.libelle} />
+                      <input value={entete[c.cle] ?? ''} disabled={!saisissable} inputMode={c.type === 'texte' ? undefined : 'decimal'} onChange={(e) => setEntete((x) => ({ ...x, [c.cle]: e.target.value }))}
+                        className={`${CHAMP_FENETRE} ${c.type === 'texte' ? 'w-56' : 'w-40'}`} aria-label={c.libelle} />
                     </label>
                   ))}
                 </fieldset>
@@ -306,7 +339,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                             ) : (
                               <input value={l[c.cle] ?? ''} disabled={!saisissable} onChange={(e) => maj(i, c.cle, e.target.value)}
                                 list={c.type === 'engin' ? `engins-${f.id}` : undefined}
-                                type={c.type === 'heure' ? 'time' : 'text'} inputMode={['km', 'compteur', 'litres'].includes(c.type) ? 'decimal' : undefined}
+                                type={c.type === 'heure' ? 'time' : 'text'} inputMode={['km', 'compteur', 'litres', 'poids'].includes(c.type) ? 'decimal' : undefined}
                                 aria-label={`${c.libelle} ligne ${l.rang}`}
                                 className={`${CHAMP_FENETRE} ${c.type === 'texte' ? 'min-w-40' : c.type === 'heure' ? 'w-28' : 'w-28'}`} />
                             )}
@@ -334,7 +367,8 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
               <p className="mt-2 text-xs text-stone-500">{saisie.note}</p>
             </Panneau>
 
-            <Panneau titre="Scan ou photo de la feuille">
+            <Panneau titre={f.type === 'collecte_tickets' ? 'Photos de la feuille et des tickets CBG' : 'Scan ou photo de la feuille'}>
+              {f.type === 'collecte_tickets' && <p className="mb-2 text-xs text-stone-500">Joindre la photo de la feuille signée et celle de chaque ticket CBG relevé. Les photos restent attachées à la fiche, sans extraction automatique.</p>}
               <ListePieces objetType="fiche" objetId={f.id} peutDeposer={f.peut_ecrire} />
             </Panneau>
 
@@ -345,13 +379,21 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                     <textarea value={motif} onChange={(e) => setMotif(e.target.value)} rows={2} className={CHAMP_FENETRE} />
                   </label>
                 )}
-                <button onClick={envoyer} disabled={occupe || (correction && motif.trim().length < 3)} className="rounded-lg bg-gradient-to-r from-orange-500 to-orange-700 px-5 py-2 text-sm font-bold text-white disabled:opacity-50">
-                  Enregistrer la saisie
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button onClick={envoyer} disabled={occupe || (correction && motif.trim().length < 3)} className="rounded-lg bg-gradient-to-r from-orange-500 to-orange-700 px-5 py-2 text-sm font-bold text-white disabled:opacity-50">
+                    Enregistrer la saisie
+                  </button>
+                  {f.type === 'collecte_tickets' && (
+                    <button type="button" onClick={enregistrerBrouillon} disabled={occupe} className="flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 disabled:opacity-50">
+                      <Save className="h-4 w-4" /> Enregistrer le brouillon
+                    </button>
+                  )}
+                </div>
+                {f.brouillon_le && <p className="mt-2 text-xs text-stone-500">Brouillon serveur du {new Date(f.brouillon_le).toLocaleString('fr-FR')}.</p>}
               </Panneau>
             )}
 
-            {f.etat_visible === 'saisie' && (
+            {f.etat_visible === 'saisie' && f.etat !== 'saisie_en_cours' && (
               <Panneau titre={`Contrôle : ${feuille.ecarts.length} écart(s) avec ce que SIGTB connaît`}>
                 {feuille.ecarts.length === 0 ? <p className="text-sm text-stone-600">Aucun écart.</p> : (
                   <ul className="mb-3 divide-y divide-stone-100 text-sm">

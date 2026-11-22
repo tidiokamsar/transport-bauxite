@@ -1,161 +1,202 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Save, Send, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Download, Pencil, Printer, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { saisirHorsLigne } from '../../lib/offline';
 import { exportToCSV } from '../../lib/exports';
-import { Panneau, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
-import { SANS_SITE } from '../ui/referentiels';
-import { donneesReleveKogon, enregistrerBrouillon, lireBrouillons, supprimerBrouillon, type BrouillonKogon } from './pesee';
+import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
+import { routeDetail } from '../ui/routeur';
+import { ApercuFeuilles } from './socle/ApercuFeuilles';
+import { ETATS_VISIBLES, ROTATION_PAR, imprimerFichePeseeAgent, reimprimerFiche, routeSaisieFiche, type EtatVisible } from './socle/socle';
 import { CHAMP, dateHeure, nombre, type ContextePesee } from './peseeContexte';
 
-// Espace B : fiches terrain KOGON (source B). L'agent KOGON ne pese pas : il
-// releve ce qu'il observe de la pesee CBG. Brouillon enregistre dans le
-// navigateur (cle par fiche), envoi explicite ; l'identifiant de saisie rend
-// le renvoi sans doublon. Correction = nouvelle fiche motivee qui remplace la
-// precedente (conservee). Envoi hors ligne file (D-100) : l'identifiant client
-// est transmis au serveur, qui refuse le doublon ; aucun succes n'est simule.
+// Espace B (D-145) : fiches de l'agent KOGON (FCBG). CBG pese au depot ;
+// l'agent KOGON RELEVE sur sa feuille chaque pesee CBG (il ne pese pas). Une
+// feuille par agent, par site et par poste, imprimee ici (numero, code-barres,
+// reimpression = copie), saisie au meme gabarit (#/tickets-cbg/fiche/saisir),
+// validee par le chef d'exploitation : chaque ligne devient alors un releve
+// de la source 2, rapproche du releve officiel CBG (espace C). Une correction
+// d'un releve valide est une operation tracee (ancienne et nouvelle valeur,
+// motif, piece), jamais une reecriture.
 
-interface ReleveKogon {
-  id: string; client_id: string; origine: 'fiche_terrain' | 'rotation'; site_id: string | null; trip_id: string | null; agent: string | null;
-  ticket: string | null; heure_pesee_observee: string | null; immatriculation_observee: string | null; chauffeur_observe: string | null;
-  brut: number | null; tare: number | null; net: number | null; observations: string | null; anomalie_signalee: boolean; anomalie_texte: string | null;
-  remplace_id: string | null; motif_remplacement: string | null; saisi_le: string;
+interface FichePesee {
+  fiche_id: string; numero: string; etat: string; etat_visible: EtatVisible; date_fiche: string; site_id: string; shift_id: string | null;
+  agent: string | null; nb_impressions: number; nb_ecarts: number | null; saisie_le: string | null; valide_le: string | null;
+  brouillon_le: string | null; nb_pesees: number; total_net: number | null; nb_releves: number;
 }
-interface SansTicket { id: string; reference: string; planned_date: string; vehicle_id: string | null }
-
-const CHAMPS_TEXTE: [string, string, string?][] = [
-  ['agent', 'Agent KOGON'], ['ticket', 'N° du ticket CBG observé'], ['heure_pesee_observee', 'Heure de pesée observée', 'datetime-local'],
-  ['immatriculation_observee', 'Camion observé'], ['chauffeur_observe', 'Chauffeur observé'],
-  ['brut', 'Brut observé (t)'], ['tare', 'Tare observée (t)'], ['net', 'Net observé (t)'],
-  ['latitude', 'Latitude (facultatif)'], ['longitude', 'Longitude (facultatif)'],
-];
-
-const nouveau = (site: string): BrouillonKogon => ({
-  client_id: crypto.randomUUID(), site_id: site, trip_id: '', champs: {}, anomalie: false, modifie_le: new Date().toISOString(),
-});
+interface LignePesee {
+  ligne_id: string; fiche_id: string; rang: number; pese_le: string; immatriculation: string | null; chauffeur: string | null;
+  ticket: string | null; brut: number | null; tare: number | null; net: number | null; observation: string | null; anomalie: string | null;
+  releve_kogon_id: string | null; releve_en_vigueur_id: string | null; releve_corrige: boolean; trip_id: string | null; rotation_par: string | null;
+}
+type Tri = 'date_fiche' | 'numero' | 'agent';
 
 export const PeseeFichesKogon = ({ ctx }: { ctx: ContextePesee }) => {
-  const [releves, setReleves] = useState<ReleveKogon[] | null>(null);
-  const [sansTicket, setSansTicket] = useState<SansTicket[]>([]);
-  const [brouillons, setBrouillons] = useState<BrouillonKogon[]>(() => lireBrouillons());
-  const [b, setB] = useState<BrouillonKogon>(() => nouveau(ctx.sites.length === 1 ? ctx.sites[0].id : ''));
+  const [fiches, setFiches] = useState<FichePesee[] | null>(null);
+  const [shifts, setShifts] = useState<{ id: string; libelle: string }[]>([]);
+  const [filtre, setFiltre] = useState({ texte: '', site: '', etat: '', du: '', au: '' });
+  const [tri, setTri] = useState<{ cle: Tri; desc: boolean }>({ cle: 'date_fiche', desc: true });
+  const [impression, setImpression] = useState({ date: new Date().toISOString().slice(0, 10), site: '', shift: '', agent: '' });
+  const [ouverte, setOuverte] = useState<string | null>(null);
+  const [lignes, setLignes] = useState<LignePesee[] | null>(null);
+  const [correction, setCorrection] = useState<{ releve: string; ticket: string; brut: string; tare: string; net: string; motif: string } | null>(null);
+  const [apercu, setApercu] = useState<string[] | null>(null);
   const [erreur, setErreur] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
   const charger = useCallback(async () => {
-    const [r, s] = await Promise.all([
-      supabase.from('v_releves_terrain_kogon_effectifs').select('id, client_id, origine, site_id, trip_id, agent, ticket, heure_pesee_observee, immatriculation_observee, chauffeur_observe, brut, tare, net, observations, anomalie_signalee, anomalie_texte, remplace_id, motif_remplacement, saisi_le')
-        .order('saisi_le', { ascending: false }).limit(200),
-      supabase.from('v_voyages_livres_sans_ticket').select('id, reference, planned_date, vehicle_id').order('planned_date', { ascending: false }).limit(200),
+    const [f, s] = await Promise.all([
+      supabase.from('v_fiches_pesee_agent').select('*').order('date_fiche', { ascending: false }).limit(1000),
+      supabase.from('work_shifts').select('id, display_name').order('display_name'),
     ]);
-    setErreur(r.error?.message ?? s.error?.message ?? '');
-    setReleves((r.data ?? []) as ReleveKogon[]);
-    setSansTicket((s.data ?? []) as SansTicket[]);
+    setErreur(f.error?.message ?? s.error?.message ?? '');
+    setFiches((f.data ?? []) as FichePesee[]);
+    setShifts((s.data ?? []).map((x) => ({ id: x.id as string, libelle: x.display_name as string })));
   }, []);
   useEffect(() => { charger(); }, [charger]);
 
-  const nomSite = useMemo(() => new Map(ctx.sites.map((s) => [s.id, s.libelle])), [ctx.sites]);
-  const refVoyage = useMemo(() => new Map(ctx.voyages.map((v) => [v.id, v.reference])), [ctx.voyages]);
-  const voyagesDuSite = ctx.voyages.filter((v) => b.site_id && (v.departure_site_id === b.site_id || v.arrival_site_id === b.site_id));
-  const c = (k: string) => b.champs[k] ?? '';
-  const poser = (k: string, v: string) => setB({ ...b, champs: { ...b.champs, [k]: v }, modifie_le: new Date().toISOString() });
+  const chargerLignes = useCallback(async (id: string | null) => {
+    if (!id) { setLignes(null); return; }
+    const { data, error } = await supabase.from('v_pesees_agent').select('*').eq('fiche_id', id).order('rang');
+    if (error) setErreur(error.message);
+    setLignes((data ?? []) as LignePesee[]);
+  }, []);
+  useEffect(() => { chargerLignes(ouverte); }, [ouverte, chargerLignes]);
 
-  const garderBrouillon = () => {
-    if (enregistrerBrouillon(b)) { setBrouillons(lireBrouillons()); setMessage('Brouillon enregistré sur ce poste (non envoyé).'); }
-    else setErreur('Stockage local indisponible : le brouillon n\'a pas pu être enregistré.');
-  };
-  const envoyer = async (x: BrouillonKogon) => {
-    setErreur(''); setMessage('');
-    let donnees: Record<string, unknown>;
-    try { donnees = donneesReleveKogon(x.champs, x.anomalie); } catch (e) { setErreur((e as Error).message); return; }
-    setBusy(true);
-    const { data, error, file } = await saisirHorsLigne('saisir_releve_terrain_kogon', {
-      p_client_id: x.client_id, p_site_id: x.site_id, p_trip_id: x.trip_id || null, p_donnees: donnees,
-    });
+  const nomSite = useMemo(() => new Map(ctx.sites.map((s) => [s.id, s.libelle])), [ctx.sites]);
+  const nomShift = useMemo(() => new Map(shifts.map((s) => [s.id, s.libelle])), [shifts]);
+  const refVoyage = useMemo(() => new Map(ctx.voyages.map((v) => [v.id, v.reference])), [ctx.voyages]);
+
+  const visibles = useMemo(() => {
+    const q = filtre.texte.trim().toLowerCase();
+    return (fiches ?? []).filter((f) => (!q || [f.numero, f.agent ?? ''].some((x) => x.toLowerCase().includes(q)))
+      && (!filtre.site || f.site_id === filtre.site) && (!filtre.etat || f.etat_visible === filtre.etat)
+      && (!filtre.du || f.date_fiche >= filtre.du) && (!filtre.au || f.date_fiche <= filtre.au))
+      .sort((a, b) => {
+        const x = String(a[tri.cle] ?? ''); const y = String(b[tri.cle] ?? '');
+        return (x < y ? -1 : x > y ? 1 : 0) * (tri.desc ? -1 : 1);
+      });
+  }, [fiches, filtre, tri]);
+
+  const trier = (cle: Tri) => setTri((t) => ({ cle, desc: t.cle === cle ? !t.desc : false }));
+
+  const imprimer = async () => {
+    setBusy(true); setErreur(''); setMessage('');
+    const r = await imprimerFichePeseeAgent({ date: impression.date, siteId: impression.site, shiftId: impression.shift || undefined, agent: impression.agent });
     setBusy(false);
-    if (file) {
-      enregistrerBrouillon(x); setBrouillons(lireBrouillons());
-      setMessage(`Relevé en file sous ${x.client_id} : NON VALIDÉ tant que le serveur ne l'a pas confirmé. Brouillon conservé.`);
-      return;
-    }
-    if (error) { enregistrerBrouillon(x); setBrouillons(lireBrouillons()); setErreur(`${error.message} (brouillon conservé sur ce poste)`); return; }
-    supprimerBrouillon(x.client_id); setBrouillons(lireBrouillons());
-    setMessage((data as { deja_enregistre?: boolean } | null)?.deja_enregistre ? 'Fiche déjà reçue par le serveur : aucun doublon créé.' : 'Fiche terrain enregistrée.');
-    if (x.client_id === b.client_id) setB(nouveau(b.site_id));
+    if (r.erreur) { setErreur(r.erreur); return; }
+    setMessage(`Feuille ${r.numero} prête (impression tracée ; une réimpression est une copie, même numéro).`);
+    setApercu([r.ficheId as string]);
     await charger();
   };
-  const corriger = (r: ReleveKogon) => setB({
-    client_id: crypto.randomUUID(), site_id: r.site_id ?? '', trip_id: r.trip_id ?? '', anomalie: r.anomalie_signalee, modifie_le: new Date().toISOString(),
-    champs: Object.fromEntries(Object.entries({
-      agent: r.agent, ticket: r.ticket, immatriculation_observee: r.immatriculation_observee, chauffeur_observe: r.chauffeur_observe,
-      brut: r.brut, tare: r.tare, net: r.brut !== null && r.tare !== null ? null : r.net, observations: r.observations, anomalie_texte: r.anomalie_texte,
-      heure_pesee_observee: r.heure_pesee_observee ? r.heure_pesee_observee.slice(0, 16) : null, remplace_id: r.id,
-    }).filter(([, v]) => v !== null).map(([k, v]) => [k, String(v)])),
-  });
-  const exporter = () => exportToCSV((releves ?? []).map((r) => ({
-    Saisi_le: r.saisi_le, Origine: r.origine === 'rotation' ? 'Saisi avec la rotation' : 'Fiche terrain', Site: r.site_id ? nomSite.get(r.site_id) ?? '' : '',
-    Voyage: r.trip_id ? refVoyage.get(r.trip_id) ?? '' : '', Agent: r.agent ?? '', Ticket_observe: r.ticket ?? '', Heure_observee: r.heure_pesee_observee ?? '',
-    Camion_observe: r.immatriculation_observee ?? '', Chauffeur_observe: r.chauffeur_observe ?? '', Brut_t: r.brut ?? '', Tare_t: r.tare ?? '', Net_t: r.net ?? '',
-    Anomalie_agent: r.anomalie_signalee ? r.anomalie_texte ?? '' : '', Observations: r.observations ?? '', Correction_de: r.motif_remplacement ?? '',
-  })), 'releves-terrain-kogon');
+  const reimprimer = async (f: FichePesee) => {
+    setBusy(true); setErreur('');
+    const e = await reimprimerFiche(f.fiche_id);
+    setBusy(false);
+    if (e) { setErreur(e); return; }
+    setApercu([f.fiche_id]);
+    await charger();
+  };
+  const corriger = async () => {
+    if (!correction) return;
+    const d: Record<string, string> = {};
+    (['ticket', 'brut', 'tare', 'net'] as const).forEach((k) => { if (correction[k].trim()) d[k] = correction[k].trim().replace(',', '.'); });
+    setBusy(true); setErreur(''); setMessage('');
+    const { error } = await supabase.rpc('corriger_releve_agent_pesee', { p_releve_id: correction.releve, p_donnees: d, p_motif: correction.motif });
+    setBusy(false);
+    if (error) { setErreur(error.message); return; }
+    setMessage("Relevé de l'agent corrigé : l'ancien est conservé, la correction est journalisée (ancienne et nouvelle valeur, auteur, motif). Relancer le rapprochement du relevé CBG concerné.");
+    setCorrection(null);
+    await chargerLignes(ouverte);
+  };
 
-  const pret = !!b.site_id && (!!c('ticket').trim() || !!c('net').trim() || (!!c('brut').trim() && !!c('tare').trim()))
-    && (!b.anomalie || !!c('anomalie_texte').trim()) && (!c('remplace_id') || !!c('motif_remplacement').trim());
+  const exporter = () => exportToCSV(visibles.map((f) => ({
+    Numero: f.numero, Date: f.date_fiche, Site: nomSite.get(f.site_id) ?? '', Poste: f.shift_id ? nomShift.get(f.shift_id) ?? '' : '',
+    Agent: f.agent ?? '', Etat: ETATS_VISIBLES[f.etat_visible]?.libelle ?? f.etat, Pesees: f.nb_pesees, Net_releve_t: f.total_net ?? '',
+    Releves_source_2: f.nb_releves, Ecarts: f.nb_ecarts ?? '', Impressions: f.nb_impressions, Validee_le: f.valide_le ?? '',
+  })), 'fiches-pesee-agent-kogon');
 
   return <div className="space-y-5">
     {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
     {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
 
-    {ctx.peutEcrire && <Panneau titre={c('remplace_id') ? 'Corriger une fiche terrain KOGON' : 'Fiche terrain KOGON : ce que l\'agent observe de la pesée CBG'}>
-      <p className="mb-2 text-xs text-stone-500">L'agent ne pèse pas : il recopie le ticket CBG qu'il voit. Cette fiche ne remplace jamais le relevé officiel CBG. Tout est en tonnes.</p>
-      {ctx.sites.length === 0 ? <ReferentielVide>{SANS_SITE}</ReferentielVide> : <div role="form" aria-label="Fiche terrain KOGON" className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <label className="text-sm">Site *<select value={b.site_id} onChange={(e) => setB({ ...b, site_id: e.target.value, trip_id: '' })} className={CHAMP}><option value="">Choisir</option>{ctx.sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
-          <label className="text-sm">Rotation (si connue)<select value={b.trip_id} onChange={(e) => setB({ ...b, trip_id: e.target.value })} disabled={!b.site_id} className={CHAMP}>
-            <option value="">Non identifiée</option>{voyagesDuSite.map((v) => <option key={v.id} value={v.id}>{v.reference} · {v.planned_date} · {ctx.engins.get(v.vehicle_id ?? '') ?? 'sans camion'}</option>)}</select></label>
-          {CHAMPS_TEXTE.map(([k, l, type]) => <label key={k} className="text-sm">{l}<input type={type ?? 'text'} inputMode={['brut', 'tare', 'net', 'latitude', 'longitude'].includes(k) ? 'decimal' : undefined}
-            value={c(k)} onChange={(e) => poser(k, e.target.value)} className={CHAMP} /></label>)}
+    {ctx.peutEcrire && <Panneau titre="Imprimer une feuille de relevé de pesée (FCBG)">
+      <p className="mb-2 text-xs text-stone-500">Une feuille par agent KOGON, par site (dépôt) et par poste. L'agent relève chaque pesée CBG : il ne pèse pas.</p>
+      <div role="form" aria-label="Impression d'une feuille de pesée" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <label className="text-sm">Date<input type="date" value={impression.date} onChange={(e) => setImpression({ ...impression, date: e.target.value })} className={CHAMP} /></label>
+        <label className="text-sm">Site (dépôt) *<select value={impression.site} onChange={(e) => setImpression({ ...impression, site: e.target.value })} className={CHAMP}><option value="">Choisir</option>
+          {ctx.sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
+        <label className="text-sm">Poste (shift)<select value={impression.shift} onChange={(e) => setImpression({ ...impression, shift: e.target.value })} className={CHAMP}><option value="">Sans poste</option>
+          {shifts.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
+        <label className="text-sm">Agent KOGON *<input value={impression.agent} onChange={(e) => setImpression({ ...impression, agent: e.target.value })} className={CHAMP} /></label>
+        <div className="flex items-end gap-2">
+          <button disabled={busy || !impression.site || !impression.agent.trim()} onClick={imprimer} className="flex items-center gap-2 rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
+          <a href={routeSaisieFiche('tickets-cbg')} className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"><ScanLine className="h-4 w-4" /> Saisir une fiche</a>
         </div>
-        <label className="block text-sm">Observations<textarea value={c('observations')} onChange={(e) => poser('observations', e.target.value)} rows={2} className={CHAMP} /></label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={b.anomalie} onChange={(e) => setB({ ...b, anomalie: e.target.checked })} /> L'agent signale une anomalie</label>
-        {b.anomalie && <label className="block text-sm">Anomalie constatée *<input value={c('anomalie_texte')} onChange={(e) => poser('anomalie_texte', e.target.value)} className={CHAMP} /></label>}
-        {c('remplace_id') && <label className="block text-sm">Motif de la correction *<input value={c('motif_remplacement')} onChange={(e) => poser('motif_remplacement', e.target.value)} className={CHAMP} /></label>}
-        <div className="flex flex-wrap gap-2">
-          <button onClick={garderBrouillon} className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm"><Save className="h-4 w-4" /> Enregistrer le brouillon</button>
-          <button disabled={busy || !pret} onClick={() => envoyer(b)} className="flex items-center gap-2 rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><Send className="h-4 w-4" /> Envoyer la fiche</button>
-          {c('remplace_id') && <button onClick={() => setB(nouveau(b.site_id))} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Abandonner la correction</button>}
+      </div>
+    </Panneau>}
+
+    <Panneau titre="Fiches de l'agent KOGON" action={<button onClick={exporter} disabled={visibles.length === 0} className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>}>
+      <div className="mb-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <label className="text-sm">Recherche<input value={filtre.texte} onChange={(e) => setFiltre({ ...filtre, texte: e.target.value })} placeholder="Numéro ou agent" className={CHAMP} /></label>
+        <label className="text-sm">Site<select value={filtre.site} onChange={(e) => setFiltre({ ...filtre, site: e.target.value })} className={CHAMP}><option value="">Tous</option>
+          {ctx.sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
+        <label className="text-sm">État<select value={filtre.etat} onChange={(e) => setFiltre({ ...filtre, etat: e.target.value })} className={CHAMP}><option value="">Tous</option>
+          {Object.entries(ETATS_VISIBLES).map(([k, v]) => <option key={k} value={k}>{v.libelle}</option>)}</select></label>
+        <label className="text-sm">Du<input type="date" value={filtre.du} onChange={(e) => setFiltre({ ...filtre, du: e.target.value })} className={CHAMP} /></label>
+        <label className="text-sm">Au<input type="date" value={filtre.au} onChange={(e) => setFiltre({ ...filtre, au: e.target.value })} className={CHAMP} /></label>
+      </div>
+      {fiches === null ? <p className="text-sm text-stone-500">Chargement des fiches…</p>
+        : fiches.length === 0 ? <SansDonnees message="Aucune fiche de pesée de l'agent" detail="Imprimez une feuille pour un agent, un site et un poste." />
+        : visibles.length === 0 ? <SansDonnees message="Aucune fiche pour ces filtres" />
+        : <div className="overflow-x-auto"><table aria-label="Fiches de l'agent KOGON" className="w-full text-xs"><thead><tr className="border-b text-left text-stone-500">
+          {([['numero', 'Numéro'], ['date_fiche', 'Date'], ['agent', 'Agent']] as [Tri, string][]).map(([k, l]) => (
+            <th key={k} className="py-2 pr-2"><button onClick={() => trier(k)} className="flex items-center gap-1 font-medium">{l} <ArrowUpDown className="h-3 w-3" /></button></th>))}
+          <th className="py-2 pr-2">Site · poste</th><th className="py-2 pr-2">État</th><th className="py-2 pr-2 text-right">Pesées</th>
+          <th className="py-2 pr-2 text-right">Net relevé</th><th className="py-2 pr-2 text-right">Relevés (source 2)</th><th className="py-2">Actions</th></tr></thead>
+          <tbody>{visibles.map((f) => <tr key={f.fiche_id} className="border-b border-stone-100 align-top">
+            <td className="py-2 pr-2 font-mono">{f.numero}</td><td className="py-2 pr-2">{f.date_fiche}</td><td className="py-2 pr-2">{f.agent ?? '-'}</td>
+            <td className="py-2 pr-2">{nomSite.get(f.site_id) ?? '-'}{f.shift_id ? ` · ${nomShift.get(f.shift_id) ?? ''}` : ''}</td>
+            <td className="py-2 pr-2"><Puce teinte={ETATS_VISIBLES[f.etat_visible]?.teinte ?? 'gris'}>{ETATS_VISIBLES[f.etat_visible]?.libelle ?? f.etat}</Puce>
+              {f.brouillon_le && f.etat === 'saisie_en_cours' && <span className="ml-1 text-stone-500">brouillon</span>}</td>
+            <td className="py-2 pr-2 text-right">{f.nb_pesees}</td><td className="py-2 pr-2 text-right">{nombre(f.total_net)}</td>
+            <td className="py-2 pr-2 text-right">{f.nb_releves}</td>
+            <td className="py-2"><span className="flex flex-wrap gap-1">
+              <button onClick={() => setOuverte(ouverte === f.fiche_id ? null : f.fiche_id)} className="rounded border border-stone-300 px-2 py-1">{ouverte === f.fiche_id ? 'Fermer' : 'Détail'}</button>
+              <button disabled={busy} onClick={() => reimprimer(f)} className="rounded border border-stone-300 px-2 py-1">Réimprimer (copie)</button>
+              <a href={routeSaisieFiche('tickets-cbg', f.numero)} className="rounded border border-stone-300 px-2 py-1">{f.etat_visible === 'saisie' ? 'Contrôler / valider' : 'Saisir'}</a>
+            </span></td></tr>)}</tbody></table></div>}
+    </Panneau>
+
+    {ouverte && <Panneau titre={`Pesées relevées : fiche ${(fiches ?? []).find((f) => f.fiche_id === ouverte)?.numero ?? ''}`}>
+      {lignes === null ? <p className="text-sm text-stone-500">Chargement des pesées…</p> : lignes.length === 0 ? <SansDonnees message="Aucune pesée saisie" detail="Saisir la feuille depuis son numéro." />
+        : <div className="overflow-x-auto"><table aria-label="Pesées relevées par l'agent" className="w-full text-xs"><thead><tr className="border-b text-left text-stone-500">
+          <th className="py-2 pr-2">N°</th><th className="py-2 pr-2">Heure</th><th className="py-2 pr-2">Camion</th><th className="py-2 pr-2">Ticket CBG</th>
+          <th className="py-2 pr-2 text-right">Brut</th><th className="py-2 pr-2 text-right">Tare</th><th className="py-2 pr-2 text-right">Net</th>
+          <th className="py-2 pr-2">Rotation</th><th className="py-2 pr-2">Relevé (source 2)</th><th className="py-2">Observation</th></tr></thead>
+          <tbody>{lignes.map((l) => <tr key={l.ligne_id} className="border-b border-stone-100 align-top">
+            <td className="py-2 pr-2">{l.rang}</td><td className="py-2 pr-2">{dateHeure(l.pese_le)}</td><td className="py-2 pr-2">{l.immatriculation ?? '-'}</td>
+            <td className="py-2 pr-2 font-mono">{l.ticket ?? '-'}</td><td className="py-2 pr-2 text-right">{nombre(l.brut)}</td>
+            <td className="py-2 pr-2 text-right">{nombre(l.tare)}</td><td className="py-2 pr-2 text-right">{nombre(l.net)}</td>
+            <td className="py-2 pr-2">{l.trip_id ? <a className="text-orange-800 underline" href={routeDetail('trips', l.trip_id)}>{refVoyage.get(l.trip_id) ?? 'voyage'}</a> : '-'}
+              {l.rotation_par && <span className="block text-stone-500">par {ROTATION_PAR[l.rotation_par] ?? l.rotation_par}</span>}</td>
+            <td className="py-2 pr-2">{l.releve_kogon_id ? <>{l.releve_corrige ? 'corrigé' : 'enregistré'}
+              {ctx.peutEcrire && l.releve_en_vigueur_id && <button onClick={() => setCorrection({ releve: l.releve_en_vigueur_id as string, ticket: l.ticket ?? '', brut: '', tare: '', net: '', motif: '' })}
+                className="ml-1 inline-flex items-center gap-1 rounded border border-stone-300 px-1"><Pencil className="h-3 w-3" /> Corriger</button>}</> : 'avant validation'}</td>
+            <td className="py-2 text-stone-600">{[l.observation, l.anomalie && `Anomalie : ${l.anomalie}`].filter(Boolean).join(' · ')}</td></tr>)}</tbody></table></div>}
+      {correction && <div role="form" aria-label="Correction d'un relevé de l'agent" className="mt-3 grid gap-3 rounded-lg bg-stone-50 p-3 sm:grid-cols-2 xl:grid-cols-6">
+        <label className="text-sm">Ticket<input value={correction.ticket} onChange={(e) => setCorrection({ ...correction, ticket: e.target.value })} className={CHAMP} /></label>
+        <label className="text-sm">Brut (t)<input inputMode="decimal" value={correction.brut} onChange={(e) => setCorrection({ ...correction, brut: e.target.value })} className={CHAMP} /></label>
+        <label className="text-sm">Tare (t)<input inputMode="decimal" value={correction.tare} onChange={(e) => setCorrection({ ...correction, tare: e.target.value })} className={CHAMP} /></label>
+        <label className="text-sm">Net (t)<input inputMode="decimal" value={correction.net} onChange={(e) => setCorrection({ ...correction, net: e.target.value })} className={CHAMP} /></label>
+        <label className="text-sm">Motif *<input value={correction.motif} onChange={(e) => setCorrection({ ...correction, motif: e.target.value })} className={CHAMP} /></label>
+        <div className="flex items-end gap-2">
+          <button disabled={busy || correction.motif.trim().length < 3} onClick={corriger} className="rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">Corriger</button>
+          <button onClick={() => setCorrection(null)} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm">Annuler</button>
         </div>
+        <p className="text-xs text-stone-500 sm:col-span-2 xl:col-span-6">Valeurs vides : reprises du relevé. Le relevé officiel CBG n'est jamais modifié ; une rotation d'une réconciliation clôturée se corrige par avoir.</p>
       </div>}
     </Panneau>}
 
-    {brouillons.length > 0 && <Panneau titre={`Brouillons sur ce poste (${brouillons.length})`}>
-      <ul className="divide-y divide-stone-100 text-sm">{brouillons.map((x) => <li key={x.client_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-        <span>{x.champs.ticket ? <span className="font-mono">{x.champs.ticket}</span> : 'Sans ticket'} · {nomSite.get(x.site_id) ?? 'site à choisir'} · modifié {dateHeure(x.modifie_le)}</span>
-        <span className="flex gap-1">
-          <button onClick={() => setB(x)} className="rounded border border-stone-300 px-2 py-1 text-xs">Reprendre</button>
-          {ctx.peutEcrire && <button disabled={busy || !x.site_id} onClick={() => envoyer(x)} aria-label={`Envoyer le brouillon ${x.champs.ticket ?? ''}`} className="rounded bg-stone-800 px-2 py-1 text-xs font-bold text-white disabled:opacity-50">Envoyer</button>}
-          <button onClick={() => { supprimerBrouillon(x.client_id); setBrouillons(lireBrouillons()); }} aria-label="Supprimer le brouillon" className="rounded border border-stone-300 px-2 py-1 text-xs"><Trash2 className="h-3 w-3" /></button>
-        </span></li>)}</ul>
-    </Panneau>}
-
-    <Panneau titre="Relevés terrain KOGON en vigueur" action={<button onClick={exporter} disabled={!releves?.length} className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>}>
-      {releves === null ? <p className="text-sm text-stone-500">Chargement des relevés…</p> : releves.length === 0 ? <SansDonnees message="Aucun relevé terrain KOGON" /> :
-        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-stone-500">
-          <th className="py-2 pr-3">Ticket observé</th><th className="py-2 pr-3">Pesée observée</th><th className="py-2 pr-3">Site</th><th className="py-2 pr-3">Rotation</th><th className="py-2 pr-3">Camion</th><th className="py-2 pr-3 text-right">Net</th><th className="py-2 pr-3">Origine</th><th className="py-2" /></tr></thead>
-          <tbody>{releves.map((r) => <tr key={r.id} className="border-b border-stone-100">
-            <td className="py-2 pr-3 font-mono">{r.ticket ?? '-'}</td><td className="py-2 pr-3">{dateHeure(r.heure_pesee_observee)}</td>
-            <td className="py-2 pr-3">{r.site_id ? nomSite.get(r.site_id) ?? '-' : '-'}</td><td className="py-2 pr-3">{r.trip_id ? refVoyage.get(r.trip_id) ?? 'hors liste' : <Puce teinte="orange">Non identifiée</Puce>}</td>
-            <td className="py-2 pr-3">{r.immatriculation_observee ?? '-'}</td><td className="py-2 pr-3 text-right">{nombre(r.net)}</td>
-            <td className="py-2 pr-3">{r.origine === 'rotation' ? <Puce teinte="gris">Saisi avec la rotation</Puce> : <Puce teinte="bleu">Fiche terrain</Puce>}
-              {r.anomalie_signalee && <Puce teinte="rouge">Anomalie : {r.anomalie_texte}</Puce>}{r.remplace_id && <span className="ml-1 text-xs text-stone-500">corrige ({r.motif_remplacement})</span>}</td>
-            <td className="py-2">{ctx.peutEcrire && r.origine === 'fiche_terrain' && <button onClick={() => corriger(r)} className="rounded border border-stone-300 px-2 py-1 text-xs">Corriger</button>}</td>
-          </tr>)}</tbody></table></div>}
-    </Panneau>
-
-    <Panneau titre={`Voyages livrés sans ticket CBG (${sansTicket.length})`}>
-      {sansTicket.length === 0 ? <SansDonnees message="Tous les voyages livrés ont un ticket" /> :
-        <ul className="divide-y divide-stone-100 text-sm">{sansTicket.map((v) => <li key={v.id} className="py-1.5"><span className="font-mono">{v.reference}</span> · {v.planned_date} · {ctx.engins.get(v.vehicle_id ?? '') ?? '-'}</li>)}</ul>}
-    </Panneau>
+    {apercu && <ApercuFeuilles ids={apercu} onFermer={() => setApercu(null)} />}
   </div>;
 };

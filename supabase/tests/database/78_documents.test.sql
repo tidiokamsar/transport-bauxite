@@ -17,7 +17,7 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(45);
+SELECT plan(51);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8f78-000000000001', 'exploit.doc@exemple.invalid'),
@@ -51,7 +51,7 @@ SELECT is((SELECT count(*)::int FROM public.v_documents_modeles_courants WHERE v
   'vingt-quatre modeles courants en version 2 ou plus (FCB-L, FSEC, FINC, FENV inactifs, D-144)');
 SELECT is((SELECT count(*) FILTER (WHERE famille = 'collecte') || '/' || count(*) FILTER (WHERE famille = 'controle')
              || '/' || count(*) FILTER (WHERE famille = 'officiel') FROM public.v_documents_modeles_courants),
-  '16/13/3', 'trois familles reelles : collecte, controle, officiel');
+  '16/13/4', 'trois familles reelles : collecte, controle, officiel (catalogue D-144 et etat mensuel D-146)');
 SELECT is((SELECT count(*)::int FROM public.documents_modeles WHERE version = 1 AND sections = '[]'::jsonb), 24,
   'version 1 intacte (24 modeles, gabarit d''origine)');
 SELECT is((SELECT count(*)::int FROM public.documents_modeles WHERE version = 2 AND jsonb_array_length(sections) < 4), 0,
@@ -237,6 +237,40 @@ SELECT is((public.controler_document_retourne(((SELECT j->>'id' FROM d2))::uuid,
   'controle', 'controle conforme du retour');
 SELECT is((public.archiver_document(((SELECT j->>'id' FROM d2))::uuid, 'Archive de test'))->>'statut',
   'archive', 'document officiel archive apres retour controle');
+
+-- ---------------------------------------------------------------------
+-- Etat mensuel de production (D-146) : donnees validees seulement
+-- ---------------------------------------------------------------------
+RESET ROLE;
+SELECT pg_temp.se_connecter(NULL);
+INSERT INTO public.trips (id, reference, planned_date, vehicle_id, departure_site_id, arrival_site_id, etat, net_weight, accepted_tonnage) VALUES
+  ('00000000-0000-4000-8f78-000000000202', 'TEST-DOC-EM', '2002-04-12', '00000000-0000-4000-8f78-0000000000b1',
+   '00000000-0000-4000-8f78-0000000000a1', '00000000-0000-4000-8f78-0000000000a2', 'ACCEPTED', 38, 37);
+SELECT pg_temp.se_connecter('00000000-0000-4000-8f78-000000000003');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$SELECT public.generer_etat_mensuel_production('00000000-0000-4000-8f78-0000000000a1', '2002-03-15')$$,
+  'P0002', 'Aucune donnee validee sur la periode du 01/03/2002 au 31/03/2002 : etat mensuel de production non genere',
+  'etat mensuel : un mois sans voyage valide est refuse');
+CREATE TEMP TABLE em AS SELECT public.generer_etat_mensuel_production('00000000-0000-4000-8f78-0000000000a1', '2002-04-30') AS j;
+SELECT is((SELECT d.document_number LIKE 'ETAT-MENS-PROD-%' AND d.periode_du = '2002-04-01' AND d.periode_au = '2002-04-30'
+            FROM public.documents d WHERE d.id = ((SELECT j->>'id' FROM em))::uuid), true,
+  'etat mensuel : numero de sa serie, mois civil complet');
+SELECT is((SELECT concat_ws('/', donnees->'totaux'->>'rotations', donnees->'totaux'->>'tonnes_declarees',
+             coalesce(donnees->'totaux'->>'tonnes_documentees', 'aucune'), donnees->'totaux'->>'tonnes_retenues',
+             donnees->'totaux'->>'rotations_sans_ticket')
+            FROM public.documents WHERE id = ((SELECT j->>'id' FROM em))::uuid), '1/38/aucune/37/1',
+  'etat mensuel : declarees, documentees et retenues distinguees, sans valeur inventee');
+SELECT is((SELECT string_agg(e.role_requis || ':' || e.type_etape || ':' || e.cachet, ',' ORDER BY e.ordre)
+            FROM public.documents_etapes e WHERE e.document_id = ((SELECT j->>'id' FROM em))::uuid),
+  'operations_manager:visa:aucun,director:signature:physique', 'etat mensuel : visa du chef d''exploitation puis directeur avec cachet physique');
+SELECT throws_ok($$SELECT public.generer_etat_mensuel_production('00000000-0000-4000-8f78-0000000000a1', '2002-04-01')$$,
+  '23505', NULL, 'etat mensuel : un seul etat par site et par mois');
+RESET ROLE;
+SELECT pg_temp.se_connecter('00000000-0000-4000-8f78-000000000001');
+SET LOCAL ROLE authenticated;
+SELECT is((SELECT (a->>'rotations') || '/' || jsonb_array_length(a->'documents')
+            FROM (SELECT public.apercu_etat_mensuel_production('00000000-0000-4000-8f78-0000000000a1', '2002-04-01') AS a) x),
+  '1/1', 'etat mensuel : apercu des chiffres et du document emis');
 
 -- ---------------------------------------------------------------------
 -- Circuits parametrables, droits d'execution, traces immuables

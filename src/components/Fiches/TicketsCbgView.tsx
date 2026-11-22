@@ -3,6 +3,8 @@ import { RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PeseeRelevesCbg } from './PeseeRelevesCbg';
+import { PeseeFichesKogon } from './PeseeFichesKogon';
+import { SaisieFiche } from './socle/SaisieFiche';
 import { PeseeRapprochement } from './PeseeRapprochement';
 import { PeseeAnomalies } from './PeseeAnomalies';
 import { DossierPeseeVoyage } from './DossierPeseeVoyage';
@@ -21,12 +23,14 @@ import { naviguer, useRoute } from '../ui/routeur';
 // (#/tickets-cbg/releves, /fiches, /rapprochement?releve=, /anomalies) ; les
 // pieces d'un releve s'ouvrent en page (#/tickets-cbg/pieces?releve=).
 
-// D-138 : une seule porte pour le ticket : la fiche FR (numero, module Voyages)
-// ou le releve CBG officiel (poids). Les onglets « fiches terrain KOGON » et
-// « collecte de tickets » (saisies doublons, pesee KOGON) sont retires.
-type Onglet = 'releves' | 'rapprochement' | 'anomalies' | 'dossier';
+// D-145 (correction du proprietaire, 2026-11-22) : l'agent KOGON poste au depot
+// releve sur sa fiche FCBG chaque pesee CBG (il ne pese pas) : espace B. La FR
+// du chauffeur garde seulement le numero du ticket (D-138), qui retrouve la
+// rotation. Saisie de la FCBG : #/tickets-cbg/fiche/saisir?numero=...
+type Onglet = 'releves' | 'fiches' | 'rapprochement' | 'anomalies' | 'dossier';
 const ONGLETS: [Onglet, string][] = [
   ['releves', 'A. Relevés officiels CBG'],
+  ['fiches', "B. Fiches de l'agent KOGON"],
   ['rapprochement', 'C. Rapprochement'],
   ['anomalies', 'D. Anomalies et validations'],
   ['dossier', 'E. Dossier de pesée'],
@@ -65,6 +69,10 @@ export const TicketsCbgView = () => {
 
   const voirRapprochement = (id: string) => setOnglet('rapprochement', `?releve=${encodeURIComponent(id)}`);
 
+  if (enPesee && route.mode === 'action' && route.id === 'fiche' && route.action === 'saisir') {
+    return <SaisieFiche vue="tickets-cbg/fiches" numeroInitial={route.requete.numero ?? ''} />;
+  }
+
   if (enPesee && route.mode === 'detail' && route.id === 'pieces') {
     const ref = route.requete.ref ?? 'relevé';
     return <div className="space-y-4">
@@ -80,7 +88,7 @@ export const TicketsCbgView = () => {
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-2xl font-black text-stone-900">Pesée CBG</h2>
-        <p className="text-sm text-stone-500">CBG pèse (relevé officiel) ; l'agent KOGON relève ce qu'il observe (fiche terrain). Deux sources conservées, rapprochées, chaque écart décidé par une personne.</p></div>
+        <p className="text-sm text-stone-500">CBG pèse au dépôt (relevé officiel, source 1) ; l'agent KOGON relève chaque pesée sur sa fiche (source 2), il ne pèse pas. Deux sources conservées, rapprochées, chaque écart décidé par une personne.</p></div>
       <button onClick={() => { charger(); setVersion((x) => x + 1); }} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     <nav role="tablist" aria-label="Espaces de la pesée" className="flex flex-wrap gap-2">
@@ -90,6 +98,7 @@ export const TicketsCbgView = () => {
     {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
     {!ctx ? <p className="text-sm text-stone-500">Chargement des référentiels…</p> : <div key={version}>
       {onglet === 'releves' && <PeseeRelevesCbg ctx={ctx} onRapproche={voirRapprochement} />}
+      {onglet === 'fiches' && <PeseeFichesKogon ctx={ctx} />}
       {onglet === 'rapprochement' && <PeseeRapprochement key={releveChoisi ?? ''} ctx={ctx} releveInitial={releveChoisi} />}
       {onglet === 'anomalies' && <PeseeAnomalies ctx={ctx} />}
       {onglet === 'dossier' && <DossierPeseeVoyage voyages={ctx.voyages} />}

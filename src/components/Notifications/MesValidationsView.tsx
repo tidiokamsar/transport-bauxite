@@ -26,10 +26,12 @@ interface DocumentASigner {
 
 const libelleType = (t: string) => (TYPES_FICHE as Record<string, { libelle: string } | undefined>)[t]?.libelle ?? t;
 
-/** Page ou le document se signe : sa fiche, ou le dossier du voyage ; sinon aucune. */
+/** Page ou le document se signe : sa fiche, le dossier du voyage ou la page du document de periode ; sinon aucune. */
 const pageDocument = (d: DocumentASigner): string | null => {
   if (d.fiche_id) return routeDetail('fiches', d.fiche_id, 'documents');
   if (d.objet_type === 'voyage' && d.objet_id) return routeDetail('trips', d.objet_id, 'dossier');
+  // Document de periode (etat mensuel de production, D-146 ; etats CBG, rapport de production) : sa page.
+  if (d.objet_type === 'periode') return routeDetail('reports', d.id);
   return null;
 };
 
