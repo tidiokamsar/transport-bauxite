@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_nom">SIGTB Terrain</string>
+    <string name="canal_collecte">Collecte de position</string>
+    <string name="canal_collecte_description">Notification permanente pendant le service : la position du camion est enregistree.</string>
+</resources>

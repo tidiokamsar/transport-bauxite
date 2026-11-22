@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Photos de declaration : prises dans le stockage prive de l'application. -->
+<paths>
+    <files-path name="photos_brutes" path="photos_brutes/" />
+</paths>

@@ -1,0 +1,493 @@
+package gn.sigtb.terrain.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import gn.sigtb.terrain.BuildConfig
+import gn.sigtb.terrain.PhotoPrete
+import gn.sigtb.terrain.coeur.StatutDeclaration
+import gn.sigtb.terrain.coeur.TypeDeclaration
+import gn.sigtb.terrain.donnees.EtatLocal
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+enum class Ecran { ACCUEIL, DECLARER, DIAGNOSTIC, PARAMETRES, CONNEXION, REENREGISTRER }
+
+private val VERT = Color(0xFF1B7F3B)
+private val ORANGE = Color(0xFFB86E00)
+private val ROUGE = Color(0xFFB3261E)
+private val GRIS = Color(0xFF5F6368)
+
+@Composable
+fun ApplicationTerrain(vm: TerrainViewModel, actions: ActionsSysteme) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF1F4E79))) {
+        val etat by vm.etat.collectAsStateWithLifecycle()
+        val message by vm.message.collectAsStateWithLifecycle()
+        var ecran by rememberSaveable { mutableStateOf(Ecran.ACCUEIL) }
+        BackHandler(enabled = ecran != Ecran.ACCUEIL) { ecran = Ecran.ACCUEIL }
+
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("SIGTB Terrain", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                if (BuildConfig.SIGTB_ANON_KEY.isBlank()) {
+                    Bandeau("Build sans cle publique : aucun appel serveur ne peut aboutir (voir la spec, section 9).", ROUGE)
+                }
+                if (etat.revoque) {
+                    Bandeau("Tablette revoquee : plus aucun envoi ni collecte. Contacter l'administrateur.", ROUGE)
+                }
+                etat.versionMinRequise?.let { Bandeau("Mise a jour de l'application requise : $it", ROUGE) }
+                message?.let { m ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(m, Modifier.weight(1f), fontSize = 18.sp)
+                            TextButton(onClick = vm::effacerMessage) { Text("OK", fontSize = 18.sp) }
+                        }
+                    }
+                }
+                when {
+                    !etat.enregistree || ecran == Ecran.REENREGISTRER -> EcranEnregistrement(vm, actions) {
+                        ecran = Ecran.ACCUEIL
+                    }
+                    ecran == Ecran.DECLARER -> EcranDeclarer(vm, actions) { ecran = Ecran.ACCUEIL }
+                    ecran == Ecran.DIAGNOSTIC -> EcranDiagnostic(vm) { ecran = Ecran.ACCUEIL }
+                    ecran == Ecran.PARAMETRES -> EcranParametres(vm, actions) { ecran = Ecran.ACCUEIL }
+                    ecran == Ecran.CONNEXION -> EcranConnexion(vm) { ecran = Ecran.ACCUEIL }
+                    else -> EcranAccueil(vm, actions) { ecran = it }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------- composants
+
+@Composable
+fun GrosBouton(texte: String, actif: Boolean = true, couleur: Color? = null, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = actif,
+        modifier = Modifier.fillMaxWidth().height(76.dp),
+        colors = if (couleur != null) ButtonDefaults.buttonColors(containerColor = couleur) else ButtonDefaults.buttonColors(),
+    ) { Text(texte, fontSize = 22.sp, fontWeight = FontWeight.SemiBold) }
+}
+
+@Composable
+fun BoutonSecondaire(texte: String, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().height(60.dp)) { Text(texte, fontSize = 18.sp) }
+}
+
+@Composable
+fun Bandeau(texte: String, couleur: Color) {
+    Text(
+        texte,
+        Modifier.fillMaxWidth().background(couleur).padding(12.dp),
+        color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+    )
+}
+
+@Composable
+fun Ligne(libelle: String, valeur: String, couleur: Color = Color.Unspecified) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text(libelle, Modifier.weight(0.45f), fontSize = 17.sp, color = GRIS)
+        Text(valeur, Modifier.weight(0.55f), fontSize = 17.sp, color = couleur, fontWeight = FontWeight.Medium)
+    }
+}
+
+private val formatHeure = SimpleDateFormat("dd/MM HH:mm:ss", Locale.FRANCE)
+
+fun heure(ms: Long?): String = ms?.let { formatHeure.format(Date(it)) } ?: "jamais"
+
+fun age(ms: Long?, maintenant: Long): String {
+    if (ms == null) return "jamais"
+    val s = (maintenant - ms) / 1000
+    return when {
+        s < 0 -> "dans le futur (horloge ?)"
+        s < 60 -> "il y a $s s"
+        s < 3600 -> "il y a ${s / 60} min"
+        else -> "il y a ${s / 3600} h ${(s % 3600) / 60} min"
+    }
+}
+
+// ---------------------------------------------------------------------------- enregistrement
+
+@Composable
+fun EcranEnregistrement(vm: TerrainViewModel, actions: ActionsSysteme, retour: () -> Unit) {
+    val etat by vm.etat.collectAsStateWithLifecycle()
+    val occupe by vm.occupe.collectAsStateWithLifecycle()
+    var code by rememberSaveable { mutableStateOf("") }
+    var serie by rememberSaveable { mutableStateOf("") }
+    Text("Enregistrement de la tablette", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    Text(
+        "Saisir ou scanner le code d'invitation a usage unique remis par l'administrateur SIGTB. " +
+            "Le code expire apres quelques minutes.",
+        fontSize = 17.sp,
+    )
+    OutlinedTextField(
+        value = code, onValueChange = { code = it.uppercase().take(9) },
+        label = { Text("Code d'invitation (XXXX-XXXX)") },
+        singleLine = true, modifier = Modifier.fillMaxWidth(),
+        textStyle = MaterialTheme.typography.headlineSmall,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+    )
+    BoutonSecondaire("Scanner le code QR") {
+        actions.scannerCode { lu -> if (lu != null) code = lu }
+    }
+    OutlinedTextField(
+        value = serie, onValueChange = { serie = it.take(60) },
+        label = { Text("Numero de serie (etiquette de la tablette, facultatif)") },
+        singleLine = true, modifier = Modifier.fillMaxWidth(),
+    )
+    GrosBouton(if (occupe) "Enregistrement..." else "Enregistrer la tablette", actif = !occupe && code.length >= 8) {
+        vm.enregistrer(code, serie)
+    }
+    if (etat.enregistree) BoutonSecondaire("Annuler", retour)
+}
+
+// ---------------------------------------------------------------------------- accueil
+
+@Composable
+fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, aller: (Ecran) -> Unit) {
+    val etat by vm.etat.collectAsStateWithLifecycle()
+    val inst by vm.instantane.collectAsStateWithLifecycle()
+    val positions by vm.positionsEnAttente.collectAsStateWithLifecycle()
+    val declarations by vm.declarationsEnAttente.collectAsStateWithLifecycle()
+
+    CarteEtat(etat)
+
+    val manque = !inst.permissionPrecise || !inst.permissionArrierePlan || !inst.permissionNotifications ||
+        !inst.batterieNonOptimisee || !inst.localisationActive
+    if (manque && !etat.revoque) CartePermissions(inst, actions)
+
+    if (etat.revoque) {
+        GrosBouton("Reenregistrer avec un nouveau code") { aller(Ecran.REENREGISTRER) }
+        BoutonSecondaire("Diagnostic") { aller(Ecran.DIAGNOSTIC) }
+        return
+    }
+    if (!etat.serviceActif) {
+        GrosBouton("Demarrer le service terrain", actif = inst.permissionPrecise, couleur = VERT) { vm.demarrerService() }
+    }
+    GrosBouton("Declarer") { aller(Ecran.DECLARER) }
+    if (etat.chauffeurIdentifiant == null) {
+        GrosBouton("Connexion du chauffeur") { aller(Ecran.CONNEXION) }
+    } else {
+        BoutonSecondaire("Deconnecter ${etat.chauffeurIdentifiant}") { vm.deconnecter() }
+    }
+    GrosBouton("Diagnostic") { aller(Ecran.DIAGNOSTIC) }
+    Text(
+        "En attente d'envoi : $positions position(s), $declarations declaration(s)",
+        fontSize = 17.sp, color = if (positions + declarations > 0) ORANGE else GRIS,
+    )
+    TextButton(onClick = { aller(Ecran.PARAMETRES) }) { Text("Parametres (reserve au technicien)", fontSize = 16.sp) }
+}
+
+@Composable
+fun CarteEtat(etat: EtatLocal) {
+    val (texteCollecte, couleur) = when {
+        etat.revoque -> "Arretee : tablette revoquee" to ROUGE
+        etat.collecteActive -> "Active" to VERT
+        !etat.serviceActif -> "Service arrete" to GRIS
+        else -> "Arretee : ${etat.motifBlocage ?: "en attente"}" to ORANGE
+    }
+    val shift: String = etat.posteLibelle ?: when {
+        etat.enService == true -> "Ouvert"
+        etat.configurationRecueMs == null -> "Inconnu (configuration non recue)"
+        else -> "Aucun shift ouvert"
+    }
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF2F5F9)),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Ligne("Camion", etat.immatriculation ?: if (etat.vehicleId != null) "Associe" else "Non associe")
+            Ligne("Chauffeur", etat.chauffeurIdentifiant ?: etat.chauffeurServeur ?: "Non connecte")
+            Ligne("Shift", shift)
+            Ligne("Note d'information", when (etat.noteInformationSignee) { true -> "Signee"; false -> "Non signee"; null -> "Inconnue" },
+                if (etat.noteInformationSignee == true) VERT else ORANGE)
+            Ligne("Tablette", etat.etatAppareil ?: "Inconnu")
+            Spacer(Modifier.height(8.dp))
+            Text("Collecte GPS : $texteCollecte", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = couleur)
+        }
+    }
+}
+
+@Composable
+fun CartePermissions(inst: Instantane, actions: ActionsSysteme) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF4E5))) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Reglages necessaires", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "La position du camion n'est enregistree que pendant le service (shift ouvert, note d'information signee). " +
+                    "Elle sert au suivi des rotations et n'est visible que par l'exploitation, la direction et l'administrateur.",
+                fontSize = 16.sp,
+            )
+            if (!inst.localisationActive) BoutonSecondaire("Activer la localisation de la tablette", actions.ouvrirReglagesLocalisation)
+            if (!inst.permissionPrecise) BoutonSecondaire("Autoriser la position precise", actions.demanderLocalisation)
+            if (inst.permissionPrecise && !inst.permissionArrierePlan) {
+                Text("Choisir « Toujours autoriser » : la collecte continue ecran verrouille.", fontSize = 16.sp)
+                BoutonSecondaire("Autoriser la position en permanence", actions.demanderArrierePlan)
+            }
+            if (!inst.permissionNotifications) {
+                Text("La notification permanente signale que la collecte est en cours.", fontSize = 16.sp)
+                BoutonSecondaire("Autoriser les notifications", actions.demanderNotifications)
+            }
+            if (!inst.batterieNonOptimisee) {
+                Text("Sans cette exemption, Android peut suspendre la collecte et l'envoi.", fontSize = 16.sp)
+                BoutonSecondaire("Desactiver l'optimisation de batterie", actions.demanderBatterie)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------- connexion
+
+@Composable
+fun EcranConnexion(vm: TerrainViewModel, retour: () -> Unit) {
+    val occupe by vm.occupe.collectAsStateWithLifecycle()
+    val etat by vm.etat.collectAsStateWithLifecycle()
+    var identifiant by rememberSaveable { mutableStateOf("") }
+    var motDePasse by remember { mutableStateOf("") }
+    if (etat.chauffeurIdentifiant != null) {
+        Text("Chauffeur connecte : ${etat.chauffeurIdentifiant}", fontSize = 20.sp)
+        GrosBouton("Retour", onClick = retour)
+        return
+    }
+    Text("Connexion du chauffeur", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    OutlinedTextField(
+        value = identifiant, onValueChange = { identifiant = it.trim() }, label = { Text("Identifiant (e-mail)") },
+        singleLine = true, modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+    )
+    OutlinedTextField(
+        value = motDePasse, onValueChange = { motDePasse = it }, label = { Text("Mot de passe") },
+        singleLine = true, modifier = Modifier.fillMaxWidth(),
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+    )
+    GrosBouton(if (occupe) "Connexion..." else "Se connecter", actif = !occupe && identifiant.isNotBlank() && motDePasse.isNotEmpty()) {
+        vm.connecter(identifiant, motDePasse)
+        motDePasse = ""
+    }
+    BoutonSecondaire("Retour", retour)
+}
+
+// ---------------------------------------------------------------------------- declarer
+
+@Composable
+fun EcranDeclarer(vm: TerrainViewModel, actions: ActionsSysteme, retour: () -> Unit) {
+    val etat by vm.etat.collectAsStateWithLifecycle()
+    val recentes by vm.declarationsRecentes.collectAsStateWithLifecycle()
+    var type by rememberSaveable { mutableStateOf<TypeDeclaration?>(null) }
+    var observation by rememberSaveable { mutableStateOf("") }
+    val photos = remember { mutableStateListOf<PhotoPrete>() }
+
+    Text("Declarer", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    if (etat.chauffeurIdentifiant == null) {
+        Bandeau("Aucun chauffeur connecte : la declaration reste sur la tablette jusqu'a la connexion.", ORANGE)
+    }
+    val choisi = type
+    if (choisi == null) {
+        TypeDeclaration.entries.chunked(2).forEach { paire ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                paire.forEach { t ->
+                    Button(
+                        onClick = { type = t },
+                        modifier = Modifier.weight(1f).height(96.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (t == TypeDeclaration.ACCIDENT || t == TypeDeclaration.PANNE) ROUGE
+                            else MaterialTheme.colorScheme.primary,
+                        ),
+                    ) { Text(t.libelle, fontSize = 21.sp, fontWeight = FontWeight.SemiBold) }
+                }
+                if (paire.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        BoutonSecondaire("Retour", retour)
+    } else {
+        Text(choisi.libelle, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        OutlinedTextField(
+            value = observation, onValueChange = { observation = it.take(1000) },
+            label = { Text("Observation (facultatif)") },
+            modifier = Modifier.fillMaxWidth().height(140.dp),
+        )
+        Text("Photos : ${photos.size} / 3", fontSize = 17.sp)
+        if (photos.size < 3) {
+            BoutonSecondaire("Prendre une photo") { actions.prendrePhoto { p -> if (p != null) photos.add(p) } }
+        }
+        GrosBouton("Enregistrer la declaration", couleur = VERT) {
+            vm.declarer(choisi, observation, photos.toList())
+            type = null; observation = ""; photos.clear()
+        }
+        BoutonSecondaire("Annuler") {
+            photos.forEach { it.fichier.delete() }
+            type = null; observation = ""; photos.clear()
+        }
+    }
+
+    if (recentes.isNotEmpty()) {
+        Text("Dernieres declarations", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        recentes.forEach { d ->
+            val couleur = when (d.statut) {
+                StatutDeclaration.SYNCHRONISEE -> VERT
+                StatutDeclaration.A_ARBITRER, StatutDeclaration.ERREUR_DEFINITIVE -> ROUGE
+                else -> ORANGE
+            }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("${TypeDeclaration.depuisCode(d.type)?.libelle ?: d.type} - ${heure(d.captureLe)}", fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                    Text(StatutDeclaration.libelle(d.statut), color = couleur, fontSize = 16.sp)
+                    d.motif?.let { Text(it, fontSize = 15.sp, color = GRIS) }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------- diagnostic
+
+@Composable
+fun EcranDiagnostic(vm: TerrainViewModel, retour: () -> Unit) {
+    val e by vm.etat.collectAsStateWithLifecycle()
+    val i by vm.instantane.collectAsStateWithLifecycle()
+    val positions by vm.positionsEnAttente.collectAsStateWithLifecycle()
+    val ancienne by vm.plusAncienneEnAttente.collectAsStateWithLifecycle()
+    val rejetees by vm.positionsRejetees.collectAsStateWithLifecycle()
+    val ancienAppareil by vm.positionsAncienAppareil.collectAsStateWithLifecycle()
+    val declarations by vm.declarationsEnAttente.collectAsStateWithLifecycle()
+    val declErreur by vm.declarationsEnErreur.collectAsStateWithLifecycle()
+    val now = i.maintenantMs
+
+    Text("Diagnostic", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("File locale", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Ligne("Positions en attente", "$positions", if (positions > 0) ORANGE else VERT)
+            Ligne("Plus ancienne en attente", age(ancienne, now))
+            Ligne("Positions rejetees (conservees)", "$rejetees", if (rejetees > 0) ROUGE else Color.Unspecified)
+            if (ancienAppareil > 0) Ligne("Positions d'un ancien enregistrement", "$ancienAppareil (non transmissibles)", ROUGE)
+            Ligne("Declarations en attente", "$declarations", if (declarations > 0) ORANGE else VERT)
+            Ligne("Declarations refusees ou en erreur", "$declErreur", if (declErreur > 0) ROUGE else Color.Unspecified)
+            Ligne("Dernier envoi de positions", "${heure(e.dernierEnvoiPositionsMs)} (${age(e.dernierEnvoiPositionsMs, now)})")
+            Ligne("Dernier envoi de declarations", heure(e.dernierEnvoiDeclarationsMs))
+            Ligne("Derniere sante envoyee", heure(e.derniereSanteMs))
+            Ligne("Derniere erreur", e.derniereErreur?.let { "$it (${heure(e.derniereErreurMs)})" } ?: "aucune",
+                if (e.derniereErreur != null) ROUGE else Color.Unspecified)
+        }
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("GPS", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Ligne("Localisation systeme", if (i.localisationActive) "Activee" else "Desactivee", if (i.localisationActive) VERT else ROUGE)
+            Ligne("Recepteur GPS", if (i.gpsActive) "Actif" else "Inactif", if (i.gpsActive) VERT else ROUGE)
+            Ligne("Collecte", if (e.collecteActive) "Active" else "Arretee : ${e.motifBlocage ?: "-"}", if (e.collecteActive) VERT else ORANGE)
+            Ligne("Source", e.fournisseurLocalisation ?: "-")
+            Ligne("Deplacement", e.etatDeplacement ?: "Inconnu")
+            Ligne("Intervalle de collecte", e.intervalleS?.let { "$it s" } ?: "-")
+            Ligne("Derniere position (capture)", "${heure(e.derniereCaptureMs)} (${age(e.derniereCaptureMs, now)})")
+            Ligne("Precision", e.dernierePrecisionM?.let { "%.0f m".format(it) } ?: "-")
+        }
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Tablette", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Ligne("Reseau", i.reseau, if (i.reseau == "aucun") ORANGE else VERT)
+            Ligne("Batterie", i.batteriePct?.let { "$it %" + if (i.enCharge) " (en charge)" else "" } ?: "inconnue")
+            Ligne("Optimisation batterie", if (i.batterieNonOptimisee) "Desactivee (bien)" else "Active (risque d'arret)",
+                if (i.batterieNonOptimisee) VERT else ROUGE)
+            Ligne("Permission precise", if (i.permissionPrecise) "Oui" else "Non", if (i.permissionPrecise) VERT else ROUGE)
+            Ligne("Permission permanente", if (i.permissionArrierePlan) "Oui" else "Non", if (i.permissionArrierePlan) VERT else ROUGE)
+            Ligne("Notifications", if (i.permissionNotifications) "Oui" else "Non")
+            Ligne("Service", if (e.serviceActif) "En cours" else "Arrete")
+            Ligne("Dernier demarrage", heure(e.dernierDemarrageServiceMs))
+            Ligne("Dernier arret", heure(e.dernierArretServiceMs))
+            Ligne("Derive d'horloge (serveur - tablette)", e.deriveHorlogeMs?.let { "${it / 1000} s" } ?: "inconnue")
+            Ligne("Configuration recue", "${heure(e.configurationRecueMs)} (${age(e.configurationRecueMs, now)})")
+            Ligne("Version", BuildConfig.VERSION_NAME)
+        }
+    }
+    GrosBouton("Envoyer maintenant") { vm.envoyerMaintenant() }
+    BoutonSecondaire("Retour", retour)
+}
+
+// ---------------------------------------------------------------------------- parametres
+
+@Composable
+fun EcranParametres(vm: TerrainViewModel, actions: ActionsSysteme, retour: () -> Unit) {
+    val e by vm.etat.collectAsStateWithLifecycle()
+    var confirmerArret by remember { mutableStateOf(false) }
+    Text("Parametres (reserve au technicien)", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Ligne("Serveur", BuildConfig.SIGTB_URL)
+            Ligne("Appareil", e.appareilId ?: "-")
+            Ligne("Etat", e.etatAppareil ?: "-")
+            val f = e.parametresFrequence()
+            Ligne("Frequences (s)", "mouvement ${f.mouvementS}, lent ${f.lentS}, arret ${f.arretS}, immobilisation ${f.immobilisationS}")
+            Ligne("Origine des frequences", if (e.frequences != null) "Serveur" else "Valeurs initiales du CDC")
+            Ligne("Taille de lot", "${e.lotReduit ?: e.lotMax ?: 200}")
+        }
+    }
+    GrosBouton("Actualiser la configuration") { vm.actualiser() }
+    BoutonSecondaire("Reglages de localisation", actions.ouvrirReglagesLocalisation)
+    BoutonSecondaire("Reglages de l'application", actions.ouvrirReglagesApplication)
+    BoutonSecondaire("Optimisation de batterie", actions.demanderBatterie)
+    if (e.serviceActif) {
+        Button(
+            onClick = { confirmerArret = true },
+            modifier = Modifier.fillMaxWidth().height(60.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = ROUGE),
+        ) { Text("Arreter le service terrain", fontSize = 18.sp) }
+    }
+    BoutonSecondaire("Retour", retour)
+    if (confirmerArret) {
+        AlertDialog(
+            onDismissRequest = { confirmerArret = false },
+            title = { Text("Arreter le service ?") },
+            text = { Text("Plus aucune position ne sera collectee jusqu'au redemarrage du service. Les donnees en attente sont conservees.") },
+            confirmButton = { TextButton(onClick = { confirmerArret = false; vm.arreterService() }) { Text("Arreter") } },
+            dismissButton = { TextButton(onClick = { confirmerArret = false }) { Text("Annuler") } },
+        )
+    }
+}

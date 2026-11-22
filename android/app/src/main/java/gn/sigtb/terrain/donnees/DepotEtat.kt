@@ -1,0 +1,123 @@
+package gn.sigtb.terrain.donnees
+
+import android.content.Context
+import android.util.Log
+import gn.sigtb.terrain.coeur.EtatService
+import gn.sigtb.terrain.coeur.ParametresFrequence
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * Etat non secret de la tablette, persiste en JSON dans des preferences privees et publie en
+ * StateFlow pour l'interface et le service (meme processus). Les secrets sont dans CoffreSecrets.
+ */
+@Serializable
+data class EtatLocal(
+    // Enregistrement
+    val appareilId: String? = null,
+    val etatAppareil: String? = null,
+    val revoque: Boolean = false,
+    val versionMinRequise: String? = null,
+    // Configuration recue du serveur
+    val configurationRecueMs: Long? = null,
+    val vehicleId: String? = null,
+    val immatriculation: String? = null,
+    val frequences: FrequencesServeur? = null,
+    val lotMax: Int? = null,
+    val lotReduit: Int? = null,
+    val enService: Boolean? = null,
+    val posteLibelle: String? = null,
+    val chauffeurServeur: String? = null,
+    val noteInformationSignee: Boolean? = null,
+    val finPrevueMs: Long? = null,
+    /** serveur_le moins l'heure locale a la reception : affiche, jamais applique aux captures. */
+    val deriveHorlogeMs: Long? = null,
+    // Chauffeur
+    val chauffeurIdentifiant: String? = null,
+    val sessionExpireMs: Long? = null,
+    val sessionTerrainId: String? = null,
+    val tripIdEnCours: String? = null,
+    // Service et collecte
+    val serviceDemande: Boolean = false,
+    val serviceActif: Boolean = false,
+    val collecteActive: Boolean = false,
+    val motifBlocage: String? = null,
+    val etatDeplacement: String? = null,
+    val intervalleS: Int? = null,
+    val fournisseurLocalisation: String? = null,
+    // Derniere mesure enregistree
+    val derniereLatitude: Double? = null,
+    val derniereLongitude: Double? = null,
+    val dernierePrecisionM: Float? = null,
+    val derniereCaptureMs: Long? = null,
+    // Diagnostic
+    val dernierEnvoiPositionsMs: Long? = null,
+    val dernierEnvoiDeclarationsMs: Long? = null,
+    val derniereSanteMs: Long? = null,
+    val derniereErreur: String? = null,
+    val derniereErreurMs: Long? = null,
+    val dernierDemarrageServiceMs: Long? = null,
+    val dernierArretServiceMs: Long? = null,
+) {
+    val enregistree: Boolean get() = appareilId != null
+
+    fun etatService(): EtatService? = configurationRecueMs?.let {
+        EtatService(etatAppareil, vehicleId, enService, noteInformationSignee, finPrevueMs, it)
+    }
+
+    fun parametresFrequence(): ParametresFrequence {
+        val f = frequences ?: return ParametresFrequence()
+        return ParametresFrequence(
+            mouvementS = f.mouvementS,
+            lentS = f.lentS,
+            arretS = f.arretS,
+            immobilisationS = f.immobilisationS,
+        )
+    }
+}
+
+@Serializable
+data class FrequencesServeur(val mouvementS: Int, val lentS: Int, val arretS: Int, val immobilisationS: Int)
+
+class DepotEtat(context: Context) {
+
+    private val prefs = context.applicationContext.getSharedPreferences(FICHIER, Context.MODE_PRIVATE)
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+    private val flux = MutableStateFlow(charger())
+
+    val etat: StateFlow<EtatLocal> = flux.asStateFlow()
+
+    val courant: EtatLocal get() = flux.value
+
+    @Synchronized
+    fun maj(transformation: (EtatLocal) -> EtatLocal): EtatLocal {
+        val nouveau = transformation(flux.value)
+        if (nouveau != flux.value) {
+            prefs.edit().putString(CLE, json.encodeToString(EtatLocal.serializer(), nouveau)).commit()
+            flux.value = nouveau
+        }
+        return nouveau
+    }
+
+    fun noterErreur(message: String, maintenantMs: Long = System.currentTimeMillis()) {
+        maj { it.copy(derniereErreur = message, derniereErreurMs = maintenantMs) }
+    }
+
+    private fun charger(): EtatLocal {
+        val brut = prefs.getString(CLE, null) ?: return EtatLocal()
+        return try {
+            json.decodeFromString(EtatLocal.serializer(), brut)
+        } catch (e: Exception) {
+            Log.e("SigtbEtat", "Etat local illisible, reinitialise", e)
+            EtatLocal()
+        }
+    }
+
+    companion object {
+        private const val FICHIER = "sigtb_etat"
+        private const val CLE = "etat"
+    }
+}
