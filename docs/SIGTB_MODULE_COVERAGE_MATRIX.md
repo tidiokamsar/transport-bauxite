@@ -1,5 +1,42 @@
 # SIGTB : matrice de couverture des 26 modules (standard des 12 blocs)
 
+## État au regard du CDC directeur (2026-11-22)
+
+Ajouté le 2026-11-22 (`date -u`) sur `origin/main` `65dd61f`, par le LOT 0 du CDC directeur (`docs/SIGTB_CAHIER_DES_CHARGES_DIRECTEUR.md`). Détail, preuves et anomalies : `docs/SIGTB_AUDIT_EXISTANT.md` ; cible : `docs/SIGTB_ARCHITECTURE_CIBLE.md`. Le reste de ce document (matrice des 12 blocs du 2026-11-17) n'est pas réécrit. Classes : inexistant, maquette, partiel, opérationnel, opérationnel et déployé (release consignée : `858cc1d`, 2026-11-21).
+
+| N° | Module | État réel | Écart principal au CDC directeur | Lot CDC-D |
+|---|---|---|---|---|
+| 01 | Command Center | Opérationnel et déployé | Aucun indicateur de position, d'attente ni de mouvement | 6, 12 |
+| 02 | Organisation et administration | Opérationnel et déployé | Administration des appareils inexistante | 2 |
+| 03 | Sites et infrastructures | Partiel (déployé) | Aucune géométrie, aucun tronçon ; second référentiel `geofence_zones` | 5, 7 |
+| 04 | Planification | Opérationnel et déployé | Besoins en ressources et capacités partiels | 12 |
+| 05 | Shift Management | Opérationnel et déployé | Rattachement des événements au shift par règles de temps partiel | 8 |
+| 06 | Dispatch et affectation | Opérationnel et déployé (niveau 1, niveau 2 partiel) | Recommandation dans le navigateur, sans position ni file | 13 à 17 |
+| 07 | Voyages et rotations | Opérationnel et déployé | Aucun événement détecté ; acceptation des tonnes hors rapprochement (I1) | 8, 10, 12 |
+| 08 | Fleet Management | Opérationnel et déployé | Charge utile et poids brut maximal non distingués ; aucun terminal associé | 2, 10 |
+| 09 | Chauffeurs | Opérationnel et déployé | Aucun parcours chauffeur sur tablette | 3 |
+| 10 | Neemba | Opérationnel et déployé | Contrôle à l'heure sur pointages non validés (I3) | 10 |
+| 11 | Maintenance et fiabilité | Opérationnel et déployé | FRET (D-143) sur `main`, non déployée | 10 |
+| 12 | Pneumatiques | Opérationnel et déployé | Coûts sur tonnage provisoire (I7) | 10 |
+| 13 | Carburant | Opérationnel et déployé | Ratios sur données non validées (I7) ; pilote FC sur `main` | 10 |
+| 14 | Pesée et rapprochement CBG | Opérationnel et déployé | Net SIGTB (brut CBG - tare) ni persisté ni rapproché ; arbitrage A7 | 10 |
+| 15 | Fournisseurs | Opérationnel et déployé | - | - |
+| 16 | Achats | Opérationnel et déployé (partiel) | Rapprochement trois voies absent | - |
+| 17 | Stocks et magasins | Opérationnel et déployé | - | - |
+| 18 | Moyens généraux | Opérationnel et déployé (partiel) | Décisions par `window.prompt` | - |
+| 19 | Contrats et engagements | Opérationnel et déployé | Distances et heures sans source machine | 10, 18 |
+| 20 | Finance et facturation | Opérationnel et déployé | Ligne de facture non visible depuis le voyage (I6) | 10 |
+| 21 | Reporting et BI | Partiel (déployé) | Indicateurs GPS, cycles et files absents | 12 |
+| 22 | HSE | Partiel (déployé) | Aucun lien événement terrain vers incident | 8, 9 |
+| 23 | Documents et GED | Partiel (déployé) | Photos terrain hors ligne absentes | 8 |
+| 24 | Bureau numérique et workflow | Partiel (déployé) | Délais, rappels, escalades absents | 9 |
+| 25 | Portails partenaires | Inexistant | Déclencheur maintenu | - |
+| 26 | Intelligence opérationnelle et IA | Partiel | Ni anomalie sur positions ni prévision ; déclencheur maintenu | 14 à 16 |
+| - | Suivi GPS, Intelligence flotte, Historique, Géorepérage (CDC-D 2.2) | Maquette (aucune source réelle) | Quatre tables de positions, heure de capture absente ; retour au menu réglé par D-147 | 5 à 7 |
+| - | Application Android, appareils, synchronisation terrain | Inexistant (porte serveur D-103 sans client) | Tout le CDC-D 6 | 2 à 4 |
+
+> **Erratum du 2026-11-22 (`date -u`, règle D-070).** Constats faux dans la suite de ce document, laissés tels quels et corrigés ici : (1) « Production de référence » donne `8df078d` comme dernière release consignée ; la dernière consignée au journal (`docs/SIGTB_2.0_HEBERGEMENT_VPS.md` section 11) est `858cc1d` du 2026-11-21 (94 migrations jusqu'à `20261129130000`). (2) Constat transverse 1 : « aucun stockage de fichiers dans le dépôt » ; le stockage des pièces existe et est déployé (D-083, bucket privé `pieces`, migration `20261121200000`, `deploy/vps/sigtb.caddy` l. 31). (3) Module 22, bloc 01 et J4 écart 1 : `ESGTrackingView` n'est plus au menu (D-139, PR #136 fusionnée sur `main`). (4) La synthèse J4 range « GPS » parmi les déclencheurs à ne pas commencer : la levée de ce déclencheur pour le développement est proposée comme décision du LOT 1 (`docs/SIGTB_AUDIT_EXISTANT.md`, A1).
+
 **État au 2026-11-17 (`date -u`), sur `main` 33ab8ef.** Refaite sur le standard des 12 blocs (D-077) à partir des 26 fiches du catalogue maître (`docs/catalogue/MODULE_NN_*.md`, modèle `docs/catalogue/MODELE_FICHE_MODULE.md`, index `docs/catalogue/README.md`), rédigées le 2026-11-16 sur `main` 8df078d, puis mise à jour des lots fusionnés depuis (PR #97 à #102), chaque changement étant vérifié dans le code (fichier, fonction, test) avant de promouvoir une case.
 
 Ce document remplace la matrice par fonctionnalité du 2026-11-15 (statuts DÉPLOYÉ, À TESTER, EXISTANT, À CORRIGER, NON CONFORME), qui reste lisible dans l'historique Git (`git show 33ab8ef:docs/SIGTB_MODULE_COVERAGE_MATRIX.md`). Le détail fonctionnel (écrans, champs, transitions, tables, fonctions) est dans les fiches ; la matrice en donne l'état par bloc et les écarts ordonnés. L'ordre d'exécution reste celui de `docs/SIGTB_MASTER_EXECUTION_PLAN.md`.
