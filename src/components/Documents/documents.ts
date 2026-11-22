@@ -60,5 +60,18 @@ export const PREUVES: { valeur: string; libelle: string }[] = [
 
 export const estSignable = (statut: string) => statut === 'genere' || statut === 'en_signature';
 
+// Role attendu a une etape de circuit, en clair.
+export const ROLES_CIRCUIT: Record<string, string> = {
+  admin: 'Administrateur',
+  director: 'Directeur général',
+  operations_manager: "Chef d'exploitation",
+  fleet_manager: 'Responsable du parc',
+  maintenance_chief: 'Chef de maintenance',
+  logistician: 'Logisticien',
+  accountant: 'Comptable',
+  contract_manager: 'Chargé de contrats et facturation',
+};
+export const libelleRole = (r: string | null | undefined) => (r ? ROLES_CIRCUIT[r] ?? r : '—');
+
 /** Image SVG generee par le serveur (cachet_svg), rendue en image : aucun script execute. */
 export const imageCachet = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

@@ -51,6 +51,8 @@ const MaintenanceView = lazy(() => import('./components/Maintenance/MaintenanceV
 const FacturesView = lazy(() => import('./components/Facturation/FacturesView').then(m => ({ default: m.FacturesView })));
 const ReconciliationView = lazy(() => import('./components/Facturation/ReconciliationView').then(m => ({ default: m.ReconciliationView })));
 const ReportsView = lazy(() => import('./components/Reports/ReportsView').then(m => ({ default: m.ReportsView })));
+const EtatMensuelProduction = lazy(() => import('./components/Reports/EtatMensuelProduction').then(m => ({ default: m.EtatMensuelProduction })));
+const PageDocument = lazy(() => import('./components/Documents/PageDocument').then(m => ({ default: m.PageDocument })));
 const AdminSettingsView = lazy(() => import('./components/Settings/AdminSettingsView').then(m => ({ default: m.AdminSettingsView })));
 const PneusView = lazy(() => import('./components/Pneus/PneusView').then(m => ({ default: m.PneusView })));
 const MoyensGenerauxView = lazy(() => import('./components/MoyensGeneraux/MoyensGenerauxView').then(m => ({ default: m.MoyensGenerauxView })));
@@ -250,7 +252,12 @@ const MainApp = () => {
       case 'hr-payroll':
         return <PayrollView />;
       case 'reports':
-        return <ReportsView />;
+        // Documents officiels de periode (D-146) : page du document a #/reports/<id>.
+        if (route.mode === 'detail' && route.id) return <PageDocument id={route.id} />;
+        return <OngletsVue onglets={[
+          { id: 'rapports', libelle: 'Rapports', contenu: () => <ReportsView /> },
+          { id: 'etat-mensuel', libelle: 'État mensuel de production', contenu: () => <EtatMensuelProduction /> },
+        ]} />;
       case 'esg-tracking':
         return <ESGTrackingView />;
       case 'iot-dashboard':
