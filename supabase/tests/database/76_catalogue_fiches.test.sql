@@ -30,7 +30,7 @@ SELECT has_table('public', 'fiches_catalogue', 'table du catalogue');
 SELECT is((SELECT count(*)::int FROM public.fiches_catalogue), 46,
   'historique conserve : 21 versions 1, 17 versions 2, 8 codes crees (D-144)');
 SELECT is((SELECT string_agg(code, ',' ORDER BY code) FROM public.v_fiches_catalogue_actives
-            WHERE etat_integration = 'operationnel'), 'FC,FR,FRET', 'etat d''integration reel : FR, FC et FRET operationnelles');
+            WHERE etat_integration = 'operationnel'), 'FACC,FAV,FC,FCBG,FCL,FCS,FDEM,FEV,FIMM,FINV,FJC,FKM,FM,FP,FPM,FPN,FPR,FR,FRE,FRET,FRS,FST,FTC,FTR', 'etat d''integration reel : toutes les fiches operationnelles sauf FER (D-170 a D-176)');
 SELECT is((SELECT string_agg(DISTINCT c.code, ',' ORDER BY c.code) FROM public.fiches_catalogue c
             WHERE NOT EXISTS (SELECT 1 FROM public.v_fiches_catalogue_actives a WHERE a.code = c.code)),
   'FCB-L,FENV,FINC,FSEC', 'codes desactives par D-144, jamais supprimes');

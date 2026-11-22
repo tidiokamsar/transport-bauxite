@@ -125,6 +125,12 @@ export const DetailFiche = ({ id }: { id: string }) => {
 
 // Saisie FR ligne par ligne retiree (D-138) : gabarit unique, socle/SaisieFiche.
 
+/** D-174 : vue du module proprietaire ou se saisit chaque type (postes, achats, stocks). */
+const VUE_SAISIE_D174: Record<string, string> = {
+  cloture_poste: 'postes', presence_poste: 'postes', demande_approvisionnement: 'purchases',
+  entree_magasin: 'stock', sortie_magasin: 'stock', retour_stock: 'stock', transfert_magasin: 'stock', inventaire: 'stock',
+};
+
 export const ActionFichePage = ({ id, action }: { id: string; action: string }) => {
   const { hasPermission } = useAuth();
   const peutEcrire = hasPermission('trips', 'create') || hasPermission('trips', 'edit');
@@ -152,6 +158,8 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
     if (a === 'saisir-metier' && ['livraison_carburant', 'inventaire_cuve', 'transfert_cuves'].includes(fiche.type)) {
       window.location.hash = routeSaisieFiche('fuel-stocks', fiche.numero); return null;
     }
+    // D-174 : fiches des postes, des achats et des stocks saisies dans leur module.
+    if (a === 'saisir-metier' && VUE_SAISIE_D174[fiche.type]) { window.location.hash = routeSaisieFiche(VUE_SAISIE_D174[fiche.type], fiche.numero); return null; }
   if (a === 'saisir-metier') return <SaisieMetierPage fiche={fiche} />;
   }
   const interdit = !peutEcrire ? 'Droit d\'écriture requis.'

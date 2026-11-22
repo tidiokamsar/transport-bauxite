@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Printer, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
@@ -12,6 +12,10 @@ import { COLONNES_POSTE, LIBELLE_STATUT_POSTE, VUE_POSTES, teintePoste, type Pos
 import { DetailPoste } from './DetailPoste';
 import { FormulairePoste } from './FormulairePoste';
 import { ActionPosteVue } from './ActionPoste';
+import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
+import { routeSaisieFiche } from '../Fiches/socle/socle';
+import { ImpressionFichePoste } from './FichesPoste';
+import { routeImpressionFichePoste } from './typesFichesPoste';
 
 // Postes de travail (D-048) au standard des pages (D-090) : liste, fiche
 // (consignes, equipe, evenements, historique), ouverture en pleine page et
@@ -21,6 +25,13 @@ import { ActionPosteVue } from './ActionPoste';
 export const PostesView = () => {
   const route = useRoute();
   if (route.vue !== VUE_POSTES || route.mode === 'liste') return <ListePostes />;
+  // D-174 : fiches du poste (FPR, FCS), imprimees et saisies dans le module (socle D-138).
+  if (route.mode === 'action' && route.id === 'fiche' && route.action === 'saisir') {
+    return <SaisieFiche vue={VUE_POSTES} numeroInitial={route.requete.numero ?? ''} />;
+  }
+  if (route.mode === 'action' && route.id === 'fiche' && route.action === 'imprimer') {
+    return <ImpressionFichePoste posteInitial={route.requete.poste ?? ''} typeInitial={route.requete.type ?? ''} />;
+  }
   if (route.mode === 'nouveau') return <FormulairePoste />;
   if (route.mode === 'action' && route.action) return <ActionPosteVue id={route.id ?? ''} action={route.action} requete={route.requete} />;
   if (route.mode === 'modifier') return <DetailPoste id={route.id ?? ''} />;
@@ -34,6 +45,7 @@ const jour = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR'
 const ListePostes = () => {
   const { hasPermission } = useAuth();
   const peutExploiter = hasPermission('trips', 'create') || hasPermission('trips', 'edit');
+  const peutPlanifier = hasPermission('planning', 'create') || hasPermission('planning', 'edit');
   const [postes, setPostes] = useState<Poste[] | null>(null);
   const [shifts, setShifts] = useState<Lib[]>([]);
   const [sites, setSites] = useState<Lib[]>([]);
@@ -101,11 +113,21 @@ const ListePostes = () => {
       placeholderRecherche="Rechercher un poste, un site, un shift..."
       cle={(p) => p.id}
       libelleOuverture={(p) => `Fiche du poste ${nomShift.get(p.shift_id) ?? ''} ${nomSite.get(p.site_id) ?? ''} ${jour(p.date_poste)}`.replace(/\s+/g, ' ').trim()}
-      actions={ouvrable && (
-        <a href={routeNouveau(VUE_POSTES)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
-          <Plus className="h-4 w-4" /> Ouvrir un poste
+      actions={<>
+        {ouvrable && (
+          <a href={routeNouveau(VUE_POSTES)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
+            <Plus className="h-4 w-4" /> Ouvrir un poste
+          </a>
+        )}
+        {peutPlanifier && (
+          <a href={routeImpressionFichePoste()} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+            <Printer className="h-4 w-4" /> Imprimer une fiche de poste
+          </a>
+        )}
+        <a href={routeSaisieFiche(VUE_POSTES)} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+          <ScanLine className="h-4 w-4" /> Saisir une fiche
         </a>
-      )}
+      </>}
       synthese={synthese}
       nomExport="postes-de-travail"
       vide={{ message: 'Aucun poste', detail: 'Aucun poste planifié ou ouvert. Un poste s\'ouvre pour une date, un shift et un site.' }}

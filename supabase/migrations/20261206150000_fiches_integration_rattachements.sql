@@ -10,7 +10,8 @@
      valider, et declarer_incident exige deja le droit d'ecriture sur
      l'exploitation (trips). fiche_module reprise de 20261201140000 ; seules
      ces deux lignes changent. Les fiches restent dans l'ecran Incidents.
-  2. FP (pointage des engins, D-171) passe operationnelle : la branche de
+  2. FP (pointage des engins, D-171) et FCBG (releve de l'agent KOGON, D-145,
+     complete depuis son lot) passent operationnelles ; pour FP, la branche de
      controle est corrigee par la partie 1 (20261206090000).
 */
 
@@ -52,4 +53,4 @@ UPDATE public.fiches_catalogue SET module_proprietaire = 'trips'
  WHERE code IN ('FEV', 'FACC') AND active AND module_proprietaire IS DISTINCT FROM 'trips';
 
 UPDATE public.fiches_catalogue SET etat_integration = 'operationnel'
- WHERE code = 'FP' AND active AND etat_integration <> 'operationnel';
+ WHERE code IN ('FP', 'FCBG') AND active AND etat_integration <> 'operationnel';
