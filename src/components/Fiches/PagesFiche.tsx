@@ -160,6 +160,8 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
     }
     // D-174 : fiches des postes, des achats et des stocks saisies dans leur module.
     if (a === 'saisir-metier' && VUE_SAISIE_D174[fiche.type]) { window.location.hash = routeSaisieFiche(VUE_SAISIE_D174[fiche.type], fiche.numero); return null; }
+    // D-179 : la FER (ecart de rotation) se saisit au gabarit unique, depuis Voyages.
+    if (a === 'saisir-metier' && fiche.type === 'ecart_rotation') { naviguerSaisie(fiche.numero); return null; }
   if (a === 'saisir-metier') return <SaisieMetierPage fiche={fiche} />;
   }
   const interdit = !peutEcrire ? 'Droit d\'écriture requis.'
