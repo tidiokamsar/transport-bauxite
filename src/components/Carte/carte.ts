@@ -125,3 +125,143 @@ export const formaterCap = (cap: number | null): string => {
   const points = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
   return `${Math.round(cap)}° ${points[Math.round(cap / 45) % 8]}`;
 };
+
+// ---------------------------------------------------------------------------
+// Lots 6 et 7 (D-158) : formes du referentiel geographique, durees, etats.
+
+/** Geometrie GeoJSON telle que renvoyee par le serveur (st_asgeojson). */
+export interface Geometrie { type: string; coordinates: unknown }
+
+export const LIBELLES_DEPLACEMENT: Record<string, string> = {
+  mouvement: 'En mouvement',
+  arret: 'À l’arrêt',
+  immobilisation_prolongee: 'Immobilisation prolongée',
+  inconnu: 'Inconnu',
+};
+
+export const LIBELLES_GPS_COMMUNICATION: Record<string, string> = {
+  actif: 'GPS actif',
+  imprecis: 'GPS imprécis',
+  ancien: 'Position ancienne',
+  indisponible: 'GPS indisponible',
+  hors_ligne: 'Terminal hors ligne',
+};
+
+export const LIBELLES_ETAT_OPERATIONNEL: Record<string, string> = {
+  immobilise: 'Immobilisé (déclaration)',
+  indisponible: 'Indisponible (flotte)',
+  en_voyage: 'En voyage',
+  en_poste: 'En poste',
+  disponible: 'Disponible',
+};
+
+export const LIBELLES_ECART: Record<string, string> = {
+  immobilise_en_mouvement: 'Déclaré immobilisé ou indisponible, mais en mouvement',
+  voyage_immobile: 'Voyage en route, mais immobilisation prolongée',
+  mouvement_hors_service: 'En mouvement sans voyage ni poste',
+};
+
+/** Duree lisible ; null = inconnue (jamais 0 par defaut). */
+export const formaterDuree = (s: number | null | undefined): string => {
+  if (s === null || s === undefined) return 'inconnue';
+  if (s < 60) return `${Math.round(s)} s`;
+  if (s < 3600) return `${Math.floor(s / 60)} min`;
+  return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`;
+};
+
+type Resultat = { geometrie: Geometrie; erreur?: undefined } | { geometrie?: undefined; erreur: string };
+
+/**
+ * Liste de coordonnees saisies, une par ligne « latitude, longitude »
+ * (separateur virgule, point-virgule ou espace), en GeoJSON (longitude,
+ * latitude). Polygone ferme automatiquement. Aucune coordonnee completee.
+ */
+export const coordonneesVersGeoJSON = (texte: string, nature: 'polygone' | 'ligne'): Resultat => {
+  const points: [number, number][] = [];
+  const lignes = texte.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  for (const [i, l] of lignes.entries()) {
+    const m = l.match(/^(-?\d+(?:\.\d+)?)\s*[,; \t]\s*(-?\d+(?:\.\d+)?)$/);
+    if (!m) return { erreur: `Ligne ${i + 1} illisible : « latitude, longitude » attendu (ex. 7.6125, -8.4210).` };
+    const lat = Number(m[1]);
+    const lng = Number(m[2]);
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return { erreur: `Ligne ${i + 1} : coordonnées hors du domaine WGS 84.` };
+    points.push([lng, lat]);
+  }
+  if (nature === 'ligne') {
+    if (points.length < 2) return { erreur: 'Une ligne demande au moins 2 points.' };
+    return { geometrie: { type: 'LineString', coordinates: points } };
+  }
+  const distincts = new Set(points.map((p) => p.join(' '))).size;
+  if (distincts < 3) return { erreur: 'Un polygone demande au moins 3 sommets distincts.' };
+  const [x0, y0] = points[0];
+  const [xn, yn] = points[points.length - 1];
+  const anneau = x0 === xn && y0 === yn ? points : [...points, points[0]];
+  return { geometrie: { type: 'Polygon', coordinates: [anneau] } };
+};
+
+const TYPES_GEOMETRIE = ['Point', 'LineString', 'MultiLineString', 'Polygon', 'MultiPolygon'];
+
+/** GeoJSON importe : geometrie, Feature ou entite unique d'une FeatureCollection. */
+export const lireGeoJSON = (texte: string): Resultat => {
+  let objet: unknown;
+  try { objet = JSON.parse(texte); } catch { return { erreur: 'Fichier GeoJSON illisible (JSON invalide).' }; }
+  let g = objet as { type?: string; coordinates?: unknown; geometry?: unknown; features?: unknown[] } | null;
+  if (g?.type === 'FeatureCollection') {
+    if (!g.features?.length) return { erreur: 'La collection ne contient aucune entité.' };
+    if (g.features.length > 1) return { erreur: `La collection contient ${g.features.length} entités : importez une zone à la fois.` };
+    g = g.features[0] as typeof g;
+  }
+  if (g?.type === 'Feature') g = g.geometry as typeof g;
+  if (!g || typeof g.type !== 'string' || !TYPES_GEOMETRIE.includes(g.type) || !Array.isArray(g.coordinates)) {
+    return { erreur: 'Géométrie GeoJSON attendue (Polygon, LineString ou Multi*).' };
+  }
+  return { geometrie: { type: g.type, coordinates: g.coordinates } };
+};
+
+/** Premier anneau ou premiere ligne en texte « latitude, longitude » (edition). */
+export const geoJSONVersTexte = (g: Geometrie | null | undefined): string => {
+  if (!g) return '';
+  const c = g.coordinates;
+  const ligne: number[][] = g.type === 'Polygon' ? (c as number[][][])[0]
+    : g.type === 'LineString' ? (c as number[][])
+      : g.type === 'MultiPolygon' ? (c as number[][][][])[0][0]
+        : g.type === 'MultiLineString' ? (c as number[][][])[0] : [];
+  const pts = g.type === 'Polygon' || g.type === 'MultiPolygon' ? ligne.slice(0, -1) : ligne;
+  return pts.map(([lng, lat]) => `${lat}, ${lng}`).join('\n');
+};
+
+/** Points [lat, lng] d'une geometrie, pour le cadrage de la carte. */
+export const pointsDe = (g: Geometrie | null | undefined): [number, number][] => {
+  const sortie: [number, number][] = [];
+  const parcourir = (x: unknown) => {
+    if (Array.isArray(x) && x.length >= 2 && typeof x[0] === 'number' && typeof x[1] === 'number') sortie.push([x[1], x[0]]);
+    else if (Array.isArray(x)) x.forEach(parcourir);
+  };
+  if (g) parcourir(g.coordinates);
+  return sortie;
+};
+
+/** Couleurs par defaut des types, remplacees par la couleur saisie de l'objet. */
+export const COULEURS_TYPES: Record<string, string> = {
+  point_chargement: '#b45309', depot_reception: '#0369a1', pont_bascule: '#4b5563', station_carburant: '#ca8a04',
+  atelier: '#7c3aed', zone_securite: '#059669', zone_attente: '#0891b2', depot_engins: '#475569',
+  zone_interdite: '#dc2626', zone_temporaire: '#db2777', perimetre_site: '#78716c', poste_controle: '#9333ea',
+  route: '#57534e', troncon: '#a8a29e',
+};
+
+export const LIBELLES_TYPES_ZONE: Record<string, string> = {
+  point_chargement: 'Point ou zone de chargement',
+  depot_reception: 'Dépôt de réception (déchargement)',
+  pont_bascule: 'Pont-bascule',
+  station_carburant: 'Station carburant',
+  atelier: 'Atelier',
+  zone_securite: 'Zone de sécurité',
+  zone_attente: 'Zone d’attente',
+  depot_engins: 'Dépôt d’engins',
+  zone_interdite: 'Zone interdite',
+  zone_temporaire: 'Zone temporaire',
+  perimetre_site: 'Périmètre de site',
+  poste_controle: 'Poste de contrôle',
+  route: 'Route',
+  troncon: 'Tronçon',
+};

@@ -3,13 +3,21 @@ import { DoorClosed, DoorOpen, Plus, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
+import { routeListe } from '../ui/routeur';
+import { CarteCommune } from '../Carte/CarteCommune';
+import { CoucheZones, type ZoneCarte } from '../Carte/CoucheZones';
+import { COULEURS_DEFAUT, LIBELLES_TYPES_ZONE, pointsDe } from '../Carte/carte';
 import { TYPES_INFRASTRUCTURE, fermetureActive, type Fermeture } from './infrastructures';
 
 // Infrastructures de site et fermetures temporaires (D-047). Une fermeture
 // du site entier bloque les affectations du dispatch a la date du voyage
 // (controle serveur) ; elle se leve avec un motif, jamais supprimee.
+// Referentiel geographique unique (D-158) : ouvrages, zones et voies lus
+// dans v_zones_site, ecrits par enregistrer_zone_site et
+// changer_statut_zone_site (plus aucune ecriture directe) ; les zones et
+// voies se dessinent dans l'ecran Georeperage.
 
-interface Infrastructure { id: string; site_id: string; type: keyof typeof TYPES_INFRASTRUCTURE; code: string; libelle: string; capacite: number | null; unite_capacite: string | null; actif: boolean }
+interface Infrastructure extends ZoneCarte { site_id: string | null; capacite: number | null; unite_capacite: string | null; actif: boolean; surface_m2: number | null; longueur_m: number | null }
 interface Lib { id: string; libelle: string }
 
 const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-3 py-2';
@@ -17,7 +25,7 @@ const versLocal = (d: Date) => { const x = new Date(d); x.setMinutes(x.getMinute
 
 export const InfrastructuresView = () => {
   const { hasPermission, profile } = useAuth();
-  const peutEcrire = hasPermission('settings', 'edit') || profile?.role === 'admin';
+  const peutEcrire = hasPermission('settings', 'edit') || hasPermission('trips', 'edit') || profile?.role === 'admin';
   const [infras, setInfras] = useState<Infrastructure[] | null>(null);
   const [fermetures, setFermetures] = useState<Fermeture[]>([]);
   const [sites, setSites] = useState<Lib[]>([]);
@@ -29,7 +37,7 @@ export const InfrastructuresView = () => {
 
   const charger = useCallback(async () => {
     const [i, f, s] = await Promise.all([
-      supabase.from('infrastructures_site').select('id, site_id, type, code, libelle, capacite, unite_capacite, actif').order('code'),
+      supabase.from('v_zones_site').select('id, site_id, type, categorie, code, libelle, statut, capacite, unite_capacite, actif, couleur, geometrie, alerte_entree, alerte_sortie, surface_m2, longueur_m, modifie_le').order('code'),
       supabase.from('fermetures_site').select('id, site_id, infrastructure_id, debut, fin, motif, levee_le, motif_levee').order('debut', { ascending: false }).limit(200),
       supabase.from('sites').select('id, name').order('name'),
     ]);
@@ -44,6 +52,7 @@ export const InfrastructuresView = () => {
   const nomInfra = useMemo(() => new Map((infras ?? []).map((i) => [i.id, `${i.code} · ${i.libelle}`])), [infras]);
   const maintenant = new Date();
   const actives = fermetures.filter((f) => fermetureActive(f, maintenant));
+  const localises = (infras ?? []).filter((i) => i.geometrie && i.statut !== 'archivee');
   const c = (k: string) => champs[k] ?? '';
   const poser = (k: string, v: string) => setChamps({ ...champs, [k]: v });
 
@@ -55,9 +64,10 @@ export const InfrastructuresView = () => {
     setMessage(succes); setFormulaire(''); await charger();
   };
   const soumettre = () => formulaire === 'infrastructure'
-    ? executer(() => supabase.from('infrastructures_site').insert({
-      site_id: c('site'), type: c('type'), code: c('code').trim(), libelle: c('libelle').trim(),
-      capacite: c('capacite') ? Number(c('capacite').replace(',', '.')) : null, unite_capacite: c('capacite') ? c('unite').trim() : null,
+    ? executer(() => supabase.rpc('enregistrer_zone_site', {
+      p_id: null, p_site: c('site'), p_type: c('type'), p_code: c('code').trim(), p_libelle: c('libelle').trim(), p_geometrie: null,
+      p_details: { capacite: c('capacite') ? Number(c('capacite').replace(',', '.')) : null, unite_capacite: c('capacite') ? c('unite').trim() : null },
+      p_motif: null,
     }), 'Infrastructure enregistrée.')
     : executer(() => supabase.from('fermetures_site').insert({
       site_id: c('site'), infrastructure_id: c('infrastructure') || null, debut: new Date(c('debut')).toISOString(),
@@ -69,8 +79,9 @@ export const InfrastructuresView = () => {
     executer(() => supabase.from('fermetures_site').update({ levee_le: new Date().toISOString(), motif_levee: motif }).eq('id', f.id), 'Fermeture levée.');
   };
   const archiver = (i: Infrastructure) => {
-    if (!window.confirm(`Archiver ${i.code} ?`)) return;
-    executer(() => supabase.from('infrastructures_site').update({ actif: false }).eq('id', i.id), 'Infrastructure archivée.');
+    const motif = window.prompt(`Archiver ${i.code} (définitif) : motif`);
+    if (!motif?.trim()) return;
+    executer(() => supabase.rpc('changer_statut_zone_site', { p_id: i.id, p_statut: 'archivee', p_motif: motif.trim() }), 'Infrastructure archivée.');
   };
 
   const pret = formulaire === 'infrastructure'
@@ -133,13 +144,19 @@ export const InfrastructuresView = () => {
           </tr>; })}</tbody></table></div>}
     </Panneau>
 
-    <Panneau titre={`Infrastructures (${infras?.length ?? 0})`}>
+    {localises.length > 0 && <Panneau titre="Zones et routes du site" action={<a href={routeListe('geofencing')} className="text-sm text-blue-700 underline">Dessiner ou modifier dans Géorepérage</a>}>
+      <div className="h-[360px]"><CarteCommune positions={[]} couleurs={COULEURS_DEFAUT} cadrage={localises.flatMap((z) => pointsDe(z.geometrie))}>
+        <CoucheZones zones={localises} /></CarteCommune></div>
+    </Panneau>}
+
+    <Panneau titre={`Infrastructures, zones et voies (${infras?.length ?? 0})`}>
       {infras === null ? <p>Chargement…</p> : infras.length === 0 ? <SansDonnees message="Aucune infrastructure" detail="Déclarez les points de chargement, dépôts, ponts-bascules et stations de chaque site." /> :
         <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-stone-500">
-          <th className="py-2 pr-3">Code</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Site</th><th className="py-2 pr-3">Capacité</th><th /></tr></thead>
+          <th className="py-2 pr-3">Code</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Site</th><th className="py-2 pr-3">Forme</th><th className="py-2 pr-3">Capacité</th><th /></tr></thead>
           <tbody>{infras.map((i) => <tr key={i.id} className={`border-b border-stone-100 ${i.actif ? '' : 'text-stone-400'}`}>
             <td className="py-2 pr-3"><span className="font-mono font-semibold">{i.code}</span> {i.libelle}</td>
-            <td className="py-2 pr-3">{TYPES_INFRASTRUCTURE[i.type]}</td><td className="py-2 pr-3">{nomSite.get(i.site_id) ?? '?'}</td>
+            <td className="py-2 pr-3">{LIBELLES_TYPES_ZONE[i.type] ?? i.type}{i.statut === 'suspendue' && <span className="block text-xs text-orange-700">suspendue</span>}</td><td className="py-2 pr-3">{i.site_id ? nomSite.get(i.site_id) ?? '?' : 'sans site'}</td>
+            <td className="py-2 pr-3 text-xs">{!i.geometrie ? <span className="text-stone-400">non localisé</span> : i.longueur_m !== null ? `Ligne, ${(Number(i.longueur_m) / 1000).toFixed(2)} km` : i.surface_m2 !== null ? `Polygone, ${(Number(i.surface_m2) / 10000).toFixed(2)} ha` : 'Point'}</td>
             <td className="py-2 pr-3">{i.capacite !== null ? `${i.capacite} ${i.unite_capacite}` : <span className="text-stone-400">non renseignée</span>}</td>
             <td className="py-2">{peutEcrire && i.actif && <button onClick={() => archiver(i)} className="rounded border border-stone-300 px-2 py-1 text-xs">Archiver</button>}</td>
           </tr>)}</tbody></table></div>}

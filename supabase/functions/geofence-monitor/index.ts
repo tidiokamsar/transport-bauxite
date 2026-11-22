@@ -1,3 +1,10 @@
+// HORS SERVICE (D-158). Les evenements geographiques sont calcules dans la
+// base (calculer_evenements_geographiques, declencheur sur positions_gps,
+// PostGIS) sur les positions qualifiees, et les alertes passent par le
+// registre D-068. Cette fonction (haversine sur l'ancien referentiel
+// geofence_zones, non repris) n'a jamais ete deployee (deploy/vps/installer.sh)
+// et ne doit pas l'etre : elle repond 410 sans rien lire ni ecrire. Code
+// conserve pour memoire ; a supprimer par decision consignee.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const corsHeaders = {
@@ -54,6 +61,11 @@ function isVehicleInZone(vehicle: VehiclePosition, zone: GeofenceZone): boolean 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 200, headers: corsHeaders });
+  }
+  // D-158 : hors service.
+  if (Deno.env.get('SIGTB_GEOFENCE_MONITOR_HORS_SERVICE') !== 'non') {
+    return new Response(JSON.stringify({ error: 'geofence-monitor hors service (D-158) : evenements calcules dans la base' }),
+      { status: 410, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   }
 
   try {

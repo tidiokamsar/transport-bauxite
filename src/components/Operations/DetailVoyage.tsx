@@ -10,6 +10,7 @@ import { AVEC_PESEE, ETATS, LIVRES_SANS_TICKET, PHASES, actionsPossibles, estEta
 import { JustificationsFiche } from './JustificationFiche';
 import { VoyageSuivant } from '../Trips/VoyageSuivant';
 import { JournalMetier } from './JournalMetier';
+import { IndicesGeoVoyage } from './IndicesGeoVoyage';
 import { ListePieces } from '../ui/PiecesJointes';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { IncidentVoyage } from '../Trips/IncidentVoyage';
@@ -320,6 +321,7 @@ export const DetailVoyage = ({ id }: { id: string }) => {
               </section>
             ),
           },
+          { id: 'indices-gps', libelle: 'Indices GPS', contenu: <IndicesGeoVoyage tripId={id} /> },
           { id: 'historique', libelle: 'Historique', contenu: <Historique evenements={journal ? historiqueDepuisJournal([...lignes].reverse()) : null} erreur={erreurJournal} source="v_journal_voyage (trip_events, decisions_dispatch, suspensions_voyage, fiches, tickets, relevés, rapprochements, anomalies, pièces, vérifications)" /> },
         ]}
       />
