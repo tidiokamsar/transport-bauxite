@@ -16,7 +16,7 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(15);
+SELECT plan(20);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8f75-000000000001', 'mobile.t1@exemple.invalid'),
@@ -57,7 +57,7 @@ CREATE TEMP TABLE lot1 AS SELECT public.synchroniser_saisies_mobile(jsonb_build_
       'ligne', jsonb_build_object('trip_id', '00000000-0000-4000-8f75-0000000000d1',
         'ticket_cbg', 'TCK-MOB-1', 'km_depart', 1000, 'km_arrivee', 1042, 'observations', 'RAS'))))) AS sorties;
 SELECT is((SELECT e ->> 'statut' FROM jsonb_array_elements((SELECT sorties FROM lot1)) e
-  WHERE e ->> 'client_id' = 'mob-001'), 'ok', 'premier envoi : ligne saisie (statut ok)');
+  WHERE e ->> 'client_id' = 'mob-001'), 'accepte', 'premier envoi : ligne saisie (accuse accepte)');
 SELECT ok((SELECT (e -> 'resultat' ->> 'id') IS NOT NULL FROM jsonb_array_elements((SELECT sorties FROM lot1)) e
   WHERE e ->> 'client_id' = 'mob-001'), 'premier envoi : identifiant de ligne renvoye');
 
@@ -69,7 +69,7 @@ CREATE TEMP TABLE lot2 AS SELECT public.synchroniser_saisies_mobile(jsonb_build_
       'ligne', jsonb_build_object('trip_id', '00000000-0000-4000-8f75-0000000000d1',
         'ticket_cbg', 'TCK-MOB-1', 'km_depart', 1000, 'km_arrivee', 1042))))) AS sorties;
 SELECT is((SELECT e ->> 'statut' FROM jsonb_array_elements((SELECT sorties FROM lot2)) e
-  WHERE e ->> 'client_id' = 'mob-001'), 'rejouee', 'rejeu : operation non reexecutee');
+  WHERE e ->> 'client_id' = 'mob-001'), 'deja_recu', 'rejeu : operation non reexecutee (deja_recu)');
 SELECT is((SELECT count(*)::int FROM public.fiches_rotations_lignes WHERE fiche_id = (SELECT id FROM fr)), 1,
   'rejeu : toujours une seule ligne de rotation');
 
@@ -90,7 +90,7 @@ CREATE TEMP TABLE lot4 AS SELECT public.synchroniser_saisies_mobile(jsonb_build_
   jsonb_build_object('client_id', 'mob-003', 'fonction', 'valider_fiche', 'fiche_id', (SELECT id FROM fr),
     'params', '{}'::jsonb))) AS sorties;
 SELECT is((SELECT e ->> 'statut' FROM jsonb_array_elements((SELECT sorties FROM lot4)) e
-  WHERE e ->> 'client_id' = 'mob-003'), 'erreur', 'fonction hors liste blanche refusee');
+  WHERE e ->> 'client_id' = 'mob-003'), 'refuse', 'fonction hors liste blanche refusee');
 
 -- 5. Lecture des operations : auteur seul.
 RESET ROLE;
@@ -102,9 +102,32 @@ RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-8f75-000000000001');
 SET LOCAL ROLE authenticated;
 SELECT is((SELECT count(*)::int FROM public.sync_mobile_operations), 3,
-  'l auteur retrouve ses trois operations (ok, a_arbitrer, erreur)');
+  'l auteur retrouve ses trois operations (accepte, a_arbitrer, refuse)');
 SELECT ok(NOT has_function_privilege('anon', 'public.synchroniser_saisies_mobile(jsonb)', 'EXECUTE'),
   'fonction de synchronisation inaccessible a anon');
+RESET ROLE;
+
+-- 6. D-154 : un client_id deja utilise par un autre auteur est refuse pour
+-- cette ligne seulement ; le lot continue, un accuse par ligne.
+SELECT pg_temp.se_connecter('00000000-0000-4000-8f75-000000000002');
+SET LOCAL ROLE authenticated;
+CREATE TEMP TABLE lot5 AS SELECT public.synchroniser_saisies_mobile(jsonb_build_array(
+  jsonb_build_object('client_id', 'mob-001', 'fonction', 'saisir_ligne_rotation',
+    'args', jsonb_build_object('p_fiche_id', (SELECT id FROM fr), 'p_rang', 1, 'p_ligne', '{}'::jsonb)),
+  jsonb_build_object('client_id', 'mob-u2-1', 'fonction', 'valider_fiche', 'args', '{}'::jsonb))) AS sorties;
+SELECT is(jsonb_array_length((SELECT sorties FROM lot5)), 2, 'lot d un autre auteur : un accuse par ligne, lot non interrompu');
+SELECT is((SELECT e ->> 'code' FROM jsonb_array_elements((SELECT sorties FROM lot5)) e
+  WHERE e ->> 'client_id' = 'mob-001'), 'client_id_conflit', 'client_id d un autre auteur : refuse, motif explicite');
+SELECT is(((SELECT sorties FROM lot5) -> 1 ->> 'rang')::int, 2, 'accuse numerote par rang dans le lot');
+RESET ROLE;
+SELECT is((SELECT count(*)::int FROM public.sync_mobile_operations WHERE client_id = 'mob-001' AND statut = 'accepte'), 1,
+  'l operation d origine reste seule acceptee sous ce client_id');
+SELECT pg_temp.se_connecter('00000000-0000-4000-8f75-000000000001');
+SET LOCAL ROLE authenticated;
+SELECT ok((SELECT public.synchroniser_saisies_mobile(jsonb_build_array(
+  jsonb_build_object('client_id', 'mob-004', 'fonction', 'saisir_ligne_rotation',
+    'args', jsonb_build_object('p_fiche_id', (SELECT id FROM fr), 'p_inconnu', 1)))) -> 0 ->> 'motif') LIKE 'Parametre inconnu%',
+  'parametre inconnu : refuse avec motif');
 RESET ROLE;
 
 SELECT finish();

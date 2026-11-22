@@ -1,0 +1,13 @@
+{
+  "name": "SIGTB, transport de bauxite",
+  "short_name": "SIGTB",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1a1411",
+  "theme_color": "#1a1411",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

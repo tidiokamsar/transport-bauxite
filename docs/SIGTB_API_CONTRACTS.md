@@ -129,38 +129,40 @@ Accusé de lecture : `POST /rest/v1/rpc/accuser_affectation` `{ "p_trip": "uuid"
 
 Toutes les écritures terrain passent par la porte de synchronisation, en ligne comme hors ligne :
 
-`POST /rest/v1/rpc/synchroniser_saisies_mobile` (fonction existante D-103, étendue au lot 4)
+`POST /rest/v1/rpc/synchroniser_saisies_mobile` (D-103, reprise au lot 4 par D-154 ; **implémenté**, migration `20261202100000_synchro_hors_ligne.sql`). Spécification complète : `docs/SIGTB_OFFLINE_SYNC_SPEC.md`.
 
 ```json
 { "p_operations": [
-  { "client_id": "uuid", "fonction": "declarer_evenement_terrain", "capture_le": "...",
-    "params": { "type": "panne", "vehicle_id": "uuid", "trip_id": "uuid", "description": "...", "latitude": 8.1, "longitude": -8.6, "pieces": ["uuid"] } },
-  { "client_id": "uuid", "fonction": "avancer_voyage", "capture_le": "...",
-    "params": { "trip_id": "uuid", "etat": "AT_LOADING", "note": null, "version_attendue": 7 } }
+  { "client_id": "uuid", "fonction": "saisir_ligne_rotation", "capture_le": "2026-11-22T07:37:00Z",
+    "args": { "p_fiche_id": "uuid", "p_rang": 1, "p_ligne": { "trip_id": "uuid", "km_depart": 1000 } } }
 ] }
 ```
 
-Liste blanche cible (unique pour la PWA et Android, AN-08) :
+`args` porte les arguments nommés de la fonction serveur (`p_...`) ; le format D-103 `fiche_id` + `params` reste accepté. Idempotence par (émetteur, `client_id`), l'émetteur étant l'appareil authentifié (`sync_appareil_authentifie()`, raccordée par le lot 2) ou, à défaut, l'auteur. Chaque ligne s'exécute dans sa sous-transaction.
 
-| Fonction | Appelle | Effet |
+Liste blanche unique pour la PWA et Android (AN-08) : table `sync_operations_autorisees`, lisible par tout compte connecté, écrite par migration.
+
+| Fonction | Règle de conflit | État |
 |---|---|---|
-| `saisir_ligne_rotation`, `saisir_pointage_fiche`, `saisir_ligne_carburant`, `saisir_ligne_fiche` | Existantes (D-103, D-105) | Inchangé |
-| `saisir_releve_terrain_kogon` | Existante (D-081) | Ajoutée à la liste serveur |
-| `avancer_voyage` | Existante | Étape de rotation déclarée (`trip_events.origine = 'declare'`, `survenu_le = capture_le`) ; contrôle de version |
-| `declarer_evenement_terrain` | Nouvelle | Écrit `evenements_operationnels` (source `chauffeur`) ; pour `panne`, propose `declarer_immobilisation` au chef de poste ; pour `accident`, `incident`, `anomalie`, propose `declarer_incident` ; jamais d'immobilisation ni d'incident créés sans la règle « validé par une autre personne » (D-138) sauf décision contraire consignée |
-| `declarer_pause`, `declarer_arrivee` | Nouvelles, minces | Événements `pause_debut`, `pause_fin`, `arrivee_declaree` |
+| `saisir_ligne_rotation`, `saisir_pointage_fiche`, `saisir_ligne_carburant` | arbitrage | Ouvertes (D-103) |
+| `saisir_ligne_fiche` (fiches métier, déclarations terrain) | arbitrage | Ouverte (D-105) |
+| `enregistrer_brouillon_fiche` | serveur_gagne | Ouverte (D-154) |
+| `saisir_releve_terrain_kogon` | arbitrage | Ouverte (D-154) |
+| `avancer_voyage` | À fixer au lot 8 | Cible : étape déclarée (`trip_events.origine = 'declare'`, `survenu_le = capture_le`), contrôle de version |
+| `declarer_evenement_terrain` | À fixer au lot 8 | Cible : écrit `evenements_operationnels` (source `chauffeur`) ; propose `declarer_immobilisation` ou `declarer_incident`, jamais de création sans validation par une autre personne (D-138) |
+| `declarer_pause`, `declarer_arrivee` | À fixer au lot 8 | Cible : événements `pause_debut`, `pause_fin`, `arrivee_declaree` |
 
-Réponse par opération :
+Accusé par opération (`accuse`, répété dans `statut`) :
 
-| Statut | Sens | Action du terminal |
+| Accusé | Sens | Action du terminal |
 |---|---|---|
-| `ok` | Exécutée et archivée | Marquer « synchronisé » |
-| `rejouee` | Déjà reçue, résultat archivé renvoyé | Marquer « synchronisé » |
-| `a_arbitrer` | Refus métier (droit, version, doublon, contrainte) | Afficher le motif ; corriger crée un nouveau `client_id` |
-| `erreur_definitive` | Paramètres invalides, fonction interdite | Afficher, ne pas renvoyer |
-| `erreur_temporaire` | Erreur technique non archivée | Renvoyer plus tard avec le même `client_id` |
+| `accepte` | Exécutée et archivée | Retirer de la file |
+| `deja_recu` | Déjà reçue du même émetteur ; `statut_origine`, `resultat` et `motif` d'origine renvoyés | Appliquer le statut d'origine |
+| `refuse` | Paramètre invalide ou inconnu, droit, fonction hors liste, `client_id_conflit` (identifiant d'un autre émetteur), conflit sous règle `serveur_gagne` | Afficher le motif ; corriger = nouveau `client_id` |
+| `refuse` + `reessayable: true` | Erreur technique passagère, non archivée | Renvoyer plus tard avec le même `client_id` |
+| `a_arbitrer` | Conflit sous règle `arbitrage` (codes de la liste blanche : 22023, 23505, 23503, 23P01, 40001) | Afficher ; une personne décide ; corriger = nouveau `client_id` |
 
-Codes SQL de refus métier repris de D-103 : `42501` droit ou périmètre, `22023` valeur ou état invalide, `23505` doublon, `23503` référence absente, `40001` version (concurrence). Ajout : `23P01` chevauchement.
+Le refus de droit ou de périmètre (`42501`) n'est plus un arbitrage (D-154). Les statuts `ok`, `rejouee`, `erreur_definitive`, `erreur_temporaire` de la version cible précédente sont remplacés par ce tableau.
 
 ## 8. Photos et justificatifs (lot 8)
 
