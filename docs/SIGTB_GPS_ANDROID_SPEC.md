@@ -1,0 +1,264 @@
+# SIGTB Terrain : application Android (lot 3)
+
+Date : 2026-11-22 (`date -u`). Branche `lot-android/sigtb-terrain`, base `origin/main` `0906aa4`. Décision : D-153. Références : CDC directeur 3.1 B, 5.2, 6 et 7 ; `docs/SIGTB_ARCHITECTURE_CIBLE.md` 3.2, 4, 7 et 8 ; `docs/SIGTB_API_CONTRACTS.md` ; `docs/SIGTB_DATA_MODEL.md` 3.1 et 3.2 ; D-150 et D-151.
+
+## 1. Statut
+
+| État (CLAUDE.md, bloc 1 section 5) | Atteint | Preuve |
+|---|---|---|
+| Développé | Oui | Dossier `android/` sur la branche |
+| Testé | **Non** | Le code n'a pas été compilé et les tests JVM n'ont pas été exécutés (section 9.1) |
+| Fusionné, déployé, utilisable, validé | Non | Pas de PR (consigne), serveur des lots 2 et 5 non livré, aucune tablette |
+
+Critère de sortie du lot 3 (CDC directeur 14) : **positions réelles collectées sur matériel physique**. Il ne peut être atteint qu'avec une tablette réelle et les routes serveur des lots 2 (appareils) et 5 (positions). Un lot livré sans matériel reste au mieux « testé », jamais « terminé » (D-150, A8).
+
+## 2. Architecture
+
+Application Kotlin, Jetpack Compose, une seule activité, un module Gradle `:app`, aucun framework d'injection (conteneur manuel `SigtbTerrainApp`).
+
+| Paquet | Rôle | Dépend d'Android |
+|---|---|---|
+| `coeur` | Règles pures : fréquence adaptative, qualification locale des positions, politique de collecte D-151, décision de purge après accusé, classement des échecs, reprise, statuts de synchronisation, catalogue des déclarations | Non (testé sur JVM) |
+| `donnees` | Room (`positions`, `declarations`, `photos`), état local non secret (`DepotEtat`, JSON dans des préférences privées, publié en `StateFlow`) | Oui |
+| `securite` | `CoffreSecrets` : jeton d'appareil et jetons de session chiffrés AES-256-GCM par une clé non exportable de l'Android Keystore | Oui |
+| `reseau` | Interface `ApiTerrain` (seule porte vers le serveur), `Routes` (seul endroit où figurent les noms de routes et de fonctions), `ApiTerrainHttp` (OkHttp, JSON sans réflexion) | Non pour l'interface |
+| `localisation` | `ServiceCollecte` (service au premier plan de type `location`), sources Fused et `LocationManager`, `Capteurs` (batterie, réseau, GPS, permissions), relance au démarrage | Oui |
+| `sync` | `Planificateur` (WorkManager) : envoi différé, surveillance périodique | Oui |
+| `ui` | Écrans Compose : enregistrement, accueil, déclarer, connexion du chauffeur, diagnostic, paramètres (réservé) | Oui |
+| racine | `Terrain` (cas d'usage partagés par l'interface, le service et les workers), `Photos` (compression) | Oui |
+
+Flux principal :
+
+```
+Fused / LocationManager -> ServiceCollecte -> QualificationLocale -> Room (positions)
+                                   |                                     |
+                         PolitiqueCollecte (D-151)        Terrain.envoyerPositions (service + WorkManager)
+                                   |                                     |
+                   configuration de l'appareil (Edge)      POST positions -> accusé -> purge jusqu'à
+                                                            derniere_sequence_acceptee seulement
+```
+
+Isolation réseau : quand les lots 2 et 5 fixeront leurs noms définitifs, seuls `reseau/Routes.kt` et `reseau/ApiTerrainHttp.kt` changent.
+
+## 3. Versions Android
+
+| Réglage | Valeur | Justification |
+|---|---|---|
+| `minSdk` | 29 (Android 10) | Exigence du mandat (au moins Android 10). Android 10 introduit la permission de localisation en arrière-plan distincte et le type `location` des services au premier plan ; en dessous, le comportement batterie des constructeurs est trop variable pour une collecte sérieuse. `ImageDecoder` (API 28) applique l'orientation EXIF des photos sans dépendance. À confirmer par l'audit des tablettes réelles (architecture 3.2, A2) |
+| `targetSdk`, `compileSdk` | 35 (Android 15) | Niveau courant connu et stable des outils retenus ; impose les règles récentes (type de service obligatoire, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS`, restrictions de démarrage en arrière-plan), toutes traitées |
+| Outils | AGP 8.7.3, Gradle 8.11.1, Kotlin 2.0.21, KSP 2.0.21-1.0.28, JDK 17 ou 21 | Combinaison compatible ; chaque version constatée le 2026-11-22 dans le `maven-metadata.xml` officiel (Google Maven, Maven Central) ; empreinte SHA-256 de la distribution Gradle relevée sur services.gradle.org et inscrite dans `gradle-wrapper.properties` |
+
+Dépendances (aucune exotique) : AndroidX Core, Activity Compose, Lifecycle, Compose BOM 2024.12.01 (Material 3), Room 2.6.1, WorkManager 2.10.0, Play Services Location 21.3.0, Play Services Code Scanner 16.1.0 (lecture du QR sans permission caméra), OkHttp 4.12.0, kotlinx.serialization 1.7.3, kotlinx.coroutines 1.9.0, JUnit 4.13.2.
+
+## 4. Permissions
+
+| Permission | Pourquoi | Quand |
+|---|---|---|
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Position précise du camion | Bouton « Autoriser la position précise » de l'accueil, avec explication de la finalité (D-151) |
+| `ACCESS_BACKGROUND_LOCATION` | Collecte écran verrouillé et application fermée | Après la précise ; Android 11+ ouvre la page système où choisir « Toujours autoriser » |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | Service au premier plan de type `location` | Déclarées, sans dialogue |
+| `POST_NOTIFICATIONS` (Android 13+) | Notification permanente qui signale la collecte | Bouton dédié |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Demande d'exemption d'optimisation batterie | Bouton dédié ; permis hors Play Store (APK ou MDM) |
+| `RECEIVE_BOOT_COMPLETED` | Relance du service après redémarrage | Déclarée |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | Envoi et diagnostic réseau | Déclarées |
+
+Non demandées : caméra (l'appareil photo du système écrit dans un fichier privé par `FileProvider`), téléphone (le type exact 3G/4G n'est pas lu, le réseau est rapporté « cellulaire »), numéro de série matériel (inaccessible depuis Android 10 : il est saisi à l'enregistrement, comme prévu par l'architecture 7).
+
+## 5. Collecte
+
+### 5.1 Service au premier plan
+
+- Démarré par le bouton « Démarrer le service terrain » ; tourne tant que la tablette est enregistrée, non révoquée, et qu'il n'a pas été arrêté depuis l'écran Paramètres (réservé au technicien).
+- Notification permanente (canal « Collecte de position », importance basse) : « Collecte active : camion X » ou « Collecte arrêtée : motif ».
+- Boucle de veille : toutes les 60 s hors collecte, 120 s en collecte : configuration de l'appareil, décision D-151, santé (5 min en collecte, 15 min sinon), envoi direct de la file si le réseau est là.
+- Relances : `START_STICKY` (le système relance le service s'il l'a tué), récepteur `BOOT_COMPLETED` et `MY_PACKAGE_REPLACED`, worker de surveillance toutes les 15 min. Chaque relance refusée par Android (démarrage en arrière-plan interdit, permission retirée) est consignée comme dernière erreur, jamais masquée.
+- **Aucune promesse après un arrêt forcé** (Paramètres, Forcer l'arrêt) : Android ne livre plus aucun événement à l'application tant qu'elle n'est pas rouverte. Le trou de collecte n'est jamais comblé ; il est visible côté serveur (séquences et heures de capture) et dans le diagnostic (dernier arrêt, dernier démarrage).
+
+### 5.2 Sources
+
+Fused Location Provider (`PRIORITY_HIGH_ACCURACY`) si les services Google sont présents ; sinon `LocationManager` (GPS matériel, à défaut réseau). La source utilisée est affichée au diagnostic et envoyée (`fournisseur`) avec chaque position.
+
+### 5.3 Fréquence adaptative
+
+| État | Intervalle par défaut | Source |
+|---|---|---|
+| Inconnu, mouvement | 10 s | CDC directeur 6.3 |
+| Mouvement lent, arrêt à confirmer | 15 s | CDC directeur 6.3 |
+| Arrêt confirmé | 60 s | CDC directeur 6.3 |
+| Immobilisation prolongée | 240 s (CDC : 3 à 5 min) | CDC directeur 6.3 |
+
+Les intervalles reçus du serveur (`frequences` de la configuration, contrats 3.4) remplacent les défauts dès réception, bornés à [5 s, 3 600 s]. Les seuils de vitesse et de durée ne sont pas fixés par le CDC ; les valeurs du code sont des **réglages techniques initiaux, à ajuster au pilote** : arrêt sous 3 km/h, lent sous 15 km/h, arrêt confirmé après 120 s d'arrêt continu, immobilisation après 900 s. Ils ne servent qu'à choisir l'intervalle de collecte et ne sont jamais envoyés comme une donnée métier. Une vitesse absente ne change pas l'état.
+
+### 5.4 Position envoyée et qualification locale
+
+Chaque position porte : latitude, longitude, précision (m), vitesse (km/h), cap, altitude, **heure de capture** (`Location.getTime()`, horloge GPS ou système), séquence croissante par appareil (clé auto-incrémentée SQLite, jamais réutilisée), `client_id` (UUID v4), source `tablette`, fournisseur ; le lot porte `lot_client_id` et `envoye_le` (heure d'envoi du terminal). L'heure de réception est celle du serveur. La dérive d'horloge (`serveur_le` moins l'heure locale) est affichée, **jamais appliquée** aux captures.
+
+Qualification locale (`coeur/QualificationLocale.kt`), indicative, la qualification qui fait foi est celle du serveur (architecture 4.2) :
+
+| Cas | Effet |
+|---|---|
+| Coordonnées hors bornes ou non numériques | Ignorée, jamais corrigée |
+| Fix en cache de plus de 30 s à sa réception | Ignoré : ce n'est pas une nouvelle capture |
+| Même heure de capture et mêmes coordonnées que la précédente | Doublon ignoré |
+| Précision absente ou au-delà de 50 m | Enregistrée, drapeau `sans_precision` ou `imprecise` |
+| Capture à plus de 2 min de l'horloge de la tablette, ou antérieure à la précédente | Enregistrée, drapeau `horloge_suspecte` |
+| Position fournie par une application de simulation | Enregistrée, drapeau `simulee` (jamais mêlée au réel sans étiquette) |
+
+Aucune interpolation, aucun lissage.
+
+### 5.5 Politique D-151
+
+`coeur/PolitiqueCollecte.kt`. La collecte ne démarre que si, à la fois : tablette enregistrée, non révoquée, version acceptée, permission précise accordée, configuration reçue, appareil `actif`, associé à un camion, camion **en service** (shift ouvert), fin de shift prévue non dépassée, **note d'information du chauffeur signée**. Tout champ absent vaut « non » : la collecte est fermée par défaut. Hors ligne, la dernière configuration reçue reste valable au plus 12 h (réglage technique initial) et jamais au-delà de la fin prévue du shift : une coupure réseau en cours de shift n'interrompt pas la collecte, une configuration périmée ne l'autorise pas.
+
+## 6. File locale et synchronisation
+
+### 6.1 Positions
+
+- Insertion dans Room à chaque mesure retenue ; envoi par lots de 1 à 200 (`lot_max` du serveur, borné par le contrat).
+- Un lot constitué garde son `lot_client_id` et son contenu jusqu'à l'accusé ; il est renvoyé à l'identique après une coupure.
+- Après l'accusé `200` : purge **jusqu'à `derniere_sequence_acceptee` seulement** ; les positions rejetées sont conservées avec leur motif, jamais renvoyées corrigées ; les autres reviennent à la file. Un accusé d'un autre lot ne purge rien.
+- `413` : lot divisé par deux et renvoyé. `401` avec un code SIGTB (`jeton_invalide`, `jeton_absent`) : révocation, voir 7. `401` sans code (passerelle, clé publique absente) : erreur de configuration affichée, pas de révocation. `403 appareil_inactif` : file conservée, nouvel essai plus tard. `426` : envoi arrêté, « mise à jour requise ». Réseau, `408`, `429`, `5xx` : nouvel essai avec attente croissante. Autre `4xx` : lot marqué rejeté localement avec le code.
+- Deux chemins d'envoi partagent un verrou et la même idempotence : le service (direct, quand le réseau est là) et WorkManager (contrainte réseau, reprise exponentielle à partir de 30 s), filet en cas de Doze ou de service tué.
+- Les positions d'un ancien enregistrement (tablette révoquée puis réenregistrée) restent en base, comptées à part au diagnostic, jamais envoyées sous le nouvel identifiant.
+
+### 6.2 Déclarations et photos
+
+- Types : panne, accident, anomalie, problème de chargement (fonction `declarer_evenement_terrain`), début et fin de pause (`declarer_pause`, paramètre `phase`), arrivée (`declarer_arrivee`). Observation libre, jusqu'à 3 photos, position jointe seulement si la dernière capture a moins de 2 min (sinon aucune, jamais estimée), camion et voyage en cours si connus.
+- Enregistrées dans Room immédiatement, hors ligne ; envoyées par la porte `synchroniser_saisies_mobile` (D-103, contrats 7) avec leur `client_id`, sous la session GoTrue du chauffeur (architecture 7 : les déclarations exigent la session du chauffeur). Sans chauffeur connecté, elles restent sur la tablette.
+- Statuts serveur : `ok` et `rejouee` : acceptée ; `a_arbitrer` : affichée avec son motif, corriger crée une nouvelle déclaration ; `erreur_definitive` (et `erreur`, statut actuel de D-103) : affichée, non renvoyée ; `erreur_temporaire` ou statut absent : renvoyée plus tard avec le même `client_id`.
+- Photos compressées (côté le plus long 1 600 px, JPEG qualité 75, orientation appliquée), empreinte SHA-256, envoyées **après** la déclaration : `enregistrer_piece_jointe` sur l'objet créé, téléversement dans le bucket privé `pieces`, `confirmer_piece_jointe` (D-083). Une déclaration n'est « confirmée par le serveur » qu'une fois toutes ses photos confirmées ; une photo refusée la fait passer « à arbitrer ».
+
+### 6.3 Diagnostic visible
+
+Positions en attente et âge de la plus ancienne, positions rejetées, positions d'un ancien enregistrement, déclarations en attente et en erreur, dernier envoi réussi (positions, déclarations, santé), dernière erreur et son heure, localisation système, récepteur GPS, collecte et motif de blocage, source, état de déplacement, intervalle, dernière capture et précision, réseau, batterie et charge, optimisation batterie, permissions, service (dernier démarrage, dernier arrêt), dérive d'horloge, âge de la configuration, version. Bouton « Envoyer maintenant ».
+
+## 7. Contrats utilisés et écarts proposés au serveur
+
+| Usage | Route ou fonction | Remarque |
+|---|---|---|
+| Enregistrement | `POST /functions/v1/sigtb-terrain/v1/appareils/activer` | Contrats 3.2 ; code saisi ou lu dans un QR (le QR peut porter le code seul ou une adresse qui le contient) |
+| Configuration | `GET .../appareils/configuration` | Contrats 3.4 ; **ajout proposé** ci-dessous |
+| Santé | `POST .../appareils/sante` | Contrats 3.5 |
+| Positions | `POST .../positions` | Contrats 4 ; champs supplémentaires proposés ci-dessous |
+| Chauffeur | `POST /auth/v1/token?grant_type=password`, `refresh_token`, `rpc/ouvrir_session_terrain` | Contrats 5 |
+| Déclarations | `rpc/synchroniser_saisies_mobile` (`p_operations`) | Contrats 7 ; fonctions `declarer_evenement_terrain`, `declarer_pause`, `declarer_arrivee` à ajouter à la liste blanche (lots 4 et 8) |
+| Photos | `rpc/enregistrer_piece_jointe`, `/storage/v1/object/pieces/<chemin>`, `rpc/confirmer_piece_jointe` | Contrats 8, D-083 |
+
+Écarts à arbitrer par les lots serveur (aucun n'est bloquant pour le code, tous sont isolés dans `reseau/`) :
+
+1. **État de service D-151 dans la configuration.** Le contrat 3.4 ne dit pas si le camion est en shift ni si la note d'information est signée. Proposition : objet `service` : `{ "en_service": bool, "poste_libelle": text, "chauffeur_nom": text, "note_information_signee": bool, "fin_prevue_le": iso }`. Tant qu'il est absent, l'application ne collecte pas (fermé par défaut).
+2. **Champs supplémentaires des positions** : `client_id` (UUID par position, demandé par le mandat), `fournisseur`, `qualite_terminal` (drapeaux locaux), `envoye_le` au niveau du lot. Le serveur peut les ignorer ; l'idempotence reste `(appareil, sequence)`.
+3. **Codes 401** : l'application ne conclut à la révocation que sur un code SIGTB (`jeton_invalide`, `jeton_absent`, `appareil_revoque`) ; la fonction Edge doit les renvoyer, pour distinguer une révocation d'un refus de la passerelle.
+4. **Porteur sur les routes d'appareil** : l'application envoie `apikey` et `Authorization: Bearer <clé anon>` en plus des en-têtes d'appareil, pour franchir la passerelle si la vérification JWT des fonctions Edge est active.
+5. **Pièces des déclarations** : type d'objet `evenement_operationnel` à ajouter à `piece_resoudre_objet` (lot 8) ; la réponse de `declarer_evenement_terrain` doit renvoyer `resultat.id`, cible des photos.
+6. **Paramètre de pause** : `declarer_pause` reçoit `phase` (`debut` ou `fin`).
+
+## 8. Sécurité
+
+- Jeton d'appareil et jetons de session chiffrés par une clé AES-256-GCM non exportable de l'Android Keystore, sans exigence d'authentification (la collecte doit fonctionner écran verrouillé). Une clé invalidée par le système rend les secrets illisibles : réenregistrement.
+- Jeton jamais dans une URL ; `usesCleartextTraffic=false` ; `allowBackup=false` (ni le jeton ni la file ne partent dans une sauvegarde).
+- Aucune clé `service_role` : seule la clé publique anon, fournie **au build** (`SIGTB_ANON_KEY`), jamais commitée ; sans elle l'application affiche un bandeau rouge.
+- Révocation (401 avec code SIGTB, ou configuration `etat = revoque`) : la tablette cesse d'envoyer et de collecter, arrête le service et la surveillance, et l'affiche en rouge ; les données locales sont conservées pour le diagnostic ; seul un nouveau code d'invitation la remet en service, sous un nouvel identifiant d'appareil.
+- Mot de passe du chauffeur jamais stocké (seuls les jetons GoTrue le sont, chiffrés).
+
+## 9. Construction
+
+### 9.1 Compilation : non faite
+
+Le poste de développement a Java 21 (Temurin) mais ni le SDK Android ni Gradle. Leur installation exige de télécharger les outils de ligne de commande Android et la distribution Gradle, puis d'**accepter la licence du SDK Android** ; ces deux actions demandent l'accord direct du propriétaire, que l'agent n'avait pas. **Le code n'a donc été ni compilé ni testé** ; les versions et l'empreinte de Gradle ont seulement été vérifiées sur les dépôts officiels. La première compilation (procédure ci-dessous) peut révéler des erreurs à corriger.
+
+### 9.2 Procédure
+
+Prérequis : JDK 17 ou 21 ; Android SDK (plateforme `android-35`, `platform-tools`) installé hors dépôt, depuis <https://developer.android.com/studio#command-tools> (`commandlinetools-win-*_latest.zip`), licences acceptées par le propriétaire (`sdkmanager --licenses`) ; `ANDROID_HOME` ou `android/local.properties` (`sdk.dir=...`, non commité).
+
+Wrapper : seul `gradle/wrapper/gradle-wrapper.properties` est suivi (Gradle 8.11.1, empreinte SHA-256 vérifiée). Le jar et les scripts se génèrent une fois, puis les scripts `gradlew` et `gradlew.bat` (texte) peuvent être commités :
+
+```bash
+cd android
+gradle wrapper --gradle-version 8.11.1 --distribution-type bin   # Gradle 8.x installé hors dépôt
+# ou : ouvrir le dossier android/ dans Android Studio, qui lit gradle-wrapper.properties
+```
+
+Construction et tests (la clé anon n'est jamais écrite dans un fichier du dépôt) :
+
+```bash
+cd android
+export SIGTB_ANON_KEY='<cle publique anon de la pile, voir /opt/sigtb>'   # facultatif : SIGTB_URL
+./gradlew assembleDebug testDebugUnitTest
+# APK : app/build/outputs/apk/debug/app-debug.apk ; rapports : app/build/reports/tests/
+```
+
+Tests JVM fournis (`app/src/test`, paquet `coeur`) : fréquence adaptative (6), qualification locale (9), décision de purge et taille de lot (6), politique D-151, classement des échecs, reprise, statuts de synchronisation et catalogue (8).
+
+### 9.3 Signature
+
+La clé de signature est **fournie et conservée par le propriétaire**, jamais dans git (`*.jks`, `*.keystore`, `signature.properties` sont ignorés). Création, par le propriétaire, sur son poste :
+
+```bash
+keytool -genkeypair -v -keystore sigtb-terrain.jks -alias sigtb-terrain -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Fichier de propriétés hors dépôt (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), désigné au build : `./gradlew assembleRelease -PSIGTB_SIGNATURE=/chemin/signature.properties`. Sans lui, la version release n'est pas signée. Toutes les mises à jour doivent être signées par la même clé : sa perte oblige à désinstaller l'application sur chaque tablette (la file locale non envoyée serait perdue). Sauvegarde de la clé hors serveur, sous la responsabilité du propriétaire.
+
+## 10. Batterie et constructeurs
+
+Android limite les applications en arrière-plan (Doze, compartiments App Standby, restrictions de démarrage des services). Le service au premier plan et l'exemption d'optimisation batterie couvrent Android pur ; les surcouches des constructeurs ajoutent leurs propres arrêts. À régler sur chaque tablette (ou par politique MDM), puis à vérifier par les tests de la section 12 :
+
+| Constructeur | Réglages |
+|---|---|
+| Tous | Optimisation de batterie : « Non optimisée » ou « Sans restriction » ; localisation « Toujours autoriser », « Position exacte » activée ; notifications autorisées ; économiseur d'énergie désactivé en service ; ne jamais « Forcer l'arrêt » |
+| Samsung (One UI) | Batterie > Limites d'utilisation en arrière-plan : retirer l'application des « Applications en veille » et « en veille prolongée », l'ajouter aux « Applications jamais en veille » ; désactiver « Mettre en veille les applications inutilisées » |
+| Xiaomi, Redmi, Poco (MIUI, HyperOS) | Démarrage automatique activé ; Économiseur de batterie : « Aucune restriction » ; verrouiller l'application dans les applications récentes |
+| Huawei, Honor | Lancement d'applications : gestion manuelle, les trois options activées (lancement auto, lancement secondaire, exécution en arrière-plan) |
+| Oppo, Realme, OnePlus (ColorOS, OxygenOS) | Autoriser l'activité en arrière-plan et le démarrage automatique ; « Optimiser l'utilisation de la batterie » désactivé |
+| Lenovo, autres | Équivalents « gestion de l'arrière-plan », « démarrage automatique » |
+
+Consommation : en mouvement, une position toutes les 10 s par GPS haute précision ; tablette **branchée sur l'alimentation du camion** recommandée. À mesurer au pilote (section 12, test 9).
+
+## 11. Installation
+
+- **APK (pilote)** : construire et signer la version release, copier l'APK sur la tablette, autoriser l'installation depuis la source utilisée, installer, ouvrir, enregistrer avec un code d'invitation, accorder les permissions, appliquer les réglages de la section 10, démarrer le service.
+- **MDM (cible, choix du propriétaire)** : Android Enterprise en appareil dédié (kiosque) ; publication privée de l'APK ; permissions de localisation (y compris arrière-plan) et notifications pré-accordées par politique ; application ajoutée à la liste blanche batterie ; interdiction de l'arrêt forcé et de la désinstallation ; mises à jour poussées par le MDM.
+- **Mise à jour** : même clé de signature, `versionCode` croissant ; la file Room est conservée (aucune migration destructive : toute évolution de schéma exige une migration écrite).
+
+## 12. Tests sur tablette réelle (sortie du lot 3)
+
+Prérequis : routes serveur des lots 2 et 5 déployées, une tablette réelle enregistrée et associée à un camion (sortie du lot 2), un chauffeur avec note d'information signée, un shift ouvert.
+
+| N° | Scénario | Résultat attendu |
+|---|---|---|
+| 1 | Enregistrement par code saisi, puis par QR | `appareil_id` reçu, jeton dans le Keystore, état « en attente » puis « actif » après validation |
+| 2 | Hors shift, puis note non signée | Aucune position enregistrée, motif affiché |
+| 3 | Shift ouvert, camion à l'arrêt puis en mouvement | Intervalle 60 s puis 240 s à l'arrêt, 10 s en mouvement ; positions réelles reçues par le serveur (**critère de sortie**) |
+| 4 | Écran verrouillé 30 min en roulant | Positions continues, sans trou au-delà de l'intervalle |
+| 5 | Application retirée des applications récentes | Collecte poursuivie (notification présente) |
+| 6 | Mode avion 20 min puis retour | Positions conservées, envoyées au retour ; serveur : séquences sans perte ni doublon |
+| 7 | Redémarrage de la tablette | Service relancé ; heure du trou visible |
+| 8 | Arrêt forcé | Collecte arrêtée, aucune relance prétendue ; trou visible au diagnostic et au serveur |
+| 9 | Batterie sur un shift complet, débranchée puis branchée | Consommation mesurée et consignée |
+| 10 | Déclaration hors ligne avec photo | Conservée, envoyée au retour du réseau, photo confirmée, « confirmée par le serveur » seulement alors |
+| 11 | Révocation par l'administrateur | Arrêt des envois et de la collecte, bandeau rouge |
+| 12 | Services Google absents (si une tablette sans GMS existe) | Source `location_manager`, collecte fonctionnelle |
+| 13 | Horloge de la tablette décalée de 10 min | Positions marquées `horloge_suspecte`, dérive affichée, captures non corrigées |
+
+Chaque test est consigné (date, tablette, version Android, version de l'application, résultat, captures du diagnostic).
+
+## 13. Limites
+
+- Code non compilé, tests non exécutés (9.1).
+- Routes serveur non livrées : enregistrement, configuration, santé et positions échoueront jusqu'aux lots 2 et 5 ; déclarations et photos jusqu'aux lots 4 et 8 (fonctions de liste blanche, type d'objet des pièces).
+- Affectations reçues, étapes de rotation et notifications terrain (contrats 6 et 9) : hors de ce lot.
+- Pas de PIN pour l'écran Paramètres : il ne contient que des lectures, des liens vers les réglages système et l'arrêt du service, avec confirmation ; la protection réelle est le mode kiosque du MDM.
+- Connexion du chauffeur par e-mail et mot de passe GoTrue ; un mode sans e-mail (matricule, code) demande une décision.
+- La note d'information est signée hors application (D-151) ; l'application ne fait que lire son état.
+- Seuils techniques (5.3, 5.4, 5.5) non validés : à ajuster au pilote.
+- Après un arrêt forcé ou une restriction système, aucune collecte n'est garantie.
+
+## 14. À fournir par le propriétaire
+
+1. Une ou plusieurs tablettes réelles (modèle, version d'Android, présence des services Google), pour l'audit A2 et la sortie du lot.
+2. L'accord pour installer le SDK Android et Gradle et accepter la licence du SDK, ou une machine de build qui les possède.
+3. La clé de signature de l'application et sa sauvegarde (9.3).
+4. Le mode de distribution : APK pour le pilote, MDM retenu ensuite (lequel).
+5. Le texte de la note d'information des chauffeurs et le cadre légal guinéen applicable (D-151).
+6. Les comptes GoTrue des chauffeurs (ou la décision d'un autre mode de connexion).
