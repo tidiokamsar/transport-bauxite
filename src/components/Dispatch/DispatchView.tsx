@@ -29,6 +29,7 @@ import { VoyagesParEtat } from './VoyagesParEtat';
 import { SupervisionDispatch } from './SupervisionDispatch';
 import { PanneauRecommandations } from './PanneauRecommandations';
 import { RessourcesDispatch } from './RessourcesDispatch';
+import { ListeSimulations, PageNouveauScenario, PageScenario } from './PanneauSimulation';
 import { SANCTIONS_CONDUITE, SELECTION_SANCTIONS_CONDUITE, sanctionsConduiteParChauffeur, type SanctionConduite } from '../Drivers/infractions';
 
 // Dispatch Control Center (D-087, etend D-024 et D-066). Le systeme
@@ -68,11 +69,12 @@ const DECISIONS: Record<string, { libelle: string; teinte: 'vert' | 'orange' | '
   refusee: { libelle: 'Refusée', teinte: 'rouge' },
 };
 
-type Onglet = 'affectations' | 'recommandations' | 'ressources' | 'voyages' | 'supervision' | 'shift' | 'journal';
+type Onglet = 'affectations' | 'recommandations' | 'ressources' | 'simulation' | 'voyages' | 'supervision' | 'shift' | 'journal';
 const ONGLETS: { cle: Onglet; libelle: string }[] = [
   { cle: 'affectations', libelle: 'Affectations' },
   { cle: 'recommandations', libelle: 'Recommandations' },
   { cle: 'ressources', libelle: 'Ressources' },
+  { cle: 'simulation', libelle: 'Simulation' },
   { cle: 'voyages', libelle: 'Voyages par état' },
   { cle: 'supervision', libelle: 'Supervision' },
   { cle: 'shift', libelle: 'Shift et préparation' },
@@ -368,6 +370,12 @@ export const DispatchView = () => {
   const pret = Boolean(site && shift);
   const retourListe = () => naviguer(`${routeListe('dispatch').split('?')[0]}?onglet=${onglet}`);
 
+  // Simulation (D-165) : #/dispatch/simulation/nouveau et #/dispatch/simulation/<scenario>.
+  if (route.vue === 'dispatch' && route.mode === 'action' && route.id === 'simulation' && route.action) {
+    return route.action === 'nouveau'
+      ? <PageNouveauScenario date={date} site={site} shift={shift} shifts={shifts} sites={sites.map((s) => ({ id: s.id, name: s.name }))} />
+      : <PageScenario id={route.action} shifts={shifts} sites={sites.map((s) => ({ id: s.id, name: s.name }))} />;
+  }
   if (route.vue === 'dispatch' && route.mode === 'action' && route.id === 'shift') {
     return (
       <div className="space-y-4">
@@ -583,6 +591,10 @@ export const DispatchView = () => {
 
       {onglet === 'recommandations' && pret && (
         <PanneauRecommandations date={date} site={site} shift={shift} peutEcrire={peutEcrire} actualisation={actualisation} onModifie={charger} />
+      )}
+
+      {onglet === 'simulation' && (
+        <ListeSimulations site={site} nomSite={nomSite} shifts={shifts} />
       )}
 
       {onglet === 'ressources' && pret && (
