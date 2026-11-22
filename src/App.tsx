@@ -57,6 +57,7 @@ const PageDocument = lazy(() => import('./components/Documents/PageDocument').th
 const AdminSettingsView = lazy(() => import('./components/Settings/AdminSettingsView').then(m => ({ default: m.AdminSettingsView })));
 const PneusView = lazy(() => import('./components/Pneus/PneusView').then(m => ({ default: m.PneusView })));
 const MoyensGenerauxView = lazy(() => import('./components/MoyensGeneraux/MoyensGenerauxView').then(m => ({ default: m.MoyensGenerauxView })));
+const EvenementsTerrainView = lazy(() => import('./components/Evenements/EvenementsTerrainView').then(m => ({ default: m.EvenementsTerrainView })));
 const GPSTrackingView = lazy(() => import('./components/Tracking/GPSTrackingView').then(m => ({ default: m.GPSTrackingView })));
 const RouteHistoryView = lazy(() => import('./components/Tracking/RouteHistoryView').then(m => ({ default: m.RouteHistoryView })));
 const FleetIntelligenceView = lazy(() => import('./components/Tracking/FleetIntelligenceView').then(m => ({ default: m.FleetIntelligenceView })));
@@ -196,6 +197,8 @@ const MainApp = () => {
         return <KilometrageView />;
       case 'fleet-intelligence':
         return <FleetIntelligenceView />;
+      case 'evenements-terrain':
+        return <EvenementsTerrainView />;
       case 'gps-tracking':
         return <GPSTrackingView />;
       case 'geofencing':

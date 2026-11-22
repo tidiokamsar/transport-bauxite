@@ -8,7 +8,9 @@ export type ObjetPiece = 'voyage' | 'ticket_pesee_cbg' | 'releve_compteur' | 're
   // D-131 : document imprime, signe et retourne ; image de cachet.
   | 'document' | 'cachet'
   // D-138 : scan ou photo de la feuille papier, joint a la fiche elle-meme.
-  | 'fiche';
+  | 'fiche'
+  // D-159 : photo d'un evenement operationnel (deposee par la tablette).
+  | 'evenement_operationnel';
 
 /** Taille maximale d'un fichier, comme public.pieces_taille_max(). */
 export const TAILLE_MAX = 10 * 1024 * 1024;
@@ -84,7 +86,7 @@ export interface PieceJointe {
   taille: number;
   sha256: string | null;
   statut: 'en_attente' | 'deposee';
-  depose_par: string;
+  depose_par: string | null;
   depose_le: string;
   annule_le: string | null;
   motif_annulation: string | null;
