@@ -56,6 +56,10 @@ export interface LigneSaisie {
   // FC (D-140) : cles de la grille du gabarit FC.
   vehicle_id?: string | null; engin?: string | null; beneficiaire?: string | null; compteur?: number | null;
   litres?: number | null; signature?: string; comptabilisee?: boolean;
+  // FCBG (D-145) : pesees relevees par l'agent KOGON.
+  immatriculation?: string | null; chauffeur?: string | null; ticket?: string | null;
+  brut?: number | null; tare?: number | null; net?: number | null; observation?: string | null; anomalie?: string | null;
+  releve_kogon_id?: string | null; rotation_par?: string | null;
 }
 export interface Ecart { code: string; gravite: 'info' | 'alerte'; libelle: string; objet: string | null; attendu: string | null; constate: string | null }
 export interface FicheFeuille {
@@ -70,6 +74,9 @@ export interface FicheFeuille {
   immobilisation_id?: string | null; immobilisation_debut?: string | null; immobilisation_cause?: string | null;
   immobilisation_statut?: string | null; immobilisation_description?: string | null;
   intervention_numero?: string | null; intervention_travaux?: string | null; intervention_statut?: string | null;
+  // FCBG (D-145) : signatures relevees sur la feuille de pesee de l'agent.
+  pesee_agent_signe?: boolean | null; pesee_chef_poste?: string | null; pesee_visa_chef?: boolean | null;
+  pesee_gabarit_version?: number | null; brouillon_le?: string | null;
 }
 /** Saisie de la remise en service (FRET), rangee sur la fiche jusqu'a la validation. */
 export type RemiseSaisie = Record<string, string | number | boolean | null>;
@@ -81,6 +88,8 @@ export interface Feuille {
   engins?: { id: string; registration: string }[];
   /** FRET : saisie de la remise en service (null tant que rien n'est saisi). */
   remise?: RemiseSaisie | null;
+  /** FCBG : brouillon serveur reprenable (lignes, en-tete, observations). */
+  brouillon?: { lignes?: Record<string, string>[]; entete?: Record<string, string>; observations?: string } | null;
 }
 
 /** Champs d'une section (releves, totaux) au format objet. */
@@ -182,3 +191,18 @@ export const imprimerFicheRemiseService = async (immobilisationId: string, agent
 
 /** Libelles des decisions de remise en service (FRET). */
 export const DECISIONS_REMISE: Record<string, string> = { apte: 'Apte', apte_reserves: 'Apte avec réserves', inapte: 'Inapte' };
+
+/** Geste 1 de la FCBG (D-145) : une feuille par agent, par site (depot) et par poste ; reimpression = copie. */
+export const imprimerFichePeseeAgent = async (p: { date: string; siteId: string; shiftId?: string; agent: string; motif?: string }) => {
+  const { data, error } = await supabase.rpc('imprimer_fiche_pesee_agent', {
+    p_date: p.date, p_site_id: p.siteId, p_shift_id: p.shiftId || null, p_agent: p.agent.trim() || null, p_motif: p.motif?.trim() || null,
+  });
+  if (error) return { ficheId: null, numero: '', erreur: error.message };
+  const r = data as { fiche_id: string; numero: string };
+  return { ficheId: r.fiche_id, numero: r.numero, erreur: '' };
+};
+
+/** Mode de rattachement de la rotation d'une pesee (D-145). */
+export const ROTATION_PAR: Record<string, string> = {
+  ticket_fr: 'numéro de ticket de la FR validée', immatriculation_date_site: 'camion, date et site',
+};
