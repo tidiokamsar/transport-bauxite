@@ -4,12 +4,15 @@ import { supabase } from '../../lib/supabase';
 import { exportToCSV } from '../../lib/exports';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { CLASSES, libelleTolerance } from './pesee';
+import { routeDetail } from '../ui/routeur';
 import { CHAMP, dateHeure, nombre, type ContextePesee } from './peseeContexte';
 
 // Espace C : rapprochement CBG x KOGON x rotation, cote a cote (derniere
 // passe en vigueur ; les passes precedentes restent en base). Plusieurs
 // constats par ligne ; une rotation candidate est proposee, jamais
 // rattachee d'office. Parametrage versionne de la tolerance.
+// D-145 : detail d'une pesee : ticket CBG (source 1) et releve de l'agent
+// KOGON (source 2) cote a cote, differences mises en evidence, rotation liee.
 
 interface Releve { id: string; reference: string; site_id: string | null; statut: string; rapproche_pesees_le: string | null }
 interface Ligne {
@@ -18,6 +21,8 @@ interface Ligne {
   heure_kogon: string | null; immatriculation_kogon: string | null; net_kogon: number | null; ecart_t: number | null; ecart_pct: number | null;
   source_tolerance: string | null; classes: string[]; detail: string | null; passe_numero: number; passe_le: string;
 }
+interface DetailSource { ticket: string | null; date: string | null; immatriculation: string | null; chauffeur: string | null; brut: number | null; tare: number | null; net: number | null; fiche: string | null; anomalie: string | null }
+const normer = (v: unknown) => (v === null || v === undefined ? '' : String(v).toUpperCase().replace(/[^A-Z0-9.]/g, ''));
 interface Tolerance { tolerance_t: number | null; tolerance_pct: number | null; source: string }
 interface Parametre { id: string; site_id: string | null; version: number; tolerance_t: number | null; tolerance_pct: number | null; motif: string; defini_le: string }
 
@@ -32,6 +37,26 @@ export const PeseeRapprochement = ({ ctx, releveInitial }: { ctx: ContextePesee;
   const [erreur, setErreur] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [detail, setDetail] = useState<{ ligne: Ligne; cbg: DetailSource | null; agent: DetailSource | null } | null>(null);
+
+  const ouvrirDetail = async (l: Ligne) => {
+    const [c, k, pa] = await Promise.all([
+      l.ligne_id ? supabase.from('releves_cbg_lignes').select('ticket, date_pesee, immatriculation, brut, tare, net').eq('id', l.ligne_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+      l.releve_kogon_id ? supabase.from('releves_terrain_kogon').select('ticket, heure_pesee_observee, immatriculation_observee, chauffeur_observe, brut, tare, net, anomalie_texte').eq('id', l.releve_kogon_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+      l.releve_kogon_id ? supabase.from('v_pesees_agent').select('numero').or(`releve_kogon_id.eq.${l.releve_kogon_id},releve_en_vigueur_id.eq.${l.releve_kogon_id}`).limit(1) : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (c.error || k.error || pa.error) setErreur(c.error?.message ?? k.error?.message ?? pa.error?.message ?? '');
+    const cd = c.data as Record<string, unknown> | null; const kd = k.data as Record<string, unknown> | null;
+    const numero = ((pa.data ?? []) as { numero: string }[])[0]?.numero ?? null;
+    setDetail({
+      ligne: l,
+      cbg: cd ? { ticket: cd.ticket as string | null, date: cd.date_pesee as string | null, immatriculation: cd.immatriculation as string | null, chauffeur: null,
+        brut: cd.brut as number | null, tare: cd.tare as number | null, net: (cd.net as number | null) ?? (cd.brut != null && cd.tare != null ? Number(cd.brut) - Number(cd.tare) : null), fiche: null, anomalie: null } : null,
+      agent: kd ? { ticket: kd.ticket as string | null, date: kd.heure_pesee_observee ? dateHeure(kd.heure_pesee_observee as string) : null, immatriculation: kd.immatriculation_observee as string | null,
+        chauffeur: kd.chauffeur_observe as string | null, brut: kd.brut as number | null, tare: kd.tare as number | null,
+        net: (kd.net as number | null) ?? (kd.brut != null && kd.tare != null ? Number(kd.brut) - Number(kd.tare) : null), fiche: numero, anomalie: kd.anomalie_texte as string | null } : null,
+    });
+  };
 
   const chargerReleves = useCallback(async () => {
     const [r, p] = await Promise.all([
@@ -121,15 +146,32 @@ export const PeseeRapprochement = ({ ctx, releveInitial }: { ctx: ContextePesee;
           <th className="py-2 pr-2">Ticket</th><th className="py-2 pr-2">CBG (officiel)</th><th className="py-2 pr-2">KOGON (terrain)</th><th className="py-2 pr-2">Rotation</th>
           <th className="py-2 pr-2 text-right">Écart</th><th className="py-2 pr-2">Constats</th><th className="py-2">Détail</th></tr></thead>
           <tbody>{visibles.map((l) => <tr key={l.id} className="border-b border-stone-100 align-top">
-            <td className="py-2 pr-2 font-mono">{l.ticket ?? '-'}</td>
+            <td className="py-2 pr-2 font-mono"><button onClick={() => ouvrirDetail(l)} className="text-orange-800 underline" aria-label={`Détail de la pesée ${l.ticket ?? ''}`}>{l.ticket ?? 'détail'}</button></td>
             <td className="py-2 pr-2">{l.ligne_id ? <>{l.date_cbg ?? 'date ?'} · {l.immatriculation_cbg ?? 'camion ?'} · <b>{nombre(l.net_cbg)}</b></> : <span className="text-stone-400">absent du relevé</span>}</td>
             <td className="py-2 pr-2">{l.releve_kogon_id ? <>{dateHeure(l.heure_kogon)} · {l.immatriculation_kogon ?? 'camion ?'} · <b>{nombre(l.net_kogon)}</b></> : <span className="text-stone-400">aucune fiche</span>}</td>
-            <td className="py-2 pr-2">{l.trip_id ? refVoyage.get(l.trip_id) ?? 'hors liste' : l.trips_candidats.length > 0 ? `Candidat(s) : ${l.trips_candidats.map((t) => refVoyage.get(t) ?? '?').join(', ')}` : '-'}</td>
+            <td className="py-2 pr-2">{l.trip_id ? <a className="text-orange-800 underline" href={routeDetail('trips', l.trip_id)}>{refVoyage.get(l.trip_id) ?? 'voyage'}</a> : l.trips_candidats.length > 0 ? `Candidat(s) : ${l.trips_candidats.map((t) => refVoyage.get(t) ?? '?').join(', ')}` : '-'}</td>
             <td className="py-2 pr-2 text-right">{l.ecart_t === null ? '-' : `${nombre(l.ecart_t)}${l.ecart_pct !== null ? ` (${l.ecart_pct} %)` : ''}`}</td>
             <td className="py-2 pr-2"><span className="flex flex-wrap gap-1">{l.classes.map((c) => <Puce key={c} teinte={CLASSES[c]?.teinte ?? 'gris'}>{CLASSES[c]?.libelle ?? c}</Puce>)}</span></td>
             <td className="py-2 text-stone-600">{l.detail ?? ''}</td></tr>)}</tbody></table>
           <p className="mt-2 text-[11px] text-stone-400">Source : passe n° {lignes[0].passe_numero} du {dateHeure(lignes[0].passe_le)} ; relevé officiel CBG et relevés terrain KOGON en vigueur.</p></div>)}
     </Panneau>
+
+    {detail && <Panneau titre={`Détail de la pesée ${detail.ligne.ticket ?? ''}`} action={<button onClick={() => setDetail(null)} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm">Fermer</button>}>
+      <div className="overflow-x-auto"><table aria-label="Ticket CBG et relevé de l'agent côte à côte" className="w-full text-sm"><thead><tr className="border-b text-left text-stone-500">
+        <th className="py-2 pr-2">Donnée</th><th className="py-2 pr-2">Ticket CBG (source 1, fait foi)</th><th className="py-2 pr-2">Relevé de l'agent KOGON (source 2)</th></tr></thead>
+        <tbody>{([['ticket', 'Ticket'], ['date', 'Date ou heure'], ['immatriculation', 'Camion'], ['chauffeur', 'Chauffeur'], ['brut', 'Brut'], ['tare', 'Tare'], ['net', 'Net'], ['fiche', 'Fiche'], ['anomalie', 'Anomalie déclarée']] as [keyof DetailSource, string][]).map(([k, lib]) => {
+          const a = detail.cbg?.[k] ?? null; const b = detail.agent?.[k] ?? null;
+          const comparable = ['ticket', 'immatriculation', 'brut', 'tare', 'net'].includes(k);
+          const diff = comparable && a !== null && b !== null && normer(['brut', 'tare', 'net'].includes(k) ? Number(a) : a) !== normer(['brut', 'tare', 'net'].includes(k) ? Number(b) : b);
+          const aff = (v: string | number | null) => (v === null ? '-' : ['brut', 'tare', 'net'].includes(k) ? nombre(Number(v)) : String(v));
+          return <tr key={k} className={`border-b border-stone-100 ${diff ? 'bg-red-50 font-semibold text-red-800' : ''}`}>
+            <td className="py-1.5 pr-2 text-stone-500">{lib}{diff ? ' (différent)' : ''}</td><td className="py-1.5 pr-2">{detail.cbg ? aff(a) : 'absent du relevé'}</td><td className="py-1.5 pr-2">{detail.agent ? aff(b) : 'aucune fiche de l\'agent'}</td></tr>;
+        })}</tbody></table></div>
+      <p className="mt-2 text-sm text-stone-700">Rotation : {detail.ligne.trip_id ? <a className="text-orange-800 underline" href={routeDetail('trips', detail.ligne.trip_id)}>{refVoyage.get(detail.ligne.trip_id) ?? 'voir le voyage'}</a>
+        : detail.ligne.trips_candidats.length ? `non rattachée, candidate(s) : ${detail.ligne.trips_candidats.map((x) => refVoyage.get(x) ?? '?').join(', ')}` : 'non retrouvée'}
+        {' · '}écart {detail.ligne.ecart_t === null ? '-' : nombre(detail.ligne.ecart_t)} · {detail.ligne.classes.map((c) => CLASSES[c]?.libelle ?? c).join(' + ')}</p>
+      <p className="mt-1 text-xs text-stone-500">{detail.ligne.detail ?? ''} Les deux sources restent séparées : aucune n'est recopiée dans l'autre ; chaque écart se décide dans l'espace D.</p>
+    </Panneau>}
 
     <Panneau titre="Tolérance de rapprochement (versionnée)">
       <p className="mb-2 text-xs text-stone-500">Absolue (t) et relative (%), par site avec repli global. Chaque limite renseignée doit être respectée ; sans paramètre, tout écart non nul est signalé. Aucune valeur n'est proposée par défaut.</p>
