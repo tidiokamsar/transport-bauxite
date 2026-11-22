@@ -180,11 +180,11 @@ Revue indépendante obligatoire : tout lot qui touche une politique RLS, une fon
 |---|---|
 | Prévisions, détection d'anomalies, recommandations calculées | Une durée de données réelles validées fixée par le propriétaire (fiche, point 14) |
 | OCR des tickets | Un échantillon de tickets réels et le constat que l'import CSV du relevé CBG ne suffit pas |
-| Application mobile, mode hors ligne | Le relevé de la connectivité et des appareils sur site (fiche, point 10) |
+| Application mobile, mode hors ligne | Levé pour le développement par D-150 (cahier des charges directeur) ; critères de sortie sur tablette réelle |
 | Assistance vocale, langues locales | Une demande exprimée par les agents de terrain pendant la recette J1 |
 | Signature électronique | Le cadre juridique applicable, fourni par le propriétaire |
 | Portails Neemba, CBG, fournisseurs | L'accord du partenaire concerné et un test d'isolation RLS vert |
-| GPS et capteurs | Le choix d'un matériel ; l'application fonctionne sans |
+| GPS et capteurs | GPS par tablette et télématique levés pour le développement par D-150 ; capteurs carburant et boîtiers après choix du matériel ; l'application fonctionne sans |
 
 ### 10. Règles conservées sans changement
 
