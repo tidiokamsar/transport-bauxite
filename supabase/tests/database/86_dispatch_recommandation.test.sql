@@ -20,6 +20,11 @@ SELECT plan(37);
 DELETE FROM public.settings WHERE key = 'controle_depart_exige';
 DELETE FROM public.habilitations_requises;
 INSERT INTO public.habilitations_requises (type, note) VALUES ('visite_medicale', 'Test D-163');
+-- Etat initial des parametres D-163 reconstitue pour le test (annule en fin) :
+-- la production porte les choix du proprietaire D-164 (contrat non bloquant,
+-- poids confirmes), que ce test ne doit ni supposer ni contredire.
+UPDATE public.dispatch_reco_parametres SET valeur = 1 WHERE code = 'contrat_exige';
+UPDATE public.dispatch_reco_parametres SET a_confirmer = true WHERE groupe IN ('couple', 'besoin');
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-a163-000000000001', 'operations.d163@exemple.invalid'),
@@ -67,7 +72,7 @@ SELECT throws_ok($$SELECT public.definir_parametre_recommandation('poids_inconnu
 SELECT throws_ok($$SELECT public.definir_parametre_recommandation('contrat_exige', 2, 'Essai D-163')$$, '22023', NULL, 'reglage hors limites refuse');
 SELECT lives_ok($$SELECT public.definir_parametre_recommandation('poids_capacite', 15, 'Confirme par le proprietaire (test)')$$, 'parametre defini par l''administrateur');
 SELECT is((SELECT a_confirmer FROM public.dispatch_reco_parametres WHERE code = 'poids_capacite'), false, 'poids confirme');
-SELECT is((SELECT count(*)::integer FROM public.dispatch_reco_parametres_journal WHERE code = 'poids_capacite'), 1, 'changement journalise');
+SELECT is((SELECT count(*)::integer FROM public.dispatch_reco_parametres_journal WHERE code = 'poids_capacite' AND motif = 'Confirme par le proprietaire (test)'), 1, 'changement journalise');
 
 -- 2. Shift prepare : trois voyages vers le depot
 SELECT pg_temp.se_connecter('00000000-0000-4000-a163-000000000001');
