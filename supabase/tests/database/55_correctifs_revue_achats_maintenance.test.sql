@@ -121,21 +121,15 @@ SELECT throws_ok($$UPDATE public.maintenance_orders SET vehicle_id = '00000000-0
 SELECT lives_ok($$UPDATE public.maintenance_orders SET notes = 'Suivi' WHERE id = '00000000-0000-4000-c550-000000000023'$$,
   'R4-3 les autres champs restent modifiables');
 
--- R4-6 : georeperage horodate par le serveur
-UPDATE public.geofence_violations SET status = 'acknowledged', acknowledged_by = '00000000-0000-4000-c550-000000000004',
-  acknowledged_at = '2001-01-01' WHERE id = '00000000-0000-4000-c550-000000000051';
-UPDATE public.geofence_zones SET created_by = '00000000-0000-4000-c550-000000000004' WHERE id = '00000000-0000-4000-c550-000000000041';
-UPDATE public.geofence_alerts SET is_read = true, read_by = '00000000-0000-4000-c550-000000000004', read_at = '2001-01-01'
- WHERE id = '00000000-0000-4000-c550-000000000061';
+-- R4-6 : tables geofence_* non reprises (D-158), lecture seule : aucune
+-- ecriture du navigateur (remplacees par evenements_geographiques et alerts).
+SELECT throws_ok($$UPDATE public.geofence_violations SET status = 'acknowledged', acknowledged_by = '00000000-0000-4000-c550-000000000004',
+  acknowledged_at = '2001-01-01' WHERE id = '00000000-0000-4000-c550-000000000051'$$, '42501', NULL, 'R4-6 violations heritees en lecture seule (D-158)');
+SELECT throws_ok($$UPDATE public.geofence_zones SET created_by = '00000000-0000-4000-c550-000000000004' WHERE id = '00000000-0000-4000-c550-000000000041'$$,
+  '42501', NULL, 'R4-6 zones heritees en lecture seule (D-158)');
+SELECT throws_ok($$UPDATE public.geofence_alerts SET is_read = true, read_by = '00000000-0000-4000-c550-000000000004', read_at = '2001-01-01'
+ WHERE id = '00000000-0000-4000-c550-000000000061'$$, '42501', NULL, 'R4-6 alertes heritees en lecture seule (D-158)');
 RESET ROLE;
-SELECT is((SELECT acknowledged_by::text || ' ' || (acknowledged_at > now() - interval '1 minute')::text FROM public.geofence_violations
-            WHERE id = '00000000-0000-4000-c550-000000000051'),
-  '00000000-0000-4000-c550-000000000001 true', 'R4-6 acquittement attribue au compte connecte, a l''heure du serveur');
-SELECT is((SELECT created_by FROM public.geofence_zones WHERE id = '00000000-0000-4000-c550-000000000041'),
-  '00000000-0000-4000-c550-000000000001'::uuid, 'R4-6 auteur d''une zone non reecrit');
-SELECT is((SELECT read_by::text || ' ' || (read_at > now() - interval '1 minute')::text FROM public.geofence_alerts
-            WHERE id = '00000000-0000-4000-c550-000000000061'),
-  '00000000-0000-4000-c550-000000000001 true', 'R4-6 lecture d''alerte attribuee au compte connecte');
 
 -- R4-4 : bon issu d'une consultation
 SELECT pg_temp.se_connecter('00000000-0000-4000-c550-000000000003');

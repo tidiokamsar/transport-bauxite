@@ -178,8 +178,8 @@ Liste blanche unique pour la PWA et Android (AN-08) : table `sync_operations_aut
 | `enregistrer_brouillon_fiche` | serveur_gagne | Ouverte (D-154) |
 | `saisir_releve_terrain_kogon` | arbitrage | Ouverte (D-154) |
 | `avancer_voyage` | À fixer au lot 8 | Cible : étape déclarée (`trip_events.origine = 'declare'`, `survenu_le = capture_le`), contrôle de version |
-| `declarer_evenement_terrain` | À fixer au lot 8 | Cible : écrit `evenements_operationnels` (source `chauffeur`) ; propose `declarer_immobilisation` ou `declarer_incident`, jamais de création sans validation par une autre personne (D-138) |
-| `declarer_pause`, `declarer_arrivee` | À fixer au lot 8 | Cible : événements `pause_debut`, `pause_fin`, `arrivee_declaree` |
+| `declarer_evenement_terrain` | arbitrage (22023, 23505, 23503, 40001) | **Implémentée (D-159)**, émetteurs `appareil` et `compte` : écrit `evenements_operationnels` (source `chauffeur`), statut « à qualifier » ; aucune immobilisation, aucun incident, aucune demande d'intervention créés (décision humaine au lot 9) |
+| `declarer_pause`, `declarer_arrivee` | arbitrage (mêmes codes) | **Implémentées (D-159)** : événements `pause_debut`, `pause_fin` (paramètre `p_phase`), `arrivee_declaree` (indice dans le voyage, jamais une transition) |
 
 Accusé par opération (`accuse`, répété dans `statut`) :
 
@@ -193,7 +193,48 @@ Accusé par opération (`accuse`, répété dans `statut`) :
 
 Le refus de droit ou de périmètre (`42501`) n'est plus un arbitrage (D-154). Les statuts `ok`, `rejouee`, `erreur_definitive`, `erreur_temporaire` de la version cible précédente sont remplacés par ce tableau.
 
+### 7.1 Porte de la tablette : `appareil_synchroniser` (D-159, implémentée)
+
+La tablette n'a pas de session (D-157) : `synchroniser_saisies_mobile` exige un compte actif et reste fermée au rôle anon. Elle envoie donc ses lots à :
+
+`POST /rest/v1/rpc/appareil_synchroniser` `{ "p_operations": [ ... ] }`, en-têtes `apikey`, `Authorization: Bearer <clé anon>`, `X-SIGTB-Jeton`.
+
+Même format d'opération, même accusé par ligne que la section 7, même table de suivi (émetteur `appareil:<id>`, `auteur` NULL). Seules les opérations dont `sync_operations_autorisees.emetteurs` contient `appareil` sont admises (aujourd'hui : `declarer_evenement_terrain`, `declarer_pause`, `declarer_arrivee`) ; les autres reviennent `refuse`, code `operation_interdite`. Jeton absent, inconnu, expiré ou révoqué : erreur `28000` sur tout le lot ; appareil non actif : `P0001` `appareil_inactif`.
+
+### 7.2 Déclarations (D-159, implémentées)
+
+Appel direct possible (`POST /rest/v1/rpc/declarer_evenement_terrain`, mêmes en-têtes) ou par la porte 7.1 (`args`). Réponse : l'identifiant `uuid` de l'événement ; par la porte : `resultat.id`, cible des photos.
+
+```json
+{ "client_id": "uuid-op", "fonction": "declarer_evenement_terrain", "capture_le": "2026-11-22T07:37:00Z",
+  "args": { "p_client_id": "uuid-evenement", "p_type": "panne", "p_capture_le": "2026-11-22T07:37:00Z",
+            "p_description": "Fuite hydraulique", "p_gravite": null,
+            "p_latitude": 7.61, "p_longitude": -8.42, "p_precision_m": 6, "p_position_capture_le": "2026-11-22T07:36:30Z",
+            "p_trip_id": "uuid ou absent", "p_driver_id": "uuid du service ou absent" } }
+```
+
+| Paramètre | Règle |
+|---|---|
+| `p_client_id` (obligatoire) | UUID de la déclaration ; idempotence (appareil, `p_client_id`) : un renvoi rend le même identifiant |
+| `p_type` (obligatoire) | `panne`, `accident`, `anomalie`, `probleme_chargement`, `observation`, `pause` (avec `p_phase` = `debut` ou `fin`), `arrivee` |
+| `p_capture_le` (obligatoire) | Heure du fait sur la tablette ; refusée au-delà de `gps_tolerance_futur_secondes` dans le futur |
+| `p_description` | Obligatoire pour `observation` et `anomalie` ; 2 000 caractères au plus |
+| `p_gravite` | Proposition (`information`, `moyenne`, `elevee`, `critique`) ; sinon gravité par défaut du type (`evenements_types`) |
+| Position | `p_latitude` et `p_longitude` ensemble, avec `p_position_capture_le` obligatoire ; jamais estimée |
+| `p_trip_id`, `p_driver_id` | Contrôlés : un voyage d'un autre camion ou un chauffeur différent du service ouvert à l'heure de capture est conservé dans `donnees` (`voyage_declare`, `chauffeur_declare`, `incoherences`), jamais substitué |
+
+Le camion est celui de l'association de la tablette à l'heure de capture (`P0001 appareil_non_associe` sinon) ; le chauffeur et le service sont ceux du service ouvert à l'heure de capture (aucun si aucun service). `declarer_pause(p_client_id, p_phase, p_capture_le, ...)` et `declarer_arrivee(p_client_id, p_capture_le, ...)` appellent la même fonction. Erreurs de contenu : `22023` (préfixes `parametre_manquant`, `corps_invalide`, `coordonnees_invalides`), qui deviennent `a_arbitrer` par la porte.
+
 ## 8. Photos et justificatifs (lot 8)
+
+**Implémenté pour la tablette (D-159)** : type d'objet `evenement_operationnel`, trois temps sous le jeton d'appareil :
+
+1. `POST /rest/v1/rpc/appareil_enregistrer_piece` `{ "p_evenement_id": "uuid", "p_nom": "photo1.jpg", "p_type_mime": "image/jpeg", "p_taille": 183245, "p_sha256": "hex64" }` → `{ "id", "chemin", "bucket": "pieces", "statut", "deja_enregistree" }`. L'événement doit avoir été émis par cette tablette et porter le camion auquel elle est associée (sinon `P0002 ressource_inconnue`). Trois photos au plus par événement ; types et taille de D-083 inchangés (PDF, JPEG, PNG, WebP ; 10 Mio). Même empreinte : la pièce existante est renvoyée (reprise après coupure).
+2. `POST /storage/v1/object/pieces/<chemin>` avec le fichier, en-têtes `apikey`, `Authorization: Bearer <clé anon>`, `X-SIGTB-Jeton`, `Content-Type` du fichier. Politiques `sigtb_pieces_depot` et `sigtb_pieces_lecture` ouvertes au rôle anon pour les pièces de l'appareil seulement (dépôt dans l'heure, pièce en attente). **À vérifier sur la pile** : le service storage doit transmettre les en-têtes de la requête à Postgres (`request.headers`) ; contrôle par `scripts/integration-stockage.sh` avant la mise en service. À défaut, une route Edge de dépôt sera ajoutée (écart consigné dans D-159).
+3. `POST /rest/v1/rpc/appareil_confirmer_piece` `{ "p_id": "uuid" }` → `deposee` (taille et type du fichier stocké vérifiés).
+
+Comptes (PWA) : contrat inchangé ci-dessous.
+
 
 Réutilise D-083 : `enregistrer_piece_jointe(module, objet, nom, type, taille, empreinte)` renvoie l'identifiant et le chemin ; téléversement dans le bucket privé `pieces` par `/storage/v1/object/pieces/<chemin>` (chemin déjà exposé : `@stockage path /storage/v1/object/*`, `deploy/vps/sigtb.caddy` l. 31 ; S3 et téléversement reprenable refusés, l. 27) ; `confirmer_piece_jointe` après téléversement. Hors ligne : la photo est conservée dans Room avec son empreinte SHA-256 ; la déclaration référence la pièce par son `client_id`, résolu au moment de la synchronisation. Une déclaration n'est pas « synchronisée » tant que ses pièces ne sont pas confirmées.
 
@@ -210,7 +251,7 @@ Réutilise D-083 : `enregistrer_piece_jointe(module, objet, nom, type, taille, e
 | `v_dernieres_positions` | Dernière position par camion, âge et fraîcheur sur l'heure de capture, `etat_gps`, qualité, appareil, chauffeur, service, rotation en cours (implémentée, D-156 ; lecture D-151) | 5 |
 | `trajectoire_rotation(p_trip)` | Trajectoire fiable, distance calculée étiquetée, trous de collecte | 6 |
 | `v_presences_zone` | Entrées et sorties de zones | 7 |
-| `v_evenements_operationnels` | Événements par période et périmètre | 8 |
+| `v_evenements_operationnels` | Événements par période et périmètre ; position visible des seuls lecteurs D-151 (implémentée, D-159) | 8 |
 | `recommander_affectations(p_poste, p_instant)` | Candidats classés et explication | 13 |
 | `v_appareils_inventaire` | Inventaire, version, santé, dernière communication | 2 |
 

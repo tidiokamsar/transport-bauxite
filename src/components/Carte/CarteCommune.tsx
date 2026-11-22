@@ -1,13 +1,15 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, TileLayer, Tooltip, useMap } from 'react-leaflet';
 import { ATTRIBUTION_OSM, TUILES_OSM, formaterAge, type CouleursCarte, type PositionCamion } from './carte';
 
 // Carte commune (D-156, CDC 7.1 et 7.3) : un marqueur de camion par
 // position, oriente par le cap quand il est fourni (sans cap : pas de
-// fleche, jamais un cap a 0 invente), colore par l'etat GPS. Reutilisable
-// par Suivi GPS, puis Intelligence flotte, Historique et Georeperage
-// (lots 6 et 7). Aucune position n'est interpolee ni deplacee.
+// fleche, jamais un cap a 0 invente), colore par l'etat GPS. Reutilisee
+// par Suivi GPS, Intelligence flotte, Historique des trajets, Georeperage et
+// Sites (D-158) : les couches supplementaires (zones, trace) passent en
+// enfants ; `cadrage` remplace les positions pour le cadrage initial.
+// Aucune position n'est interpolee ni deplacee.
 
 // Cadrage initial (monts Nimba, D-011) : ce n'est pas une donnee.
 const CENTRE_NIMBA: [number, number] = [7.62, -8.42];
@@ -23,20 +25,18 @@ const icone = (couleur: string, cap: number | null, selection: boolean, contour:
   return L.divIcon({ html: svg, className: 'sigtb-camion', iconSize: [taille, taille], iconAnchor: [taille / 2, taille / 2] });
 };
 
-const Cadrer = ({ positions, selection }: { positions: PositionCamion[]; selection: string | null }) => {
+const Cadrer = ({ points, cle, selection }: { points: [number, number][]; cle: string; selection: [number, number] | null }) => {
   const carte = useMap();
-  const cle = positions.map((p) => p.vehicle_id).join(',');
   useEffect(() => {
-    if (positions.length === 1) carte.setView([positions[0].latitude, positions[0].longitude], 13);
-    else if (positions.length > 1) carte.fitBounds(positions.map((p) => [p.latitude, p.longitude] as [number, number]), { padding: [30, 30] });
-    // Recadrage seulement quand l'ensemble des camions change, pas a chaque rafraichissement.
+    if (points.length === 1) carte.setView(points[0], 13);
+    else if (points.length > 1) carte.fitBounds(points, { padding: [30, 30] });
+    // Recadrage seulement quand l'ensemble cadre change, pas a chaque rafraichissement.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carte, cle]);
   useEffect(() => {
-    const p = positions.find((x) => x.vehicle_id === selection);
-    if (p) carte.panTo([p.latitude, p.longitude]);
+    if (selection) carte.panTo(selection);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [carte, selection]);
+  }, [carte, selection?.[0], selection?.[1]]);
   return null;
 };
 
@@ -47,23 +47,35 @@ export interface CarteCommuneProps {
   selection?: string | null;
   onSelection?: (vehicleId: string) => void;
   className?: string;
+  /** Points [lat, lng] a cadrer a la place des positions (zones, trace). */
+  cadrage?: [number, number][];
+  /** Point a centrer (curseur temporel, zone choisie). */
+  centre?: [number, number] | null;
+  children?: ReactNode;
 }
 
-export const CarteCommune = ({ positions, couleurs, tuilesUrl = TUILES_OSM, selection = null, onSelection, className = '' }: CarteCommuneProps) => {
+export const CarteCommune = ({
+  positions, couleurs, tuilesUrl = TUILES_OSM, selection = null, onSelection, className = '', cadrage, centre = null, children,
+}: CarteCommuneProps) => {
   const marqueurs = useMemo(() => positions.map((p) => ({
     p,
     icone: icone(couleurs[p.etat_gps] ?? couleurs.non_qualifiee, p.cap_deg, p.vehicle_id === selection, couleurs.selection),
   })), [positions, couleurs, selection]);
+  const points = cadrage ?? positions.map((p) => [p.latitude, p.longitude] as [number, number]);
+  const cle = cadrage ? points.map((p) => p.join(':')).join(',') : positions.map((p) => p.vehicle_id).join(',');
+  const choisi = positions.find((p) => p.vehicle_id === selection);
+  const viser = centre ?? (choisi ? [choisi.latitude, choisi.longitude] as [number, number] : null);
   return (
     <MapContainer center={CENTRE_NIMBA} zoom={9} scrollWheelZoom className={`h-full w-full rounded-xl ${className}`} attributionControl>
       <TileLayer attribution={tuilesUrl === TUILES_OSM ? ATTRIBUTION_OSM : 'Fond de carte SIGTB'} url={tuilesUrl} />
+      {children}
       {marqueurs.map(({ p, icone: i }) => (
         <Marker key={p.vehicle_id} position={[p.latitude, p.longitude]} icon={i} zIndexOffset={p.vehicle_id === selection ? 1000 : 0}
           eventHandlers={{ click: () => onSelection?.(p.vehicle_id) }}>
           <Tooltip>{p.immatriculation} · {formaterAge(p.age_s)}</Tooltip>
         </Marker>
       ))}
-      <Cadrer positions={positions} selection={selection} />
+      <Cadrer points={points} cle={cle} selection={viser} />
     </MapContainer>
   );
 };

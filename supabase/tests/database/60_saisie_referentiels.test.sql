@@ -179,24 +179,25 @@ SELECT ok(NOT has_column_privilege('authenticated', 'public.infrastructures_site
   'auteur jamais transmis par le client');
 SELECT pg_temp.se_connecter('00000000-0000-4000-e790-000000000001');
 SET LOCAL ROLE authenticated;
-INSERT INTO public.infrastructures_site (id, site_id, type, code, libelle)
-VALUES ('00000000-0000-4000-e790-0000000000b1', '00000000-0000-4000-e790-0000000000a1', 'pont_bascule', 'PB-D079', 'Pont-bascule D079');
+-- Ecriture par fonction serveur depuis D-158.
+SELECT public.enregistrer_zone_site(NULL, '00000000-0000-4000-e790-0000000000a1', 'pont_bascule', 'PB-D079', 'Pont-bascule D079');
 INSERT INTO public.fermetures_site (id, site_id, debut, motif)
 VALUES ('00000000-0000-4000-e790-0000000000b2', '00000000-0000-4000-e790-0000000000a1', now() + interval '1 day', 'Travaux D079');
 UPDATE public.fermetures_site SET levee_le = now(), motif_levee = 'Travaux reportes' WHERE id = '00000000-0000-4000-e790-0000000000b2';
 RESET ROLE;
-SELECT is((SELECT cree_par FROM public.infrastructures_site WHERE id = '00000000-0000-4000-e790-0000000000b1'),
+SELECT is((SELECT cree_par FROM public.infrastructures_site WHERE code = 'PB-D079'),
   '00000000-0000-4000-e790-000000000001'::uuid, 'infrastructure : auteur renseigne par le serveur');
 SELECT is((SELECT (declare_par, levee_par)::text FROM public.fermetures_site WHERE id = '00000000-0000-4000-e790-0000000000b2'),
   '(00000000-0000-4000-e790-000000000001,00000000-0000-4000-e790-000000000001)', 'fermeture : declarant et auteur de la levee renseignes');
 SELECT pg_temp.se_connecter('00000000-0000-4000-e790-000000000001');
 SET LOCAL ROLE authenticated;
-SELECT lives_ok($$UPDATE public.infrastructures_site SET libelle = 'Pont-bascule D079 bis' WHERE id = '00000000-0000-4000-e790-0000000000b1'$$,
+SELECT lives_ok($$SELECT public.enregistrer_zone_site((SELECT id FROM public.infrastructures_site WHERE code = 'PB-D079'),
+  '00000000-0000-4000-e790-0000000000a1', NULL, NULL, 'Pont-bascule D079 bis', NULL, '{}', 'Libelle')$$,
   'infrastructure : modification ordinaire acceptee');
 RESET ROLE;
 -- Tout chemin (y compris une fonction serveur) : l'auteur ne change pas.
 SELECT pg_temp.se_connecter(NULL);
-SELECT throws_ok($$UPDATE public.infrastructures_site SET cree_par = '00000000-0000-4000-e790-000000000002' WHERE id = '00000000-0000-4000-e790-0000000000b1'$$,
+SELECT throws_ok($$UPDATE public.infrastructures_site SET cree_par = '00000000-0000-4000-e790-000000000002' WHERE code = 'PB-D079'$$,
   '42501', 'Auteur de l''infrastructure non modifiable', 'infrastructure : auteur non modifiable');
 SELECT throws_ok($$UPDATE public.fermetures_site SET declare_par = '00000000-0000-4000-e790-000000000002' WHERE id = '00000000-0000-4000-e790-0000000000b2'$$,
   '42501', 'Declarant de la fermeture non modifiable', 'fermeture : declarant non modifiable');

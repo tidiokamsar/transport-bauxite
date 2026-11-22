@@ -195,6 +195,42 @@ export const REGLAGES: Reglage[] = [
     effet: 'La purge planifiée (gps_purger_positions) supprime les positions plus anciennes, après calcul des agrégats journaliers (D-151).',
     siAbsent: '12 mois.', lecteur: 'gps_parametre (D-156)',
   },
+  // Lots 6 et 7 (D-158) : etats de flotte, trajets, evenements geographiques.
+  {
+    cle: 'gps_immobilisation_prolongee_minutes', libelle: 'Flotte : immobilisation prolongée', type: 'entier', unite: 'min',
+    effet: 'Un camion immobile (positions qualifiées) depuis plus longtemps est en « immobilisation prolongée » (Intelligence flotte).',
+    siAbsent: '30 min.', lecteur: 'v_etats_flotte (D-158)',
+  },
+  {
+    cle: 'gps_rayon_arret_m', libelle: 'Flotte : rayon d’immobilité', type: 'entier', unite: 'm',
+    effet: 'Un déplacement inférieur à ce rayon depuis la dernière position ne compte pas comme un mouvement.',
+    siAbsent: '50 m.', lecteur: 'v_etats_flotte (D-158)',
+  },
+  {
+    cle: 'gps_trajet_coupure_minutes', libelle: 'Trajets : coupure', type: 'entier', unite: 'min',
+    effet: 'Au-delà de cet écart entre deux positions qualifiées, le trajet est coupé en deux segments (aucune interpolation).',
+    siAbsent: '10 min.', lecteur: 'trajet_positions (D-158)',
+  },
+  {
+    cle: 'gps_arret_minimum_minutes', libelle: 'Trajets : arrêt minimal', type: 'entier', unite: 'min',
+    effet: 'Des positions immobiles consécutives sur au moins cette durée forment un arrêt.',
+    siAbsent: '3 min.', lecteur: 'trajet_positions (D-158)',
+  },
+  {
+    cle: 'gps_trajet_periode_max_jours', libelle: 'Trajets : période maximale', type: 'entier', unite: 'jours',
+    effet: 'Période la plus longue lisible en une requête d’historique.',
+    siAbsent: '7 jours.', lecteur: 'trajet_positions (D-158)',
+  },
+  {
+    cle: 'gps_hysteresis_positions', libelle: 'Géorepérage : confirmation', type: 'entier', unite: 'positions',
+    effet: 'Nombre de positions qualifiées consécutives qui confirment une entrée ou une sortie de zone (évite les doublons).',
+    siAbsent: '2 positions.', lecteur: 'calculer_evenements_geographiques (D-158)',
+  },
+  {
+    cle: 'gps_hysteresis_m', libelle: 'Géorepérage : marge de sortie', type: 'entier', unite: 'm',
+    effet: 'Une position hors de la zone mais à moins de cette distance ne confirme pas une sortie.',
+    siAbsent: '20 m.', lecteur: 'calculer_evenements_geographiques (D-158)',
+  },
   {
     cle: 'chauffeur_code_essais_max', libelle: 'Code chauffeur : échecs tolérés', type: 'entier', unite: 'essais',
     effet: 'Au-delà de ce nombre d’échecs dans la fenêtre, l’ouverture de service est refusée temporairement (par chauffeur ou par tablette).',

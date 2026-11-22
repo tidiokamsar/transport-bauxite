@@ -1,233 +1,298 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Circle, MapContainer, Polygon, Popup, TileLayer } from 'react-leaflet';
-import { Info, Plus, RefreshCw } from 'lucide-react';
-import 'leaflet/dist/leaflet.css';
+import { Plus, RefreshCw, Upload } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
-import { Panneau, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
-import { lirePolygone } from './zones';
+import { CarteCommune } from '../Carte/CarteCommune';
+import { CoucheZones, type ZoneCarte } from '../Carte/CoucheZones';
+import {
+  COULEURS_DEFAUT, LIBELLES_TYPES_ZONE, coordonneesVersGeoJSON, formaterDuree, formaterHeure, geoJSONVersTexte, lireGeoJSON, pointsDe, urlTuiles, type Geometrie,
+} from '../Carte/carte';
+import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
+import { routeDetail } from '../ui/routeur';
 
-// Georeperage (D-061) : referentiel des zones (lecture gps_tracking et
-// perimetre du site, ecriture par droit du module, desactivation au lieu de
-// suppression). PostGIS absent et moniteur non deploye : aucune detection
-// n'est faite ici ni inventee ; les violations et alertes ne viennent que
-// d'une source serveur et se traitent (acquittement, resolution motivee,
-// lecture). Aucune position par defaut : une zone se saisit avec ses
-// coordonnees.
+// Georeperage (D-158, lot 7) : un seul referentiel geographique, celui des
+// Sites et infrastructures (v_zones_site). Zones et voies saisies par liste
+// de coordonnees ou import GeoJSON (aucun plugin de dessin ajoute), ecrites
+// par enregistrer_zone_site et changer_statut_zone_site (jamais
+// d'ecriture directe), historisees. Evenements d'entree et de sortie
+// calcules par le serveur sur les positions qualifiees, a l'heure de
+// capture : des indices, jamais la preuve d'un chargement ou d'un
+// dechargement (CDC 10).
 
-interface Zone {
-  id: string; name: string; description: string | null; zone_type: string; geometry_type: 'circle' | 'polygon';
-  polygon_coordinates: [number, number][] | null; center_lat: number | null; center_lng: number | null; radius_meters: number | null;
-  color: string | null; is_active: boolean | null; site_id: string | null; max_speed_kmh: number | null; max_dwell_minutes: number | null;
-  alert_on_entry: boolean | null; alert_on_exit: boolean | null; alert_on_dwell: boolean | null;
+interface Zone extends ZoneCarte {
+  site_id: string | null; site_nom: string | null; en_vigueur: boolean; valide_du: string | null; valide_au: string | null;
+  capacite: number | null; unite_capacite: string | null; description: string | null; surface_m2: number | null; longueur_m: number | null;
+  presence_max_minutes: number | null; geofence_zone_id: string | null;
 }
-interface Violation {
-  id: string; zone_id: string; vehicle_id: string; violation_type: string; severity: string; status: string; description: string | null;
-  entry_time: string | null; created_at: string; resolution_notes: string | null;
-  zone: { name: string } | null; vehicle: { registration: string } | null; driver: { name: string } | null;
+interface Evenement {
+  id: string; immatriculation: string; zone_id: string; zone_code: string; zone_libelle: string; type: 'entree' | 'sortie'; survenu_le: string;
+  chauffeur_nom: string | null; duree_presence_s: number | null; entree_le: string | null; incertitude_s: number | null; sous_alerte: boolean; trip_id: string | null;
 }
-interface Alerte { id: string; alert_type: string; priority: string; message: string; created_at: string }
+interface Presence { vehicle_id: string; immatriculation: string; zone_id: string; zone_libelle: string; entree_le: string; duree_s: number }
 interface Lib { id: string; libelle: string }
 
 const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-3 py-2';
-const TYPES_ZONE: Record<string, string> = { mine: 'Mine', depot: 'Dépôt', route: 'Route', restricted: 'Zone interdite', loading: 'Chargement', maintenance: 'Maintenance', parking: 'Parking', customs: 'Douane' };
-const TYPES_VIOLATION: Record<string, string> = { unauthorized_entry: 'Entrée non autorisée', unauthorized_exit: 'Sortie non autorisée', overstay: 'Dépassement de durée', speeding: 'Excès de vitesse', restricted_hours: 'Horaire non autorisé' };
-const STATUTS_VIOLATION: Record<string, { libelle: string; teinte: TeintePuce }> = {
-  open: { libelle: 'Ouverte', teinte: 'rouge' }, acknowledged: { libelle: 'Acquittée', teinte: 'orange' }, investigating: { libelle: 'En analyse', teinte: 'bleu' },
-  resolved: { libelle: 'Résolue', teinte: 'vert' }, false_positive: { libelle: 'Faux positif', teinte: 'gris' },
-};
-const nombre = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')));
+const TYPES_GEOREPERAGE = ['zone_attente', 'depot_engins', 'zone_interdite', 'zone_temporaire', 'perimetre_site', 'poste_controle',
+  'point_chargement', 'depot_reception', 'pont_bascule', 'station_carburant', 'atelier', 'zone_securite', 'route', 'troncon'];
+const estVoie = (t: string) => t === 'route' || t === 'troncon';
+const versLocal = (iso: string | null) => { if (!iso) return ''; const x = new Date(iso); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
+const iso = (local: string) => (local ? new Date(local).toISOString() : null);
 
 export default function GeofencingView() {
-  const { hasPermission, user } = useAuth();
-  const peutEcrire = hasPermission('gps_tracking', 'create') || hasPermission('gps_tracking', 'edit');
+  const { hasPermission, profile } = useAuth();
+  const peutEcrire = hasPermission('settings', 'edit') || hasPermission('trips', 'edit') || profile?.role === 'admin';
   const [zones, setZones] = useState<Zone[] | null>(null);
-  const [violations, setViolations] = useState<Violation[]>([]);
-  const [alertes, setAlertes] = useState<Alerte[]>([]);
+  const [evenements, setEvenements] = useState<Evenement[]>([]);
+  const [presences, setPresences] = useState<Presence[]>([]);
   const [sites, setSites] = useState<Lib[]>([]);
-  const [inactives, setInactives] = useState(false);
+  const [selection, setSelection] = useState<string | null>(null);
   const [champs, setChamps] = useState<Record<string, string> | null>(null);
+  const [filtres, setFiltres] = useState({ zone: '', type: '', camion: '', jours: '7' });
   const [erreur, setErreur] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [luLe, setLuLe] = useState<Date | null>(null);
+  const [tuilesServeur, setTuilesServeur] = useState<string | null>(null);
 
   const charger = useCallback(async () => {
-    const [z, v, a, s] = await Promise.all([
-      supabase.from('geofence_zones').select('id, name, description, zone_type, geometry_type, polygon_coordinates, center_lat, center_lng, radius_meters, color, is_active, site_id, max_speed_kmh, max_dwell_minutes, alert_on_entry, alert_on_exit, alert_on_dwell').order('name'),
-      supabase.from('geofence_violations').select('id, zone_id, vehicle_id, violation_type, severity, status, description, entry_time, created_at, resolution_notes, zone:geofence_zones(name), vehicle:vehicles(registration), driver:drivers(name)')
-        .order('created_at', { ascending: false }).limit(100),
-      supabase.from('geofence_alerts').select('id, alert_type, priority, message, created_at').eq('is_read', false).order('created_at', { ascending: false }).limit(50),
+    const depuis = new Date(Date.now() - Number(filtres.jours) * 86400 * 1000).toISOString();
+    let requete = supabase.from('v_evenements_geographiques')
+      .select('id, immatriculation, zone_id, zone_code, zone_libelle, type, survenu_le, chauffeur_nom, duree_presence_s, entree_le, incertitude_s, sous_alerte, trip_id')
+      .gte('survenu_le', depuis).order('survenu_le', { ascending: false }).limit(500);
+    if (filtres.zone) requete = requete.eq('zone_id', filtres.zone);
+    if (filtres.type) requete = requete.eq('type', filtres.type);
+    if (filtres.camion.trim()) requete = requete.ilike('immatriculation', `%${filtres.camion.trim()}%`);
+    const [z, e, p, s, g] = await Promise.all([
+      supabase.from('v_zones_site').select('*').order('code'),
+      requete,
+      supabase.from('v_presences_zones').select('vehicle_id, immatriculation, zone_id, zone_libelle, entree_le, duree_s').order('entree_le'),
       supabase.from('sites').select('id, name').order('name'),
+      supabase.rpc('gps_parametres'),
     ]);
-    setErreur(z.error?.message ?? v.error?.message ?? a.error?.message ?? '');
+    const err = z.error ?? e.error ?? p.error ?? s.error;
+    setErreur(err?.message ?? '');
     setZones((z.data ?? []) as Zone[]);
-    setViolations((v.data ?? []) as unknown as Violation[]);
-    setAlertes((a.data ?? []) as Alerte[]);
+    setEvenements((e.data ?? []) as Evenement[]);
+    setPresences((p.data ?? []) as Presence[]);
     setSites((s.data ?? []).map((x) => ({ id: x.id as string, libelle: x.name as string })));
-  }, []);
+    setTuilesServeur((g.data as { tuiles_url?: string | null } | null)?.tuiles_url ?? null);
+    setLuLe(new Date());
+  }, [filtres]);
   useEffect(() => { charger(); }, [charger]);
 
-  const nomSite = useMemo(() => new Map(sites.map((s) => [s.id, s.libelle])), [sites]);
-  const visibles = (zones ?? []).filter((z) => inactives || z.is_active !== false);
-  const positionnees = visibles.filter((z) => (z.geometry_type === 'circle' && z.center_lat !== null && z.center_lng !== null && z.radius_meters)
-    || (z.geometry_type === 'polygon' && Array.isArray(z.polygon_coordinates) && z.polygon_coordinates.length >= 3));
-  const premier = positionnees[0];
-  const centre: [number, number] | null = premier
-    ? (premier.geometry_type === 'circle' ? [Number(premier.center_lat), Number(premier.center_lng)] : premier.polygon_coordinates![0])
-    : null;
+  const c = (k: string) => champs?.[k] ?? '';
+  const poser = (k: string, v: string) => setChamps((x) => ({ ...(x ?? {}), [k]: v }));
+  // Une geometrie importee ou existante (multi-parties, trous, point) est
+  // conservee telle quelle tant que le texte n'est pas modifie.
+  const apercu = useMemo(() => (!champs ? null
+    : c('geojson') && c('coordonnees') === c('geojson_texte') ? { geometrie: JSON.parse(c('geojson')) as Geometrie }
+      : coordonneesVersGeoJSON(c('coordonnees'), estVoie(c('type')) ? 'ligne' : 'polygone')),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [champs]);
+  const geoZones = (zones ?? []).filter((z) => z.geometrie);
+  const couche: ZoneCarte[] = useMemo(() => {
+    const base = geoZones.filter((z) => z.id !== c('id'));
+    return apercu?.geometrie
+      ? [...base, { id: 'apercu', code: c('code') || 'Aperçu', libelle: c('libelle') || 'nouvelle forme', type: c('type'), categorie: estVoie(c('type')) ? 'voie' : 'zone',
+        statut: 'en_service', couleur: '#2563eb', geometrie: apercu.geometrie, alerte_entree: false, alerte_sortie: false, modifie_le: c('coordonnees') }]
+      : base;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zones, apercu, champs]);
+  const cadrage = useMemo(() => couche.flatMap((z) => pointsDe(z.geometrie)), [couche]);
+  const choisie = (zones ?? []).find((z) => z.id === selection) ?? null;
+
+  const ouvrir = (z?: Zone) => setChamps(z ? {
+    id: z.id, site: z.site_id ?? '', type: z.type, code: z.code, libelle: z.libelle, coordonnees: geoJSONVersTexte(z.geometrie),
+    geojson: z.geometrie ? JSON.stringify(z.geometrie) : '', geojson_texte: geoJSONVersTexte(z.geometrie),
+    valide_du: versLocal(z.valide_du), valide_au: versLocal(z.valide_au), alerte_entree: String(z.alerte_entree), alerte_sortie: String(z.alerte_sortie),
+    couleur: z.couleur ?? '', description: z.description ?? '', capacite: z.capacite === null ? '' : String(z.capacite), unite: z.unite_capacite ?? '',
+    presence: z.presence_max_minutes === null ? '' : String(z.presence_max_minutes), motif: '',
+  } : { type: 'zone_attente', alerte_entree: '', alerte_sortie: 'false', coordonnees: '' });
+
+  const importer = async (fichier: File | undefined) => {
+    if (!fichier) return;
+    const r = lireGeoJSON(await fichier.text());
+    if (r.erreur) { setErreur(r.erreur); return; }
+    setErreur('');
+    const texte = geoJSONVersTexte(r.geometrie as Geometrie);
+    setChamps((x) => ({ ...(x ?? {}), coordonnees: texte, geojson: JSON.stringify(r.geometrie), geojson_texte: texte }));
+  };
 
   const executer = async (action: () => PromiseLike<{ error: { message: string } | null }>, succes: string) => {
     setBusy(true); setErreur(''); setMessage('');
     const { error } = await action();
     setBusy(false);
-    if (error) { setErreur(error.message); return; }
-    setMessage(succes); setChamps(null); await charger();
+    if (error) { setErreur(error.message); return false; }
+    setMessage(succes); await charger();
+    return true;
   };
-  const c = (k: string) => champs?.[k] ?? '';
-  const poser = (k: string, v: string) => setChamps({ ...(champs ?? {}), [k]: v });
-  const ouvrir = (z?: Zone) => {
-    setErreur(''); setMessage('');
-    setChamps(z ? {
-      id: z.id, nom: z.name, description: z.description ?? '', type: z.zone_type, geometrie: z.geometry_type, site: z.site_id ?? '',
-      lat: z.center_lat?.toString() ?? '', lng: z.center_lng?.toString() ?? '', rayon: z.radius_meters?.toString() ?? '',
-      polygone: (z.polygon_coordinates ?? []).map((p) => p.join(', ')).join('\n'), couleur: z.color ?? '#8B5CF6',
-      vitesse: z.max_speed_kmh?.toString() ?? '', duree: z.max_dwell_minutes?.toString() ?? '',
-      entree: z.alert_on_entry ? '1' : '', sortie: z.alert_on_exit ? '1' : '', sejour: z.alert_on_dwell ? '1' : '',
-    } : { type: '', geometrie: 'circle', couleur: '#8B5CF6' });
-  };
-  const cercle = c('geometrie') === 'circle';
-  const polygone = cercle ? null : lirePolygone(c('polygone'));
-  const lat = nombre(c('lat')); const lng = nombre(c('lng')); const rayon = nombre(c('rayon'));
-  const geometrieValide = cercle
-    ? lat !== null && lng !== null && rayon !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && rayon > 0
-    : polygone !== null;
-  const pret = champs && c('nom').trim() && c('type') && geometrieValide;
 
-  const enregistrer = () => {
-    const valeurs = {
-      name: c('nom').trim(), description: c('description').trim() || null, zone_type: c('type'), geometry_type: c('geometrie'),
-      site_id: c('site') || null, color: c('couleur') || null,
-      center_lat: cercle ? lat : null, center_lng: cercle ? lng : null, radius_meters: cercle && rayon !== null ? Math.round(rayon) : null,
-      polygon_coordinates: cercle ? null : polygone,
-      max_speed_kmh: nombre(c('vitesse')), max_dwell_minutes: nombre(c('duree')),
-      alert_on_entry: !!c('entree'), alert_on_exit: !!c('sortie'), alert_on_dwell: !!c('sejour'),
+  const enregistrer = async () => {
+    // Forme vide : le serveur l'exige pour une zone ou une voie, pas pour un ouvrage.
+    const saisie = c('coordonnees').trim();
+    if (saisie && !apercu?.geometrie) { setErreur(apercu?.erreur ?? 'Forme illisible'); return; }
+    const details = {
+      valide_du: iso(c('valide_du')), valide_au: iso(c('valide_au')),
+      alerte_entree: c('alerte_entree') === '' ? null : c('alerte_entree') === 'true', alerte_sortie: c('alerte_sortie') === 'true',
+      couleur: c('couleur') || null, description: c('description').trim() || null,
+      capacite: c('capacite') ? Number(c('capacite').replace(',', '.')) : null, unite_capacite: c('capacite') ? c('unite').trim() : null,
+      presence_max_minutes: c('presence') ? Number(c('presence')) : null,
     };
-    return executer(() => c('id') ? supabase.from('geofence_zones').update(valeurs).eq('id', c('id')) : supabase.from('geofence_zones').insert({ ...valeurs, is_active: true }),
-      c('id') ? 'Zone modifiée.' : 'Zone créée.');
+    const ok = await executer(() => supabase.rpc('enregistrer_zone_site', {
+      p_id: c('id') || null, p_site: c('site') || null, p_type: c('id') ? null : c('type'), p_code: c('id') ? null : c('code').trim(),
+      p_libelle: c('libelle').trim(), p_geometrie: apercu?.geometrie ?? null, p_details: details, p_motif: c('motif').trim() || null,
+    }), c('id') ? 'Objet modifié (nouvelle version à l’historique).' : 'Objet créé.');
+    if (ok) setChamps(null);
   };
-  const basculer = (z: Zone) => {
-    const activer = z.is_active === false;
-    if (!activer && !window.confirm(`Désactiver la zone « ${z.name} » ? Elle restera consultable.`)) return;
-    executer(() => supabase.from('geofence_zones').update({ is_active: activer }).eq('id', z.id), activer ? 'Zone réactivée.' : 'Zone désactivée.');
+
+  const changerStatut = (z: Zone, statut: 'en_service' | 'suspendue' | 'archivee') => {
+    const motif = window.prompt(statut === 'archivee' ? `Archiver ${z.code} (définitif) : motif` : `Motif (${statut === 'suspendue' ? 'suspension' : 'remise en service'})`);
+    if (!motif?.trim()) return;
+    executer(() => supabase.rpc('changer_statut_zone_site', { p_id: z.id, p_statut: statut, p_motif: motif.trim() }), 'Statut modifié.');
   };
-  const acquitter = (v: Violation) => executer(() => supabase.from('geofence_violations')
-    .update({ status: 'acknowledged', acknowledged_by: user?.id ?? null, acknowledged_at: new Date().toISOString() }).eq('id', v.id), 'Violation acquittée.');
-  const cloturer = (v: Violation, statut: 'resolved' | 'false_positive') => {
-    const notes = window.prompt(statut === 'resolved' ? 'Commentaire de résolution (obligatoire)' : 'Pourquoi est-ce un faux positif ? (obligatoire)');
-    if (!notes?.trim()) return;
-    executer(() => supabase.from('geofence_violations').update({ status: statut, resolution_notes: notes.trim(), resolved_at: new Date().toISOString() }).eq('id', v.id),
-      statut === 'resolved' ? 'Violation résolue.' : 'Violation classée faux positif.');
-  };
-  const marquerLue = (a: Alerte) => executer(() => supabase.from('geofence_alerts').update({ is_read: true, read_by: user?.id ?? null, read_at: new Date().toISOString() }).eq('id', a.id), 'Alerte marquée lue.');
+  const recalculer = () => executer(() => supabase.rpc('actualiser_evenements_geographiques'), 'Événements recalculés à partir des positions reçues.');
 
-  return <div className="space-y-5">
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-stone-900">Géorepérage</h2>
-        <p className="text-sm text-stone-500">Zones géographiques des sites ; une zone se désactive, elle ne se supprime pas.</p></div>
-      <div className="flex flex-wrap gap-2">
-        {peutEcrire && <button onClick={() => ouvrir()} className="flex items-center gap-2 rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white"><Plus className="h-4 w-4" /> Nouvelle zone</button>}
-        <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+  const pret = champs && c('libelle').trim() && (c('id') || (c('type') && c('code').trim())) && (!c('id') || c('motif').trim())
+    && (!c('capacite') || (Number(c('capacite').replace(',', '.')) > 0 && c('unite').trim()))
+    && (c('type') !== 'zone_temporaire' || c('valide_au'));
+
+  return (
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-stone-900">Géorepérage</h1>
+          <p className="text-sm text-stone-500">Zones et voies du référentiel des sites ; entrées et sorties calculées par le serveur sur les positions qualifiées, à l’heure de capture. Un événement est un indice, jamais la preuve d’un chargement ou d’un déchargement.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {peutEcrire && <button onClick={() => ouvrir()} className="inline-flex items-center gap-1 rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white"><Plus className="h-4 w-4" /> Zone ou voie</button>}
+          <button onClick={recalculer} disabled={busy} className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Recalculer les événements</button>
+        </div>
+      </header>
+      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <div className="h-[460px] xl:col-span-2">
+          <CarteCommune positions={[]} couleurs={COULEURS_DEFAUT} tuilesUrl={urlTuiles(tuilesServeur, import.meta.env.VITE_CARTE_TUILES_URL as string | undefined)}
+            cadrage={cadrage}>
+            <CoucheZones zones={couche} selection={selection} onSelection={setSelection} />
+          </CarteCommune>
+        </div>
+        <Panneau titre={choisie ? `${choisie.code} · ${choisie.libelle}` : 'Objet sélectionné'}>
+          {!choisie ? <SansDonnees message="Cliquez une zone sur la carte ou dans la liste" /> : (
+            <div className="space-y-2 text-sm">
+              <p>{LIBELLES_TYPES_ZONE[choisie.type] ?? choisie.type} · {choisie.site_nom ?? 'sans site'}</p>
+              <p><Puce teinte={choisie.en_vigueur ? 'vert' : 'gris'}>{choisie.en_vigueur ? 'En vigueur' : choisie.statut}</Puce>
+                {choisie.alerte_entree && <> <Puce teinte="rouge">Alerte à l’entrée</Puce></>}{choisie.alerte_sortie && <> <Puce teinte="orange">Alerte à la sortie</Puce></>}</p>
+              <p className="text-stone-600">{choisie.surface_m2 !== null ? `Surface ${(Number(choisie.surface_m2) / 10000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ha` : choisie.longueur_m !== null ? `Longueur ${(Number(choisie.longueur_m) / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km` : 'Sans géométrie'}</p>
+              <p className="text-xs text-stone-500">Validité : {choisie.valide_du ? formaterHeure(choisie.valide_du) : 'sans début'} → {choisie.valide_au ? formaterHeure(choisie.valide_au) : 'sans fin'}</p>
+              {choisie.geofence_zone_id && <p className="text-xs text-stone-500">Reprise de l’ancien référentiel geofence_zones (ligne d’origine conservée).</p>}
+              {peutEcrire && choisie.statut !== 'archivee' && (
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <button onClick={() => ouvrir(choisie)} className="rounded border border-stone-300 px-2 py-1 text-xs">Modifier</button>
+                  {choisie.statut === 'en_service'
+                    ? <button onClick={() => changerStatut(choisie, 'suspendue')} className="rounded border border-stone-300 px-2 py-1 text-xs">Suspendre</button>
+                    : <button onClick={() => changerStatut(choisie, 'en_service')} className="rounded border border-stone-300 px-2 py-1 text-xs">Remettre en service</button>}
+                  <button onClick={() => changerStatut(choisie, 'archivee')} className="rounded border border-red-300 px-2 py-1 text-xs text-red-700">Archiver</button>
+                </div>
+              )}
+            </div>
+          )}
+        </Panneau>
       </div>
-    </header>
-    <p role="note" className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-      <Info className="mt-0.5 h-4 w-4 flex-shrink-0" />
-      <span>Aucune détection automatique n'est en service (PostGIS absent, moniteur non déployé) : les règles d'alerte d'une zone sont enregistrées sans effet,
-        et aucune violation n'est calculée par cet écran. Les violations et alertes affichées proviennent uniquement d'une source serveur.</span>
-    </p>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-    {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
 
-    {champs && <Panneau titre={c('id') ? 'Modifier la zone' : 'Nouvelle zone'}>
-      <div role="form" aria-label="Zone de géorepérage" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <label className="text-sm">Nom *<input value={c('nom')} onChange={(e) => poser('nom', e.target.value)} className={CHAMP} /></label>
-        <label className="text-sm">Type *<select value={c('type')} onChange={(e) => poser('type', e.target.value)} className={CHAMP}>
-          <option value="">Choisir</option>{Object.entries(TYPES_ZONE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label className="text-sm">Site<select value={c('site')} onChange={(e) => poser('site', e.target.value)} className={CHAMP}>
-          <option value="">Aucun (visible des comptes globaux)</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
-        <label className="text-sm">Géométrie<select value={c('geometrie')} onChange={(e) => poser('geometrie', e.target.value)} className={CHAMP}>
-          <option value="circle">Cercle</option><option value="polygon">Polygone</option></select></label>
-        {cercle ? <>
-          <label className="text-sm">Latitude du centre *<input inputMode="decimal" value={c('lat')} onChange={(e) => poser('lat', e.target.value)} className={CHAMP} /></label>
-          <label className="text-sm">Longitude du centre *<input inputMode="decimal" value={c('lng')} onChange={(e) => poser('lng', e.target.value)} className={CHAMP} /></label>
-          <label className="text-sm">Rayon (m) *<input inputMode="numeric" value={c('rayon')} onChange={(e) => poser('rayon', e.target.value)} className={CHAMP} /></label>
-        </> : <label className="text-sm sm:col-span-2">Sommets * (« latitude, longitude » par ligne, au moins 3)
-          <textarea rows={4} value={c('polygone')} onChange={(e) => poser('polygone', e.target.value)} className={CHAMP} /></label>}
-        <label className="text-sm">Couleur<input type="color" value={c('couleur') || '#8B5CF6'} onChange={(e) => poser('couleur', e.target.value)} className="mt-1 h-10 w-full rounded border border-stone-300" /></label>
-        <label className="text-sm">Vitesse maximale (km/h)<input inputMode="numeric" value={c('vitesse')} onChange={(e) => poser('vitesse', e.target.value)} className={CHAMP} /></label>
-        <label className="text-sm">Durée maximale (min)<input inputMode="numeric" value={c('duree')} onChange={(e) => poser('duree', e.target.value)} className={CHAMP} /></label>
-        <label className="text-sm sm:col-span-2 xl:col-span-3">Description<input value={c('description')} onChange={(e) => poser('description', e.target.value)} className={CHAMP} /></label>
-        <fieldset className="text-sm sm:col-span-2 xl:col-span-3"><legend className="mb-1">Règles d'alerte (sans effet tant qu'aucune détection n'est en service)</legend>
-          <span className="flex flex-wrap gap-4">
-            {[['entree', 'Entrée'], ['sortie', 'Sortie'], ['sejour', 'Durée de séjour']].map(([k, l]) => <label key={k} className="flex items-center gap-2">
-              <input type="checkbox" checked={!!c(k)} onChange={(e) => poser(k, e.target.checked ? '1' : '')} /> {l}</label>)}
-          </span></fieldset>
-      </div>
-      <div className="mt-3 flex gap-2">
-        <button disabled={busy || !pret} onClick={enregistrer} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
-        <button onClick={() => setChamps(null)} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Fermer</button>
-      </div>
-    </Panneau>}
+      {champs && (
+        <Panneau titre={c('id') ? `Modifier ${c('code')}` : 'Nouvelle zone ou voie'}>
+          <div role="form" aria-label="Saisie de zone" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <label className="text-sm">Site{estVoie(c('type')) || c('type').startsWith('zone_') ? '' : ' *'}<select disabled={!!c('id')} value={c('site')} onChange={(e) => poser('site', e.target.value)} className={CHAMP}>
+              <option value="">Sans site (périmètre global)</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
+            <label className="text-sm">Type *<select disabled={!!c('id')} value={c('type')} onChange={(e) => poser('type', e.target.value)} className={CHAMP}>
+              {TYPES_GEOREPERAGE.map((t) => <option key={t} value={t}>{LIBELLES_TYPES_ZONE[t]}</option>)}</select></label>
+            <label className="text-sm">Code *<input disabled={!!c('id')} value={c('code')} onChange={(e) => poser('code', e.target.value)} className={CHAMP} /></label>
+            <label className="text-sm">Libellé *<input value={c('libelle')} onChange={(e) => poser('libelle', e.target.value)} className={CHAMP} /></label>
+            <label className="text-sm">Valide du<input type="datetime-local" value={c('valide_du')} onChange={(e) => poser('valide_du', e.target.value)} className={CHAMP} /></label>
+            <label className="text-sm">Valide au{c('type') === 'zone_temporaire' ? ' *' : ''}<input type="datetime-local" value={c('valide_au')} onChange={(e) => poser('valide_au', e.target.value)} className={CHAMP} /></label>
+            <label className="text-sm">Alerte à l’entrée<select value={c('alerte_entree')} onChange={(e) => poser('alerte_entree', e.target.value)} className={CHAMP}>
+              {!c('id') && <option value="">Par défaut (oui pour une zone interdite)</option>}<option value="true">Oui</option><option value="false">Non</option></select></label>
+            <label className="text-sm">Alerte à la sortie<select value={c('alerte_sortie')} onChange={(e) => poser('alerte_sortie', e.target.value)} className={CHAMP}>
+              <option value="false">Non</option><option value="true">Oui (zone sensible)</option></select></label>
+            <label className="text-sm">Couleur<input type="text" placeholder="#rrggbb (facultatif)" value={c('couleur')} onChange={(e) => poser('couleur', e.target.value)} className={CHAMP} /></label>
+            <label className="text-sm">Capacité (si connue)<input inputMode="decimal" value={c('capacite')} onChange={(e) => poser('capacite', e.target.value)} className={CHAMP} /></label>
+            <label className="text-sm">Unité de la capacité{c('capacite') ? ' *' : ''}<input value={c('unite')} onChange={(e) => poser('unite', e.target.value)} placeholder="camions, tonnes…" className={CHAMP} /></label>
+            <label className="text-sm">Durée de présence de référence (min)<input inputMode="numeric" value={c('presence')} onChange={(e) => poser('presence', e.target.value)} className={CHAMP} /></label>
+            <label className="text-sm sm:col-span-2 xl:col-span-2">{estVoie(c('type')) ? 'Points de la ligne' : 'Sommets du polygone'} : un par ligne, « latitude, longitude »
+              <textarea rows={6} value={c('coordonnees')} onChange={(e) => poser('coordonnees', e.target.value)} className={`${CHAMP} font-mono text-xs`} placeholder={'7.6125, -8.4210\n7.6131, -8.4188\n7.6102, -8.4179'} /></label>
+            <div className="text-sm">
+              <span>Import GeoJSON (une entité)</span>
+              <label className="mt-1 flex cursor-pointer items-center gap-2 rounded border border-dashed border-stone-300 px-3 py-2 text-stone-600">
+                <Upload className="h-4 w-4" /> Choisir un fichier
+                <input type="file" accept=".geojson,.json,application/geo+json,application/json" className="hidden" onChange={(e) => importer(e.target.files?.[0])} />
+              </label>
+              <p className="mt-2 text-xs text-stone-500">{apercu?.geometrie ? 'Aperçu en bleu sur la carte.' : apercu?.erreur ?? ''}</p>
+            </div>
+            <label className="text-sm sm:col-span-2 xl:col-span-3">Description<input value={c('description')} onChange={(e) => poser('description', e.target.value)} className={CHAMP} /></label>
+            {c('id') && <label className="text-sm sm:col-span-2 xl:col-span-3">Motif de la modification *<input value={c('motif')} onChange={(e) => poser('motif', e.target.value)} className={CHAMP} /></label>}
+          </div>
+          <div className="mt-3 flex gap-2">
+            <button disabled={busy || !pret} onClick={enregistrer} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
+            <button onClick={() => setChamps(null)} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Annuler</button>
+          </div>
+        </Panneau>
+      )}
 
-    <Panneau titre={`Zones (${visibles.length})`} action={<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={inactives} onChange={(e) => setInactives(e.target.checked)} /> Afficher les zones désactivées</label>}>
-      {zones === null ? <p>Chargement…</p> : visibles.length === 0 ? <SansDonnees message="Aucune zone" detail="Créez une zone avec ses coordonnées réelles." /> : <>
-        {centre ? <div className="mb-4 h-[420px] overflow-hidden rounded-lg border border-stone-200">
-          <MapContainer center={centre} zoom={12} style={{ height: '100%', width: '100%' }}>
-            <TileLayer attribution="&copy; OpenStreetMap" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-            {positionnees.map((z) => {
-              const style = { color: z.color ?? '#8B5CF6', fillOpacity: z.is_active === false ? 0.05 : 0.2, weight: 2, dashArray: z.is_active === false ? '4' : undefined };
-              const bulle = <Popup><strong>{z.name}</strong><br />{TYPES_ZONE[z.zone_type] ?? z.zone_type}{z.is_active === false ? ' · désactivée' : ''}</Popup>;
-              return z.geometry_type === 'circle'
-                ? <Circle key={z.id} center={[Number(z.center_lat), Number(z.center_lng)]} radius={Number(z.radius_meters)} pathOptions={style}>{bulle}</Circle>
-                : <Polygon key={z.id} positions={z.polygon_coordinates!} pathOptions={style}>{bulle}</Polygon>;
-            })}
-          </MapContainer></div> : <p className="mb-3 text-sm text-stone-500">Aucune zone positionnée : carte non affichée.</p>}
-        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-stone-500">
-          <th className="py-2 pr-3">Zone</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Site</th><th className="py-2 pr-3">Géométrie</th><th className="py-2 pr-3">Statut</th><th /></tr></thead>
-          <tbody>{visibles.map((z) => <tr key={z.id} className={`border-b border-stone-100 ${z.is_active === false ? 'text-stone-400' : ''}`}>
-            <td className="py-2 pr-3"><span className="mr-2 inline-block h-3 w-3 rounded-full" style={{ backgroundColor: z.color ?? '#8B5CF6' }} />{z.name}
-              {z.description && <span className="block text-xs text-stone-500">{z.description}</span>}</td>
-            <td className="py-2 pr-3">{TYPES_ZONE[z.zone_type] ?? z.zone_type}</td>
-            <td className="py-2 pr-3">{z.site_id ? nomSite.get(z.site_id) ?? '?' : '—'}</td>
-            <td className="py-2 pr-3 text-xs">{z.geometry_type === 'circle' ? (z.radius_meters ? `Cercle, ${z.radius_meters} m` : 'Cercle sans centre') : `Polygone, ${z.polygon_coordinates?.length ?? 0} sommets`}</td>
-            <td className="py-2 pr-3">{z.is_active === false ? <Puce teinte="gris">Désactivée</Puce> : <Puce teinte="vert">Active</Puce>}</td>
-            <td className="py-2">{peutEcrire && <span className="flex gap-1">
-              <button onClick={() => ouvrir(z)} aria-label={`Modifier ${z.name}`} className="rounded border border-stone-300 px-2 py-1 text-xs">Modifier</button>
-              <button onClick={() => basculer(z)} aria-label={`${z.is_active === false ? 'Réactiver' : 'Désactiver'} ${z.name}`} className="rounded border border-stone-300 px-2 py-1 text-xs">{z.is_active === false ? 'Réactiver' : 'Désactiver'}</button></span>}</td>
-          </tr>)}</tbody></table></div>
-      </>}
-    </Panneau>
+      <Panneau titre={`Zones et voies (${geoZones.length} géolocalisées sur ${zones?.length ?? 0})`}>
+        {zones === null ? <p role="status">Chargement…</p> : zones.length === 0 ? <SansDonnees message="Aucun objet au référentiel" detail="Créez les zones (attente, dépôt, interdite…) et les voies de chaque site." /> : (
+          <div className="overflow-x-auto"><table className="w-full text-sm">
+            <thead><tr className="border-b text-left text-stone-500"><th className="py-2 pr-3">Code</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Site</th><th className="py-2 pr-3">Forme</th><th className="py-2 pr-3">État</th><th className="py-2 pr-3">Règles</th></tr></thead>
+            <tbody>{zones.map((z) => (
+              <tr key={z.id} onClick={() => setSelection(z.id)} className={`cursor-pointer border-b border-stone-100 ${z.id === selection ? 'bg-blue-50' : ''} ${z.statut === 'archivee' ? 'text-stone-400' : ''}`}>
+                <td className="py-2 pr-3"><span className="font-mono font-semibold">{z.code}</span> {z.libelle}</td>
+                <td className="py-2 pr-3">{LIBELLES_TYPES_ZONE[z.type] ?? z.type}</td><td className="py-2 pr-3">{z.site_nom ?? 'sans site'}</td>
+                <td className="py-2 pr-3 text-xs">{z.geometrie ? z.categorie === 'voie' && z.longueur_m !== null ? `Ligne, ${(Number(z.longueur_m) / 1000).toFixed(2)} km` : z.surface_m2 !== null ? `Polygone, ${(Number(z.surface_m2) / 10000).toFixed(2)} ha` : 'Point' : <span className="text-stone-400">sans géométrie</span>}</td>
+                <td className="py-2 pr-3"><Puce teinte={z.en_vigueur ? 'vert' : z.statut === 'suspendue' ? 'orange' : 'gris'}>{z.en_vigueur ? 'En vigueur' : z.statut === 'en_service' ? 'Hors validité' : z.statut}</Puce></td>
+                <td className="py-2 pr-3 text-xs">{[z.alerte_entree && 'alerte entrée', z.alerte_sortie && 'alerte sortie'].filter(Boolean).join(', ') || '—'}</td>
+              </tr>))}
+            </tbody>
+          </table></div>
+        )}
+      </Panneau>
 
-    <Panneau titre={`Violations (${violations.length})`}>
-      {violations.length === 0 ? <SansDonnees message="Aucune violation" detail="Aucune source de détection n'a enregistré de violation." /> :
-        <ul className="divide-y divide-stone-100 text-sm">{violations.map((v) => {
-          const st = STATUTS_VIOLATION[v.status];
-          return <li key={v.id} className="flex flex-wrap items-start justify-between gap-2 py-2">
-            <div><span className="font-semibold">{TYPES_VIOLATION[v.violation_type] ?? v.violation_type}</span> · {v.zone?.name ?? '—'} · {v.vehicle?.registration ?? '—'}{v.driver ? ` · ${v.driver.name}` : ''}
-              <span className="block text-xs text-stone-500">{new Date(v.entry_time ?? v.created_at).toLocaleString('fr-FR')} · gravité {v.severity}{v.description ? ` · ${v.description}` : ''}{v.resolution_notes ? ` · ${v.resolution_notes}` : ''}</span></div>
-            <span className="flex items-center gap-1">{st ? <Puce teinte={st.teinte}>{st.libelle}</Puce> : v.status}
-              {peutEcrire && v.status === 'open' && <button onClick={() => acquitter(v)} className="rounded border border-stone-300 px-2 py-1 text-xs">Acquitter</button>}
-              {peutEcrire && ['open', 'acknowledged', 'investigating'].includes(v.status) && <>
-                <button onClick={() => cloturer(v, 'resolved')} className="rounded border border-stone-300 px-2 py-1 text-xs">Résoudre</button>
-                <button onClick={() => cloturer(v, 'false_positive')} className="rounded border border-stone-300 px-2 py-1 text-xs">Faux positif</button></>}</span>
-          </li>;
-        })}</ul>}
-    </Panneau>
+      <Panneau titre={`Présences en cours (${presences.length})`}>
+        {presences.length === 0 ? <SansDonnees message="Aucune présence en cours" detail="Seule une entrée observée ouvre une présence ; positions réservées à l’exploitation, la direction et l’administrateur (D-151)." /> : (
+          <ul className="divide-y divide-stone-100 text-sm">{presences.map((p) => (
+            <li key={`${p.vehicle_id}-${p.zone_id}`} className="flex justify-between py-2"><span><b>{p.immatriculation}</b> dans {p.zone_libelle}</span>
+              <span className="text-xs text-stone-500">depuis {formaterHeure(p.entree_le)} ({formaterDuree(p.duree_s)})</span></li>))}
+          </ul>
+        )}
+      </Panneau>
 
-    <Panneau titre={`Alertes non lues (${alertes.length})`}>
-      {alertes.length === 0 ? <SansDonnees message="Aucune alerte non lue" /> :
-        <ul className="divide-y divide-stone-100 text-sm">{alertes.map((a) => <li key={a.id} className="flex items-center justify-between gap-2 py-2">
-          <span>{a.message}<span className="block text-xs text-stone-500">{new Date(a.created_at).toLocaleString('fr-FR')} · priorité {a.priority}</span></span>
-          <button onClick={() => marquerLue(a)} className="rounded border border-stone-300 px-2 py-1 text-xs">Marquer lue</button></li>)}</ul>}
-    </Panneau>
-  </div>;
+      <Panneau titre={`Événements géographiques (${evenements.length})`} action={
+        <div className="flex flex-wrap gap-2 text-sm">
+          <select aria-label="Filtre zone" value={filtres.zone} onChange={(e) => setFiltres({ ...filtres, zone: e.target.value })} className="rounded border border-stone-300 px-2 py-1">
+            <option value="">Toutes les zones</option>{geoZones.map((z) => <option key={z.id} value={z.id}>{z.code}</option>)}</select>
+          <select aria-label="Filtre type" value={filtres.type} onChange={(e) => setFiltres({ ...filtres, type: e.target.value })} className="rounded border border-stone-300 px-2 py-1">
+            <option value="">Entrées et sorties</option><option value="entree">Entrées</option><option value="sortie">Sorties</option></select>
+          <input aria-label="Filtre camion" placeholder="Camion" value={filtres.camion} onChange={(e) => setFiltres({ ...filtres, camion: e.target.value })} className="w-28 rounded border border-stone-300 px-2 py-1" />
+          <select aria-label="Filtre periode" value={filtres.jours} onChange={(e) => setFiltres({ ...filtres, jours: e.target.value })} className="rounded border border-stone-300 px-2 py-1">
+            <option value="1">24 h</option><option value="7">7 jours</option><option value="31">31 jours</option></select>
+        </div>}>
+        {evenements.length === 0 ? <SansDonnees message="Sans données" detail="Aucun événement sur la période, ou positions non visibles pour votre rôle (D-151)." /> : (
+          <div className="overflow-x-auto"><table className="w-full text-sm">
+            <thead><tr className="border-b text-left text-stone-500"><th className="py-2 pr-3">Capture</th><th className="py-2 pr-3">Camion</th><th className="py-2 pr-3">Zone</th><th className="py-2 pr-3">Événement</th><th className="py-2 pr-3">Présence</th><th className="py-2 pr-3">Voyage</th></tr></thead>
+            <tbody>{evenements.map((e) => (
+              <tr key={e.id} className="border-b border-stone-100">
+                <td className="py-2 pr-3 text-xs">{formaterHeure(e.survenu_le)}{e.incertitude_s !== null && <span className="block text-stone-500">à {formaterDuree(e.incertitude_s)} près</span>}</td>
+                <td className="py-2 pr-3">{e.immatriculation}{e.chauffeur_nom && <span className="block text-xs text-stone-500">{e.chauffeur_nom}</span>}</td>
+                <td className="py-2 pr-3">{e.zone_code} · {e.zone_libelle}</td>
+                <td className="py-2 pr-3"><Puce teinte={e.type === 'entree' ? 'bleu' : 'violet'}>{e.type === 'entree' ? 'Entrée' : 'Sortie'}</Puce>{e.sous_alerte && <> <Puce teinte="rouge">Alerte</Puce></>}</td>
+                <td className="py-2 pr-3 text-xs">{e.type === 'sortie' ? (e.entree_le ? formaterDuree(e.duree_presence_s) : 'entrée non observée') : '—'}</td>
+                <td className="py-2 pr-3 text-xs">{e.trip_id ? <a className="text-blue-700 underline" href={routeDetail('trips', e.trip_id)}>voir</a> : '—'}</td>
+              </tr>))}
+            </tbody>
+          </table></div>
+        )}
+        <Provenance source="v_evenements_geographiques (calcul serveur sur positions_gps qualifiées, hystérésis gps_hysteresis_*) ; v_zones_site" heure={luLe} />
+      </Panneau>
+    </div>
+  );
 }

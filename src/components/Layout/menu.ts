@@ -46,6 +46,7 @@ export const MENU: MenuItem[] = [
       { id: 'infrastructures', label: 'Infrastructures et fermetures', icon: Building },
       { id: 'operations-anomalies', label: 'Anomalies et écarts', icon: AlertTriangle },
       { id: 'operations-journal', label: 'Journal des événements', icon: Activity },
+      { id: 'evenements-terrain', label: 'Événements terrain', icon: Radio },
       { id: 'operations-controles', label: 'Contrôles et clôtures', icon: ClipboardCheck },
     ],
   },

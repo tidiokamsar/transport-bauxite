@@ -1,595 +1,184 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Activity, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { CarteCommune } from '../Carte/CarteCommune';
 import {
-  MapPinned, Navigation, AlertCircle, RefreshCw,
-  Activity, Cpu, Wifi, Target, BarChart3, Bell, Eye, PauseCircle, AlertTriangle,
-  CheckCircle, Info, Map as MapIcon
-} from 'lucide-react';
-import { MapContainer, TileLayer, Marker, Popup, Circle as LeafletCircle, useMap } from 'react-leaflet';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-import { VehicleDetailModal } from './VehicleDetailModal';
+  COULEURS_DEFAUT, LIBELLES_DEPLACEMENT, LIBELLES_ECART, LIBELLES_ETAT_OPERATIONNEL, LIBELLES_GPS_COMMUNICATION, LIBELLES_QUALITE,
+  formaterAge, formaterDuree, formaterHeure, fusionnerCouleurs, urlTuiles, type CouleursCarte, type EtatGps, type PositionCamion,
+} from '../Carte/carte';
+import { Panneau, Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
+import { routeDetail } from '../ui/routeur';
 
-interface VehiclePosition {
-  id: string;
-  registration: string;
-  latitude: number;
-  longitude: number;
-  speed_kmh: number;
-  heading: number;
-  timestamp: string;
-  driver_name?: string;
-  status: string;
-  fuel_level?: number;
-  engine_on: boolean;
-  current_zone?: string;
-  mission_ref?: string;
-}
+// Intelligence flotte (D-158, CDC 5.3) : disponibilite et anomalies lues
+// dans v_etats_flotte (calcul serveur sur positions QUALIFIEES ; etat
+// operationnel repris des immobilisations, voyages, postes et statut de
+// flotte, jamais deduit du GPS). Quatre dimensions affichees separement,
+// age de la derniere capture partout, « sans donnees » quand rien.
 
-interface GeofenceZone {
-  id: string;
-  name: string;
-  type: string;
-  latitude: number;
-  longitude: number;
-  radius: number;
-  color: string;
-  speed_limit?: number;
-  active: boolean;
+interface EtatFlotte {
+  vehicle_id: string; immatriculation: string; site_nom: string | null; statut_flotte: string;
+  etat_operationnel: string; immobilisation_cause: string | null; trip_id: string | null; trip_reference: string | null; trip_etat: string | null;
+  deplacement: string; arret_depuis: string | null; gps_communication: string;
+  position_id: number | null; latitude: number | null; longitude: number | null; vitesse_kmh: number | null; qualite: string | null;
+  capture_le: string | null; age_s: number | null; derniere_reception_le: string | null;
+  appareil_identifiant: string | null; derniere_communication: string | null; ecart: string | null; positions_visibles: boolean;
 }
+interface Aberrante { id: number; vehicle_id: string | null; capture_le: string | null; recu_le: string; motifs_qualite: string[]; latitude: number; longitude: number }
+interface Parametres { immobilisation_prolongee_min: number; fraicheur_recente_s: number; fraicheur_hors_ligne_s: number; tuiles_url: string | null; couleurs: Record<string, unknown> }
 
-interface Alert {
-  id: string;
-  vehicle_id: string;
-  type: string;
-  severity: string;
-  message: string;
-  timestamp: string;
-  resolved: boolean;
-}
-
-// Map auto-center component
-function MapController({ center, zoom }: { center: [number, number]; zoom: number }) {
-  const map = useMap();
-  useEffect(() => {
-    map.setView(center, zoom);
-  }, [center, zoom, map]);
-  return null;
-}
+const TEINTE_DEPLACEMENT: Record<string, TeintePuce> = { mouvement: 'vert', arret: 'orange', immobilisation_prolongee: 'rouge', inconnu: 'gris' };
+const TEINTE_GPS: Record<string, TeintePuce> = { actif: 'vert', imprecis: 'violet', ancien: 'orange', indisponible: 'rouge', hors_ligne: 'gris' };
+const ETAT_CARTE: Record<string, EtatGps> = { mouvement: 'mouvement', arret: 'arret', immobilisation_prolongee: 'arret', inconnu: 'ancienne' };
 
 export const FleetIntelligenceView = () => {
-  const [vehicles, setVehicles] = useState<VehiclePosition[]>([]);
-  const [zones, setZones] = useState<GeofenceZone[]>([]);
-  const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedVehicle, setSelectedVehicle] = useState<string | null>(null);
-  const [showDetailModal, setShowDetailModal] = useState(false);
-  const [autoRefresh, setAutoRefresh] = useState(true);
-  const [filterStatus, setFilterStatus] = useState<string>('all');
-  const [viewMode, setViewMode] = useState<'map' | 'analytics'>('map');
-  const [mapCenter, setMapCenter] = useState<[number, number]>([11.1325, -14.3267]); // Sangaredi [lat, lon]
-  const [mapZoom, setMapZoom] = useState(10);
+  const [etats, setEtats] = useState<EtatFlotte[] | null>(null);
+  const [aberrantes, setAberrantes] = useState<Aberrante[]>([]);
+  const [parametres, setParametres] = useState<Parametres | null>(null);
+  const [erreur, setErreur] = useState('');
+  const [luLe, setLuLe] = useState<Date | null>(null);
 
-  const fetchFleetData = useCallback(async () => {
-    try {
-      setLoading(true);
-
-      // Fetch latest vehicle tracking data with trip info
-      const { data: trackingData } = await supabase
-        .from('vehicle_tracking')
-        .select(`
-          *,
-          vehicle:vehicles!inner(id, registration, status),
-          driver:drivers(name)
-        `)
-        .gte('timestamp', new Date(Date.now() - 15 * 60 * 1000).toISOString())
-        .order('timestamp', { ascending: false });
-
-      if (trackingData) {
-        // Get unique vehicles (latest position only)
-        const uniqueVehicles = new Map<string, any>();
-        trackingData.forEach(pos => {
-          if (!uniqueVehicles.has(pos.vehicle_id)) {
-            uniqueVehicles.set(pos.vehicle_id, pos);
-          }
-        });
-
-        // Enrich with trip data
-        const positions = await Promise.all(
-          Array.from(uniqueVehicles.values()).map(async (pos) => {
-            const { data: tripData } = await supabase
-              .from('trips')
-              .select('reference')
-              .eq('vehicle_id', pos.vehicle_id)
-              .eq('planned_date', new Date().toISOString().split('T')[0])
-              .in('status', ['in_progress', 'planned'])
-              .maybeSingle();
-
-            return {
-              id: pos.vehicle_id,
-              registration: pos.vehicle.registration,
-              latitude: parseFloat(pos.latitude),
-              longitude: parseFloat(pos.longitude),
-              speed_kmh: pos.speed || 0,
-              heading: pos.heading || 0,
-              timestamp: pos.timestamp,
-              driver_name: pos.driver?.name,
-              status: pos.vehicle.status,
-              fuel_level: pos.fuel_level,
-              engine_on: pos.engine_status === 'on',
-              mission_ref: tripData?.reference,
-            };
-          })
-        );
-        setVehicles(positions);
-      }
-
-      // Fetch geofence zones
-      const { data: zonesData } = await supabase
-        .from('geofence_zones')
-        .select('*')
-        .eq('is_active', true);
-
-      if (zonesData) {
-        setZones(zonesData.map(z => ({
-          id: z.id,
-          name: z.name,
-          type: z.zone_type,
-          latitude: z.center_lat,
-          longitude: z.center_lng,
-          radius: z.radius_meters,
-          color: getZoneColor(z.zone_type),
-          active: z.is_active,
-        })));
-      }
-
-      // Fetch recent alerts
-      const { data: alertsData } = await supabase
-        .from('geofence_alerts')
-        .select('*, vehicle:vehicles(registration)')
-        .eq('is_read', false)
-        .order('created_at', { ascending: false })
-        .limit(20);
-
-      if (alertsData) {
-        setAlerts(alertsData.map(a => ({
-          id: a.id,
-          vehicle_id: a.vehicle_id,
-          type: a.alert_type,
-          severity: a.priority === 'urgent' ? 'critical' : a.priority,
-          message: a.message,
-          timestamp: a.created_at,
-          resolved: a.is_read,
-        })));
-      }
-
-    } catch (error) {
-      console.error('Error fetching fleet data:', error);
-    } finally {
-      setLoading(false);
-    }
+  const charger = useCallback(async () => {
+    const depuis = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const [e, a, p] = await Promise.all([
+      supabase.from('v_etats_flotte').select('*').order('immatriculation'),
+      supabase.from('positions_gps').select('id, vehicle_id, capture_le, recu_le, motifs_qualite, latitude, longitude')
+        .eq('qualite', 'aberrante').gte('recu_le', depuis).order('recu_le', { ascending: false }).limit(200),
+      supabase.rpc('gps_parametres'),
+    ]);
+    const err = e.error ?? a.error ?? p.error;
+    if (err) { setErreur(err.message); return; }
+    setErreur('');
+    setEtats((e.data ?? []) as EtatFlotte[]);
+    setAberrantes((a.data ?? []) as Aberrante[]);
+    setParametres(p.data as Parametres);
+    setLuLe(new Date());
   }, []);
+  useEffect(() => { charger(); }, [charger]);
 
-  useEffect(() => {
-    fetchFleetData();
-    if (autoRefresh) {
-      const interval = setInterval(fetchFleetData, 10000);
-      return () => clearInterval(interval);
-    }
-  }, [autoRefresh, fetchFleetData]);
-
-  const getZoneColor = (type: string) => {
-    const colors: Record<string, string> = {
-      'mine_loading': '#f59e0b',
-      'mine_unloading': '#10b981',
-      'parking': '#3b82f6',
-      'maintenance': '#ef4444',
-      'restricted': '#dc2626',
-      'checkpoint': '#8b5cf6',
-    };
-    return colors[type] || '#6b7280';
-  };
-
-  const getAlertIcon = (severity: string) => {
-    switch (severity) {
-      case 'critical': return <AlertTriangle className="w-5 h-5 text-red-600" />;
-      case 'high': return <AlertCircle className="w-5 h-5 text-orange-500" />;
-      case 'medium': return <Info className="w-5 h-5 text-yellow-500" />;
-      default: return <Bell className="w-5 h-5 text-blue-500" />;
-    }
-  };
-
-  const getVehicleIcon = (status: string, speed: number) => {
-    const color = status === 'operational' && speed > 0 ? '#10b981' :
-                  status === 'operational' ? '#3b82f6' : '#ef4444';
-
-    return L.divIcon({
-      html: `
-        <div style="position: relative;">
-          <div style="
-            background: ${color};
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            border: 3px solid white;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-          ">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="white">
-              <path d="M18 18.5C18.83 18.5 19.5 17.83 19.5 17C19.5 16.17 18.83 15.5 18 15.5C17.17 15.5 16.5 16.17 16.5 17C16.5 17.83 17.17 18.5 18 18.5M19.5 9.5L21.46 12H17V9.5H19.5M6 18.5C6.83 18.5 7.5 17.83 7.5 17C7.5 16.17 6.83 15.5 6 15.5C5.17 15.5 4.5 16.17 4.5 17C4.5 17.83 5.17 18.5 6 18.5M20 8H17V4H3C1.9 4 1 4.9 1 6V17H3C3 18.66 4.34 20 6 20C7.66 20 9 18.66 9 17H15C15 18.66 16.34 20 18 20C19.66 20 21 18.66 21 17H23V12L20 8Z"/>
-            </svg>
-          </div>
-          ${speed > 0 ? `
-            <div style="
-              position: absolute;
-              top: -8px;
-              right: -8px;
-              background: white;
-              border-radius: 8px;
-              padding: 2px 4px;
-              font-size: 10px;
-              font-weight: bold;
-              color: ${color};
-              box-shadow: 0 1px 4px rgba(0,0,0,0.2);
-            ">${speed} km/h</div>
-          ` : ''}
-        </div>
-      `,
-      className: '',
-      iconSize: [32, 32],
-      iconAnchor: [16, 16],
-    });
-  };
-
-  const filteredVehicles = vehicles.filter(v =>
-    filterStatus === 'all' || v.status === filterStatus
-  );
-
-  const stats = {
-    total: vehicles.length,
-    moving: vehicles.filter(v => v.speed_kmh > 5).length,
-    stopped: vehicles.filter(v => v.speed_kmh <= 5 && v.engine_on).length,
-    offline: vehicles.filter(v => !v.engine_on).length,
-    alerts: alerts.filter(a => !a.resolved).length,
-    zones: zones.length,
-  };
-
-  if (loading && vehicles.length === 0) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
+  const couleurs: CouleursCarte = useMemo(() => (parametres ? fusionnerCouleurs(parametres.couleurs) : COULEURS_DEFAUT), [parametres]);
+  const tuiles = urlTuiles(parametres?.tuiles_url, import.meta.env.VITE_CARTE_TUILES_URL as string | undefined);
+  const liste = etats ?? [];
+  const immat = new Map(liste.map((x) => [x.vehicle_id, x.immatriculation]));
+  const visibles = liste.some((x) => x.positions_visibles);
+  const sansPosition = liste.filter((x) => x.deplacement === 'inconnu');
+  const horsLigne = liste.filter((x) => x.gps_communication === 'hors_ligne' && x.appareil_identifiant);
+  const ecarts = liste.filter((x) => x.ecart);
+  const compte = (cle: 'deplacement' | 'gps_communication' | 'etat_operationnel', v: string) => liste.filter((x) => x[cle] === v).length;
+  // Marqueurs : derniere position qualifiee, jamais presentee comme actuelle au-dela du seuil (etat « ancienne »).
+  const marqueurs: PositionCamion[] = liste.filter((x) => x.latitude !== null && x.longitude !== null).map((x) => ({
+    vehicle_id: x.vehicle_id, immatriculation: x.immatriculation, site_id: null, site_nom: x.site_nom, etat_operationnel: x.etat_operationnel,
+    position_id: x.position_id ?? 0, latitude: x.latitude as number, longitude: x.longitude as number, precision_m: null, vitesse_kmh: x.vitesse_kmh,
+    cap_deg: null, altitude_m: null, capture_le: x.capture_le, recu_le: x.derniere_reception_le ?? '', age_s: x.age_s,
+    fraicheur: x.deplacement === 'inconnu' ? 'hors_ligne' : 'recente', est_actuelle: x.deplacement !== 'inconnu', qualite: x.qualite ?? '',
+    motifs_qualite: [], source: '', etat_gps: ETAT_CARTE[x.deplacement] ?? 'ancienne', appareil_id: null, appareil_identifiant: x.appareil_identifiant,
+    type_appareil: null, appareil_statut: null, appareil_derniere_communication: x.derniere_communication, appareil_batterie: null,
+    driver_id: null, chauffeur_nom: null, service_id: null, service_ouvert_le: null, service_fin_prevue_le: null, service_en_cours: null,
+    poste_libelle: null, trip_id: x.trip_id, trip_reference: x.trip_reference, trip_etat: x.trip_etat,
+  }));
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
-            <Cpu className="w-8 h-8 text-blue-600" />
-            Fleet Intelligence
-          </h1>
-          <p className="text-slate-600 mt-1">Suivi GPS & Géofencing Intelligent en Temps Réel</p>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-stone-900"><Activity className="h-6 w-6" /> Intelligence flotte</h1>
+          <p className="text-sm text-stone-500">
+            Déplacement et GPS calculés par le serveur sur les positions qualifiées ; état opérationnel repris des déclarations
+            (immobilisations, voyages, postes), jamais déduit du GPS. Immobilisation prolongée au-delà de {parametres?.immobilisation_prolongee_min ?? '…'} min.
+          </p>
         </div>
-        <div className="flex gap-3">
-          <button
-            onClick={() => setViewMode(viewMode === 'map' ? 'analytics' : 'map')}
-            className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 flex items-center gap-2"
-          >
-            {viewMode === 'map' ? <BarChart3 className="w-5 h-5" /> : <MapIcon className="w-5 h-5" />}
-            {viewMode === 'map' ? 'Analytics' : 'Carte'}
-          </button>
-          <button
-            onClick={() => setAutoRefresh(!autoRefresh)}
-            className={`px-4 py-2 rounded-lg flex items-center gap-2 ${
-              autoRefresh ? 'bg-green-600 text-white' : 'bg-slate-200 text-slate-700'
-            }`}
-          >
-            <RefreshCw className={`w-5 h-5 ${autoRefresh ? 'animate-spin' : ''}`} />
-            {autoRefresh ? 'Auto' : 'Manuel'}
-          </button>
-          <button
-            onClick={fetchFleetData}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
-          >
-            <RefreshCw className="w-5 h-5" />
-            Actualiser
-          </button>
-        </div>
-      </div>
+        <button type="button" onClick={charger} className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-50">
+          <RefreshCw className="h-4 w-4" /> Relire
+        </button>
+      </header>
+      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {etats !== null && !visibles && liste.length > 0 && (
+        <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+          Les positions sont réservées à l’exploitation, à la direction et à l’administrateur (D-151) : seul l’état opérationnel est affiché.
+        </p>
+      )}
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 text-white p-6 rounded-xl shadow-lg">
-          <div className="flex items-center justify-between mb-2">
-            <Activity className="w-8 h-8 opacity-80" />
-            <span className="text-3xl font-bold">{stats.total}</span>
-          </div>
-          <p className="text-sm opacity-90">Véhicules actifs</p>
-        </div>
+      {etats === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p> : liste.length === 0 ? <SansDonnees message="Aucun camion dans votre périmètre" /> : (
+        <>
+          <section aria-label="Synthese" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Panneau titre="Déplacement">
+              <ul className="space-y-1 text-sm">{Object.entries(LIBELLES_DEPLACEMENT).map(([k, v]) => <li key={k} className="flex justify-between"><span>{v}</span><b>{compte('deplacement', k)}</b></li>)}</ul>
+            </Panneau>
+            <Panneau titre="GPS et communication">
+              <ul className="space-y-1 text-sm">{Object.entries(LIBELLES_GPS_COMMUNICATION).map(([k, v]) => <li key={k} className="flex justify-between"><span>{v}</span><b>{compte('gps_communication', k)}</b></li>)}</ul>
+            </Panneau>
+            <Panneau titre="État opérationnel">
+              <ul className="space-y-1 text-sm">{Object.entries(LIBELLES_ETAT_OPERATIONNEL).map(([k, v]) => <li key={k} className="flex justify-between"><span>{v}</span><b>{compte('etat_operationnel', k)}</b></li>)}</ul>
+            </Panneau>
+            <Panneau titre="Anomalies">
+              <ul className="space-y-1 text-sm">
+                <li className="flex justify-between"><span>Sans position récente</span><b>{sansPosition.length}</b></li>
+                <li className="flex justify-between"><span>Terminaux hors ligne</span><b>{horsLigne.length}</b></li>
+                <li className="flex justify-between"><span>Positions aberrantes (24 h)</span><b>{aberrantes.length}</b></li>
+                <li className="flex justify-between"><span>Écarts opérationnel / déplacement</span><b>{ecarts.length}</b></li>
+              </ul>
+            </Panneau>
+          </section>
 
-        <div className="bg-gradient-to-br from-green-500 to-green-600 text-white p-6 rounded-xl shadow-lg">
-          <div className="flex items-center justify-between mb-2">
-            <Navigation className="w-8 h-8 opacity-80" />
-            <span className="text-3xl font-bold">{stats.moving}</span>
-          </div>
-          <p className="text-sm opacity-90">En mouvement</p>
-        </div>
-
-        <div className="bg-gradient-to-br from-yellow-500 to-yellow-600 text-white p-6 rounded-xl shadow-lg">
-          <div className="flex items-center justify-between mb-2">
-            <PauseCircle className="w-8 h-8 opacity-80" />
-            <span className="text-3xl font-bold">{stats.stopped}</span>
-          </div>
-          <p className="text-sm opacity-90">À l'arrêt</p>
-        </div>
-
-        <div className="bg-gradient-to-br from-slate-500 to-slate-600 text-white p-6 rounded-xl shadow-lg">
-          <div className="flex items-center justify-between mb-2">
-            <Wifi className="w-8 h-8 opacity-80" />
-            <span className="text-3xl font-bold">{stats.offline}</span>
-          </div>
-          <p className="text-sm opacity-90">Hors ligne</p>
-        </div>
-
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 text-white p-6 rounded-xl shadow-lg">
-          <div className="flex items-center justify-between mb-2">
-            <Target className="w-8 h-8 opacity-80" />
-            <span className="text-3xl font-bold">{stats.zones}</span>
-          </div>
-          <p className="text-sm opacity-90">Zones actives</p>
-        </div>
-
-        <div className="bg-gradient-to-br from-red-500 to-red-600 text-white p-6 rounded-xl shadow-lg">
-          <div className="flex items-center justify-between mb-2">
-            <Bell className="w-8 h-8 opacity-80" />
-            <span className="text-3xl font-bold">{stats.alerts}</span>
-          </div>
-          <p className="text-sm opacity-90">Alertes actives</p>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Map View */}
-        <div className="col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div className="p-4 border-b border-slate-200 bg-slate-50">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <MapPinned className="w-5 h-5 text-blue-600" />
-                Carte Intelligente Unifiée
-              </h2>
-              <div className="flex gap-2">
-                <select
-                  value={filterStatus}
-                  onChange={(e) => setFilterStatus(e.target.value)}
-                  className="px-3 py-1 border border-slate-300 rounded-lg text-sm"
-                >
-                  <option value="all">Tous</option>
-                  <option value="operational">Opérationnel</option>
-                  <option value="maintenance">Maintenance</option>
-                  <option value="out_of_service">Hors service</option>
-                </select>
-              </div>
+          {visibles && (
+            <div className="h-[380px]">
+              {marqueurs.length === 0 ? <SansDonnees message="Aucune position qualifiée reçue" detail="Aucune tablette ni aucun boîtier n'a transmis de position qualifiée." />
+                : <CarteCommune positions={marqueurs} couleurs={couleurs} tuilesUrl={tuiles} />}
             </div>
-          </div>
+          )}
 
-          <div className="relative h-[55vh] min-h-[320px] sm:h-[600px]">
-            <MapContainer
-              center={mapCenter}
-              zoom={mapZoom}
-              style={{ height: '100%', width: '100%' }}
-              zoomControl={true}
-            >
-              <MapController center={mapCenter} zoom={mapZoom} />
-              <TileLayer
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-              />
+          <Panneau titre={`Écarts entre état opérationnel et déplacement (${ecarts.length})`}>
+            {ecarts.length === 0 ? <SansDonnees message="Aucun écart constaté" detail="Un écart n'est calculé que sur une position qualifiée récente." /> : (
+              <ul className="divide-y divide-stone-100 text-sm">{ecarts.map((x) => (
+                <li key={x.vehicle_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span><b>{x.immatriculation}</b> · {LIBELLES_ECART[x.ecart ?? ''] ?? x.ecart}</span>
+                  <span className="text-xs text-stone-500">capture {formaterAge(x.age_s)}{x.trip_id ? <> · <a className="text-blue-700 underline" href={routeDetail('trips', x.trip_id)}>voyage {x.trip_reference ?? ''}</a></> : null}</span>
+                </li>))}
+              </ul>
+            )}
+          </Panneau>
 
-              {/* Geofence Zones */}
-              {zones.map((zone) => (
-                <LeafletCircle
-                  key={zone.id}
-                  center={[zone.longitude, zone.latitude]}
-                  radius={zone.radius}
-                  pathOptions={{
-                    color: zone.color,
-                    fillColor: zone.color,
-                    fillOpacity: 0.15,
-                    weight: 2,
-                  }}
-                >
-                  <Popup>
-                    <div className="p-2">
-                      <p className="font-bold">{zone.name}</p>
-                      <p className="text-sm text-slate-600">{zone.type}</p>
-                      {zone.speed_limit && (
-                        <p className="text-xs text-orange-600 mt-1">
-                          Limite: {zone.speed_limit} km/h
-                        </p>
-                      )}
-                    </div>
-                  </Popup>
-                </LeafletCircle>
-              ))}
+          <Panneau titre="Disponibilité par camion">
+            <div className="overflow-x-auto"><table className="w-full text-sm">
+              <thead><tr className="border-b text-left text-stone-500">
+                <th className="py-2 pr-3">Camion</th><th className="py-2 pr-3">État opérationnel</th><th className="py-2 pr-3">Déplacement</th>
+                <th className="py-2 pr-3">GPS et communication</th><th className="py-2 pr-3">Dernière capture qualifiée</th><th className="py-2 pr-3">Terminal</th>
+              </tr></thead>
+              <tbody>{liste.map((x) => (
+                <tr key={x.vehicle_id} className="border-b border-stone-100 align-top">
+                  <td className="py-2 pr-3 font-semibold">{x.immatriculation}<span className="block text-xs font-normal text-stone-500">{x.site_nom ?? 'sans site'}</span></td>
+                  <td className="py-2 pr-3">{LIBELLES_ETAT_OPERATIONNEL[x.etat_operationnel] ?? x.etat_operationnel}
+                    {x.immobilisation_cause && <span className="block text-xs text-stone-500">cause : {x.immobilisation_cause}</span>}
+                    {x.trip_reference && <span className="block text-xs text-stone-500">{x.trip_reference} ({x.trip_etat})</span>}</td>
+                  <td className="py-2 pr-3"><Puce teinte={TEINTE_DEPLACEMENT[x.deplacement] ?? 'gris'}>{LIBELLES_DEPLACEMENT[x.deplacement] ?? x.deplacement}</Puce>
+                    {x.arret_depuis && x.deplacement !== 'mouvement' && x.deplacement !== 'inconnu' && <span className="block text-xs text-stone-500">immobile depuis {formaterDuree(Math.round((Date.now() - new Date(x.arret_depuis).getTime()) / 1000))}</span>}</td>
+                  <td className="py-2 pr-3"><Puce teinte={TEINTE_GPS[x.gps_communication] ?? 'gris'}>{LIBELLES_GPS_COMMUNICATION[x.gps_communication] ?? x.gps_communication}</Puce></td>
+                  <td className="py-2 pr-3 text-xs">{x.capture_le ? <>{formaterHeure(x.capture_le)}<span className="block text-stone-500">{formaterAge(x.age_s)} · {LIBELLES_QUALITE[x.qualite ?? ''] ?? x.qualite}</span></> : <span className="text-stone-400">aucune</span>}</td>
+                  <td className="py-2 pr-3 text-xs">{x.appareil_identifiant ?? <span className="text-stone-400">aucun associé</span>}
+                    {x.derniere_communication && <span className="block text-stone-500">communication {formaterHeure(x.derniere_communication)}</span>}</td>
+                </tr>))}
+              </tbody>
+            </table></div>
+            <Provenance source="v_etats_flotte (positions_gps qualifiées, immobilisations, trips, postes, vehicles ; seuils gps_*)" heure={luLe} />
+          </Panneau>
 
-              {/* Vehicles */}
-              {filteredVehicles.map((vehicle) => (
-                <Marker
-                  key={vehicle.id}
-                  position={[vehicle.longitude, vehicle.latitude]}
-                  icon={getVehicleIcon(vehicle.status, vehicle.speed_kmh)}
-                  eventHandlers={{
-                    click: () => setSelectedVehicle(vehicle.id),
-                  }}
-                >
-                  <Popup>
-                    <div className="p-3 min-w-[250px]">
-                      <div className="font-bold text-lg mb-2">{vehicle.registration}</div>
-                      {vehicle.driver_name && (
-                        <p className="text-sm text-slate-700 mb-1">
-                          <span className="font-medium">Chauffeur:</span> {vehicle.driver_name}
-                        </p>
-                      )}
-                      {vehicle.mission_ref && (
-                        <p className="text-sm text-blue-600 mb-1">
-                          <span className="font-medium">Mission:</span> {vehicle.mission_ref}
-                        </p>
-                      )}
-                      <div className="grid grid-cols-2 gap-2 mt-3 text-sm">
-                        <div>
-                          <p className="text-slate-500">Vitesse</p>
-                          <p className="font-bold">{vehicle.speed_kmh} km/h</p>
-                        </div>
-                        {vehicle.fuel_level && (
-                          <div>
-                            <p className="text-slate-500">Carburant</p>
-                            <p className="font-bold">{vehicle.fuel_level}%</p>
-                          </div>
-                        )}
-                      </div>
-                      <div className="mt-2 pt-2 border-t border-slate-200">
-                        <p className="text-xs text-slate-500">
-                          Moteur: {vehicle.engine_on ? '🟢 Allumé' : '🔴 Éteint'}
-                        </p>
-                        <p className="text-xs text-slate-400 mt-1">
-                          Maj: {new Date(vehicle.timestamp).toLocaleTimeString('fr-FR')}
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => {
-                          setSelectedVehicle(vehicle.id);
-                          setShowDetailModal(true);
-                        }}
-                        className="w-full mt-3 px-3 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
-                      >
-                        Voir détails complets
-                      </button>
-                    </div>
-                  </Popup>
-                </Marker>
-              ))}
-            </MapContainer>
-          </div>
-        </div>
-
-        {/* Alerts & Vehicle List */}
-        <div className="space-y-6">
-          {/* Active Alerts */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200">
-            <div className="p-4 border-b border-slate-200 bg-red-50">
-              <h3 className="font-bold text-slate-900 flex items-center gap-2">
-                <Bell className="w-5 h-5 text-red-600" />
-                Alertes Actives ({stats.alerts})
-              </h3>
-            </div>
-            <div className="p-4 max-h-[300px] overflow-y-auto space-y-2">
-              {alerts.filter(a => !a.resolved).length === 0 ? (
-                <div className="text-center py-8 text-slate-500">
-                  <CheckCircle className="w-12 h-12 mx-auto mb-2 text-green-500" />
-                  <p>Aucune alerte active</p>
-                </div>
-              ) : (
-                alerts.filter(a => !a.resolved).map((alert) => (
-                  <div
-                    key={alert.id}
-                    className={`p-3 rounded-lg border-l-4 ${
-                      alert.severity === 'critical' ? 'bg-red-50 border-red-500' :
-                      alert.severity === 'high' ? 'bg-orange-50 border-orange-500' :
-                      alert.severity === 'medium' ? 'bg-yellow-50 border-yellow-500' :
-                      'bg-blue-50 border-blue-500'
-                    }`}
-                  >
-                    <div className="flex items-start gap-2">
-                      {getAlertIcon(alert.severity)}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-slate-900 truncate">
-                          {alert.message}
-                        </p>
-                        <p className="text-xs text-slate-600 mt-1">
-                          {new Date(alert.timestamp).toLocaleString('fr-FR')}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ))
+          {visibles && (
+            <Panneau titre={`Positions aberrantes reçues (24 h) : ${aberrantes.length}`}>
+              {aberrantes.length === 0 ? <SansDonnees message="Aucune position aberrante" /> : (
+                <div className="overflow-x-auto"><table className="w-full text-sm">
+                  <thead><tr className="border-b text-left text-stone-500"><th className="py-2 pr-3">Camion</th><th className="py-2 pr-3">Capture</th><th className="py-2 pr-3">Réception</th><th className="py-2 pr-3">Motifs</th></tr></thead>
+                  <tbody>{aberrantes.map((a) => (
+                    <tr key={a.id} className="border-b border-stone-100">
+                      <td className="py-2 pr-3">{(a.vehicle_id && immat.get(a.vehicle_id)) ?? 'non résolu'}</td>
+                      <td className="py-2 pr-3 text-xs">{formaterHeure(a.capture_le)}</td><td className="py-2 pr-3 text-xs">{formaterHeure(a.recu_le)}</td>
+                      <td className="py-2 pr-3 text-xs">{a.motifs_qualite.join(', ') || '—'}</td>
+                    </tr>))}
+                  </tbody>
+                </table></div>
               )}
-            </div>
-          </div>
-
-          {/* Vehicle List */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200">
-            <div className="p-4 border-b border-slate-200 bg-slate-50">
-              <h3 className="font-bold text-slate-900 flex items-center gap-2">
-                <Activity className="w-5 h-5 text-blue-600" />
-                Véhicules en Temps Réel
-              </h3>
-            </div>
-            <div className="p-4 max-h-[400px] overflow-y-auto space-y-2">
-              {filteredVehicles.map((vehicle) => (
-                <div
-                  key={vehicle.id}
-                  className={`w-full p-3 rounded-lg border-2 transition-all ${
-                    selectedVehicle === vehicle.id
-                      ? 'border-blue-500 bg-blue-50'
-                      : 'border-slate-200'
-                  }`}
-                >
-                  <div
-                    onClick={() => {
-                      setSelectedVehicle(vehicle.id);
-                      setMapCenter([vehicle.latitude, vehicle.longitude]);
-                      setMapZoom(15);
-                    }}
-                    className="flex items-center gap-3 cursor-pointer"
-                  >
-                    <div className={`w-3 h-3 rounded-full ${
-                      vehicle.speed_kmh > 5 ? 'bg-green-500 animate-pulse' :
-                      vehicle.engine_on ? 'bg-yellow-500' : 'bg-slate-400'
-                    }`} />
-                    <div className="flex-1 text-left">
-                      <p className="font-medium text-slate-900">{vehicle.registration}</p>
-                      {vehicle.driver_name && (
-                        <p className="text-xs text-slate-600">{vehicle.driver_name}</p>
-                      )}
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-bold text-blue-600">{vehicle.speed_kmh} km/h</p>
-                      {vehicle.fuel_level && (
-                        <p className="text-xs text-slate-500">{vehicle.fuel_level}% fuel</p>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setSelectedVehicle(vehicle.id);
-                      setShowDetailModal(true);
-                    }}
-                    className="w-full mt-2 px-3 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
-                  >
-                    <Eye className="w-3 h-3 inline mr-1" />
-                    Voir détails
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {selectedVehicle && (
-        <VehicleDetailModal
-          vehicleId={selectedVehicle}
-          isOpen={showDetailModal}
-          onClose={() => {
-            setShowDetailModal(false);
-          }}
-        />
+              <Provenance source="positions_gps (qualité « aberrante », exclues de tout calcul)" heure={luLe} />
+            </Panneau>
+          )}
+        </>
       )}
     </div>
   );
