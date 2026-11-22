@@ -78,7 +78,7 @@ pg_cron est présent dans l'image mais **non activé** (son activation modifie l
 | `/etc/cron.d/sigtb-controle` | chaque minute | `select public.verifier_delais_controle()` (rappels, escalades) | voir note | `docs/SIGTB_CONTROL_CENTER_SPEC.md`, « Tâche du serveur » |
 | `/etc/cron.d/sigtb-courriels` | `*/2 * * * *` | `/opt/sigtb/outils/envoyer-courriels.sh` | `/var/log/sigtb-courriels.log` | HEBERGEMENT section 13 |
 
-**État constaté dans le dépôt** : les spécifications disent ces quatre dernières tâches « documentées, non installées » par leur lot. Leur installation sous ces noms est annoncée par la session de déploiement du 2026-11-22 mais n'est consignée dans aucun journal du dépôt ; les journaux proposés par les spécifications sont `/var/log/sigtb/detection-gps.log` et `/var/log/sigtb/centre-controle.log`, alors que la convention annoncée est `/var/log/sigtb-*`. À constater et consigner (point ouvert 3) : `ls -l /etc/cron.d/sigtb-*`, `cat` de chaque fichier, `ls -l /var/log/sigtb*`.
+**État constaté sur le serveur le 2026-11-22 (21:35 UTC)** : `/etc/cron.d/sigtb-gps` (14:11), `sigtb-evenements` (17:15), `sigtb-controle` (17:25) et `sigtb-courriels` (18:57) sont installés ; leurs journaux sont `/var/log/sigtb-gps-purge.log`, `/var/log/sigtb-evenements.log` et `/var/log/sigtb-controle.log` (une ligne JSON toutes les 5 minutes, sans erreur), et `/var/log/sigtb-courriels.log` (vide : aucun courriel en attente). Consigné au journal de `docs/SIGTB_2.0_HEBERGEMENT_VPS.md` section 11.
 
 ### 6.2 Sauvegarde et restauration
 
