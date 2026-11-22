@@ -103,7 +103,7 @@ export const DetailFiche = ({ id }: { id: string }) => {
               ['Retournée le', dt(fiche.retournee_le)], ['Contrôlée le', dt(fiche.controle_le)], ['Écarts au dernier contrôle', fiche.nb_ecarts]] },
           ]} />
         ) },
-        { id: 'documents', libelle: 'Documents', contenu: fiche && <DocumentsFiche ficheId={id} typeFiche={fiche.type} peutEcrire={peutEcrire} /> },
+        { id: 'documents', libelle: 'Documents', contenu: fiche && <DocumentsFiche ficheId={id} typeFiche={fiche.type} etatFiche={fiche.etat} peutEcrire={peutEcrire} /> },
         { id: 'rotations', libelle: 'Rotations', compte: lignes?.length ?? null, contenu: (
           <Relation<LigneFR> titre="Rotations déclarées" lignes={lignes} erreur={erreurs.lignes} vide="Aucune rotation saisie sur cette fiche." cle={(l) => l.id}
             lien={(l) => (l.trip_id ? routeDetail('trips', l.trip_id) : routeDetail(VUE_FICHES, id, 'rotations'))}

@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { DocumentImprimable, type Payload } from './DocumentImprimable';
 import { ActionsDocument } from './ActionsDocument';
+import { DocumentOfficielObjet } from './DocumentOfficielObjet';
 import { MODELE_PAR_TYPE, STATUTS_DOCUMENT, type StatutDocument } from './documents';
 
 // Documents d'une fiche (D-131) : generation, impression, visas et
@@ -17,8 +18,8 @@ interface Doc {
   genere_le: string; hash_final: string | null; title: string;
 }
 
-export const DocumentsFiche = ({ ficheId, typeFiche, peutEcrire }: { ficheId: string; typeFiche: string; peutEcrire: boolean }) => {
-  const { profile } = useAuth();
+export const DocumentsFiche = ({ ficheId, typeFiche, etatFiche, peutEcrire }: { ficheId: string; typeFiche: string; etatFiche?: string; peutEcrire: boolean }) => {
+  const { profile, hasPermission } = useAuth();
   const [docs, setDocs] = useState<Doc[] | null>(null);
   const [erreur, setErreur] = useState('');
   const [message, setMessage] = useState('');
@@ -113,6 +114,13 @@ export const DocumentsFiche = ({ ficheId, typeFiche, peutEcrire }: { ficheId: st
               </ul>
             )}
       </Panneau>
+
+      {/* PV d'inventaire (D-175) : document officiel d'une fiche FINV validee, module Stocks. */}
+      {typeFiche === 'inventaire' && (
+        <DocumentOfficielObjet modele="PV-INV" objetType="inventaire" objetId={ficheId} titre="Procès-verbal d'inventaire (document officiel)"
+          peutGenerer={hasPermission('stock', 'create') || hasPermission('stock', 'edit')}
+          condition={etatFiche === 'validee' || etatFiche === 'archivee' ? null : 'Le PV se génère sur une fiche d\'inventaire validée.'} />
+      )}
 
       {apercu && <DocumentImprimable key={`${apercu}-${copie ?? 0}`} documentId={apercu} copie={copie} onFermer={() => { setApercu(null); setCopie(null); }} />}
       {gabarit && <DocumentImprimable vierge={gabarit} onFermer={() => setGabarit(null)} />}
