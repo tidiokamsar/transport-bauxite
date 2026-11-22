@@ -64,7 +64,8 @@ SELECT to_regclass('public.' || x) FROM unnest(ARRAY[
   'fiches_terrain', 'fiches_journal', 'fiches_lots', 'fiches_remises', 'fiches_retours', 'fiches_rotations_lignes',
   'fiches_ecarts', 'postes', 'postes_equipe', 'postes_evenements', 'objectifs_production',
   'trip_waypoints', 'trip_route_tracking', 'vehicle_tracking', 'tracking_events',
-  'geofence_violations', 'geofence_alerts', 'eco_driving_scores', 'alerts']) x
+  'geofence_violations', 'geofence_alerts', 'eco_driving_scores', 'alerts',
+  'evenements_operationnels', 'evenements_operationnels_journal']) x
 WHERE to_regclass('public.' || x) IS NOT NULL;
 
 DO $$

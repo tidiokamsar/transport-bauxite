@@ -223,6 +223,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       'dispatch': 'trips',
       'operations': 'trips',
       'operations-journal': 'trips',
+      'evenements-terrain': ['trips', 'maintenance', 'gps_tracking'],
       'operations-anomalies': ['trips', 'invoices'],
       'operations-controles': 'trips',
       'gps-tracking': 'gps_tracking',
