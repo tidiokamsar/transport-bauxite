@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRightLeft, Download, Gauge, PackagePlus, Plus } from 'lucide-react';
+import { ArrowRightLeft, Download, Gauge, PackagePlus, Plus, Printer, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
@@ -17,6 +17,9 @@ import { ActionStockage, FicheStockage, FormulaireStockage } from './PagesStocka
 import { ActionInventaire, ActionMouvement, FicheInventaire, FicheMouvement } from './PagesMouvement';
 import { FormulaireInventaire, FormulaireReception, FormulaireTransfert } from './FormulairesRegistre';
 import { COLONNES_INVENTAIRE, COLONNES_MOUVEMENT, litres, type Inventaire, type Mouvement } from './registre';
+import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
+import { ImpressionFicheCuve } from './ImpressionFicheCuve';
+import { FICHES_CUVE, routeImpressionFicheCuve, routeSaisieFicheCuve, type CodeFicheCuve } from './fichesCuve';
 
 // Registre des mouvements de carburant (D-041) au standard des pages
 // (D-090) : le stock est la somme des mouvements valides. Toute saisie
@@ -24,10 +27,19 @@ import { COLONNES_INVENTAIRE, COLONNES_MOUVEMENT, litres, type Inventaire, type 
 // attend la decision d'une autre personne ; une erreur se corrige par
 // annulation (contre-mouvement), jamais par modification ou suppression.
 // Une vue, trois objets : stockage (identifiant brut), mouvement et
-// inventaire (identifiants prefixes, voir carburant.ts).
+// inventaire (identifiants prefixes, voir carburant.ts). D-173 : fiches de
+// cuve FCL (reception CBG), FJC (inventaire) et FTC (transfert) imprimees et
+// saisies ici ; elles n'entrent au registre qu'a leur validation.
 
 export const StocksCarburantView = () => {
   const route = useRoute();
+  if (route.vue === VUE_STOCKS && route.mode === 'action' && route.id === 'fiche' && route.action === 'saisir') {
+    return <SaisieFiche vue={VUE_STOCKS} numeroInitial={route.requete.numero ?? ''} />;
+  }
+  if (route.vue === VUE_STOCKS && route.mode === 'action' && route.id === 'fiche' && route.action === 'imprimer') {
+    const code = (route.requete.type ?? '') in FICHES_CUVE ? route.requete.type as CodeFicheCuve : 'FCL';
+    return <ImpressionFicheCuve key={code} code={code} cuveInitiale={route.requete.cuve ?? ''} />;
+  }
   if (route.vue !== VUE_STOCKS || route.mode === 'liste') return <ListeStockages />;
   if (route.mode === 'nouveau') {
     if (route.requete.objet === 'reception') return <FormulaireReception stockage={route.requete.stockage} livraison={route.requete.livraison} />;
@@ -135,7 +147,11 @@ const ListeStockages = () => {
             <a href={nouveau('transfert')} className={BOUTON}><ArrowRightLeft className="h-4 w-4" /> Transfert</a>
             <a href={nouveau('inventaire')} className={BOUTON}><Gauge className="h-4 w-4" /> Inventaire</a>
             <a href={routeNouveau(VUE_STOCKS)} className={BOUTON}><Plus className="h-4 w-4" /> Stockage</a>
+            {(Object.keys(FICHES_CUVE) as CodeFicheCuve[]).map((c) => (
+              <a key={c} href={routeImpressionFicheCuve(c)} className={BOUTON}><Printer className="h-4 w-4" /> Imprimer une fiche de {FICHES_CUVE[c].nom}</a>
+            ))}
           </>}
+          <a href={routeSaisieFicheCuve()} className={BOUTON}><ScanLine className="h-4 w-4" /> Saisir une fiche</a>
           <button type="button" onClick={exporterRegistre} disabled={!mouvements?.length} className={`${BOUTON} disabled:opacity-50`}><Download className="h-4 w-4" /> Exporter le registre</button>
         </>}
         nomExport="stockages-carburant"

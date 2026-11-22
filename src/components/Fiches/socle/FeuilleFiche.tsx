@@ -17,6 +17,8 @@ import {
 const ENTETE: Record<string, string> = {
   fiche: 'Fiche', date: 'Date', site: 'Site', poste: 'Poste', engin: 'Camion ou engin', chauffeur: 'Chauffeur', agent: 'Agent destinataire',
   cuve: 'Cuve source', pompiste: 'Pompiste', immobilisation: 'Immobilisation', intervention: 'Intervention Neemba',
+  // D-173 : cuve de reception (FCL) et cuve jaugee (FJC).
+  cuve_reception: 'Cuve de réception', cuve_jaugee: 'Cuve jaugée',
 };
 
 const valeurEntete = (f: Feuille['fiche'], champ: string): string => {
@@ -28,7 +30,7 @@ const valeurEntete = (f: Feuille['fiche'], champ: string): string => {
     case 'engin': return f.engin ?? '';
     case 'chauffeur': return f.chauffeur ?? '';
     case 'agent': case 'pompiste': return f.agent ?? '';
-    case 'cuve': return f.cuve ?? '';
+    case 'cuve': case 'cuve_reception': case 'cuve_jaugee': return f.cuve ?? '';
     case 'immobilisation': return f.immobilisation_debut
       ? [CAUSES[f.immobilisation_cause as keyof typeof CAUSES] ?? f.immobilisation_cause, `depuis le ${dateHeureFr(f.immobilisation_debut)}`, f.immobilisation_description].filter(Boolean).join(' · ')
       : '';
@@ -79,10 +81,11 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
   };
   const formulaire = sectionDe(g, 'formulaire');
   const remise: Record<string, unknown> | null = generique ? (generique.lignes[0] ?? null) : feuille.remise ?? null;
+  const datesHeures = new Set(champsFormulaire(formulaire).filter((c) => c.type === 'date_heure').map((c) => c.cle));
   const valeurRemise = (cle: string) => {
     const v = remise?.[cle];
     if (v === null || v === undefined || v === '') return '';
-    if (cle === 'fin_travaux' || champsFormulaire(formulaire).some((c) => c.cle === cle && c.type === 'date_heure')) return dateHeureFr(String(v));
+    if (cle === 'fin_travaux' || datesHeures.has(cle)) return dateHeureFr(String(v));
     return String(v);
   };
   const observations = sectionDe(g, 'observations');

@@ -8,7 +8,8 @@ export type TypeFiche = 'rotations' | 'pointage_engins' | 'carburant'
   | 'controle_avant_depart' | 'livraison_carburant' | 'collecte_tickets'
   | 'cloture_poste' | 'demande_approvisionnement' | 'inventaire'
   | 'releve_kilometrique' | 'intervention_pneumatique'
-  | 'entree_magasin' | 'sortie_magasin' | 'transfert_magasin';
+  | 'entree_magasin' | 'sortie_magasin' | 'transfert_magasin'
+  | 'inventaire_cuve' | 'transfert_cuves';
 export type StatutFiche = 'preparee' | 'remise' | 'retournee' | 'saisie' | 'annulee';
 export type LieuPesee = 'depart' | 'arrivee';
 
@@ -34,6 +35,8 @@ export const TYPES_FICHE: Record<TypeFiche, { libelle: string; titre: string }> 
   entree_magasin: { libelle: 'Entree magasin', titre: "FICHE D'ENTREE EN MAGASIN" },
   sortie_magasin: { libelle: 'Sortie magasin', titre: 'FICHE DE SORTIE DE MAGASIN' },
   transfert_magasin: { libelle: 'Transfert magasin', titre: 'FICHE DE TRANSFERT INTER-MAGASINS' },
+  inventaire_cuve: { libelle: 'Inventaire de cuve', titre: "FICHE D'INVENTAIRE DE CUVE" },
+  transfert_cuves: { libelle: 'Transfert entre cuves', titre: 'FICHE DE TRANSFERT ENTRE CUVES' },
 };
 
 // Types desactives par D-144 (FSEC, FINC, FENV fusionnees dans FEV) :

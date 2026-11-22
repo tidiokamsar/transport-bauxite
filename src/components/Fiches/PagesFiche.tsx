@@ -146,6 +146,12 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
     if (a === 'saisir-metier' && fiche.type === 'retour_atelier') { window.location.hash = routeSaisieFiche('immobilisations', fiche.numero); return null; }
     // D-172 : FPN et FPM depuis Pneus, FEV et FACC depuis Incidents (HSE), au gabarit unique.
     if (a === 'saisir-metier' && VUE_SAISIE_D172[fiche.type]) { window.location.hash = routeSaisieFiche(VUE_SAISIE_D172[fiche.type], fiche.numero); return null; }
+    // D-173 : FIMM (immobilisations), FM (interventions Neemba), FCL, FJC, FTC (cuves) au gabarit, dans leur module.
+    if (a === 'saisir-metier' && fiche.type === 'immobilisation') { window.location.hash = routeSaisieFiche('immobilisations', fiche.numero); return null; }
+    if (a === 'saisir-metier' && fiche.type === 'intervention_loueur') { window.location.hash = routeSaisieFiche('interventions-loueur', fiche.numero); return null; }
+    if (a === 'saisir-metier' && ['livraison_carburant', 'inventaire_cuve', 'transfert_cuves'].includes(fiche.type)) {
+      window.location.hash = routeSaisieFiche('fuel-stocks', fiche.numero); return null;
+    }
   if (a === 'saisir-metier') return <SaisieMetierPage fiche={fiche} />;
   }
   const interdit = !peutEcrire ? 'Droit d\'écriture requis.'
