@@ -237,7 +237,7 @@ const DetailEvenement = ({ id }: { id: string }) => {
                 ['Objet métier rattaché', e.objet_type ? `${e.objet_type} ${e.objet_id}` : null],
               ] },
             ]} />
-            <p className="text-xs text-stone-500">La qualification, le rattachement et le traitement se feront au Centre des décisions (lot 9).</p>
+            <p className="text-xs text-stone-500">Qualification et traitement : <a className="text-orange-700 underline" href="#/alerts">Centre des décisions</a> (D-160).</p>
           </div>
         ) },
         { id: 'position', libelle: 'Position', contenu: position.length ? (
