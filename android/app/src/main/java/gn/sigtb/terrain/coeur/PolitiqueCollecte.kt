@@ -43,7 +43,7 @@ object PolitiqueCollecte {
         validiteHorsLigneMs: Long = VALIDITE_HORS_LIGNE_DEFAUT_MS,
     ): DecisionCollecte {
         if (!enregistree) return DecisionCollecte.Bloquee("Tablette non enregistree")
-        if (revoquee) return DecisionCollecte.Bloquee("Tablette revoquee par l'administrateur")
+        if (revoquee) return DecisionCollecte.Bloquee("Jeton refuse (tablette revoquee, suspendue, remplacee ou jeton expire)")
         if (versionRefusee) return DecisionCollecte.Bloquee("Mise a jour de l'application requise")
         if (!permissionLocalisation) return DecisionCollecte.Bloquee("Permission de localisation absente")
         if (service == null) return DecisionCollecte.Bloquee("Configuration du serveur jamais recue")
@@ -55,7 +55,7 @@ object PolitiqueCollecte {
             "en_attente" -> return DecisionCollecte.Bloquee("Tablette en attente de validation")
             "suspendu" -> return DecisionCollecte.Bloquee("Tablette suspendue")
             "revoque" -> return DecisionCollecte.Bloquee("Tablette revoquee par l'administrateur")
-            "refuse" -> return DecisionCollecte.Bloquee("Enregistrement refuse")
+            "remplace" -> return DecisionCollecte.Bloquee("Tablette remplacee")
             else -> return DecisionCollecte.Bloquee("Etat de la tablette inconnu")
         }
         if (service.vehicleId.isNullOrBlank()) return DecisionCollecte.Bloquee("Tablette associee a aucun camion")

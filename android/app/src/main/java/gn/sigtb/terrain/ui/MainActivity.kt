@@ -16,6 +16,7 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import gn.sigtb.terrain.PhotoPrete
 import gn.sigtb.terrain.Photos
+import gn.sigtb.terrain.coeur.Codes
 import java.io.File
 
 /**
@@ -74,7 +75,7 @@ class MainActivity : ComponentActivity() {
             scannerCode = { rappel ->
                 val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
                 GmsBarcodeScanning.getClient(this, options).startScan()
-                    .addOnSuccessListener { b -> rappel(extraireCode(b.rawValue)) }
+                    .addOnSuccessListener { b -> rappel(Codes.invitation(b.rawValue)) }
                     .addOnFailureListener { rappel(null) }
                     .addOnCanceledListener { rappel(null) }
             },
@@ -86,15 +87,6 @@ class MainActivity : ComponentActivity() {
             },
         )
         setContent { ApplicationTerrain(vm, actions) }
-    }
-
-    companion object {
-        /** Le QR peut porter le code seul ou une adresse qui le contient ; on n'en garde que le code. */
-        fun extraireCode(brut: String?): String? {
-            if (brut == null) return null
-            val m = Regex("([A-Za-z0-9]{4})-?([A-Za-z0-9]{4})").find(brut) ?: return null
-            return "${m.groupValues[1]}-${m.groupValues[2]}".uppercase()
-        }
     }
 }
 

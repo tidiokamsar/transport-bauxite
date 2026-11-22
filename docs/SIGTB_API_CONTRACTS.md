@@ -75,6 +75,31 @@ Réponse : `{ "appareil_id", "etat", "vehicle_id", "immatriculation", "frequence
 
 Réponse `204`. Alimente `appareils_sante` et la dernière communication.
 
+### 3.7 Ouverture du service par le chauffeur : code chauffeur et tablette (lot 5, contrat cible)
+
+Décision du propriétaire du 2026-11-22 : la tablette est enregistrée une fois par le chef de parc (code d'invitation, 3.2) ; au début du service, le chauffeur choisit son nom dans la liste des chauffeurs affectés au camion de la tablette et tape un **code personnel à 6 chiffres**. Aucun e-mail, aucun mot de passe, aucune session GoTrue pour les chauffeurs. Les trois fonctions sont des RPC appelées avec la clé `apikey` publique et le jeton d'appareil dans l'en-tête `X-SIGTB-Jeton` (même mécanisme que `sync_appareil_authentifie()`, lot 4) ; un jeton refusé lève `28000`. Elles seront écrites au lot 5, avec leurs tests pgTAP.
+
+**Liste des chauffeurs** : `POST /rest/v1/rpc/appareil_chauffeurs_affectes` `{}`
+
+Réponse : `[{ "driver_id": "uuid", "nom": "Prénom Nom" }]`, chauffeurs actifs affectés au camion associé à l'appareil (shift ouvert ou à venir du jour, selon la règle d'affectation du lot 5), triés par nom. Rien d'autre n'est exposé (ni téléphone, ni matricule, ni état de la note). Appareil sans camion : liste vide.
+
+**Ouverture** : `POST /rest/v1/rpc/appareil_ouvrir_service` `{ "p_driver_id": "uuid", "p_code": "042117" }`
+
+Contrôles, dans cet ordre : jeton valide et appareil `actif` associé à un camion (`28000`, sinon `P0001`) ; chauffeur affecté à ce camion (`42501`) ; code comparé à son hachage (jamais stocké en clair, jamais journalisé), refus `42501` avec un message unique (« code chauffeur incorrect ») ; au-delà de 5 échecs en 15 minutes pour un même chauffeur ou un même appareil, refus `42501` temporaire, journalisé ; note d'information D-151 signée de la version en vigueur (`appareil_controler_chauffeur`, lot 2). Effet : ouvre une session de service (appareil, chauffeur, camion, poste) et ferme la précédente du même appareil, journalisées.
+
+Réponse :
+
+```json
+{ "service": { "en_service": true, "session_id": "uuid", "driver_id": "uuid", "chauffeur_nom": "Prénom Nom",
+  "poste_libelle": "Poste A du 22/11", "note_information_signee": true, "fin_prevue_le": "2026-11-22T18:00:00Z", "trip_id": null } }
+```
+
+`en_service` : camion dans un shift ouvert. `note_information_signee` à `false` : service non ouvert pour la collecte, l'application l'affiche et ne collecte pas. La configuration de l'appareil (3.4) peut renvoyer le même objet `service` pour le tenir à jour ; tout champ absent vaut « non » côté tablette (collecte fermée par défaut).
+
+**Fermeture** : `POST /rest/v1/rpc/appareil_fermer_service` `{}` : clôt la session de service en cours de l'appareil (journalisée) ; sans session ouverte, sans effet.
+
+Administration des codes (PWA, lot 5) : `definir_code_chauffeur(p_driver, p_code)` et `reinitialiser_code_chauffeur(p_driver, p_motif)`, droit d'écriture `drivers`, code de 6 chiffres haché, journalisés ; le code est remis au chauffeur par le chef de parc.
+
 ## 4. Envoi des positions par lot (lot 5)
 
 `POST /functions/v1/sigtb-terrain/v1/positions`
@@ -103,6 +128,8 @@ Le terminal ne purge sa file que jusqu'à `derniere_sequence_acceptee`, et seule
 Route boîtier de transition : `POST /functions/v1/iot-ingestion/gps` (existant, corps `{ latitude, longitude, speed, heading, odometer }`) devient un adaptateur qui appelle `recevoir_positions` avec `capture_le` facultatif ajouté au corps ; sans `capture_le`, la position est qualifiée `horloge_suspecte` (heure de capture inconnue), jamais datée de la réception comme si c'était la capture.
 
 ## 5. Connexion du chauffeur (lot 3)
+
+> **Remplacé le 2026-11-22 pour l'application Android** (décision du propriétaire : « code chauffeur + tablette ») : le chauffeur n'a ni e-mail ni mot de passe ; il ouvre son service par son nom et un code à 6 chiffres, sous le jeton d'appareil (3.7). Le texte ci-dessous reste valable pour un compte `driver` qui utiliserait la PWA.
 
 Connexion GoTrue standard (`POST /auth/v1/token?grant_type=password`), session rafraîchie par `refresh_token`. Puis :
 

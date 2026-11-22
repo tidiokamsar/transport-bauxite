@@ -10,6 +10,7 @@ import gn.sigtb.terrain.donnees.DeclarationLocale
 import gn.sigtb.terrain.donnees.EtatLocal
 import gn.sigtb.terrain.localisation.Capteurs
 import gn.sigtb.terrain.localisation.ServiceCollecte
+import gn.sigtb.terrain.reseau.ChauffeurAffecte
 import gn.sigtb.terrain.sync.Planificateur
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -119,13 +120,21 @@ class TerrainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun connecter(identifiant: String, motDePasse: String) = lancer {
-        terrain.connecterChauffeur(identifiant, motDePasse) ?: "Chauffeur connecte"
+    private val _chauffeurs = MutableStateFlow<List<ChauffeurAffecte>>(emptyList())
+    val chauffeurs: StateFlow<List<ChauffeurAffecte>> = _chauffeurs.asStateFlow()
+
+    fun chargerChauffeurs() = lancer {
+        val (liste, erreur) = terrain.chauffeursAffectes()
+        _chauffeurs.value = liste
+        erreur
     }
 
-    fun deconnecter() {
-        terrain.deconnecterChauffeur()
-        _message.value = "Chauffeur deconnecte"
+    fun ouvrirService(chauffeur: ChauffeurAffecte, code: String) = lancer {
+        terrain.ouvrirService(chauffeur, code) ?: "Service ouvert : ${chauffeur.nom}"
+    }
+
+    fun fermerService() = lancer {
+        terrain.fermerService() ?: "Service ferme"
     }
 
     fun declarer(type: TypeDeclaration, observation: String, photos: List<PhotoPrete>) = lancer {

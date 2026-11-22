@@ -36,6 +36,7 @@ class PolitiqueEtRepriseTest {
         assertTrue(decider(service(note = false)) is DecisionCollecte.Bloquee)
         assertTrue(decider(service(etat = "suspendu")) is DecisionCollecte.Bloquee)
         assertTrue(decider(service(etat = "en_attente")) is DecisionCollecte.Bloquee)
+        assertTrue(decider(service(etat = "remplace")) is DecisionCollecte.Bloquee)
         assertTrue(decider(service(), revoquee = true) is DecisionCollecte.Bloquee)
         assertTrue(decider(service(), enregistree = false) is DecisionCollecte.Bloquee)
         assertTrue(decider(service(), permission = false) is DecisionCollecte.Bloquee)
@@ -51,19 +52,22 @@ class PolitiqueEtRepriseTest {
 
     @Test
     fun `classement des echecs`() {
-        assertEquals(ClasseEchec.TEMPORAIRE, Reprise.classer(null, "reseau", true))
-        assertEquals(ClasseEchec.APPAREIL_REVOQUE, Reprise.classer(401, "jeton_invalide", true))
-        assertEquals(ClasseEchec.APPAREIL_REVOQUE, Reprise.classer(401, "jeton_absent", true))
+        assertEquals(ClasseEchec.TEMPORAIRE, Reprise.classer(null, "reseau"))
+        // SQLSTATE 28000 des RPC du lot 2 (PostgREST peut l'accompagner de 401 ou 403)
+        assertEquals(ClasseEchec.JETON_REFUSE, Reprise.classer(403, "28000"))
+        assertEquals(ClasseEchec.JETON_REFUSE, Reprise.classer(401, "28000"))
+        assertEquals(ClasseEchec.JETON_REFUSE, Reprise.classer(401, "jeton_invalide"))
+        assertEquals(ClasseEchec.JETON_REFUSE, Reprise.classer(401, "jeton_absent"))
         // 401 de la passerelle (cle publique), pas une revocation
-        assertEquals(ClasseEchec.PASSERELLE, Reprise.classer(401, null, true))
-        assertEquals(ClasseEchec.SESSION_CHAUFFEUR, Reprise.classer(401, "session_absente", false))
-        assertEquals(ClasseEchec.APPAREIL_INACTIF, Reprise.classer(403, "appareil_inactif", true))
-        assertEquals(ClasseEchec.DEFINITIF, Reprise.classer(403, "hors_perimetre", true))
-        assertEquals(ClasseEchec.VERSION_REFUSEE, Reprise.classer(426, "version_trop_ancienne", true))
-        assertEquals(ClasseEchec.LOT_TROP_GRAND, Reprise.classer(413, "lot_trop_grand", true))
-        assertEquals(ClasseEchec.TEMPORAIRE, Reprise.classer(429, "trop_de_requetes", true))
-        assertEquals(ClasseEchec.TEMPORAIRE, Reprise.classer(503, "indisponible", true))
-        assertEquals(ClasseEchec.DEFINITIF, Reprise.classer(400, "corps_invalide", true))
+        assertEquals(ClasseEchec.PASSERELLE, Reprise.classer(401, null))
+        assertEquals(ClasseEchec.APPAREIL_INACTIF, Reprise.classer(403, "appareil_inactif"))
+        assertEquals(ClasseEchec.DEFINITIF, Reprise.classer(403, "42501"))
+        assertEquals(ClasseEchec.VERSION_REFUSEE, Reprise.classer(426, "version_trop_ancienne"))
+        assertEquals(ClasseEchec.LOT_TROP_GRAND, Reprise.classer(413, "lot_trop_grand"))
+        assertEquals(ClasseEchec.TEMPORAIRE, Reprise.classer(404, "PGRST202"))
+        assertEquals(ClasseEchec.TEMPORAIRE, Reprise.classer(429, "trop_de_requetes"))
+        assertEquals(ClasseEchec.TEMPORAIRE, Reprise.classer(503, "indisponible"))
+        assertEquals(ClasseEchec.DEFINITIF, Reprise.classer(400, "corps_invalide"))
     }
 
     @Test
@@ -84,6 +88,18 @@ class PolitiqueEtRepriseTest {
         assertEquals(ActionOperation.ERREUR_DEFINITIVE, StatutsSynchronisation.interpreter("erreur"))
         assertEquals(ActionOperation.A_RENVOYER, StatutsSynchronisation.interpreter("erreur_temporaire"))
         assertEquals(ActionOperation.A_RENVOYER, StatutsSynchronisation.interpreter(null))
+    }
+
+    @Test
+    fun `codes d'invitation et code chauffeur`() {
+        assertEquals("ABCD-EFGH-JKLM", Codes.invitation("abcdefghjklm"))
+        assertEquals("ABCD-EFGH-JKLM", Codes.invitation("sigtb://appareil?code=ABCD-EFGH-JKLM"))
+        assertEquals(null, Codes.invitation("ABCD-EFGH"))
+        assertEquals("ABCD-EF", Codes.formaterSaisieInvitation("ab cd-ef"))
+        assertEquals("ABCD-EFGH-JKLM", Codes.formaterSaisieInvitation("ABCD-EFGH-JKLMXYZ"))
+        assertTrue(Codes.codeChauffeurValide("042117"))
+        assertTrue(!Codes.codeChauffeurValide("42117"))
+        assertTrue(!Codes.codeChauffeurValide("04211a"))
     }
 
     @Test

@@ -44,7 +44,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gn.sigtb.terrain.BuildConfig
 import gn.sigtb.terrain.PhotoPrete
+import gn.sigtb.terrain.coeur.Codes
 import gn.sigtb.terrain.coeur.StatutDeclaration
+import gn.sigtb.terrain.reseau.ChauffeurAffecte
 import gn.sigtb.terrain.coeur.TypeDeclaration
 import gn.sigtb.terrain.donnees.EtatLocal
 import java.text.SimpleDateFormat
@@ -76,7 +78,8 @@ fun ApplicationTerrain(vm: TerrainViewModel, actions: ActionsSysteme) {
                     Bandeau("Build sans cle publique : aucun appel serveur ne peut aboutir (voir la spec, section 9).", ROUGE)
                 }
                 if (etat.revoque) {
-                    Bandeau("Tablette revoquee : plus aucun envoi ni collecte. Contacter l'administrateur.", ROUGE)
+                    Bandeau("Jeton refuse par le serveur (tablette revoquee, suspendue, remplacee ou jeton expire) : " +
+                        "plus aucun envoi ni collecte. Contacter l'administrateur.", ROUGE)
                 }
                 etat.versionMinRequise?.let { Bandeau("Mise a jour de l'application requise : $it", ROUGE) }
                 message?.let { m ->
@@ -161,13 +164,13 @@ fun EcranEnregistrement(vm: TerrainViewModel, actions: ActionsSysteme, retour: (
     var serie by rememberSaveable { mutableStateOf("") }
     Text("Enregistrement de la tablette", fontSize = 24.sp, fontWeight = FontWeight.Bold)
     Text(
-        "Saisir ou scanner le code d'invitation a usage unique remis par l'administrateur SIGTB. " +
+        "Reserve au chef de parc. Saisir ou scanner le code d'invitation a usage unique cree dans SIGTB. " +
             "Le code expire apres quelques minutes.",
         fontSize = 17.sp,
     )
     OutlinedTextField(
-        value = code, onValueChange = { code = it.uppercase().take(9) },
-        label = { Text("Code d'invitation (XXXX-XXXX)") },
+        value = code, onValueChange = { code = Codes.formaterSaisieInvitation(it) },
+        label = { Text("Code d'invitation (XXXX-XXXX-XXXX)") },
         singleLine = true, modifier = Modifier.fillMaxWidth(),
         textStyle = MaterialTheme.typography.headlineSmall,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
@@ -180,7 +183,7 @@ fun EcranEnregistrement(vm: TerrainViewModel, actions: ActionsSysteme, retour: (
         label = { Text("Numero de serie (etiquette de la tablette, facultatif)") },
         singleLine = true, modifier = Modifier.fillMaxWidth(),
     )
-    GrosBouton(if (occupe) "Enregistrement..." else "Enregistrer la tablette", actif = !occupe && code.length >= 8) {
+    GrosBouton(if (occupe) "Enregistrement..." else "Enregistrer la tablette", actif = !occupe && Codes.invitation(code) != null) {
         vm.enregistrer(code, serie)
     }
     if (etat.enregistree) BoutonSecondaire("Annuler", retour)
@@ -210,10 +213,10 @@ fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, aller: (Ecran) -
         GrosBouton("Demarrer le service terrain", actif = inst.permissionPrecise, couleur = VERT) { vm.demarrerService() }
     }
     GrosBouton("Declarer") { aller(Ecran.DECLARER) }
-    if (etat.chauffeurIdentifiant == null) {
-        GrosBouton("Connexion du chauffeur") { aller(Ecran.CONNEXION) }
+    if (etat.driverId == null) {
+        GrosBouton("Ouvrir mon service (chauffeur)", couleur = VERT) { aller(Ecran.CONNEXION) }
     } else {
-        BoutonSecondaire("Deconnecter ${etat.chauffeurIdentifiant}") { vm.deconnecter() }
+        BoutonSecondaire("Fermer le service de ${etat.chauffeurServeur ?: "ce chauffeur"}") { aller(Ecran.CONNEXION) }
     }
     GrosBouton("Diagnostic") { aller(Ecran.DIAGNOSTIC) }
     Text(
@@ -226,7 +229,7 @@ fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, aller: (Ecran) -
 @Composable
 fun CarteEtat(etat: EtatLocal) {
     val (texteCollecte, couleur) = when {
-        etat.revoque -> "Arretee : tablette revoquee" to ROUGE
+        etat.revoque -> "Arretee : jeton refuse" to ROUGE
         etat.collecteActive -> "Active" to VERT
         !etat.serviceActif -> "Service arrete" to GRIS
         else -> "Arretee : ${etat.motifBlocage ?: "en attente"}" to ORANGE
@@ -242,7 +245,7 @@ fun CarteEtat(etat: EtatLocal) {
     ) {
         Column(Modifier.padding(16.dp)) {
             Ligne("Camion", etat.immatriculation ?: if (etat.vehicleId != null) "Associe" else "Non associe")
-            Ligne("Chauffeur", etat.chauffeurIdentifiant ?: etat.chauffeurServeur ?: "Non connecte")
+            Ligne("Chauffeur", if (etat.driverId != null) etat.chauffeurServeur ?: "Service ouvert" else "Aucun service ouvert")
             Ligne("Shift", shift)
             Ligne("Note d'information", when (etat.noteInformationSignee) { true -> "Signee"; false -> "Non signee"; null -> "Inconnue" },
                 if (etat.noteInformationSignee == true) VERT else ORANGE)
@@ -283,34 +286,66 @@ fun CartePermissions(inst: Instantane, actions: ActionsSysteme) {
 
 // ---------------------------------------------------------------------------- connexion
 
+/**
+ * Ouverture du service : le chauffeur choisit son nom parmi les chauffeurs affectes au camion,
+ * puis tape son code personnel a 6 chiffres (decision du proprietaire du 2026-11-22, contrats 3.7).
+ * Ni e-mail ni mot de passe ; le code n'est jamais conserve sur la tablette.
+ */
 @Composable
 fun EcranConnexion(vm: TerrainViewModel, retour: () -> Unit) {
     val occupe by vm.occupe.collectAsStateWithLifecycle()
     val etat by vm.etat.collectAsStateWithLifecycle()
-    var identifiant by rememberSaveable { mutableStateOf("") }
-    var motDePasse by remember { mutableStateOf("") }
-    if (etat.chauffeurIdentifiant != null) {
-        Text("Chauffeur connecte : ${etat.chauffeurIdentifiant}", fontSize = 20.sp)
-        GrosBouton("Retour", onClick = retour)
+    val chauffeurs by vm.chauffeurs.collectAsStateWithLifecycle()
+    var choisi by remember { mutableStateOf<ChauffeurAffecte?>(null) }
+    var code by remember { mutableStateOf("") }
+    var confirmerFermeture by remember { mutableStateOf(false) }
+
+    if (etat.driverId != null) {
+        Text("Service ouvert : ${etat.chauffeurServeur ?: "chauffeur"}", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        etat.posteLibelle?.let { Text("Shift : $it", fontSize = 18.sp) }
+        GrosBouton("Fermer mon service", couleur = ROUGE, actif = !occupe) { confirmerFermeture = true }
+        BoutonSecondaire("Retour", retour)
+        if (confirmerFermeture) {
+            AlertDialog(
+                onDismissRequest = { confirmerFermeture = false },
+                title = { Text("Fermer le service ?") },
+                text = { Text("La collecte de position s'arrete jusqu'a l'ouverture d'un nouveau service.") },
+                confirmButton = { TextButton(onClick = { confirmerFermeture = false; vm.fermerService() }) { Text("Fermer") } },
+                dismissButton = { TextButton(onClick = { confirmerFermeture = false }) { Text("Annuler") } },
+            )
+        }
         return
     }
-    Text("Connexion du chauffeur", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-    OutlinedTextField(
-        value = identifiant, onValueChange = { identifiant = it.trim() }, label = { Text("Identifiant (e-mail)") },
-        singleLine = true, modifier = Modifier.fillMaxWidth(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-    )
-    OutlinedTextField(
-        value = motDePasse, onValueChange = { motDePasse = it }, label = { Text("Mot de passe") },
-        singleLine = true, modifier = Modifier.fillMaxWidth(),
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-    )
-    GrosBouton(if (occupe) "Connexion..." else "Se connecter", actif = !occupe && identifiant.isNotBlank() && motDePasse.isNotEmpty()) {
-        vm.connecter(identifiant, motDePasse)
-        motDePasse = ""
+
+    Text("Ouvrir mon service", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    val selection = choisi
+    if (selection == null) {
+        Text("Choisir son nom :", fontSize = 18.sp)
+        if (chauffeurs.isEmpty()) {
+            GrosBouton(if (occupe) "Chargement..." else "Afficher les chauffeurs du camion", actif = !occupe) { vm.chargerChauffeurs() }
+        } else {
+            chauffeurs.forEach { c -> GrosBouton(c.nom) { choisi = c; code = "" } }
+            BoutonSecondaire("Actualiser la liste") { vm.chargerChauffeurs() }
+        }
+        BoutonSecondaire("Retour", retour)
+        return
     }
-    BoutonSecondaire("Retour", retour)
+    Text(selection.nom, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+    OutlinedTextField(
+        value = code,
+        onValueChange = { v -> code = v.filter { it in '0'..'9' }.take(Codes.LONGUEUR_CODE_CHAUFFEUR) },
+        label = { Text("Code chauffeur (6 chiffres)") },
+        singleLine = true, modifier = Modifier.fillMaxWidth(),
+        textStyle = MaterialTheme.typography.headlineMedium,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+    )
+    GrosBouton(if (occupe) "Verification..." else "Ouvrir mon service", couleur = VERT,
+        actif = !occupe && Codes.codeChauffeurValide(code)) {
+        vm.ouvrirService(selection, code)
+        code = ""
+    }
+    BoutonSecondaire("Ce n'est pas moi") { choisi = null; code = "" }
 }
 
 // ---------------------------------------------------------------------------- declarer
@@ -324,8 +359,8 @@ fun EcranDeclarer(vm: TerrainViewModel, actions: ActionsSysteme, retour: () -> U
     val photos = remember { mutableStateListOf<PhotoPrete>() }
 
     Text("Declarer", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-    if (etat.chauffeurIdentifiant == null) {
-        Bandeau("Aucun chauffeur connecte : la declaration reste sur la tablette jusqu'a la connexion.", ORANGE)
+    if (etat.driverId == null) {
+        Bandeau("Aucun service ouvert : la declaration sera enregistree sans chauffeur.", ORANGE)
     }
     val choisi = type
     if (choisi == null) {
@@ -463,6 +498,7 @@ fun EcranParametres(vm: TerrainViewModel, actions: ActionsSysteme, retour: () ->
             Ligne("Serveur", BuildConfig.SIGTB_URL)
             Ligne("Appareil", e.appareilId ?: "-")
             Ligne("Etat", e.etatAppareil ?: "-")
+            Ligne("Expiration du jeton", heure(e.jetonExpireMs))
             val f = e.parametresFrequence()
             Ligne("Frequences (s)", "mouvement ${f.mouvementS}, lent ${f.lentS}, arret ${f.arretS}, immobilisation ${f.immobilisationS}")
             Ligne("Origine des frequences", if (e.frequences != null) "Serveur" else "Valeurs initiales du CDC")

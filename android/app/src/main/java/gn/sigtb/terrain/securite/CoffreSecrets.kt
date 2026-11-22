@@ -12,7 +12,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Secrets de la tablette (jeton d'appareil, jetons de session du chauffeur), chiffres par une
+ * Secret de la tablette (jeton d'appareil ; aucun secret de chauffeur n'est conserve), chiffre par une
  * cle AES-256-GCM non exportable de l'Android Keystore. Les valeurs chiffrees sont rangees
  * dans des preferences privees ; la cle ne quitte jamais le Keystore.
  *
@@ -79,8 +79,6 @@ class CoffreSecrets(context: Context) {
 
     companion object {
         const val JETON_APPAREIL = "jeton_appareil"
-        const val JETON_ACCES = "jeton_acces_chauffeur"
-        const val JETON_RAFRAICHISSEMENT = "jeton_rafraichissement_chauffeur"
 
         private const val FICHIER = "sigtb_coffre"
         private const val KEYSTORE = "AndroidKeyStore"
