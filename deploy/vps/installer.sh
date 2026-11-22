@@ -41,10 +41,10 @@ for f in realtime.sql webhooks.sql roles.sql jwt.sql _supabase.sql logs.sql pool
 done
 cp -r "$OFFICIEL/docker/volumes/functions/main" "$PILE/volumes/functions/"
 cp "$OFFICIEL/docker/volumes/functions/deno.jsonc" "$PILE/volumes/functions/"
-# Fonctions deployees : iot-ingestion et admin-utilisateurs (D-021).
-# geofence-monitor n'est pas deployee tant que son appelant n'est pas
-# controle (constat N3).
-for fonction in iot-ingestion admin-utilisateurs; do
+# Fonctions deployees : iot-ingestion, admin-utilisateurs (D-021) et
+# document-pdf (D-177). geofence-monitor n'est pas deployee tant que son
+# appelant n'est pas controle (constat N3).
+for fonction in iot-ingestion admin-utilisateurs document-pdf; do
   rm -rf "$PILE/volumes/functions/$fonction"
   cp -r "$DEPOT/supabase/functions/$fonction" "$PILE/volumes/functions/"
 done

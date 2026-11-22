@@ -437,3 +437,45 @@ Journal `/var/log/sigtb-courriels.log` : identifiant de ligne, statut, code
 d'erreur SMTP ; ni adresse ni secret. Arret : supprimer `/etc/cron.d/sigtb-courriels`
 ou `definir_canal_notification('courriel', false)`. Suivi en base :
 `select statut, count(*) from public.notifications_sortie group by 1;`
+
+## 14. PDF des documents produits par le serveur (D-177)
+
+Fonction Edge `supabase/functions/document-pdf` (`index.ts`, `composer.ts`),
+bibliotheque `npm:pdf-lib@1.17.1` (version exacte, verifiee sur le registre
+npm le 2026-11-22 : `npm view pdf-lib version` rend 1.17.1). Le conteneur
+`sigtb-functions` la telecharge au premier appel depuis registry.npmjs.org,
+comme `npm:@supabase/supabase-js@2` pour `admin-utilisateurs`, et la garde
+dans le volume `deno-cache`. Si le conteneur n'avait pas d'acces sortant :
+telecharger sur un poste un bundle ESM unique de pdf-lib 1.17.1, le verifier
+par son empreinte, le copier dans le dossier de la fonction et remplacer
+l'import par ce chemin relatif (procedure non executee : inutile tant que le
+conteneur sort sur Internet, ce que `admin-utilisateurs` prouve deja).
+
+Ordre (root, sur le VPS, `TS=$(date -u +%Y%m%dT%H%M%SZ)`), apres la
+sauvegarde verifiee et dans le meme passage que la release :
+
+1. Migration : `appliquer-migrations.sh --tests` applique
+   `20261206160000_documents_pdf` (table `documents_pdf`, fonctions
+   `document_pdf_contenu`, `document_pdf_enregistrer`, `document_pdf_confirmer`,
+   reprise de `rattacher_document_signe`).
+2. Fonction : `cp -a /opt/sigtb/pile/volumes/functions /root/functions-avant-$TS`,
+   puis `rm -rf /opt/sigtb/pile/volumes/functions/document-pdf` et
+   `cp -r /opt/sigtb/depot/courant/supabase/functions/document-pdf /opt/sigtb/pile/volumes/functions/`
+   (c'est ce que fait `installer.sh`, boucle des fonctions) ;
+   `cd /opt/sigtb/pile && docker compose restart functions`.
+3. Caddy : `cp /etc/caddy/sigtb.caddy /etc/caddy/sigtb.caddy.avant-$TS`, copie de
+   `deploy/vps/sigtb.caddy` (route `/functions/v1/document-pdf` ajoutee au
+   matcher `@fonctions`), `caddy validate --config /etc/caddy/Caddyfile`, puis
+   `systemctl reload caddy` (jamais restart) ; verifier les autres sites.
+4. Controles : `curl -s -o /dev/null -w '%{http_code}' -X POST https://sigtb.infranetgn.com/functions/v1/document-pdf`
+   rend 401 (sans jeton) ; `-X GET` rend 405 ; puis, avec un compte, produire
+   le PDF d'un document signe et verifier
+   `select document_id, sha256, taille from public.documents_pdf` et, dans
+   storage.objects, un objet `document/<id>/original-<piece>.pdf` dont le
+   proprietaire est NULL (depot par la cle de service). Si le service storage
+   renseignait un proprietaire pour la cle de service, la confirmation
+   refuserait le fichier (message explicite) : signaler, ne pas contourner.
+
+Retour arriere : restaurer `/root/functions-avant-$TS` et
+`/etc/caddy/sigtb.caddy.avant-$TS` (validate puis reload). La migration est
+additive ; les PDF deja archives restent (preuves immuables).
