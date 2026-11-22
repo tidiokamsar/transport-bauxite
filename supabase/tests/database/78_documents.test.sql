@@ -47,8 +47,8 @@ INSERT INTO public.trips (id, reference, planned_date, vehicle_id, departure_sit
 -- ---------------------------------------------------------------------
 -- Modeles : version 2, trois familles, gabarit, circuit par module
 -- ---------------------------------------------------------------------
-SELECT is((SELECT count(*)::int FROM public.v_documents_modeles_courants WHERE version = 2), 28,
-  'vingt-huit modeles courants en version 2');
+SELECT is((SELECT count(*)::int FROM public.v_documents_modeles_courants WHERE version >= 2), 28,
+  'vingt-huit modeles courants en version 2 ou plus (FR en version 3, gabarit unique D-138)');
 SELECT is((SELECT count(*) FILTER (WHERE famille = 'collecte') || '/' || count(*) FILTER (WHERE famille = 'controle')
              || '/' || count(*) FILTER (WHERE famille = 'officiel') FROM public.v_documents_modeles_courants),
   '18/7/3', 'trois familles reelles : collecte, controle, officiel');

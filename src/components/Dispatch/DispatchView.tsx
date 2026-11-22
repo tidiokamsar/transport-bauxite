@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, PenLine, X } from 'lucide-react';
+import { Check, PenLine, Printer, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
@@ -12,6 +12,8 @@ import { FilAriane } from '../ui/PageDetail';
 import { arianeModule } from '../ui/pages';
 import { avecContexte, contexteDepuisRequete, correspondRessources, dateDuContexte } from '../Operations/journal';
 import { BandeauContexte } from '../Operations/BandeauContexte';
+import { ApercuFeuilles } from '../Fiches/socle/ApercuFeuilles';
+import { imprimerFichesPoste, routeSaisieFiche } from '../Fiches/socle/socle';
 import {
   A_AFFECTER, TYPES_ENGIN, camionDisponible, chauffeurDisponible, instantane, raisonReaffectation, recommander,
   type Chauffeur, type Engin, type Recommandation,
@@ -433,6 +435,7 @@ export const DispatchView = () => {
             {shifts.length === 0 && <option value="">Aucun shift</option>}
             {shifts.map((s) => <option key={s.id} value={s.id}>Shift {s.display_name}</option>)}
           </select>
+          {pret && <ImpressionFichesPoste date={date} site={site} shift={shift} />}
         </div>
       </div>
 
@@ -630,5 +633,34 @@ export const DispatchView = () => {
       )}
 
     </div>
+  );
+};
+
+// Geste 1 du socle des fiches (D-138) : apres le plan, le lot des FR du
+// poste, une feuille numerotee par camion affecte, impression tracee.
+const ImpressionFichesPoste = ({ date, site, shift }: { date: string; site: string; shift: string }) => {
+  const { hasPermission } = useAuth();
+  const [ids, setIds] = useState<string[] | null>(null);
+  const [erreur, setErreur] = useState('');
+  const [occupe, setOccupe] = useState(false);
+  if (!(hasPermission('trips', 'create') || hasPermission('trips', 'edit'))) return null;
+  const imprimer = async () => {
+    setOccupe(true); setErreur('');
+    const r = await imprimerFichesPoste(date, site, shift);
+    setOccupe(false);
+    if (r.erreur) { setErreur(r.erreur); return; }
+    if (!r.ids.length) { setErreur('Aucun camion affecté sur ce poste : aucune fiche à imprimer.'); return; }
+    setIds(r.ids);
+  };
+  return (
+    <>
+      <button onClick={imprimer} disabled={occupe} title="Une fiche de rotation numérotée par camion affecté"
+        className="flex items-center gap-2 rounded-xl bg-orange-800 px-3 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-50">
+        <Printer className="h-4 w-4" /> Imprimer les FR du poste
+      </button>
+      <a href={routeSaisieFiche('trips')} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm hover:bg-stone-50">Saisir une fiche</a>
+      {erreur && <span role="alert" className="text-sm text-red-700">{erreur}</span>}
+      {ids && <ApercuFeuilles ids={ids} onFermer={() => setIds(null)} />}
+    </>
   );
 };

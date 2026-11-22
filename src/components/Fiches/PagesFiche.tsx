@@ -6,18 +6,18 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { Historique } from '../ui/Historique';
 import { PageAction } from '../ui/PageAction';
 import { Informations, OngletPieces, PageDetail, Relation } from '../ui/PageDetail';
-import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
+import { ChampPage } from '../ui/PageFormulaire';
 import { SansDonnees } from '../ui/Panneau';
-import { useSaisie } from '../ui/pages';
 import { lire, trouver } from '../ui/lecture';
-import { poserAnnonce, routeAction, routeDetail } from '../ui/routeur';
+import { routeAction, routeDetail } from '../ui/routeur';
 import type { EvenementHistorique } from '../ui/evenements';
-import { BoutonBrouillon, SaisieCarburantPage, SaisiePointagePage } from './SaisiesFiche';
+import { SaisieCarburantPage, SaisiePointagePage } from './SaisiesFiche';
 import { DocumentsFiche } from '../Documents/DocumentsFiche';
+import { routeSaisieFiche } from './socle/socle';
 import { SaisieMetierPage } from './SaisieMetier';
 import {
-  ETATS_FICHE, LIBELLES_ACTIONS, VUE_FICHES, actionPermise, actionsFiche, depuisBrouillon, erreursLigneRotation, estActionFiche,
-  ligneVersServeur, motifImpressionRequis, type ActionFiche, type LigneRotationSaisie,
+  ETATS_FICHE, LIBELLES_ACTIONS, VUE_FICHES, actionPermise, actionsFiche, estActionFiche,
+  motifImpressionRequis, type ActionFiche,
 } from './cycleFiche';
 
 // Fiche terrain en pages standard (D-090) sur l'API du cycle D-089
@@ -116,64 +116,13 @@ export const DetailFiche = ({ id }: { id: string }) => {
             colonnes={[{ libelle: 'Écart', valeur: (e) => e.libelle }, { libelle: 'Gravité', valeur: (e) => e.gravite }, { libelle: 'Attendu', valeur: (e) => e.attendu ?? '—' }, { libelle: 'Constaté', valeur: (e) => e.constate ?? '—' }]} />
         ) },
         { id: 'historique', libelle: 'Historique', contenu: <Historique evenements={journal} erreur={erreurs.journal} source="fiches_journal (append-only, D-089)" /> },
-        { id: 'pieces', libelle: 'Pièces jointes', contenu: <OngletPieces objetType={null} objetId={id} peutDeposer={false} libelleObjet="les fiches terrain" /> },
+        { id: 'pieces', libelle: 'Pièces jointes', contenu: <OngletPieces objetType="fiche" objetId={id} peutDeposer={peutEcrire} libelleObjet="cette fiche (scan ou photo de la feuille)" /> },
       ]}
     />
   );
 };
 
-const VIDE: LigneRotationSaisie = { rang: '1', trip_id: '', depart_le: '', arrivee_le: '', km_depart: '', km_arrivee: '', ticket_cbg: '', observations: '', incidents: '', motif: '' };
-
-const SaisieLigne = ({ fiche }: { fiche: Fiche }) => {
-  const { valeurs, poser, modifie } = useSaisie(depuisBrouillon(fiche, 'rotation', VIDE));
-  const [voyages, setVoyages] = useState<{ id: string; reference: string; vehicle_id: string | null }[]>([]);
-  const [existants, setExistants] = useState<number[]>([]);
-  useEffect(() => {
-    supabase.from('trips').select('id, reference, vehicle_id').eq('planned_date', fiche.date_fiche).order('reference')
-      .then(({ data }) => setVoyages(((data ?? []) as { id: string; reference: string; vehicle_id: string | null }[]).filter((v) => !fiche.vehicle_id || v.vehicle_id === fiche.vehicle_id)));
-    supabase.from('fiches_rotations_lignes').select('rang').eq('fiche_id', fiche.id)
-      .then(({ data }) => setExistants(((data ?? []) as { rang: number }[]).map((r) => r.rang)));
-  }, [fiche]);
-  const correction = existants.includes(Number(valeurs.rang));
-  const erreurs = erreursLigneRotation(valeurs, correction);
-  const champ = (cle: keyof LigneRotationSaisie, libelle: string, type = 'text') => (
-    <ChampPage libelle={libelle} erreur={erreurs[cle]}>
-      <input type={type} value={valeurs[cle]} onChange={(e) => poser(cle, e.target.value)} className={CHAMP_FENETRE} />
-    </ChampPage>
-  );
-  return (
-    <PageFormulaire vue={VUE_FICHES} module={MODULE} titre={`Saisir une rotation de la fiche ${fiche.numero}`} reference={fiche.numero} id={fiche.id}
-      description="Saisie au retour de la fiche papier. Une ligne déjà saisie se corrige avec un motif (journal de la fiche) ; rien n'est écrasé sans trace."
-      modifie={modifie} erreurs={Object.values(erreurs)} libelleSoumettre={correction ? 'Corriger la rotation' : 'Enregistrer la rotation'}
-      onSoumettre={async () => {
-        const { error } = await supabase.rpc('saisir_ligne_rotation', {
-          p_fiche_id: fiche.id, p_rang: Number(valeurs.rang), p_ligne: ligneVersServeur(valeurs), p_motif_correction: correction ? valeurs.motif.trim() : null,
-        });
-        if (error) return { erreur: error.message };
-        poserAnnonce('Rotation enregistrée.');
-        return { vers: routeDetail(VUE_FICHES, fiche.id, 'rotations') };
-      }}>
-      <SectionFormulaire titre="Rotation">
-        {champ('rang', 'Numéro de rotation *', 'number')}
-        <ChampPage libelle="Voyage relié" aide="Voyages du jour de la fiche, pour ce camion. Sans voyage : la rotation reste déclarée, à rapprocher au contrôle.">
-          <select value={valeurs.trip_id} onChange={(e) => poser('trip_id', e.target.value)} className={CHAMP_FENETRE}>
-            <option value="">Aucun</option>
-            {voyages.map((v) => <option key={v.id} value={v.id}>{v.reference}</option>)}
-          </select>
-        </ChampPage>
-        {champ('depart_le', 'Départ', 'datetime-local')}
-        {champ('arrivee_le', 'Arrivée', 'datetime-local')}
-        {champ('km_depart', 'Compteur au départ (km)')}
-        {champ('km_arrivee', 'Compteur à l\'arrivée (km)')}
-        {champ('ticket_cbg', 'Numéro du ticket CBG observé')}
-        {champ('observations', 'Observations')}
-        {champ('incidents', 'Incidents')}
-        {correction && champ('motif', 'Motif de correction *')}
-        <BoutonBrouillon fiche={fiche} cle="rotation" valeurs={valeurs} />
-      </SectionFormulaire>
-    </PageFormulaire>
-  );
-};
+// Saisie FR ligne par ligne retiree (D-138) : gabarit unique, socle/SaisieFiche.
 
 export const ActionFichePage = ({ id, action }: { id: string; action: string }) => {
   const { hasPermission } = useAuth();
@@ -184,7 +133,8 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
   if (!estActionFiche(action)) return <SansDonnees message="Action inconnue" detail={`« ${action} » n'est pas une action du cycle des fiches.`} />;
   const a: ActionFiche = action;
   if (fiche && peutEcrire && actionPermise(a, fiche.etat, fiche.type)) {
-    if (a === 'saisir-ligne') return <SaisieLigne fiche={fiche} />;
+    // D-138 : la FR se saisit au gabarit unique, depuis Voyages (meme page partout).
+    if (a === 'saisir-ligne') { naviguerSaisie(fiche.numero); return null; }
     if (a === 'saisir-pointage') return <SaisiePointagePage fiche={fiche} />;
     if (a === 'saisir-carburant') return <SaisieCarburantPage fiche={fiche} />;
   if (a === 'saisir-metier') return <SaisieMetierPage fiche={fiche} />;
@@ -238,3 +188,5 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
     </PageAction>
   );
 };
+
+const naviguerSaisie = (numero: string) => { window.location.hash = routeSaisieFiche('trips', numero); };

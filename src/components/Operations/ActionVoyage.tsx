@@ -8,7 +8,8 @@ import { lire, trouver } from '../ui/lecture';
 import { useRoute } from '../ui/routeur';
 import { COLONNES_JOURNAL, SOURCES, STATUTS, estSuspendu, estVerifiable, type LigneJournal } from './journal';
 import { VUE_VOYAGES } from './DetailVoyage';
-import { EtapeVoyage, RattacherTicket } from './EtapeVoyage';
+import { EtapeVoyage } from './EtapeVoyage';
+import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { ActionJustification } from './JustificationFiche';
 
 // Actions metier de la fiche operationnelle du voyage (D-088), en pleine
@@ -23,7 +24,16 @@ const ACTIONS = ['suspendre', 'reprendre', 'verifier'];
 export const ActionVoyage = ({ id, action }: { id: string; action: string }) => {
   const route = useRoute();
   if (action === 'etape') return <EtapeVoyage id={id} vers={route.requete.vers ?? ''} />;
-  if (action === 'ticket') return <RattacherTicket id={id} />;
+  // D-138 : une seule porte pour le ticket CBG : la fiche FR (numero) ou le
+  // releve CBG officiel (poids). Le rattachement direct avec pesee KOGON est retire.
+  if (action === 'ticket') {
+    return (
+      <div className="space-y-3">
+        <SansDonnees message="Le ticket CBG se note sur la fiche de rotation" detail="Saisir la FR du camion (numéro du ticket) ; le poids officiel vient du relevé CBG importé. Rien ne compte avant la validation de la fiche." />
+        <a href={routeSaisieFiche(VUE_VOYAGES)} className="inline-block rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white">Saisir une fiche</a>
+      </div>
+    );
+  }
   if (action === 'justifier-absence' || action === 'retirer-justification') return <ActionJustification id={id} retrait={action === 'retirer-justification'} />;
   return <ActionJournal id={id} action={action} />;
 };

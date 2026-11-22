@@ -3,11 +3,9 @@ import { RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PeseeRelevesCbg } from './PeseeRelevesCbg';
-import { PeseeFichesKogon } from './PeseeFichesKogon';
 import { PeseeRapprochement } from './PeseeRapprochement';
 import { PeseeAnomalies } from './PeseeAnomalies';
 import { DossierPeseeVoyage } from './DossierPeseeVoyage';
-import { FichesLiees } from './FichesLiees';
 import type { ContextePesee, VoyageRef } from './peseeContexte';
 import { FilAriane } from '../ui/PageDetail';
 import { ListePieces } from '../ui/PiecesJointes';
@@ -23,14 +21,15 @@ import { naviguer, useRoute } from '../ui/routeur';
 // (#/tickets-cbg/releves, /fiches, /rapprochement?releve=, /anomalies) ; les
 // pieces d'un releve s'ouvrent en page (#/tickets-cbg/pieces?releve=).
 
-type Onglet = 'releves' | 'fiches' | 'rapprochement' | 'anomalies' | 'dossier' | 'collecte';
+// D-138 : une seule porte pour le ticket : la fiche FR (numero, module Voyages)
+// ou le releve CBG officiel (poids). Les onglets « fiches terrain KOGON » et
+// « collecte de tickets » (saisies doublons, pesee KOGON) sont retires.
+type Onglet = 'releves' | 'rapprochement' | 'anomalies' | 'dossier';
 const ONGLETS: [Onglet, string][] = [
   ['releves', 'A. Relevés officiels CBG'],
-  ['fiches', 'B. Fiches terrain KOGON'],
   ['rapprochement', 'C. Rapprochement'],
   ['anomalies', 'D. Anomalies et validations'],
   ['dossier', 'E. Dossier de pesée'],
-  ['collecte', 'F. Fiche de collecte de tickets'],
 ];
 
 export const TicketsCbgView = () => {
@@ -91,11 +90,9 @@ export const TicketsCbgView = () => {
     {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
     {!ctx ? <p className="text-sm text-stone-500">Chargement des référentiels…</p> : <div key={version}>
       {onglet === 'releves' && <PeseeRelevesCbg ctx={ctx} onRapproche={voirRapprochement} />}
-      {onglet === 'fiches' && <PeseeFichesKogon ctx={ctx} />}
       {onglet === 'rapprochement' && <PeseeRapprochement key={releveChoisi ?? ''} ctx={ctx} releveInitial={releveChoisi} />}
       {onglet === 'anomalies' && <PeseeAnomalies ctx={ctx} />}
       {onglet === 'dossier' && <DossierPeseeVoyage voyages={ctx.voyages} />}
-      {onglet === 'collecte' && route.id ? <FichesLiees titre={`Fiches de collecte du voyage ${route.id}`} valeur={route.id} colonne="trip_id" siteId={ctx.voyages.find((v) => v.id === route.id)?.departure_site_id ?? null} types={['collecte_tickets']} /> : <p className="text-sm text-stone-500">Choisir un voyage.</p>}
     </div>}
   </div>;
 };
