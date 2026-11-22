@@ -121,7 +121,6 @@ Déploiement : voir `docs/SIGTB_CHANGELOG.md` section 2 (consignation à complé
 | Tablette(s) réelle(s) | Propriétaire | `docs/SIGTB_GPS_ANDROID_SPEC.md` section 14, point 1 |
 | Clé de signature de l'application et sa sauvegarde ; mode de distribution (APK, MDM) | Propriétaire | idem, points 3 et 4 |
 | Texte de la note d'information et cadre légal guinéen (D-151) | Propriétaire | idem, point 5 |
-| Écran d'enregistrement de la note d'information (aujourd'hui : fonction serveur `enregistrer_note_geolocalisation` seulement) | Développement | `docs/SIGTB_SECURITY_SPEC.md` section 6 |
 | Comptes réels des rôles du pilote, codes chauffeurs, affectations chauffeurs et camions | Propriétaire, administrateur | idem, point 6 |
 | Zones et voies du site pilote (géométries) | Propriétaire, exploitation | D-158 |
 | Données réelles de test identifiables et décision sur le jeu D-084 | Propriétaire | CDC 16 |

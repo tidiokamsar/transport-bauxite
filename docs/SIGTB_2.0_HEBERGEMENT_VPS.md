@@ -281,6 +281,8 @@ sauvegarde est prise avant chaque operation.
 | 2026-11-22 | `32c7d56` (PR #161, decisions du centre de controle D-161) ; `/opt/sigtb/outils/envoyer-courriels.sh` et cron `/etc/cron.d/sigtb-courriels` (toutes les 2 min, journal /var/log/sigtb-courriels.log), essai a blanc conforme | idem | 115 migrations ; pgTAP serveur vert ; RESTAURATION IDENTIQUE |
 | 2026-11-22 | `b45d43e` (PR #162 cycles et jumeau D-162, PR #163 dispatch recommande D-163) | idem | 117 migrations ; pgTAP serveur vert ; RESTAURATION IDENTIQUE |
 | 2026-11-22 | `9bd023e` (session parallele : fiches et documents D-171 a D-178, PDF serveur D-177, D-164) ; fonction Edge document-pdf ; route Caddy /functions/v1/document-pdf selon D-069 reponse 2 | voir le compte rendu de la session parallele | 126 migrations ; test 86 en echec (parametres D-164), corrige par PR « test 86 aligne sur D-164 » ; RESTAURATION IDENTIQUE |
+| 2026-11-22 | `f878fe8` (PR #172, ecran de la note de geolocalisation, panneau des recommandations robuste) | front seul (build, release, verification du bundle) | bundle servi = construit ; REST 401 ; base inchangee (126 migrations) |
+| 2026-11-22 | `b945616` (PR #173, simulation D-165) | deployer.sh depuis un worktree detache au SHA annonce | 127 migrations jusqu'a 20261207090000 ; pgTAP serveur vert ; REST 401 ; base non redemarree ; sauvegarde 22:10 UTC ; RESTAURATION IDENTIQUE |
 ## 12. Pieces justificatives : service storage (D-083)
 
 Accord du proprietaire : D-069, reponse 2 (bucket prive, politiques par
