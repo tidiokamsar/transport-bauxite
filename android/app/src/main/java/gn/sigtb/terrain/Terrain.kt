@@ -23,7 +23,6 @@ import gn.sigtb.terrain.donnees.BaseTerrain
 import gn.sigtb.terrain.donnees.DeclarationLocale
 import gn.sigtb.terrain.donnees.DepotEtat
 import gn.sigtb.terrain.donnees.EtatLocal
-import gn.sigtb.terrain.donnees.FrequencesServeur
 import gn.sigtb.terrain.donnees.PhotoLocale
 import gn.sigtb.terrain.donnees.PositionLocale
 import gn.sigtb.terrain.localisation.Capteurs
@@ -36,6 +35,7 @@ import gn.sigtb.terrain.reseau.IdentiteAppareil
 import gn.sigtb.terrain.reseau.Inventaire
 import gn.sigtb.terrain.reseau.LotPositions
 import gn.sigtb.terrain.reseau.OperationTerrain
+import gn.sigtb.terrain.reseau.ParametresDeclaration
 import gn.sigtb.terrain.reseau.PositionEnvoyee
 import gn.sigtb.terrain.reseau.ResultatApi
 import gn.sigtb.terrain.reseau.Routes
@@ -45,8 +45,6 @@ import gn.sigtb.terrain.securite.CoffreSecrets
 import gn.sigtb.terrain.sync.Planificateur
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import java.io.File
 import java.util.UUID
 
@@ -119,8 +117,8 @@ class Terrain(
     // ------------------------------------------------------------------ etat, configuration, sante
 
     /**
-     * Etat de l'appareil (`appareil_authentifier`, lot 2), configuration Edge si elle existe deja
-     * (lot 5), rotation du jeton a moins de 14 jours de son expiration. Appelee meme apres un
+     * Etat de l'appareil (`appareil_authentifier`), etat du service (`appareil_etat_service`),
+     * parametres GPS si lisibles, rotation du jeton a moins de 14 jours de son expiration. Appelee meme apres un
      * refus du jeton : c'est la sonde qui leve le refus si l'appareil est reactive.
      */
     suspend fun rafraichirConfiguration(): Boolean {
@@ -144,25 +142,38 @@ class Terrain(
                 return false
             }
         }
-        when (val c = api.configuration(id)) {
-            is ResultatApi.Succes -> {
-                val v = c.valeur
-                val recue = maintenant()
-                etat.maj {
-                    it.copy(
-                        frequences = if (v.mouvementS != null && v.lentS != null && v.arretS != null && v.immobilisationS != null)
-                            FrequencesServeur(v.mouvementS, v.lentS, v.arretS, v.immobilisationS) else it.frequences,
-                        lotMax = v.lotMax ?: it.lotMax,
-                        deriveHorlogeMs = v.serveurLeMs?.let { s -> s - recue },
-                    )
-                }
-                v.service?.let { appliquerService(it) }
+        // Etat du service (appareil_etat_service) : seulement pour un appareil actif.
+        if (etat.courant.etatAppareil == "actif") {
+            when (val c = api.etatService(id)) {
+                is ResultatApi.Succes -> appliquerService(c.valeur)
+                is ResultatApi.Echec -> traiterEchec(c)
             }
-            // Route Edge du lot 5 pas encore deployee : valeurs du CDC conservees, sans erreur affichee.
-            is ResultatApi.Echec -> if (c.http != 404) traiterEchec(c)
         }
+        lireParametresGps(id)
         renouvelerJetonSiBesoin(id)
         return true
+    }
+
+    /**
+     * `gps_parametres()` : seuil d'arret et precision imprecise. En production, la fonction n'est
+     * accordee qu'aux comptes, pas au role anon de la tablette : l'essai est fait au plus toutes
+     * les 6 h, son echec est silencieux et les valeurs par defaut restent en vigueur.
+     */
+    private suspend fun lireParametresGps(id: IdentiteAppareil) {
+        val dernier = etat.courant.parametresGpsEssaiMs
+        if (dernier != null && maintenant() - dernier < 6 * 3_600_000L) return
+        etat.maj { it.copy(parametresGpsEssaiMs = maintenant()) }
+        val r = api.parametresGps(id)
+        if (r is ResultatApi.Succes) {
+            val recue = maintenant()
+            etat.maj {
+                it.copy(
+                    seuilArretKmh = r.valeur.arretKmh ?: it.seuilArretKmh,
+                    precisionImpreciseM = r.valeur.precisionImpreciseM ?: it.precisionImpreciseM,
+                    deriveHorlogeMs = r.valeur.serveurLeMs?.let { s -> s - recue } ?: it.deriveHorlogeMs,
+                )
+            }
+        }
     }
 
     private suspend fun renouvelerJetonSiBesoin(id: IdentiteAppareil) {
@@ -207,7 +218,7 @@ class Terrain(
 
     /** Traitement commun d'un echec. Renvoie la classe. */
     private fun traiterEchec(r: ResultatApi.Echec): ClasseEchec {
-        val classe = Reprise.classer(r.http, r.code)
+        val classe = Reprise.classer(r.http, r.code, r.message)
         when (classe) {
             ClasseEchec.JETON_REFUSE -> marquerJetonRefuse(r.message)
             ClasseEchec.APPAREIL_INACTIF -> etat.noterErreur("Tablette inactive ou sans camion (${r.code})")
@@ -257,12 +268,14 @@ class Terrain(
         val id = identite() ?: return "Tablette non enregistree"
         return when (val r = api.ouvrirService(id, chauffeur.driverId, code)) {
             is ResultatApi.Succes -> {
-                appliquerService(r.valeur.copy(driverId = r.valeur.driverId ?: chauffeur.driverId,
-                    chauffeurNom = r.valeur.chauffeurNom ?: chauffeur.nom))
+                val s = r.valeur
+                appliquerService(s)
                 Planificateur.envoyerBientot(context)
                 when {
-                    r.valeur.noteInformationSignee != true -> "Service ouvert, mais note d'information non signee : pas de collecte"
-                    r.valeur.enService != true -> "Aucun shift ouvert pour ce camion : pas de collecte"
+                    // Note non signee : le serveur n'ouvre pas de session (D-151) et le dit.
+                    s.noteInformationSignee != true -> "Note d'information non signee : service non ouvert, pas de collecte"
+                    s.sessionId == null || s.collecteAutorisee != true -> "Service non ouvert par le serveur"
+                    s.enService != true -> "Aucun shift ouvert pour ce camion : pas de collecte"
                     else -> null
                 }
             }
@@ -271,32 +284,46 @@ class Terrain(
                 when {
                     r.http == null -> "Pas de reseau : l'ouverture du service exige une connexion"
                     classe == ClasseEchec.JETON_REFUSE -> "Tablette refusee par le serveur"
-                    r.code == "42501" -> "Code chauffeur incorrect"
-                    r.code == "P0001" || r.code == "22023" -> r.message
+                    // 403 + 42501 : code incorrect, trop d'essais, chauffeur non affecte, poste termine.
+                    // Refus du code, jamais une revocation de la tablette.
+                    r.code == "42501" -> messageRefusService(r.message)
                     else -> r.message
                 }
             }
         }
     }
 
+    private fun messageRefusService(message: String): String = when {
+        message.startsWith("chauffeur_non_affecte") -> "Chauffeur non affecte a ce camion dans un poste ouvert"
+        message.startsWith("poste_termine") -> "Fin prevue du poste depassee"
+        message.contains("tentatives") -> "Trop d'essais : reessayer dans quelques minutes"
+        message.contains("incorrect") -> "Code chauffeur incorrect"
+        else -> message
+    }
+
     suspend fun fermerService(): String? {
         val id = identite()
         val r = if (id != null) api.fermerService(id) else null
-        effacerService()
+        if (r is ResultatApi.Succes) appliquerService(r.valeur) else effacerService()
         return if (r is ResultatApi.Echec) "Service ferme sur la tablette ; serveur non informe (${r.message})" else null
     }
 
+    /** Objet service du serveur applique tel quel : aucune valeur locale ne survit a sa reponse. */
     private fun appliquerService(s: ServiceChauffeur) {
+        val ouvert = s.sessionId != null
         etat.maj {
             it.copy(
-                driverId = s.driverId ?: it.driverId,
-                chauffeurServeur = s.chauffeurNom ?: it.chauffeurServeur,
-                sessionServiceId = s.sessionId ?: it.sessionServiceId,
+                driverId = if (ouvert) s.driverId else null,
+                chauffeurServeur = if (ouvert) s.chauffeurNom else null,
+                sessionServiceId = s.sessionId,
+                collecteAutorisee = s.collecteAutorisee,
                 enService = s.enService,
                 posteLibelle = s.posteLibelle,
-                noteInformationSignee = s.noteInformationSignee,
+                noteInformationSignee = if (ouvert) s.noteInformationSignee else null,
                 finPrevueMs = s.finPrevueMs,
                 tripIdEnCours = s.tripIdEnCours,
+                vehicleId = s.vehicleId ?: it.vehicleId,
+                immatriculation = s.immatriculation ?: it.immatriculation,
                 serviceRecuMs = maintenant(),
             )
         }
@@ -305,7 +332,7 @@ class Terrain(
     private fun effacerService() {
         etat.maj {
             it.copy(
-                driverId = null, chauffeurServeur = null, sessionServiceId = null, enService = null,
+                driverId = null, chauffeurServeur = null, sessionServiceId = null, collecteAutorisee = null, enService = null,
                 posteLibelle = null, noteInformationSignee = null, finPrevueMs = null, tripIdEnCours = null,
                 serviceRecuMs = null,
             )
@@ -431,19 +458,19 @@ class Terrain(
         Planificateur.envoyerBientot(context)
     }
 
-    private fun parametres(d: DeclarationLocale, type: TypeDeclaration): String = buildJsonObject {
-        put("type", type.code)
-        type.parametresFixes.forEach { (k, v) -> put(k, v) }
-        put("vehicle_id", d.vehicleId)
-        put("trip_id", d.tripId)
-        put("driver_id", d.driverId)
-        put("description", d.observation)
-        put("latitude", d.latitude)
-        put("longitude", d.longitude)
-        put("position_capture_le", d.positionCaptureLe?.let { ApiTerrainHttp.iso(it) })
-    }.toString()
+    private fun parametres(d: DeclarationLocale, type: TypeDeclaration): String = ParametresDeclaration.json(
+        type = type,
+        clientId = d.clientId,
+        captureLe = ApiTerrainHttp.iso(d.captureLe),
+        description = d.observation,
+        latitude = d.latitude,
+        longitude = d.longitude,
+        positionCaptureLe = d.positionCaptureLe?.let { ApiTerrainHttp.iso(it) },
+        tripId = d.tripId,
+        driverId = d.driverId,
+    )
 
-    /** Porte `synchroniser_saisies_mobile`, authentifiee par l'en-tete X-SIGTB-Jeton (lot 4). */
+    /** Porte `appareil_synchroniser` (D-159), authentifiee par l'en-tete X-SIGTB-Jeton. */
     suspend fun envoyerDeclarations(): ResultatEnvoi = verrouDeclarations.withLock {
         val id = identite() ?: return@withLock ResultatEnvoi.ARRETE
         if (etat.courant.revoque) return@withLock ResultatEnvoi.ARRETE
@@ -461,7 +488,7 @@ class Terrain(
                     val now = maintenant()
                     for (d in attente) {
                         val rep = parClient[d.clientId]
-                        when (StatutsSynchronisation.interpreter(rep?.statut)) {
+                        when (StatutsSynchronisation.interpreter(rep?.statut, rep?.reessayable == true, rep?.statutOrigine)) {
                             ActionOperation.SYNCHRONISEE -> {
                                 val aPhotos = dao.photosDe(d.clientId).isNotEmpty()
                                 val statut = if (aPhotos) StatutDeclaration.PIECES_EN_ATTENTE else StatutDeclaration.SYNCHRONISEE
@@ -505,7 +532,7 @@ class Terrain(
                 var pieceId = p.pieceId
                 var chemin = p.cheminServeur
                 if (p.statut == StatutPhoto.EN_ATTENTE) {
-                    when (val r = api.enregistrerPiece(id, DemandePiece(Routes.OBJET_PIECE_DECLARATION, objet, fichier.name, p.typeMime, p.taille, p.sha256))) {
+                    when (val r = api.enregistrerPiece(id, DemandePiece(objet, fichier.name, p.typeMime, p.taille, p.sha256))) {
                         is ResultatApi.Succes -> {
                             pieceId = r.valeur.id; chemin = "${r.valeur.bucket}/${r.valeur.chemin}"
                             dao.majPhoto(p.clientId, StatutPhoto.ENREGISTREE, pieceId, chemin, null)
@@ -523,7 +550,16 @@ class Terrain(
                         is ResultatApi.Succes -> dao.majPhoto(p.clientId, StatutPhoto.TELEVERSEE, null, null, null)
                         is ResultatApi.Echec -> {
                             // 409 : objet deja present (televersement precedent sans accuse) -> on confirme.
-                            if (r.http != 409) { toutes = false; resultat = traiterEchecPhoto(p, r) ?: resultat; continue }
+                            // Autre refus du stockage : la photo reste en file, le motif est affiche,
+                            // jamais presentee comme envoyee (depot par jeton a verifier sur la pile reelle).
+                            if (r.http != 409) {
+                                toutes = false
+                                val motif = "Televersement de la photo refuse par le stockage (${r.http ?: "reseau"}) : ${r.message}"
+                                dao.majPhoto(p.clientId, StatutPhoto.ENREGISTREE, null, null, motif)
+                                etat.noterErreur(motif)
+                                resultat = ResultatEnvoi.A_REESSAYER
+                                continue
+                            }
                         }
                     }
                 }

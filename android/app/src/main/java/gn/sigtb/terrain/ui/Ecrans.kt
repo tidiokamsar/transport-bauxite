@@ -213,7 +213,7 @@ fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, aller: (Ecran) -
         GrosBouton("Demarrer le service terrain", actif = inst.permissionPrecise, couleur = VERT) { vm.demarrerService() }
     }
     GrosBouton("Declarer") { aller(Ecran.DECLARER) }
-    if (etat.driverId == null) {
+    if (!etat.serviceOuvert) {
         GrosBouton("Ouvrir mon service (chauffeur)", couleur = VERT) { aller(Ecran.CONNEXION) }
     } else {
         BoutonSecondaire("Fermer le service de ${etat.chauffeurServeur ?: "ce chauffeur"}") { aller(Ecran.CONNEXION) }
@@ -245,7 +245,7 @@ fun CarteEtat(etat: EtatLocal) {
     ) {
         Column(Modifier.padding(16.dp)) {
             Ligne("Camion", etat.immatriculation ?: if (etat.vehicleId != null) "Associe" else "Non associe")
-            Ligne("Chauffeur", if (etat.driverId != null) etat.chauffeurServeur ?: "Service ouvert" else "Aucun service ouvert")
+            Ligne("Chauffeur", if (etat.serviceOuvert) etat.chauffeurServeur ?: "Service ouvert" else "Aucun service ouvert")
             Ligne("Shift", shift)
             Ligne("Note d'information", when (etat.noteInformationSignee) { true -> "Signee"; false -> "Non signee"; null -> "Inconnue" },
                 if (etat.noteInformationSignee == true) VERT else ORANGE)
@@ -300,7 +300,7 @@ fun EcranConnexion(vm: TerrainViewModel, retour: () -> Unit) {
     var code by remember { mutableStateOf("") }
     var confirmerFermeture by remember { mutableStateOf(false) }
 
-    if (etat.driverId != null) {
+    if (etat.serviceOuvert) {
         Text("Service ouvert : ${etat.chauffeurServeur ?: "chauffeur"}", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         etat.posteLibelle?.let { Text("Shift : $it", fontSize = 18.sp) }
         GrosBouton("Fermer mon service", couleur = ROUGE, actif = !occupe) { confirmerFermeture = true }
@@ -359,7 +359,7 @@ fun EcranDeclarer(vm: TerrainViewModel, actions: ActionsSysteme, retour: () -> U
     val photos = remember { mutableStateListOf<PhotoPrete>() }
 
     Text("Declarer", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-    if (etat.driverId == null) {
+    if (!etat.serviceOuvert) {
         Bandeau("Aucun service ouvert : la declaration sera enregistree sans chauffeur.", ORANGE)
     }
     val choisi = type
