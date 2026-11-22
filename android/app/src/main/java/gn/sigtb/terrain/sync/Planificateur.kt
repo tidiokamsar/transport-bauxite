@@ -64,8 +64,10 @@ class SurveillanceWorker(context: Context, params: WorkerParameters) : Coroutine
     override suspend fun doWork(): Result {
         val app = applicationContext as SigtbTerrainApp
         val terrain = app.terrain
-        if (terrain.etat.courant.revoque || !terrain.etat.courant.enregistree) return Result.success()
+        if (!terrain.etat.courant.enregistree) return Result.success()
+        // Interrogee meme apres un refus du jeton : une reactivation par l'administrateur le leve.
         terrain.rafraichirConfiguration()
+        if (terrain.etat.courant.revoque) return Result.success()
         if (!terrain.etat.courant.serviceActif) terrain.envoyerSante()
         // Service demande mais tue par le systeme : tentative de relance. Android peut la
         // refuser depuis l'arriere-plan (Android 12+) ; l'echec est consigne, jamais masque.

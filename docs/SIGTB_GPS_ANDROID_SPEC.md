@@ -124,7 +124,7 @@ Aucune interpolation, aucun lissage.
 ### 6.2 Déclarations et photos
 
 - Types : panne, accident, anomalie, problème de chargement (fonction `declarer_evenement_terrain`), début et fin de pause (`declarer_pause`, paramètre `phase`), arrivée (`declarer_arrivee`). Observation libre, jusqu'à 3 photos, position jointe seulement si la dernière capture a moins de 2 min (sinon aucune, jamais estimée), camion et voyage en cours si connus.
-- Enregistrées dans Room immédiatement, hors ligne ; envoyées par la porte `synchroniser_saisies_mobile` (D-103, contrats 7) avec leur `client_id`, sous la session GoTrue du chauffeur (architecture 7 : les déclarations exigent la session du chauffeur). Sans chauffeur connecté, elles restent sur la tablette.
+- Enregistrées dans Room immédiatement, hors ligne ; envoyées par la porte `synchroniser_saisies_mobile` (D-103, contrats 7) avec leur `client_id`, sous le jeton d'appareil (en-tête `X-SIGTB-Jeton`, lot 4) ; elles portent le `driver_id` du service ouvert, s'il y en a un. Il n'y a pas de session GoTrue de chauffeur (décision du propriétaire du 2026-11-22).
 - Statuts serveur : `ok` et `rejouee` : acceptée ; `a_arbitrer` : affichée avec son motif, corriger crée une nouvelle déclaration ; `erreur_definitive` (et `erreur`, statut actuel de D-103) : affichée, non renvoyée ; `erreur_temporaire` ou statut absent : renvoyée plus tard avec le même `client_id`.
 - Photos compressées (côté le plus long 1 600 px, JPEG qualité 75, orientation appliquée), empreinte SHA-256, envoyées **après** la déclaration : `enregistrer_piece_jointe` sur l'objet créé, téléversement dans le bucket privé `pieces`, `confirmer_piece_jointe` (D-083). Une déclaration n'est « confirmée par le serveur » qu'une fois toutes ses photos confirmées ; une photo refusée la fait passer « à arbitrer ».
 
@@ -136,34 +136,42 @@ Positions en attente et âge de la plus ancienne, positions rejetées, positions
 
 | Usage | Route ou fonction | Remarque |
 |---|---|---|
-| Enregistrement | `POST /functions/v1/sigtb-terrain/v1/appareils/activer` | Contrats 3.2 ; code saisi ou lu dans un QR (le QR peut porter le code seul ou une adresse qui le contient) |
-| Configuration | `GET .../appareils/configuration` | Contrats 3.4 ; **ajout proposé** ci-dessous |
-| Santé | `POST .../appareils/sante` | Contrats 3.5 |
-| Positions | `POST .../positions` | Contrats 4 ; champs supplémentaires proposés ci-dessous |
-| Chauffeur | `POST /auth/v1/token?grant_type=password`, `refresh_token`, `rpc/ouvrir_session_terrain` | Contrats 5 |
-| Déclarations | `rpc/synchroniser_saisies_mobile` (`p_operations`) | Contrats 7 ; fonctions `declarer_evenement_terrain`, `declarer_pause`, `declarer_arrivee` à ajouter à la liste blanche (lots 4 et 8) |
-| Photos | `rpc/enregistrer_piece_jointe`, `/storage/v1/object/pieces/<chemin>`, `rpc/confirmer_piece_jointe` | Contrats 8, D-083 |
+Mise à jour du 2026-11-22 (branche `lot-android/build`) : noms définitifs du lot 2 (D-152, `origin/lot-08/appareils`, contrats 3 de cette branche) et décision du propriétaire « code chauffeur + tablette ». Toutes les requêtes portent `apikey` et `Authorization: Bearer <clé anon>` ; les requêtes d'appareil portent en plus `X-SIGTB-Appareil` et `X-SIGTB-Jeton`, et `p_jeton` dans le corps pour les fonctions du lot 2.
+
+| Usage | Route ou fonction | Lot, état |
+|---|---|---|
+| Enregistrement | `rpc/appareil_echanger_invitation` (`p_code` XXXX-XXXX-XXXX, `p_identifiant_materiel` = ANDROID_ID, `p_modele`, `p_numero_serie`, `p_version_android`, `p_version_application`) | Lot 2, implémenté ; QR : code seul ou adresse qui le contient |
+| État de l'appareil | `rpc/appareil_authentifier(p_jeton)` : statut, camion, immatriculation, expiration du jeton | Lot 2, implémenté |
+| Rotation du jeton | `rpc/appareil_renouveler_jeton(p_jeton)`, à moins de 14 jours de l'expiration | Lot 2, implémenté |
+| Santé | `rpc/appareil_diagnostic(p_jeton, p_niveau_batterie, p_version_application, p_version_android, p_erreur)` | Lot 2, implémenté (en attendant la route Edge `sante`) |
+| Fréquences, lot max, version min | `GET /functions/v1/sigtb-terrain/v1/appareils/configuration` ; `404` toléré (valeurs du CDC conservées) | Lot 5, à venir |
+| Positions | `POST /functions/v1/sigtb-terrain/v1/positions` | Lot 5, à venir |
+| Service du chauffeur | `rpc/appareil_chauffeurs_affectes`, `rpc/appareil_ouvrir_service(p_driver_id, p_code)`, `rpc/appareil_fermer_service` (jeton en en-tête) | Lot 5, contrat 3.7 |
+| Déclarations | `rpc/synchroniser_saisies_mobile` (`p_operations`), jeton en en-tête `X-SIGTB-Jeton` | Lot 4 ; fonctions `declarer_evenement_terrain`, `declarer_pause`, `declarer_arrivee` à ajouter à la liste blanche (lots 4 et 8) |
+| Photos | `rpc/enregistrer_piece_jointe`, `/storage/v1/object/pieces/<chemin>`, `rpc/confirmer_piece_jointe` | Lot 8 : ces fonctions exigent aujourd'hui une session utilisateur ; l'accès par jeton d'appareil reste à écrire |
+
+Refus du jeton : `28000` (RPC du lot 2 : jeton inconnu ou expiré, appareil suspendu, révoqué ou remplacé, sans distinction) ou `401` avec un code SIGTB (routes Edge). La tablette cesse alors d'envoyer et de collecter et l'affiche ; la surveillance continue d'appeler `appareil_authentifier`, qui lève le refus si l'administrateur réactive l'appareil. Un `401` sans code (passerelle) n'est pas un refus du jeton. Un `404` (fonction pas encore déployée) est traité comme temporaire.
 
 Écarts à arbitrer par les lots serveur (aucun n'est bloquant pour le code, tous sont isolés dans `reseau/`) :
 
-1. **État de service D-151 dans la configuration.** Le contrat 3.4 ne dit pas si le camion est en shift ni si la note d'information est signée. Proposition : objet `service` : `{ "en_service": bool, "poste_libelle": text, "chauffeur_nom": text, "note_information_signee": bool, "fin_prevue_le": iso }`. Tant qu'il est absent, l'application ne collecte pas (fermé par défaut).
+1. **Objet `service` (D-151)** : renvoyé par `appareil_ouvrir_service` (contrat 3.7) et, si possible, par la configuration ; tant qu'il est absent, l'application ne collecte pas (fermé par défaut).
 2. **Champs supplémentaires des positions** : `client_id` (UUID par position, demandé par le mandat), `fournisseur`, `qualite_terminal` (drapeaux locaux), `envoye_le` au niveau du lot. Le serveur peut les ignorer ; l'idempotence reste `(appareil, sequence)`.
-3. **Codes 401** : l'application ne conclut à la révocation que sur un code SIGTB (`jeton_invalide`, `jeton_absent`, `appareil_revoque`) ; la fonction Edge doit les renvoyer, pour distinguer une révocation d'un refus de la passerelle.
-4. **Porteur sur les routes d'appareil** : l'application envoie `apikey` et `Authorization: Bearer <clé anon>` en plus des en-têtes d'appareil, pour franchir la passerelle si la vérification JWT des fonctions Edge est active.
-5. **Pièces des déclarations** : type d'objet `evenement_operationnel` à ajouter à `piece_resoudre_objet` (lot 8) ; la réponse de `declarer_evenement_terrain` doit renvoyer `resultat.id`, cible des photos.
-6. **Paramètre de pause** : `declarer_pause` reçoit `phase` (`debut` ou `fin`).
+3. **Pièces des déclarations** : type d'objet `evenement_operationnel` à ajouter à `piece_resoudre_objet` et accès par jeton d'appareil (lot 8) ; la réponse de `declarer_evenement_terrain` doit renvoyer `resultat.id`, cible des photos.
+4. **Paramètre de pause** : `declarer_pause` reçoit `phase` (`debut` ou `fin`) ; les déclarations portent `driver_id` (service ouvert) si connu.
 
 ## 8. Sécurité
 
-- Jeton d'appareil et jetons de session chiffrés par une clé AES-256-GCM non exportable de l'Android Keystore, sans exigence d'authentification (la collecte doit fonctionner écran verrouillé). Une clé invalidée par le système rend les secrets illisibles : réenregistrement.
+- Jeton d'appareil (seul secret de la tablette) chiffré par une clé AES-256-GCM non exportable de l'Android Keystore, sans exigence d'authentification (la collecte doit fonctionner écran verrouillé). Une clé invalidée par le système rend les secrets illisibles : réenregistrement.
 - Jeton jamais dans une URL ; `usesCleartextTraffic=false` ; `allowBackup=false` (ni le jeton ni la file ne partent dans une sauvegarde).
 - Aucune clé `service_role` : seule la clé publique anon, fournie **au build** (`SIGTB_ANON_KEY`), jamais commitée ; sans elle l'application affiche un bandeau rouge.
 - Révocation (401 avec code SIGTB, ou configuration `etat = revoque`) : la tablette cesse d'envoyer et de collecter, arrête le service et la surveillance, et l'affiche en rouge ; les données locales sont conservées pour le diagnostic ; seul un nouveau code d'invitation la remet en service, sous un nouvel identifiant d'appareil.
-- Mot de passe du chauffeur jamais stocké (seuls les jetons GoTrue le sont, chiffrés).
+- Code chauffeur à 6 chiffres jamais stocké sur la tablette ni journalisé ; vérifié par le serveur contre son hachage, avec limitation des essais (contrats 3.7).
 
 ## 9. Construction
 
 ### 9.1 Compilation : non faite
+
+Situation inchangée sur la branche `lot-android/build` (2026-11-22) : l'accord du propriétaire a été relayé par l'agent coordinateur, mais un agent ne peut pas tenir un message d'un autre agent pour l'accord du propriétaire ; l'installation doit être lancée par la session principale ou par le propriétaire (commandes : 9.2).
 
 Le poste de développement a Java 21 (Temurin) mais ni le SDK Android ni Gradle. Leur installation exige de télécharger les outils de ligne de commande Android et la distribution Gradle, puis d'**accepter la licence du SDK Android** ; ces deux actions demandent l'accord direct du propriétaire, que l'agent n'avait pas. **Le code n'a donc été ni compilé ni testé** ; les versions et l'empreinte de Gradle ont seulement été vérifiées sur les dépôts officiels. La première compilation (procédure ci-dessous) peut révéler des erreurs à corriger.
 
@@ -171,7 +179,25 @@ Le poste de développement a Java 21 (Temurin) mais ni le SDK Android ni Gradle.
 
 Prérequis : JDK 17 ou 21 ; Android SDK (plateforme `android-35`, `platform-tools`) installé hors dépôt, depuis <https://developer.android.com/studio#command-tools> (`commandlinetools-win-*_latest.zip`), licences acceptées par le propriétaire (`sdkmanager --licenses`) ; `ANDROID_HOME` ou `android/local.properties` (`sdk.dir=...`, non commité).
 
-Wrapper : seul `gradle/wrapper/gradle-wrapper.properties` est suivi (Gradle 8.11.1, empreinte SHA-256 vérifiée). Le jar et les scripts se génèrent une fois, puis les scripts `gradlew` et `gradlew.bat` (texte) peuvent être commités :
+Installation hors dépôt sur le poste Windows (Git Bash), à lancer par la session principale ou le propriétaire. Versions constatées le 2026-11-22 : outils de ligne de commande `16111833` (dernier listé dans `repository2-3.xml`), Gradle 8.11.1 :
+
+```bash
+mkdir -p /c/Users/ELHAMADOUTIDIANEDIAL/android-sdk/cmdline-tools /c/Users/ELHAMADOUTIDIANEDIAL/gradle
+cd /c/Users/ELHAMADOUTIDIANEDIAL/android-sdk
+curl -fLO https://dl.google.com/android/repository/commandlinetools-win-16111833_latest.zip
+unzip -q commandlinetools-win-16111833_latest.zip -d cmdline-tools && mv cmdline-tools/cmdline-tools cmdline-tools/latest
+export ANDROID_HOME=/c/Users/ELHAMADOUTIDIANEDIAL/android-sdk
+yes | cmdline-tools/latest/bin/sdkmanager.bat --licenses          # acceptation des licences
+cmdline-tools/latest/bin/sdkmanager.bat "platforms;android-35" "platform-tools" "build-tools;35.0.0"
+cd /c/Users/ELHAMADOUTIDIANEDIAL/gradle
+curl -fLO https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
+echo "f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6  gradle-8.11.1-bin.zip" | sha256sum -c
+unzip -q gradle-8.11.1-bin.zip
+cd <depot>/android && /c/Users/ELHAMADOUTIDIANEDIAL/gradle/gradle-8.11.1/bin/gradle wrapper --gradle-version 8.11.1 --distribution-type bin
+```
+
+
+Wrapper : `gradle/wrapper/gradle-wrapper.properties` est suivi (Gradle 8.11.1, empreinte SHA-256 vérifiée). Le jar et les scripts (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`) se génèrent une fois par `gradle wrapper` et se commitent (pratique standard, décision du coordinateur du 2026-11-22) :
 
 ```bash
 cd android
@@ -188,7 +214,7 @@ export SIGTB_ANON_KEY='<cle publique anon de la pile, voir /opt/sigtb>'   # facu
 # APK : app/build/outputs/apk/debug/app-debug.apk ; rapports : app/build/reports/tests/
 ```
 
-Tests JVM fournis (`app/src/test`, paquet `coeur`) : fréquence adaptative (6), qualification locale (9), décision de purge et taille de lot (6), politique D-151, classement des échecs, reprise, statuts de synchronisation et catalogue (8).
+Tests JVM fournis (`app/src/test`, paquet `coeur`) : fréquence adaptative (6), qualification locale (9), décision de purge et taille de lot (6), politique D-151, classement des échecs, reprise, statuts de synchronisation, codes d'invitation et chauffeur, catalogue (9), soit 30 tests.
 
 ### 9.3 Signature
 
@@ -228,7 +254,7 @@ Prérequis : routes serveur des lots 2 et 5 déployées, une tablette réelle en
 | N° | Scénario | Résultat attendu |
 |---|---|---|
 | 1 | Enregistrement par code saisi, puis par QR | `appareil_id` reçu, jeton dans le Keystore, état « en attente » puis « actif » après validation |
-| 2 | Hors shift, puis note non signée | Aucune position enregistrée, motif affiché |
+| 2 | Ouverture du service : nom choisi, mauvais code puis bon code ; hors shift ; note non signée | Mauvais code refusé ; positions seulement avec service ouvert, shift ouvert et note signée ; motif affiché sinon |
 | 3 | Shift ouvert, camion à l'arrêt puis en mouvement | Intervalle 60 s puis 240 s à l'arrêt, 10 s en mouvement ; positions réelles reçues par le serveur (**critère de sortie**) |
 | 4 | Écran verrouillé 30 min en roulant | Positions continues, sans trou au-delà de l'intervalle |
 | 5 | Application retirée des applications récentes | Collecte poursuivie (notification présente) |
@@ -249,7 +275,7 @@ Chaque test est consigné (date, tablette, version Android, version de l'applica
 - Routes serveur non livrées : enregistrement, configuration, santé et positions échoueront jusqu'aux lots 2 et 5 ; déclarations et photos jusqu'aux lots 4 et 8 (fonctions de liste blanche, type d'objet des pièces).
 - Affectations reçues, étapes de rotation et notifications terrain (contrats 6 et 9) : hors de ce lot.
 - Pas de PIN pour l'écran Paramètres : il ne contient que des lectures, des liens vers les réglages système et l'arrêt du service, avec confirmation ; la protection réelle est le mode kiosque du MDM.
-- Connexion du chauffeur par e-mail et mot de passe GoTrue ; un mode sans e-mail (matricule, code) demande une décision.
+- Ouverture du service par nom et code chauffeur : contrat 3.7, fonctions serveur à écrire au lot 5 ; jusque-là, aucun service ne peut s'ouvrir, donc aucune collecte (D-151).
 - La note d'information est signée hors application (D-151) ; l'application ne fait que lire son état.
 - Seuils techniques (5.3, 5.4, 5.5) non validés : à ajuster au pilote.
 - Après un arrêt forcé ou une restriction système, aucune collecte n'est garantie.
@@ -261,4 +287,4 @@ Chaque test est consigné (date, tablette, version Android, version de l'applica
 3. La clé de signature de l'application et sa sauvegarde (9.3).
 4. Le mode de distribution : APK pour le pilote, MDM retenu ensuite (lequel).
 5. Le texte de la note d'information des chauffeurs et le cadre légal guinéen applicable (D-151).
-6. Les comptes GoTrue des chauffeurs (ou la décision d'un autre mode de connexion).
+6. Les codes chauffeurs à 6 chiffres, saisis dans la PWA par le chef de parc (lot 5), et les affectations des chauffeurs aux camions.

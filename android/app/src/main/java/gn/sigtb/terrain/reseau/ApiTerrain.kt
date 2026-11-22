@@ -5,49 +5,60 @@ import java.io.File
 
 /**
  * Couche reseau isolee : l'application ne parle au serveur qu'a travers cette interface.
- * Les noms de routes et de fonctions sont regroupes dans [Routes] ; quand les lots 2 et 5
- * du serveur fixeront leurs noms definitifs, seuls [Routes] et [ApiTerrainHttp] changent.
- * Contrats : docs/SIGTB_API_CONTRACTS.md.
+ * Les noms de routes et de fonctions sont regroupes dans [Routes].
+ * Contrats : docs/SIGTB_API_CONTRACTS.md. Toutes les routes sont authentifiees par le jeton
+ * d'appareil (aucun e-mail ni mot de passe de chauffeur, decision du proprietaire du 2026-11-22).
  */
 interface ApiTerrain {
-    suspend fun activer(code: String, inventaire: Inventaire): ResultatApi<Activation>
+    suspend fun echangerInvitation(code: String, inventaire: Inventaire): ResultatApi<Activation>
+    suspend fun authentifier(identite: IdentiteAppareil): ResultatApi<EtatAppareil>
+    suspend fun renouvelerJeton(identite: IdentiteAppareil): ResultatApi<JetonRenouvele>
     suspend fun configuration(identite: IdentiteAppareil): ResultatApi<ConfigurationAppareil>
-    suspend fun envoyerSante(identite: IdentiteAppareil, sante: Sante): ResultatApi<Unit>
+    suspend fun diagnostic(identite: IdentiteAppareil, sante: Sante): ResultatApi<Unit>
     suspend fun envoyerPositions(identite: IdentiteAppareil, lot: LotPositions): ResultatApi<AccuseLot>
 
-    suspend fun connecterChauffeur(identifiant: String, motDePasse: String): ResultatApi<SessionChauffeur>
-    suspend fun rafraichirSession(jetonRafraichissement: String): ResultatApi<SessionChauffeur>
-    suspend fun ouvrirSessionTerrain(jwt: String, appareilId: String): ResultatApi<SessionTerrain>
-    suspend fun synchroniser(jwt: String, operations: List<OperationTerrain>): ResultatApi<List<ReponseOperation>>
+    suspend fun chauffeursAffectes(identite: IdentiteAppareil): ResultatApi<List<ChauffeurAffecte>>
+    suspend fun ouvrirService(identite: IdentiteAppareil, driverId: String, code: String): ResultatApi<ServiceChauffeur>
+    suspend fun fermerService(identite: IdentiteAppareil): ResultatApi<Unit>
 
-    suspend fun enregistrerPiece(jwt: String, piece: DemandePiece): ResultatApi<PieceEnregistree>
-    suspend fun televerserPiece(jwt: String, cheminServeur: String, fichier: File, typeMime: String): ResultatApi<Unit>
-    suspend fun confirmerPiece(jwt: String, pieceId: String): ResultatApi<Unit>
+    suspend fun synchroniser(identite: IdentiteAppareil, operations: List<OperationTerrain>): ResultatApi<List<ReponseOperation>>
+
+    suspend fun enregistrerPiece(identite: IdentiteAppareil, piece: DemandePiece): ResultatApi<PieceEnregistree>
+    suspend fun televerserPiece(identite: IdentiteAppareil, cheminServeur: String, fichier: File, typeMime: String): ResultatApi<Unit>
+    suspend fun confirmerPiece(identite: IdentiteAppareil, pieceId: String): ResultatApi<Unit>
 }
 
 sealed class ResultatApi<out T> {
     data class Succes<T>(val valeur: T) : ResultatApi<T>()
-    /** `http` nul : echec reseau (aucune reponse). `code` : code du corps d'erreur (contrats, section 12). */
+    /** `http` nul : echec reseau (aucune reponse). `code` : code du corps d'erreur (SQLSTATE pour les RPC). */
     data class Echec(val http: Int?, val code: String?, val message: String) : ResultatApi<Nothing>()
 }
 
 data class IdentiteAppareil(val appareilId: String, val jeton: String)
 
 data class Inventaire(
-    val fabricant: String,
+    /** ANDROID_ID : stable pour une meme cle de signature, sert d'identifiant materiel (contrats 3.2). */
+    val identifiantMateriel: String,
     val modele: String,
     val numeroSerie: String?,
-    val versionOs: String,
+    val versionAndroid: String,
     val versionApp: String,
 )
 
-data class Activation(val appareilId: String, val jeton: String, val etat: String)
+data class Activation(val appareilId: String, val jeton: String, val jetonExpireMs: Long?)
 
-data class ConfigurationAppareil(
+data class EtatAppareil(
     val appareilId: String?,
-    val etat: String?,
+    val statut: String?,
     val vehicleId: String?,
     val immatriculation: String?,
+    val jetonExpireMs: Long?,
+)
+
+data class JetonRenouvele(val jeton: String, val jetonExpireMs: Long?)
+
+/** Configuration Edge (lot 5) : frequences, taille de lot, version minimale, et service si fourni. */
+data class ConfigurationAppareil(
     val mouvementS: Int?,
     val lentS: Int?,
     val arretS: Int?,
@@ -55,20 +66,12 @@ data class ConfigurationAppareil(
     val lotMax: Int?,
     val versionMin: String?,
     val serveurLeMs: Long?,
-    // Proposition D-153 (contrats 3.4, a confirmer par le lot 2) : etat de service D-151.
-    val enService: Boolean?,
-    val posteLibelle: String?,
-    val chauffeurNom: String?,
-    val noteInformationSignee: Boolean?,
-    val finPrevueMs: Long?,
+    val service: ServiceChauffeur?,
 )
 
 data class Sante(
-    val captureLe: String,
     val batteriePct: Int?,
-    val gpsActif: Boolean,
-    val reseau: String,
-    val fileEnAttente: Int,
+    val versionAndroid: String,
     val versionApp: String,
     val derniereErreur: String?,
 )
@@ -89,18 +92,17 @@ data class PositionEnvoyee(
 
 data class LotPositions(val lotClientId: String, val envoyeLe: String, val positions: List<PositionEnvoyee>)
 
-data class SessionChauffeur(
-    val jetonAcces: String,
-    val jetonRafraichissement: String,
-    val expireDansS: Long,
-    val utilisateurId: String?,
-)
+data class ChauffeurAffecte(val driverId: String, val nom: String)
 
-data class SessionTerrain(
-    val sessionTerrainId: String?,
-    val vehicleId: String?,
+/** Objet `service` (contrats 3.7) : etat de service D-151 du camion de la tablette. */
+data class ServiceChauffeur(
+    val enService: Boolean?,
+    val sessionId: String?,
     val driverId: String?,
-    val posteId: String?,
+    val chauffeurNom: String?,
+    val posteLibelle: String?,
+    val noteInformationSignee: Boolean?,
+    val finPrevueMs: Long?,
     val tripIdEnCours: String?,
 )
 

@@ -26,7 +26,7 @@ class SigtbTerrainApp : Application() {
         // Au demarrage du processus, le service n'est pas encore relance : l'etat est remis a jour par lui.
         terrain.etat.maj { it.copy(serviceActif = false, collecteActive = false) }
         creerCanal()
-        if (terrain.etat.courant.enregistree && !terrain.etat.courant.revoque) {
+        if (terrain.etat.courant.enregistree) {
             Planificateur.installerSurveillance(this)
             Planificateur.envoyerBientot(this)
         }

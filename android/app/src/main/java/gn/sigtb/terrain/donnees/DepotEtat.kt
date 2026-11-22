@@ -35,10 +35,11 @@ data class EtatLocal(
     val finPrevueMs: Long? = null,
     /** serveur_le moins l'heure locale a la reception : affiche, jamais applique aux captures. */
     val deriveHorlogeMs: Long? = null,
-    // Chauffeur
-    val chauffeurIdentifiant: String? = null,
-    val sessionExpireMs: Long? = null,
-    val sessionTerrainId: String? = null,
+    val jetonExpireMs: Long? = null,
+    // Service du chauffeur (code chauffeur + tablette, contrats 3.7)
+    val driverId: String? = null,
+    val sessionServiceId: String? = null,
+    val serviceRecuMs: Long? = null,
     val tripIdEnCours: String? = null,
     // Service et collecte
     val serviceDemande: Boolean = false,
@@ -64,8 +65,17 @@ data class EtatLocal(
 ) {
     val enregistree: Boolean get() = appareilId != null
 
-    fun etatService(): EtatService? = configurationRecueMs?.let {
-        EtatService(etatAppareil, vehicleId, enService, noteInformationSignee, finPrevueMs, it)
+    /** Service ouvert par un chauffeur sur cette tablette (sinon pas de collecte, D-151). */
+    val serviceOuvert: Boolean get() = driverId != null && enService == true
+
+    /**
+     * Etat de service pour la politique D-151. L'anciennete retenue est la plus ancienne des deux
+     * informations (etat de l'appareil, ouverture du service) : la plus perimee fait foi.
+     */
+    fun etatService(): EtatService? {
+        val config = configurationRecueMs ?: return null
+        val recue = serviceRecuMs?.let { minOf(it, config) } ?: config
+        return EtatService(etatAppareil, vehicleId, enService, noteInformationSignee, finPrevueMs, recue)
     }
 
     fun parametresFrequence(): ParametresFrequence {
