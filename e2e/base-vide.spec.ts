@@ -100,11 +100,10 @@ test.describe('Base vide (référentiels non saisis)', () => {
     await expect(page.getByText('Aucune distance de référence')).toBeVisible();
     await sansErreurNiChargement(page);
 
-    await ouvrir(page, null, 'Fiches terrain', 'Fiches terrain');
-    await expect(page.getByRole('status').filter({ hasText: SANS_SITE })).toBeVisible();
-    await expect(page.getByLabel('Site', { exact: true })).toBeDisabled();
-    await expect(page.getByText('Aucune fiche', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Préparer la fiche/ })).toHaveCount(0);
+    // Plus de module « Fiches terrain » (D-139, D-170) : chaque fiche vit dans
+    // son module ; les fiches saisies attendent leur validation ici.
+    await ouvrir(page, null, 'Mes validations', 'Mes validations');
+    await expect(page.getByText('Aucune fiche saisie en attente de validation')).toBeVisible();
     await sansErreurNiChargement(page);
 
     await ouvrir(page, null, 'Pesée CBG', 'Pesée CBG');

@@ -31,7 +31,7 @@ test.describe('Stocks magasin', () => {
     }
     await ouvrir(page);
     await expect(page.getByText('MAG-A 3 · ATL-A 1')).toBeVisible();
-    await expect(page.getByText('Sous le seuil')).toBeVisible();
+    await expect(page.getByRole('table').getByText('Sous le seuil')).toBeVisible();
 
     await page.getByRole('link', { name: 'Sortie', exact: true }).click();
     const f = page.getByRole('form', { name: 'Sortie de stock' });

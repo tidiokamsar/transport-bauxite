@@ -86,7 +86,9 @@ export const DetailIntervention = ({ id }: { id: string }) => {
         { id: 'prendre', libelle: 'Prise en charge', icone: <Wrench className="h-4 w-4" />, visible: possible('prendre-en-charge'), ton: 'principal', vers: routeAction(VUE_INTERVENTIONS, id, 'prendre-en-charge') },
         { id: 'terminer', libelle: 'Fin d\'intervention', icone: <Flag className="h-4 w-4" />, visible: possible('terminer'), ton: 'principal', vers: routeAction(VUE_INTERVENTIONS, id, 'terminer') },
         // D-143 : la remise en service se valide par la fiche FRET (une seule porte).
-        { id: 'valider', libelle: 'Imprimer / Saisir la fiche de remise en service', icone: <CheckCircle2 className="h-4 w-4" />, visible: possible('valider'), ton: 'principal', vers: routeImpressionRemise(i?.immobilisation_id ?? '') },
+        // D-178 : adresse calculee seulement une fois l'intervention lue (un identifiant vide leve une erreur du routeur).
+        { id: 'valider', libelle: 'Imprimer / Saisir la fiche de remise en service', icone: <CheckCircle2 className="h-4 w-4" />, visible: possible('valider'), ton: 'principal',
+          vers: i ? routeImpressionRemise(i.immobilisation_id) : routeDetail(VUE_INTERVENTIONS, id) },
         { id: 'refuser', libelle: 'Refuser la remise en service', icone: <XCircle className="h-4 w-4" />, visible: possible('refuser'), ton: 'danger', vers: routeAction(VUE_INTERVENTIONS, id, 'refuser') },
       ]}
       onglets={!i ? [] : [

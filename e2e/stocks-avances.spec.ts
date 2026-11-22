@@ -165,14 +165,16 @@ test.describe('Stocks avances (D-067)', () => {
   test('performance des pneus par marque et modele, exclus comptes', async ({ page }) => {
     const ligne = { nb_exclus_mesures_incompletes: 0, duree_vie_jours: 410, seuil_reforme_precoce_km: 10000 };
     await simulerApi(page, {
-      profiles: PROFIL, v_pneus: [], v_pneus_a_surveiller: [], vehicles: [], sites: [], suppliers: [],
+      profiles: PROFIL, v_pneus: [], v_pneus_a_surveiller: [], vehicles: [], sites: [], suppliers: [], v_pneus_usure: [], v_pneus_episodes: [],
       v_pneus_performance: [
         { ...ligne, marque: 'MICHELIN', modele: 'XDR', nb_pneus: 3, nb_pris_en_compte: 2, nb_exclus: 1, nb_exclus_en_service: 1, km_moyens: 27500, cout_km: 109.09, taux_reforme_precoce_pct: 50 },
         { ...ligne, marque: 'MICHELIN', modele: null, nb_pneus: 3, nb_pris_en_compte: 2, nb_exclus: 1, nb_exclus_en_service: 1, km_moyens: 27500, cout_km: 109.09, taux_reforme_precoce_pct: 50 },
         { ...ligne, marque: 'BRIDGESTONE', modele: 'VSDT', nb_pneus: 1, nb_pris_en_compte: 0, nb_exclus: 1, nb_exclus_en_service: 1, km_moyens: null, cout_km: null, duree_vie_jours: null, taux_reforme_precoce_pct: null },
       ],
     });
-    await ouvrir(page, '', 'Pneus');
+    // Espace « Performance et duree de vie » du module Pneus (D-091).
+    await page.setViewportSize({ width: 1600, height: 1400 });
+    await page.goto('/#/tires?espace=performance');
     await expect(page.getByText('MICHELIN · XDR')).toBeVisible();
     await expect(page.getByText('MICHELIN · tous modèles')).toBeVisible();
     await expect(page.getByText(/27\s500 km/).first()).toBeVisible();

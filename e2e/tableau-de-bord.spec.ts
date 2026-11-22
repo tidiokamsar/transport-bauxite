@@ -12,7 +12,7 @@ test.describe('Tableau de bord', () => {
     await expect(page.getByText('Aucun voyage enregistré.')).toBeVisible();
     await expect(page.getByText('Aucune alerte active')).toBeVisible();
     await expect(page.getByText('Objectif jour')).toBeVisible();
-    await expect(page.getByText('Non défini')).toBeVisible();
+    await expect(page.getByText('Non défini', { exact: true })).toBeVisible();
     await expect(page.getByText('Aucun shift défini')).toBeVisible();
     await expect(page.getByText('L/T : sans données')).toBeVisible();
     await expect(page.getByText('Indicateur indisponible').first()).toBeVisible();
@@ -34,8 +34,8 @@ test.describe('Tableau de bord', () => {
         { id: 'v4', registration: 'RC-1004', status: 'immobilized', site_id: SITE_MINE },
       ],
       trips: [
-        { id: 't1', reference: 'VYG-0001', vehicle_id: 'v1', departure_site_id: SITE_MINE, arrival_site_id: SITE_DEPOT, net_weight: 52, load_weight: null, status: 'completed', actual_arrival_time: aujourdhuiA(7) },
-        { id: 't2', reference: 'VYG-0002', vehicle_id: 'v2', departure_site_id: SITE_MINE, arrival_site_id: SITE_DEPOT, net_weight: 48, load_weight: null, status: 'completed', actual_arrival_time: aujourdhuiA(9) },
+        { id: 't1', reference: 'VYG-0001', vehicle_id: 'v1', departure_site_id: SITE_MINE, arrival_site_id: SITE_DEPOT, net_weight: 52, load_weight: null, accepted_tonnage: null, net_weight_reception: 52, status: 'completed', actual_arrival_time: aujourdhuiA(7) },
+        { id: 't2', reference: 'VYG-0002', vehicle_id: 'v2', departure_site_id: SITE_MINE, arrival_site_id: SITE_DEPOT, net_weight: 48, load_weight: null, accepted_tonnage: null, net_weight_reception: 48, status: 'completed', actual_arrival_time: aujourdhuiA(9) },
       ],
       work_shifts: [{ name: 'jour', display_name: 'Jour', start_time: '00:00:00', end_time: '23:59:00' }],
       alerts: [{ id: 'a1', title: 'Retard de livraison', message: 'Écart estimé', severity: 'warning', created_at: ilYa(12) }],

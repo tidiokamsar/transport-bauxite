@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { aujourdhuiA, PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE } from './api-simulee';
 
 // Operations transport (D-088) avec l'API simulee : les sept scenarios de
-// coherence (registre, chronologie, fiche FR, ticket CBG, anomalie,
+// coherence (registre, chronologie, fiche FR saisie au gabarit D-138, ticket CBG, anomalie,
 // reaffectation, controles) et les refus du serveur (droit, concurrence,
 // doublon). Le journal vient de la vue v_journal_voyage ; l'ecran n'invente
 // rien et envoie les fonctions serveur existantes.
@@ -74,9 +74,11 @@ test.describe('Operations transport (D-088)', () => {
   test('1. vue generale, registre et fiche du voyage avec le contexte dans l\'adresse', async ({ page }) => {
     await simulerApi(page, JEU);
     await capturer(page, 'controles_voyage', []);
+    // D-139 : la vue generale devient l'onglet « Operations du jour » du Centre de pilotage.
     await aller(page, `#/operations?date=${JOUR}`);
-    await expect(page.getByRole('heading', { name: 'Opérations transport' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Journal des événements' })).toBeVisible();
+    await expect(page).toHaveURL(/#\/centre-pilotage\?.*onglet=operations/);
+    await expect(page.getByRole('heading', { name: 'Opérations du jour' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Journal des événements/ })).toHaveAttribute('href', `#/operations-journal?date=${JOUR}`);
     await page.getByRole('link', { name: /Voyages & Rotations/ }).click();
     await expect(page).toHaveURL(new RegExp(`#/trips\\?date=${JOUR}`));
     await page.getByRole('row').filter({ hasText: 'VYG-OPS-001' }).click();
@@ -103,39 +105,49 @@ test.describe('Operations transport (D-088)', () => {
     expect(verif[0]).toMatchObject({ p_trip_id: 't1', p_evenement_id: 'trip_event:e1', p_statut: 'verifie', p_precedente_id: null });
   });
 
-  test('3. fiche FR remise, retournee, saisie et reliee au voyage', async ({ page }) => {
+  test('3. fiche FR imprimee, saisie au gabarit dans Voyages et reliee au voyage', async ({ page }) => {
+    // D-138 : plus de remise ni de retour ; la FR imprimee se saisit au meme
+    // gabarit que le papier (Voyages), rien ne compte avant la validation.
     const base = { id: 'f1', numero: 'FR-OPS-01', type: 'rotations', date_fiche: JOUR, site_id: SITE_MINE, shift_id: 's1', vehicle_id: 'v2', driver_id: 'c1', agent: null,
-      version: 3, nb_impressions: 1, trip_id: null, prepare_le: aujourdhuiA(5), remise_le: null, retournee_le: null, controle_le: null, nb_ecarts: null };
+      version: 3, nb_impressions: 1, trip_id: null, prepare_le: aujourdhuiA(5), remise_le: null, retournee_le: null, controle_le: null, nb_ecarts: null, contenu: [], options: {} };
+    const feuille = {
+      fiche: { id: 'f1', numero: 'FR-OPS-01', type: 'rotations', module: 'trips', date_fiche: JOUR, etat: 'imprimee', etat_visible: 'imprimee', version: 3,
+        site_id: SITE_MINE, site: 'Mine Nimba', shift_id: 's1', shift: 'Jour', shift_debut: '00:00:00', poste_id: null, poste_date: null, vehicle_id: 'v2', engin: 'RC-1002',
+        driver_id: 'c1', chauffeur: 'Mamadou Test', agent: null, nb_impressions: 1, imprime_le: aujourdhuiA(5), note: null, nb_ecarts: null, saisie_le: null, valide_le: null,
+        motif_renvoi: null, saisie_par_moi: false, peut_ecrire: true },
+      societe: null, ecarts: [], lignes: [],
+      gabarit: { code: 'FR', version: 3, nom: 'Fiche de rotations', orientation: 'paysage', objectif: null, sections: [{ type: 'grille', lignes_libres: 1, colonnes: [
+        { cle: 'rang', libelle: 'N°', type: 'rang' }, { cle: 'voyage', libelle: 'Voyage', type: 'voyage' },
+        { cle: 'km_depart', libelle: 'Compteur départ', type: 'km' }, { cle: 'km_arrivee', libelle: 'Compteur arrivée', type: 'km' },
+        { cle: 'ticket_cbg', libelle: 'N° ticket CBG', type: 'texte' },
+      ] }] },
+      prevues: [{ trip_id: 't1', reference: 'VYG-OPS-001', etat: 'DELIVERED', origine: 'Mine Nimba', destination: 'Dépôt CBG', chauffeur: 'Mamadou Test' }],
+    };
     await simulerApi(page, { ...JEU, fiches_terrain: [{ ...base, etat: 'imprimee' }], fiches_rotations_lignes: [], v_fiches_ecarts_courants: [], fiches_journal: [] });
-    const remises = await capturer(page, 'remettre_fiches', 'lot1');
+    await capturer(page, 'trouver_fiche', 'f1');
+    await capturer(page, 'fiche_feuille', feuille);
+    const saisies = await capturer(page, 'saisir_fiche_rotation', { ecarts: 0 });
+    const avances = await capturer(page, 'avancer_voyage', null);
     await aller(page, '#/fiches/f1');
-    const art = page.getByRole('article', { name: 'Fiche FR-OPS-01' });
-    await expect(art).toContainText('Imprimée');
-    await art.getByRole('link', { name: 'Remettre à l\'agent' }).click();
-    const form = page.getByRole('form', { name: /Remettre à l'agent/ });
-    await expect(form.getByRole('button', { name: 'Remettre à l\'agent' })).toBeDisabled();
-    await form.getByLabel('Agent qui reçoit les fiches *').fill('Ibrahima Agent');
-    await form.getByRole('button', { name: 'Remettre à l\'agent' }).click();
-    await expect.poll(() => remises.length).toBe(1);
-    expect(remises[0]).toMatchObject({ p_ids: ['f1'], p_agent: 'Ibrahima Agent' });
+    await expect(page.getByRole('article', { name: 'Fiche FR-OPS-01' })).toBeVisible();
 
+    await aller(page, '#/trips/fiche/saisir?numero=FR-OPS-01');
+    await expect(page.getByLabel('Voyage ligne 1')).toHaveValue('t1');
+    await page.getByLabel('Compteur départ ligne 1').fill('1000');
+    await page.getByLabel('Compteur arrivée ligne 1').fill('1042');
+    await page.getByLabel('N° ticket CBG ligne 1').fill('T-OPS-1');
+    await page.getByRole('button', { name: 'Enregistrer la saisie' }).click();
+    await expect.poll(() => saisies.length).toBe(1);
+    expect(saisies[0]).toMatchObject({ p_fiche_id: 'f1', p_version: 3, p_lignes: [{ rang: 1, trip_id: 't1', km_depart: '1000', km_arrivee: '1042', ticket_cbg: 'T-OPS-1' }] });
+    // La FR n'avance jamais l'etat du voyage (D-138, point 7).
+    expect(avances).toHaveLength(0);
+
+    // Le voyage montre sa FR (v_voyages_fiches, D-138) : numero cliquable vers l'origine.
     await page.unrouteAll({ behavior: 'ignoreErrors' });
-    await simulerApi(page, { ...JEU, fiches_terrain: [{ ...base, etat: 'retournee' }], fiches_rotations_lignes: [], v_fiches_ecarts_courants: [], fiches_journal: [] });
-    const lignes = await capturer(page, 'saisir_ligne_rotation', 'l1');
-    await aller(page, '#/fiches/f1/saisir-ligne');
-    const saisie = page.getByRole('form', { name: /Saisir une rotation de la fiche FR-OPS-01/ });
-    await saisie.getByLabel('Voyage relié').selectOption({ label: 'VYG-OPS-001' });
-    await saisie.getByLabel('Compteur au départ (km)').fill('1000');
-    await saisie.getByLabel('Compteur à l\'arrivée (km)').fill('990');
-    await expect(saisie).toContainText('Compteur d\'arrivée inférieur au départ');
-    await saisie.getByLabel('Compteur à l\'arrivée (km)').fill('1042');
-    await saisie.getByRole('button', { name: 'Enregistrer la rotation' }).click();
-    await expect.poll(() => lignes.length).toBe(1);
-    expect(lignes[0]).toMatchObject({ p_fiche_id: 'f1', p_rang: 1, p_ligne: { trip_id: 't1', km_depart: 1000, km_arrivee: 1042 }, p_motif_correction: null });
-
+    await simulerApi(page, { ...JEU, v_voyages_fiches: [{ trip_id: 't1', fiche_id: 'f1', numero: 'FR-OPS-01', etat: 'saisie_terminee' }] });
     await capturer(page, 'controles_voyage', []);
-    await aller(page, '#/trips/t1?onglet=fiches');
-    await expect(fiche(page).getByRole('region', { name: 'Fiches reliées' }).getByRole('link', { name: 'FR-OPS-01' })).toHaveAttribute('href', '#/fiches/f1');
+    await aller(page, '#/trips/t1');
+    await expect(fiche(page).getByRole('button', { name: /FR-OPS-01/ })).toBeVisible();
   });
 
   test('4. ticket CBG : officiel CBG et saisie KOGON distincts, original conserve', async ({ page }) => {

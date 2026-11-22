@@ -1,56 +1,64 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { PROFIL, repondre, simulerApi } from './api-simulee';
 
-// Cycle de vie des pneus (D-052) avec l'API simulee : registre sans
-// donnees inventees, alerte de profondeur, montage, annulation motivee.
+// Cycle de vie des pneus (D-052, espaces du module D-091) avec l'API
+// simulee : registre sans donnees inventees, montage en page d'action par
+// monter_pneu, reforme motivee par reformer_pneu. L'ancienne annulation d'une
+// operation depuis l'historique n'existe plus : une erreur se corrige par une
+// operation tracee (correction motivee) ou se constate sur une fiche FPM.
 
-const base = { brand: 'Michelin', model: 'X Works', dimension: '315/80 R22.5', purchase_price: null, retread_count: 0, max_retreads: null, cout_total: null };
+const base = {
+  brand: 'Michelin', model: 'X Works', dimension: '315/80 R22.5', purchase_price: null, retread_count: 0, max_retreads: null, cout_total: null,
+  numero_serie: null, sans_numero_serie: false, fournisseur_id: null, purchase_date: null, installation_date: null, last_inspection_date: null,
+  notes: null, application: null, construction: null, profondeur_initiale_mm: null, garantie_mois: null, garantie_km: null, configuration_id: null,
+};
 const jeu = {
   profiles: PROFIL,
   v_pneus: [
-    { ...base, id: 'p1', tire_number: 'PN-001', status: 'stored', vehicle_id: null, position: null, site_id: 's1', nb_montages: 0, km_parcourus: null, km_incomplet: false, cout_km: null, derniere_profondeur_mm: 16, profondeur_mesuree_le: '2026-11-10T08:00:00Z' },
-    { ...base, id: 'p2', tire_number: 'PN-002', status: 'active', vehicle_id: 'v1', position: 'AV G', site_id: null, nb_montages: 1, km_parcourus: 12000, km_incomplet: false, cout_km: 150, derniere_profondeur_mm: 4, profondeur_mesuree_le: '2026-11-12T08:00:00Z' },
+    { ...base, id: 'p1', tire_number: 'PN-001', code_sigtb: 'PN-001', status: 'stored', vehicle_id: null, position: null, site_id: 's1', nb_montages: 0, km_parcourus: null, km_incomplet: false, cout_km: null, derniere_profondeur_mm: 16, profondeur_mesuree_le: '2026-11-10T08:00:00Z' },
+    { ...base, id: 'p2', tire_number: 'PN-002', code_sigtb: 'PN-002', status: 'active', vehicle_id: 'v1', position: 'AV G', site_id: null, nb_montages: 1, km_parcourus: 12000, km_incomplet: false, cout_km: 150, derniere_profondeur_mm: 4, profondeur_mesuree_le: '2026-11-12T08:00:00Z' },
   ],
-  v_pneus_a_surveiller: [{ id: 'p2', tire_number: 'PN-002', motif: 'profondeur', derniere_profondeur_mm: 4, last_inspection_date: '2026-11-12', installation_date: '2026-10-01' }],
-  pneus_operations: [
-    { id: 'o2', tire_id: 'p2', type: 'inspection', effectue_le: '2026-11-12T08:00:00Z', saisi_le: '2026-11-12T08:01:00Z', vehicle_id: 'v1', position: 'AV G', position_precedente: null, site_id: null, compteur_km: null, profondeur_mm: 4, pression_bar: null, etat_sortie: null, cout: null, prestataire: null, motif: null, note: null, annule_operation_id: null },
-    { id: 'o1', tire_id: 'p2', type: 'montage', effectue_le: '2026-10-01T08:00:00Z', saisi_le: '2026-10-01T08:01:00Z', vehicle_id: 'v1', position: 'AV G', position_precedente: null, site_id: 's1', compteur_km: 1000, profondeur_mm: 16, pression_bar: 8.5, etat_sortie: null, cout: null, prestataire: null, motif: null, note: null, annule_operation_id: null },
-  ],
-  vehicles: [{ id: 'v1', registration: 'CAM-01' }],
+  // Aucune annulation de reception : la simulation ne filtre pas les requetes.
+  pneus_operations: [], pneus_propositions_immobilisation: [], pneus_interventions: [], v_pneus_positions_engins: [], alerts: [],
+  vehicles: [{ id: 'v1', registration: 'CAM-01', brand_model: null, site_id: null, status: 'active' }],
   sites: [{ id: 's1', name: 'Dépôt Nimba' }],
 };
 
-const ouvrir = async (page: Page) => {
-  await page.setViewportSize({ width: 1600, height: 1200 });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Pneus', exact: true }).click();
-};
-
 test.describe('Pneus', () => {
-  test('registre, alerte de profondeur, montage et annulation motivee', async ({ page }) => {
+  test('registre, montage par monter_pneu et reforme motivee', async ({ page }) => {
     await simulerApi(page, jeu);
     const appels: { fonction: string; corps: Record<string, unknown> }[] = [];
-    for (const fonction of ['monter_pneu', 'annuler_operation_pneu']) {
+    for (const fonction of ['monter_pneu', 'reformer_pneu']) {
       await page.route(`**/rest/v1/rpc/${fonction}`, (route) => { appels.push({ fonction, corps: route.request().postDataJSON() }); return repondre(route, 'ok'); });
     }
-    await ouvrir(page);
-    await expect(page.getByText('Profondeur 4 mm')).toBeVisible();
-    await expect(page.getByText('Jamais monté')).toBeVisible();
-    await expect(page.getByText('CAM-01 · AV G')).toBeVisible();
+    await page.setViewportSize({ width: 1600, height: 1200 });
+    await page.goto('/#/tires?espace=registre');
+    await expect(page.getByRole('heading', { name: 'Registre des pneus' })).toBeVisible();
+    const monte = page.getByRole('row').filter({ hasText: 'PN-002' });
+    await expect(monte).toContainText('Monté');
+    await expect(monte).toContainText('CAM-01 · AV G');
+    await expect(monte).toContainText('4 mm');
+    await expect(page.getByRole('row').filter({ hasText: 'PN-001' })).toContainText('En stock');
 
-    await page.getByRole('button', { name: 'Monter PN-001' }).click();
-    const f = page.getByRole('form', { name: 'Opération pneu' });
+    // Montage en page d'action : position libre sans configuration, telle que saisie (espaces retires).
+    await page.goto('/#/tires/p1/monter');
+    const f = page.getByRole('form', { name: 'Monter un pneu' });
+    await expect(f.getByRole('button', { name: 'Monter' })).toBeDisabled();
     await f.getByLabel('Engin *').selectOption('v1');
-    await f.getByLabel('Position *').fill(' av  d ');
-    await f.getByLabel('Compteur engin (km)').fill('15200');
-    await page.getByRole('button', { name: 'Valider l\'opération' }).click();
+    await page.getByRole('form', { name: 'Monter un pneu sur CAM-01' }).getByLabel('Position *').fill(' AV D ');
+    await page.getByLabel('Compteur de l\'engin (km)').fill('15200');
+    await page.getByRole('button', { name: 'Monter', exact: true }).click();
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0]).toMatchObject({ fonction: 'monter_pneu', corps: { p_tire: 'p1', p_vehicle: 'v1', p_position: 'AV D', p_km: 15200 } });
 
-    await page.getByRole('button', { name: 'Historique PN-002' }).click();
-    page.once('dialog', (d) => d.accept('Mesure erronée'));
-    await page.getByRole('button', { name: 'Annuler Inspection' }).click();
+    // Reforme : motif exige, definitive, envoyee a reformer_pneu.
+    await page.goto('/#/tires/p1/reformer');
+    const r = page.getByRole('form', { name: 'Réformer PN-001' });
+    const confirmer = r.getByRole('button', { name: 'Réformer' });
+    await expect(confirmer).toBeDisabled();
+    await r.getByLabel('Motif *').fill('Carcasse coupée');
+    await confirmer.click();
     await expect.poll(() => appels.length).toBe(2);
-    expect(appels[1]).toMatchObject({ fonction: 'annuler_operation_pneu', corps: { p_operation: 'o2', p_motif: 'Mesure erronée' } });
+    expect(appels[1]).toMatchObject({ fonction: 'reformer_pneu', corps: { p_tire: 'p1', p_motif: 'Carcasse coupée' } });
   });
 });

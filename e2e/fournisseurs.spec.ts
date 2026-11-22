@@ -112,7 +112,7 @@ test.describe('Fournisseurs', () => {
     await expect(f.getByRole('cell', { name: 'BC-2026-00007' })).toHaveCount(2);
     await expect(f.getByRole('cell', { name: 'PAY-2026-00003' })).toBeVisible();
     await f.getByRole('tab', { name: /Documents/ }).click();
-    await expect(f.getByRole('cell', { name: 'Classeur A3' })).toBeVisible();
+    await expect(f.getByRole('cell', { name: 'Classeur A3', exact: true })).toBeVisible();
     await f.getByRole('tab', { name: 'Historique' }).click();
     await expect(f.getByText('Fiche créée')).toBeVisible();
     await f.getByRole('tab', { name: 'Pièces jointes' }).click();
@@ -215,7 +215,7 @@ test.describe('Fournisseurs', () => {
     await ouvrir(page);
     await page.getByRole('link', { name: 'Référentiels' }).click();
     const fiche = page.getByRole('article', { name: 'Fiche Référentiels' });
-    await expect(fiche.getByRole('cell', { name: 'Filtration' })).toBeVisible();
+    await expect(fiche.getByRole('cell', { name: 'Filtration', exact: true })).toBeVisible();
     await fiche.getByRole('link', { name: 'Ajouter une catégorie' }).click();
     const f = page.getByRole('form', { name: 'Ajouter une catégorie de fournisseurs' });
     await f.getByLabel('Libellé *').fill('Lubrifiants');
