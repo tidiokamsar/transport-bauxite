@@ -46,6 +46,8 @@ data class DeclarationLocale(
     @ColumnInfo(name = "position_capture_le") val positionCaptureLe: Long?,
     @ColumnInfo(name = "vehicle_id") val vehicleId: String?,
     @ColumnInfo(name = "trip_id") val tripId: String?,
+    /** Chauffeur dont le service etait ouvert sur la tablette a la declaration (contrats 3.7). */
+    @ColumnInfo(name = "driver_id") val driverId: String? = null,
     val statut: String,
     val motif: String? = null,
     /** Identifiant de l'objet cree cote serveur (resultat.id), cible des photos. */

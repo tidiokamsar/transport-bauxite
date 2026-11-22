@@ -13,7 +13,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
@@ -31,6 +30,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Implementation HTTP des contrats (OkHttp, JSON sans reflexion).
  * `cleAnon` : cle publique anon fournie au build (BuildConfig), jamais de cle service_role.
+ * Les RPC `RETURNS TABLE` repondent par un tableau JSON : seule la premiere ligne est lue.
  */
 class ApiTerrainHttp(
     private val baseUrl: String,
@@ -46,33 +46,48 @@ class ApiTerrainHttp(
     private val json = Json { ignoreUnknownKeys = true }
     private val typeJson = "application/json; charset=utf-8".toMediaType()
 
-    // ---------------------------------------------------------------- appareil
+    // ---------------------------------------------------------------- appareil (lot 2)
 
-    override suspend fun activer(code: String, inventaire: Inventaire): ResultatApi<Activation> {
+    override suspend fun echangerInvitation(code: String, inventaire: Inventaire): ResultatApi<Activation> {
         val corps = buildJsonObject {
-            put("code", code)
-            put("fabricant", inventaire.fabricant)
-            put("modele", inventaire.modele)
-            put("numero_serie", inventaire.numeroSerie)
-            put("version_os", inventaire.versionOs)
-            put("version_app", inventaire.versionApp)
+            put("p_code", code)
+            put("p_identifiant_materiel", inventaire.identifiantMateriel)
+            put("p_modele", inventaire.modele)
+            put("p_numero_serie", inventaire.numeroSerie)
+            put("p_version_android", inventaire.versionAndroid)
+            put("p_version_application", inventaire.versionApp)
         }
-        return appeler(requete(Routes.ACTIVER).post(corps.corps()).build()) { o ->
+        return appelerLigne(requete(Routes.ECHANGER_INVITATION).post(corps.corps()).build()) { o ->
             val id = o.texte("appareil_id")
             val jeton = o.texte("jeton")
-            if (id == null || jeton == null) null else Activation(id, jeton, o.texte("etat") ?: "en_attente")
+            if (id == null || jeton == null) null else Activation(id, jeton, o.texte("jeton_expire_le")?.let(::instantMs))
+        }
+    }
+
+    override suspend fun authentifier(identite: IdentiteAppareil): ResultatApi<EtatAppareil> {
+        val corps = buildJsonObject { put("p_jeton", identite.jeton) }
+        return appelerLigne(requete(Routes.AUTHENTIFIER, identite).post(corps.corps()).build()) { o ->
+            EtatAppareil(
+                appareilId = o.texte("appareil_id"),
+                statut = o.texte("statut"),
+                vehicleId = o.texte("vehicle_id"),
+                immatriculation = o.texte("immatriculation"),
+                jetonExpireMs = o.texte("jeton_expire_le")?.let(::instantMs),
+            )
+        }
+    }
+
+    override suspend fun renouvelerJeton(identite: IdentiteAppareil): ResultatApi<JetonRenouvele> {
+        val corps = buildJsonObject { put("p_jeton", identite.jeton) }
+        return appelerLigne(requete(Routes.RENOUVELER_JETON, identite).post(corps.corps()).build()) { o ->
+            o.texte("jeton")?.let { JetonRenouvele(it, o.texte("jeton_expire_le")?.let(::instantMs)) }
         }
     }
 
     override suspend fun configuration(identite: IdentiteAppareil): ResultatApi<ConfigurationAppareil> =
-        appeler(requete(Routes.CONFIGURATION, identite).get().build()) { o ->
+        appelerLigne(requete(Routes.CONFIGURATION, identite).get().build()) { o ->
             val f = o["frequences"] as? JsonObject
-            val s = o["service"] as? JsonObject
             ConfigurationAppareil(
-                appareilId = o.texte("appareil_id"),
-                etat = o.texte("etat"),
-                vehicleId = o.texte("vehicle_id"),
-                immatriculation = o.texte("immatriculation"),
                 mouvementS = f?.entier("mouvement_s"),
                 lentS = f?.entier("lent_s"),
                 arretS = f?.entier("arret_s"),
@@ -80,26 +95,22 @@ class ApiTerrainHttp(
                 lotMax = o.entier("lot_max"),
                 versionMin = o.texte("version_min"),
                 serveurLeMs = o.texte("serveur_le")?.let(::instantMs),
-                enService = s?.booleen("en_service"),
-                posteLibelle = s?.texte("poste_libelle"),
-                chauffeurNom = s?.texte("chauffeur_nom"),
-                noteInformationSignee = s?.booleen("note_information_signee"),
-                finPrevueMs = s?.texte("fin_prevue_le")?.let(::instantMs),
+                service = (o["service"] as? JsonObject)?.let(::lireService),
             )
         }
 
-    override suspend fun envoyerSante(identite: IdentiteAppareil, sante: Sante): ResultatApi<Unit> {
+    override suspend fun diagnostic(identite: IdentiteAppareil, sante: Sante): ResultatApi<Unit> {
         val corps = buildJsonObject {
-            put("capture_le", sante.captureLe)
-            put("batterie_pct", sante.batteriePct)
-            put("gps_actif", sante.gpsActif)
-            put("reseau", sante.reseau)
-            put("file_en_attente", sante.fileEnAttente)
-            put("version_app", sante.versionApp)
-            put("derniere_erreur", sante.derniereErreur)
+            put("p_jeton", identite.jeton)
+            put("p_niveau_batterie", sante.batteriePct)
+            put("p_version_application", sante.versionApp)
+            put("p_version_android", sante.versionAndroid)
+            put("p_erreur", sante.derniereErreur)
         }
-        return appelerSansCorps(requete(Routes.SANTE, identite).post(corps.corps()).build())
+        return appelerSansCorps(requete(Routes.DIAGNOSTIC, identite).post(corps.corps()).build())
     }
+
+    // ---------------------------------------------------------------- positions (lot 5)
 
     override suspend fun envoyerPositions(identite: IdentiteAppareil, lot: LotPositions): ResultatApi<AccuseLot> {
         val corps = buildJsonObject {
@@ -125,8 +136,8 @@ class ApiTerrainHttp(
                 }
             })
         }
-        return appeler(requete(Routes.POSITIONS, identite).post(corps.corps()).build()) { o ->
-            val lotId = o.texte("lot_client_id") ?: return@appeler null
+        return appelerLigne(requete(Routes.POSITIONS, identite).post(corps.corps()).build()) { o ->
+            val lotId = o.texte("lot_client_id") ?: return@appelerLigne null
             val rejets = (o["rejetees"] as? JsonArray).orEmpty().mapNotNull { r ->
                 val ro = r as? JsonObject ?: return@mapNotNull null
                 val seq = ro.long("sequence") ?: return@mapNotNull null
@@ -143,40 +154,43 @@ class ApiTerrainHttp(
         }
     }
 
-    // ---------------------------------------------------------------- chauffeur
+    // ---------------------------------------------------------------- service du chauffeur (lot 5)
 
-    override suspend fun connecterChauffeur(identifiant: String, motDePasse: String): ResultatApi<SessionChauffeur> {
-        val corps = buildJsonObject { put("email", identifiant); put("password", motDePasse) }
-        return appeler(requete(Routes.CONNEXION).post(corps.corps()).build(), ::lireSession)
-    }
-
-    override suspend fun rafraichirSession(jetonRafraichissement: String): ResultatApi<SessionChauffeur> {
-        val corps = buildJsonObject { put("refresh_token", jetonRafraichissement) }
-        return appeler(requete(Routes.RAFRAICHIR).post(corps.corps()).build(), ::lireSession)
-    }
-
-    private fun lireSession(o: JsonObject): SessionChauffeur? {
-        val acces = o.texte("access_token") ?: return null
-        val rafraichir = o.texte("refresh_token") ?: return null
-        val user = o["user"] as? JsonObject
-        return SessionChauffeur(acces, rafraichir, o.long("expires_in") ?: 3600, user?.texte("id"))
-    }
-
-    override suspend fun ouvrirSessionTerrain(jwt: String, appareilId: String): ResultatApi<SessionTerrain> {
-        val corps = buildJsonObject { put("p_appareil", appareilId) }
-        return appeler(requete(Routes.OUVRIR_SESSION_TERRAIN, jwt = jwt).post(corps.corps()).build()) { o ->
-            val aff = o["affectation_en_cours"] as? JsonObject
-            SessionTerrain(
-                sessionTerrainId = o.texte("session_terrain_id"),
-                vehicleId = o.texte("vehicle_id"),
-                driverId = o.texte("driver_id"),
-                posteId = o.texte("poste_id"),
-                tripIdEnCours = aff?.texte("trip_id") ?: aff?.texte("id"),
-            )
+    override suspend fun chauffeursAffectes(identite: IdentiteAppareil): ResultatApi<List<ChauffeurAffecte>> {
+        val req = requete(Routes.CHAUFFEURS_AFFECTES, identite).post(buildJsonObject { }.corps()).build()
+        return appelerElement(req) { e ->
+            (e as? JsonArray)?.mapNotNull { r ->
+                val o = r as? JsonObject ?: return@mapNotNull null
+                val id = o.texte("driver_id") ?: return@mapNotNull null
+                ChauffeurAffecte(id, o.texte("nom") ?: id)
+            }
         }
     }
 
-    override suspend fun synchroniser(jwt: String, operations: List<OperationTerrain>): ResultatApi<List<ReponseOperation>> {
+    override suspend fun ouvrirService(identite: IdentiteAppareil, driverId: String, code: String): ResultatApi<ServiceChauffeur> {
+        val corps = buildJsonObject { put("p_driver_id", driverId); put("p_code", code) }
+        return appelerLigne(requete(Routes.OUVRIR_SERVICE, identite).post(corps.corps()).build()) { o ->
+            lireService((o["service"] as? JsonObject) ?: o)
+        }
+    }
+
+    override suspend fun fermerService(identite: IdentiteAppareil): ResultatApi<Unit> =
+        appelerSansCorps(requete(Routes.FERMER_SERVICE, identite).post(buildJsonObject { }.corps()).build())
+
+    private fun lireService(s: JsonObject): ServiceChauffeur = ServiceChauffeur(
+        enService = s.booleen("en_service"),
+        sessionId = s.texte("session_id"),
+        driverId = s.texte("driver_id"),
+        chauffeurNom = s.texte("chauffeur_nom"),
+        posteLibelle = s.texte("poste_libelle"),
+        noteInformationSignee = s.booleen("note_information_signee"),
+        finPrevueMs = s.texte("fin_prevue_le")?.let(::instantMs),
+        tripIdEnCours = s.texte("trip_id"),
+    )
+
+    // ---------------------------------------------------------------- synchronisation (lot 4)
+
+    override suspend fun synchroniser(identite: IdentiteAppareil, operations: List<OperationTerrain>): ResultatApi<List<ReponseOperation>> {
         val corps = buildJsonObject {
             put("p_operations", buildJsonArray {
                 operations.forEach { op ->
@@ -189,7 +203,7 @@ class ApiTerrainHttp(
                 }
             })
         }
-        val req = requete(Routes.SYNCHRONISER, jwt = jwt).post(corps.corps()).build()
+        val req = requete(Routes.SYNCHRONISER, identite).post(corps.corps()).build()
         return appelerElement(req) { e ->
             (e as? JsonArray)?.mapNotNull { r ->
                 val o = r as? JsonObject ?: return@mapNotNull null
@@ -199,9 +213,9 @@ class ApiTerrainHttp(
         }
     }
 
-    // ---------------------------------------------------------------- pieces (D-083)
+    // ---------------------------------------------------------------- pieces (D-083, lot 8)
 
-    override suspend fun enregistrerPiece(jwt: String, piece: DemandePiece): ResultatApi<PieceEnregistree> {
+    override suspend fun enregistrerPiece(identite: IdentiteAppareil, piece: DemandePiece): ResultatApi<PieceEnregistree> {
         val corps = buildJsonObject {
             put("p_objet_type", piece.objetType)
             put("p_objet_id", piece.objetId)
@@ -210,37 +224,37 @@ class ApiTerrainHttp(
             put("p_taille", piece.taille)
             put("p_sha256", piece.sha256)
         }
-        return appeler(requete(Routes.ENREGISTRER_PIECE, jwt = jwt).post(corps.corps()).build()) { o ->
-            val id = o.texte("id") ?: return@appeler null
-            val chemin = o.texte("chemin") ?: return@appeler null
+        return appelerLigne(requete(Routes.ENREGISTRER_PIECE, identite).post(corps.corps()).build()) { o ->
+            val id = o.texte("id") ?: return@appelerLigne null
+            val chemin = o.texte("chemin") ?: return@appelerLigne null
             PieceEnregistree(id, chemin, o.texte("bucket") ?: "pieces")
         }
     }
 
-    override suspend fun televerserPiece(jwt: String, cheminServeur: String, fichier: File, typeMime: String): ResultatApi<Unit> {
+    override suspend fun televerserPiece(identite: IdentiteAppareil, cheminServeur: String, fichier: File, typeMime: String): ResultatApi<Unit> {
         val corps: RequestBody = fichier.asRequestBody(typeMime.toMediaType())
-        val req = requete("${Routes.STOCKAGE_OBJET}/$cheminServeur", jwt = jwt)
+        val req = requete("${Routes.STOCKAGE_OBJET}/$cheminServeur", identite)
             .header("x-upsert", "false")
             .post(corps)
             .build()
         return appelerSansCorps(req)
     }
 
-    override suspend fun confirmerPiece(jwt: String, pieceId: String): ResultatApi<Unit> {
+    override suspend fun confirmerPiece(identite: IdentiteAppareil, pieceId: String): ResultatApi<Unit> {
         val corps = buildJsonObject { put("p_id", pieceId) }
-        return appelerSansCorps(requete(Routes.CONFIRMER_PIECE, jwt = jwt).post(corps.corps()).build())
+        return appelerSansCorps(requete(Routes.CONFIRMER_PIECE, identite).post(corps.corps()).build())
     }
 
     // ---------------------------------------------------------------- outillage
 
-    private fun requete(chemin: String, identite: IdentiteAppareil? = null, jwt: String? = null): Request.Builder {
+    private fun requete(chemin: String, identite: IdentiteAppareil? = null): Request.Builder {
         val b = Request.Builder()
             .url(baseUrl.trimEnd('/') + chemin)
             .header("apikey", cleAnon)
+            // La cle anon (JWT public) sert de porteur : aucune session utilisateur sur la tablette.
+            .header("Authorization", "Bearer $cleAnon")
             .header(Routes.ENTETE_VERSION, versionApp)
             .header("Accept", "application/json")
-        // Passerelle : la cle anon (JWT public) sert de porteur quand aucune session chauffeur n'est requise.
-        b.header("Authorization", "Bearer ${jwt ?: cleAnon}")
         if (identite != null) {
             b.header(Routes.ENTETE_APPAREIL, identite.appareilId)
             b.header(Routes.ENTETE_JETON, identite.jeton)
@@ -250,8 +264,16 @@ class ApiTerrainHttp(
 
     private fun JsonObject.corps(): RequestBody = toString().toRequestBody(typeJson)
 
-    private suspend fun <T> appeler(req: Request, lire: (JsonObject) -> T?): ResultatApi<T> =
-        appelerElement(req) { e -> (e as? JsonObject)?.let(lire) }
+    /** Premiere ligne d'un tableau JSON (RPC RETURNS TABLE), ou l'objet lui-meme. */
+    private suspend fun <T> appelerLigne(req: Request, lire: (JsonObject) -> T?): ResultatApi<T> =
+        appelerElement(req) { e ->
+            val o = when (e) {
+                is JsonArray -> e.firstOrNull() as? JsonObject
+                is JsonObject -> e
+                else -> null
+            }
+            o?.let(lire)
+        }
 
     private suspend fun <T> appelerElement(req: Request, lire: (JsonElement) -> T?): ResultatApi<T> =
         withContext(Dispatchers.IO) {
@@ -293,10 +315,13 @@ class ApiTerrainHttp(
     private fun JsonObject.entier(cle: String): Int? = (this[cle] as? JsonPrimitive)?.intOrNull
     private fun JsonObject.long(cle: String): Long? = (this[cle] as? JsonPrimitive)?.longOrNull
     private fun JsonObject.booleen(cle: String): Boolean? = (this[cle] as? JsonPrimitive)?.booleanOrNull
-    @Suppress("unused")
-    private fun JsonObject.decimal(cle: String): Double? = (this[cle] as? JsonPrimitive)?.doubleOrNull
 
-    private fun instantMs(iso: String): Long? = try { Instant.parse(iso).toEpochMilli() } catch (e: Exception) { null }
+    private fun instantMs(iso: String): Long? = try {
+        Instant.parse(iso).toEpochMilli()
+    } catch (e: Exception) {
+        // PostgREST renvoie timestamptz avec decalage (+00:00) : repli sur OffsetDateTime.
+        try { java.time.OffsetDateTime.parse(iso).toInstant().toEpochMilli() } catch (e2: Exception) { null }
+    }
 
     companion object {
         fun iso(ms: Long): String = Instant.ofEpochMilli(ms).toString()

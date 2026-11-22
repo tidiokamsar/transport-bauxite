@@ -149,6 +149,62 @@ export const REGLAGES: Reglage[] = [
     effet: 'Une inspection planifiée non réalisée à la date prévue crée une alerte.',
     siAbsent: 'Active.', lecteur: 'regle_alerte_en_service, actualiser_alertes (D-068)',
   },
+  // Geolocalisation (D-151, D-156) : lus par gps_parametre ; entier >= 1.
+  {
+    cle: 'gps_fraicheur_recente_secondes', libelle: 'GPS : position récente', type: 'entier', unite: 's',
+    effet: 'Une position capturée depuis moins de ce délai est « récente » (vert ou orange sur la carte) ; au-delà elle est « ancienne » (gris), jamais présentée comme actuelle.',
+    siAbsent: '120 s.', lecteur: 'gps_parametre (D-156)',
+  },
+  {
+    cle: 'gps_fraicheur_hors_ligne_secondes', libelle: 'GPS : terminal hors ligne', type: 'entier', unite: 's',
+    effet: 'Au-delà de ce délai depuis la dernière capture, le camion est affiché « hors ligne ».',
+    siAbsent: '900 s.', lecteur: 'gps_parametre (D-156)',
+  },
+  {
+    cle: 'gps_precision_imprecise_m', libelle: 'GPS : seuil de précision', type: 'entier', unite: 'm',
+    effet: 'Une position de précision absente ou supérieure est qualifiée « imprécise ».',
+    siAbsent: '50 m.', lecteur: 'gps_parametre (D-156)',
+  },
+  {
+    cle: 'gps_precision_aberrante_m', libelle: 'GPS : précision aberrante', type: 'entier', unite: 'm',
+    effet: 'Une position de précision supérieure est qualifiée « aberrante » (anomalie).',
+    siAbsent: '500 m.', lecteur: 'gps_parametre (D-156)',
+  },
+  {
+    cle: 'gps_vitesse_max_kmh', libelle: 'GPS : vitesse maximale plausible', type: 'entier', unite: 'km/h',
+    effet: 'Un déplacement plus rapide depuis la position précédente du même appareil est un saut impossible : position « aberrante ».',
+    siAbsent: '150 km/h.', lecteur: 'gps_parametre (D-156)',
+  },
+  {
+    cle: 'gps_tolerance_futur_secondes', libelle: 'GPS : tolérance d’horloge', type: 'entier', unite: 's',
+    effet: 'Une heure de capture plus avancée que la réception de ce délai est « aberrante » (capture dans le futur).',
+    siAbsent: '120 s.', lecteur: 'gps_parametre (D-156)',
+  },
+  {
+    cle: 'gps_retard_ancienne_minutes', libelle: 'GPS : transmission en différé', type: 'entier', unite: 'min',
+    effet: 'Une position reçue plus tard que ce délai après sa capture est qualifiée « transmise en différé ».',
+    siAbsent: '60 min.', lecteur: 'gps_parametre (D-156)',
+  },
+  {
+    cle: 'gps_service_tolerance_minutes', libelle: 'GPS : tolérance de fin de poste', type: 'entier', unite: 'min',
+    effet: 'Un service de tablette reste valable ce délai après la fin prévue du poste.',
+    siAbsent: '30 min.', lecteur: 'gps_parametre (D-156)',
+  },
+  {
+    cle: 'gps_conservation_mois', libelle: 'GPS : conservation des positions brutes', type: 'entier', unite: 'mois',
+    effet: 'La purge planifiée (gps_purger_positions) supprime les positions plus anciennes, après calcul des agrégats journaliers (D-151).',
+    siAbsent: '12 mois.', lecteur: 'gps_parametre (D-156)',
+  },
+  {
+    cle: 'chauffeur_code_essais_max', libelle: 'Code chauffeur : échecs tolérés', type: 'entier', unite: 'essais',
+    effet: 'Au-delà de ce nombre d’échecs dans la fenêtre, l’ouverture de service est refusée temporairement (par chauffeur ou par tablette).',
+    siAbsent: '5 essais.', lecteur: 'gps_parametre (D-156)',
+  },
+  {
+    cle: 'chauffeur_code_blocage_minutes', libelle: 'Code chauffeur : fenêtre de blocage', type: 'entier', unite: 'min',
+    effet: 'Fenêtre de décompte des échecs et durée du refus temporaire.',
+    siAbsent: '15 min.', lecteur: 'gps_parametre (D-156)',
+  },
 ];
 
 export const CLES_REGLAGES = REGLAGES.map((r) => r.cle);
@@ -163,5 +219,6 @@ export const valeurAffichee = (r: Reglage, brute: string | undefined): string =>
 /** Meme regle que valider_reglage cote serveur. */
 export const valeurValide = (r: Reglage, saisie: string): boolean =>
   r.type === 'booleen' ? saisie === 'true' || saisie === 'false'
-    : r.type === 'entier' ? /^\d+$/.test(saisie.trim()) && (r.cle !== 'consultation_offres_minimum' || Number(saisie) >= 1)
+    : r.type === 'entier' ? /^\d+$/.test(saisie.trim())
+      && ((r.cle !== 'consultation_offres_minimum' && !r.cle.startsWith('gps_') && !r.cle.startsWith('chauffeur_code_')) || Number(saisie) >= 1)
     : /^\d+(\.\d+)?$/.test(saisie.trim()) && (!r.cle.startsWith('alerte_') || Number(saisie) > 0);

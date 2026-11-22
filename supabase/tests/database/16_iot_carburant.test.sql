@@ -9,7 +9,7 @@ SET LOCAL search_path = public, extensions;
 
 SELECT plan(12);
 
-SELECT is(has_function_privilege('authenticated', 'public.ingest_gps_data(text, numeric, numeric, numeric, numeric, numeric)', 'EXECUTE'), false,
+SELECT is(has_function_privilege('authenticated', 'public.ingest_gps_data(text, numeric, numeric, numeric, numeric, numeric, timestamptz, numeric, uuid)', 'EXECUTE'), false,
   'reception GPS fermee aux utilisateurs');
 SELECT is(has_function_privilege('anon', 'public.ingest_fuel_data(text, numeric, numeric, numeric, numeric)', 'EXECUTE'), false,
   'reception carburant fermee aux anonymes');
@@ -20,9 +20,12 @@ INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, veh
 INSERT INTO public.iot_devices (device_id, device_type, vehicle_id, api_key, status) VALUES
   ('BOITIER-TEST-1', 'gps_tracker', '00000000-0000-4000-9000-0000000000b1', 'cle-test', 'active');
 
-SELECT isnt(public.ingest_gps_data('BOITIER-TEST-1', 7.65, -8.40, 32, 90, 84500), NULL, 'position GPS recue');
-SELECT is((SELECT count(*)::int FROM public.vehicle_tracking WHERE vehicle_id = '00000000-0000-4000-9000-0000000000b1'), 1,
-  'position rattachee a l''engin du boitier');
+-- D-156 : la reception passe par positions_gps ; un boitier sans association
+-- historisee ni service ouvert est refuse (D-151) et rien n'est ecrit ailleurs.
+SELECT is((public.ingest_gps_data('BOITIER-TEST-1', 7.65, -8.40, 32, 90, 84500) -> 'rejetees' -> 0 ->> 'code'), 'appareil_non_associe',
+  'position GPS recue et accusee (boitier sans association historisee : refusee)');
+SELECT is((SELECT count(*)::int FROM public.vehicle_tracking WHERE vehicle_id = '00000000-0000-4000-9000-0000000000b1'), 0,
+  'vehicle_tracking n''est plus ecrite (source unique positions_gps, D-156)');
 SELECT throws_ok($$SELECT public.ingest_gps_data('BOITIER-TEST-1', 95, -8.40)$$, '22023', NULL, 'latitude hors bornes refusee');
 CREATE TEMP TABLE jauge AS SELECT public.ingest_fuel_data('BOITIER-TEST-1', 120) AS sans_capacite,
   public.ingest_fuel_data('BOITIER-TEST-1', 120, 400) AS avec_capacite;

@@ -16,8 +16,8 @@ class RecepteurDemarrage : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val terrain = (context.applicationContext as SigtbTerrainApp).terrain
         val s = terrain.etat.courant
-        if (!s.enregistree || s.revoque) return
+        if (!s.enregistree) return
         Planificateur.installerSurveillance(context)
-        if (s.serviceDemande) ServiceCollecte.demarrer(context, origine = intent.action ?: "demarrage")
+        if (s.serviceDemande && !s.revoque) ServiceCollecte.demarrer(context, origine = intent.action ?: "demarrage")
     }
 }

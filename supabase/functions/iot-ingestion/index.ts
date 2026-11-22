@@ -5,8 +5,12 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 // boitier actif connu, puis seulement lecture et validation du corps.
 // Reponses : 401 sans identifiant ou cle, 403 boitier inconnu ou inactif,
 // 400 corps absent ou invalide, 404 route inconnue, 500 erreur serveur.
-// L'heure retenue est celle du serveur (CDC 15) : l'horodatage du boitier
-// est conserve dans la telemetrie brute, pas utilise pour la fraicheur.
+// GPS (D-156) : l'heure de capture fournie par le boitier (`capture_le`,
+// ISO 8601) est conservee comme heure de capture ; l'heure du serveur n'est
+// que l'heure de reception. Sans `capture_le`, la position est enregistree
+// `non_qualifiee`, jamais datee de la reception comme une capture. La
+// politique D-151 (camion associe, service ou poste ouvert) s'applique dans
+// `gps_recevoir` ; la reponse est l'accuse par position.
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -18,6 +22,8 @@ const reponse = (status: number, corps: unknown) =>
   new Response(JSON.stringify(corps), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 const nombre = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const instant = (v: unknown): string | null => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 200, headers: corsHeaders });
@@ -63,12 +69,17 @@ Deno.serve(async (req: Request) => {
       if (latitude === null || longitude === null || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
         return reponse(400, { erreur: 'latitude et longitude numériques et valides requises' });
       }
+      if (corps.capture_le !== undefined && instant(corps.capture_le) === null) {
+        return reponse(400, { erreur: 'capture_le : date ISO 8601 attendue' });
+      }
       const { data, error } = await supabase.rpc('ingest_gps_data', {
         p_device_id: boitier, p_latitude: latitude, p_longitude: longitude,
         p_speed: nombre(corps.speed), p_heading: nombre(corps.heading), p_odometer: nombre(corps.odometer),
+        p_capture_le: instant(corps.capture_le), p_precision: nombre(corps.precision_m),
+        p_client_id: typeof corps.client_id === 'string' && UUID.test(corps.client_id) ? corps.client_id : null,
       });
       if (error) throw error;
-      return reponse(200, { ok: true, lecture: data });
+      return reponse(200, { ok: true, accuse: data });
     }
 
     if (route === 'fuel') {
