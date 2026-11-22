@@ -1,21 +1,32 @@
 /**
- * File de saisie hors ligne SIGTB (D-100).
+ * File de saisie hors ligne SIGTB (D-100, raccordee a la porte unique D-154).
  *
  * Regles non negociees :
  * - une operation filee n'est JAMAIS presentee comme validee : le retour
  *   porte `file: true` et une erreur explicite, sans identifiant fictif ;
- * - seules les fonctions serveur de saisie terrain sont fileables (liste
- *   blanche). Aucune suppression, aucun appel direct a une table protegee ;
- * - chaque operation porte un identifie client unique, conservee jusqu'a
- *   confirmation serveur. Une operation deja confirmee n'est pas rejouee ;
- * - un conflit (version, doublon, droit) n'est jamais resolu automatiquement :
- *   il passe en `a_arbitrer` avec son motif, visible dans l'indicateur ;
- * - l'indicateur reflete l'etat reel de la file, pas la seule connectivite.
+ * - la file est envoyee par lot a `synchroniser_saisies_mobile`, seule porte
+ *   des saisies hors ligne (PWA et Android). Le serveur tient la liste
+ *   blanche (`sync_operations_autorisees`) ; la copie locale ne sert qu'a
+ *   refuser tot une fonction que le serveur refuserait ;
+ * - chaque operation garde son identifiant client jusqu'a l'accuse serveur ;
+ *   un renvoi apres une reponse perdue reutilise le meme identifiant et le
+ *   serveur repond « deja_recu » avec le resultat d'origine ;
+ * - une operation n'est retiree de la file qu'apres un accuse « accepte » ;
+ *   un refus ou un conflit a arbitrer reste affiche avec son motif jusqu'a
+ *   ce que la personne le retire elle-meme. Aucune correction automatique.
  */
 
 import { supabase } from './supabase';
+import { interpreterAccuse, type AccuseSync } from './accusesSync';
 
-export type StatutFile = 'pending' | 'syncing' | 'synced' | 'failed' | 'a_arbitrer';
+export { interpreterAccuse, type AccuseSync, type DecisionAccuse } from './accusesSync';
+
+/**
+ * en_attente : enregistree sur ce poste, pas encore envoyee.
+ * envoye : lot parti, accuse pas encore recu (renvoye tel quel si la reponse se perd).
+ * refuse, a_arbitrer : accuse serveur, motif conserve.
+ */
+export type StatutFile = 'en_attente' | 'envoye' | 'refuse' | 'a_arbitrer';
 
 export interface OfflineTransaction {
   id: string;
@@ -26,36 +37,51 @@ export interface OfflineTransaction {
   status: StatutFile;
   retryCount: number;
   error?: string;
-  syncedLe?: number;
+  envoyeLe?: number;
+  accuseLe?: number;
 }
 
-/** Fonctions de saisie terrain autorisees dans la file. */
-const FONCTIONS_FILEABLES = new Set([
+/** Copie locale de la liste blanche serveur, utilisee avant le premier chargement. */
+const LISTE_BLANCHE_INITIALE = [
+  'saisir_ligne_rotation',
   'saisir_pointage_fiche',
   'saisir_ligne_carburant',
+  'saisir_ligne_fiche',
   'enregistrer_brouillon_fiche',
   'saisir_releve_terrain_kogon',
-  'saisir_ligne_rotation',
-]);
+];
 
-const ErreursArbitrage = ['40001', '23505', '409', '42501', '22P02', '22023'];
-
-const STORAGE_KEY = 'sigtb_offline_queue_v2';
-const MAX_RETRIES = 3;
+const STORAGE_KEY = 'sigtb_offline_queue_v3';
+const ANCIENNE_CLE = 'sigtb_offline_queue_v2';
+const CLE_LISTE = 'sigtb_sync_liste_blanche_v1';
+const TAILLE_LOT = 50;
 
 function estErreurReseau(message: string): boolean {
-  return /fetch|network|failed to fetch|timeout|timeout|load failed|connexion/i.test(message);
+  return /fetch|network|failed to fetch|timeout|load failed|connexion/i.test(message);
+}
+
+function lireStockage(cle: string): unknown {
+  try {
+    const brut = localStorage.getItem(cle);
+    return brut ? JSON.parse(brut) : null;
+  } catch {
+    return null;
+  }
 }
 
 class OfflineManager {
   private queue: OfflineTransaction[] = [];
   private isOnline: boolean = typeof navigator === 'undefined' ? false : navigator.onLine;
-  private isSyncing: boolean = false;
+  private isSyncing = false;
+  private confirmeesSession = 0;
+  private listeBlanche = new Set<string>(LISTE_BLANCHE_INITIALE);
   private listeners: Set<(etat: { enLigne: boolean; fileActive: boolean }) => void> = new Set();
   private syncListeners: Set<(queue: OfflineTransaction[]) => void> = new Set();
 
   constructor() {
     this.loadQueue();
+    const liste = lireStockage(CLE_LISTE);
+    if (Array.isArray(liste) && liste.every((f) => typeof f === 'string')) this.listeBlanche = new Set(liste);
     if (typeof window !== 'undefined') this.setupEventListeners();
   }
 
@@ -69,24 +95,31 @@ class OfflineManager {
       this.isOnline = false;
       this.notifier();
     });
-    // Verification periodique de la file, independamment du navigateur.
     window.setInterval(() => {
-      if (this.aFileActive() && !this.isSyncing) void this.syncQueue();
+      if (this.aEnvoyer().length > 0 && !this.isSyncing) void this.syncQueue();
     }, 30000);
   }
 
   private loadQueue() {
-    try {
-      const brut = localStorage.getItem(STORAGE_KEY);
-      if (brut) {
-        const lue: unknown = JSON.parse(brut);
-        if (Array.isArray(lue)) {
-          this.queue = lue.filter((t): t is OfflineTransaction =>
-            !!t && typeof t.id === 'string' && typeof t.fonction === 'string' && !!t.args);
-        }
-      }
-    } catch {
-      this.queue = [];
+    const lue = lireStockage(STORAGE_KEY);
+    if (Array.isArray(lue)) {
+      this.queue = lue.filter((t): t is OfflineTransaction =>
+        !!t && typeof t.id === 'string' && typeof t.clientId === 'string' && typeof t.fonction === 'string' && !!t.args);
+      return;
+    }
+    // Reprise de la file D-100 : rien n'y avait ete confirme par la porte.
+    const ancienne = lireStockage(ANCIENNE_CLE);
+    if (Array.isArray(ancienne)) {
+      this.queue = ancienne
+        .filter((t) => !!t && typeof t.clientId === 'string' && typeof t.fonction === 'string' && !!t.args && t.status !== 'synced')
+        .map((t) => ({
+          id: String(t.id), clientId: String(t.clientId), timestamp: Number(t.timestamp) || Date.now(),
+          fonction: String(t.fonction), args: t.args as Record<string, unknown>,
+          status: t.status === 'a_arbitrer' ? 'a_arbitrer' : 'en_attente',
+          retryCount: 0, error: typeof t.error === 'string' ? t.error : undefined,
+        }));
+      this.saveQueue();
+      try { localStorage.removeItem(ANCIENNE_CLE); } catch { /* sans effet */ }
     }
   }
 
@@ -94,8 +127,7 @@ class OfflineManager {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.queue));
     } catch {
-      // Le stockage local est plein : la file reste en memoire et l'etat est
-      // signale par l'indicateur, sans perte silencieuse.
+      // Stockage plein ou indisponible : la file reste en memoire, l'indicateur la montre.
     }
     this.syncListeners.forEach((cb) => cb(this.getQueue()));
     this.notifier();
@@ -106,94 +138,110 @@ class OfflineManager {
   }
 
   private aFileActive(): boolean {
-    return this.queue.some((t) => t.status === 'pending' || t.status === 'syncing' || t.status === 'a_arbitrer');
+    return this.queue.length > 0;
+  }
+
+  private aEnvoyer(): OfflineTransaction[] {
+    return this.queue.filter((t) => t.status === 'en_attente' || t.status === 'envoye');
   }
 
   public estHorsLigne(): boolean {
     return !this.isOnline;
   }
 
+  /** Recharge la liste blanche depuis le serveur (source unique, D-154). */
+  public async chargerListeBlanche(): Promise<void> {
+    try {
+      const { data, error } = await supabase.from('sync_operations_autorisees').select('fonction').eq('actif', true);
+      if (error || !Array.isArray(data)) return;
+      this.listeBlanche = new Set(data.map((l: { fonction: string }) => l.fonction));
+      try { localStorage.setItem(CLE_LISTE, JSON.stringify([...this.listeBlanche])); } catch { /* sans effet */ }
+    } catch {
+      // Hors ligne : la derniere liste connue reste en vigueur.
+    }
+  }
+
   /** Met en file un appel RPC. Refuse toute fonction hors liste blanche. */
   public fileRpc(fonction: string, args: Record<string, unknown>): OfflineTransaction {
-    if (!FONCTIONS_FILEABLES.has(fonction)) {
+    if (!this.listeBlanche.has(fonction)) {
       throw new Error(`Saisie hors ligne non autorisee : ${fonction}`);
     }
     const clientId = crypto.randomUUID();
     const transaction: OfflineTransaction = {
-      id: clientId,
-      clientId,
-      timestamp: Date.now(),
-      fonction,
-      args,
-      status: 'pending',
-      retryCount: 0,
+      id: clientId, clientId, timestamp: Date.now(), fonction, args, status: 'en_attente', retryCount: 0,
     };
     this.queue.push(transaction);
     this.saveQueue();
     return { ...transaction };
   }
 
+  /** Envoie la file par lots ; une operation n'est retiree qu'apres accuse « accepte ». */
   public async syncQueue(): Promise<void> {
     if (this.isSyncing || !this.isOnline) return;
-    const aTraiter = this.queue.filter((t) => t.status === 'pending' || t.status === 'failed');
-    if (aTraiter.length === 0) return;
+    if (this.aEnvoyer().length === 0) return;
     this.isSyncing = true;
     this.notifier();
-    for (const transaction of aTraiter) {
-      // Deja confirme sous le meme identifiant client : ne pas rejouer.
-      if (this.queue.some((t) => t.id !== transaction.id && t.clientId === transaction.clientId && t.status === 'synced')) {
-        transaction.status = 'synced';
-        transaction.syncedLe = Date.now();
+    try {
+      void this.chargerListeBlanche();
+      let lot = this.aEnvoyer().slice(0, TAILLE_LOT);
+      while (lot.length > 0) {
+        const maintenant = Date.now();
+        lot.forEach((t) => { t.status = 'envoye'; t.envoyeLe = maintenant; });
         this.saveQueue();
-        continue;
-      }
-      transaction.status = 'syncing';
-      this.saveQueue();
-      try {
-        const { error } = await supabase.rpc(transaction.fonction, transaction.args);
-        if (error) {
-          const code = (error as { code?: string }).code ?? '';
-          if (ErreursArbitrage.includes(code) || (!estErreurReseau(error.message) && code !== '')) {
-            transaction.status = 'a_arbitrer';
-            transaction.error = `${code || 'ERREUR'} : ${error.message}. Arbitrage humain requis, aucune correction automatique.`;
+        const corps = lot.map((t) => ({
+          client_id: t.clientId, fonction: t.fonction, args: t.args, capture_le: new Date(t.timestamp).toISOString(),
+        }));
+        let accuses: AccuseSync[];
+        try {
+          const { data, error } = await supabase.rpc('synchroniser_saisies_mobile', { p_operations: corps });
+          if (error) throw new Error(error.message);
+          accuses = Array.isArray(data) ? (data as AccuseSync[]) : [];
+        } catch (e) {
+          // Reponse perdue ou lot refuse en bloc : les operations restent
+          // « envoye » et repartiront avec le meme identifiant client.
+          const message = e instanceof Error ? e.message : 'Erreur inconnue';
+          lot.forEach((t) => { t.retryCount++; t.error = `Accuse non recu : ${message}`; });
+          this.saveQueue();
+          return;
+        }
+        const parClient = new Map(accuses.filter((a) => a.client_id).map((a) => [a.client_id as string, a]));
+        const retirees = new Set<string>();
+        for (const t of lot) {
+          const decision = interpreterAccuse(parClient.get(t.clientId));
+          t.accuseLe = Date.now();
+          if (decision.action === 'retirer') {
+            retirees.add(t.id);
+            this.confirmeesSession++;
+          } else if (decision.action === 'garder') {
+            t.status = decision.status;
+            t.error = decision.motif;
           } else {
-            transaction.error = error.message;
-            transaction.retryCount++;
-            transaction.status = transaction.retryCount >= MAX_RETRIES ? 'failed' : 'pending';
+            t.status = 'en_attente';
+            t.retryCount++;
+            t.error = decision.motif;
           }
-        } else {
-          transaction.status = 'synced';
-          transaction.syncedLe = Date.now();
-          transaction.error = undefined;
         }
-      } catch (e) {
-        const message = e instanceof Error ? e.message : 'Erreur inconnue';
-        transaction.error = message;
-        if (estErreurReseau(message)) {
-          transaction.retryCount++;
-          transaction.status = transaction.retryCount >= MAX_RETRIES ? 'failed' : 'pending';
-        } else {
-          transaction.status = 'a_arbitrer';
-        }
+        this.queue = this.queue.filter((t) => !retirees.has(t.id));
+        this.saveQueue();
+        // Seules les operations sans accuse definitif repartent, au lot suivant ou plus tard.
+        const restantes = this.aEnvoyer().filter((t) => !lot.includes(t));
+        lot = restantes.slice(0, TAILLE_LOT);
       }
-      this.saveQueue();
+    } finally {
+      this.isSyncing = false;
+      this.notifier();
     }
-    // Les transactions arbitrees restent affichees : elles ne sont jamais
-    // supprimees automatiquement.
-    this.queue = this.queue.filter((t) => t.status !== 'synced' || (t.syncedLe ?? 0) > Date.now() - 86400000);
-    this.isSyncing = false;
-    this.saveQueue();
   }
 
   public getQueueStatus() {
-    const enAttente = this.queue.filter((t) => t.status === 'pending' || t.status === 'syncing').length;
+    const n = (s: StatutFile) => this.queue.filter((t) => t.status === s).length;
     return {
       total: this.queue.length,
-      pending: enAttente,
-      syncing: this.queue.filter((t) => t.status === 'syncing').length,
-      synced: this.queue.filter((t) => t.status === 'synced').length,
-      failed: this.queue.filter((t) => t.status === 'failed' || t.status === 'a_arbitrer').length,
-      aArbitrer: this.queue.filter((t) => t.status === 'a_arbitrer').length,
+      enAttente: n('en_attente'),
+      envoye: n('envoye'),
+      refuse: n('refuse'),
+      aArbitrer: n('a_arbitrer'),
+      confirmeesSession: this.confirmeesSession,
       isOnline: this.isOnline,
       isSyncing: this.isSyncing,
       fileActive: this.aFileActive(),
@@ -204,16 +252,12 @@ class OfflineManager {
     return this.queue.map((t) => ({ ...t }));
   }
 
-  public retryFailed() {
-    this.queue.forEach((t) => {
-      if (t.status === 'failed') {
-        t.status = 'pending';
-        t.retryCount = 0;
-        t.error = undefined;
-      }
-    });
+  /** Retire une operation refusee ou a arbitrer, sur action explicite de la personne. */
+  public retirer(id: string) {
+    const t = this.queue.find((x) => x.id === id);
+    if (!t || (t.status !== 'refuse' && t.status !== 'a_arbitrer')) return;
+    this.queue = this.queue.filter((x) => x.id !== id);
     this.saveQueue();
-    void this.syncQueue();
   }
 
   public onConnectionChange(callback: (etat: { enLigne: boolean; fileActive: boolean }) => void) {
@@ -239,6 +283,16 @@ export interface ResultatSaisie {
   clientId?: string;
 }
 
+const enFile = (fonction: string, args: Record<string, unknown>, raison: string): ResultatSaisie => {
+  const t = offlineManager.fileRpc(fonction, args);
+  return {
+    data: null,
+    error: { code: 'EN_FILE', message: `${raison} : enregistrement en attente de synchronisation (non valide). Identifiant client ${t.clientId}.` },
+    file: true,
+    clientId: t.clientId,
+  };
+};
+
 /**
  * Saisie terrain : ecrit immediatement si le serveur est joignable, sinon
  * met en file. Dans tous les cas, aucun succes n'est simule.
@@ -247,43 +301,19 @@ export async function saisirHorsLigne(
   fonction: string,
   args: Record<string, unknown>,
 ): Promise<ResultatSaisie> {
-  if (offlineManager.estHorsLigne()) {
-    const t = offlineManager.fileRpc(fonction, args);
-    return {
-      data: null,
-      error: { code: 'EN_FILE', message: `Enregistrement en attente de synchronisation (non valide). Identifiant client ${t.clientId}.` },
-      file: true,
-      clientId: t.clientId,
-    };
-  }
+  if (offlineManager.estHorsLigne()) return enFile(fonction, args, 'Hors ligne');
   try {
     const resultat = await supabase.rpc(fonction, args);
-    if (resultat.error && estErreurReseau(resultat.error.message)) {
-      const t = offlineManager.fileRpc(fonction, args);
-      return {
-        data: null,
-        error: { code: 'EN_FILE', message: `Serveur injoignable : enregistrement en attente (non valide). Identifiant client ${t.clientId}.` },
-        file: true,
-        clientId: t.clientId,
-      };
-    }
+    if (resultat.error && estErreurReseau(resultat.error.message)) return enFile(fonction, args, 'Serveur injoignable');
     return { data: resultat.data, error: resultat.error, file: false };
   } catch (e) {
-    if (estErreurReseau(e instanceof Error ? e.message : '')) {
-      const t = offlineManager.fileRpc(fonction, args);
-      return {
-        data: null,
-        error: { code: 'EN_FILE', message: `Serveur injoignable : enregistrement en attente (non valide). Identifiant client ${t.clientId}.` },
-        file: true,
-        clientId: t.clientId,
-      };
-    }
+    if (estErreurReseau(e instanceof Error ? e.message : '')) return enFile(fonction, args, 'Serveur injoignable');
     throw e;
   }
 }
 
-/** Etat public de connectivite, fonde sur la file reelle. */
+/** Etat public de la file, fonde sur la file reelle. */
 export function etatHorsLigne() {
   const s = offlineManager.getQueueStatus();
-  return { enLigne: s.isOnline, fileActive: s.fileActive, enAttente: s.pending, aArbitrer: s.aArbitrer };
+  return { enLigne: s.isOnline, fileActive: s.fileActive, enAttente: s.enAttente + s.envoye, aArbitrer: s.aArbitrer, refuse: s.refuse };
 }

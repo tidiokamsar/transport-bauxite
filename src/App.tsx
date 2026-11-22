@@ -23,6 +23,7 @@ import { lireRoute, naviguer, routeListe, useRoute } from './components/ui/route
 const lireRouteCourante = () => lireRoute(window.location.hash);
 
 const VehiclesView = lazy(() => import('./components/Vehicles/VehiclesView').then(m => ({ default: m.VehiclesView })));
+const AppareilsView = lazy(() => import('./components/Appareils/AppareilsView').then(m => ({ default: m.AppareilsView })));
 const DriversView = lazy(() => import('./components/Drivers/DriversView').then(m => ({ default: m.DriversView })));
 const PlanificationView = lazy(() => import('./components/Planning/PlanificationView').then(m => ({ default: m.PlanificationView })));
 const DispatchView = lazy(() => import('./components/Dispatch/DispatchView').then(m => ({ default: m.DispatchView })));
@@ -173,6 +174,8 @@ const MainApp = () => {
         ]} />;
       case 'vehicles':
         return <VehiclesView />;
+      case 'appareils':
+        return <AppareilsView />;
       case 'tires':
         return <PneusView />;
       case 'documents':

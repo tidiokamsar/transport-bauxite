@@ -40,8 +40,8 @@ interface DernierVoyage {
   vehicle_id: string | null;
   departure_site_id: string | null;
   arrival_site_id: string | null;
-  net_weight: number | null;
-  load_weight: number | null;
+  accepted_tonnage: number | null;
+  net_weight_reception: number | null;
   status: string;
 }
 
@@ -160,14 +160,14 @@ export const DashboardView = () => {
     let qVehicules = supabase.from('vehicles').select('id, registration, status, site_id');
     let qVoyages = supabase
       .from('trips')
-      .select('id, net_weight, load_weight, actual_arrival_time')
+      .select('id, accepted_tonnage, net_weight_reception, actual_arrival_time')
       .eq('status', 'completed')
       .gte('actual_arrival_time', hier.toISOString())
       .lt('actual_arrival_time', demain.toISOString());
     let qEnCours = supabase.from('trips').select('vehicle_id').eq('status', 'in_progress');
     let qDerniers = supabase
       .from('trips')
-      .select('id, reference, vehicle_id, departure_site_id, arrival_site_id, net_weight, load_weight, status')
+      .select('id, reference, vehicle_id, departure_site_id, arrival_site_id, accepted_tonnage, net_weight_reception, status')
       .order('created_at', { ascending: false })
       .limit(5);
     let qObjectifs = supabase.from('v_realisation_objectifs').select('site_id, shift_id, tonnes_cible, tonnes_livrees').eq('date_plan', ymd(maintenant));
@@ -478,7 +478,7 @@ export const DashboardView = () => {
                 <tbody>
                   {donnees.derniers.map((v) => {
                     const statut = STATUT_VOYAGE[v.status] ?? { libelle: v.status, teinte: 'gris' as const };
-                    const t = v.net_weight ?? v.load_weight;
+                    const t = v.accepted_tonnage ?? v.net_weight_reception;
                     return (
                       <tr key={v.id} className="border-b border-stone-100 last:border-0">
                         <td className="py-2.5 font-medium text-stone-800">{v.reference ?? '—'}</td>

@@ -24,48 +24,57 @@ Date : 2026-11-22 (`date -u`). Base : `origin/main` `65dd61f`. Architecture : `d
 
 Le jeton d'appareil n'est jamais placé dans l'URL.
 
-## 3. Enregistrement et gestion des appareils (lot 2)
+## 3. Enregistrement et gestion des appareils (lot 2, D-152, implémenté)
 
-### 3.1 Créer un code d'activation (administrateur, RPC)
+Registre : `iot_devices` étendu (type, numéro de série, versions, site, statut `en_attente`, `actif`, `suspendu`, `revoque`, `remplace`, dernière communication, batterie, dernière erreur). Lecture : vue `v_appareils` (droits de l'appelant : module `vehicles`, `gps_tracking` ou `iot`, périmètre du camion associé, sinon du site), `appareils_associations` (historique), `appareils_evenements` (journal append-only). Aucune colonne secrète n'est lisible : ni `jeton_hash`, ni le hachage du code d'invitation ; `api_key` est toujours NULL (hachée puis effacée par un déclencheur). Aucune écriture directe : fonctions serveur seules.
 
-`POST /rest/v1/rpc/creer_code_activation_appareil`
+### 3.1 Créer une invitation (administrateur ou chef de parc, RPC)
 
-```json
-{ "p_type": "tablette", "p_site_id": "uuid", "p_libelle": "Tablette camion", "p_validite_minutes": 30 }
-```
-
-Réponse `200` : `{ "code": "8 caractères lisibles", "expire_le": "..." }`. Le code n'est montré qu'une fois ; seule son empreinte est conservée. Droit : administrateur (`is_admin()`), journalisé.
-
-### 3.2 Activer l'appareil (tablette, Edge)
-
-`POST /functions/v1/sigtb-terrain/v1/appareils/activer` (sans jeton, avec le code)
+`POST /rest/v1/rpc/appareil_creer_invitation`
 
 ```json
-{ "code": "XXXX-XXXX", "fabricant": "...", "modele": "...", "numero_serie": "...", "version_os": "Android 13", "version_app": "1.0.0" }
+{ "p_type": "tablette", "p_site": "uuid ou null", "p_libelle": "Tablette camion", "p_duree_minutes": 15, "p_appareil": null }
 ```
 
-Réponse `201` : `{ "appareil_id": "uuid", "jeton": "opaque, 43 caractères base64url", "etat": "en_attente" }`. Le jeton est stocké dans Android Keystore. Erreurs : `400 code_invalide`, `410 code_expire`, `409 code_deja_utilise`. Limitation de débit par adresse.
+Réponse : `[{ "invitation_id": "uuid", "code": "XXXX-XXXX-XXXX", "expire_le": "..." }]`. Code de 12 caractères (alphabet de 32 signes sans I ni O, 60 bits), usage unique, montré une seule fois ; seul son hachage SHA-256 est conservé. Durée : `p_duree_minutes` (1 à 1440), sinon réglage `appareils_invitation_duree_minutes`, sinon 15 min. `p_appareil` : invitation de réenregistrement d'un appareil existant (même identifiant matériel). Droit : `is_admin()` ou `has_module_write('vehicles')`, site dans le périmètre. Journal : `invitation`. Annulation : `appareil_annuler_invitation(p_invitation, p_motif)`.
 
-### 3.3 Valider, associer, suspendre, révoquer (administrateur, RPC)
+### 3.2 Échanger le code contre un jeton (application, sans session)
+
+`POST /rest/v1/rpc/appareil_echanger_invitation` (clé `apikey` publique seulement)
+
+```json
+{ "p_code": "XXXX-XXXX-XXXX", "p_identifiant_materiel": "ANDROID_ID ou n° boîtier", "p_modele": "...", "p_numero_serie": "...", "p_version_android": "14", "p_version_application": "1.0.0" }
+```
+
+Réponse : `[{ "appareil_id": "uuid", "jeton": "sigtb_app_<64 hex>", "jeton_expire_le": "..." }]`, appareil en `en_attente`. Le jeton n'est renvoyé qu'ici (et par la rotation) ; seul son hachage est stocké ; l'application le garde dans Android Keystore. Erreurs : `28000` code invalide, expiré ou déjà utilisé (même message pour les trois), `23505` identifiant matériel déjà enregistré, `22023` identifiant absent. Durée du jeton : réglage `appareils_jeton_duree_jours` (90 jours par défaut).
+
+### 3.3 Associer, transférer, suspendre, révoquer, remplacer (RPC, comptes)
 
 | Fonction | Paramètres | Effet | Erreurs |
 |---|---|---|---|
-| `valider_appareil` | `p_appareil`, `p_motif` | `en_attente` vers `actif` | `22023` état incompatible |
-| `associer_appareil` | `p_appareil`, `p_vehicle`, `p_debut`, `p_principal`, `p_motif` | Clôt l'association en cours de l'appareil et ouvre la nouvelle ; refuse si le camion a déjà un appareil principal actif | `23P01` chevauchement (exclusion), `42501` hors périmètre |
-| `dissocier_appareil` | `p_appareil`, `p_fin`, `p_motif` | Clôt l'association | - |
-| `suspendre_appareil`, `reactiver_appareil` | `p_appareil`, `p_motif` | Bascule `actif` et `suspendu` | - |
-| `revoquer_appareil` | `p_appareil`, `p_motif` | Révoque le jeton et l'appareil, définitif | - |
-| `renouveler_jeton_appareil` | `p_appareil` | Émet un nouveau jeton (renvoyé une seule fois), révoque l'ancien | - |
+| `appareil_associer` | `p_appareil`, `p_vehicule`, `p_motif`, `p_date_effet` (défaut maintenant, jamais future) | Clôt l'association en cours (transfert tracé) et ouvre la nouvelle ; statut `actif` | `23P01` camion déjà doté d'une tablette (ou d'un boîtier GPS) active, `P0001` statut incompatible, `P0002` hors périmètre |
+| `appareil_dissocier` | `p_appareil`, `p_motif` | Clôt l'association ; `actif` vers `en_attente` | `P0001` sans association |
+| `appareil_suspendre`, `appareil_reactiver` | `p_appareil`, `p_motif` | `suspendu` (jeton refusé) ; réactivation vers `actif` si associé, sinon `en_attente` | `P0001` |
+| `appareil_revoquer` | `p_appareil`, `p_motif` | Immédiat et définitif : hachage du jeton effacé, association close, invitations en attente annulées | `P0001` déjà révoqué |
+| `appareil_remplacer` | `p_ancien`, `p_nouveau`, `p_motif` | Ancien : `remplace`, jeton effacé, quitte le camion ; nouveau (même type, libre) : associé au même camion à la même heure | `P0001`, `22023` |
 
-Toutes : motif obligatoire, journal `appareils_journal`, droit `appareils` en écriture.
+Toutes : motif obligatoire (3 caractères), journal `appareils_evenements`, droit `is_admin()` ou `has_module_write('vehicles')`, périmètre `vehicule_permis` et `site_permis`. Contraintes d'exclusion (btree_gist) : un appareil sur un seul camion à la fois ; une seule tablette et un seul boîtier GPS actifs par camion.
 
-### 3.4 Configuration de l'appareil (Edge)
+### 3.4 Vérification du jeton pour les API appareil
+
+- `appareil_authentifier(p_jeton text)` (RPC ou fonction Edge en service) : renvoie `appareil_id`, `identifiant_materiel`, `type_appareil`, `statut`, `site_id`, `vehicle_id`, `immatriculation` (camion associé en cours), `jeton_expire_le` ; met à jour la dernière communication ; refuse (`28000`) un jeton inconnu, expiré, ou un appareil suspendu, révoqué ou remplacé. Une API qui exige un appareil actif contrôle en plus `statut = 'actif'`. `iot-ingestion` l'utilise : `X-Api-Key` porte le jeton, `X-Device-Id` doit égaler `identifiant_materiel`, sinon `403`.
+- `sync_appareil_authentifie()` (fonctions serveur, lot 4) : identifiant de l'appareil de la requête en cours, ou NULL. Le jeton est lu dans l'en-tête `X-SIGTB-Jeton` (`current_setting('request.headers')`, clé `x-sigtb-jeton`), jamais dans le corps ; vérifié par son hachage ; NULL si absent, inconnu, expiré, ou appareil suspendu, révoqué ou remplacé. Sans effet de bord.
+- `appareil_renouveler_jeton(p_jeton)` : rotation ; renvoie le nouveau jeton et sa nouvelle expiration, l'ancien est refusé immédiatement. Journal `rotation`.
+
+Note D-151 : `enregistrer_note_geolocalisation(p_driver, p_version, p_signee_le, p_piece)` et `annuler_note_geolocalisation(p_note, p_motif)` (droit d'écriture `drivers`) ; `chauffeur_note_geoloc_valide(p_driver)` ; `appareil_controler_chauffeur(p_appareil, p_driver)` (service, lot 5) refuse l'activation d'une tablette pour un chauffeur sans note signée de la version en vigueur (réglage `geoloc_note_version_en_vigueur`).
+
+### 3.5 Configuration de l'appareil (Edge)
 
 `GET /functions/v1/sigtb-terrain/v1/appareils/configuration`
 
 Réponse : `{ "appareil_id", "etat", "vehicle_id", "immatriculation", "frequences": { "mouvement_s": 10, "lent_s": 15, "arret_s": 60, "immobilisation_s": 240 }, "lot_max": 200, "version_min": "1.0.0", "serveur_le": "..." }`. Les fréquences viennent des réglages serveur ; les valeurs affichées ici sont les valeurs initiales du CDC-D 6.3, paramétrables. `serveur_le` permet au terminal de mesurer la dérive de son horloge.
 
-### 3.5 Santé de l'appareil (Edge)
+### 3.6 Santé de l'appareil (Edge, à venir)
 
 `POST /functions/v1/sigtb-terrain/v1/appareils/sante`
 
@@ -73,7 +82,7 @@ Réponse : `{ "appareil_id", "etat", "vehicle_id", "immatriculation", "frequence
 { "capture_le": "...", "batterie_pct": 64, "gps_actif": true, "reseau": "4g", "file_en_attente": 12, "version_app": "1.0.0", "derniere_erreur": null }
 ```
 
-Réponse `204`. Alimente `appareils_sante` et la dernière communication.
+Réponse `204`. En attendant cette route, `appareil_diagnostic(p_jeton, p_niveau_batterie, p_version_application, p_version_android, p_erreur)` (RPC) alimente batterie, versions, dernière erreur et dernière communication, journal `diagnostic`.
 
 ## 4. Envoi des positions par lot (lot 5)
 
@@ -120,38 +129,40 @@ Accusé de lecture : `POST /rest/v1/rpc/accuser_affectation` `{ "p_trip": "uuid"
 
 Toutes les écritures terrain passent par la porte de synchronisation, en ligne comme hors ligne :
 
-`POST /rest/v1/rpc/synchroniser_saisies_mobile` (fonction existante D-103, étendue au lot 4)
+`POST /rest/v1/rpc/synchroniser_saisies_mobile` (D-103, reprise au lot 4 par D-154 ; **implémenté**, migration `20261202100000_synchro_hors_ligne.sql`). Spécification complète : `docs/SIGTB_OFFLINE_SYNC_SPEC.md`.
 
 ```json
 { "p_operations": [
-  { "client_id": "uuid", "fonction": "declarer_evenement_terrain", "capture_le": "...",
-    "params": { "type": "panne", "vehicle_id": "uuid", "trip_id": "uuid", "description": "...", "latitude": 8.1, "longitude": -8.6, "pieces": ["uuid"] } },
-  { "client_id": "uuid", "fonction": "avancer_voyage", "capture_le": "...",
-    "params": { "trip_id": "uuid", "etat": "AT_LOADING", "note": null, "version_attendue": 7 } }
+  { "client_id": "uuid", "fonction": "saisir_ligne_rotation", "capture_le": "2026-11-22T07:37:00Z",
+    "args": { "p_fiche_id": "uuid", "p_rang": 1, "p_ligne": { "trip_id": "uuid", "km_depart": 1000 } } }
 ] }
 ```
 
-Liste blanche cible (unique pour la PWA et Android, AN-08) :
+`args` porte les arguments nommés de la fonction serveur (`p_...`) ; le format D-103 `fiche_id` + `params` reste accepté. Idempotence par (émetteur, `client_id`), l'émetteur étant l'appareil authentifié (`sync_appareil_authentifie()`, raccordée par le lot 2) ou, à défaut, l'auteur. Chaque ligne s'exécute dans sa sous-transaction.
 
-| Fonction | Appelle | Effet |
+Liste blanche unique pour la PWA et Android (AN-08) : table `sync_operations_autorisees`, lisible par tout compte connecté, écrite par migration.
+
+| Fonction | Règle de conflit | État |
 |---|---|---|
-| `saisir_ligne_rotation`, `saisir_pointage_fiche`, `saisir_ligne_carburant`, `saisir_ligne_fiche` | Existantes (D-103, D-105) | Inchangé |
-| `saisir_releve_terrain_kogon` | Existante (D-081) | Ajoutée à la liste serveur |
-| `avancer_voyage` | Existante | Étape de rotation déclarée (`trip_events.origine = 'declare'`, `survenu_le = capture_le`) ; contrôle de version |
-| `declarer_evenement_terrain` | Nouvelle | Écrit `evenements_operationnels` (source `chauffeur`) ; pour `panne`, propose `declarer_immobilisation` au chef de poste ; pour `accident`, `incident`, `anomalie`, propose `declarer_incident` ; jamais d'immobilisation ni d'incident créés sans la règle « validé par une autre personne » (D-138) sauf décision contraire consignée |
-| `declarer_pause`, `declarer_arrivee` | Nouvelles, minces | Événements `pause_debut`, `pause_fin`, `arrivee_declaree` |
+| `saisir_ligne_rotation`, `saisir_pointage_fiche`, `saisir_ligne_carburant` | arbitrage | Ouvertes (D-103) |
+| `saisir_ligne_fiche` (fiches métier, déclarations terrain) | arbitrage | Ouverte (D-105) |
+| `enregistrer_brouillon_fiche` | serveur_gagne | Ouverte (D-154) |
+| `saisir_releve_terrain_kogon` | arbitrage | Ouverte (D-154) |
+| `avancer_voyage` | À fixer au lot 8 | Cible : étape déclarée (`trip_events.origine = 'declare'`, `survenu_le = capture_le`), contrôle de version |
+| `declarer_evenement_terrain` | À fixer au lot 8 | Cible : écrit `evenements_operationnels` (source `chauffeur`) ; propose `declarer_immobilisation` ou `declarer_incident`, jamais de création sans validation par une autre personne (D-138) |
+| `declarer_pause`, `declarer_arrivee` | À fixer au lot 8 | Cible : événements `pause_debut`, `pause_fin`, `arrivee_declaree` |
 
-Réponse par opération :
+Accusé par opération (`accuse`, répété dans `statut`) :
 
-| Statut | Sens | Action du terminal |
+| Accusé | Sens | Action du terminal |
 |---|---|---|
-| `ok` | Exécutée et archivée | Marquer « synchronisé » |
-| `rejouee` | Déjà reçue, résultat archivé renvoyé | Marquer « synchronisé » |
-| `a_arbitrer` | Refus métier (droit, version, doublon, contrainte) | Afficher le motif ; corriger crée un nouveau `client_id` |
-| `erreur_definitive` | Paramètres invalides, fonction interdite | Afficher, ne pas renvoyer |
-| `erreur_temporaire` | Erreur technique non archivée | Renvoyer plus tard avec le même `client_id` |
+| `accepte` | Exécutée et archivée | Retirer de la file |
+| `deja_recu` | Déjà reçue du même émetteur ; `statut_origine`, `resultat` et `motif` d'origine renvoyés | Appliquer le statut d'origine |
+| `refuse` | Paramètre invalide ou inconnu, droit, fonction hors liste, `client_id_conflit` (identifiant d'un autre émetteur), conflit sous règle `serveur_gagne` | Afficher le motif ; corriger = nouveau `client_id` |
+| `refuse` + `reessayable: true` | Erreur technique passagère, non archivée | Renvoyer plus tard avec le même `client_id` |
+| `a_arbitrer` | Conflit sous règle `arbitrage` (codes de la liste blanche : 22023, 23505, 23503, 23P01, 40001) | Afficher ; une personne décide ; corriger = nouveau `client_id` |
 
-Codes SQL de refus métier repris de D-103 : `42501` droit ou périmètre, `22023` valeur ou état invalide, `23505` doublon, `23503` référence absente, `40001` version (concurrence). Ajout : `23P01` chevauchement.
+Le refus de droit ou de périmètre (`42501`) n'est plus un arbitrage (D-154). Les statuts `ok`, `rejouee`, `erreur_definitive`, `erreur_temporaire` de la version cible précédente sont remplacés par ce tableau.
 
 ## 8. Photos et justificatifs (lot 8)
 

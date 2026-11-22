@@ -15,7 +15,7 @@ import {
   type Facture, type StatutLigne,
 } from './facturation';
 import {
-  FILTRES_LIGNES, clotureInterdite, comptesLignes, decisionInterdite, type DecisionLigne, type LigneReconciliation, type Reconciliation,
+  FILTRES_LIGNES, STATUTS_NET_SIGTB, clotureInterdite, comptesLignes, decisionInterdite, type DecisionLigne, type LigneReconciliation, type Reconciliation,
 } from './reconciliation';
 
 // Fiche d'une reconciliation (D-029, D-090) : parametres et comptes,
@@ -80,7 +80,7 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
   const exporter = () => {
     const csv = buildCSV((lignes.lignes ?? []).map((l) => ({
       Voyage: l.reference, Date: l.date_voyage, Etat: l.etat ?? '', Charge_t: l.tonnage_charge ?? '', Recu_t: l.tonnage_recu ?? '',
-      Accepte_t: l.tonnage_accepte ?? '', Kogon_t: l.tonnage_kogon ?? '', CBG_t: l.tonnage_cbg ?? '', Base_t: l.tonnage_base ?? '', Ticket: l.ticket ?? '', Fiche: l.fiche ?? '',
+      Accepte_t: l.tonnage_accepte ?? '', Kogon_t: l.tonnage_kogon ?? '', CBG_t: l.tonnage_cbg ?? '', Net_CBG_t: l.net_cbg ?? '', Net_SIGTB_t: l.net_sigtb ?? '', Ecart_net_t: l.ecart_net_sigtb_t ?? '', Statut_net_SIGTB: l.statut_net_sigtb ? STATUTS_NET_SIGTB[l.statut_net_sigtb] : '', Base_t: l.tonnage_base ?? '', Ticket: l.ticket ?? '', Fiche: l.fiche ?? '',
       Anomalies: l.anomalies.map((a) => ANOMALIES[a]?.libelle ?? a).join(' ; '), Statut: STATUTS_LIGNE[statutLigne(l.decision, l.anomalies)].libelle,
       Motif: l.motif_decision ?? '',
     })));
@@ -169,7 +169,7 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
                     <table className="w-full text-sm">
                       <thead><tr className="border-b border-stone-200 text-left text-stone-500">
                         <th className="py-2 pr-2 font-medium">Voyage</th><th className="py-2 pr-2 text-right font-medium">Chargé</th><th className="py-2 pr-2 text-right font-medium">Reçu</th>
-                        <th className="py-2 pr-2 text-right font-medium">Kogon</th><th className="py-2 pr-2 text-right font-medium">CBG</th>
+                        <th className="py-2 pr-2 text-right font-medium">Kogon</th><th className="py-2 pr-2 text-right font-medium">CBG</th><th className="py-2 pr-2 text-right font-medium">Net SIGTB · écart</th>
                         <th className="py-2 pr-2 text-right font-medium">Accepté</th><th className="py-2 pr-2 font-medium">Ticket · fiche</th><th className="py-2 pr-2 font-medium">Anomalies</th>
                         <th className="py-2 pr-2 font-medium">Statut</th>{droits.ecrire && ouverte && <th className="py-2 font-medium">Décision</th>}
                       </tr></thead>
@@ -183,6 +183,7 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
                             <td className="py-2 pr-2 text-right">{t(l.tonnage_recu)}</td>
                             <td className="py-2 pr-2 text-right">{t(l.tonnage_kogon)}</td>
                             <td className="py-2 pr-2 text-right">{t(l.tonnage_cbg)}</td>
+                            <td className="py-2 pr-2 text-right">{t(l.net_sigtb ?? null)}{l.ecart_net_sigtb_t != null && <p className="text-xs text-stone-500">{l.ecart_net_sigtb_t > 0 ? '+' : ''}{t(l.ecart_net_sigtb_t)}{l.ecart_net_sigtb_pct != null ? ` (${l.ecart_net_sigtb_pct} %)` : ''}</p>}{l.statut_net_sigtb && <p className={`text-xs ${l.statut_net_sigtb === 'hors_seuil' ? 'text-red-700' : 'text-stone-500'}`}>{STATUTS_NET_SIGTB[l.statut_net_sigtb]}</p>}</td>
                             <td className="py-2 pr-2 text-right">{t(l.tonnage_accepte)}</td>
                             <td className="py-2 pr-2 text-xs text-stone-600">{l.ticket ?? '—'}<br />{l.fiche ?? '—'}{l.ticket_document_ref && <><br />Doc: {l.ticket_document_ref}</>}</td>
                             <td className="py-2 pr-2 text-xs">{l.anomalies.map((a) => <span key={a} className={`mr-1 inline-block rounded px-1.5 py-0.5 ${ANOMALIES[a]?.bloquante ? 'bg-orange-100 text-orange-800' : 'bg-stone-100 text-stone-600'}`}>{ANOMALIES[a]?.libelle ?? a}</span>)}</td>

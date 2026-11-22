@@ -84,6 +84,9 @@ export const CLASSES: Record<string, { libelle: string; teinte: TeintePuce }> = 
   rotation_non_retrouvee: { libelle: 'Rotation non retrouvée', teinte: 'orange' },
   donnees_incompletes: { libelle: 'Données incomplètes', teinte: 'gris' },
   a_examiner: { libelle: 'À examiner (plusieurs candidats)', teinte: 'violet' },
+  tare_non_reference: { libelle: 'Tare de référence absente', teinte: 'orange' },
+  tare_non_validee: { libelle: 'Tare proposée, non validée', teinte: 'orange' },
+  ecart_net_sigtb: { libelle: 'Écart net SIGTB / net CBG hors seuil', teinte: 'rouge' },
 };
 
 export const STATUTS_ANOMALIE: Record<string, { libelle: string; teinte: TeintePuce }> = {

@@ -65,7 +65,7 @@ INSERT INTO public.fermetures_site (site_id, debut, fin, motif) VALUES
 
 -- Historique : 4 jours, 2 camions, 3 voyages chacun (departs 07:00, 09:00,
 -- 11:00), 40 t, trajet 50 min, chargement 10 min (journal).
-INSERT INTO public.trips (reference, planned_date, vehicle_id, departure_site_id, arrival_site_id, shift_id, etat, net_weight,
+INSERT INTO public.trips (reference, planned_date, vehicle_id, departure_site_id, arrival_site_id, shift_id, etat, net_weight_reception,
                           actual_departure_time, actual_arrival_time)
 SELECT 'T-D063-H-' || d || '-' || vv.n || '-' || k, '2001-03-01'::date + d, vv.veh::uuid,
        '00000000-0000-4000-a630-0000000000a1', '00000000-0000-4000-a630-0000000000a2', '00000000-0000-4000-a630-0000000000e1',
@@ -81,17 +81,17 @@ UNION ALL
 SELECT t.id, 'LOADING', 'LOADED', t.actual_departure_time - interval '10 minutes' FROM public.trips t WHERE t.reference LIKE 'T-D063-H-%';
 -- Jour J (2001-03-05) : 5 voyages du shift livres avant 10:00 (4 au depot A,
 -- 1 au depot B), 1 voyage livre sans shift.
-INSERT INTO public.trips (reference, planned_date, vehicle_id, departure_site_id, arrival_site_id, shift_id, etat, net_weight, actual_arrival_time)
+INSERT INTO public.trips (reference, planned_date, vehicle_id, departure_site_id, arrival_site_id, shift_id, etat, net_weight_reception, actual_arrival_time)
 SELECT 'T-D063-J-' || k, '2001-03-05', '00000000-0000-4000-a630-0000000000b1', '00000000-0000-4000-a630-0000000000a1',
        CASE WHEN k = 4 THEN '00000000-0000-4000-a630-0000000000a3'::uuid ELSE '00000000-0000-4000-a630-0000000000a2'::uuid END,
        '00000000-0000-4000-a630-0000000000e1', 'DELIVERED', 40,
        ('2001-03-05'::date + time '08:00' + k * interval '30 minutes') AT TIME ZONE 'Africa/Conakry'
   FROM generate_series(0, 4) k;
-INSERT INTO public.trips (reference, planned_date, vehicle_id, departure_site_id, arrival_site_id, shift_id, etat, net_weight) VALUES
+INSERT INTO public.trips (reference, planned_date, vehicle_id, departure_site_id, arrival_site_id, shift_id, etat, net_weight_reception) VALUES
   ('T-D063-J-SANS', '2001-03-05', '00000000-0000-4000-a630-0000000000b2', '00000000-0000-4000-a630-0000000000a1',
    '00000000-0000-4000-a630-0000000000a2', NULL, 'DELIVERED', 30);
 -- 2001-03-10 : un voyage livre de 40 t (revision a la baisse, m1).
-INSERT INTO public.trips (reference, planned_date, vehicle_id, departure_site_id, arrival_site_id, shift_id, etat, net_weight) VALUES
+INSERT INTO public.trips (reference, planned_date, vehicle_id, departure_site_id, arrival_site_id, shift_id, etat, net_weight_reception) VALUES
   ('T-D063-R-1', '2001-03-10', '00000000-0000-4000-a630-0000000000b3', '00000000-0000-4000-a630-0000000000a1',
    '00000000-0000-4000-a630-0000000000a2', NULL, 'DELIVERED', 40);
 -- Poste du shift jour la veille : 1 present en retard, 1 absent, 1 incident, 1 arret.
