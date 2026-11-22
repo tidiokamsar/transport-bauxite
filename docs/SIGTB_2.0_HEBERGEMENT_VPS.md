@@ -284,6 +284,7 @@ sauvegarde est prise avant chaque operation.
 | 2026-11-22 | `f878fe8` (PR #172, ecran de la note de geolocalisation, panneau des recommandations robuste) | front seul (build, release, verification du bundle) | bundle servi = construit ; REST 401 ; base inchangee (126 migrations) |
 | 2026-11-22 | `b945616` (PR #173, simulation D-165) | deployer.sh depuis un worktree detache au SHA annonce | 127 migrations jusqu'a 20261207090000 ; pgTAP serveur vert ; REST 401 ; base non redemarree ; sauvegarde 22:10 UTC ; RESTAURATION IDENTIQUE |
 | 2026-11-22 | `ada5865` (PR #175 : fiche FER D-179, retrait des saisies directes et regle carburant D-180, rejeu local sur l'image 17.6.1.136) | deployer.sh | 129 migrations jusqu'a 20261207110000 ; pgTAP serveur vert ; bundle servi = construit ; REST 401 ; base non redemarree ; sauvegarde 22:37 UTC ; RESTAURATION IDENTIQUE |
+| 2026-11-22 | `cb04383` (PR #176, documentation seule : remise du proprietaire, journal ; aucune migration nouvelle) | deployer.sh, a la demande du proprietaire | 129 migrations (inchange) ; pgTAP serveur vert ; bundle servi = construit ; REST 401 ; document-pdf 401 sans jeton ; base non redemarree ; RESTAURATION IDENTIQUE |
 ## 12. Pieces justificatives : service storage (D-083)
 
 Accord du proprietaire : D-069, reponse 2 (bucket prive, politiques par
