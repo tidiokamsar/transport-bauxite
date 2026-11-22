@@ -1,6 +1,6 @@
-# SIGTB : jumeau numérique de l'exploitation (première version, D-158)
+# SIGTB : jumeau numérique de l'exploitation (D-158, version 2D D-162)
 
-Statut : première version, rédigée aux lots 6 et 7 (D-158). Elle recense les objets numériques déjà représentés dans SIGTB, leurs sources et leur fiabilité, puis ce que le lot 11 doit ajouter. Aucun objet n'est simulé : un objet sans source affiche « sans données ».
+Statut : première version rédigée aux lots 6 et 7 (D-158) ; vue d'ensemble 2D, cycles et files d'attente ajoutés aux lots 11 et 12 (D-162, section 7 ; développés et testés au rejeu, non fusionnés, non déployés). Aucun objet n'est simulé : un objet sans source affiche « sans données ».
 
 Références : CDC directeur 4.2, 5.3, 5.7, 7.3, 8 ; `docs/SIGTB_GEOSPATIAL_SPEC.md` ; `docs/SIGTB_ARCHITECTURE_CIBLE.md` ; `docs/SIGTB_DATA_MODEL.md` ; D-151, D-156, D-158.
 
@@ -57,3 +57,22 @@ Le jumeau numérique est la représentation, à un instant donné, de l'état ph
 - Aucune donnée réelle tant qu'aucun terminal n'est en service (critère de sortie du lot 3) : tout est « testé », jamais « terminé » (A8).
 - Les positions reçues après le calcul de leur période ne sont pas rejouées dans les événements (`docs/SIGTB_GEOSPATIAL_SPEC.md` section 16).
 - Les voies n'ont pas encore de topologie (sens, intersections).
+
+## 7. Lots 11 et 12 : vue d'ensemble 2D, cycles, files (D-162)
+
+Migration `20261205100000_jumeau_cycles.sql` (lectures seulement, aucun stockage) ; détail des cycles : `docs/SIGTB_CYCLES_SPEC.md`.
+
+**Écran « Jumeau numérique »** (Exploitation, droit `trips` ou `gps_tracking`), sur la carte commune `Carte/CarteCommune.tsx` :
+
+| Couche ou panneau | Source | Fiabilité affichée |
+|---|---|---|
+| Zones, routes et tronçons, points de chargement et destinations (couches activables) | `v_zones_site` | Saisie ; « non localisé » sans géométrie ; capacité saisie ou « inconnue » |
+| Camions, chargeuses et pelles (couches activables) | `v_etats_flotte` + `vehicles.vehicle_type` (`loader`, `excavator`) | Dernière position qualifiée avec son âge ; couleur = état GPS, jamais l'état opérationnel ; marqueurs absents hors D-151 (mention) ; capacité « inconnue » si non saisie |
+| Files d'attente actuelles | `files_attente()` | Présents, dont sans position récente ; capacité ou « inconnue » ; camions actifs du site suivis par GPS |
+| Rotations en cours | `v_etats_flotte` (voyage) | État déclaré, état GPS du camion |
+| Alertes et dossiers ouverts | `v_file_controle` (D-160) | Priorité, délai dépassé |
+| Objectifs du jour et réalisé | `v_realisation_objectifs` (D-155) | Tonnage livré non définitif tant que non accepté |
+
+**Cycles et files** : phases reconstituées par rotation, chaque borne avec sa nature (observée GPS, déclarée, validée, ticket CBG), indicateurs par période, camion, chauffeur, shift, site, point de chargement et destination ; files à un instant à partir des présences en zones. Écran « Cycles et files d'attente » et panneau du tableau de bord.
+
+**Reste à faire** (hors lots 11 et 12) : rejeu de la carte à une heure passée, topologie des voies et distance de référence par itinéraire, fiabilité agrégée par terminal, placement des dossiers sur la carte (aujourd'hui en liste). Aucune 3D tant que la donnée géographique n'est pas validée (CDC 8).
