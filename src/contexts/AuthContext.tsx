@@ -210,6 +210,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       'vehicles': 'vehicles',
       'tires': 'vehicles',
       'documents': 'vehicles',
+      'appareils': 'vehicles',
       'drivers': 'drivers',
       'habilitations': 'drivers',
       'trips': 'trips',
