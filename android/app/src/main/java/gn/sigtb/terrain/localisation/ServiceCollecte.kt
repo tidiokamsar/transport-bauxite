@@ -154,7 +154,7 @@ class ServiceCollecte : Service() {
 
     private fun recevoir(m: Mesure) {
         val now = System.currentTimeMillis()
-        val q = QualificationLocale.qualifier(m, precedente, now)
+        val q = QualificationLocale.qualifier(m, precedente, now, terrain.etat.courant.parametresQualification())
         if (q.verdict != Verdict.ENREGISTRER) return
         precedente = m
         scope.launch { terrain.enregistrerMesure(m, q.drapeaux) }

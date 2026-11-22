@@ -13,6 +13,8 @@ data class EtatService(
     val finPrevueMs: Long?,
     /** Heure locale de reception de cette configuration (ms epoch). */
     val recueMs: Long,
+    /** `collecte_autorisee` de l'objet service : un service est ouvert sur cette tablette (D-157). */
+    val collecteAutorisee: Boolean? = null,
 )
 
 sealed class DecisionCollecte {
@@ -63,6 +65,7 @@ object PolitiqueCollecte {
         if (service.finPrevueMs != null && maintenantMs > service.finPrevueMs) {
             return DecisionCollecte.Bloquee("Fin de shift prevue depassee")
         }
+        if (service.collecteAutorisee != true) return DecisionCollecte.Bloquee("Aucun service chauffeur ouvert sur la tablette")
         if (service.noteInformationSignee != true) {
             return DecisionCollecte.Bloquee("Note d'information du chauffeur non signee")
         }

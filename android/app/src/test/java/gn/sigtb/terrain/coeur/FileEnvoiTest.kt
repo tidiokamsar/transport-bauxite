@@ -49,9 +49,26 @@ class FileEnvoiTest {
     }
 
     @Test
+    fun `accuse par position de appareil_envoyer_positions`() {
+        val a = AccuseLot(
+            "L1", 1, 1, listOf(AccuseLot.Rejet(12, "hors_service")), 11, null,
+            positions = listOf(
+                AccuseLot.AccusePosition(10, "c10", "acceptee", null),
+                AccuseLot.AccusePosition(11, "c11", "deja_recue", null),
+                AccuseLot.AccusePosition(12, "c12", "refusee", "hors_service"),
+            ),
+        )
+        val d = FileEnvoi.deciderPurge(listOf(10, 11, 12, 13), "L1", a)
+        assertEquals(listOf(10L, 11L), d.aSupprimer)
+        assertEquals(mapOf(12L to "hors_service"), d.aRejeter)
+        // 13 absente de l'accuse : remise en file, jamais purgee
+        assertEquals(listOf(13L), d.aRemettre)
+    }
+
+    @Test
     fun `taille de lot bornee par le contrat et reduite apres 413`() {
-        assertEquals(200, FileEnvoi.tailleLot(null, null))
-        assertEquals(200, FileEnvoi.tailleLot(500, null))
+        assertEquals(500, FileEnvoi.tailleLot(null, null))
+        assertEquals(500, FileEnvoi.tailleLot(900, null))
         assertEquals(50, FileEnvoi.tailleLot(50, null))
         assertEquals(1, FileEnvoi.tailleLot(0, null))
         assertEquals(100, FileEnvoi.tailleLot(200, FileEnvoi.reduireLot(200)))
