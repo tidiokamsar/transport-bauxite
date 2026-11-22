@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { ListePieces } from '../ui/PiecesJointes';
+import { PdfDocument } from './PdfDocument';
 import { estSignable, PREUVES, type StatutDocument } from './documents';
 
 // Actions sur un document (D-131, repris par D-137 ; extrait au deuxieme
 // usage, D-146) : visa ou signature, refus ou renvoi motive, retour du papier
 // signe, controle, correction par nouvelle version, annulation, archivage,
-// reimpression d'une copie identifiee. Le serveur verifie le role, l'ordre
+// reimpression d'une copie identifiee, PDF produit par le serveur (D-177).
+// Le serveur verifie le role, l'ordre
 // des etapes, le cachet, la separation des taches et les droits ; l'ecran ne
 // fait que presenter les actions et afficher la reponse du serveur.
 
@@ -33,6 +35,8 @@ export const ActionsDocument = ({ doc, peutEcrire, onFait, onCopie }: {
   const [cachets, setCachets] = useState<Cachet[]>([]);
   const [pieces, setPieces] = useState<Piece[]>([]);
   const [pieceChoisie, setPieceChoisie] = useState('');
+  // Derniere signature du circuit faite depuis cet ecran : PDF produit aussitot.
+  const [pdfAuto, setPdfAuto] = useState(false);
 
   useEffect(() => {
     supabase.from('documents_cachets').select('id, libelle, responsable, type_cachet').eq('actif', true)
@@ -40,11 +44,12 @@ export const ActionsDocument = ({ doc, peutEcrire, onFait, onCopie }: {
   }, []);
 
   useEffect(() => {
-    supabase.from('pieces_jointes').select('id, nom, depose_le')
+    supabase.from('pieces_jointes').select('id, nom, depose_le, chemin')
       .eq('objet_type', 'document').eq('objet_id', doc.id).is('annule_le', null)
       .order('depose_le', { ascending: false })
       .then(({ data }) => {
-        const p = (data ?? []) as Piece[];
+        // Le PDF produit par le serveur n'est pas le retour du papier signe (D-177).
+        const p = ((data ?? []) as (Piece & { chemin: string })[]).filter((x) => !x.chemin.includes('/original-'));
         setPieces(p); setPieceChoisie(p[0]?.id ?? '');
       });
   }, [doc.id, doc.statut]);
@@ -62,10 +67,14 @@ export const ActionsDocument = ({ doc, peutEcrire, onFait, onCopie }: {
     return data;
   };
 
-  const agir = (action: 'signe' | 'refuse' | 'retour_correction') => appeler('signer_document', {
-    p_document: doc.id, p_action: action, p_type_preuve: preuve, p_motif: motif.trim() || null, p_cachet: cachet || null,
-  }, () => (action === 'signe' ? 'Étape enregistrée.' : 'Décision enregistrée.'),
-  action === 'signe' ? undefined : 'Motif obligatoire pour refuser ou renvoyer (5 caractères au moins).');
+  const agir = async (action: 'signe' | 'refuse' | 'retour_correction') => {
+    const data = await appeler('signer_document', {
+      p_document: doc.id, p_action: action, p_type_preuve: preuve, p_motif: motif.trim() || null, p_cachet: cachet || null,
+    }, () => (action === 'signe' ? 'Étape enregistrée.' : 'Décision enregistrée.'),
+    action === 'signe' ? undefined : 'Motif obligatoire pour refuser ou renvoyer (5 caractères au moins).');
+    const statut = (data as { statut?: string } | null)?.statut;
+    if (action === 'signe' && (statut === 'signe' || statut === 'attente_retour')) setPdfAuto(true);
+  };
 
   const rattacher = () => {
     if (!pieceChoisie) { setErreur('Déposer puis choisir le document signé.'); return; }
@@ -166,6 +175,7 @@ export const ActionsDocument = ({ doc, peutEcrire, onFait, onCopie }: {
         </div>
       )}
       {doc.statut === 'archive' && <p className="text-xs text-stone-600">Document archivé. Empreinte finale : {doc.hash_final ?? 'sans donnée'}.</p>}
+      <PdfDocument documentId={doc.id} statut={doc.statut} auto={pdfAuto} />
     </div>
   );
 };
