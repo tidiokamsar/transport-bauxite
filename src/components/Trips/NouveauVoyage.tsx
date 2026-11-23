@@ -1,12 +1,15 @@
-import { useState } from 'react';
-import { BOUTON_PRINCIPAL, BOUTON_SECONDAIRE, ErreurFenetre, Fenetre } from '../ui/Fenetre';
+import { useMemo, useState } from 'react';
+import { CHAMP_FENETRE } from '../ui/Fenetre';
+import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
+import { routeDetail } from '../ui/routeur';
 import { supabase } from '../../lib/supabase';
 import type { SiteResume } from '../../contexts/SiteContext';
 
 // Creation d'un voyage par la fonction serveur creer_voyage : reference
 // generee par le serveur, voyage « affecte » si camion et chauffeur sont
 // choisis, sinon « planifie ». Aucun champ pre-rempli avec une valeur
-// inventee (prime, carburant, position).
+// inventee (prime, carburant, position). Page /operations/voyages/nouveau
+// (lot T4 restes : PageFormulaire, garde des changements non enregistres).
 
 export interface Option {
   id: string;
@@ -20,8 +23,6 @@ export const NouveauVoyage = ({
   chauffeurs,
   chargeuses,
   shifts,
-  onFermer,
-  onCree,
 }: {
   date: string;
   sites: SiteResume[];
@@ -29,37 +30,23 @@ export const NouveauVoyage = ({
   chauffeurs: Option[];
   chargeuses: Option[];
   shifts: Option[];
-  onFermer: () => void;
-  onCree: (id: string) => void;
 }) => {
-  const [form, setForm] = useState({
-    date,
-    origine: '',
-    destination: '',
-    camion: '',
-    chauffeur: '',
-    chargeuse: '',
-    shift: '',
-    note: '',
-  });
-  const [erreur, setErreur] = useState('');
-  const [enCours, setEnCours] = useState(false);
+  const initial = { date, origine: '', destination: '', camion: '', chauffeur: '', chargeuse: '', shift: '', note: '' };
+  const [form, setForm] = useState(initial);
+  const modifie = (Object.keys(initial) as (keyof typeof initial)[]).some((k) => form[k] !== initial[k]);
 
   const maj = (champ: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [champ]: e.target.value });
 
-  const valider = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.origine || !form.destination) {
-      setErreur('Choisissez l\'origine et la destination du voyage.');
-      return;
-    }
-    if (form.origine === form.destination) {
-      setErreur('L\'origine et la destination doivent être différentes.');
-      return;
-    }
-    setEnCours(true);
-    setErreur('');
+  const erreurs = useMemo(() => {
+    const e: string[] = [];
+    if (!form.date) e.push('Date prévue obligatoire.');
+    if (!form.origine || !form.destination) e.push("Choisissez l'origine et la destination du voyage.");
+    else if (form.origine === form.destination) e.push("L'origine et la destination doivent être différentes.");
+    return e;
+  }, [form]);
+
+  const valider = async (): Promise<{ erreur: string } | { vers: string }> => {
     const { data, error } = await supabase.rpc('creer_voyage', {
       p_planned_date: form.date,
       p_departure_site_id: form.origine,
@@ -71,75 +58,39 @@ export const NouveauVoyage = ({
       p_shift_id: form.shift || null,
       p_note: form.note || null,
     });
-    setEnCours(false);
-    if (error) {
-      setErreur(error.message);
-      return;
-    }
-    onCree(data as string);
+    if (error) return { erreur: error.message };
+    return { vers: routeDetail('trips', data as string) };
   };
 
-  const champ = 'w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20';
-  const liste = (valeur: string, onChange: ReturnType<typeof maj>, options: Option[], vide: string, requis = false) => (
-    <select value={valeur} onChange={onChange} className={champ} required={requis}>
+  const liste = (valeur: string, onChange: ReturnType<typeof maj>, options: Option[], vide: string) => (
+    <select value={valeur} onChange={onChange} className={CHAMP_FENETRE}>
       <option value="">{vide}</option>
       {options.map((o) => <option key={o.id} value={o.id}>{o.libelle}</option>)}
     </select>
   );
+  const optionsSites = sites.map((s) => ({ id: s.id, libelle: s.name }));
 
   return (
-    <Fenetre
-      titre="Nouveau voyage"
-      onFermer={onFermer}
-      enCours={enCours}
-      onSubmit={valider}
-      pied={<>
-        <button type="button" onClick={onFermer} disabled={enCours} className={BOUTON_SECONDAIRE}>Annuler</button>
-        <button type="submit" disabled={enCours} className={BOUTON_PRINCIPAL}>
-          {enCours ? 'Création...' : 'Créer le voyage'}
-        </button>
-      </>}
-    >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <ErreurFenetre className="sm:col-span-2">{erreur}</ErreurFenetre>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-stone-700">Date prévue *</span>
-            <input type="date" value={form.date} onChange={maj('date')} className={champ} required />
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-stone-700">Shift</span>
-            {liste(form.shift, maj('shift'), shifts, 'Non précisé')}
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-stone-700">Origine *</span>
-            {liste(form.origine, maj('origine'), sites.map((s) => ({ id: s.id, libelle: s.name })), 'Choisir un site', true)}
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-stone-700">Destination *</span>
-            {liste(form.destination, maj('destination'), sites.map((s) => ({ id: s.id, libelle: s.name })), 'Choisir un site', true)}
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-stone-700">Camion</span>
-            {liste(form.camion, maj('camion'), camions, 'À affecter plus tard')}
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-stone-700">Chauffeur</span>
-            {liste(form.chauffeur, maj('chauffeur'), chauffeurs, 'À affecter plus tard')}
-          </label>
-          <label className="block text-sm sm:col-span-2">
-            <span className="mb-1 block font-medium text-stone-700">Chargeuse ou pelle</span>
-            {liste(form.chargeuse, maj('chargeuse'), chargeuses, 'Non précisée')}
-          </label>
-          <label className="block text-sm sm:col-span-2">
-            <span className="mb-1 block font-medium text-stone-700">Note</span>
-            <textarea value={form.note} onChange={maj('note')} rows={2} className={champ} />
-          </label>
-          {sites.length === 0 && (
-            <p role="status" className="rounded-lg bg-orange-50 p-3 text-sm text-orange-900 sm:col-span-2">
-              Aucun site enregistré : créez d'abord les sites de chargement et de déchargement (Exploitation → Sites).
-            </p>
-          )}
-        </div>
-    </Fenetre>
+    <PageFormulaire vue="trips" module="Voyages et rotations" titre="Nouveau voyage" modifie={modifie} erreurs={erreurs}
+      onSoumettre={valider} libelleSoumettre="Créer le voyage"
+      description="Référence attribuée par le serveur ; voyage affecté si camion et chauffeur sont choisis, sinon planifié.">
+      {sites.length === 0 && (
+        <p role="status" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">
+          Aucun site enregistré : créez d'abord les sites de chargement et de déchargement (Administration → Sites).
+        </p>
+      )}
+      <SectionFormulaire titre="Trajet">
+        <ChampPage libelle="Date prévue *"><input type="date" value={form.date} onChange={maj('date')} className={CHAMP_FENETRE} /></ChampPage>
+        <ChampPage libelle="Shift">{liste(form.shift, maj('shift'), shifts, 'Non précisé')}</ChampPage>
+        <ChampPage libelle="Origine *">{liste(form.origine, maj('origine'), optionsSites, 'Choisir un site')}</ChampPage>
+        <ChampPage libelle="Destination *">{liste(form.destination, maj('destination'), optionsSites, 'Choisir un site')}</ChampPage>
+      </SectionFormulaire>
+      <SectionFormulaire titre="Ressources">
+        <ChampPage libelle="Camion">{liste(form.camion, maj('camion'), camions, 'À affecter plus tard')}</ChampPage>
+        <ChampPage libelle="Chauffeur">{liste(form.chauffeur, maj('chauffeur'), chauffeurs, 'À affecter plus tard')}</ChampPage>
+        <ChampPage libelle="Chargeuse ou pelle" className="sm:col-span-2">{liste(form.chargeuse, maj('chargeuse'), chargeuses, 'Non précisée')}</ChampPage>
+        <ChampPage libelle="Note" className="sm:col-span-2"><textarea value={form.note} onChange={maj('note')} rows={2} className={CHAMP_FENETRE} /></ChampPage>
+      </SectionFormulaire>
+    </PageFormulaire>
   );
 };

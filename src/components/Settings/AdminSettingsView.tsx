@@ -9,7 +9,8 @@ import { Delegations } from './Delegations';
 import { JournalConnexions } from './JournalConnexions';
 import { Referentiels } from './Referentiels';
 import { useAuth } from '../../contexts/AuthContext';
-import { Users, Building2, SlidersHorizontal, Edit, Plus, Search, UserX, UserCheck, MapPin, History, ListOrdered, FileStack, CircleDot } from 'lucide-react';
+import { PAGES_ADMIN, adresseAdminDepuisParametres } from './pagesAdmin';
+import { Users, Edit, Plus, Search, UserX, UserCheck } from 'lucide-react';
 import { ecrireRoute, naviguer, prendreAnnonce, routeAction, routeListe, routeNouveau, useRoute, type RouteApp } from '../ui/routeur';
 import { Badge, type TeinteStatut } from '../ui/Badge';
 import { Bandeau, Chargement, MessageErreur } from '../ui/Etats';
@@ -38,32 +39,6 @@ interface Profile {
   last_login: string;
 }
 
-/** Pages de l'Administration, dans l'ordre des anciens onglets. */
-const PAGES: { vue: string; onglet: string; libelle: string; icone: typeof Users; acces?: 'admin' | 'pneus' }[] = [
-  { vue: 'admin-utilisateurs', onglet: 'users', libelle: 'Utilisateurs', icone: Users },
-  { vue: 'admin-organisations', onglet: 'organisations', libelle: 'Organisations', icone: Building2 },
-  { vue: 'admin-affectations', onglet: 'affectations', libelle: 'Affectations multisites', icone: MapPin },
-  { vue: 'admin-delegations', onglet: 'delegations', libelle: 'Délégations', icone: UserCheck },
-  { vue: 'admin-connexions', onglet: 'connexions', libelle: 'Journal de connexion', icone: History },
-  { vue: 'admin-referentiels', onglet: 'referentiels', libelle: 'Référentiels et numérotation', icone: ListOrdered },
-  // Catalogue des fiches, cachets et delegations de signature (D-139) : administrateur.
-  { vue: 'admin-catalogue-fiches', onglet: 'catalogue-fiches', libelle: 'Catalogue des fiches et cachets', icone: FileStack, acces: 'admin' },
-  // Parametrage des pneus (D-141) : administrateur et ecriture maintenance.
-  { vue: 'admin-pneus', onglet: 'pneus', libelle: 'Pneus', icone: CircleDot, acces: 'pneus' },
-  { vue: 'admin-reglages', onglet: 'general', libelle: 'Général', icone: SlidersHorizontal },
-];
-
-/** Ancienne adresse de Parametres (onglet, compte) -> page de l'Administration. */
-export const adresseAdminDepuisParametres = (route: RouteApp): string => {
-  const { onglet, ...reste } = route.requete;
-  if (route.mode === 'nouveau') return ecrireRoute({ vue: 'admin-utilisateurs', mode: 'nouveau', requete: reste });
-  if ((route.mode === 'modifier' || route.mode === 'detail') && route.id) {
-    return ecrireRoute({ vue: 'admin-utilisateurs', mode: 'modifier', id: route.id, requete: reste });
-  }
-  const page = PAGES.find((p) => p.onglet === onglet) ?? PAGES[0];
-  return ecrireRoute({ vue: page.vue, mode: 'liste', requete: reste });
-};
-
 const useAccesAdmin = () => {
   const { hasPermission, profile } = useAuth();
   // Reglages serveur (table settings) : politique reservee a l'administrateur
@@ -76,7 +51,7 @@ const useAccesAdmin = () => {
 /** Cadre commun : titre, navigation entre les pages (liens), contenu. */
 const CadreAdmin = ({ vue, children }: { vue: string; children: ReactNode }) => {
   const { estAdmin, accesPneus } = useAccesAdmin();
-  const pages = PAGES.filter((p) => !p.acces || (p.acces === 'admin' ? estAdmin : accesPneus));
+  const pages = PAGES_ADMIN.filter((p) => !p.acces || (p.acces === 'admin' ? estAdmin : accesPneus));
   return (
     <div className="space-y-6">
       <div>

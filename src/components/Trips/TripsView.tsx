@@ -13,7 +13,6 @@ import { COLONNES_VOYAGE, type Voyage } from './types';
 import { NouveauVoyage, type Option } from './NouveauVoyage';
 import { RapportsVoyages } from './RapportsVoyages';
 import { adresseCanonique, ecrireRoute, naviguer, routeDetail, routeListe, routeNouveau, useRoute } from '../ui/routeur';
-import { FenetreEnPage } from '../ui/Fenetre';
 import { FilAriane } from '../ui/PageDetail';
 import { arianeModule } from '../ui/pages';
 import { STATUTS_ADMIN, estStatutAdmin, motifsStatut, type StatutAdmin, type StatutRotation } from './statutAdministratif';
@@ -194,21 +193,14 @@ const RegistreVoyages = () => {
 
   if (creation) {
     return (
-      <div className="space-y-5">
-        <FilAriane elements={arianeModule('trips', 'Voyages et rotations', { libelle: 'Nouveau voyage' })} />
-        <FenetreEnPage>
-          <NouveauVoyage
-            date={date}
-            sites={sites}
-            camions={options(vehicules, ['tipper', 'flatbed', 'tanker'])}
-            chauffeurs={chauffeurs.filter((c) => c.status === 'active').map((c) => ({ id: c.id, libelle: c.name }))}
-            chargeuses={options(vehicules, ['loader', 'excavator'])}
-            shifts={shifts.map((s) => ({ id: s.id, libelle: s.display_name }))}
-            onFermer={() => naviguer(routeListe('trips'))}
-            onCree={(id) => naviguer(routeDetail('trips', id), { remplacer: true, forcer: true })}
-          />
-        </FenetreEnPage>
-      </div>
+      <NouveauVoyage
+        date={date}
+        sites={sites}
+        camions={options(vehicules, ['tipper', 'flatbed', 'tanker'])}
+        chauffeurs={chauffeurs.filter((c) => c.status === 'active').map((c) => ({ id: c.id, libelle: c.name }))}
+        chargeuses={options(vehicules, ['loader', 'excavator'])}
+        shifts={shifts.map((s) => ({ id: s.id, libelle: s.display_name }))}
+      />
     );
   }
 
