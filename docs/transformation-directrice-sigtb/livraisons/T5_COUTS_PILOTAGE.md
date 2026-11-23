@@ -12,7 +12,7 @@ Premiere PR coherente : points (1), (2), (3) du mandat ; point (4) analyse et do
 | Point du mandat | Tickets du plan | Etat | Preuve |
 |---|---|---|---|
 | (1) Causes d'arret classees, DM et DO distinctes, MTBF et MTTR sur heures de marche | T5-01, T5-02 | TESTE | migration `20261213090000`, pgTAP 120 (24 assertions), vitest `disponibilite.test.ts`, e2e `analyses.spec.ts` |
-| (2) Cout par engin, nature (reel, contractuel, estime, budgete), ratios par km, heure productive, rotation, tonne | T5-05, T5-07 (partie engin) | TESTE | migration `20261213100000`, pgTAP 121 (22 assertions), e2e `analyses.spec.ts` |
+| (2) Cout par engin, nature (reel, contractuel, estime, budgete), ratios par km, heure productive, rotation, tonne | T5-05, T5-07 (partie engin) | TESTE | migration `20261213100000`, pgTAP 121 (24 assertions), e2e `analyses.spec.ts` |
 | (3) Rapports : tickets non rapproches, disponibilite, cout par engin | T5-03, T5-09 (2 sur 3) | TESTE | migration `20261213110000`, pgTAP 122 (12 assertions), vitest `rapports.test.ts`, e2e `rapports.spec.ts` |
 | (4) Un modele officiel de rapport de production | T5-15 | DOCUMENTE, non code | section 4 |
 | (5) File d'alertes unique | T5-12 | NON FAIT | section 5 |
@@ -42,7 +42,7 @@ Aucun etat « Utilisable » ni « Valide » : production sans donnees reelles (D
 
 | Poste | Regle | Resultat aujourd'hui |
 |---|---|---|
-| Location (reel, contractuel) | lignes portant l'engin des factures du loueur controlees (`controlee`, `notifiee`, `regularisee`, `conforme`) dont la periode est **incluse** dans la periode demandee ; reel = `montant_facture` (HT), contractuel = `montant_attendu` | Mesure si la facture existe ; facture a cheval (aucun prorata decide), non controlee, engin loue sans facture, propriete inconnue ou sous-traitant : non calculable. Ligne sans engin : listee « non imputee », jamais repartie |
+| Location (reel, contractuel) | lignes portant l'engin des factures du loueur controlees (`controlee`, `notifiee`, `regularisee`, `conforme`) dont la periode est **incluse** dans la periode demandee ; reel = `montant_facture` (HT), contractuel = `montant_attendu` | Mesure si la facture existe ; facture a cheval (aucun prorata decide), non controlee, facture portant une regularisation (avoir, deduction, remboursement non ventiles par engin : reel non calculable, contractuel conserve), engin loue sans facture, propriete inconnue ou sous-traitant : non calculable. Ligne sans engin : listee « non imputee », jamais repartie |
 | Carburant | litres des distributions validees non annulees | Non calculable des qu'un litre est distribue : methode de valorisation et devise non decidees (doc 15 section 7) |
 | Pneus | montages couvrant la periode | Non calculable si montage : repartition d'un cout de pneu entre ses montages non decidee, devise non portee |
 | Maintenance KOGON | sorties de stock vers l'engin ou ses OT, OT chiffres | Non calculable s'il y en a : devise du registre et des OT non consignee (doc 15 section 7). La vue `v_valorisation_stock` affiche GNF par convention (`20261121130000`) ; cette convention n'est pas reprise pour un cout tant que la devise n'est pas decidee |
@@ -81,10 +81,10 @@ Toutes additives et rejouables ; aucune migration existante modifiee ; aucune do
 | Controle | Resultat |
 |---|---|
 | `npm run typecheck` | 0 erreur |
-| `bash scripts/ci-qualite.sh` | voir PR |
-| `npx vitest run` | voir PR |
-| `bash scripts/rejeu-migrations.sh --tests` | voir PR (120 : 24, 121 : 22, 122 : 12) |
-| e2e Playwright `analyses.spec.ts`, `rapports.spec.ts` | voir PR |
+| `bash scripts/ci-qualite.sh` | typecheck 0 (baseline 0), lint 0 erreur, 15 avertissements (baseline 15), ordre des migrations conforme |
+| `npx vitest run` | 72 fichiers, 428 tests verts (2 a faire, preexistants) |
+| `bash scripts/rejeu-migrations.sh --tests` | 144 migrations sur 144 ; 93 fichiers pgTAP verts (120 : 24, 121 : 24, 122 : 12) ; test 91 (securite globale) vert apres revocation de `classes_causes_arret_immuable` a PUBLIC |
+| e2e Playwright `analyses.spec.ts`, `rapports.spec.ts` | 10 verts (dont 3 nouveaux) |
 
 ## 4. Modele officiel de rapport de production (point 4, documente)
 

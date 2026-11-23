@@ -18,7 +18,7 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(22);
+SELECT plan(24);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-b121-000000000001', 'controle.t121@exemple.invalid'),
@@ -130,6 +130,22 @@ SELECT ok((SELECT total_reel IS NULL AND raison_total LIKE 'montants HT%' FROM p
 SELECT ok((SELECT devise IS NULL AND total_reel IS NULL AND raison_total = 'aucun cout mesure sur la periode'
              FROM public.ratios_couts_engin('2001-06-01', '2001-06-30') WHERE registration = 'T121-K1'),
   'K1 en juin : aucun cout mesure, total NULL et raison (jamais 0)');
+RESET ROLE;
+
+-- 4 bis. Facture regularisee (avoir au niveau de la facture) : reel non ventile
+INSERT INTO public.factures_fournisseur (id, contrat_id, numero_fournisseur, date_facture, periode_debut, periode_fin, devise, montant_ht_facture, statut) VALUES
+  ('00000000-0000-4000-b121-000000000104', '00000000-0000-4000-b121-0000000000c1', 'T121-JUIL', '2001-08-02', '2001-07-01', '2001-07-31', 'USD', 400, 'controlee');
+INSERT INTO public.factures_fournisseur_lignes (facture_id, vehicle_id, libelle, montant_facture, montant_attendu) VALUES
+  ('00000000-0000-4000-b121-000000000104', '00000000-0000-4000-b121-0000000000b1', 'L1 juillet', 400, 380);
+INSERT INTO public.regularisations_fournisseur (facture_id, date_regularisation, montant, mode) VALUES
+  ('00000000-0000-4000-b121-000000000104', '2001-08-10', 20, 'avoir');
+SET LOCAL ROLE authenticated;
+SELECT ok((SELECT statut = 'non_calculable' AND montant IS NULL AND raison LIKE 'facture du loueur regularisee%'
+             FROM public.couts_engin('2001-07-01', '2001-07-31') WHERE registration = 'T121-L1' AND poste = 'location' AND nature = 'reel'),
+  'facture regularisee : location reelle non calculable (avoir non ventile par engin)');
+SELECT is((SELECT concat_ws('|', statut, montant) FROM public.couts_engin('2001-07-01', '2001-07-31')
+             WHERE registration = 'T121-L1' AND poste = 'location' AND nature = 'contractuel'),
+  'mesure|380', 'facture regularisee : le montant contractuel reste mesure');
 RESET ROLE;
 
 -- 5. Lecteur sans droit sur les factures ni le carburant : dit, jamais 0

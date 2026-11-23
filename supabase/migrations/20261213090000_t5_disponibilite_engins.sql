@@ -66,6 +66,7 @@ BEGIN
   RAISE EXCEPTION 'Classement des causes d''arret immuable : definir une nouvelle version' USING ERRCODE = '42501';
 END;
 $$;
+REVOKE EXECUTE ON FUNCTION public.classes_causes_arret_immuable() FROM PUBLIC, anon;
 DROP TRIGGER IF EXISTS classes_causes_arret_immuable ON public.classes_causes_arret;
 CREATE TRIGGER classes_causes_arret_immuable BEFORE UPDATE OR DELETE ON public.classes_causes_arret
   FOR EACH ROW EXECUTE FUNCTION public.classes_causes_arret_immuable();

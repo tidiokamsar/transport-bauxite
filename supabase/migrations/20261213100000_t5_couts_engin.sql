@@ -18,7 +18,9 @@
      Regles (aucune cle de repartition inventee, aucune devise supposee) :
      - location : lignes, portant l'engin, des factures du loueur controlees
        (controlee, notifiee, regularisee, conforme) dont la periode est
-       incluse dans la periode demandee ; reel = montant facture (HT),
+       incluse dans la periode demandee ; reel = montant facture (HT, non
+       calculable si la facture porte une regularisation, qui n'est pas
+       ventilee par engin),
        contractuel = montant attendu du controle. Engin loue sans telle
        facture, facture a cheval ou non controlee : non calculable. Ligne
        sans engin : non imputee (aucune cle), listee sans engin.
@@ -83,7 +85,8 @@ BEGIN
   -- Location : lignes de facture du loueur rattachees a l'engin
   lignes_loueur AS (
     SELECT l.vehicle_id, f.devise, f.statut AS statut_facture, l.montant_facture, l.montant_attendu,
-           (f.periode_debut >= p_debut AND f.periode_fin <= p_fin) AS incluse
+           (f.periode_debut >= p_debut AND f.periode_fin <= p_fin) AS incluse,
+           EXISTS (SELECT 1 FROM public.regularisations_fournisseur rg WHERE rg.facture_id = f.id) AS regularisee
       FROM public.factures_fournisseur_lignes l
       JOIN public.factures_fournisseur f ON f.id = l.facture_id
      WHERE f.periode_debut <= p_fin AND f.periode_fin >= p_debut
@@ -92,7 +95,8 @@ BEGIN
     SELECT ll.vehicle_id,
            count(*) FILTER (WHERE ll.incluse AND ll.statut_facture <> 'saisie') AS controlees,
            count(*) FILTER (WHERE NOT ll.incluse) AS a_cheval,
-           count(*) FILTER (WHERE ll.incluse AND ll.statut_facture = 'saisie') AS non_controlees
+           count(*) FILTER (WHERE ll.incluse AND ll.statut_facture = 'saisie') AS non_controlees,
+           count(*) FILTER (WHERE ll.incluse AND ll.regularisee) AS regularisees
       FROM lignes_loueur ll WHERE ll.vehicle_id IS NOT NULL GROUP BY ll.vehicle_id
   ),
   loc_devise AS (
@@ -144,7 +148,7 @@ BEGIN
   lignes AS (
     -- Location, reel et contractuel
     SELECT e.id, e.registration, k.nature, ld.reel AS m0, ld.attendu AS m1, ld.devise,
-           ld.sans_attendu, l.a_cheval, l.non_controlees, e.propriete
+           ld.sans_attendu, l.a_cheval, l.non_controlees, l.regularisees, e.propriete
       FROM engins e
       LEFT JOIN loc l ON l.vehicle_id = e.id
       LEFT JOIN loc_devise ld ON ld.vehicle_id = e.id
@@ -155,10 +159,12 @@ BEGIN
          CASE WHEN NOT v_lit_factures OR x.propriete IN ('inconnue', 'sous_traitant') THEN 'non_calculable'
               WHEN x.propriete = 'kogon' THEN 'sans_objet'
               WHEN coalesce(x.a_cheval, 0) > 0 OR coalesce(x.non_controlees, 0) > 0 OR x.devise IS NULL THEN 'non_calculable'
+              WHEN x.nature = 'reel' AND coalesce(x.regularisees, 0) > 0 THEN 'non_calculable'
               WHEN x.nature = 'contractuel' AND x.m1 IS NULL THEN 'non_calculable'
               ELSE 'mesure' END,
          CASE WHEN v_lit_factures AND x.propriete = 'kogon' THEN 0::numeric
               WHEN v_lit_factures AND x.propriete = 'loue' AND coalesce(x.a_cheval, 0) = 0 AND coalesce(x.non_controlees, 0) = 0
+                   AND NOT (x.nature = 'reel' AND coalesce(x.regularisees, 0) > 0)
               THEN CASE WHEN x.nature = 'reel' THEN x.m0 ELSE x.m1 END END,
          x.devise, CASE WHEN x.devise IS NOT NULL THEN 'HT' END, NULL::numeric, NULL::text,
          CASE WHEN NOT v_lit_factures THEN 'factures du loueur non lisibles avec vos droits'
@@ -167,6 +173,8 @@ BEGIN
               WHEN x.propriete = 'kogon' THEN 'engin de KOGON : aucune location'
               WHEN coalesce(x.a_cheval, 0) > 0 THEN x.a_cheval || ' ligne(s) de facture du loueur a cheval sur la periode : aucune repartition au prorata n''est decidee'
               WHEN coalesce(x.non_controlees, 0) > 0 THEN x.non_controlees || ' ligne(s) de facture du loueur non controlee(s)'
+              WHEN x.devise IS NOT NULL AND x.nature = 'reel' AND coalesce(x.regularisees, 0) > 0
+                THEN 'facture du loueur regularisee (avoir, deduction ou remboursement au niveau de la facture) : aucune repartition par engin decidee'
               WHEN x.devise IS NULL THEN 'aucune facture controlee du loueur couvrant la periode'
               WHEN x.nature = 'contractuel' AND x.m1 IS NULL THEN x.sans_attendu || ' ligne(s) sans montant attendu au controle'
               END,
