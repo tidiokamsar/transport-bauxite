@@ -24,13 +24,13 @@ export const buildCSV = (data: Record<string, unknown>[]): string => {
   ].join('\n');
 };
 
-export const exportToCSV = (data: any[], filename: string) => {
+export const exportToCSV = (data: object[], filename: string) => {
   if (!data || data.length === 0) {
     void informer('Aucune donnée à exporter');
     return;
   }
 
-  const csvContent = buildCSV(data);
+  const csvContent = buildCSV(data as Record<string, unknown>[]);
 
   const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
@@ -72,10 +72,6 @@ export const imprimerTableau = (titre: string, mentions: string[], lignes: Recor
   fenetre.focus();
   fenetre.print();
   return true;
-};
-
-export const exportToExcel = (data: any[], filename: string) => {
-  exportToCSV(data, filename);
 };
 
 export const exportToPDF = (title: string, data: any[], _filename: string) => {
