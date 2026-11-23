@@ -6,34 +6,38 @@ A lire en premier a chaque reprise de session.
 |---|---|
 | Mandat | Transformation autonome du 2026-11-23 (remplace les instructions precedentes ; seules les operations reelles irreversibles, les depenses, les engagements contractuels et le deploiement en production attendent une autorisation) |
 | Depot de travail | `C:/Users/ELHAMADOUTIDIANEDIAL/Projets/wt-transfo` (worktree git ; le checkout principal est partage avec une autre session) |
-| Branche en cours | `transfo/t0-fondations` (depuis `origin/main` `8cd7c65`) |
-| Lot en cours | T0 Fondations (`lots/T0_FONDATIONS.md`) |
-| Ticket en cours | T0-11 (verification du test global de securite au rejeu) |
-| Decision ouverte par le lot | D-191 (a reporter dans `docs/SIGTB_2.0_DECISIONS.md` a la fusion) |
-| Production | Non touchee. Version `cb04383` ; aucun deploiement sans autorisation |
+| Branche en cours | `transfo/t1-une-porte` (depuis `main` `ed0a068`, apres fusion du lot T0, PR #181) |
+| Lot en cours | T1 Une porte par donnee (`lots/T1_UNE_PORTE_PAR_DONNEE.md`), premiere livraison |
+| Decision ouverte | D-192 (consignee dans `docs/SIGTB_2.0_DECISIONS.md`) |
+| Production | Non touchee. Version `cb04383` ; lots T0 et T1 fusionnes ou en cours, non deployes (autorisation requise) |
 
-## Etat des tickets T0
+## Lots
+
+| Lot | Etat | Preuve |
+|---|---|---|
+| T0 Fondations | FUSIONNE (PR #181), non deploye | rejeu 132/132, pgTAP 84 fichiers, vitest 403, revue independante |
+| T1 premiere livraison | EN COURS (teste localement) | voir ci-dessous |
+
+## Etat des tickets T1
 
 | Ticket | Etat | Preuve |
 |---|---|---|
-| T0-01 test de la recherche | TESTE | vitest 69 fichiers verts (403 tests) |
-| T0-02 fonction de positions aleatoires | IMPLEMENTE | migration `20261208090000`, test 88 |
-| T0-03 `log_user_activity` | IMPLEMENTE | migration `20261208090000`, test 88 |
-| T0-04 separation sur la tare | IMPLEMENTE | migration `20261208100000`, test 89 |
-| T0-05 ordre des migrations | TESTE | `scripts/controle-ordre-migrations.sh` (cas hors ordre refuse), branche dans `ci-qualite.sh` et `deploy/vps/appliquer-migrations.sh` |
-| T0-06 ecrans sur sources GPS abandonnees | IMPLEMENTE | `DashboardView.tsx` lit `v_dernieres_positions` ; `CarteFlotte.tsx` sur `urlTuiles` ; e2e mis a jour |
-| T0-07 paie retiree du menu | IMPLEMENTE | entree retiree, `PayrollView` en bandeau "non repris", deux modales supprimees |
-| T0-08 `geofence-monitor` | IMPLEMENTE | dossier supprime (jamais deploye) |
-| T0-09 CSP et refus d'appareil | A FAIRE | touche le serveur partage : la partie Caddy attend une autorisation de deploiement |
-| T0-10 rejeu et restauration | EN COURS | rejeu local ; restauration serveur au prochain deploiement autorise |
-| T0-11 securite globale | IMPLEMENTE | migration `20261208110000` (revocations `anon`), test 91 |
-| T0-12 porte qualite et etat connu | A FAIRE | |
+| T1-01 tonnage retenu unique | TESTE | migration `20261209090000`, test 92 (10 assertions) |
+| T1-02 vues de realisation | TESTE | meme migration ; tests 10, 41, 46 inchanges et verts |
+| T1-03 lecteurs d'interface | PARTIEL | indicateur serveur et vues realignes ; restent quatre calculs dans le navigateur (`Dashboard/indicateurs.ts` `tonnageVoyage`, `bilanVoyages`, `tonnesParHeure` ; `Trips/cycle.ts` `tonnageVoyage` lu par `TripsView.tsx` et `Operations/EtapeVoyage.tsx`) a remplacer par la lecture de `v_tonnage_voyages` (deuxieme livraison T1) |
+| T1-04 colonnes heritees declarees non sources | A FAIRE | |
+| T1-05 a T1-07 une porte pour le ticket CBG | A FAIRE | defaut KD-04 |
+| T1-08 tarif a la date d'operation (facture CBG) | TESTE | migration `20261209130000`, test 94 (9 assertions) |
+| T1-09 meme regle controle loueur | TESTE pour le controle ; `dossier_financier` A FAIRE | migration `20261209140000`, test 95 |
+| T1-10 heures productives exigees a la saisie FP | A FAIRE | le controle rend deja la ligne "a completer" sans elles |
+| T1-11 controle sur heures productives et tolerance | TESTE | test 95 (8 assertions) ; tests 19 et 21 ajustes (heures productives = heures de marche) ; reglage expose dans Parametres |
+| T1-12 a T1-16 | A FAIRE | |
 
 ## Prochaine action exacte
 
-1. Lire le resultat du rejeu de diagnostic (`test-results/rejeu-t0.log`) ; si les tests 88, 89, 91 echouent, corriger ; si l'echec en cascade se reproduit, diagnostiquer le conteneur (`docker logs`).
-2. E2E du tableau de bord : `npx playwright test e2e/tableau-de-bord.spec.ts`.
-3. Commit, PR, fusion du lot T0 (partie sans serveur), puis T1.
+1. Lire `test-results/rejeu-t1.log` (rejeu complet) ; corriger toute regression.
+2. Relecture independante (argent) de `20261209130000` et `20261209140000`.
+3. Commit, PR, fusion de la premiere livraison T1 ; puis T1-05 a T1-07 (une porte pour le ticket CBG), T1-13, T1-14, `dossier_financier`, T1-10, T1-03 restant.
 
 ## Commande de reprise
 

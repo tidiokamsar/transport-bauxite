@@ -40,9 +40,11 @@ INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, veh
 -- D-148 (I3) : seuls les pointages des fiches validees comptent au controle.
 INSERT INTO public.fiches_terrain (id, numero, type, date_fiche, site_id, statut, etat) VALUES
   ('00000000-0000-4000-9300-0000000000f1', 'FP-010910-901', 'pointage_engins', '2001-09-10', '00000000-0000-4000-9300-0000000000a1', 'saisie', 'validee');
-INSERT INTO public.pointages_engins (fiche_id, vehicle_id, index_debut, index_fin) VALUES
-  ('00000000-0000-4000-9300-0000000000f1', '00000000-0000-4000-9300-0000000000b1', 1000, 1100),
-  ('00000000-0000-4000-9300-0000000000f1', '00000000-0000-4000-9300-0000000000b2', 500, 550);
+-- D-192 (T1-11) : le controle compte les heures productives ; ici egales aux
+-- heures de marche pour garder les attentes historiques.
+INSERT INTO public.pointages_engins (fiche_id, vehicle_id, index_debut, index_fin, heures_productives) VALUES
+  ('00000000-0000-4000-9300-0000000000f1', '00000000-0000-4000-9300-0000000000b1', 1000, 1100, 100),
+  ('00000000-0000-4000-9300-0000000000f1', '00000000-0000-4000-9300-0000000000b2', 500, 550, 50);
 INSERT INTO public.immobilisations (vehicle_id, debut, fin, cause, imputation, description, statut) VALUES
   ('00000000-0000-4000-9300-0000000000b1', '2001-09-15 00:00+00', '2001-09-15 10:00+00', 'panne', 'loueur', 'x', 'cloturee');
 

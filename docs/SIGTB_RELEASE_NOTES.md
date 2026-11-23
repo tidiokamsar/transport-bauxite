@@ -1,5 +1,13 @@
 # SIGTB : notes de version
 
+## Version non deployee : lot T1, premiere livraison (D-192), 2026-11-23
+
+Chiffres qui changent a la lecture (aucune facture reelle n'existe a ce jour, D-190) :
+- **Tonnes livrees** (tableau de bord, planification, indicateurs) : meme regle que le centre de pilotage. Un voyage reconcilie compte pour son tonnage retenu ; sinon son tonnage provisoire (releve CBG rapproche, ticket CBG, pesee d'arrivee, releve KOGON) ; un voyage sans poids n'est jamais compte pour 0.
+- **Facture CBG** : un avenant signe en cours de periode n'est plus applique aux voyages anterieurs ; une ligne par version du contrat.
+- **Controle des factures Neemba** : les engins factures a l'heure sont controles sur les heures productives des fiches validees. Une fiche validee sans heures productives rend la ligne "a completer". Nouveau reglage : tolerance du controle (Parametres).
+
+
 > **Erratum du 2026-11-15 (D-070).** Des entrees de ce document portent les dates du 2026-11-16, du 2026-11-17 ou du 2026-11-18. Ces dates sont fausses : le travail correspondant a ete fait le 2026-11-15. L'horodatage des commits et l'heure du serveur, lus par `date -u`, le confirment. Les entrees sont laissees telles quelles pour la tracabilite ; seul cet erratum les corrige. Les numeros de migration `20261116...` a `20261120...` sont des identifiants de sequence, pas des dates : les versions deja appliquees en production ne sont pas renommees.
 
 

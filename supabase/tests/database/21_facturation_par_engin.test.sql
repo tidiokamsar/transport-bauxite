@@ -44,9 +44,10 @@ INSERT INTO public.sites (id, name, type) VALUES ('00000000-0000-4000-9400-00000
 -- D-148 (I3) : seuls les pointages des fiches validees comptent au controle.
 INSERT INTO public.fiches_terrain (id, numero, type, date_fiche, site_id, statut, etat) VALUES
   ('00000000-0000-4000-9400-0000000000f1', 'FP-010910-911', 'pointage_engins', '2001-09-10', '00000000-0000-4000-9400-0000000000a1', 'saisie', 'validee');
-INSERT INTO public.pointages_engins (fiche_id, vehicle_id, index_debut, index_fin) VALUES
-  ('00000000-0000-4000-9400-0000000000f1', '00000000-0000-4000-9400-0000000000b2', 500, 550),
-  ('00000000-0000-4000-9400-0000000000f1', '00000000-0000-4000-9400-0000000000b3', 1000, 1010);
+-- D-192 (T1-11) : heures productives egales aux heures de marche (attentes historiques).
+INSERT INTO public.pointages_engins (fiche_id, vehicle_id, index_debut, index_fin, heures_productives) VALUES
+  ('00000000-0000-4000-9400-0000000000f1', '00000000-0000-4000-9400-0000000000b2', 500, 550, 50),
+  ('00000000-0000-4000-9400-0000000000f1', '00000000-0000-4000-9400-0000000000b3', 1000, 1010, 10);
 -- Voyages du camion : 200 + 200 = 400 km valides livres en septembre.
 INSERT INTO public.trips (id, reference, planned_date, vehicle_id, etat, km_start, km_end) VALUES
   ('00000000-0000-4000-9400-000000000011', 'TEST-ENG-T1', '2001-09-05', '00000000-0000-4000-9400-0000000000b1', 'DELIVERED', 100, 300),
