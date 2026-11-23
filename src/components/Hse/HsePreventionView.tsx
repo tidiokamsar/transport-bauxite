@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
+import { AvisLimite } from '../ui/AvisLimite';
 import { jourIso } from '../Pilotage/pilotage';
 import {
   criticite, ETATS_PLAN, ETATS_RESTITUTION, etatEcheanceEpi, GRAVITES_CONSTAT, STATUTS_DOTATION, STATUTS_INSPECTION, TYPES_EPI,
@@ -325,6 +326,8 @@ export const HsePreventionView = () => {
     <nav className="flex flex-wrap gap-2" aria-label="Rubriques HSE">{ONGLETS.map((o) => <button key={o.id} onClick={() => { setOnglet(o.id); vider(); }}
       aria-pressed={onglet === o.id} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${onglet === o.id ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white'}`}>{o.libelle}</button>)}</nav>
     {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+    <AvisLimite nombre={dotations?.length} limite={300} quoi="dotations d'EPI" />
+    <AvisLimite nombre={plans?.length} limite={200} quoi="plans de prévention" />
     {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
     {onglet === 'epi' && ongletEpi()}
     {onglet === 'risques' && ongletRisques()}

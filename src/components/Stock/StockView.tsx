@@ -3,10 +3,13 @@ import { BookmarkPlus, Plus, Printer, RefreshCw, ScanLine, Warehouse } from 'luc
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatNombre } from '../Dashboard/indicateurs';
-import { PageListe } from '../ui/PageListe';
+import { PageListe, type SourceServeur } from '../ui/PageListe';
 import { Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { ecrireRoute, naviguer, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
+import type { DefinitionServeur } from '../ui/listeServeur';
+import { AvisLimite } from '../ui/AvisLimite';
+import { requetePaginee } from '../ui/requeteListe';
 import {
   COLONNES_ARTICLE, COLONNES_DEPOT, COLONNES_MOUVEMENT, COLONNES_RESERVATION, LIBELLE_MOUVEMENT_STOCK, LIBELLE_SUIVI, ONGLETS_LISTE_STOCK, STATUT_RESERVATION,
   TYPES_DEPOT, VUE_STOCK, alerteArticle, idRouteStock, lireIdRouteStock,
@@ -65,6 +68,14 @@ const saisie = (objet: SaisieStock) => ecrireRoute({ vue: VUE_STOCK, mode: 'nouv
 
 const BOUTON = 'flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm';
 
+// Pagination serveur du registre des mouvements (T2-17).
+const DEFINITION_MOUVEMENTS: DefinitionServeur<MouvementStock> = {
+  recherche: ['movement_number', 'reference_piece', 'motif'],
+  tri: { numero: 'movement_number', date: 'movement_date', type: 'movement_type', quantite: 'quantity' },
+  triDefaut: { colonne: 'movement_date', sens: 'desc' },
+  filtres: [{ id: 'type', champ: 'movement_type' }, { id: 'article', champ: 'stock_item_id' }],
+};
+
 const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
   const { hasPermission } = useAuth();
   const peutEcrire = hasPermission('stock', 'create') || hasPermission('stock', 'edit');
@@ -72,7 +83,9 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
   const [articles, setArticles] = useState<ArticleStock[] | null>(null);
   const [depots, setDepots] = useState<DepotStock[] | null>(null);
   const [dispo, setDispo] = useState<DisponibiliteStock[]>([]);
-  const [mouvements, setMouvements] = useState<MouvementStock[] | null>(null);
+  // Onglet Mouvements pagine cote serveur (T2-17) : contre-mouvements et lots lus pour la page affichee.
+  const [annules, setAnnules] = useState<Set<string>>(new Set());
+  const [lotsPage, setLotsPage] = useState<LigneLotMouvement[]>([]);
   const [reservations, setReservations] = useState<Reservation[] | null>(null);
   const [lots, setLots] = useState<LotEnStock[]>([]);
   const [lotsMouvements, setLotsMouvements] = useState<LigneLotMouvement[]>([]);
@@ -87,11 +100,10 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
   useEffect(() => { dernierOnglet = onglet; }, [onglet]);
 
   const charger = useCallback(async () => {
-    const [a, d, l, m, s, r, lo, lm, o, v] = await Promise.all([
+    const [a, d, l, s, r, lo, lm, o, v] = await Promise.all([
       supabase.from('stock_items').select(COLONNES_ARTICLE).order('item_code'),
       supabase.from('warehouses').select(COLONNES_DEPOT).order('code'),
       supabase.from('v_stock_disponibilite').select('stock_item_id, warehouse_id, quantite, reserve, libre'),
-      supabase.from('stock_movements').select(COLONNES_MOUVEMENT).order('movement_date', { ascending: false }).limit(300),
       supabase.from('sites').select('id, name').order('name'),
       supabase.from('v_reservations_stock').select(COLONNES_RESERVATION).order('reserve_le', { ascending: false }).limit(300),
       supabase.from('v_stock_lots').select('stock_item_id, warehouse_id, code, quantite').neq('quantite', 0),
@@ -101,11 +113,10 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
       supabase.from('vehicles').select('id, registration').order('registration'),
     ]);
     // Toute lecture en echec est signalee (D-067 revue C8), jamais une liste vide silencieuse.
-    setErreur([a, d, l, m, s, r, lo, lm, o, v].map((x) => x.error?.message).find(Boolean) ?? '');
+    setErreur([a, d, l, s, r, lo, lm, o, v].map((x) => x.error?.message).find(Boolean) ?? '');
     setArticles(a.error ? null : (a.data ?? []) as ArticleStock[]);
     setDepots(d.error ? null : (d.data ?? []) as DepotStock[]);
     setDispo((l.data ?? []) as DisponibiliteStock[]);
-    setMouvements(m.error ? null : (m.data ?? []) as MouvementStock[]);
     setSites(new Map((s.data ?? []).map((x) => [x.id as string, x.name as string])));
     setReservations(r.error ? null : (r.data ?? []) as Reservation[]);
     setLots((lo.data ?? []) as LotEnStock[]);
@@ -129,9 +140,24 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
   const parDepot = useCallback((articleId: string) => dispo.filter((l) => l.stock_item_id === articleId && Number(l.quantite) !== 0)
     .map((l) => `${depot.get(l.warehouse_id)?.code ?? '?'} ${l.quantite}`).join(' · '), [dispo, depot]);
   const reserve = useCallback((articleId: string) => dispo.filter((l) => l.stock_item_id === articleId).reduce((s, l) => s + Number(l.reserve ?? 0), 0), [dispo]);
-  const annules = useMemo(() => new Set((mouvements ?? []).map((m) => m.annule_mouvement_id).filter(Boolean)), [mouvements]);
-  const lotsDe = useCallback((mouvementId: string) => lotsMouvements.filter((x) => x.stock_movement_id === mouvementId)
-    .map((x) => `${x.code} ×${Math.abs(x.quantite)}`).join(' · '), [lotsMouvements]);
+  const lotsDe = useCallback((mouvementId: string) => lotsPage.filter((x) => x.stock_movement_id === mouvementId)
+    .map((x) => `${x.code} ×${Math.abs(x.quantite)}`).join(' · '), [lotsPage]);
+  const serveurMouvements = useMemo((): SourceServeur<MouvementStock> => ({
+    requete: () => requetePaginee<MouvementStock>('stock_movements', COLONNES_MOUVEMENT),
+    definition: DEFINITION_MOUVEMENTS,
+    surPage: async (page: MouvementStock[]) => {
+      const ids = page.map((m) => m.id);
+      if (!ids.length) { setAnnules(new Set()); setLotsPage([]); return; }
+      const [an, lt] = await Promise.all([
+        supabase.from('stock_movements').select('annule_mouvement_id').in('annule_mouvement_id', ids),
+        supabase.from('v_stock_lots_mouvements').select('id, code, quantite, stock_movement_id, movement_number, movement_date, movement_type, stock_item_id, from_warehouse_id, to_warehouse_id, reference_piece, annule')
+          .in('stock_movement_id', ids),
+      ]);
+      if (an.error || lt.error) setErreur(an.error?.message ?? lt.error?.message ?? '');
+      setAnnules(new Set((an.data ?? []).map((x) => x.annule_mouvement_id as string)));
+      setLotsPage((lt.data ?? []) as LigneLotMouvement[]);
+    },
+  }), []);
   const codeArticle = (id: string) => article.get(id)?.item_code ?? '?';
   const codeDepot = useCallback((id: string | null) => (id ? depot.get(id)?.code ?? '?' : '—'), [depot]);
   const alerte = useCallback((a: ArticleStock) => alerteArticle({ active: a.active, quantity_in_stock: quantite.get(a.id) ?? 0, minimum_threshold: a.minimum_threshold }), [quantite]);
@@ -228,12 +254,12 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
       vide={{ message: 'Aucun article', detail: 'Créez les articles, puis constituez leur stock par une fiche de réception (FRE) ou d\'inventaire (FINV).' }} provenance={provenance} />;
   }
   if (onglet === 'mouvements') {
-    return <PageListe {...commun} lignes={mouvements} colonnes={colMouvements} filtres={filtresMouvements} cle={(m) => idRouteStock('mouvement', m.id)}
+    return <PageListe {...commun} serveur={serveurMouvements} colonnes={colMouvements} filtres={filtresMouvements} cle={(m) => idRouteStock('mouvement', m.id)}
       libelleOuverture={(m) => `Fiche ${m.movement_number}`} placeholderRecherche="Rechercher un mouvement, une pièce..." nomExport="registre-stocks"
-      vide={{ message: 'Aucun mouvement' }} provenance={<Provenance source="300 derniers mouvements du registre ; une erreur se corrige par annulation (contre-mouvement)" heure={heure} />} />;
+      vide={{ message: 'Aucun mouvement' }} provenance={<Provenance source="registre complet des mouvements, lu page par page ; une erreur se corrige par annulation (contre-mouvement)" heure={heure} />} />;
   }
   if (onglet === 'reservations') {
-    return <PageListe {...commun} lignes={reservations} colonnes={colReservations} filtres={filtresReservations} cle={(r) => idRouteStock('reservation', r.id)}
+    return <PageListe {...commun} lignes={reservations} limite={300} colonnes={colReservations} filtres={filtresReservations} cle={(r) => idRouteStock('reservation', r.id)}
       libelleOuverture={(r) => `Fiche ${r.numero}`} placeholderRecherche="Rechercher une réservation..." nomExport="reservations-stock"
       vide={{ message: 'Aucune réservation', detail: 'Une réservation déduit une quantité du stock libre pour un ordre de travail, un engin ou une affectation, sans sortie physique.' }} provenance={provenance} />;
   }
@@ -256,6 +282,7 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
       </div>
       {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
       {onglets}
+      {onglet === 'lots' && <AvisLimite nombre={lotsMouvements.length} quoi="lignes de lots" />}
       {onglet === 'lots'
         ? <LotsStock lots={lots} mouvements={lotsMouvements} article={codeArticle} depot={(id) => codeDepot(id)} />
         : <ValorisationStock version={version} article={(id) => (article.get(id) ? `${article.get(id)!.item_code} · ${article.get(id)!.name}` : '?')} depot={(id) => codeDepot(id)} />}

@@ -107,6 +107,7 @@ const ListePostes = () => {
       titre="Postes de travail"
       sousTitre="Ouverture, équipe, événements, passation et clôture validée de chaque shift"
       lignes={postes}
+      limite={500}
       erreur={erreur}
       colonnes={colonnes}
       filtres={filtres}

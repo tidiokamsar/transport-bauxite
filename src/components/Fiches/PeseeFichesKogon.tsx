@@ -3,6 +3,7 @@ import { ArrowUpDown, Download, Pencil, Printer, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { exportToCSV } from '../../lib/exports';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
+import { AvisLimite } from '../ui/AvisLimite';
 import { routeDetail } from '../ui/routeur';
 import { ApercuFeuilles } from './socle/ApercuFeuilles';
 import { ETATS_VISIBLES, ROTATION_PAR, imprimerFichePeseeAgent, reimprimerFiche, routeSaisieFiche, type EtatVisible } from './socle/socle';
@@ -117,6 +118,7 @@ export const PeseeFichesKogon = ({ ctx }: { ctx: ContextePesee }) => {
 
   return <div className="space-y-5">
     {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+    <AvisLimite nombre={fiches?.length} limite={1000} quoi="fiches de pesée" />
     {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
 
     {ctx.peutEcrire && <Panneau titre="Imprimer une feuille de relevé de pesée (FCBG)">

@@ -127,7 +127,7 @@ export const FicheStockage = ({ id }: { id: string }) => {
             <div className="flex justify-end">
               <button type="button" onClick={exporter} disabled={!mouvements.lignes?.length} className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm disabled:opacity-50">Exporter CSV</button>
             </div>
-            <Relation titre="Mouvements" lignes={mouvements.lignes} erreur={mouvements.erreur} cle={(m) => m.id} vide="Aucun mouvement"
+            <Relation titre="Mouvements" lignes={mouvements.lignes} limite={500} erreur={mouvements.erreur} cle={(m) => m.id} vide="Aucun mouvement"
               lien={(m) => routeDetail(VUE_STOCKS, idRoute('mouvement', m.id))}
               colonnes={[
                 { libelle: 'N°', valeur: (m) => `n° ${m.numero}` },

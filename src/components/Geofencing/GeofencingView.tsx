@@ -8,6 +8,7 @@ import {
   COULEURS_DEFAUT, LIBELLES_TYPES_ZONE, coordonneesVersGeoJSON, formaterDuree, formaterHeure, geoJSONVersTexte, lireGeoJSON, pointsDe, urlTuiles, type Geometrie,
 } from '../Carte/carte';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
+import { AvisLimite } from '../ui/AvisLimite';
 import { routeDetail } from '../ui/routeur';
 
 // Georeperage (D-158, lot 7) : un seul referentiel geographique, celui des
@@ -169,6 +170,7 @@ export default function GeofencingView() {
         </div>
       </header>
       {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      <AvisLimite nombre={evenements.length} limite={500} quoi="passages de zone" />
       {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
 
       <div className="grid gap-4 xl:grid-cols-3">
