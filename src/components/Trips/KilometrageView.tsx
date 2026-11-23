@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { exportToCSV } from '../../lib/exports';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
+import { AvisLimite } from '../ui/AvisLimite';
 import { BoutonPieces } from '../ui/PiecesJointes';
 import { ETATS_LIVRES, MOMENTS, mesurer, motifRequis, type MomentReleve, type Releve } from './kilometrage';
 import { useRoute } from '../ui/routeur';
@@ -161,6 +162,7 @@ const KilometrageVoyages = () => {
       </div>
     </header>
     {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+    <AvisLimite nombre={voyages?.length} limite={300} quoi="voyages de la période" />
     {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
     {livres.length > 0 && <p className="text-sm text-stone-600">{livres.length} voyage(s) livré(s) sur la période, dont <b>{aValider}</b> sans distance validée (kilomètres non contrôlables tant qu'ils restent sans validation).</p>}
 

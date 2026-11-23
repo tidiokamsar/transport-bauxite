@@ -133,6 +133,7 @@ const ListeInterventions = () => {
       titre="Interventions du loueur"
       sousTitre="Engins loués immobilisés : demande à Neemba, prise en charge, rapport, remise en service validée"
       lignes={interventions}
+      limite={500}
       erreur={erreur}
       colonnes={colonnes}
       filtres={filtres}

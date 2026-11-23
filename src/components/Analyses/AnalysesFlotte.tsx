@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '../../lib/supabase';
+import { lireTout } from '../ui/listeServeur';
+import { paginable } from '../ui/requeteListe';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { CAUSES, type Cause } from '../Maintenance/immobilisations';
@@ -165,12 +167,14 @@ export const SanteFlotteView = () => {
     Promise.all([
       supabase.rpc('fiabilite_engins', { p_du: du.toISOString(), p_au: au.toISOString() }),
       supabase.from('immobilisations').select('vehicle_id, cause, debut').eq('statut', 'ouverte'),
-      supabase.from('trips').select('vehicle_id').gte('planned_date', du.toISOString().slice(0, 10)).in('etat', ['DELIVERED', 'ACCEPTED', 'CLOSED', 'DISPUTED']),
+      // Comptage sur tous les voyages des 30 jours, lus par lots (T2-17) : jamais sur une liste amputee a 1 000 lignes.
+      lireTout(() => paginable<{ vehicle_id: string | null }>(supabase.from('trips').select('vehicle_id')
+        .gte('planned_date', du.toISOString().slice(0, 10)).in('etat', ['DELIVERED', 'ACCEPTED', 'CLOSED', 'DISPUTED']))),
     ]).then(([f, i, t]) => {
       setFiab(new Map(((f.data ?? []) as Fiabilite[]).map((x) => [x.vehicle_id, x])));
       setArrets(new Map(((i.data ?? []) as { vehicle_id: string; cause: Cause; debut: string }[]).map((x) => [x.vehicle_id, x])));
       const c = new Map<string, number>();
-      for (const v of (t.data ?? []) as { vehicle_id: string | null }[]) if (v.vehicle_id) c.set(v.vehicle_id, (c.get(v.vehicle_id) ?? 0) + 1);
+      for (const v of t.erreur ? [] : t.lignes) if (v.vehicle_id) c.set(v.vehicle_id, (c.get(v.vehicle_id) ?? 0) + 1);
       setVoyages(c);
       setHeure(new Date());
     });

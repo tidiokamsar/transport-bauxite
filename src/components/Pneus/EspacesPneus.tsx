@@ -185,7 +185,7 @@ export const EspaceInspections = ({ droits }: { droits: DroitsPneus }) => {
       <MentionFiche texte={TEXTE_FICHES_PNEUS} saisir={routeSaisieFiche(VUE_PNEUS)}
         imprimer={droits.ecriture ? { libelle: 'Imprimer une fiche FPN', vers: routeImpressionFichePneu('fpn') } : undefined} />
       <PageListe vue={VUE_PNEUS} titre="Inspections" sousTitre="Date réelle d'inspection distincte de la saisie ; un constat critique ouvre une proposition d'immobilisation (jamais automatique)."
-        lignes={insp.lignes} erreur={[insp.erreur, codes.erreur].filter(Boolean).join(' ')} colonnes={colonnes} filtres={filtres}
+        lignes={insp.lignes} limite={500} erreur={[insp.erreur, codes.erreur].filter(Boolean).join(' ')} colonnes={colonnes} filtres={filtres}
         cle={(i) => i.id} libelleOuverture={(i) => `Inspection du ${dateHeure(i.inspecte_le)}`}
         ouvrir={(i) => naviguer(routeDetail(VUE_PNEUS, i.tire_id, 'inspections'))}
         nomExport="inspections-pneus" vide={{ message: 'Aucune inspection enregistrée', detail: 'Lisez le code du pneu à la douchette pour saisir une inspection.' }}
@@ -281,7 +281,7 @@ export const EspaceStocks = () => {
           { libelle: 'Nombre', valeur: (s) => s.nombre },
         ]}
         note="Calculé depuis l'état des carcasses, lui-même recalculé par le journal des opérations (aucun solde saisi). Transfert entre sites : fiche du pneu." />
-      <PageListe vue={VUE_PNEUS} titre="Mouvements" lignes={mvts.lignes} erreur={[mvts.erreur, sites.erreur, engins.erreur].filter(Boolean).join(' ')}
+      <PageListe vue={VUE_PNEUS} titre="Mouvements" lignes={mvts.lignes} limite={500} erreur={[mvts.erreur, sites.erreur, engins.erreur].filter(Boolean).join(' ')}
         colonnes={colonnes} filtres={filtres} cle={(m) => m.id} libelleOuverture={(m) => `Pneu ${m.code_sigtb}`}
         ouvrir={(m) => naviguer(routeDetail(VUE_PNEUS, m.tire_id, 'chronologie'))}
         nomExport="mouvements-pneus" vide={{ message: 'Aucun mouvement' }} provenance={<Provenance source="v_pneus_mouvements (500 plus récents)" />} onActualiser={mvts.recharger} />
@@ -358,7 +358,7 @@ export const EspacePerformance = () => {
           { libelle: 'Km restants projetés', valeur: (u) => nombre(u.km_restants_projetes, 'km', 0) ?? 'Données insuffisantes' },
         ]}
         note={usure.lignes && insuffisantes > 0 ? `${insuffisantes} pneu${insuffisantes > 1 ? 's' : ''} monté${insuffisantes > 1 ? 's' : ''} : données insuffisantes.` : undefined} />
-      <Relation titre="Épisodes de service" lignes={episodes.lignes} erreur={[episodes.erreur, codes.erreur].filter(Boolean).join(' ')} vide="Aucun épisode" cle={(e) => `${e.tire_id}-${e.numero_episode}`}
+      <Relation titre="Épisodes de service" lignes={episodes.lignes} limite={300} erreur={[episodes.erreur, codes.erreur].filter(Boolean).join(' ')} vide="Aucun épisode" cle={(e) => `${e.tire_id}-${e.numero_episode}`}
         colonnes={[
           { libelle: 'Pneu', valeur: (e) => <LienPneu id={e.tire_id} codes={codes.carte} onglet="rechapages" /> },
           { libelle: 'Épisode', valeur: (e) => e.numero_episode },
@@ -502,7 +502,7 @@ export const EspaceParametrage = ({ droits }: { droits: DroitsPneus }) => {
           { libelle: 'Actif', valeur: (c) => (c.actif ? 'Oui' : 'Non') },
         ]}
         note={ecrire ? <a href={routeSaisie('critere')} className={LIEN}>Nouveau critère</a> : undefined} />
-      <Relation titre="Journal du paramétrage" lignes={journal.lignes} erreur={journal.erreur} vide="Aucune modification" cle={(j) => j.id}
+      <Relation titre="Journal du paramétrage" lignes={journal.lignes} limite={100} erreur={journal.erreur} vide="Aucune modification" cle={(j) => j.id}
         colonnes={[
           { libelle: 'Le', valeur: (j) => dateHeure(j.le) },
           { libelle: 'Objet', valeur: (j) => j.objet },

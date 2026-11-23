@@ -3,6 +3,7 @@ import { Bell, CheckCheck, ClipboardList, FileSignature, Inbox, RefreshCw } from
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
+import { AvisLimite } from '../ui/AvisLimite';
 import { routeDetail } from '../ui/routeur';
 import { ETATS_FICHE } from '../Fiches/cycleFiche';
 import { TYPES_FICHE } from '../Fiches/fiches';
@@ -111,6 +112,7 @@ export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => vo
 
     <Panneau titre={`Fiches à valider (${fiches?.length ?? 0})`}>
       {erreurFiches && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurFiches}</p>}
+      <AvisLimite nombre={fiches?.length} limite={200} quoi="fiches à valider" />
       {fiches === null ? <p>Chargement…</p> : fiches.length === 0 ? <SansDonnees message="Aucune fiche saisie en attente de validation" /> :
         <ul className="divide-y divide-stone-100 text-sm">{fiches.map((f) => {
           const parMoi = !!user && f.saisie_par === user.id;
@@ -128,6 +130,7 @@ export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => vo
 
     <Panneau titre={`Documents à viser ou signer (${aSigner.length})`}>
       {erreurDocuments && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurDocuments}</p>}
+      <AvisLimite nombre={documents?.length} limite={200} quoi="documents en attente" />
       {documents === null ? <p>Chargement…</p> : aSigner.length === 0 ? <SansDonnees message="Aucun document n'attend votre visa ou votre signature" /> :
         <ul className="divide-y divide-stone-100 text-sm">{aSigner.map((d) => {
           const page = pageDocument(d);

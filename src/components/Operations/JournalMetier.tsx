@@ -82,6 +82,7 @@ export const JournalMetier = ({ tripId, vehiculeIds, chauffeurId }: { tripId: st
   return (
     <div className="space-y-2">
       <Relation<LigneMetier>
+        limite={300}
         titre="Journal du voyage, du camion et du chauffeur"
         lignes={lignes}
         erreur={erreur}

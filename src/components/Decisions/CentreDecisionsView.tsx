@@ -123,6 +123,7 @@ const FileControle = ({ onAllerA }: { onAllerA: (vue: string) => void }) => {
         titre="Centre des décisions"
         sousTitre="Poste de commandement : événements terrain et alertes à traiter, par priorité puis ancienneté"
         lignes={lignes}
+        limite={500}
         erreur={erreur}
         colonnes={colonnes}
         filtres={filtres}

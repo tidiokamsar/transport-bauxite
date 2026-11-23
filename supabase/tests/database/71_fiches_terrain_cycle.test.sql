@@ -75,7 +75,8 @@ INSERT INTO api SELECT unnest(ARRAY[
   'public.controler_fiche(uuid)', 'public.renvoyer_fiche_correction(uuid, text)', 'public.valider_fiche(uuid, text, integer)',
   'public.archiver_fiche(uuid)', 'public.suivre_fiche(uuid, text, text, timestamptz)', 'public.annuler_fiche(uuid, text)',
   'public.terminer_saisie_fiche(uuid, text)', 'public.saisir_rotation(uuid, uuid, jsonb)',
-  'public.saisir_pointage(uuid, uuid, numeric, numeric, text, text, jsonb)', 'public.saisir_carburant(uuid, numeric, text, jsonb)'
+  -- saisir_pointage : fermee aux comptes (20261210130000, D-193 ; test 98).
+  'public.saisir_carburant(uuid, numeric, text, jsonb)'
 ]::regprocedure[]);
 SELECT ok(NOT EXISTS (SELECT 1 FROM api WHERE has_function_privilege('anon', f, 'EXECUTE'))
           AND NOT EXISTS (SELECT 1 FROM api WHERE NOT has_function_privilege('authenticated', f, 'EXECUTE')),

@@ -89,6 +89,7 @@ export const RegistreObjectifs = ({ nomSite, nomShift }: { nomSite: (id: string)
       titre="Registre des objectifs"
       sousTitre="Toutes les versions définies, révisées ou annulées (500 plus récentes)"
       lignes={lignes}
+      limite={500}
       erreur={erreur}
       colonnes={colonnes}
       filtres={filtres}
