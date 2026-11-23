@@ -17,13 +17,16 @@
 
 import { supabase } from './supabase';
 import { FileHorsLigne } from './fileHorsLigne';
+import { copiesLecture } from './copiesLecture';
 import type { AccuseSync } from './accusesSync';
 import {
   magasinLocalStorage, magasinMemoire, ouvrirMagasinIndexedDb, reprendreFileLocalStorage, type MagasinFile,
 } from './stockageHorsLigne';
 
 export { interpreterAccuse, type AccuseSync, type DecisionAccuse } from './accusesSync';
-export { LISTE_BLANCHE_INITIALE, type OfflineTransaction, type StatutFile, type DiagnosticFile } from './fileHorsLigne';
+export {
+  ABANDON_PERMIS, LISTE_BLANCHE_INITIALE, type OfflineTransaction, type StatutFile, type DiagnosticFile, type ResultatAbandon,
+} from './fileHorsLigne';
 
 const CANAL = 'sigtb-file-hors-ligne';
 const navigateur = typeof window !== 'undefined';
@@ -93,6 +96,8 @@ if (navigateur) {
   }, 30000);
   supabase.auth.onAuthStateChange((_evenement, session) => {
     void offlineManager.definirCompte(session?.user?.id ?? null);
+    // Copies de lecture (T6-05) : effacees a la deconnexion et a l'expiration de session.
+    if (!session) void copiesLecture.effacerTout();
   });
 }
 

@@ -31,6 +31,7 @@ const RecouvrementView = lazy(() => import('../components/Facturation/Recouvreme
 const FacturesNeembaView = lazy(() => import('../components/Contrats/FacturesNeembaView').then(m => ({ default: m.FacturesNeembaView })));
 const TripsView = lazy(() => import('../components/Trips/TripsView').then(m => ({ default: m.TripsView })));
 const SecuriteCompte = lazy(() => import('../components/Auth/SecuriteCompte').then(m => ({ default: m.SecuriteCompte })));
+const SaisiesHorsLigneView = lazy(() => import('../components/Offline/SaisiesHorsLigneView').then(m => ({ default: m.SaisiesHorsLigneView })));
 const PostesView = lazy(() => import('../components/Postes/PostesView').then(m => ({ default: m.PostesView })));
 const InterventionsLoueurView = lazy(() => import('../components/Maintenance/InterventionsLoueurView').then(m => ({ default: m.InterventionsLoueurView })));
 const TicketsCbgView = lazy(() => import('../components/Fiches/TicketsCbgView').then(m => ({ default: m.TicketsCbgView })));
@@ -80,6 +81,7 @@ const HsePreventionView = lazy(() => import('../components/Hse/HsePreventionView
 const SitesView = lazy(() => import('../components/Sites/SitesView').then(m => ({ default: m.SitesView })));
 const ShiftsView = lazy(() => import('../components/Shifts/ShiftsView').then(m => ({ default: m.ShiftsView })));
 const InfrastructuresView = lazy(() => import('../components/Sites/InfrastructuresView').then(m => ({ default: m.InfrastructuresView })));
+const DelaisView = lazy(() => import('../components/Delais/DelaisView').then(m => ({ default: m.DelaisView })));
 const PredictiveMaintenanceView = lazy(() => import('../components/Analyses/AnalysesFlotte').then(m => ({ default: m.FiabiliteEnginsView })));
 const DriverBehaviorAnalyticsView = lazy(() => import('../components/Analyses/AnalysesFlotte').then(m => ({ default: m.PerformanceChauffeursView })));
 const TCOAnalysisView = lazy(() => import('../components/Analyses/AnalysesFlotte').then(m => ({ default: m.CoutTonneView })));
@@ -102,6 +104,7 @@ const ECRANS: Record<string, Rendu> = {
   drivers: () => <DriversView />,
   trips: () => <TripsView />,
   'securite-compte': () => <SecuriteCompte />,
+  'saisies-hors-ligne': () => <SaisiesHorsLigneView />,
   postes: () => <PostesView />,
   'tickets-cbg': () => <TicketsCbgView />,
   habilitations: () => <HabilitationsView />,
@@ -158,6 +161,7 @@ const ECRANS: Record<string, Rendu> = {
   'hse-prevention': () => <HsePreventionView />,
   sites: () => <SitesView />,
   infrastructures: () => <InfrastructuresView />,
+  delais: () => <DelaisView />,
   shifts: () => <ShiftsView />,
   'fleet-health': () => (
     <OngletsVue onglets={[
