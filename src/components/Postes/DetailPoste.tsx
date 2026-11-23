@@ -76,7 +76,6 @@ export const DetailPoste = ({ id }: { id: string }) => {
   const p = trouver(poste.lignes, id);
   const reference = p ? `${noms.shift || 'Poste'} · ${noms.site} · ${new Date(`${p.date_poste}T00:00:00`).toLocaleDateString('fr-FR')}` : 'Poste';
   const possible = (a: Parameters<typeof actionPosteInterdite>[0]) => Boolean(p) && actionPosteInterdite(a, p?.statut ?? '', droits) === null;
-  const nomMembre = (m: Membre) => (m.driver_id ? noms.chauffeurs.get(m.driver_id) ?? 'Chauffeur' : m.vehicle_id ? noms.engins.get(m.vehicle_id) ?? 'Engin' : 'Membre');
 
   // Journal des etats (D-087) ; a defaut (postes anterieurs au journal), les
   // horodatages enregistres sur le poste. Evenements consignes en plus.
@@ -136,7 +135,8 @@ export const DetailPoste = ({ id }: { id: string }) => {
             <Relation titre="Équipe" lignes={equipe.lignes} erreur={equipe.erreur} cle={(m) => m.id} vide="Aucun membre affecté"
               lien={(m) => (m.driver_id ? routeDetail('drivers', m.driver_id) : m.vehicle_id ? routeDetail('vehicles', m.vehicle_id) : routeDetail(VUE_POSTES, id, 'relations'))}
               colonnes={[
-                { libelle: 'Membre', valeur: nomMembre },
+                { libelle: 'Chauffeur', valeur: (m) => (m.driver_id ? noms.chauffeurs.get(m.driver_id) ?? 'Chauffeur' : 'Engin seul') },
+                { libelle: 'Camion', valeur: (m) => (m.vehicle_id ? noms.engins.get(m.vehicle_id) ?? 'Engin' : 'Sans camion') },
                 { libelle: 'Présence', valeur: (m) => (m.present === null ? <Puce teinte="gris">Non pointé</Puce> : m.present
                   ? <Puce teinte="vert">Présent{m.retard_minutes ? ` (retard ${m.retard_minutes} min)` : ''}</Puce>
                   : <Puce teinte="rouge">Absent : {m.motif_absence}</Puce>) },

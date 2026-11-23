@@ -24,7 +24,7 @@ import { FICHES_POSTE, TEXTE_FICHES_POSTE, routeImpressionFichePoste } from './t
 interface Membre { id: string; poste_id: string; driver_id: string | null; vehicle_id: string | null }
 
 const TITRES: Record<ActionPoste, string> = {
-  affecter: 'Ajouter un chauffeur au poste', pointer: 'Pointer la présence', consigner: 'Consigner un événement',
+  affecter: 'Affecter un chauffeur et son camion au poste', pointer: 'Pointer la présence', consigner: 'Consigner un événement',
   cloturer: 'Clore le poste', valider: 'Valider la clôture du poste',
 };
 
@@ -37,7 +37,8 @@ export const ActionPosteVue = ({ id, action }: { id: string; action: string; req
   const [chargement, setChargement] = useState(true);
   const [membres, setMembres] = useState<Membre[]>([]);
   const [chauffeurs, setChauffeurs] = useState<{ id: string; name: string }[]>([]);
-  const [champs, setChamps] = useState({ chauffeur: '', categorie: 'information', description: '' });
+  const [engins, setEngins] = useState<{ id: string; registration: string; site_id: string | null }[]>([]);
+  const [champs, setChamps] = useState({ chauffeur: '', camion: '', categorie: 'information', description: '' });
   const poser = (k: keyof typeof champs, v: string) => setChamps((c) => ({ ...c, [k]: v }));
 
   useEffect(() => {
@@ -45,11 +46,13 @@ export const ActionPosteVue = ({ id, action }: { id: string; action: string; req
       lire<Poste>(supabase.from('postes').select(COLONNES_POSTE).eq('id', id), 'poste'),
       lire<Membre>(supabase.from('postes_equipe').select('id, poste_id, driver_id, vehicle_id').eq('poste_id', id), 'équipe du poste'),
       supabase.from('drivers').select('id, name').eq('status', 'active').order('name'),
-    ]).then(async ([p, e, d]) => {
+      supabase.from('vehicles').select('id, registration, site_id').neq('status', 'sold').order('registration'),
+    ]).then(async ([p, e, d, v]) => {
       const ligne = trouver(p.lignes, id);
       setPoste(ligne);
       setMembres((e.lignes ?? []).filter((m) => m.poste_id === id));
       setChauffeurs((d.data ?? []) as { id: string; name: string }[]);
+      setEngins((v.data ?? []) as { id: string; registration: string; site_id: string | null }[]);
       setErreur(p.erreur || e.erreur || (ligne ? '' : 'Poste introuvable ou hors de votre périmètre.'));
       if (ligne) {
         const [sh, si] = await Promise.all([
@@ -85,16 +88,26 @@ export const ActionPosteVue = ({ id, action }: { id: string; action: string; req
     pret: boolean; confirmer: string; succes: string; description: string; executer: () => PromiseLike<{ error: { message: string } | null }>; champs?: ReactNode;
   }> = {
     affecter: {
-      pret: Boolean(champs.chauffeur), confirmer: 'Ajouter', succes: 'Chauffeur ajouté au poste.',
-      description: 'Le chauffeur rejoint l\'équipe du poste ; sa présence se pointe ensuite depuis la fiche.',
-      executer: () => supabase.rpc('affecter_au_poste', { p_poste_id: id, p_driver_id: champs.chauffeur, p_vehicle_id: null }),
+      pret: Boolean(champs.chauffeur), confirmer: 'Affecter', succes: champs.camion ? 'Chauffeur affecté au camion pour ce poste.' : 'Chauffeur ajouté au poste.',
+      description: 'Le chauffeur rejoint l\'équipe du poste sur le camion choisi : c\'est cette affectation que la tablette du camion propose à l\'ouverture du service, et que le dispatch reprend. Une relève (second chauffeur sur le même camion) reste possible. Sa présence se pointe ensuite par la fiche FPR.',
+      executer: () => supabase.rpc('affecter_au_poste', { p_poste_id: id, p_driver_id: champs.chauffeur, p_vehicle_id: champs.camion || null }),
       champs: (
-        <ChampPage libelle="Chauffeur *">
-          <select value={champs.chauffeur} onChange={(e) => poser('chauffeur', e.target.value)} className={CHAMP_FENETRE}>
-            <option value="">Choisir</option>
-            {chauffeurs.filter((c) => !membres.some((m) => m.driver_id === c.id)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </ChampPage>
+        <>
+          <ChampPage libelle="Chauffeur *">
+            <select value={champs.chauffeur} onChange={(e) => poser('chauffeur', e.target.value)} className={CHAMP_FENETRE}>
+              <option value="">Choisir</option>
+              {chauffeurs.filter((c) => !membres.some((m) => m.driver_id === c.id)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </ChampPage>
+          <ChampPage libelle="Camion" aide="Camion conduit pendant ce poste. Laisser vide pour un chauffeur de réserve.">
+            <select value={champs.camion} onChange={(e) => poser('camion', e.target.value)} className={CHAMP_FENETRE}>
+              <option value="">Sans camion (réserve)</option>
+              {engins.filter((v) => !poste?.site_id || !v.site_id || v.site_id === poste.site_id)
+                .filter((v) => !membres.some((m) => m.vehicle_id === v.id && m.driver_id === null))
+                .map((v) => <option key={v.id} value={v.id}>{v.registration}{membres.some((m) => m.vehicle_id === v.id) ? ' (relève)' : ''}</option>)}
+            </select>
+          </ChampPage>
+        </>
       ),
     },
     consigner: {
