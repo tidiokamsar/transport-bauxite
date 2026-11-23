@@ -1,0 +1,20 @@
+# Journal d'execution
+
+Une ligne par action significative ; dates par `date -u`.
+
+| Date (UTC) | Lot / ticket | Action | Resultat |
+|---|---|---|---|
+| 2026-11-23 | - | Mandat de transformation autonome recu ; branche `transfo/t0-fondations` creee depuis `8cd7c65` | - |
+| 2026-11-23 | T0-01 | Attentes du test des reglages mises a jour (10 cles GPS ajoutees par D-156 a D-158) | vitest 69/69 fichiers, 403 tests verts |
+| 2026-11-23 | T0-02, T0-03 | Migration `20261208090000` : fonction de positions aleatoires revoquee et archivee ; `log_user_activity` a chemin fige et session obligatoire | rejeu 131/131 |
+| 2026-11-23 | T0-04 | Migration `20261208100000` : `valider_tare` refuse le proposant, son delegant et son delegue | rejeu 131/131 |
+| 2026-11-23 | T0-11 | Mesure sur base rejouee : 630 fonctions SECURITY DEFINER dont 2 sans `search_path` ; 98 fonctions executables par `anon` dont 26 SECURITY DEFINER ; 0 table sans RLS ; 0 table RLS sans politique ; 0 politique d'ecriture ouverte | constat |
+| 2026-11-23 | T0-11 | Migration `20261208110000` : revocation `anon` hors liste blanche (fonctions d'appareil a jeton, gardes du stockage), droits `authenticated` rendus explicites ; `search_path` des 2 fonctions ; test permanent 91 | rejeu 132/132 migrations |
+| 2026-11-23 | T0 | Rejeu avec tests : echec en cascade a partir du test 50 (sortie vide : conteneur probablement indisponible) ; meme symptome qu'au premier passage du 2026-11-23 matin ; diagnostic en cours | a diagnostiquer |
+| 2026-11-23 | T0-06 | Tableau de bord rebranche sur `v_dernieres_positions` ; position ancienne grisee et annoncee ; fond de carte par `urlTuiles` | typecheck 0, lint 0 erreur |
+| 2026-11-23 | T0-07 | Paie retiree du menu, ecran remplace par un bandeau "non repris", `PayrollModal` et `PayrollDetailsModal` supprimees | lint 41 vers 28 avertissements, baseline abaissee a 28 |
+| 2026-11-23 | T0-05 | `scripts/controle-ordre-migrations.sh` + arret dans `deploy/vps/appliquer-migrations.sh` + branche dans `ci-qualite.sh` | cas factice refuse, cas reel conforme |
+| 2026-11-23 | T0-08 | `supabase/functions/geofence-monitor` retire (jamais deploye, `installer.sh`) | - |
+| 2026-11-23 | T0 | Relecture independante : aucun bloquant ; corrige : droit `anon` par defaut du schema `public` retire, controle d'ordre etendu (index, renommages, clone superficiel), date affichee pour une position non du jour, position non qualifiee distinguee, libelle "aucune position visible avec vos droits", `service_role` retire de la fonction archivee, test 89 avec message et chemin de delegation | rejeu 132/132, pgTAP 84 fichiers verts, vitest 403, e2e flotte et tableau de bord verts |
+| 2026-11-23 | T0 | Ecart : retrait global du droit PUBLIC par defaut essaye puis abandonne (cassait les extensions, dont pgTAP, et toucherait les schemas de la pile Supabase) ; le test 91 bloque les oublis au rejeu | consigne |
+| 2026-11-23 | T0 | Constat D-064 confirme par le test 89 : un administrateur delegue valide en son nom propre ; seul le proposant est exclu | consigne |

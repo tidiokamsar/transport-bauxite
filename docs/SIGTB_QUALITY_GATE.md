@@ -6,8 +6,9 @@
 
 | Contrôle | Commande | Seuil |
 |---|---|---|
-| Types | `npm run typecheck` | Pas plus d'erreurs que `TSC_BASELINE` (`.github/ci-baseline.env`, 37) |
-| Lint | `npm run lint` | 0 erreur ; avertissements au plus `LINT_WARN_BASELINE` (165) |
+| Types | `npm run typecheck` | Pas plus d'erreurs que `TSC_BASELINE` (`.github/ci-baseline.env`, 0 depuis le 2026-11-16 ; erratum du 2026-11-23) |
+| Ordre des migrations | `bash scripts/controle-ordre-migrations.sh` | Toute migration ajoutee porte une version superieure au maximum de `origin/main` (D-191) |
+| Lint | `npm run lint` | 0 erreur ; avertissements au plus `LINT_WARN_BASELINE` (28 au 2026-11-23 ; erratum) |
 | Build | `npm run build` | OK |
 | Unitaires | `npm test` | Tous verts |
 | Base | `npm run test:rls:rejeu` | Toutes les migrations rejouent ; tous les fichiers pgTAP verts |

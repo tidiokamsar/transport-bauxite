@@ -8,11 +8,13 @@ import { formatNombre } from '../Dashboard/indicateurs';
 // valeur ; seul l'administrateur KOGON la valide. Toute proposition, validation
 // et retrait est journalise (journal_tare). La valeur applicable est lue par le
 // serveur (tare_applicable) : aucun recalcul ni valeur par defaut ici.
+// Separation des taches (D-191) : l'auteur d'une proposition ne la valide pas ;
+// le serveur refuse, l'ecran ne propose pas le bouton et l'explique.
 
 interface Reference {
   id: string; vehicle_id: string; tare_tonnes: number; tracteur_id: string | null; remorque_id: string | null;
   statut: 'proposee' | 'validee' | 'retiree'; motif: string | null;
-  propose_le: string; valide_le: string | null; retire_le: string | null;
+  propose_le: string; propose_par: string | null; valide_le: string | null; retire_le: string | null;
 }
 interface Applicable { id: string; tare_tonnes: number; statut: string; valide_le: string | null; tracteur_id: string | null; remorque_id: string | null }
 interface JournalTare { id: string; reference_id: string; action: string; motif: string | null; le: string; auteur: string | null }
@@ -44,7 +46,7 @@ export const TareEngin = ({ vehicleId, peutEcrire }: { vehicleId: string; peutEc
     setErreur('');
     const [r, a, j, e] = await Promise.all([
       supabase.from('tare_references')
-        .select('id, vehicle_id, tare_tonnes, tracteur_id, remorque_id, statut, motif, propose_le, valide_le, retire_le')
+        .select('id, vehicle_id, tare_tonnes, tracteur_id, remorque_id, statut, motif, propose_le, propose_par, valide_le, retire_le')
         .eq('vehicle_id', vehicleId).order('propose_le', { ascending: false }),
       supabase.rpc('tare_applicable', { p_vehicle: vehicleId }),
       supabase.from('journal_tare')
@@ -173,7 +175,9 @@ export const TareEngin = ({ vehicleId, peutEcrire }: { vehicleId: string; peutEc
                         <td>{libelle(r.tracteur_id)}</td><td>{libelle(r.remorque_id)}</td>
                         <td><Puce teinte={st.teinte}>{st.texte}</Puce></td>
                         <td>{dateHeure(r.propose_le)}</td><td>{dateHeure(r.valide_le)}</td><td>{r.motif ?? '—'}</td>
-                        <td>{admin && r.statut === 'proposee' && (
+                        <td>{admin && r.statut === 'proposee' && r.propose_par === profile?.id && (
+                          <span className="text-xs text-stone-500">Votre proposition : validation par un autre administrateur</span>
+                        )}{admin && r.statut === 'proposee' && r.propose_par !== profile?.id && (
                           <button onClick={() => valider(r.id)} disabled={enCours} className="rounded-lg bg-green-700 px-2 py-1 text-xs font-semibold text-white disabled:opacity-50">Valider</button>
                         )}{admin && r.statut === 'validee' && (
                           <button onClick={() => retirer(r.id)} disabled={enCours} className="rounded-lg border border-red-200 px-2 py-1 text-xs font-semibold text-red-700 disabled:opacity-50">Retirer</button>

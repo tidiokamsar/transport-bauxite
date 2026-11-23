@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from 'react-leaflet';
+import { ATTRIBUTION_OSM, urlTuiles } from '../Carte/carte';
 
-// Carte de la flotte : seules les positions recues depuis moins de
-// FRAICHEUR_POSITION_MINUTES sont affichees (CDC 15). Sans position, la
-// carte reste centree sur la zone d'exploitation de reference.
+// Carte de la flotte : positions de v_dernieres_positions (D-156). Une position
+// ancienne est grisee et annoncee comme telle, jamais presentee comme en
+// direct (CDC 15). Sans position, la carte reste centree sur la zone
+// d'exploitation de reference. Fond de carte : meme reglage que les autres cartes.
 
 // Zone de reference d'affichage (monts Nimba, D-011). Ce n'est pas une
 // donnee : seulement le cadrage initial de la carte.
@@ -16,6 +18,7 @@ export interface PositionAffichee {
   longitude: number;
   horodatage: string;
   vitesse: number | null;
+  ancienne?: boolean;
   couleur: string;
 }
 
@@ -33,8 +36,8 @@ const Cadrer = ({ positions }: { positions: PositionAffichee[] }) => {
 export const CarteFlotte = ({ positions }: { positions: PositionAffichee[] }) => (
   <MapContainer center={CENTRE_NIMBA} zoom={9} scrollWheelZoom={false} className="h-full w-full rounded-xl" attributionControl>
     <TileLayer
-      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      attribution={ATTRIBUTION_OSM}
+      url={urlTuiles(null, import.meta.env.VITE_CARTE_TUILES_URL as string | undefined)}
     />
     {positions.map((p) => (
       <CircleMarker
@@ -44,8 +47,10 @@ export const CarteFlotte = ({ positions }: { positions: PositionAffichee[] }) =>
         pathOptions={{ color: '#ffffff', weight: 2, fillColor: p.couleur, fillOpacity: 1 }}
       >
         <Tooltip>
-          {p.immatriculation} · {new Date(p.horodatage).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-          {p.vitesse !== null ? ` · ${p.vitesse} km/h` : ''}
+          {p.immatriculation} · {p.ancienne ? 'position ancienne, ' : ''}{new Date(p.horodatage).toDateString() === new Date().toDateString()
+            ? new Date(p.horodatage).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+            : new Date(p.horodatage).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+          {p.vitesse !== null && !p.ancienne ? ` · ${p.vitesse} km/h` : ''}
         </Tooltip>
       </CircleMarker>
     ))}

@@ -253,6 +253,7 @@ PR quand la dette diminue ; ne jamais les remonter.
   par engin dans le dossier contractuel (D-033), aucune n'est figee. Location et
   decompte entierement parametrables (D-013,
   `docs/SIGTB_2.0_LOCATION_MODEL.md`) : aucun taux ni regle code en dur.
+- Erratum du 2026-11-23 (D-070, D-191) : 0 erreur typecheck, 0 erreur lint, 28 avertissements lint (baseline 28), build OK ; 403 tests unitaires (vitest, 69 fichiers), 84 fichiers pgTAP verts au rejeu de 132 migrations, 158 E2E sur API simulee (comptage du doc 32 du plan directeur). Les lignes suivantes gardent les comptages historiques.
 - 0 erreur typecheck depuis le 2026-11-16 (baseline 0, cliquet), 0 erreur lint, 65 avertissements lint, build OK.
 - Tests (D-007) : 81 unitaires (dont 27 du moteur de decompte), 40 E2E (API
   simulee : `e2e/api-simulee.ts`), 254 assertions pgTAP (via

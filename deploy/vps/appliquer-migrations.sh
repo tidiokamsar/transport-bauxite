@@ -30,6 +30,26 @@ docker exec "$CONTENEUR" mkdir -p /tmp/sigtb
 docker cp "$DEPOT/supabase/migrations" "$CONTENEUR":/tmp/sigtb/migrations >/dev/null
 docker cp "$DEPOT/supabase/tests" "$CONTENEUR":/tmp/sigtb/tests >/dev/null
 
+# Controle d'ordre (T0-05, D-191) : une migration non appliquee dont la version
+# est inferieure a la plus grande version deja enregistree s'appliquerait dans
+# un ordre different du rejeu. Le script s'arrete avant d'appliquer quoi que ce
+# soit ; la migration doit etre renommee au-dela du maximum present.
+MAX_APPLIQUEE=$(psql_admin -tA -c "select coalesce(max(version), '') from supabase_migrations.schema_migrations")
+if [ -n "$MAX_APPLIQUEE" ]; then
+  HORS_ORDRE=""
+  for chemin in $(ls "$DEPOT"/supabase/migrations/*.sql | sort); do
+    f=$(basename "$chemin"); version=${f%%_*}
+    [ "$version" \< "$MAX_APPLIQUEE" ] || continue
+    deja=$(psql_admin -tA -c "select 1 from supabase_migrations.schema_migrations where version = '$version'")
+    [ "$deja" = "1" ] || HORS_ORDRE="$HORS_ORDRE $f"
+  done
+  if [ -n "$HORS_ORDRE" ]; then
+    echo "ARRET : migration(s) non appliquee(s) anterieure(s) a $MAX_APPLIQUEE :$HORS_ORDRE" >&2
+    echo "Renommer au-dela de la plus grande version appliquee ; rien n'a ete applique." >&2
+    exit 3
+  fi
+fi
+
 APPLIQUEES=0
 for chemin in $(ls "$DEPOT"/supabase/migrations/*.sql | sort); do
   f=$(basename "$chemin")

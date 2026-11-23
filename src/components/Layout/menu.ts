@@ -20,6 +20,10 @@ export interface MenuItem {
 // - « Fiches terrain », « Catalogue des fiches » (passe dans Parametres,
 //   administrateur) et le groupe « Operations transport » sont retires ; ses
 //   ecrans propres (anomalies, journal, controles) rejoignent Exploitation ;
+// - la paie est retiree du menu (D-191, T0-07) : hors du metier repris ;
+//   l'adresse reste joignable et affiche « non repris » ;
+// - etat au 2026-11-23 : les entrees GPS ont ete remises par D-147 (GPS de la
+//   tablette) ; le point suivant decrit la situation de D-139 seulement ;
 // - six entrees qui supposent un materiel non choisi (suivi GPS, intelligence
 //   flotte, historique des trajets, georeperage, capteurs IoT, jauges
 //   connectees) et l'ecran Environnement (tables que rien n'alimente) sont
@@ -130,7 +134,6 @@ export const MENU: MenuItem[] = [
     children: [
       { id: 'hr-employees', label: 'Employés', icon: Users },
       { id: 'hr-attendance', label: 'Présences', icon: Cog },
-      { id: 'hr-payroll', label: 'Paie (non reprise)', icon: Banknote },
       { id: 'controles-depart', label: 'Contrôles avant départ', icon: ClipboardCheck },
       { id: 'incidents', label: 'Incidents', icon: ShieldAlert },
       { id: 'hse-prevention', label: 'Prévention HSE', icon: ClipboardList },

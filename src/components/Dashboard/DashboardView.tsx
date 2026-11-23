@@ -11,8 +11,8 @@ import { Panneau, Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/P
 import { Anneau, BarresProduction, Donut } from './Graphiques';
 import { CarteFlotte, type PositionAffichee } from './CarteFlotte';
 import {
-  bilanVoyages, debutJour, disponibilite, formatNombre, positionFraiche, repartitionFlotte,
-  tonnesParHeure, variation, type VoyageTermine, FRAICHEUR_POSITION_MINUTES,
+  bilanVoyages, debutJour, disponibilite, formatNombre, repartitionFlotte,
+  tonnesParHeure, variation, type VoyageTermine,
 } from './indicateurs';
 import { fenetreJournee, totalJournee, type ObjectifRealise, type ShiftHoraire } from '../Planning/plan';
 
@@ -54,13 +54,23 @@ interface Alerte {
   created_at: string;
 }
 
+// Source unique des positions (D-156) : v_dernieres_positions, une ligne par
+// engin, fraicheur calculee par le serveur sur l'heure de capture.
 interface Position {
   vehicle_id: string;
+  immatriculation: string | null;
   latitude: number | null;
   longitude: number | null;
-  timestamp: string;
-  speed: number | null;
+  capture_le: string | null;
+  vitesse_kmh: number | null;
+  fraicheur: 'recente' | 'ancienne' | 'hors_ligne';
+  etat_gps: string | null;
 }
+
+const COULEUR_MOUVEMENT = '#16a34a';
+const COULEUR_ARRET = '#eab308';
+const COULEUR_ANCIENNE = '#a8a29e';
+const COULEUR_NON_QUALIFIEE = '#dc2626';
 
 interface Donnees {
   vehicules: Vehicule[] | null;
@@ -155,7 +165,6 @@ export const DashboardView = () => {
     const maintenant = new Date();
     const hier = debutJour(maintenant, -1);
     const demain = debutJour(maintenant, 1);
-    const ilYa24h = new Date(maintenant.getTime() - 24 * 3600_000);
     const filtreVoyages = siteId ? `departure_site_id.eq.${siteId},arrival_site_id.eq.${siteId}` : null;
 
     let qVehicules = supabase.from('vehicles').select('id, registration, status, site_id');
@@ -195,8 +204,8 @@ export const DashboardView = () => {
       supabase.rpc('actualiser_alertes').then(() => supabase.from('alerts').select('id, title, message, severity, created_at')
         .in('status', ['active', 'acknowledged'])
         .order('created_at', { ascending: false }).limit(4)),
-      supabase.from('vehicle_tracking').select('vehicle_id, latitude, longitude, timestamp, speed')
-        .gte('timestamp', ilYa24h.toISOString()).order('timestamp', { ascending: false }).limit(1000),
+      supabase.from('v_dernieres_positions')
+        .select('vehicle_id, immatriculation, latitude, longitude, capture_le, vitesse_kmh, fraicheur, etat_gps'),
       qObjectifs,
       supabase.from('work_shifts').select('id, display_name, start_time, end_time').eq('is_active', true),
     ]);
@@ -232,27 +241,23 @@ export const DashboardView = () => {
     const flotte = repartitionFlotte(donnees.vehicules ?? [], enMission);
     const immat = new Map((donnees.vehicules ?? []).map((v) => [v.id, v.registration]));
 
-    const dernieresPositions = new Map<string, Position>();
-    for (const p of donnees.positions ?? []) {
-      if (!dernieresPositions.has(p.vehicle_id)) dernieresPositions.set(p.vehicle_id, p);
-    }
     const positions: PositionAffichee[] = [];
     let anciennes = 0;
-    for (const p of dernieresPositions.values()) {
-      if (p.latitude === null || p.longitude === null) continue;
-      if (!positionFraiche(p.timestamp, donnees.heure)) {
-        anciennes += 1;
-        continue;
-      }
-      const roule = (p.speed ?? 0) > 3;
+    for (const p of donnees.positions ?? []) {
+      if (p.latitude === null || p.longitude === null || !p.capture_le) continue;
+      const ancienne = p.fraicheur !== 'recente';
+      if (ancienne) anciennes += 1;
       positions.push({
         vehiculeId: p.vehicle_id,
-        immatriculation: immat.get(p.vehicle_id) ?? 'Véhicule',
+        immatriculation: p.immatriculation ?? immat.get(p.vehicle_id) ?? 'Véhicule',
         latitude: Number(p.latitude),
         longitude: Number(p.longitude),
-        horodatage: p.timestamp,
-        vitesse: p.speed,
-        couleur: roule ? '#16a34a' : '#eab308',
+        horodatage: p.capture_le,
+        vitesse: p.vitesse_kmh,
+        ancienne,
+        couleur: ancienne ? COULEUR_ANCIENNE
+          : p.etat_gps === 'mouvement' ? COULEUR_MOUVEMENT
+          : p.etat_gps === 'arret' ? COULEUR_ARRET : COULEUR_NON_QUALIFIEE,
       });
     }
 
@@ -271,7 +276,9 @@ export const DashboardView = () => {
       dispo: disponibilite(flotte),
       positions,
       anciennes,
-      enMouvement: positions.filter((p) => p.couleur === '#16a34a').length,
+      enMouvement: positions.filter((p) => p.couleur === COULEUR_MOUVEMENT).length,
+      aLArret: positions.filter((p) => p.couleur === COULEUR_ARRET).length,
+      nonQualifiees: positions.filter((p) => p.couleur === COULEUR_NON_QUALIFIEE).length,
       immat,
     };
   }, [donnees]);
@@ -413,17 +420,18 @@ export const DashboardView = () => {
             <CarteFlotte positions={calculs.positions} />
             {calculs.positions.length === 0 && (
               <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-white/90 px-3 py-2 text-center text-sm text-stone-600 shadow">
-                Aucune position reçue depuis {FRAICHEUR_POSITION_MINUTES} min
+                Sans données : aucune position visible avec vos droits
               </div>
             )}
           </div>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-stone-700">
             <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-green-600" />En mouvement ({calculs.enMouvement})</span>
-            <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-yellow-500" />À l'arrêt ({calculs.positions.length - calculs.enMouvement})</span>
+            <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-yellow-500" />À l'arrêt ({calculs.aLArret})</span>
+            {calculs.nonQualifiees > 0 && <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-red-600" />Position non qualifiée ({calculs.nonQualifiees})</span>}
             <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-blue-500" />Voyages en cours ({flotte.enMission})</span>
-            {calculs.anciennes > 0 && <span className="text-stone-400">{calculs.anciennes} position(s) ancienne(s) non affichée(s)</span>}
+            {calculs.anciennes > 0 && <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-stone-400" />Position ancienne ({calculs.anciennes})</span>}
           </div>
-          <Provenance source={`traceurs GPS, positions de moins de ${FRAICHEUR_POSITION_MINUTES} min`} heure={donnees.heure} />
+          <Provenance source="v_dernieres_positions (heure de capture ; une position ancienne est grisée, jamais présentée comme en direct)" heure={donnees.heure} />
         </Panneau>
       </div>
 
