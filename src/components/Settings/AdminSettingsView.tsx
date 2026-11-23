@@ -64,7 +64,7 @@ export const AdminSettingsView = () => {
   const creerOrganisation = async () => {
     const nom = nouvelleOrg.trim();
     if (!nom) return;
-    const { error } = await supabase.from('organisations').insert({ raison_sociale: nom });
+    const { error } = await supabase.rpc('definir_organisation', { p_id: null, p_donnees: { raison_sociale: nom }, p_motif: null });
     if (error) { setErreurListe(`Organisation refusée par le serveur : ${error.message}`); return; }
     setNouvelleOrg('');
     fetchOrganisations();

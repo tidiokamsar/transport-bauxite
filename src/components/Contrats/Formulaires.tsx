@@ -9,11 +9,11 @@ import {
 } from './types';
 
 // Saisie du dossier contractuel en pleine page (D-026, D-090, remplace les
-// fenetres modales). Ecriture inchangee : directe sous RLS (module
-// contracts) pour le contrat, ses versions, tarifs et engagements, chaque
-// ecriture journalisee par le serveur (journal_contrats) ; fonctions
-// serveur pour l'avenant (creer_avenant), le tarif en vigueur
-// (modifier_tarif_par_avenant) et la clause (definir_clause).
+// fenetres modales). Toute ecriture passe par une fonction serveur (lot T2,
+// D-195 proposee) : definir_contrat, definir_version_contrat,
+// definir_tarif_contrat, definir_engagement_contrat (droit, gardes D-079,
+// motif exige hors brouillon, journal_contrats) ; creer_avenant,
+// modifier_tarif_par_avenant et definir_clause inchanges.
 
 const CHAMP = CHAMP_FENETRE;
 const nombre = (v: string) => (v.trim() === '' ? null : Number(v.replace(/\s/g, '').replace(',', '.')));
@@ -39,40 +39,59 @@ const Choix = ({ valeur, options, onChange }: { valeur: string; options: Record<
 );
 
 /** Page de saisie d'un element du contrat ; retour a la grille de la fiche apres succes. */
-const SaisieElement = ({ contrat, titre, description, modifie, erreurs, enregistrer, succes, children }: {
+/** Motif exige par le serveur pour toute ecriture sur un contrat qui n'est plus brouillon (D-195 proposee). */
+const motifExige = (contrat: Contrat | null | undefined) => Boolean(contrat && contrat.statut !== 'brouillon');
+const ERREUR_MOTIF = 'Motif obligatoire : le contrat n\'est plus brouillon, la modification est journalisée avec son motif.';
+
+const ChampMotif = ({ valeur, onChange }: { valeur: string; onChange: (v: string) => void }) => (
+  <Champ libelle="Motif de la modification *" large aide="Conservé au journal du contrat.">
+    <textarea value={valeur} onChange={(e) => onChange(e.target.value)} rows={2} className={CHAMP} />
+  </Champ>
+);
+
+const SaisieElement = ({ contrat, titre, description, modifie, erreurs, enregistrer, succes, motifRequis = false, children }: {
   contrat: Contrat;
   titre: string;
   description?: ReactNode;
   modifie: boolean;
   erreurs: string[];
-  /** Renvoie le message d'erreur du serveur, ou null. */
-  enregistrer: () => Promise<string | null>;
+  /** Renvoie le message d'erreur du serveur, ou null ; recoit le motif saisi quand il est exige. */
+  enregistrer: (motif: string | null) => Promise<string | null>;
   succes: string;
+  /** Champ « motif » affiche et exige (contrat engage). */
+  motifRequis?: boolean;
   children: ReactNode;
-}) => (
-  <PageFormulaire
-    vue={VUE_CONTRATS}
-    module={MODULE_CONTRATS}
-    titre={titre}
-    reference={contrat.reference}
-    id={contrat.id}
-    description={description}
-    modifie={modifie}
-    erreurs={erreurs}
-    libelleSoumettre="Enregistrer"
-    onSoumettre={async () => {
-      const erreur = await enregistrer();
-      if (erreur) return { erreur };
-      poserAnnonce(succes);
-      return { vers: routeDetail(VUE_CONTRATS, contrat.id, 'grille') };
-    }}
-  >
-    <SectionFormulaire titre={titre}>{children}</SectionFormulaire>
-  </PageFormulaire>
-);
+}) => {
+  const [motif, setMotif] = useState('');
+  return (
+    <PageFormulaire
+      vue={VUE_CONTRATS}
+      module={MODULE_CONTRATS}
+      titre={titre}
+      reference={contrat.reference}
+      id={contrat.id}
+      description={description}
+      modifie={modifie}
+      erreurs={[...erreurs, ...(motifRequis && !motif.trim() ? [ERREUR_MOTIF] : [])]}
+      libelleSoumettre="Enregistrer"
+      onSoumettre={async () => {
+        const erreur = await enregistrer(motifRequis ? motif.trim() : null);
+        if (erreur) return { erreur };
+        poserAnnonce(succes);
+        return { vers: routeDetail(VUE_CONTRATS, contrat.id, 'grille') };
+      }}
+    >
+      <SectionFormulaire titre={titre}>
+        {children}
+        {motifRequis && <ChampMotif valeur={motif} onChange={setMotif} />}
+      </SectionFormulaire>
+    </PageFormulaire>
+  );
+};
 
-const ecrire = async (table: string, id: string | undefined, ligne: Record<string, unknown>) => {
-  const { error } = id ? await supabase.from(table).update(ligne).eq('id', id) : await supabase.from(table).insert(ligne);
+/** Appel d'une fonction serveur d'ecriture ; renvoie le message d'erreur, ou null. */
+const appeler = async (fonction: string, args: Record<string, unknown>) => {
+  const { error } = await supabase.rpc(fonction, args);
   return error ? messageServeur(error) : null;
 };
 
@@ -85,6 +104,8 @@ export const FormulaireContrat = ({ contrat, chargement, erreurChargement }: { c
     renouvellement: contrat?.renouvellement ?? '', duree: contrat?.renouvellement_duree_mois?.toString() ?? '',
   };
   const { f, setF, modifie } = useSaisieLocale(initiale);
+  const [motif, setMotif] = useState('');
+  const avecMotif = motifExige(contrat);
   const corps = {
     reference: f.reference.trim(), intitule: f.intitule.trim(), nature: f.nature, contrepartie: f.contrepartie.trim(),
     devise: f.devise, date_debut: f.date_debut, date_fin: f.date_fin || null,
@@ -94,14 +115,15 @@ export const FormulaireContrat = ({ contrat, chargement, erreurChargement }: { c
 
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     if (contrat) {
-      const { error } = await supabase.from('contrats').update(corps).eq('id', contrat.id);
-      if (error) return { erreur: messageServeur(error) };
+      const erreur = await appeler('definir_contrat', { p_id: contrat.id, p_donnees: corps, p_motif: avecMotif ? motif.trim() : null });
+      if (erreur) return { erreur };
       poserAnnonce('Contrat mis à jour (modification journalisée).');
       return { vers: routeDetail(VUE_CONTRATS, contrat.id) };
     }
-    const { data, error } = await supabase.from('contrats').insert({ ...corps, statut: 'brouillon' }).select('id');
+    // Le serveur cree toujours le contrat en brouillon.
+    const { data, error } = await supabase.rpc('definir_contrat', { p_id: null, p_donnees: corps, p_motif: null });
     if (error) return { erreur: messageServeur(error) };
-    const nouveau = (data as { id: string }[] | null)?.[0]?.id;
+    const nouveau = typeof data === 'string' ? data : null;
     poserAnnonce('Contrat créé en brouillon : saisissez le contrat initial et sa grille.');
     return { vers: nouveau ? routeDetail(VUE_CONTRATS, nouveau) : routeListe(VUE_CONTRATS) };
   };
@@ -115,7 +137,7 @@ export const FormulaireContrat = ({ contrat, chargement, erreurChargement }: { c
       id={contrat?.id}
       description={contrat ? 'Le statut se change par l\'action « Changer le statut » de la fiche.' : 'Le contrat est créé en brouillon : saisir le contrat initial et sa grille, puis l\'activer.'}
       modifie={modifie}
-      erreurs={erreursContrat(f)}
+      erreurs={[...erreursContrat(f), ...(avecMotif && !motif.trim() ? [ERREUR_MOTIF] : [])]}
       onSoumettre={soumettre}
       libelleSoumettre="Enregistrer"
       chargement={chargement}
@@ -144,6 +166,7 @@ export const FormulaireContrat = ({ contrat, chargement, erreurChargement }: { c
         <Champ libelle="Durée d'un renouvellement (mois)"><input inputMode="numeric" value={f.duree} onChange={(e) => setF({ ...f, duree: e.target.value })} className={CHAMP} /></Champ>
         <Champ libelle="Description" large><textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} rows={2} className={CHAMP} /></Champ>
       </SectionFormulaire>
+      {avecMotif && <SectionFormulaire titre="Motif"><ChampMotif valeur={motif} onChange={setMotif} /></SectionFormulaire>}
     </PageFormulaire>
   );
 };
@@ -155,7 +178,7 @@ export const FormulaireVersion = ({ contrat, version, numeroSuivant }: { contrat
   });
   const numero = nombre(f.numero);
   const ligne = {
-    contrat_id: contrat.id, numero, intitule: f.intitule.trim(), date_effet: f.date_effet,
+    numero, intitule: f.intitule.trim(), date_effet: f.date_effet,
     date_signature: f.date_signature || null, resume: texte(f.resume), document_ref: texte(f.document_ref),
   };
   // Contrat initial : saisie directe ; avenant : toujours par creer_avenant
@@ -166,8 +189,10 @@ export const FormulaireVersion = ({ contrat, version, numeroSuivant }: { contrat
     ...(!f.intitule.trim() ? ['Intitulé obligatoire.'] : []),
     ...(!f.date_effet ? ['Date d\'effet obligatoire.'] : []),
   ];
-  const enregistrer = async () => {
-    if (!avecReprise) return ecrire('contrat_versions', version?.id, ligne);
+  const enregistrer = async (motif: string | null) => {
+    if (!avecReprise) {
+      return appeler('definir_version_contrat', { p_id: version?.id ?? null, p_contrat: contrat.id, p_donnees: ligne, p_motif: motif });
+    }
     const { error } = await supabase.rpc('creer_avenant', {
       p_contrat: contrat.id, p_numero: numero, p_intitule: ligne.intitule, p_date_effet: ligne.date_effet,
       p_date_signature: ligne.date_signature, p_resume: ligne.resume, p_document_ref: ligne.document_ref,
@@ -182,6 +207,7 @@ export const FormulaireVersion = ({ contrat, version, numeroSuivant }: { contrat
       modifie={modifie}
       erreurs={erreurs}
       enregistrer={enregistrer}
+      motifRequis={!avecReprise && motifExige(contrat)}
       succes={version ? 'Version mise à jour.' : avecReprise ? 'Avenant créé : la grille de la version précédente est reprise.' : 'Contrat initial enregistré.'}
     >
       <Champ libelle="Numéro (0 = contrat initial) *"><input inputMode="numeric" value={f.numero} onChange={(e) => setF({ ...f, numero: e.target.value })} className={CHAMP} /></Champ>
@@ -267,10 +293,13 @@ const FormulaireTarifDirect = ({ contrat, versionId, tarif }: { contrat: Contrat
       modifie={modifie}
       erreurs={erreurs}
       succes={tarif ? 'Tarif mis à jour.' : 'Tarif ajouté.'}
-      enregistrer={() => ecrire('contrat_tarifs', tarif?.id, {
-        version_id: versionId, libelle: f.libelle.trim(), unite: f.unite, prix,
-        categorie_materiel: texte(f.categorie), engin: f.engin || null, conditions: texte(f.conditions),
-        km_retour_vide_facturable: f.unite === 'km' && f.retourVide !== '' ? f.retourVide === 'true' : null,
+      motifRequis={motifExige(contrat)}
+      enregistrer={(motif) => appeler('definir_tarif_contrat', {
+        p_id: tarif?.id ?? null, p_version: versionId, p_motif: motif, p_donnees: {
+          libelle: f.libelle.trim(), unite: f.unite, prix,
+          categorie_materiel: texte(f.categorie), engin: f.engin || null, conditions: texte(f.conditions),
+          km_retour_vide_facturable: f.unite === 'km' && f.retourVide !== '' ? f.retourVide === 'true' : null,
+        },
       })}
     >
       <Champ libelle="Libellé *" large><input value={f.libelle} onChange={(e) => setF({ ...f, libelle: e.target.value })} className={CHAMP} /></Champ>
@@ -316,9 +345,12 @@ export const FormulaireEngagement = ({ contrat, versionId, engagement }: { contr
       modifie={modifie}
       erreurs={erreurs}
       succes={engagement ? 'Engagement mis à jour.' : 'Engagement ajouté.'}
-      enregistrer={() => ecrire('contrat_engagements', engagement?.id, {
-        version_id: versionId, indicateur: f.indicateur, libelle: f.libelle.trim(), seuil, unite: f.unite.trim(),
-        sens: f.sens, periodicite: f.periodicite, consequence: texte(f.consequence),
+      motifRequis={motifExige(contrat)}
+      enregistrer={(motif) => appeler('definir_engagement_contrat', {
+        p_id: engagement?.id ?? null, p_version: versionId, p_motif: motif, p_donnees: {
+          indicateur: f.indicateur, libelle: f.libelle.trim(), seuil, unite: f.unite.trim(),
+          sens: f.sens, periodicite: f.periodicite, consequence: texte(f.consequence),
+        },
       })}
     >
       <Champ libelle="Indicateur *">

@@ -35,12 +35,9 @@ test.describe('Périmètre site', () => {
     });
 
     const envois: Record<string, unknown>[] = [];
-    await page.route('**/rest/v1/organisations*', (route) => {
-      if (route.request().method() === 'POST') {
-        envois.push(route.request().postDataJSON() as Record<string, unknown>);
-        return route.fulfill({ status: 201, body: '' });
-      }
-      return route.fallback();
+    await page.route('**/rest/v1/rpc/definir_organisation', (route) => {
+      envois.push((route.request().postDataJSON() as { p_donnees: Record<string, unknown> }).p_donnees);
+      return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
     });
 
     await ouvrir(page);
