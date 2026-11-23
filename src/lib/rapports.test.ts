@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  argumentsRapport, bornesMois, depenseValide, grouperParSection, lignesExport, nomFichier, rapportVide,
+  argumentsRapport, bornesMois, depenseValide, grouperParSection, lignesExport, nomFichier, rapportFigeable, rapportSurPeriode, rapportVide,
   repartitionParCategorie, texteValeur, titreRapport, totauxParDevise, type LigneRapport,
 } from './rapports';
 
@@ -26,6 +26,16 @@ describe('argumentsRapport', () => {
     expect(argumentsRapport('mensuel', { ...vide, mois: '2026-11' })).toEqual({ p_mois: '2026-11-01', p_site: null });
     expect(argumentsRapport('shift', { ...vide, poste: 'p1' })).toEqual({ p_poste: 'p1' });
     expect(argumentsRapport('client', { ...vide, debut: '2026-11-01', fin: '2026-11-30' })).toEqual({ p_debut: '2026-11-01', p_fin: '2026-11-30', p_site: null });
+  });
+  it('rapports manquants (T5) : periode et site, jamais figes (contrainte de rapports_figes)', () => {
+    for (const t of ['tickets', 'disponibilite', 'couts'] as const) {
+      expect(argumentsRapport(t, { ...vide, debut: '2026-11-01', fin: '2026-11-30', site: 's1' })).toEqual({ p_debut: '2026-11-01', p_fin: '2026-11-30', p_site: 's1' });
+      expect(argumentsRapport(t, { ...vide, debut: '2026-11-30', fin: '2026-11-01' })).toBeNull();
+      expect(rapportSurPeriode(t)).toBe(true);
+      expect(rapportFigeable(t)).toBe(false);
+    }
+    expect(rapportFigeable('loueur')).toBe(true);
+    expect(rapportSurPeriode('journalier')).toBe(false);
   });
   it('refuse des parametres incomplets ou une periode inversee', () => {
     expect(argumentsRapport('journalier', vide)).toBeNull();

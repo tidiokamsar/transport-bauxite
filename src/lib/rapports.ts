@@ -3,7 +3,7 @@
 // calcule que des bornes de periode, des regroupements et des libelles.
 // Une valeur absente reste absente : jamais remplacee par 0.
 
-export type TypeRapport = 'journalier' | 'shift' | 'mensuel' | 'loueur' | 'client';
+export type TypeRapport = 'journalier' | 'shift' | 'mensuel' | 'loueur' | 'client' | 'tickets' | 'disponibilite' | 'couts';
 
 export interface LigneRapport {
   rang: number;
@@ -22,7 +22,18 @@ export const RAPPORTS: Record<TypeRapport, { libelle: string; description: strin
   mensuel: { libelle: 'Rapport mensuel', description: 'Indicateurs du mois et tableau jour par jour', fonction: 'rapport_mensuel' },
   loueur: { libelle: 'Rapport loueur (Neemba)', description: 'Heures pointées, immobilisations, interventions et factures contrôlées', fonction: 'rapport_loueur' },
   client: { libelle: 'Rapport client (CBG)', description: 'Tonnes livrées et acceptées, tickets, relevés et écarts, factures émises', fonction: 'rapport_client' },
+  tickets: { libelle: 'Tickets non rapprochés', description: 'Voyages livrés sans ticket CBG, écarts du relevé CBG non décidés ou en litige, voyages sans tare', fonction: 'rapport_tickets_non_rapproches' },
+  disponibilite: { libelle: 'Disponibilité des engins', description: 'Disponibilité mécanique et opérationnelle sur les heures des postes, utilisation, MTBF et MTTR sur heures de marche', fonction: 'rapport_disponibilite' },
+  couts: { libelle: 'Coût par engin', description: 'Coûts par poste, nature et devise ; total et ratios publiés seulement sur données mesurées', fonction: 'rapport_couts_engin' },
 };
+
+/** Rapports calcules sur une periode du ... au ... */
+export const rapportSurPeriode = (type: TypeRapport) =>
+  type === 'loueur' || type === 'client' || type === 'tickets' || type === 'disponibilite' || type === 'couts';
+
+/** Rapports que `figer_rapport` accepte (contrainte de `rapports_figes`). */
+export const rapportFigeable = (type: TypeRapport) =>
+  type === 'journalier' || type === 'shift' || type === 'mensuel' || type === 'loueur' || type === 'client';
 
 const deuxChiffres = (n: number) => String(n).padStart(2, '0');
 const isoJour = (a: number, m: number, j: number) => `${a}-${deuxChiffres(m)}-${deuxChiffres(j)}`;
@@ -59,6 +70,9 @@ export const argumentsRapport = (
       return p.poste ? { p_poste: p.poste } : null;
     case 'loueur':
     case 'client':
+    case 'tickets':
+    case 'disponibilite':
+    case 'couts':
       return periodeValide(p.debut, p.fin) ? { p_debut: p.debut, p_fin: p.fin, p_site: site } : null;
   }
 };
