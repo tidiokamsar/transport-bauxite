@@ -4,7 +4,8 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { exportToCSV, exportToPDF } from '../../lib/exports';
 import {
-  RAPPORTS, argumentsRapport, bornesMois, grouperParSection, lignesExport, nomFichier, rapportVide, texteValeur, titreRapport,
+  RAPPORTS, argumentsRapport, bornesMois, grouperParSection, lignesExport, nomFichier, rapportFigeable, rapportSurPeriode, rapportVide,
+  texteValeur, titreRapport,
   type LigneRapport, type TypeRapport,
 } from '../../lib/rapports';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
@@ -127,7 +128,7 @@ export const ReportsView = () => {
     const { error } = await supabase.rpc('figer_rapport', {
       p_type: type,
       p_debut: type === 'journalier' ? jour : type === 'mensuel' ? bornesMois(mois)?.debut ?? null : type === 'shift' ? null : debut,
-      p_fin: type === 'loueur' || type === 'client' ? fin : null,
+      p_fin: rapportSurPeriode(type) ? fin : null,
       p_site: type === 'shift' ? null : site || null,
       p_poste: type === 'shift' ? poste : null,
       p_note: note?.trim() || null,
@@ -156,7 +157,7 @@ export const ReportsView = () => {
           {(Object.keys(RAPPORTS) as TypeRapport[]).map((k) => <option key={k} value={k}>{RAPPORTS[k].libelle}</option>)}</select></label>
         {(type === 'journalier' || type === 'shift') && <label className="text-sm">Jour<input type="date" value={jour} onChange={(e) => setJour(e.target.value)} className={CHAMP} /></label>}
         {type === 'mensuel' && <label className="text-sm">Mois<input type="month" value={mois} onChange={(e) => setMois(e.target.value)} className={CHAMP} /></label>}
-        {(type === 'loueur' || type === 'client') && <>
+        {rapportSurPeriode(type) && <>
           <label className="text-sm">Du<input type="date" value={debut} onChange={(e) => setDebut(e.target.value)} className={CHAMP} /></label>
           <label className="text-sm">Au<input type="date" value={fin} onChange={(e) => setFin(e.target.value)} className={CHAMP} /></label>
         </>}
@@ -172,7 +173,7 @@ export const ReportsView = () => {
     <Panneau titre={titre} action={<div className="flex flex-wrap gap-2">
       <button disabled={vide} onClick={exporter} className="flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-1.5 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Export CSV</button>
       <button disabled={vide} onClick={imprimer} className="flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-1.5 text-sm disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
-      {peutFiger && <button disabled={busy || vide || !args || (type === 'shift' && posteChoisi?.statut === 'ouvert')} onClick={figer}
+      {peutFiger && rapportFigeable(type) && <button disabled={busy || vide || !args || (type === 'shift' && posteChoisi?.statut === 'ouvert')} onClick={figer}
         title={type === 'shift' && posteChoisi?.statut === 'ouvert' ? 'Un rapport de shift se fige après la clôture du poste' : undefined}
         className="flex items-center gap-1 rounded-lg bg-orange-700 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50"><Lock className="h-4 w-4" /> Figer</button>}
     </div>}>
