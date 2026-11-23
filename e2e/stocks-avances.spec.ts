@@ -16,7 +16,6 @@ const capturer = async (page: Page, fonctions: string[]) => {
 const ouvrir = async (page: Page, groupe: string, vue: string) => {
   await page.setViewportSize({ width: 1600, height: 1400 });
   await page.goto('/');
-  if (groupe) await page.getByRole('button', { name: groupe, exact: true }).click();
   await page.getByRole('button', { name: vue, exact: true }).click();
 };
 

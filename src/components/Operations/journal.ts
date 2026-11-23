@@ -3,7 +3,7 @@
 // navigation. Aucune valeur n'est deduite : une colonne absente reste absente.
 import type { EvenementHistorique } from '../ui/evenements';
 import type { TeintePuce } from '../ui/Panneau';
-import { routeCourante } from '../ui/routeur';
+import { adresseCanonique, routeCourante } from '../ui/routeur';
 
 export const VUE_OPERATIONS = 'operations';
 
@@ -138,8 +138,12 @@ export const contexteDepuisRequete = (requete: Record<string, string>): Contexte
   return c;
 };
 
-/** Ajoute le contexte a une adresse (#/vue...), sans ecraser ses propres parametres. */
-export const avecContexte = (hash: string, contexte: Contexte): string => {
+/**
+ * Ajoute le contexte a une adresse, sans ecraser ses propres parametres ;
+ * une ancienne forme `#/vue...` est rendue sans `#` (lot T4).
+ */
+export const avecContexte = (adresse: string, contexte: Contexte): string => {
+  const hash = adresseCanonique(adresse);
   const i = hash.indexOf('?');
   const base = i < 0 ? hash : hash.slice(0, i);
   const params = new URLSearchParams(i < 0 ? '' : hash.slice(i + 1));

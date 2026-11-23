@@ -44,7 +44,6 @@ const surveiller = (page: Page) => {
 
 const ouvrir = async (page: Page, groupe: string | null, vue: string, titre: string | RegExp) => {
   const cible = page.getByRole('button', { name: vue, exact: true });
-  if (groupe && !(await cible.isVisible())) await page.getByRole('button', { name: groupe, exact: true }).click();
   await cible.click();
   await expect(page.getByRole('heading', { name: titre }).first()).toBeVisible();
 };

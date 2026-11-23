@@ -78,14 +78,14 @@ test.describe('Operations transport (D-088)', () => {
     await aller(page, `#/operations?date=${JOUR}`);
     await expect(page).toHaveURL(/\/pilotage\/commandement\?.*onglet=operations/);
     await expect(page.getByRole('heading', { name: 'Opérations du jour' })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Journal des événements/ })).toHaveAttribute('href', `#/operations-journal?date=${JOUR}`);
+    await expect(page.getByRole('link', { name: /Journal des événements/ })).toHaveAttribute('href', `/operations/journal?date=${JOUR}`);
     await page.getByRole('link', { name: /Voyages & Rotations/ }).click();
     await expect(page).toHaveURL(new RegExp(`/operations/voyages\\?date=${JOUR}`));
     await page.getByRole('row').filter({ hasText: 'VYG-OPS-001' }).click();
     await expect(fiche(page)).toBeVisible();
     await expect(page).toHaveURL(/\/operations\/voyages\/t1\?date=/);
     await expect(fiche(page)).toContainText('Mine Nimba → Dépôt CBG');
-    await expect(fiche(page).getByRole('link', { name: 'Voir dans Dispatch' })).toHaveAttribute('href', new RegExp(`#/dispatch\\?date=${JOUR}`));
+    await expect(fiche(page).getByRole('link', { name: 'Voir dans Dispatch' })).toHaveAttribute('href', new RegExp(`/operations/dispatch\\?date=${JOUR}`));
   });
 
   test('2. chronologie unifiee et verification d\'un evenement declare', async ({ page }) => {

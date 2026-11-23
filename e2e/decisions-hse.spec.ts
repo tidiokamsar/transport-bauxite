@@ -37,8 +37,6 @@ const ouvrir = async (page: Page, groupe: string, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
   const entree = page.getByRole('button', { name: ecran, exact: true });
-  await expect(page.getByRole('button', { name: groupe, exact: true })).toBeVisible();
-  if (!(await entree.isVisible())) await page.getByRole('button', { name: groupe, exact: true }).click();
   await entree.click();
 };
 

@@ -81,12 +81,12 @@ test.describe('Registre carburant', () => {
     await ouvrir(page);
     await expect(page.getByRole('link', { name: 'Réception CBG', exact: true })).toHaveCount(0);
     await expect(page.getByRole('note').filter({ hasText: 'se saisissent par les fiches FCL, FTC et FJC' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Imprimer une fiche de réception CBG' })).toHaveAttribute('href', '#/fuel-stocks/fiche/imprimer?type=FCL');
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche de réception CBG' })).toHaveAttribute('href', '/carburant/cuves/fiche/imprimer?type=FCL');
     // Ancienne adresse de la saisie directe : renvoi vers la fiche, sans formulaire.
     await page.goto('/#/fuel-stocks/nouveau?objet=reception&stockage=s1');
     await expect(page.getByRole('form', { name: 'Réception d\'une livraison CBG' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Imprimer une fiche FCL' })).toHaveAttribute('href', '#/fuel-stocks/fiche/imprimer?type=FCL&cuve=s1');
-    await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', '#/fuel-stocks/fiche/saisir');
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche FCL' })).toHaveAttribute('href', '/carburant/cuves/fiche/imprimer?type=FCL&cuve=s1');
+    await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', '/carburant/cuves/fiche/saisir');
     expect(receptions).toHaveLength(0);
   });
 });

@@ -33,7 +33,6 @@ const aller = async (page: Page, groupe: string | null, vue: string, largeur: nu
   await page.goto('/');
   await page.getByRole('button', { name: 'Paramètres', exact: true }).waitFor();
   const cible = page.getByRole('button', { name: vue, exact: true }).first();
-  if (groupe && !(await cible.isVisible())) await page.getByRole('button', { name: groupe, exact: true }).click();
   await cible.click();
   await page.setViewportSize({ width: largeur, height: hauteur });
 };

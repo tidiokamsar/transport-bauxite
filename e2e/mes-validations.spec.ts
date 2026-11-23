@@ -59,7 +59,7 @@ test.describe('Mes validations, categories du lot T3', () => {
     await expect(categories.getByText('Pesée (1)')).toBeVisible();
     await expect(page.getByText('Attendu : Administrateur KOGON, autre personne que le proposant')).toBeVisible();
     await expect(page.getByText('4 j')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Traiter Document à signer FACT-CBG-2026-00001' })).toHaveAttribute('href', '#/reports/d1');
+    await expect(page.getByRole('link', { name: 'Traiter Document à signer FACT-CBG-2026-00001' })).toHaveAttribute('href', '/pilotage/rapports/d1');
     await expect(page.getByRole('button', { name: '4 validations en attente' })).toHaveAttribute('title', /Fiches 1/);
     await page.getByRole('link', { name: 'Traiter Rotations à clôturer (facture émise) FT-2026-0001' }).click();
     await expect(page).toHaveURL(/\/finance\/factures\/fa1/);

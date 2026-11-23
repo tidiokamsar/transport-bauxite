@@ -56,7 +56,6 @@ test.describe('Pages standard (D-090)', () => {
     await ouvrir(page);
     const entree = page.getByRole('button', { name: 'Sites', exact: true });
     await expect(page.getByRole('button', { name: 'Administration', exact: true })).toBeVisible();
-    if (!(await entree.isVisible())) await page.getByRole('button', { name: 'Administration', exact: true }).click();
     await entree.click();
     await expect(page).toHaveURL(/\/admin\/sites$/);
 
@@ -78,7 +77,7 @@ test.describe('Pages standard (D-090)', () => {
 
     await fiche.getByRole('tab', { name: 'Relations' }).click();
     await expect(page).toHaveURL(/onglet=relations/);
-    await expect(fiche.getByRole('region', { name: 'Engins affectés' }).getByRole('link', { name: 'CAM-01' })).toHaveAttribute('href', '#/vehicles/v1');
+    await expect(fiche.getByRole('region', { name: 'Engins affectés' }).getByRole('link', { name: 'CAM-01' })).toHaveAttribute('href', '/flotte/engins/v1');
     await expect(fiche.getByRole('region', { name: 'Chauffeurs affectés' })).toContainText('Alpha Diallo');
     await fiche.getByRole('tab', { name: 'Historique' }).click();
     await expect(fiche.getByText('ne sont pas journalisées')).toBeVisible();

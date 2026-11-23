@@ -6,7 +6,7 @@ import { aujourdhuiA, ilYa, PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE 
 test.describe('Tableau de bord', () => {
   test('base vide : cadre complet et « sans données », aucun chiffre invente', async ({ page }) => {
     await simulerApi(page, { profiles: PROFIL });
-    await page.goto('/');
+    await page.goto('/tableau-de-bord');
     await expect(page.getByRole('heading', { name: 'Bonjour, Aminata' })).toBeVisible();
     await expect(page.getByText('Centre de Contrôle Opérationnel')).toBeVisible();
     await expect(page.getByText('Aucun voyage enregistré.')).toBeVisible();
@@ -58,7 +58,7 @@ test.describe('Tableau de bord', () => {
       ]);
     });
     await page.setViewportSize({ width: 1680, height: 1700 });
-    await page.goto('/');
+    await page.goto('/tableau-de-bord');
     await expect(page.getByText('100 T').first()).toBeVisible();
     await expect(page.getByText('VYG-0001')).toBeVisible();
     await expect(page.getByText('Mine Nimba → Dépôt').first()).toBeVisible();
@@ -80,7 +80,7 @@ test.describe('Tableau de bord', () => {
 
   test('la deconnexion passe par une fenetre de confirmation', async ({ page }) => {
     await simulerApi(page, { profiles: PROFIL });
-    await page.goto('/');
+    await page.goto('/tableau-de-bord');
     await page.getByRole('button', { name: 'Menu utilisateur' }).click();
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(page.getByRole('dialog')).toContainText('Se déconnecter de SIGTB');

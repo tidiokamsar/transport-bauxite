@@ -21,7 +21,6 @@ const ouvrir = async (page: Page) => {
   await page.goto('/');
   const entree = page.getByRole('button', { name: 'Infrastructures et fermetures', exact: true });
   await expect(page.getByRole('button', { name: 'Administration', exact: true })).toBeVisible();
-  if (!(await entree.isVisible())) await page.getByRole('button', { name: 'Administration', exact: true }).click();
   await entree.click();
 };
 

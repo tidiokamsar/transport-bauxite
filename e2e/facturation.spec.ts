@@ -27,7 +27,6 @@ const LIGNES_FACTURE = [{ id: 'l1', facture_id: 'f1', libelle: 'Transport mine -
 const aller = async (page: Page, groupe: string, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: groupe }).click();
   await page.getByRole('button', { name: ecran, exact: true }).click();
 };
 const capturer = async (page: Page, fonction: string) => {
