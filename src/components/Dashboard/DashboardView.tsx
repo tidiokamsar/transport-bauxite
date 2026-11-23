@@ -118,23 +118,23 @@ const resultat = <T,>(r: { data: T | null; error: { message: string } | null }, 
 
 const Variation = ({ valeur }: { valeur: number | null }) =>
   valeur === null ? (
-    <span className="text-sm text-stone-400">— vs hier</span>
+    <span className="text-sm text-texte-3">— vs hier</span>
   ) : (
-    <span className={`flex items-center gap-1 text-sm font-semibold ${valeur >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+    <span className={`flex items-center gap-1 text-sm font-semibold ${valeur >= 0 ? 'text-succes-texte' : 'text-danger-texte'}`}>
       {valeur >= 0 ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
       {valeur >= 0 ? '+' : ''}
-      {formatNombre(valeur, 1)} % <span className="font-normal text-stone-500">vs hier</span>
+      {formatNombre(valeur, 1)} % <span className="font-normal text-texte-3">vs hier</span>
     </span>
   );
 
 /** Fiabilite, source, periode et heure d'un indicateur du serveur (CDC 8, regle 5). */
 const MentionKpi = ({ i }: { i: Indicateur | null }) => (
-  <span className="mt-1 block text-[11px] leading-tight text-stone-500">
+  <span className="mt-1 block text-xs leading-tight text-texte-3">
     {i ? <><Puce teinte={FIABILITE[i.fiabilite].teinte}>{FIABILITE[i.fiabilite].texte}</Puce>{' '}
       {i.source} · {i.periode_debut === i.periode_fin ? i.periode_debut : `${i.periode_debut} au ${i.periode_fin}`} ·{' '}
       {new Date(i.calcule_le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-      {i.detail ? <span className="block text-orange-800">{i.detail}</span> : null}
-      {TONNAGE_NON_DEFINITIF[i.code] ? <span className="block text-amber-800">{TONNAGE_NON_DEFINITIF[i.code]}</span> : null}</> : 'Indicateur indisponible'}
+      {i.detail ? <span className="block text-lien">{i.detail}</span> : null}
+      {TONNAGE_NON_DEFINITIF[i.code] ? <span className="block text-attention-texte">{TONNAGE_NON_DEFINITIF[i.code]}</span> : null}</> : 'Indicateur indisponible'}
   </span>
 );
 
@@ -152,8 +152,8 @@ const Tuile = ({
     <div className="flex min-w-0 gap-4">
       <div className="mt-1 flex-shrink-0">{icone}</div>
       <div className="min-w-0">
-        <p className="font-medium text-stone-700">{titre}</p>
-        <p className="mt-1 truncate text-3xl font-black text-stone-900">{valeur}</p>
+        <p className="font-medium text-texte-2">{titre}</p>
+        <p className="mt-1 truncate text-3xl font-black text-texte">{valeur}</p>
         <div className="mt-1">{pied}</div>
       </div>
     </div>
@@ -302,7 +302,7 @@ export const DashboardView = () => {
   if (!donnees || !calculs) {
     return (
       <div className="flex h-96 items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-orange-200 border-t-orange-600" />
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-action-doux border-t-action" />
       </div>
     );
   }
@@ -338,7 +338,7 @@ export const DashboardView = () => {
           style={{ maskImage: 'linear-gradient(to right, transparent, black 30%)', WebkitMaskImage: 'linear-gradient(to right, transparent, black 30%)' }}
         />
         <div className="relative flex items-center justify-between gap-6 px-8 py-8">
-          <div className="border-l-4 border-orange-500 pl-6">
+          <div className="border-l-4 border-focus pl-6">
             <h2 className="texte-relief text-3xl font-black text-white">{NOM_PRODUIT} – Centre de Contrôle Opérationnel</h2>
             <p className="mt-2 text-lg text-orange-50/90">Planifier • Affecter • Suivre • Livrer • Analyser</p>
           </div>
@@ -372,33 +372,33 @@ export const DashboardView = () => {
           titre="Engins en service"
           valeur={valeurKpi('engins_actifs')}
           pied={<>
-            <span className="text-sm text-stone-600">Immobilisations en cours : <b className="text-stone-900">{valeurKpi('immobilisations_ouvertes')}</b></span>
+            <span className="text-sm text-texte-2">Immobilisations en cours : <b className="text-texte">{valeurKpi('immobilisations_ouvertes')}</b></span>
             <MentionKpi i={k('engins_actifs')} />
           </>}
         />
         <Tuile
           teinte="border-red-100 bg-red-50/70"
-          icone={<Fuel className="h-9 w-9 text-red-600" />}
+          icone={<Fuel className="h-9 w-9 text-danger-texte" />}
           titre="Carburant distribué"
           valeur={valeurKpi('litres_distribues')}
           pied={<>
-            <span className="text-sm text-stone-600">{k('litres_par_tonne')?.valeur == null ? 'L/T : sans données' : `${formatNombre(k('litres_par_tonne')!.valeur!, 2)} L/T (non définitif)`}</span>
+            <span className="text-sm text-texte-2">{k('litres_par_tonne')?.valeur == null ? 'L/T : sans données' : `${formatNombre(k('litres_par_tonne')!.valeur!, 2)} L/T (non définitif)`}</span>
             <MentionKpi i={k('litres_distribues')} />
           </>}
         />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-stone-400">{mentionsKpi.join(' · ')}{donnees.kpi === null ? ' · indicateurs indisponibles' : ''}</p>
+        <p className="text-xs text-texte-3">{mentionsKpi.join(' · ')}{donnees.kpi === null ? ' · indicateurs indisponibles' : ''}</p>
         <div className="flex gap-2 text-sm">
-          <button disabled={!donnees.kpi?.length} onClick={exporterKpi} className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 disabled:opacity-50"><Download className="h-4 w-4" /> Exporter les indicateurs</button>
-          <button disabled={!donnees.kpi?.length} onClick={imprimerKpi} className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
+          <button disabled={!donnees.kpi?.length} onClick={exporterKpi} className="flex items-center gap-1 rounded-lg border border-bordure bg-surface px-3 py-1.5 disabled:opacity-50"><Download className="h-4 w-4" /> Exporter les indicateurs</button>
+          <button disabled={!donnees.kpi?.length} onClick={imprimerKpi} className="flex items-center gap-1 rounded-lg border border-bordure bg-surface px-3 py-1.5 disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
         </div>
       </div>
 
       <PanneauCyclesFlotte siteId={siteId || null} />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <Panneau titre="Production & Réalisation" className="xl:col-span-7" action={<span className="rounded-lg border border-stone-200 px-3 py-1.5 text-sm font-medium text-stone-700">Aujourd'hui</span>}>
+        <Panneau titre="Production & Réalisation" className="xl:col-span-7" action={<span className="rounded-lg border border-bordure px-3 py-1.5 text-sm font-medium text-texte-2">Aujourd'hui</span>}>
           <div className="flex flex-col gap-4 lg:flex-row">
             <div className="h-64 flex-1">
               {calculs.serie.length === 0 ? (
@@ -408,21 +408,21 @@ export const DashboardView = () => {
               )}
             </div>
             <div className="flex flex-row gap-3 lg:w-44 lg:flex-col">
-              <div className="flex-1 rounded-xl border border-stone-200 p-3">
-                <p className="flex items-center gap-1.5 text-xs text-stone-500"><Target className="h-4 w-4 text-orange-600" />Objectif jour</p>
+              <div className="flex-1 rounded-xl border border-bordure p-3">
+                <p className="flex items-center gap-1.5 text-xs text-texte-3"><Target className="h-4 w-4 text-orange-600" />Objectif jour</p>
                 {calculs.plan
-                  ? <p className="mt-1 text-xl font-black text-stone-900">{formatNombre(calculs.plan.cible)} T</p>
-                  : <p className="mt-1 text-sm font-semibold text-stone-500">Non défini</p>}
+                  ? <p className="mt-1 text-xl font-black text-texte">{formatNombre(calculs.plan.cible)} T</p>
+                  : <p className="mt-1 text-sm font-semibold text-texte-3">Non défini</p>}
               </div>
-              <div className="flex-1 rounded-xl border border-stone-200 p-3">
-                <p className="flex items-center gap-1.5 text-xs text-stone-500"><CheckCircle2 className="h-4 w-4 text-green-600" />Réalisé</p>
-                <p className="mt-1 text-xl font-black text-stone-900">{formatNombre(calculs.plan ? calculs.plan.realise : jour.tonnes)} T</p>
+              <div className="flex-1 rounded-xl border border-bordure p-3">
+                <p className="flex items-center gap-1.5 text-xs text-texte-3"><CheckCircle2 className="h-4 w-4 text-green-600" />Réalisé</p>
+                <p className="mt-1 text-xl font-black text-texte">{formatNombre(calculs.plan ? calculs.plan.realise : jour.tonnes)} T</p>
               </div>
-              <div className="flex-1 rounded-xl border border-stone-200 p-3">
-                <p className="text-xs text-stone-500">Écart</p>
+              <div className="flex-1 rounded-xl border border-bordure p-3">
+                <p className="text-xs text-texte-3">Écart</p>
                 {calculs.plan
-                  ? <p className={`mt-1 text-xl font-black ${calculs.plan.realise >= calculs.plan.cible ? 'text-green-600' : 'text-orange-600'}`}>{calculs.plan.realise >= calculs.plan.cible ? '+' : ''}{formatNombre(calculs.plan.realise - calculs.plan.cible)} T</p>
-                  : <p className="mt-1 text-sm font-semibold text-stone-500">—</p>}
+                  ? <p className={`mt-1 text-xl font-black ${calculs.plan.realise >= calculs.plan.cible ? 'text-succes-texte' : 'text-attention-texte'}`}>{calculs.plan.realise >= calculs.plan.cible ? '+' : ''}{formatNombre(calculs.plan.realise - calculs.plan.cible)} T</p>
+                  : <p className="mt-1 text-sm font-semibold text-texte-3">—</p>}
               </div>
             </div>
           </div>
@@ -431,16 +431,16 @@ export const DashboardView = () => {
 
         <Panneau titre="Suivi temps réel de la flotte" className="xl:col-span-5">
           <div className="relative h-64 overflow-hidden rounded-xl">
-            <Suspense fallback={<div className="h-full w-full animate-pulse rounded-xl bg-stone-100" aria-label="Chargement de la carte" />}>
+            <Suspense fallback={<div className="h-full w-full animate-pulse rounded-xl bg-surface-2" aria-label="Chargement de la carte" />}>
               <CarteFlotte positions={calculs.positions} />
             </Suspense>
             {calculs.positions.length === 0 && (
-              <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-white/90 px-3 py-2 text-center text-sm text-stone-600 shadow">
+              <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-white/90 px-3 py-2 text-center text-sm text-texte-2 shadow">
                 Sans données : aucune position visible avec vos droits
               </div>
             )}
           </div>
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-stone-700">
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-texte-2">
             <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-green-600" />En mouvement ({calculs.enMouvement})</span>
             <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-yellow-500" />À l'arrêt ({calculs.aLArret})</span>
             {calculs.nonQualifiees > 0 && <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-red-600" />Position non qualifiée ({calculs.nonQualifiees})</span>}
@@ -476,9 +476,9 @@ export const DashboardView = () => {
                 ].map(([libelle, n, couleur]) => (
                   <li key={libelle as string} className="flex items-center gap-2">
                     <span className={`h-3 w-3 rounded-full ${couleur}`} />
-                    <span className="flex-1 text-stone-700">{libelle}</span>
-                    <b className="text-stone-900">{n}</b>
-                    <span className="w-12 text-right text-stone-500">{formatNombre(((n as number) / flotte.total) * 100)} %</span>
+                    <span className="flex-1 text-texte-2">{libelle}</span>
+                    <b className="text-texte">{n}</b>
+                    <span className="w-12 text-right text-texte-3">{formatNombre(((n as number) / flotte.total) * 100)} %</span>
                   </li>
                 ))}
               </ul>
@@ -494,7 +494,7 @@ export const DashboardView = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-stone-200 text-left text-stone-500">
+                  <tr className="border-b border-bordure text-left text-texte-3">
                     <th className="py-2 font-medium">Voyage</th>
                     <th className="py-2 font-medium">Véhicule</th>
                     <th className="py-2 font-medium">Origine → Destination</th>
@@ -507,11 +507,11 @@ export const DashboardView = () => {
                     const statut = STATUT_VOYAGE[v.status] ?? { libelle: v.status, teinte: 'gris' as const };
                     const t = tonnageVoyage(v);
                     return (
-                      <tr key={v.id} className="border-b border-stone-100 last:border-0">
-                        <td className="py-2.5 font-medium text-stone-800">{v.reference ?? '—'}</td>
-                        <td className="py-2.5 text-stone-700">{calculs.immat.get(v.vehicle_id ?? '') ?? '—'}</td>
-                        <td className="py-2.5 text-stone-700">{nomSite(v.departure_site_id)} → {nomSite(v.arrival_site_id)}</td>
-                        <td className="py-2.5 text-right font-semibold text-stone-900">{t === null ? '—' : `${formatNombre(t, 1)} T`}</td>
+                      <tr key={v.id} className="border-b border-bordure/60 last:border-0">
+                        <td className="py-2.5 font-medium text-texte">{v.reference ?? '—'}</td>
+                        <td className="py-2.5 text-texte-2">{calculs.immat.get(v.vehicle_id ?? '') ?? '—'}</td>
+                        <td className="py-2.5 text-texte-2">{nomSite(v.departure_site_id)} → {nomSite(v.arrival_site_id)}</td>
+                        <td className="py-2.5 text-right font-semibold text-texte">{t === null ? '—' : `${formatNombre(t, 1)} T`}</td>
                         <td className="py-2.5 pl-3"><Puce teinte={statut.teinte}>{statut.libelle}</Puce></td>
                       </tr>
                     );
@@ -533,14 +533,14 @@ export const DashboardView = () => {
                 const Icone = critique || avert ? AlertTriangle : Info;
                 return (
                   <li key={a.id} className="flex gap-3">
-                    <span className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg ${critique ? 'bg-red-50 text-red-600' : avert ? 'bg-yellow-50 text-yellow-600' : 'bg-blue-50 text-blue-600'}`}>
+                    <span className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg ${critique ? 'bg-danger-doux text-danger-texte' : avert ? 'bg-attention-doux text-attention-texte' : 'bg-info-doux text-info-texte'}`}>
                       <Icone className="h-5 w-5" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold text-stone-900">{a.title}</p>
-                      <p className="truncate text-sm text-stone-500">{a.message}</p>
+                      <p className="truncate font-semibold text-texte">{a.title}</p>
+                      <p className="truncate text-sm text-texte-3">{a.message}</p>
                     </div>
-                    <span className="flex-shrink-0 text-xs text-stone-400">{ilYa(a.created_at, donnees.heure)}</span>
+                    <span className="flex-shrink-0 text-xs text-texte-3">{ilYa(a.created_at, donnees.heure)}</span>
                   </li>
                 );
               })}

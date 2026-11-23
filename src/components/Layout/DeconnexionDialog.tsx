@@ -71,7 +71,7 @@ const Dialogue = ({ onFermer }: { onFermer: () => void }) => {
           <button
             onClick={confirmer}
             disabled={enCours}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-5 py-3 font-bold text-white shadow-lg transition hover:from-orange-600 hover:to-orange-800 disabled:opacity-60"
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-action px-5 py-3 font-bold text-white shadow-lg transition hover:bg-action-survol disabled:opacity-60"
           >
             <LogOut className="h-5 w-5" /> Se déconnecter
           </button>
