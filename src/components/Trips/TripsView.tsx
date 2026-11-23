@@ -12,7 +12,8 @@ import { chargerTonnages, type TonnageVoyage } from '../../lib/tonnage';
 import { COLONNES_VOYAGE, type Voyage } from './types';
 import { NouveauVoyage, type Option } from './NouveauVoyage';
 import { RapportsVoyages } from './RapportsVoyages';
-import { naviguer, routeDetail, useRoute } from '../ui/routeur';
+import { ecrireRoute, naviguer, routeDetail, useRoute } from '../ui/routeur';
+import { STATUTS_ADMIN, estStatutAdmin, motifsStatut, type StatutAdmin, type StatutRotation } from './statutAdministratif';
 import { DetailVoyage } from '../Operations/DetailVoyage';
 import { ActionVoyage } from '../Operations/ActionVoyage';
 import { avecContexte, contexteDepuisRequete, correspondRessources } from '../Operations/journal';
@@ -76,6 +77,12 @@ const RegistreVoyages = () => {
   const [creation, setCreation] = useState(false);
   const [rapports, setRapports] = useState(false);
   const [fiches, setFiches] = useState<Map<string, { fiche_id: string; numero: string; etat: string }>>(new Map());
+  // Statut administratif calcule (lot T3, v_rotations_statut) ; filtre porte par l'adresse (?statut=).
+  const [statuts, setStatuts] = useState<Map<string, StatutRotation>>(new Map());
+  const [erreurStatuts, setErreurStatuts] = useState('');
+  const filtreStatut: StatutAdmin | '' = estStatutAdmin(route.requete.statut) ? route.requete.statut : '';
+  const choisirStatut = (statut: string) =>
+    naviguer(ecrireRoute({ vue: 'trips', mode: 'liste', requete: { ...route.requete, statut } }), { remplacer: true });
 
   useEffect(() => {
     Promise.all([
@@ -107,6 +114,11 @@ const RegistreVoyages = () => {
       const ids = ((data ?? []) as Voyage[]).map((v) => v.id);
       const rf = ids.length ? await supabase.from('v_voyages_fiches').select('trip_id, fiche_id, numero, etat').in('trip_id', ids) : null;
       setFiches(new Map(((rf?.data ?? []) as { trip_id: string; fiche_id: string; numero: string; etat: string }[]).map((x) => [x.trip_id, x])));
+      const rs = ids.length
+        ? await supabase.from('v_rotations_statut').select('trip_id, statut_administratif, pieces_manquantes, controles_ouverts, cloture_possible').in('trip_id', ids)
+        : null;
+      setErreurStatuts(rs?.error ? `Statut administratif indisponible : ${rs.error.message}` : '');
+      setStatuts(new Map(((rs?.data ?? []) as StatutRotation[]).map((x) => [x.trip_id, x])));
     }
     setHeure(new Date());
   }, [date, siteId]);
@@ -140,12 +152,13 @@ const RegistreVoyages = () => {
     const filtre = recherche.trim().toLowerCase();
     return (voyages ?? []).filter((v) => {
       if (phase !== 'toutes' && phaseDe(v.etat) !== phase) return false;
+      if (filtreStatut && statuts.get(v.id)?.statut_administratif !== filtreStatut) return false;
       if (!correspondRessources({ camion: contexte.camion, chauffeur: contexte.chauffeur })(v)) return false;
       if (!filtre) return true;
       return [v.reference, nom(noms.vehicule, v.vehicle_id), nom(noms.chauffeur, v.driver_id)]
         .some((t) => t.toLowerCase().includes(filtre));
     });
-  }, [voyages, phase, recherche, noms, contexte.camion, contexte.chauffeur]);
+  }, [voyages, phase, recherche, noms, contexte.camion, contexte.chauffeur, filtreStatut, statuts]);
 
   const exporter = () => {
     const lignes = visibles.map((v) => {
@@ -154,6 +167,8 @@ const RegistreVoyages = () => {
         Reference: v.reference,
         Date: v.planned_date,
         Etat: estEtat(v.etat) ? ETATS[v.etat].libelle : v.etat ?? '',
+        Statut_administratif: (() => { const st = statuts.get(v.id)?.statut_administratif; return estStatutAdmin(st) ? STATUTS_ADMIN[st].libelle : ''; })(),
+        Pieces_et_controles: motifsStatut(statuts.get(v.id)),
         Camion: nom(noms.vehicule, v.vehicle_id),
         Chauffeur: nom(noms.chauffeur, v.driver_id),
         Chargeuse: nom(noms.vehicule, v.loader_vehicle_id),
@@ -244,6 +259,12 @@ const RegistreVoyages = () => {
       <Panneau
         titre={phase === 'toutes' ? 'Voyages du jour' : PHASES[phase].libelle}
         action={
+          <div className="flex flex-wrap items-center gap-2">
+          <select value={filtreStatut} onChange={(e) => choisirStatut(e.target.value)} aria-label="Statut administratif"
+            className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm">
+            <option value="">Tous les statuts administratifs</option>
+            {(Object.keys(STATUTS_ADMIN) as StatutAdmin[]).map((k) => <option key={k} value={k}>{STATUTS_ADMIN[k].libelle}</option>)}
+          </select>
           <label className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
             <input
@@ -253,9 +274,11 @@ const RegistreVoyages = () => {
               className="w-64 rounded-xl border border-stone-200 py-2 pl-9 pr-3 text-sm"
             />
           </label>
+          </div>
         }
       >
         {erreur && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+        {erreurStatuts && <p role="alert" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{erreurStatuts}</p>}
         {voyages === null ? (
           <div className="flex h-32 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-orange-200 border-t-orange-600" /></div>
         ) : visibles.length === 0 ? (
@@ -272,6 +295,7 @@ const RegistreVoyages = () => {
                   <th className="py-2 pr-3 font-medium">Origine → Destination</th>
                   <th className="py-2 pr-3 text-right font-medium">Tonnage</th>
                   <th className="py-2 pr-3 font-medium">État</th>
+                  <th className="py-2 pr-3 font-medium">Statut administratif</th>
                   <th className="py-2 pr-3 font-medium">Fiche</th>
                   <th className="py-2 font-medium">Mis à jour</th>
                 </tr>
@@ -291,6 +315,13 @@ const RegistreVoyages = () => {
                         {t ? <><b className="text-stone-900">{formatNombre(t.valeur, 1)} t</b> <span className="text-xs text-stone-400">{t.nature}</span></> : <span className="text-stone-400">—</span>}
                       </td>
                       <td className="py-2.5 pr-3"><Puce teinte={p.teinte}>{estEtat(v.etat) ? ETATS[v.etat].libelle : v.etat}</Puce></td>
+                      <td className="py-2.5 pr-3">{(() => {
+                        const st = statuts.get(v.id);
+                        if (!st || !estStatutAdmin(st.statut_administratif)) return <span className="text-stone-400">—</span>;
+                        const motifs = motifsStatut(st);
+                        return <span title={motifs || undefined}><Puce teinte={STATUTS_ADMIN[st.statut_administratif].teinte}>{STATUTS_ADMIN[st.statut_administratif].libelle}</Puce>
+                          {motifs && <span className="block max-w-[16rem] truncate text-xs text-stone-500">{motifs}</span>}</span>;
+                      })()}</td>
                       <td className="py-2.5 pr-3"><LienFiche ficheId={fiches.get(v.id)?.fiche_id} numero={fiches.get(v.id)?.numero} etat={fiches.get(v.id)?.etat ?? null} peutEcrire={peutEcrire} /></td>
                       <td className="py-2.5 text-stone-500">
                         {v.etat_modifie_le ? new Date(v.etat_modifie_le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}
@@ -302,7 +333,7 @@ const RegistreVoyages = () => {
             </table>
           </div>
         )}
-        <Provenance source="voyages de la date choisie, journal des événements" heure={heure} />
+        <Provenance source="voyages de la date choisie, journal des événements ; statut administratif calculé (v_rotations_statut, selon vos droits)" heure={heure} />
       </Panneau>
 
       {creation && (
