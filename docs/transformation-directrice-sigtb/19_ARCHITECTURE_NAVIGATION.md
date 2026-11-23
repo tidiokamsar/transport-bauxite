@@ -48,6 +48,21 @@ Dix piliers, dont deux transverses (Accueil, Administration). L'ordre suit les j
 | 9 | RH et HSE | `/rh-hse` | Employes ; Presences ; Controles avant depart ; Incidents ; Prevention | RH, HSE |
 | 10 | Administration | `/admin` | Utilisateurs et droits ; Sites ; Shifts ; Infrastructures ; Referentiels ; Catalogue des fiches et cachets ; Appareils (enregistrement) ; Reglages ; Journal de connexion | Administrateur |
 
+Correspondance avec les piliers fonctionnels du doc 08 (ajout de la relecture du 2026-11-23). Les deux documents ne se contredisent pas : le doc 08 decrit cinq piliers **fonctionnels** et un socle commun (proprietaires des donnees) ; le present document decrit dix piliers de **navigation** (entrees du menu). Correspondance :
+
+| Pilier de navigation (doc 19) | Pilier fonctionnel (doc 08) |
+|---|---|
+| 1 Accueil | transverse : 4 Gouvernance et supervision (taches, notifications) |
+| 2 Pilotage | 4 Gouvernance et supervision (centre de pilotage, centre de controle, rapports) ; 5 Intelligence et mobilite (cycles) |
+| 3 Operations | 1 Exploitation et production |
+| 4 Flotte | 2 Ressources et actifs ; appareils : 5 Intelligence et mobilite |
+| 5 Maintenance | 2 Ressources et actifs |
+| 6 Carburant | 2 Ressources et actifs |
+| 7 Achats et stocks | 2 Ressources et actifs |
+| 8 Contrats et finance | 3 Gestion et performance |
+| 9 RH et HSE | 2 Ressources et actifs (personnes) ; 4 Gouvernance et supervision (HSE) |
+| 10 Administration | Socle commun |
+
 Changements par rapport au menu actuel :
 
 | Changement | Avant (`menu.ts`) | Apres | Classe |

@@ -4,13 +4,13 @@ Groupe E. Base : commit `ea79b53`. Ce document fixe, pour chaque profil reel, l'
 
 ## 1. Profils et roles techniques
 
-Roles constates dans les migrations (`user_role` : `admin`, `director`, `operations_manager`, `fleet_manager`, `maintenance_chief`, `contract_manager`, et roles historiques `manager`, `dispatcher`, `mechanic`, `logistician`, `accountant`, `driver` ; `20261108100000`, D-010, D-012, D-026). Production au 2026-11-22 : 7 comptes reels (admin, DG, contract manager, 4 postes), 1 site (D-190).
+Roles constates dans les migrations (`user_role` : `admin`, `director`, `operations_manager`, `fleet_manager`, `maintenance_chief`, `logistician`, `accountant`, `driver` (base de reference l. 153 a 162) et `contract_manager` (`20261110230000`). Erratum de la relecture du 2026-11-23 : `manager`, `dispatcher`, `mechanic` ne sont pas des valeurs de l'enum mais d'anciens libelles de `role_permissions`, recopies vers director, operations_manager et fleet_manager, maintenance_chief par `20261108100000` (D-010, D-012, D-026)). Production au 2026-11-22 : 7 comptes reels (admin, DG, contract manager, 4 postes), 1 site (D-190).
 
 | Profil | Role technique | Appareil principal | Appareil secondaire | Frequence | Jalon |
 |---|---|---|---|---|---|
 | Directeur general (DG) | `director` | Desktop (bureau), grand ecran | Smartphone (consultation, visas) | Plusieurs fois par jour, courtes | J1 (signature facture), J3 |
 | Chef d'exploitation | `operations_manager` | Desktop ou portable en salle de controle | Tablette sur le terrain | Toute la journee | J1 |
-| Dispatcher | `dispatcher` (historique, conserve) | Desktop, double ecran recommande | Tablette | Par shift, en continu | J1 |
+| Dispatcher | `fleet_manager` ou `operations_manager` (D-012 ; aucun role `dispatcher` dans l'enum) | Desktop, double ecran recommande | Tablette | Par shift, en continu | J1 |
 | Chef de parc | `fleet_manager` | Desktop | Tablette (tour du parc, enregistrement des tablettes) | Quotidien | J1, J2 |
 | Chef de maintenance | `maintenance_chief` (et `mechanic`) | Tablette en atelier | Desktop (ordres, preventif) | Quotidien | J2 |
 | Logisticien, carburant | `logistician` | Desktop (bureau carburant) | Tablette a la cuve | Quotidien | J2 |

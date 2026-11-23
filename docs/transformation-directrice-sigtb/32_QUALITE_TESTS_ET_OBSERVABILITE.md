@@ -9,7 +9,7 @@ Groupe F. Redige le 2026-11-22 (`date -u`) sur `main` `ea79b53`, par comptage da
 | Qualite statique | `TSC_BASELINE=0`, `LINT_WARN_BASELINE=41` | `.github/ci-baseline.env` | Code | `SIGTB_QUALITY_GATE.md` 1 affiche encore 37 / 165 : perime |
 | Unitaires (vitest) | 69 fichiers `*.test.ts(x)` sous `src/`, 398 appels `it(`/`test(` | `find`, `grep` | Logique pure de l'interface | `CLAUDE.md` : « 81 unitaires » (perime) |
 | pgTAP | 81 fichiers, 2774 assertions declarees (`plan(n)`) ; numerotation 01 a 87 avec trous (67 a 69, 73, 74, 79) | `grep plan(` | Base reelle (rejeu ou serveur) | `CLAUDE.md` : « 254 assertions » ; `SIGTB_TEST_STRATEGY.md` : 80 fichiers |
-| Rejeu des migrations | Dernier rejeu complet consigne : 125 migrations, 80 fichiers verts (D-177) ; 129 migrations au depot | `SIGTB_TEST_STRATEGY.md` 1 | Conteneur jetable `supabase/postgres:17.6.1.136` (`scripts/rejeu-migrations.sh` l. 22) | 4 migrations et `87_simulation` sans rejeu complet consigne |
+| Rejeu des migrations | Dernier rejeu complet consigne : 125 migrations, 80 fichiers verts (D-177) ; 129 migrations au depot | `SIGTB_TEST_STRATEGY.md` 1 | Conteneur jetable `supabase/postgres:17.6.1.136` (`scripts/rejeu-migrations.sh` l. 22) | 4 migrations et `87_simulation` sans rejeu complet consigne | Mise a jour coordination : rejeu complet refait le 2026-11-23 : 129 migrations sur 129, 81 fichiers pgTAP, 2 774 assertions vertes (`preuves/controles-2026-11-23.log`).
 | E2E (Playwright) | 50 specs, 158 `test(` ; 49 importent `e2e/api-simulee.ts`, seule `connexion.spec.ts` ne l'importe pas | `grep -L api-simulee` | **API simulee** : `VITE_SUPABASE_URL=http://127.0.0.1:54321`, cle factice (`playwright.config.ts` l. 36 a 39) | Aucun parcours contre une vraie base |
 | Android | 5 fichiers de test, 37 `@Test` (JVM) : `FileEnvoiTest`, `FrequenceAdaptativeTest`, `PolitiqueEtRepriseTest`, `QualificationLocaleTest`, `AnalyseReponsesTest` | `find android` | JVM du poste | Aucun test instrumente, jamais sur tablette |
 | Restauration | `tester-restauration.sh` : meme image, sans reseau, empreintes des droits ; 3 a 4 s mesures (2026-11-15, 16) | `SIGTB_DEPLOYMENT_RUNBOOK.md` 6.2 | Dump de production | Pas refaite apres PostGIS et lots 2 a 14 |
@@ -43,6 +43,43 @@ Un test par **processus de bout en bout**, pas par ecran. Chaque processus a tro
 | P9 Pilotage (J3) | 39, 40, 41, 84 | Partiel | Non | Semaine pilotee : notifications, centre de controle, rapports |
 
 Execution : dans le conteneur jetable du rejeu (decision D-069, reponse 3), avec une pile complete (GoTrue, PostgREST, storage) pour les parcours interface. HYPOTHESE : la pile complete tient sur le poste de la CI locale ; sinon la raison est consignee (D-069).
+
+### 3.1 Cas de tests par processus, numerotation du doc 05 (ajout de la relecture du 2026-11-23)
+
+La table ci-dessus regroupe les processus en neuf chaines (P1 a P9) ; cette table reprend la numerotation P01 a P13 du doc 05. Chaque ligne liste les cas minimum : nominal, exception metier, refus de droit ou de perimetre, separation des taches, correction tracee.
+
+| Processus (doc 05) | Cas nominal | Cas d'exception | Refus attendus | Tests existants a etendre |
+|---|---|---|---|---|
+| P01 Planification | objectif cree, version 2 motivee, ventilation, cloture avec causes | objectif annule ; site ferme | ecriture sans droit `planning` ; modification sans motif | 10, 46 |
+| P02 Poste et shift | ouverture avec passation, FPR, cloture FCS, validation par un tiers | voyages non termines avec motif ; poste annule | cloture validee par son auteur (`separation_violee`) ; poste hors perimetre | 31, 59 |
+| P03 Dispatch | recommandation v2, decision motivee, affectation | engin immobilise apres recommandation ; reaffectation | engin non disponible, habilitation absente, tare non validee, site ferme | 11, 49, 65, 86 |
+| P04 Rotation | creation, etapes, enchainement, FR validee, statut administratif | interruption puis reprise ; ecart FER | transition interdite par `transition_voyage_autorisee` ; FR validee par son saisisseur | 09, 66, 71 |
+| P05 Pesee CBG | import du releve, rapprochement concordant, decision facturable | ticket en double, autre camion, autre date, tare absente | reimport du meme fichier ; annulation par l'importateur ; rectification par son auteur | 33, 62 |
+| P06 Flotte | mise en service, tare proposee puis validee, suspension, reforme | changement de tare apres rotation (aucun recalcul) | tare validee par son proposant ; ecriture hors perimetre | 45, 82 |
+| P07 Maintenance et Neemba | FIMM, FM, FRET validee, heures imputees, etat contradictoire | intervention hors delai ; contestation | remise en service validee par son auteur | 12, 32, 19 |
+| P08 Carburant | reception FCL, distribution FC, inventaire FJC, transfert FTC | contre-mouvement ; ecart d'inventaire | distribution sur cuve fermee ; validation par le saisisseur | 25, 52 |
+| P09 Pneus | montage, inspection, permutation, rebut | position occupee | mouvement sans pneu identifie | 35, 72 |
+| P10 Stocks et achats | demande, commande, reception, sortie, inventaire | reception partielle ; retour | sortie au-dela du disponible ; validation par le saisisseur | 28, 36, 50 |
+| P11 Contrats et facturation | reconciliation, cloture, facture, signature DG, emission, encaissement, avoir | ligne contestee ; relance | signature par un autre role que `director` ; emission sans signature ; facture d'une periode non close | 15, 18, 21, 48, 70 |
+| P12 HSE | FEV, qualification, action corrective, cloture | action en retard | cloture sans verification | 37, 51 |
+| P13 Documents | generation, visa, signature DG, PDF, archivage | renvoi en correction | signature par l'auteur ; contournement administrateur | 78 |
+
+### 3.2 Criteres de reception d'une fonctionnalite par dimension (ajout de la relecture)
+
+| Dimension | Critere de reception | Preuve |
+|---|---|---|
+| Interface | chaque action visible aboutit ; etats vide, chargement et erreur explicites ; page dediee pour toute operation metier | capture ou E2E |
+| API | ecriture par fonction serveur seulement ; contrat d'entree et de sortie documente | nom de la fonction, `COMMENT ON FUNCTION` |
+| Persistance | relecture apres rechargement identique a la saisie | E2E contre une vraie base |
+| Regles metier | chaque regle de la decision consignee testee, y compris les refus | pgTAP |
+| Permissions | refus hors droit de module, hors perimetre site, et separation des taches | pgTAP (droits, site, `separation_violee`) |
+| Audit | journal de l'objet alimente, auteur et horodatage, correction par evenement | pgTAP sur le journal |
+| Erreurs | message serveur traduit, aucune erreur ignoree, valeurs saisies conservees | unitaire ou E2E |
+| Documents | fiche ou document produit depuis les donnees validees, numerote, empreinte | test 78 etendu |
+| Tests | pgTAP, unitaires et E2E du parcours principal verts dans `ci-locale.txt` | rapport de CI locale |
+| Responsive | utilisable a 375 px et sur tablette selon le doc 21 | capture aux deux tailles |
+| Documentation | guide du role mis a jour, notes de version | lien vers le guide |
+| Preuves | etat atteint (bloc 1, section 5) avec sa preuve ; « Valide » seulement avec PV | PV, journal de deploiement |
 
 ## 4. Tests techniques specifiques
 

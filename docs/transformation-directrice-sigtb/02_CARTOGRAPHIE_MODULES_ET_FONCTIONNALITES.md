@@ -1,6 +1,6 @@
 # 02. Cartographie des modules et fonctionnalites
 
-Groupe A. Commit `ea79b53`, 2026-11-22. Methode : pour chacun des 51 dossiers de `src/components`, extraction des `.rpc('...')`, des noms de fonctions passes dynamiquement (`fonction:`, `fn:`) et des `.from('...')`, puis verification de leur existence dans `supabase/migrations/*.sql` (CREATE FUNCTION, CREATE TABLE, CREATE VIEW). Resultat : **tous les noms appeles existent** (seul `pieces` manque, c'est le bucket de stockage). L'existence d'une fonction ne prouve pas la conformite des colonnes lues : cette part repose sur les E2E simules (`e2e/`) et les pgTAP (`supabase/tests/database/`).
+Groupe A. Commit `ea79b53`, 2026-11-22. Methode : pour chacun des 53 dossiers de `src/components` (erratum de la relecture du 2026-11-23 : 51 dans la premiere version ; les 53 figurent dans la matrice, `ErrorBoundary` et `Brand` dans la ligne du socle), extraction des `.rpc('...')`, des noms de fonctions passes dynamiquement (`fonction:`, `fn:`) et des `.from('...')`, puis verification de leur existence dans `supabase/migrations/*.sql` (CREATE FUNCTION, CREATE TABLE, CREATE VIEW). Resultat : **tous les noms appeles existent** (seul `pieces` manque, c'est le bucket de stockage). L'existence d'une fonction ne prouve pas la conformite des colonnes lues : cette part repose sur les E2E simules (`e2e/`) et les pgTAP (`supabase/tests/database/`).
 
 Legende des colonnes :
 - **Route** : fragment `#/<vue>` (`App.tsx`) ; « hors menu » si absent de `Layout/menu.ts`.
@@ -164,7 +164,7 @@ flowchart TB
 |---|---|---|---|---|
 | Volume | 959 fonctions distinctes ; environ 355 noms cites en litteral dans `src/` ; 13 appelees par Android ; le reste : declencheurs, aides internes, politiques, et fonctions heritees | croisement `fn_def` x litteraux de `src/` | A TESTER | inventaire `pg_proc` des fonctions sans appelant (SQL, ecran, Android, Edge) |
 | Android | `appareil_echanger_invitation`, `appareil_authentifier`, `appareil_renouveler_jeton`, `appareil_diagnostic`, `appareil_envoyer_positions`, `appareil_chauffeurs_affectes`, `appareil_ouvrir_service`, `appareil_fermer_service`, `appareil_etat_service`, `gps_parametres`, `appareil_synchroniser`, `appareil_enregistrer_piece`, `appareil_confirmer_piece` : toutes presentes | `android/.../reseau/Routes.kt` | A TESTER (jamais sur tablette) | CONSERVER |
-| Heritage Bolt | `generate_random_position_in_zone` executable par `anon` et `authenticated`, sans appelant ; `calculate_employee_payroll`, `generate_payroll_record` retirees aux comptes mais appelees par `PayrollModal` ; 6 fonctions de calcul Bolt retirees (D-071) | `20260903000000` l. 1084, 10716 ; `20261120120000` | DOUBLON | ABANDONNER (revoquer, archiver) |
+| Heritage Bolt | `generate_random_position_in_zone` executable par `anon` et `authenticated`, sans appelant ; `calculate_employee_payroll` retiree aux comptes mais appelee par `PayrollModal` (l. 96) ; `generate_payroll_record` retiree, sans appelant (erratum de la relecture du 2026-11-23 : la premiere version la disait appelee) ; 6 fonctions de calcul Bolt retirees (D-071) | `20260903000000` l. 1084, 10716 ; `20261109120000` l. 35-36 ; `20261120120000` | NON CONFORME AU METIER (fonction de position aleatoire : regle « aucune donnee inventee ») ; INTERFACE SANS FONCTION REELLE (paie) | ABANDONNER (revoquer, archiver) |
 | Edge | `geofence-monitor` repond 410 | `supabase/functions/geofence-monitor/index.ts` | DOUBLON | ABANDONNER |
 
 ## 4. Doublons et modules a fusionner (synthese)
@@ -180,7 +180,7 @@ flowchart TB
 | F7 | Evaluation partenaires | `EvaluationLoueurView`, evaluations de `SuppliersView` | FUSIONNER |
 | F8 | Documents d'engin | `vehicle_documents`, `documents`, `pieces_jointes` | FUSIONNER sur `pieces_jointes` + echeances |
 | F9 | Distribution carburant | `PleinsView`/`PagesPlein` et fiche FC | FUSIONNER en une saisie |
-| F10 | Personnes | `employees`, `drivers` | A ETUDIER (FUSIONNER le referentiel personne) |
+| F10 | Personnes | `employees`, `drivers` | FUSIONNER le referentiel personne (cle de rattachement unique ; perimetre exact a etudier avant migration) |
 | F11 | Couts | `costs` saisis, factures Neemba, carburant, pneus, `CoutTonneView` | FUSIONNER dans le calcul J2 du cout par engin et par tonne |
 | F12 | Recommandation de dispatch | moteur v1 client (`Dispatch/recommandation.ts`, `DispatchView.tsx` l. 259) et moteur v2 serveur (`recommander_affectations`, `PanneauRecommandations`) actifs dans le meme ecran | REMPLACER v1 par v2 |
 

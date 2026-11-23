@@ -16,7 +16,7 @@ Le produit visible (navigation, pages, design, performance, mobile) doit ensuite
 
 | # | Question | Reponse | Document |
 |---|---|---|---|
-| 1 | Ce que SIGTB possede | 129 migrations, 314 tables publiques en 15 domaines, environ 959 fonctions, 51 modules d'ecran, app Android, 81 fichiers pgTAP, 398 tests unitaires, 158 E2E | 01, 02, 27 |
+| 1 | Ce que SIGTB possede | 129 migrations, 314 tables publiques en 15 domaines, environ 959 fonctions, 53 dossiers d'ecran (erratum de la relecture du 2026-11-23 : 51), app Android, 81 fichiers pgTAP, 398 tests unitaires comptes statiquement (405 executes par vitest), 158 tests E2E dans 50 specs | 01, 02, 27 |
 | 2 | Ce qui fonctionne ou non | Chaine J1 developpee et deployee ; aucun element utilisable ni valide (pas de donnees reelles, pas de PV) ; ecrans casses : paie, cartes sur tables GPS abandonnees | 02, 07 |
 | 3 | Defauts | 24 risques classes (R-01 a R-24), 9 corrections urgentes | 07, CORRECTIONS_URGENTES |
 | 4 | Doublons | Pilotage 8, cartes 6, ticket CBG 5, impression 6, alertes 3, cycles de fiche 2, moteurs de recommandation 2 | 07, 33 |
@@ -28,10 +28,10 @@ Le produit visible (navigation, pages, design, performance, mobile) doit ensuite
 | 10 | Nouvelles procedures | Une porte par donnee, signature unique, delais et relances, fin de poste guidee, separation proposant/validateur sur la tare | 05, 14 |
 | 11 | Ecrans a concevoir | Mon travail, centre de pilotage a vues, fiche engin nouvelle generation, console dispatch, rapprochement | 16, 24 |
 | 12 | Pages et routes | Catalogue complet par pilier, en francais, gardes de droits | 20 |
-| 13 | Design system | Tokens en variables CSS, roles semantiques, neuf niveaux de verite visibles, orange reserve aux actions | 18 |
+| 13 | Design system | Tokens en variables CSS, roles semantiques, niveaux de verite visibles (neuf, plus `estime` propose par la relecture ; correspondance doc 05 section 0 bis), orange reserve aux actions | 18 |
 | 14 | Tableaux de bord | 16 tableaux par direction, chaque KPI avec formule, source, periode, fraicheur | 12 |
 | 15 | Rapports a automatiser | Catalogue journalier a annuel ; prioritaires : tickets non rapproches, disponibilite, cout par engin ; un seul modele de rapport de production | 11 |
-| 16 | Fiches | 26 fiches specifiees dans le modele des quatre gestes | 10 |
+| 16 | Fiches | les 26 objets demandes sont couverts par 25 fiches papier actives du modele des quatre gestes et 15 documents de controle ou officiels, avec signatures, validations et formats (doc 10, sections 2 a 4 ; precision de la relecture du 2026-11-23) | 10 |
 | 17 | Outils de gestion | Rapprochement avec tolerance et motif, imputation des couts, budgets et ecarts | 15 |
 | 18 | Regles et workflows | Circuits par famille, delegations, delais, centre de taches | 14 |
 | 19 | Responsabilites | RACI par processus ; fonctions terrain a rattacher (KD-05) | 06 |
@@ -73,6 +73,8 @@ Et les donnees metier sans lesquelles J1 et J2 ne peuvent devenir utilisables : 
 ## 5. Ce qui n'a pas ete fait pendant l'etude
 
 - Aucune correction appliquee, y compris les urgentes (mandat, partie XIX).
-- Tests de bout en bout, pgTAP et build Android non relances ; build web, typecheck, lint et tests unitaires lances par le groupe A (doc 01).
+- Controles relances le 2026-11-23 (`preuves/controles-2026-11-23.log`) : typecheck 0 erreur ; lint 0 erreur, 41 avertissements ; vitest 402 reussis, 1 echec connu (C-01) ; rejeu de 129 migrations sur 129 ; pgTAP 81 fichiers, 2 774 assertions vertes. Non relances : tests de bout en bout et build Android.
+- Relecture independante du dossier : `CONTROLE_CONFORMITE.md` (30 affirmations reverifiees, 11 corrigees).
+- Plan detaille : `lots/` (117 tickets planifies de T0 a T6, 10 prepares pour T7 ; 331 a 564 jours pour un developpeur).
 - Aucune mesure de temps de chargement reel ni d'usage sur tablette.
 - Plusieurs pages d'editeurs n'ont pu etre lues (doc 03, fin) ; leurs principes ne sont pas retenus.

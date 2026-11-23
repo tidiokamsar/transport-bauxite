@@ -49,13 +49,13 @@ Preuves : images `deploy/vps/docker-compose.yml` l. 29, 67, 110, 135, 161, 204 ;
 
 | Couche | Etat constate | Preuve | Cible | Classe |
 |---|---|---|---|---|
-| Frontend web | React 18, TS, Tailwind ; 276 `.tsx`, 175 `.ts` ; 51 dossiers sous `src/components` ; navigation par hash (`lireRoute(window.location.hash)`, `src/App.tsx` l. 23) et `switch` de vues (l. 172 et suivantes) ; 73 `lazy(` dans `App.tsx` | `src/` | Routeur declaratif interne (sans nouvelle dependance) ; une page par geste (D-090) | AMELIORER |
+| Frontend web | React 18, TS, Tailwind ; 276 `.tsx`, 175 `.ts` ; 53 dossiers (erratum de la relecture du 2026-11-23 : 51) sous `src/components` ; navigation par hash (`lireRoute(window.location.hash)`, `src/App.tsx` l. 23) et `switch` de vues (l. 172 et suivantes) ; 73 `lazy(` dans `App.tsx` | `src/` | Routeur declaratif interne (sans nouvelle dependance) ; une page par geste (D-090) | AMELIORER |
 | Acces aux donnees web | Client unique `src/lib/supabase.ts` ; 866 appels `.from(` et 240 RPC distinctes appelees depuis `src` | grep | Lecture par vues `security_invoker`, ecriture par RPC uniquement | REFACTORISER |
-| Ecritures directes depuis l'interface | Au moins 30 tables ecrites par `.from(x).insert/update/delete/upsert` (ex. `settings`, `vehicles`, `drivers`, `sites`, `contrats`, `maintenance_orders`, `stock_items`, `payroll_records`, `habilitations_requises` en `delete`) | grep `src/components` | Remplacer par fonctions serveur journalisees ; RLS d'ecriture retiree ensuite | CORRIGER |
+| Ecritures directes depuis l'interface | 27 tables ecrites (liste nominative doc 07 section 4 ; « au moins 30 » dans la premiere version) par `.from(x).insert/update/delete/upsert` (ex. `settings`, `vehicles`, `drivers`, `sites`, `contrats`, `maintenance_orders`, `stock_items`, `payroll_records`, `habilitations_requises` en `delete`) | grep `src/components` | Remplacer par fonctions serveur journalisees ; RLS d'ecriture retiree ensuite | CORRIGER |
 | PWA hors ligne | `public/sw.js` : coquille seulement, jamais `/rest`, `/auth`, `/storage`, `/functions` ; file `src/lib/offline.ts` vers `synchroniser_saisies_mobile` (liste blanche `sync_operations_autorisees`, idempotence `client_id`) | fichiers cites | CONSERVER | CONSERVER |
 | Android | 33 fichiers `.kt`, 37 `@Test` ; en-tete `X-SIGTB-Jeton` (`reseau/ApiTerrainHttp.kt`, `Routes.kt`) | `android/` | Sortie sur tablette reelle (A8 de D-150) | A TESTER |
 | API | PostgREST RPC et vues, session GoTrue ; 11 fonctions `appareil_*`/pieces executables par `anon` avec jeton d'appareil | `docs/28` | Deux portes seulement (`SIGTB_API_CONTRACTS.md` 1) | CONSERVER |
-| Services metier | 960 noms de fonctions distincts crees dans les migrations ; 860 occurrences `SECURITY DEFINER` ; `SET search_path = ''` verifie par pgTAP lot par lot (tests 03, 47, 48, 49, 64, 66, 71, 72) | grep | Un schema logique par domaine (voir 4), convention de nommage verbe_objet deja suivie | CONSOLIDER |
+| Services metier | 960 noms de fonctions crees (comptage brut ; 959 en ne retenant que la derniere definition, doc 01) crees dans les migrations ; 860 occurrences `SECURITY DEFINER` ; `SET search_path = ''` verifie par pgTAP lot par lot (tests 03, 47, 48, 49, 64, 66, 71, 72) | grep | Un schema logique par domaine (voir 4), convention de nommage verbe_objet deja suivie | CONSOLIDER |
 | Edge Functions | 4 fonctions, 1141 lignes ; `geofence-monitor` non exposee par Caddy et sans controle d'appelant, lit en `service_role` | `supabase/functions` | Retirer ou rebrancher `geofence-monitor` sur `positions_gps` | CORRIGER |
 | Taches planifiees | crontab hote + `docker exec psql` ; `pg_cron` present mais non active | RUNBOOK 6.1 | CONSERVER tant que la pile est partagee | CONSERVER |
 | Stockage | bucket prive `pieces`, `pieces_jointes` (jamais de suppression), corps borne a 11 Mo par Caddy | `20261121200000_pieces_jointes.sql`, `sigtb.caddy` | CONSERVER ; verifier `X-SIGTB-Jeton` via storage-api (point ouvert 6 de la spec securite) | A TESTER |
@@ -116,7 +116,7 @@ Trois familles coexistent, sans enveloppe commune (detail doc 28, section 4) :
 |---|---|---|
 | Journal d'etat du voyage | `trip_events` (immuable, `survenu_le` / `enregistre_le`, `origine` declare/detecte/valide) | Fait valide du cycle |
 | Faits terrain a qualifier | `evenements_operationnels` (+ `_journal`, `evenements_types`, 11 types) | Fait brut, ne change jamais l'etat d'un voyage (D-159) |
-| Journaux par objet | 38 tables `*journal*` / `*_evenements` / `*events` (ex. `factures_journal`, `immobilisations_journal`, `appareils_evenements`) | Audit metier |
+| Journaux par objet | 37 tables publiques (38 avec `reoptimization_events`, archivee dans `archive_bolt` ; relecture du 2026-11-23) `*journal*` / `*_evenements` / `*events` (ex. `factures_journal`, `immobilisations_journal`, `appareils_evenements`) | Audit metier |
 | Vue de lecture unifiee | `v_journal_voyage` (14 sources) | Lecture seulement |
 
 Cible : pas de bus externe. Une **vue d'enveloppe** `v_evenements_metier` (identifiant, type normalise, objet, date metier, date de reception, acteur, source, statut, correlation) au-dessus des journaux existants, sur le modele de `v_journal_voyage`, plus une table de sortie (outbox) seulement le jour ou une integration externe l'exige (declencheur : accord partenaire, section 9 du bloc 1).
@@ -182,9 +182,9 @@ Reporting en base : vues d'indicateurs, `rapports_figes` (instantanes), export c
 | Id | Risque | Preuve | Mesure proposee |
 |---|---|---|---|
 | R-ARCH-1 | Ordre des migrations divergent entre production et rejeu : `appliquer-migrations.sh` applique tout fichier non enregistre, quel que soit son rang (l. 34 a 45). Une migration datee du calendrier reel (ex. `20261123...`) serait appliquee en dernier en production mais avant les `202612xx` au rejeu ; un `CREATE OR REPLACE` de la meme fonction donnerait deux versions differentes | Noms de fichiers ; script | Regle : horodatage strictement superieur au dernier fichier ; controle dans `ci-qualite.sh` (refus d'un fichier plus ancien que le dernier de `main`) |
-| R-ARCH-2 | Ecritures directes de l'interface sur environ 30 tables (contournement du journal) | Section 3 | Lot de remplacement par RPC, ecran par ecran |
+| R-ARCH-2 | Ecritures directes de l'interface sur 27 tables (44 sites d'appel, liste doc 07 section 4) (contournement du journal) | Section 3 | Lot de remplacement par RPC, ecran par ecran |
 | R-ARCH-3 | Sources GPS heritees lues par 4 ecrans | Section 10 | CORRIGER avant J3 |
-| R-ARCH-4 | 960 fonctions, dont des heritages Bolt encore executables (ex. `log_user_activity`) | doc 31 | Inventaire `pg_proc` en production et revocation des non appelees |
+| R-ARCH-4 | 959 fonctions distinctes, dont des heritages Bolt encore executables (ex. `log_user_activity`) | doc 31 | Inventaire `pg_proc` en production et revocation des non appelees |
 | R-ARCH-5 | Pas de supervision technique | RUNBOOK 6.3 | Section 11 |
 
 ## 14. Decisions a demander

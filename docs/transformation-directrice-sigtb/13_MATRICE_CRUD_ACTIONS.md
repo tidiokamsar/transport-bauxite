@@ -4,6 +4,8 @@ Groupe C. Pour chaque objet : action, fonction serveur qui la porte, droit exige
 
 Etats : **EXISTANTE** (fonction relue dans `supabase/migrations`) ; **ECRITURE DIRECTE** (le navigateur ecrit la table sous RLS, sans fonction serveur ; relu dans `src/components`) ; **A CREER** (PROPOSITION, decision a demander) ; **NON APPLICABLE** (interdit par une decision).
 
+Correspondance avec les statuts d'audit du cadre (ajout de la relecture du 2026-11-23) : ces etats qualifient une **operation**, pas une fonctionnalite. EXISTANTE correspond a EXISTANT ET FONCTIONNEL ou A TESTER selon la preuve (pgTAP cite ou non) ; ECRITURE DIRECTE a A REFACTORISER (decision REFACTORISER, doc 07 section 4) ; MIXTE a EXISTANT MAIS INCOMPLET ; A CREER a MANQUANT (decision CREER) ; NON APPLICABLE n'a pas de statut d'audit (interdit par decision).
+
 Regles communes :
 - Aucune suppression physique d'une piece metier (bloc 1 section 6, D-042) : la colonne « supprimer » n'existe pas ; l'annulation est un evenement motive.
 - Lecture : RLS + perimetre `site_permis`, `vehicule_permis`, `voyage_permis` ; droit `has_module_view`.

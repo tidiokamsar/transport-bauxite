@@ -57,11 +57,11 @@ Coherence web, PWA et Android :
 |---|---|---|
 | Auteur | Colonnes `*_par uuid REFERENCES auth.users` sur les tables des lots | doc 27, section 4 |
 | Date | `*_le timestamptz` par transition ; deux dates pour les faits terrain | `trip_events`, `evenements_operationnels` |
-| Objet, action | 38 tables de journal (`*journal*`, `*_evenements`, `*events`) | doc 27 |
+| Objet, action | 37 tables de journal publiques (`*journal*`, `*_evenements`, `*events`) | doc 27 |
 | Avant / apres | `trip_events.etat_avant`, `etat_apres` ; `donnees jsonb` ailleurs ; pas de format uniforme | `20261110120000_cycle_voyage.sql` l. 65 a 76 |
 | Motif | Exige par les fonctions de correction et d'annulation (ex. `appareil_revoquer(uuid, text)`) | signatures |
 | Immuabilite | Declencheurs de refus (15 messages « immuable »), ex. `appareils_trace_immuable` | `20261202090000_appareils.sql` l. 238 a 241 |
-| Trou d'audit | Ecritures directes de l'interface sur environ 30 tables (`settings`, `vehicles`, `drivers`, `sites`, `contrats`, `maintenance_orders`, `stock_items`, `payroll_records`...) sans journal garanti | doc 26, section 3 |
+| Trou d'audit | Ecritures directes de l'interface sur 27 tables (`settings`, `vehicles`, `drivers`, `sites`, `contrats`, `maintenance_orders`, `stock_items`, `payroll_records`...) sans journal garanti | doc 26, section 3 |
 | Journal falsifiable | `log_user_activity(text, jsonb)` : `SECURITY DEFINER` sans `search_path`, insertion libre dans `user_activity_logs` par tout compte connecte | base de reference l. 1174 a 1188 ; `20261109120000` (anon retire, `authenticated` conserve) ; appelee par `Settings/UserModal.tsx` l. 238, 267 |
 
 Cible : un journal par objet a etats (existant) plus une **vue d'audit unifiee** (auteur, date, objet, action, avant, apres, motif) au-dessus des journaux, sur le modele de `v_journal_voyage` ; aucune table d'audit generique par declencheur (volume, doublon avec les journaux metier).
@@ -97,8 +97,21 @@ Objectifs proposes, adaptes aux moyens (un VPS partage, une personne) :
 | Objectif | Aujourd'hui | Propose a J1 « utilisable » | Condition |
 |---|---|---|---|
 | RPO (perte maximale) | 24 h si le VPS survit ; **totale** si le VPS est perdu | 24 h en toutes circonstances | Copie hors serveur quotidienne chiffree (cible a fournir) |
-| RPO renforce | - | 1 h en periode de facturation | Archivage WAL ou dump horaire (a dimensionner ; HYPOTHESE sur la capacite disque) |
-| RTO (remise en service) | Non mesure sur instance vierge complete | 4 h | Procedure rejouee sur instance vierge, duree consignee |
+| RPO renforce | - | a parametrer par le proprietaire (valeur non consignee ; « 1 h » proposee dans la premiere version, retiree par la relecture du 2026-11-23) | Archivage WAL ou dump plus frequent (a dimensionner ; HYPOTHESE sur la capacite disque) |
+| RTO (remise en service) | Non mesure sur instance vierge complete | a parametrer par le proprietaire apres la premiere mesure (« 4 h » proposee dans la premiere version, retiree par la relecture) | Procedure rejouee sur instance vierge, duree consignee |
+| Disponibilite du service | Non mesuree : aucune sonde externe (doc 32, decision 4) | objectif a parametrer par le proprietaire (aucune valeur consignee) | Sonde interne de sante, journal des indisponibilites, puis objectif fixe sur mesure (ajout de la relecture) |
+
+### 6.1 Gouvernance du cycle de vie des utilisateurs (ajout de la relecture du 2026-11-23)
+
+| Evenement | Declencheur | Qui agit | Mecanisme existant | Trace | Ecart et proposition |
+|---|---|---|---|---|---|
+| Arrivee | embauche ou nouveau poste | administrateur, sur demande ecrite du chef de service | Edge `admin-utilisateurs` (profil inactif, perimetre par `definir_site_compte`, activation `activer_compte_cree`) | `journal_comptes` | demande ecrite non tracee dans SIGTB : PROPOSITION, piece jointe de la demande |
+| Changement de fonction | mutation, promotion | administrateur | role et `droits_utilisateur` (`definir_droit_module`) ; perimetre par `definir_site_compte` | `journal_droits_modules`, `journal_comptes` | « toujours demander » pour un utilisateur reel (bloc 1, section 4) |
+| Delegation | absence courte, conges | titulaire du droit, ou administrateur | `delegations_droits` (debut, fin, revocation ; hors module `settings`) | ligne de delegation | duree maximale : a parametrer |
+| Remplacement (interim) | absence longue | administrateur | delegation datee (pas d'interim distinct) | idem | si l'interim depasse la duree maximale : changement de fonction |
+| Suspension | sanction, enquete, absence prolongee | administrateur | `profiles.status <> 'active'` coupe tous les droits | `journal_comptes` | la session GoTrue reste valide jusqu'a expiration du jeton : PROPOSITION, revocation des sessions a la suspension |
+| Revocation | depart definitif | administrateur | profil conserve, compte desactive ; bannissement GoTrue disponible (D-084) | `journal_comptes` | procedure de depart non ecrite : liste (desactivation, sessions, delegations recues et donnees, appareils associes, codes chauffeur) a rediger |
+| Revue periodique | calendrier | administrateur et DG | aucune | aucune | PROPOSITION : revue des comptes, roles, perimetres globaux (S-9) et delegations a une frequence a parametrer |
 
 ## 7. Constats de securite a traiter (documentes, non corriges)
 
@@ -107,13 +120,13 @@ Objectifs proposes, adaptes aux moyens (un VPS partage, une personne) :
 | S-1 | Elevee | **Aucune copie hors serveur** des sauvegardes : une perte du VPS emporte base, pieces et 14 jours de dumps | `sauvegarder.sh` l. 9 | Cible fournie par le proprietaire ; copie chiffree quotidienne |
 | S-2 | Elevee | **Revues independantes suspendues** (D-085) sur toutes les fonctions `SECURITY DEFINER`, politiques et migrations depuis D-085, alors que la regle de `CLAUDE.md` les exige pour RLS, argent et migrations | `SIGTB_SECURITY_SPEC.md` 11, point 1 ; memoire projet | Reprise avant la premiere operation financiere reelle (lots documents, appareils, GPS, centre de controle prioritaires) |
 | S-3 | Moyenne | MFA non exige sur signature de facture et droits | section 4 | Activer apres inscription TOTP |
-| S-4 | Moyenne | Ecritures directes de l'interface sur environ 30 tables via les politiques generiques `ecriture_module FOR ALL ... has_module_write` (`20261110090000_droits_par_role.sql` l. 100 a 103) : contournement du journal et des controles de transition. `DELETE` est retire a `authenticated` sur 25 tables metier (D-042, `20261115120000_assainissement_suppressions.sql`, test 26) mais `UPDATE` reste ouvert, et un `delete` subsiste sur `habilitations_requises` (referentiel) | doc 26, section 3 | Remplacer par RPC journalisees, puis retirer `INSERT/UPDATE` a `authenticated` |
+| S-4 | Moyenne | Ecritures directes de l'interface sur 27 tables via les politiques generiques `ecriture_module FOR ALL ... has_module_write` (`20261110090000_droits_par_role.sql` l. 100 a 103) : contournement du journal et des controles de transition. `DELETE` est retire a `authenticated` sur 25 tables metier (D-042, `20261115120000_assainissement_suppressions.sql`, test 26) mais `UPDATE` reste ouvert, et un `delete` subsiste sur `habilitations_requises` (referentiel) | doc 26, section 3 | Remplacer par RPC journalisees, puis retirer `INSERT/UPDATE` a `authenticated` |
 | S-5 | Moyenne | Pas de limitation de debit ni de journal des refus sur les RPC `anon` d'appareil | `SIGTB_SECURITY_SPEC.md` 11, point 5 | Journal des refus ; limite par source |
 | S-6 | Faible | `log_user_activity` : `SECURITY DEFINER` sans `search_path`, nom de table non qualifie, ecriture libre de journal par tout compte | section 3 | Fixer `search_path`, qualifier, ou retirer (seul appelant : `UserModal.tsx`) |
 | S-7 | Faible | Pas d'en-tete `Content-Security-Policy` sur le site (HSTS, nosniff, DENY, Referrer-Policy presents) | `deploy/vps/sigtb.caddy` bloc `header` | CSP stricte `default-src 'self'` + tuiles cartographiques autorisees ; procedure Caddy partage D-069 |
 | S-8 | Faible | Edge `geofence-monitor` en `service_role` sans controle d'appelant (non exposee publiquement) | `geofence-monitor/index.ts` l. 73 | Retirer |
 | S-9 | Faible | Profils historiques avec `site_id` NULL et non affectes = perimetre global implicite dans `site_permis` (les nouveaux comptes ne peuvent plus l'etre par defaut) | `site_permis` l. 330 et 331 ; `admin-utilisateurs` l. 61 a 67 | Lister en production les profils globaux et exiger un motif (`definir_site_compte`) |
-| S-10 | A verifier | Fonctions heritees de Bolt encore executables par `authenticated` hors de celles fermees par `20261109120000` et `20261120120000` | 960 fonctions creees | Requete `has_function_privilege` en production et revue de la liste |
+| S-10 | A verifier | Fonctions heritees de Bolt encore executables par `authenticated` hors de celles fermees par `20261109120000` et `20261120120000` | 959 fonctions distinctes (doc 01) | Requete `has_function_privilege` en production et revue de la liste |
 
 Aucun de ces constats ne justifie un arret au sens de D-069 (pas de suppression, pas d'operation financiere). S-1 et S-2 sont a lever avant la bascule « premiere saisie reelle ».
 
@@ -121,7 +134,7 @@ Aucun de ces constats ne justifie un arret au sens de D-069 (pas de suppression,
 
 | Regle | Source | Etat |
 |---|---|---|
-| Decision consignee avant toute derogation | `CLAUDE.md`, `SIGTB_2.0_DECISIONS.md` (181 lignes, derniere D-190) | Tenu |
+| Decision consignee avant toute derogation | `CLAUDE.md`, `SIGTB_2.0_DECISIONS.md` (167 lignes de decision, 162 identifiants distincts, derniere D-190 ; erratum de la relecture du 2026-11-23 : « 181 lignes ») | Tenu |
 | Revue independante avant fusion RLS / DEFINER / argent / migration | `CLAUDE.md` section 7 | Suspendue (D-085) : contradiction a arbitrer |
 | Accord du proprietaire avant deploiement apres premiere saisie reelle | `CLAUDE.md` D-069 | Applicable : donnees d'exemple purgees (D-190) ; a confirmer si une saisie reelle a eu lieu (7 comptes reels, `00_CADRE`) |
 | Modification des droits d'un utilisateur reel | « toujours demander » (bloc 1, section 4) | Tenu par `definir_droit_module` (administrateur) |
@@ -131,4 +144,4 @@ Aucun de ces constats ne justifie un arret au sens de D-069 (pas de suppression,
 1. Cible de la copie hors serveur (S-1). Defaut : aucune ; risque de perte totale accepte et consigne.
 2. Reprise des revues independantes (S-2) avant la premiere facture reelle. Defaut : reprise sur les lots documents, appareils, GPS et centre de controle.
 3. Calendrier d'activation de `mfa_exige` (S-3). Defaut : apres inscription TOTP des comptes admin et director.
-4. Objectifs RPO 24 h / RTO 4 h (section 6). Defaut : adoptes.
+4. Objectifs de continuite (section 6) : RPO 24 h, consequence directe de la copie quotidienne ; RTO, RPO renforce et disponibilite a fixer par le proprietaire. Defaut : RPO 24 h ; RTO mesure lors de la restauration sur instance vierge puis consigne comme objectif.

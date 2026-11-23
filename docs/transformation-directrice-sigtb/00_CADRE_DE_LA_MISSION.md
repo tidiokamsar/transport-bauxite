@@ -10,8 +10,8 @@ Mandat recu du proprietaire le 2026-11-22 (date `date -u` : 2026-11-22 23:34 UTC
 | Production | version `cb04383`, 129 migrations ; donnees d'exemple purgees le 2026-11-22 (D-190) ; 7 comptes reels, 1 site | `docs/SIGTB_2.0_HEBERGEMENT_VPS.md` journal ; D-190 |
 | Migrations | 129 fichiers dans `supabase/migrations` (base de reference `20260903000000` + migrations additives) | `ls supabase/migrations` |
 | Tests base | 81 fichiers pgTAP dans `supabase/tests/database` | `ls` |
-| Frontend | React 18 + TypeScript + Vite + Tailwind ; 276 fichiers `.tsx`, 175 `.ts` ; 51 dossiers de composants ; Leaflet ; routeur maison a fragments `src/components/ui/routeur.ts` (D-090), adresses `#/vue/id/action` (erratum du 2026-11-23 : la phase 0 supposait l absence de routeur, le groupe E l a constate) | `src/`, `package.json` |
-| E2E | 51 fichiers Playwright (`e2e/`), API simulee + parcours | `e2e/` |
+| Frontend | React 18 + TypeScript + Vite + Tailwind ; 276 fichiers `.tsx`, 175 `.ts` ; 53 dossiers de composants (erratum de la relecture du 2026-11-23 : 51 dans la premiere version ; `ls -d src/components/*/` donne 53 a `ea79b53`) ; Leaflet ; routeur maison a fragments `src/components/ui/routeur.ts` (D-090), adresses `#/vue/id/action` (erratum du 2026-11-23 : la phase 0 supposait l absence de routeur, le groupe E l a constate) | `src/`, `package.json` |
+| E2E | 51 fichiers dans `e2e/` : 50 specs Playwright (158 `test(`) et l'aide `api-simulee.ts` ; API simulee + parcours | `e2e/` |
 | Android | `android/` Kotlin, Compose, Room, WorkManager, Keystore ; 33 fichiers `.kt` ; compile, 37 tests, jamais essaye sur tablette | `android/`, D-152 a D-157 |
 | Edge Functions | 4 | `supabase/functions` |
 | Decisions | 167 lignes `D-xxx` | `docs/SIGTB_2.0_DECISIONS.md` |

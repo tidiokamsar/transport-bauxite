@@ -45,3 +45,15 @@ L'option par defaut est celle que l'agent appliquera en l'absence de reponse, av
 | KD-18 | Objectifs de reprise | 24 h de perte max, 4 h de remise en service ; autre | Adopter | Procedure dimensionnee en consequence |
 | KD-19 | Transbordement et changement de destination en route | Modeliser ; non | Signaler seulement (pas de correction automatique) | Pas de nouvel etat |
 | KD-20 | Paie | Retirer ; reconstruire | Retirer (hors metier) | Ecran supprime du menu |
+| KD-21 | Niveau de verite "estime" visible mais jamais facturable (contradiction docs 05 et 18 levee par la relecture) | Adopter ; interdire | Adopter, avec le glossaire des dix niveaux (`CONTROLE_CONFORMITE.md`) | Une estimation GPS reste affichee comme telle |
+| KD-22 | Binome d'administrateurs ou de valideurs pour la tare (apres T0-04, une personne ne peut plus proposer et valider) | Designer deux personnes ; deroger | Designer deux personnes par module | Sans binome : aucune tare validable, donc dispatch et J1 bloques |
+| KD-23 | Decoupage des troncons contractuels et retour a vide facturable contrat par contrat (P05-a, H-03) | Saisir par contrat | Saisie dans le dossier contractuel | Km eligibles non calculables sans cela |
+| KD-24 | Duree maximale d'une delegation, frequence de revue des comptes, procedure de depart d'un salarie, revocation des sessions a la suspension | Fixer ; laisser | Delegation bornee et revue periodique, valeurs a fournir | Sans reponse : aucune borne |
+| KD-25 | Rapprochement commande, reception, facture des achats (ecart J2 sans lot, doc 34) | Ajouter au lot T5 ; differer | Ajouter a T5 apres la chaine Neemba et carburant | Sans reponse : differe, ecart consigne |
+| KD-26 | Outil de gestion des tablettes, cartes hors ligne sur tablette, mode sombre, outil de test d'accessibilite (A2, A3, DS2, DS3 des docs 18 et 23) | - | Choix techniques pris par l'agent au moment du lot, sauf achat de licence | Aucun blocage |
+
+Note de coherence : les docs 20 (R2, routeur) et 22 (P1, service worker) presentent ces points comme "a demander" ; ce registre les tranche comme choix techniques autonomes (TD-02, TD-06). Le registre prevaut. La "decision P3" citee au doc 22 correspond au sort de la file non envoyee a la deconnexion : conservee chiffree et rattachee au compte, envoyee a la reconnexion du meme compte (choix technique, TD-13).
+
+| Id | Sujet | Situation | Recommandation | Justification | Options | Impact | Risque |
+|---|---|---|---|---|---|---|---|
+| TD-13 | File hors ligne a la deconnexion | - | Conserver, chiffrer, rattacher au compte | Aucune saisie perdue | - | - | Appareil partage : file visible du seul auteur |
