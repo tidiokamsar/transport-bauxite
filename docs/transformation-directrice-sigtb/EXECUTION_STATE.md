@@ -6,7 +6,7 @@ A lire en premier a chaque reprise de session.
 |---|---|
 | Mandat | Transformation autonome du 2026-11-23 ; seules les operations reelles irreversibles, les depenses, les engagements contractuels et le deploiement en production attendent une autorisation |
 | Methode | Un agent par lot, chacun dans sa copie git (worktree) avec plages de migrations et de tests reservees ; relecture independante par agent avant toute fusion touchant RLS, SECURITY DEFINER, argent ou migration ; rejeu complet seul avant fusion ; fusion par la coordination |
-| Production | Non touchee : version `cb04383`. Tout ce qui suit est FUSIONNE, non DEPLOYE (autorisation du proprietaire requise) |
+| Production | DEPLOYEE le 2026-11-23 08:30 UTC : version `820c13a` (PR #181 a #193), 158 migrations, autorisation du proprietaire ; restauration testee IDENTIQUE |
 | CI GitHub | Ne demarre pas (compte bloque pour facturation, D-015) : seule la CI locale fait foi |
 
 ## Livraisons fusionnees (2026-11-23)
@@ -30,7 +30,7 @@ Dernier rejeu complet : 150 migrations, 98 fichiers pgTAP verts.
 
 | Lot | Etat |
 |---|---|
-| T5 couts et pilotage | Agent en cours (migrations 20261213*, tests 120-129, decision D-197) |
+| T5 couts et pilotage | FUSIONNE (PR #192, D-197) et DEPLOYE |
 | T4 routes, pages, charte graphique | A lancer apres T5 (touche tous les ecrans) |
 
 ## Restes identifies (a planifier)
@@ -42,7 +42,7 @@ Dernier rejeu complet : 150 migrations, 98 fichiers pgTAP verts.
 
 ## Prochaine action exacte
 
-1. A la fin de l'agent T5 : relecture independante, rejeu seul, fusion.
+1. T2 restes fusionnes et deployes (PR #193, D-200).
 2. Lancer T4 (routes par pilier, pages, charte graphique, Mon travail) en tranches par pilier.
 3. Puis les restes ci-dessus, dans l'ordre T2, T3, T6.
 
