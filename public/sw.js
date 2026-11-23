@@ -28,7 +28,8 @@ const PREFIXE = 'sigtb-coquille-';
 const CACHE = PREFIXE + VERSION;
 const CACHE_AIDE = 'sigtb-aide';
 const CACHE_VERSIONS = 'sigtb-versions';
-const EXCLUS = /^\/(rest|auth|storage|functions|realtime|pg|graphql)\//;
+// telechargements : APK servi par le serveur, jamais intercepte ni mis en cache (D-207).
+const EXCLUS = /^\/(rest|auth|storage|functions|realtime|pg|graphql|telechargements)\//;
 const DELAI_NAVIGATION_MS = 4000;
 
 self.addEventListener('install', (event) => {

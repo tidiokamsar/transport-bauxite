@@ -54,6 +54,18 @@ sigtb.infranetgn.com {
 		respond 404
 	}
 
+	# Application Android de test (lien de la page de connexion, D-207).
+	# Fichiers hors des releases du site : ils survivent a chaque deploiement.
+	@telechargements path /telechargements/*
+	handle @telechargements {
+		root * /opt/sigtb
+		@apk path *.apk
+		header @apk Content-Type application/vnd.android.package-archive
+		header @apk Content-Disposition "attachment; filename=sigtb-terrain.apk"
+		header Cache-Control "no-cache"
+		file_server
+	}
+
 	# Interface (build Vite), release courante.
 	handle {
 		root * /opt/sigtb/web/current

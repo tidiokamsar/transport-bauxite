@@ -5,6 +5,7 @@ import {
   ShieldCheck, HelpCircle,
 } from 'lucide-react';
 import { Embleme, NOM_PRODUIT } from '../Brand/Marque';
+import { TelechargementAndroid } from './TelechargementAndroid';
 import { CLE_SOUVENIR, supabase } from '../../lib/supabase';
 
 // Page de connexion, maquette du proprietaire (2026-11-09, D-018).
@@ -272,6 +273,7 @@ export const LoginPage = () => {
                 contactez-le.
               </p>
             )}
+            <TelechargementAndroid />
           </div>
         </section>
       </div>
