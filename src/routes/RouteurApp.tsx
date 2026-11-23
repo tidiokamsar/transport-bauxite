@@ -81,6 +81,7 @@ const HsePreventionView = lazy(() => import('../components/Hse/HsePreventionView
 const SitesView = lazy(() => import('../components/Sites/SitesView').then(m => ({ default: m.SitesView })));
 const ShiftsView = lazy(() => import('../components/Shifts/ShiftsView').then(m => ({ default: m.ShiftsView })));
 const InfrastructuresView = lazy(() => import('../components/Sites/InfrastructuresView').then(m => ({ default: m.InfrastructuresView })));
+const PlansSiteView = lazy(() => import('../components/PlansSite/PlansSiteView').then(m => ({ default: m.PlansSiteView })));
 const DelaisView = lazy(() => import('../components/Delais/DelaisView').then(m => ({ default: m.DelaisView })));
 const PredictiveMaintenanceView = lazy(() => import('../components/Analyses/AnalysesFlotte').then(m => ({ default: m.FiabiliteEnginsView })));
 const DriverBehaviorAnalyticsView = lazy(() => import('../components/Analyses/AnalysesFlotte').then(m => ({ default: m.PerformanceChauffeursView })));
@@ -161,6 +162,7 @@ const ECRANS: Record<string, Rendu> = {
   'hse-prevention': () => <HsePreventionView />,
   sites: () => <SitesView />,
   infrastructures: () => <InfrastructuresView />,
+  'plans-site': () => <PlansSiteView />,
   delais: () => <DelaisView />,
   shifts: () => <ShiftsView />,
   'fleet-health': () => (
