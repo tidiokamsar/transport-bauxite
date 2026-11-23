@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 
-// Dossier financier (D-125) : chaine contrat -> version applicable ->
+// Dossier financier (D-125) : chaine contrat -> versions appliquees (D-193) ->
 // decompte -> lignes et regles -> pieces -> facture -> avoirs -> encaissements
 // -> relances. Lecture seule servie par dossier_financier ; aucune conversion
 // de devise, un avoir deduit la creance sans ecraser la facture.
@@ -11,11 +11,14 @@ import { formatNombre } from '../Dashboard/indicateurs';
 interface LigneFacture {
   id: string; ordre: number; libelle: string; quantite: number; unite: string;
   prix_unitaire: number; montant: number; clause: { type_clause: string; libelle: string; article: string | null } | null;
+  contrat_version?: { numero: number; date_effet: string } | null;
 }
+/** Version du contrat appliquee par les lignes (D-193) ; `base` dit si c'est un repli a la date d'emission. */
+interface VersionAppliquee { numero: number; date_effet: string; resume: string | null; lignes: number; montant_ht: number | null; base: string }
 interface Dossier {
   lisible: boolean;
   facture: { numero: string; devise: string | null; montant_ttc: number | null; statut: string; date_emission: string | null; date_echeance: string | null };
-  contrat: { reference: string; intitule: string; contrepartie: string; version_applicable: { numero: string; date_effet: string; resume: string | null } | null } | null;
+  contrat: { reference: string; intitule: string; contrepartie: string; versions_appliquees?: VersionAppliquee[]; lignes_sans_version?: number } | null;
   decompte: { periode_debut: string; periode_fin: string; base_tonnage: string | null; tonnage_facturable: number | null; voyages_facturables: number | null; statut: string } | null;
   lignes: LigneFacture[];
   regles_calculees: { id: string; libelle: string; type_clause: string; montant_calcule_ht: number | null; montant_propose_ht: number | null; raison: string | null }[];
@@ -53,15 +56,25 @@ export const DossierFinancier = ({ factureId }: { factureId: string }) => {
         <p className="mt-1 text-xs text-stone-500">{s.regle}. Source : {s.source}.</p>
       </Panneau>
 
-      <Panneau titre="Contrat et version applicable">
+      <Panneau titre="Contrat et versions appliquées">
         {dossier.contrat ? (
           <div className="text-sm">
             <p className="font-semibold">{dossier.contrat.reference} · {dossier.contrat.intitule}</p>
             <p className="text-stone-600">Contrepartie : {dossier.contrat.contrepartie}</p>
-            {dossier.contrat.version_applicable ? (
-              <p className="text-stone-600">Version {dossier.contrat.version_applicable.numero} en vigueur au {date(dossier.contrat.version_applicable.date_effet)}
-                {dossier.contrat.version_applicable.resume ? ` · ${dossier.contrat.version_applicable.resume}` : ''}</p>
-            ) : <p className="text-orange-800">Aucune version contractuelle applicable à la date d’émission.</p>}
+            {(dossier.contrat.versions_appliquees ?? []).length > 0 ? (
+              <ul className="mt-1 space-y-0.5 text-stone-600" aria-label="Versions du contrat appliquées">
+                {(dossier.contrat.versions_appliquees ?? []).map((v) => (
+                  <li key={`${v.numero}-${v.date_effet}`}>
+                    Version {v.numero} en vigueur au {date(v.date_effet)}{v.resume ? ` · ${v.resume}` : ''}
+                    {v.lignes > 0 ? ` · ${v.lignes} ligne(s), ${montant(v.montant_ht, dossier.facture.devise)} HT` : ''}
+                    <span className="block text-xs text-stone-500">Base : {v.base}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-orange-800">Aucune version contractuelle portée par les lignes ni applicable à la date d’émission.</p>}
+            {(dossier.contrat.lignes_sans_version ?? 0) > 0 && (
+              <p className="text-xs text-orange-800">{dossier.contrat.lignes_sans_version} ligne(s) sans version du contrat.</p>
+            )}
           </div>
         ) : <SansDonnees message="Aucun contrat rattaché" />}
       </Panneau>
@@ -80,7 +93,7 @@ export const DossierFinancier = ({ factureId }: { factureId: string }) => {
           <div className="overflow-x-auto">
             <table className="w-full text-sm" aria-label="Lignes de la facture">
               <thead><tr className="border-b border-stone-200 text-left text-stone-500">
-                <th className="py-2">Désignation</th><th>Quantité</th><th>Prix unitaire</th><th>Montant</th><th>Règle</th>
+                <th className="py-2">Désignation</th><th>Quantité</th><th>Prix unitaire</th><th>Montant</th><th>Version</th><th>Règle</th>
               </tr></thead>
               <tbody>{dossier.lignes.map((l) => (
                 <tr key={l.id} className="border-b border-stone-100">
@@ -88,6 +101,7 @@ export const DossierFinancier = ({ factureId }: { factureId: string }) => {
                   <td>{formatNombre(Number(l.quantite))} {l.unite}</td>
                   <td>{montant(l.prix_unitaire, s.devise)}</td>
                   <td>{montant(l.montant, s.devise)}</td>
+                  <td className="text-xs">{l.contrat_version ? `v${l.contrat_version.numero} (${date(l.contrat_version.date_effet)})` : '—'}</td>
                   <td className="text-xs">{l.clause ? `${l.clause.libelle}${l.clause.article ? ` (art. ${l.clause.article})` : ''}` : '—'}</td>
                 </tr>
               ))}</tbody>

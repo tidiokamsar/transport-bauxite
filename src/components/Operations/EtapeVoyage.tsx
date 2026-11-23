@@ -6,7 +6,8 @@ import { PageAction } from '../ui/PageAction';
 import { ChampPage } from '../ui/PageFormulaire';
 import { lire, trouver } from '../ui/lecture';
 import { formatNombre } from '../Dashboard/indicateurs';
-import { AVEC_MOTIF, AVEC_PESEE, ETATS, actionsPossibles, estEtat, tonnageVoyage, type Etat } from '../Trips/cycle';
+import { AVEC_MOTIF, AVEC_PESEE, ETATS, actionsPossibles, estEtat, type Etat } from '../Trips/cycle';
+import { chargerTonnages, type TonnageVoyage } from '../../lib/tonnage';
 import { COLONNES_VOYAGE, type Voyage } from '../Trips/types';
 import { VUE_VOYAGES } from './DetailVoyage';
 
@@ -20,8 +21,13 @@ const versLocal = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60
 const nombre = (s: string) => Number(s.replace(',', '.'));
 const poidsValide = (s: string) => s.trim() !== '' && Number.isFinite(nombre(s)) && nombre(s) >= 0;
 
+// Tonnage lu a la source unique v_tonnage_voyages (D-192, T1-03) : jamais les
+// colonnes de poids du voyage (heritees, non sources : T1-04). Un voyage non
+// livre n'a pas de ligne dans la vue : « non pesé ». Erreur de lecture :
+// null, affiche « indisponible », jamais un repli sur une autre source.
 const useVoyage = (id: string) => {
   const [voyage, setVoyage] = useState<Voyage | null>(null);
+  const [tonnage, setTonnage] = useState<TonnageVoyage | null>(null);
   const [erreur, setErreur] = useState('');
   const [chargement, setChargement] = useState(true);
   useEffect(() => {
@@ -31,14 +37,22 @@ const useVoyage = (id: string) => {
       setErreur(r.erreur || (v ? '' : 'Voyage introuvable ou hors de votre périmètre.'));
       setChargement(false);
     });
+    chargerTonnages([id])
+      .then((m) => setTonnage(m.get(id) ?? { valeur: null, niveau: 'sans_poids', source: 'sans poids' }))
+      .catch(() => setTonnage(null));
   }, [id]);
-  return { voyage, erreur, chargement };
+  return { voyage, tonnage, erreur, chargement };
 };
+
+const libelleTonnage = (t: TonnageVoyage | null) =>
+  t === null ? 'indisponible (lecture impossible)'
+    : t.valeur === null ? (t.niveau === 'exclu' ? 'exclu de la facturation' : 'non pesé')
+      : `${formatNombre(t.valeur, 1)} t (${t.niveau}${t.source ? `, ${t.source}` : ''})`;
 
 export const EtapeVoyage = ({ id, vers }: { id: string; vers: string }) => {
   const { hasPermission } = useAuth();
   const peutEcrire = hasPermission('trips', 'create') || hasPermission('trips', 'edit');
-  const { voyage, erreur, chargement } = useVoyage(id);
+  const { voyage, tonnage, erreur, chargement } = useVoyage(id);
   const [quand, setQuand] = useState(() => versLocal(new Date()));
   const [brut, setBrut] = useState('');
   const [tare, setTare] = useState('');
@@ -51,7 +65,6 @@ export const EtapeVoyage = ({ id, vers }: { id: string; vers: string }) => {
   const permise = !!cible && [...normales, ...exceptions].includes(cible);
   const pesee = !!cible && AVEC_PESEE.includes(cible);
   const reception = cible === 'WEIGHED_IN';
-  const tonnage = voyage ? tonnageVoyage(voyage) : null;
   const interdit = !peutEcrire ? 'Droit d\'écriture sur les voyages requis.'
     : !cible ? `« ${vers} » n'est pas un état du voyage.`
       // D-138 : KOGON ne pese pas ; le ticket se note sur la FR, le poids vient du releve CBG.
@@ -65,7 +78,7 @@ export const EtapeVoyage = ({ id, vers }: { id: string; vers: string }) => {
     <PageAction
       vue={VUE_VOYAGES} module="Voyages & Rotations" reference={voyage?.reference ?? 'Voyage'} id={id}
       titre={cible ? `${ETATS[cible].action} : ${voyage?.reference ?? ''}`.trim() : 'Étape du voyage'}
-      description={voyage && cible ? <>De « {ETATS[etat].libelle} » vers « {ETATS[cible].libelle} ». Tonnage connu : {tonnage ? `${formatNombre(tonnage.valeur, 1)} t (${tonnage.nature})` : 'non pesé'}.</> : undefined}
+      description={voyage && cible ? <>De « {ETATS[etat].libelle} » vers « {ETATS[cible].libelle} ». Tonnage connu : {libelleTonnage(tonnage)}.</> : undefined}
       motif={cible && AVEC_MOTIF.includes(cible) ? 'obligatoire' : 'facultatif'}
       libelleConfirmer={cible ? `Enregistrer : ${ETATS[cible].libelle}` : 'Enregistrer'}
       danger={!!cible && AVEC_MOTIF.includes(cible)}
