@@ -11,6 +11,7 @@ test.describe('Tableau de bord', () => {
     await expect(page.getByText('Centre de Contrôle Opérationnel')).toBeVisible();
     await expect(page.getByText('Aucun voyage enregistré.')).toBeVisible();
     await expect(page.getByText('Aucune alerte active')).toBeVisible();
+    await expect(page.getByText('Sans données : aucune position GPS reçue')).toBeVisible();
     await expect(page.getByText('Objectif jour')).toBeVisible();
     await expect(page.getByText('Non défini', { exact: true })).toBeVisible();
     await expect(page.getByText('Aucun shift défini')).toBeVisible();
@@ -39,7 +40,8 @@ test.describe('Tableau de bord', () => {
       ],
       work_shifts: [{ name: 'jour', display_name: 'Jour', start_time: '00:00:00', end_time: '23:59:00' }],
       alerts: [{ id: 'a1', title: 'Retard de livraison', message: 'Écart estimé', severity: 'warning', created_at: ilYa(12) }],
-      vehicle_tracking: [{ vehicle_id: 'v1', latitude: 7.6, longitude: -8.4, timestamp: ilYa(3), speed: 34 }],
+      v_dernieres_positions: [{ vehicle_id: 'v1', immatriculation: 'RC-1001', latitude: 7.6, longitude: -8.4, capture_le: ilYa(3), vitesse_kmh: 34, fraicheur: 'recente', etat_gps: 'mouvement' },
+        { vehicle_id: 'v2', immatriculation: 'RC-1002', latitude: 7.5, longitude: -8.3, capture_le: ilYa(600), vitesse_kmh: 40, fraicheur: 'ancienne', etat_gps: 'ancienne' }],
       fuel_transactions: [{ volume_liters: 230 }],
       sigtb_demonstration: [{ active: true, chargee_le: ilYa(5) }],
     });
@@ -63,6 +65,9 @@ test.describe('Tableau de bord', () => {
     await expect(page.getByText('Retard de livraison')).toBeVisible();
     await expect(page.getByText('Shift Jour')).toBeVisible();
     await expect(page.getByText('230 L')).toBeVisible();
+    // T0-06 : position recente en mouvement, position ancienne annoncee comme telle.
+    await expect(page.getByText('En mouvement (1)')).toBeVisible();
+    await expect(page.getByText('Position ancienne (1)')).toBeVisible();
     await expect(page.getByText('2,30 L/T')).toBeVisible();
     await expect(page.getByText('Source : indicateurs_pilotage', { exact: false }).first()).toBeVisible();
     await expect(page.getByText('mouvements_carburant', { exact: false }).first()).toBeVisible();

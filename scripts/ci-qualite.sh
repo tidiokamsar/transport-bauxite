@@ -41,6 +41,11 @@ if [ "$LINT_WARNINGS" -gt "$LINT_WARN_BASELINE" ]; then
   ECHEC=1
 fi
 
+# Ordre des migrations (T0-05, D-191).
+if ! bash scripts/controle-ordre-migrations.sh; then
+  ECHEC=1
+fi
+
 if [ "$ECHEC" -eq 0 ] && { [ "$TSC_NOW" -lt "$TSC_BASELINE" ] || [ "$LINT_WARNINGS" -lt "$LINT_WARN_BASELINE" ]; }; then
   echo "::notice::Dette reduite : pensez a baisser les baselines dans .github/ci-baseline.env dans cette meme PR."
 fi
