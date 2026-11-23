@@ -1,7 +1,7 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, TileLayer, Tooltip, useMap } from 'react-leaflet';
-import { ATTRIBUTION_OSM, CENTRE_REFERENCE, TUILES_OSM, ZOOM_REFERENCE, formaterAge, type CouleursCarte, type PositionCamion } from './carte';
+import { CENTRE_REFERENCE, TUILES_OSM, attributionTuiles, ZOOM_REFERENCE, formaterAge, type CouleursCarte, type PositionCamion } from './carte';
 
 // Carte commune (D-156, CDC 7.1 et 7.3) : un marqueur de camion par
 // position, oriente par le cap quand il est fourni (sans cap : pas de
@@ -65,7 +65,7 @@ export const CarteCommune = ({
   const viser = centre ?? (choisi ? [choisi.latitude, choisi.longitude] as [number, number] : null);
   return (
     <MapContainer center={CENTRE_REFERENCE} zoom={ZOOM_REFERENCE} scrollWheelZoom className={`h-full w-full rounded-xl ${className}`} attributionControl>
-      <TileLayer attribution={tuilesUrl === TUILES_OSM ? ATTRIBUTION_OSM : 'Fond de carte SIGTB'} url={tuilesUrl} />
+      <TileLayer attribution={attributionTuiles(tuilesUrl)} url={tuilesUrl} />
       {children}
       {marqueurs.map(({ p, icone: i }) => (
         <Marker key={p.vehicle_id} position={[p.latitude, p.longitude]} icon={i} zIndexOffset={p.vehicle_id === selection ? 1000 : 0}

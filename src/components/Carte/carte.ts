@@ -90,6 +90,14 @@ export const ZOOM_REFERENCE = 11;
 export const TUILES_OSM = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const ATTRIBUTION_OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
+/**
+ * Attribution du fond de carte. Des tuiles servies par SIGTB sont generees
+ * depuis les donnees OSM (T6-14, docs/SIGTB_CARTES_TUILES_SITE.md) : la
+ * licence ODbL impose de garder la mention OpenStreetMap.
+ */
+export const attributionTuiles = (url: string): string =>
+  url === TUILES_OSM ? ATTRIBUTION_OSM : `Fond de carte SIGTB, données ${ATTRIBUTION_OSM}`;
+
 export interface ParametresCarte {
   fraicheur_recente_s: number;
   fraicheur_hors_ligne_s: number;
