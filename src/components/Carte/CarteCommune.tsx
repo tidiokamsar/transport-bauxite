@@ -1,7 +1,7 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, TileLayer, Tooltip, useMap } from 'react-leaflet';
-import { ATTRIBUTION_OSM, TUILES_OSM, formaterAge, type CouleursCarte, type PositionCamion } from './carte';
+import { ATTRIBUTION_OSM, CENTRE_REFERENCE, TUILES_OSM, ZOOM_REFERENCE, formaterAge, type CouleursCarte, type PositionCamion } from './carte';
 
 // Carte commune (D-156, CDC 7.1 et 7.3) : un marqueur de camion par
 // position, oriente par le cap quand il est fourni (sans cap : pas de
@@ -11,8 +11,6 @@ import { ATTRIBUTION_OSM, TUILES_OSM, formaterAge, type CouleursCarte, type Posi
 // enfants ; `cadrage` remplace les positions pour le cadrage initial.
 // Aucune position n'est interpolee ni deplacee.
 
-// Cadrage initial (monts Nimba, D-011) : ce n'est pas une donnee.
-const CENTRE_NIMBA: [number, number] = [7.62, -8.42];
 
 const icone = (couleur: string, cap: number | null, selection: boolean, contour: string) => {
   const fleche = cap === null ? '' : `<path d="M16 1 L21 9 L11 9 Z" fill="${couleur}" stroke="#ffffff" stroke-width="1"/>`;
@@ -66,7 +64,7 @@ export const CarteCommune = ({
   const choisi = positions.find((p) => p.vehicle_id === selection);
   const viser = centre ?? (choisi ? [choisi.latitude, choisi.longitude] as [number, number] : null);
   return (
-    <MapContainer center={CENTRE_NIMBA} zoom={9} scrollWheelZoom className={`h-full w-full rounded-xl ${className}`} attributionControl>
+    <MapContainer center={CENTRE_REFERENCE} zoom={ZOOM_REFERENCE} scrollWheelZoom className={`h-full w-full rounded-xl ${className}`} attributionControl>
       <TileLayer attribution={tuilesUrl === TUILES_OSM ? ATTRIBUTION_OSM : 'Fond de carte SIGTB'} url={tuilesUrl} />
       {children}
       {marqueurs.map(({ p, icone: i }) => (
