@@ -1,0 +1,37 @@
+===ETAPES===
+0|OK|superutilisateur|0|Comptes de test (8 roles reels, sans mot de passe)|J1TEST admin:admin, J1TEST admin2:admin, J1TEST comptable:accountant, J1TEST contrats:contract_manager, J1TEST dg:director, J1TEST exploitation:operations_manager, J1TEST parc:fleet_manager, J1TEST pointeur:logistician
+1.1|OK|admin|6|Sites (mine, port) : definir_site|deux sites crees
+1.2|OK|admin|4|Shift : definir_shift|shift J1TEST Jour
+1.3|OK|admin|8|Camion et chauffeur : definir_vehicule, definir_chauffeur|J1TEST-001, J1TEST Chauffeur
+1.4|OK|admin|2|Distance de reference mine -> port : definir_distance_reference|50 km (valeur d'essai)
+1.5|OK|parc|3|Tare de reference proposee : proposer_tare|15 t
+1.6|OK|admin2|4|Tare de reference validee par une autre personne : valider_tare|binome chef de parc / administrateur
+1.7|OK|contrats|9|Contrat CBG, version, tarif, activation|5 USD / t (valeur d'essai)
+2.1|OK|exploitation|5|Objectif de production : definir_objectif|80 t, 2 voyages
+2.2|OK|exploitation|12|Poste planifie, ouvert, camion et chauffeur affectes|ouvrir_poste rend le poste planifie ; etat ouvert
+2.3|OK|exploitation|3|Presence de l'equipe pointee : pointer_presence|2 present(s) sur 2
+3.1|OK|exploitation|9|Deux voyages crees : creer_voyage|VYG-261123-001:PLANNED, VYG-261123-002:PLANNED
+3.2|OK|exploitation|32|Decision de dispatch (affectation acceptee) : affecter_voyage|VYG-261123-001:ASSIGNED, VYG-261123-002:ASSIGNED
+4.1|OK|exploitation|23|FR creee, imprimee, remise au pointeur|FR-261123-001 remise_agent
+5.1|OK|pointeur|47|Voyages avances jusqu'a la livraison, ticket CBG rattache : avancer_voyage, rattacher_ticket_cbg|VYG-261123-001:DELIVERED, VYG-261123-002:DELIVERED | VYG-261123-001=incomplete [manque : FR non validée, Distance non validée] ; VYG-261123-002=incomplete [manque : FR non validée, Distance non validée]
+6.1|OK|pointeur|29|Releves kilometriques (depart, arrivee, fin) : saisir_releve_compteur|VYG-261123-001 charge 51 km, retour 49 km ; VYG-261123-002 charge 51 km, retour 49 km
+7.1|OK|pointeur|16|FR retournee, deux lignes saisies, soumise au controle|a_controler
+7.2|OK|exploitation|64|FR controlee et validee par le chef d'exploitation (autre personne)|file de validation : 1 fiche(s) ; ecarts : 0 ; etat validee
+7.3|OK|exploitation|14|Poste (shift) cloture : cloturer_shift|{"absents": 0, "fige_le": "2026-11-23T23:32:15.286867+00:00", "voyages": 2, "presents": 2, "evenements": 0, "tonnes_cible": 80.00, "tonnes_livrees": 83.00, "voyages_livres": 2, "voyages_non_termines": 0}
+7.4|OK|dg|4|Cloture du poste validee par une autre personne : valider_cloture_poste|valide
+8.0|OK|parc|1|Constat : le chef de parc ne valide pas les distances (droit contrats requis)|42501 Droit d'ecriture sur les contrats requis pour valider une distance
+8.1|OK|contrats|25|Distances validees par le charge de contrats : valider_distance_voyage|VYG-261123-001=a_controler ; VYG-261123-002=a_controler
+9.1|OK|contrats|5|Import du releve CBG d'essai : importer_releve_cbg_v2|{"rejetees": 0, "acceptees": 2, "releve_id": "27fcd073-13d5-4464-a67e-009d90e2c7cd", "incompletes": 0, "doublons_inter_releves": 0}
+9.2|OK|contrats|32|Rapprochement des pesees : rapprocher_pesees|concordant=2 | VYG-261123-001=a_controler ; VYG-261123-002=a_controler
+10.1|OK|contrats|17|Reconciliation ouverte : ouvrir_reconciliation|VYG-261123-001:41:facturable, VYG-261123-002:42:facturable
+10.2|OK|contrats|9|Lignes decidees facturables (acceptation des voyages) : decider_ligne_reconciliation|VYG-261123-001:ACCEPTED:41, VYG-261123-002:ACCEPTED:42
+10.3|OK|contrats|30|Reconciliation cloturee : cloturer_reconciliation|cloturee, 83 t, 2 voyages | VYG-261123-001=validee ; VYG-261123-002=validee
+11.1|OK|contrats|11|Facture generee et visee (soumise au DG) par le charge de contrats : generer_facture, avancer_facture soumettre|a_signer, 415.00 USD
+11.2|OK|contrats|0|Controle : le preparateur ne peut pas signer (refus attendu)|42501 Seul le Directeur General signe les factures
+11.3|OK|dg|31|Facture signee par le Directeur General : avancer_facture signer|file du DG : 2 facture(s) a signer ; statut signee
+11.4|OK|contrats|3|Facture emise (numero attribue) : avancer_facture emettre|FAC-2026-0001, emise le 2026-11-23, echeance 2026-12-23
+12.1|OK|comptable|4|Encaissement du montant total : enregistrer_encaissement|reste du : 0.00
+13.1|OK|contrats|68|Rotations cloturees par la facture emise : cloturer_rotations_facture|proposees dans la file : 2 ; closes : 2 | VYG-261123-001=cloturee ; VYG-261123-002=cloturee
+14.1|OK|dg|12|Tracabilite facture -> voyages, releves km, tickets, releve CBG|1 ligne(s) ; VYG-261123-001 <- ticket J1TEST-K1, releve CBG net 41, 3 releves km ; VYG-261123-002 <- ticket J1TEST-K2, releve CBG net 42, 3 releves km
+14.2|OK|dg|5|Quantite de chaque ligne = somme des voyages facturables de sa version|83 x 5 = 415.00
+===FIN===
