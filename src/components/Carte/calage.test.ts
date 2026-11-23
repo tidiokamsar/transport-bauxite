@@ -58,6 +58,7 @@ describe('calage affine d’un plan (D-206)', () => {
     expect(calculerCalage([pt(0, 0), pt(100, 100), pt(200, 200)])).toHaveProperty('erreur');
     expect(calculerCalage([{ x: 1, y: 1, lat: 95, lng: 0 }, pt(5, 1), pt(1, 9)])).toHaveProperty('erreur');
     expect(calculerCalage([{ x: -1, y: 1, lat: 1, lng: 0 }, pt(5, 1), pt(1, 9)])).toHaveProperty('erreur');
+    expect(calculerCalage([pt(0, 0), pt(50000, 0), pt(0, 9)])).toHaveProperty('erreur');
   });
 
   it('matrice CSS : trois coins projetés, image posée exactement', () => {

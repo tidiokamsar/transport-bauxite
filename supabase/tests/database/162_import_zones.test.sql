@@ -69,7 +69,7 @@ SELECT is((SELECT array_agg(statut ORDER BY code) FROM public.zones_a_valider WH
   'lignes importees a valider');
 SELECT is((SELECT (public.importer_zones_a_valider('00000000-0000-4000-d206-0000000000c1',
   '[{"code": "ch-d206", "type": "point_chargement", "libelle": "Encore"}]'::jsonb, 'Liste test D206 bis') -> 'ignorees' -> 0 ->> 'motif')),
-  'code deja a valider', 'un code deja a valider n''est pas importe deux fois');
+  'code indisponible', 'un code deja a valider n''est pas importe deux fois (refus neutre)');
 
 -- Creation depuis la ligne importee : forme obligatoire.
 SELECT throws_ok($$SELECT public.creer_zone_depuis_import((SELECT id FROM public.zones_a_valider WHERE code = 'CH-D206'), NULL)$$,

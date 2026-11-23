@@ -67,7 +67,8 @@ GRANT SELECT ON public.journal_cartographie TO authenticated;
 GRANT ALL ON public.journal_cartographie TO service_role;
 DROP POLICY IF EXISTS lecture ON public.journal_cartographie;
 CREATE POLICY lecture ON public.journal_cartographie FOR SELECT TO authenticated
-  USING (CASE WHEN site_id IS NULL THEN public.is_admin() OR public.has_module_view('settings')
+  USING (CASE WHEN objet_type IN ('plan_site', 'seuil_calage') OR site_id IS NULL
+                   THEN (site_id IS NULL OR public.site_permis(site_id)) AND (public.is_admin() OR public.has_module_view('settings'))
               ELSE public.site_permis(site_id)
                    AND (public.is_admin() OR public.has_module_view('settings') OR public.has_module_view('contracts')
                         OR public.has_module_view('trips')) END);
@@ -137,8 +138,8 @@ BEGIN
     END IF;
     v_x := (p ->> 'x')::double precision; v_y := (p ->> 'y')::double precision;
     v_lat := (p ->> 'lat')::double precision; v_lng := (p ->> 'lng')::double precision;
-    IF v_x < 0 OR v_y < 0 THEN
-      RAISE EXCEPTION 'Point de calage hors de l''image (coordonnees pixel negatives)' USING ERRCODE = '22023';
+    IF v_x < 0 OR v_y < 0 OR v_x > 40000 OR v_y > 40000 THEN
+      RAISE EXCEPTION 'Point de calage hors de l''image (pixels de 0 a 40000)' USING ERRCODE = '22023';
     END IF;
     IF abs(v_lat) > 85 OR abs(v_lng) > 180 THEN
       RAISE EXCEPTION 'Point de calage hors du domaine WGS 84 (latitude, longitude)' USING ERRCODE = '22023';
@@ -523,6 +524,10 @@ BEGIN
   END IF;
   IF p.transformation IS NULL THEN
     RAISE EXCEPTION 'Plan non cale : enregistrer le calage avant la validation' USING ERRCODE = '22023';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.pieces_jointes pj
+                  WHERE pj.id = p.piece_jointe_id AND pj.statut = 'deposee' AND pj.annule_le IS NULL) THEN
+    RAISE EXCEPTION 'Image du plan non deposee ou annulee : deposer une nouvelle image et recaler' USING ERRCODE = '22023';
   END IF;
   IF auth.uid() = p.cree_par OR auth.uid() = p.cale_par THEN
     RAISE EXCEPTION 'Separation des taches : le plan est valide par une autre personne que son auteur et que la personne qui l''a cale'

@@ -8,7 +8,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 
-SELECT plan(47);
+SELECT plan(53);
 
 CREATE FUNCTION pg_temp.se_connecter(p_id uuid) RETURNS void
 LANGUAGE sql AS $$
@@ -85,6 +85,8 @@ SELECT throws_ok($$SELECT public.plan_calculer_calage(jsonb_build_array(pg_temp.
   '22023', NULL, 'points de l''image alignes refuses');
 SELECT throws_ok($$SELECT public.plan_calculer_calage(jsonb_build_array(pg_temp.pt(0, 0), pg_temp.pt(100, 0)))$$,
   '22023', NULL, 'moins de 3 points refuses');
+SELECT throws_ok($$SELECT public.plan_calculer_calage(jsonb_build_array(pg_temp.pt(0, 0), pg_temp.pt(50000, 0), pg_temp.pt(0, 800))))$$,
+  '22023', NULL, 'pixel hors borne (40000) refuse proprement');
 SELECT throws_ok($$SELECT public.plan_calculer_calage('[{"x": 1, "y": 2, "lat": 95, "lng": 0}, {"x": 5, "y": 2, "lat": 1, "lng": 0}, {"x": 1, "y": 9, "lat": 0, "lng": 1}]'::jsonb)$$,
   '22023', NULL, 'latitude hors domaine refusee');
 
@@ -163,6 +165,9 @@ SELECT lives_ok($$SELECT public.enregistrer_calage_plan((SELECT id FROM public.p
   jsonb_build_array(pg_temp.pt(0, 0), pg_temp.pt(1000, 0), pg_temp.pt(0, 800), pg_temp.pt(900, 700)))$$, 'P2 cale par une deuxieme personne');
 SELECT throws_ok($$SELECT public.valider_plan_site((SELECT id FROM public.plans_site WHERE nom = 'Plan P2 D206'))$$,
   '42501', NULL, 'la personne qui a cale ne valide pas');
+SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000001');
+SELECT throws_ok($$SELECT public.valider_plan_site((SELECT id FROM public.plans_site WHERE nom = 'Plan P2 D206'))$$,
+  '42501', NULL, 'cale par B, l''auteur A ne valide pas non plus');
 SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000003');
 SELECT throws_ok($$SELECT public.valider_plan_site((SELECT id FROM public.plans_site WHERE nom = 'Plan P1 D206'))$$,
   'P0002', 'Plan introuvable', 'plan hors perimetre : invisible, donc introuvable pour la validation');
@@ -177,7 +182,25 @@ SELECT lives_ok($$SELECT public.definir_opacite_plan((SELECT id FROM public.plan
   'opacite par defaut modifiable sur un plan valide');
 
 -- 7. Lecture : perimetre et statut --------------------------------------------------
+RESET ROLE;
+SELECT to_regclass('storage.objects') IS NOT NULL AS stockage \gset
+\if :stockage
+INSERT INTO storage.objects (bucket_id, name, metadata) VALUES
+  ('pieces', 'plan_site/test-d206/f1.png', '{"size": 1000, "mimetype": "image/png"}'),
+  ('pieces', 'plan_site/test-d206/f3.png', '{"size": 1000, "mimetype": "image/png"}');
+SET LOCAL ROLE authenticated;
 SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000004');
+SELECT is((SELECT count(*)::int FROM storage.objects WHERE name = 'plan_site/test-d206/f3.png'), 0,
+  'storage : image d''un plan brouillon illisible par le lecteur GPS');
+SELECT is((SELECT count(*)::int FROM storage.objects WHERE name = 'plan_site/test-d206/f1.png'), 1,
+  'storage : image du plan valide lisible par le lecteur GPS');
+\else
+SET LOCAL ROLE authenticated;
+SELECT skip('tables storage absentes : lecture du fichier non verifiee', 2);
+\endif
+SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000004');
+SELECT is((SELECT count(*)::int FROM public.journal_cartographie WHERE objet_type = 'plan_site'), 0,
+  'journal des plans reserve au module settings (lecteur GPS : rien)');
 SELECT is((SELECT array_agg(nom ORDER BY nom) FROM public.v_plans_site), ARRAY['Plan P1 D206'],
   'lecteur GPS : plan valide visible, brouillon masque');
 SELECT is((SELECT count(*)::int FROM public.pieces_jointes WHERE objet_type = 'plan_site' AND id = '00000000-0000-4000-d206-0000000000f1'), 1,
@@ -196,6 +219,13 @@ SELECT is((SELECT array_agg(action ORDER BY id) FROM public.journal_cartographie
             WHERE objet_id = (SELECT id FROM public.plans_site WHERE nom = 'Plan P1 D206')),
   ARRAY['creation', 'image', 'calage', 'calage', 'validation', 'opacite', 'retrait'],
   'journal : chaque ecriture du plan, dans l''ordre');
+RESET ROLE;
+UPDATE public.pieces_jointes SET annule_par = '00000000-0000-4000-d206-000000000001', annule_le = now(), motif_annulation = 'Image erronee'
+ WHERE id = '00000000-0000-4000-d206-0000000000f3';
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000005');
+SELECT throws_ok($$SELECT public.valider_plan_site((SELECT id FROM public.plans_site WHERE nom = 'Plan P2 D206'))$$,
+  '22023', NULL, 'image annulee : validation refusee');
 RESET ROLE;
 SELECT throws_ok($$UPDATE public.journal_cartographie SET motif = 'x'$$, '42501', NULL, 'journal immuable');
 SELECT throws_ok($$DELETE FROM public.plans_site$$, '42501', NULL, 'un plan ne se supprime pas');

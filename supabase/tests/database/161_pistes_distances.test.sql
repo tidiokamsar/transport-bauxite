@@ -7,7 +7,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 
-SELECT plan(22);
+SELECT plan(27);
 
 CREATE FUNCTION pg_temp.se_connecter(p_id uuid) RETURNS void
 LANGUAGE sql AS $$
@@ -90,7 +90,22 @@ SELECT ok((SELECT r.actif AND r.distance_km = p.distance_km AND r.source LIKE 'L
              FROM public.propositions_distance_piste p JOIN public.distances_reference r ON r.id = p.distance_reference_id
             WHERE p.statut = 'validee'), 'distance de reference creee avec sa source, par le valideur');
 
--- 4. Refus : distance deja active, piste modifiee ----------------------------------
+-- 4. Refus : auteur du trace, distance deja active, piste modifiee ---------------
+SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000011');
+SELECT lives_ok($$SELECT public.enregistrer_zone_site(NULL, '00000000-0000-4000-d206-0000000000b1', 'route', 'RT3-D206', 'Piste tracee par A',
+  '{"type": "LineString", "coordinates": [[-12.2, 10.0], [-12.2, 10.01]]}'::jsonb)$$, 'piste tracee par A');
+SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000013');
+SELECT lives_ok($$SELECT public.proposer_distance_piste((SELECT id FROM public.infrastructures_site WHERE code = 'RT3-D206'),
+  '00000000-0000-4000-d206-0000000000b1', '00000000-0000-4000-d206-0000000000b2')$$, 'proposee par B');
+SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000011');
+SELECT throws_ok($$SELECT public.valider_proposition_distance((SELECT p.id FROM public.propositions_distance_piste p
+  JOIN public.infrastructures_site z ON z.id = p.zone_id WHERE z.code = 'RT3-D206'))$$, '42501',
+  'Separation des taches : la distance est validee par une autre personne que l''auteur du trace de la piste',
+  'A trace, B propose, A valide : refus');
+SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000012');
+SELECT throws_ok($$SELECT public.valider_proposition_distance((SELECT p.id FROM public.propositions_distance_piste p
+  JOIN public.infrastructures_site z ON z.id = p.zone_id WHERE z.code = 'RT3-D206'))$$, '23505', NULL,
+  'distance de reference deja active sur le trajet : refus');
 SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000011');
 SELECT lives_ok($$SELECT public.proposer_distance_piste((SELECT id FROM public.infrastructures_site WHERE code = 'RT2-D206'),
   '00000000-0000-4000-d206-0000000000b1', '00000000-0000-4000-d206-0000000000b2')$$, 'autre piste pour le meme trajet');
@@ -101,7 +116,8 @@ SELECT lives_ok($$SELECT public.enregistrer_zone_site((SELECT id FROM public.inf
   '{"type": "LineString", "coordinates": [[-12.1, 10.0], [-12.1, 10.03]]}'::jsonb, '{}'::jsonb, 'Deviation')$$, 'piste modifiee apres la proposition');
 SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000012');
 SELECT throws_ok($$SELECT public.valider_proposition_distance((SELECT id FROM public.propositions_distance_piste
-  WHERE site_arrivee_id = '00000000-0000-4000-d206-0000000000b2' AND statut = 'proposee'))$$, '22023', NULL,
+  WHERE site_arrivee_id = '00000000-0000-4000-d206-0000000000b2' AND statut = 'proposee'
+    AND zone_id = (SELECT id FROM public.infrastructures_site WHERE code = 'RT2-D206')))$$, '22023', NULL,
   'piste modifiee depuis la proposition : validation refusee');
 SELECT lives_ok($$SELECT public.rejeter_proposition_distance((SELECT id FROM public.propositions_distance_piste
   WHERE site_arrivee_id = '00000000-0000-4000-d206-0000000000b3'), 'Piste deviee')$$, 'rejet motive');
@@ -111,9 +127,11 @@ SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000014');
 SELECT is((SELECT array_agg(site_arrivee_nom ORDER BY site_arrivee_nom) FROM public.v_propositions_distance_piste
             WHERE site_depart_id = '00000000-0000-4000-d206-0000000000b1'), ARRAY['Site test S3 D206 pistes'],
   'site S3 : seules les propositions touchant son site sont visibles');
+SELECT is((SELECT array_agg(action ORDER BY id) FROM public.journal_cartographie WHERE objet_type = 'proposition_distance'),
+  ARRAY['proposition', 'rejet'], 'journal : site d''arrivee S3 voit la proposition S1 -> S3 et son rejet');
 SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000012');
-SELECT is((SELECT count(*)::int FROM public.journal_cartographie WHERE objet_type = 'proposition_distance'), 5,
-  'journal : 3 propositions, 1 validation, 1 rejet');
+SELECT is((SELECT count(*)::int FROM public.journal_cartographie WHERE objet_type = 'proposition_distance'), 6,
+  'journal : 4 propositions, 1 validation, 1 rejet');
 RESET ROLE;
 SELECT is((SELECT count(*) FROM public.distances_voyage), (SELECT distances_voyage FROM avant),
   'aucune distance de voyage creee : rien n''est facture automatiquement (D-043)');

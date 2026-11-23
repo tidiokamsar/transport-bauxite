@@ -59,7 +59,7 @@ export const pixelVersLatLng = (t: Affine, x: number, y: number): [number, numbe
 /** Controle d'un point saisi ; message, ou null. */
 export const controlerPoint = (p: PointCalage): string | null => {
   if (![p.x, p.y, p.lat, p.lng].every(Number.isFinite)) return 'Coordonnées incomplètes.';
-  if (p.x < 0 || p.y < 0) return 'Point hors de l’image.';
+  if (p.x < 0 || p.y < 0 || p.x > 40000 || p.y > 40000) return 'Point hors de l’image (pixels de 0 à 40000).';
   if (Math.abs(p.lat) > 85 || Math.abs(p.lng) > 180) return 'Latitude ou longitude hors domaine.';
   return null;
 };

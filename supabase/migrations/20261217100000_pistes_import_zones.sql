@@ -205,6 +205,14 @@ BEGIN
     RAISE EXCEPTION 'Separation des taches : la distance est validee par une autre personne que l''auteur de la proposition'
       USING ERRCODE = '42501';
   END IF;
+  -- Ni l'auteur du trace (creation, modification ou reprise jusqu'a la
+  -- version proposee) : il ne valide pas la longueur de sa propre forme.
+  IF EXISTS (SELECT 1 FROM public.infrastructures_site_versions v
+              WHERE v.infrastructure_id = pr.zone_id AND v.version <= pr.version_zone
+                AND v.action IN ('creation', 'modification', 'reprise') AND v.auteur = auth.uid()) THEN
+    RAISE EXCEPTION 'Separation des taches : la distance est validee par une autre personne que l''auteur du trace de la piste'
+      USING ERRCODE = '42501';
+  END IF;
   SELECT * INTO z FROM public.infrastructures_site WHERE id = pr.zone_id;
   SELECT coalesce(max(v.version), 0) INTO v_version FROM public.infrastructures_site_versions v WHERE v.infrastructure_id = pr.zone_id;
   IF z.statut <> 'en_service' OR v_version <> pr.version_zone
@@ -257,6 +265,18 @@ BEGIN
   PERFORM public.journaliser_cartographie('proposition_distance', p_id, pr.site_depart_id, 'rejet', to_jsonb(pr), to_jsonb(n), v_motif);
 END;
 $$;
+
+-- Journal : une proposition de distance se lit comme la proposition elle-meme
+-- (site de depart ou d'arrivee) ; plans et seuil restent reserves a settings.
+DROP POLICY IF EXISTS lecture ON public.journal_cartographie;
+CREATE POLICY lecture ON public.journal_cartographie FOR SELECT TO authenticated
+  USING (CASE WHEN objet_type = 'proposition_distance'
+                   THEN EXISTS (SELECT 1 FROM public.propositions_distance_piste p WHERE p.id = objet_id)
+              WHEN objet_type IN ('plan_site', 'seuil_calage') OR site_id IS NULL
+                   THEN (site_id IS NULL OR public.site_permis(site_id)) AND (public.is_admin() OR public.has_module_view('settings'))
+              ELSE public.site_permis(site_id)
+                   AND (public.is_admin() OR public.has_module_view('settings') OR public.has_module_view('contracts')
+                        OR public.has_module_view('trips')) END);
 
 CREATE OR REPLACE VIEW public.v_propositions_distance_piste WITH (security_invoker = true) AS
 SELECT pr.id, pr.zone_id, z.code AS zone_code, z.libelle AS zone_libelle, pr.version_zone,
@@ -390,17 +410,23 @@ BEGIN
                           'route', 'troncon') THEN 'type inconnu'
       WHEN char_length(v_libelle) NOT BETWEEN 1 AND 200 THEN 'libelle vide ou trop long'
       WHEN lower(v_code) = ANY (v_vus) THEN 'code en double dans la liste'
-      WHEN EXISTS (SELECT 1 FROM public.infrastructures_site z WHERE lower(z.code) = lower(v_code)) THEN 'code deja au referentiel'
-      WHEN EXISTS (SELECT 1 FROM public.zones_a_valider a WHERE lower(a.code) = lower(v_code) AND a.statut = 'a_valider') THEN 'code deja a valider'
+      -- Refus neutre : ne dit pas sur quel site le code existe deja.
+      WHEN EXISTS (SELECT 1 FROM public.infrastructures_site z WHERE lower(z.code) = lower(v_code))
+        OR EXISTS (SELECT 1 FROM public.zones_a_valider a WHERE lower(a.code) = lower(v_code) AND a.statut = 'a_valider') THEN 'code indisponible'
     END;
     IF v_motif IS NOT NULL THEN
       v_ignorees := v_ignorees || jsonb_build_array(jsonb_build_object('rang', i, 'code', v_code, 'motif', v_motif));
       CONTINUE;
     END IF;
     v_vus := v_vus || lower(v_code);
-    INSERT INTO public.zones_a_valider (lot, rang, site_id, code, type, libelle, source, importe_par)
-    VALUES (v_lot, i, p_site, v_code, v_type, v_libelle, v_source, auth.uid());
-    v_nb := v_nb + 1;
+    BEGIN
+      INSERT INTO public.zones_a_valider (lot, rang, site_id, code, type, libelle, source, importe_par)
+      VALUES (v_lot, i, p_site, v_code, v_type, v_libelle, v_source, auth.uid());
+      v_nb := v_nb + 1;
+    EXCEPTION WHEN unique_violation THEN
+      -- Import concurrent du meme code : ligne ecartee, le reste continue.
+      v_ignorees := v_ignorees || jsonb_build_array(jsonb_build_object('rang', i, 'code', v_code, 'motif', 'code indisponible'));
+    END;
   END LOOP;
   PERFORM public.journaliser_cartographie('import_zones', v_lot, p_site, 'import', NULL,
     jsonb_build_object('importees', v_nb, 'ignorees', v_ignorees, 'source', v_source), NULL);
