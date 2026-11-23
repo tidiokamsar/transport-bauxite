@@ -60,8 +60,10 @@ Ces pages reutilisent le formulaire existant en mode page (`FenetreEnPage` : art
 |---|---|
 | `npm run typecheck` | 0 erreur |
 | `bash scripts/ci-qualite.sh` | 0 erreur lint, 15 avertissements (baseline 15), 0 ecriture directe |
-| `npx vitest run` | voir PR (472 tests au dernier passage, 0 echec) |
-| E2E Playwright complets | voir PR |
+| `npx vitest run` | 505 reussis, 2 a faire, 0 echec |
+| E2E Playwright complets (`playwright test`, API simulee) | 185 reussis, 0 echec (10,7 min), apres fusion de `main` (#195, charte graphique) |
+
+E2E adaptes : adresses attendues sans `#` (regles des `toHaveURL` et `href`), clics de groupe retires (sections ouvertes), fenetres devenues pages (`fenetres`, `voyages`, `flotte`), confirmations communes (`decisions-hse`, `moyens-generaux`, `pages-standard`), page d'accueil (`tableau-de-bord`, `planification`, `suivi-recouvrement`). `base-vide` : assertion d'un texte deja retire de `main` (echec preexistant) alignee sur l'etat vide actuel. Nouveau `e2e/routes.spec.ts` : acces direct, actualisation, retour du navigateur, anciennes adresses `#/`, adresse inconnue, droit refuse sans requete, menu en dix sections.
 
 ## 4. Restes (tranche suivante)
 
@@ -69,7 +71,7 @@ Ces pages reutilisent le formulaire existant en mode page (`FenetreEnPage` : art
 2. Decoupage d'`AdminSettingsView` en pages `/admin/*` (les alias pointent aujourd'hui vers les onglets) et de `DispatchView` (T4-09, T4-11, R-20).
 3. Hierarchie fine du doc 20 sous un module (`/operations/pesee/tickets/:id`, `/flotte/engins/fiches/:action`) : les sous-adresses suivent encore la forme D-090 apres le chemin du module.
 4. Garde d'ecriture par route (`nouveau`, `modifier`, actions : « Action non disponible » avec lien vers la fiche) ; module de droit `hse` (T4-03, migration, revue independante).
-5. Remplacer les chaines `#/...` encore ecrites dans le code (27 fichiers, converties a l'execution) par les constructeurs d'adresse ; renommage des `VUE_*` (T4-12).
+5. Les chaines `#/...` encore ecrites dans le code (23 fichiers) sont converties a la source par `adresseCanonique` : les remplacer par les constructeurs d'adresse ; renommage des `VUE_*` (T4-12).
 6. Recette generee de toutes les routes (T4-21) ; `/notifications` separe de Validations ; recherche de pages lue dans la table.
 
 ## 5. Decision proposee D-201 (a reporter dans les registres a la fusion)
