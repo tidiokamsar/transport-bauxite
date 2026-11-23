@@ -8,7 +8,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 
-SELECT plan(42);
+SELECT plan(47);
 
 CREATE FUNCTION pg_temp.se_connecter(p_id uuid) RETURNS void
 LANGUAGE sql AS $$
@@ -109,6 +109,8 @@ SELECT is((SELECT statut FROM public.plans_site WHERE nom = 'Plan P1 D206'), 'br
 SELECT ok((public.enregistrer_piece_jointe('plan_site', (SELECT id FROM public.plans_site WHERE nom = 'Plan P1 D206'),
              'plan.png', 'image/png', 1000, NULL) ->> 'chemin') LIKE 'plan_site/%', 'depot de piece jointe admis sur un plan brouillon');
 RESET ROLE;
+CREATE TEMP TABLE ids_plans AS SELECT id, nom FROM public.plans_site WHERE nom LIKE 'Plan P_ D206';
+GRANT SELECT ON ids_plans TO authenticated;
 INSERT INTO public.pieces_jointes (id, objet_type, objet_id, module, site_id, chemin, nom, type_mime, taille, statut, depose_par, confirme_le)
 SELECT '00000000-0000-4000-d206-0000000000f1', 'plan_site', p.id, 'settings', p.site_id, 'plan_site/test-d206/f1.png', 'plan.png', 'image/png', 1000, 'deposee',
        '00000000-0000-4000-d206-000000000001', now() FROM public.plans_site p WHERE p.nom = 'Plan P1 D206';
@@ -163,7 +165,9 @@ SELECT throws_ok($$SELECT public.valider_plan_site((SELECT id FROM public.plans_
   '42501', NULL, 'la personne qui a cale ne valide pas');
 SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000003');
 SELECT throws_ok($$SELECT public.valider_plan_site((SELECT id FROM public.plans_site WHERE nom = 'Plan P1 D206'))$$,
-  '42501', 'Site hors de votre perimetre', 'validation refusee hors du perimetre site');
+  'P0002', 'Plan introuvable', 'plan hors perimetre : invisible, donc introuvable pour la validation');
+SELECT throws_ok($$SELECT public.valider_plan_site((SELECT id FROM ids_plans WHERE nom = 'Plan P1 D206'))$$,
+  '42501', 'Site hors de votre perimetre', 'identifiant connu : validation refusee hors du perimetre site');
 SELECT pg_temp.se_connecter('00000000-0000-4000-d206-000000000002');
 SELECT lives_ok($$SELECT public.valider_plan_site((SELECT id FROM public.plans_site WHERE nom = 'Plan P1 D206'))$$,
   'validation par une autre personne du site');
