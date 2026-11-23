@@ -110,7 +110,7 @@ export const GPSTrackingView = () => {
             <div className="flex h-full items-center justify-center rounded-xl border border-stone-200 text-sm text-stone-500">Chargement…</div>
           ) : (
             <div className="relative h-full">
-              <CarteCommune positions={visibles} couleurs={couleurs} tuilesUrl={tuiles} selection={selection} onSelection={setSelection} />
+              <CarteCommune positions={visibles} couleurs={couleurs} tuilesUrl={tuiles} selection={selection} onSelection={setSelection} zonesValidees />
               {positions && positions.length === 0 && (
                 <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-white/90 p-3 shadow">
                   <SansDonnees message="Sans données" detail="Aucune position reçue : aucune tablette ou aucun boîtier en service, ou aucun camion visible dans votre périmètre." />

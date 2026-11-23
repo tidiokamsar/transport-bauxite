@@ -1,11 +1,15 @@
 import { useEffect } from 'react';
 import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from 'react-leaflet';
+import { ControlePlans } from '../Carte/ControlePlans';
+import type { DonneesPlansCarte } from '../Carte/usePlansCarte';
 import { CENTRE_REFERENCE, ZOOM_REFERENCE, attributionTuiles, urlTuiles } from '../Carte/carte';
 
 // Carte de la flotte : positions de v_dernieres_positions (D-156). Une position
 // ancienne est grisee et annoncee comme telle, jamais presentee comme en
 // direct (CDC 15). Sans position, la carte reste centree sur la zone
 // d'exploitation de reference. Fond de carte : meme reglage que les autres cartes.
+// `plans` : plans de site valides du site en surimpression, avec les zones et
+// pistes en vigueur en option (D-209 proposee, carte du Dispatch).
 
 
 export interface PositionAffichee {
@@ -30,7 +34,10 @@ const Cadrer = ({ positions }: { positions: PositionAffichee[] }) => {
   return null;
 };
 
-export const CarteFlotte = ({ positions }: { positions: PositionAffichee[] }) => (
+export const CarteFlotte = ({ positions, plans }: {
+  positions: PositionAffichee[];
+  plans?: { site: string | null; donnees?: DonneesPlansCarte };
+}) => (
   <MapContainer center={CENTRE_REFERENCE} zoom={ZOOM_REFERENCE} scrollWheelZoom={false} className="h-full w-full rounded-xl" attributionControl>
     <TileLayer
       attribution={attributionTuiles(urlTuiles(null, import.meta.env.VITE_CARTE_TUILES_URL as string | undefined))}
@@ -51,6 +58,7 @@ export const CarteFlotte = ({ positions }: { positions: PositionAffichee[] }) =>
         </Tooltip>
       </CircleMarker>
     ))}
+    {plans && <ControlePlans site={plans.site} donnees={plans.donnees} zones />}
     <Cadrer positions={positions} />
   </MapContainer>
 );
