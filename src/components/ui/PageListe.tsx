@@ -12,7 +12,7 @@ import {
 } from './listeServeur';
 import { memoriserRequeteListe, naviguer, routeDetail, useRoute } from './routeur';
 import { Chargement, MessageErreur } from './Etats';
-import { classesBouton } from './Bouton';
+import { classesBouton } from './classesBouton';
 
 // Liste standard d'un module (D-090, bibliotheque D-077 « DataTable ») :
 // recherche, filtres, tri, pagination, choix des colonnes, export CSV, etats

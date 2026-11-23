@@ -234,5 +234,8 @@ export const ChampFenetre = ({ libelle, requis, aide, className = '', children }
 /** Grille des champs : une colonne sur telephone, deux au-dela. */
 export const GRILLE_FENETRE = 'grid grid-cols-1 gap-4 sm:grid-cols-2';
 export const CHAMP_FENETRE = 'w-full rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm text-texte placeholder:text-texte-3 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20';
-// Boutons : definis par la charte (ui/Bouton), reexportes pour les ecrans existants.
-export { BOUTON_DANGER, BOUTON_PRINCIPAL, BOUTON_SECONDAIRE } from './Bouton';
+// Boutons historiques (D-077), alignes sur les roles de la charte T4 ;
+// nouveau code : composant Bouton ou classesBouton (ui/classesBouton).
+export const BOUTON_PRINCIPAL = 'rounded-lg bg-action px-5 py-2 text-sm font-bold text-action-texte shadow-sm hover:bg-action-survol disabled:opacity-60';
+export const BOUTON_SECONDAIRE = 'rounded-lg px-4 py-2 text-sm font-medium text-texte-2 hover:bg-surface-2 disabled:opacity-50';
+export const BOUTON_DANGER = 'rounded-lg bg-danger px-5 py-2 text-sm font-bold text-white hover:bg-danger-survol disabled:opacity-50';

@@ -71,9 +71,9 @@ Exemples :
 
 | Composant | Fichier | Usage |
 |---|---|---|
-| `Bouton`, `classesBouton(variante, taille)` | `Bouton.tsx` | Variantes `principal`, `secondaire`, `danger`, `fantome`, `lien` ; tailles `sm` 32 px, `md` 40 px, `lg` 48 px (terrain) ; `chargement` (spinner, libelle conserve) |
-| `BOUTON_PRINCIPAL`, `BOUTON_SECONDAIRE`, `BOUTON_DANGER` | `Bouton.tsx`, reexportes par `Fenetre.tsx` | Constantes historiques, alignees sur les roles |
-| `Badge`, `TEINTES_STATUT` | `Badge.tsx` | Statut d'un objet |
+| `Bouton`, `classesBouton(variante, taille)` | `Bouton.tsx`, `classesBouton.ts` | Variantes `principal`, `secondaire`, `danger`, `fantome`, `lien` ; tailles `sm` 32 px, `md` 40 px, `lg` 48 px (terrain) ; `chargement` (spinner, libelle conserve) |
+| `BOUTON_PRINCIPAL`, `BOUTON_SECONDAIRE`, `BOUTON_DANGER` | `Fenetre.tsx` | Constantes historiques, alignees sur les roles |
+| `Badge` | `Badge.tsx` | Statut d'un objet |
 | `Puce` | `Panneau.tsx` | Alias historique de `Badge` |
 | `BadgeVerite`, `Verite` | `Verite.tsx` | Niveau de verite d'une valeur |
 | `Chargement`, `Bandeau`, `MessageErreur` | `Etats.tsx` | Etats : chargement (`role="status"`), bandeau `info`/`succes`/`attention`/`danger`, erreur (`role="alert"`) |

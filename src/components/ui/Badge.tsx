@@ -8,7 +8,7 @@ import { AlertOctagon, Ban, ShieldQuestion } from 'lucide-react';
 
 export type TeinteStatut = 'neutre' | 'info' | 'attention' | 'controle' | 'succes' | 'danger' | 'annule';
 
-export const TEINTES_STATUT: Record<TeinteStatut, string> = {
+const TEINTES_STATUT: Record<TeinteStatut, string> = {
   neutre: 'bg-neutre-doux text-neutre-texte ring-neutre-point/40',
   info: 'bg-info-doux text-info-texte ring-info-point/30',
   attention: 'bg-attention-doux text-attention-texte ring-attention-point/50',
