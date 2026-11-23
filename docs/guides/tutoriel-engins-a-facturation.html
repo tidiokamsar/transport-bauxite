@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SIGTB - Tutoriel de l'engin à la facture</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #1c1917; line-height: 1.45; }
+  h1 { font-size: 20pt; margin: 0 0 4px; color: #7c2d12; }
+  h2 { font-size: 14pt; margin: 22px 0 6px; padding-bottom: 3px; border-bottom: 2px solid #ea580c; color: #7c2d12; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 14px 0 4px; page-break-after: avoid; }
+  p { margin: 4px 0 6px; }
+  ol, ul { margin: 4px 0 8px; padding-left: 22px; }
+  li { margin: 2px 0; }
+  .sous { color: #57534e; margin-bottom: 10px; }
+  .menu { font-weight: 600; background: #f5f5f4; border: 1px solid #d6d3d1; border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+  .ex { background: #fff7ed; border-left: 4px solid #ea580c; padding: 6px 10px; margin: 8px 0; page-break-inside: avoid; }
+  .ex b.t { color: #c2410c; }
+  .att { background: #fef2f2; border-left: 4px solid #dc2626; padding: 6px 10px; margin: 8px 0; page-break-inside: avoid; }
+  .ok { background: #f0fdf4; border-left: 4px solid #16a34a; padding: 6px 10px; margin: 8px 0; page-break-inside: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.5pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #d6d3d1; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #f5f5f4; }
+  .flux { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 8px 0; font-size: 9pt; }
+  .flux span { background: #ffedd5; border-radius: 12px; padding: 2px 8px; }
+  .saut { page-break-before: always; }
+  .pied { color: #78716c; font-size: 8.5pt; margin-top: 18px; }
+</style>
+</head>
+<body>
+
+<h1>SIGTB : de l'engin à la facture CBG</h1>
+<p class="sous">Tutoriel simple, étape par étape, avec exemples. KOGON MINING, site de Sangarédi. Version du 23 novembre 2026.</p>
+
+<div class="att"><b>Les exemples sont fictifs.</b> Les valeurs marquées <b>EXEMPLE</b> (immatriculations, noms, tarifs, tonnages, distances) servent seulement à comprendre. Ne les recopiez jamais : saisissez vos vraies valeurs (contrat CBG, tares pesées, distances mesurées).</div>
+
+<p><b>Règle d'or :</b> une même personne ne peut pas saisir <u>et</u> valider la même chose. Il faut au moins deux comptes pour la tare, la fiche de rotation, les distances, la clôture du poste et la facture.</p>
+
+<div class="flux">
+<span>1 Engin</span>→<span>2 Tare</span>→<span>3 Chauffeur</span>→<span>4 Tablette</span>→<span>5 Contrat</span>→<span>6 Objectif</span>→<span>7 Poste</span>→<span>8 Chauffeur + camion</span>→<span>9 Voyage</span>→<span>10 Km</span>→<span>11 Fiche FR</span>→<span>12 Clôture</span>→<span>13 Pesée CBG</span>→<span>14 Réconciliation</span>→<span>15 Facture</span>→<span>16 Encaissement</span>
+</div>
+
+<table>
+<tr><th>Qui</th><th>Rôle dans SIGTB</th><th>Fait surtout</th></tr>
+<tr><td>Administrateur</td><td>admin</td><td>Comptes, sites, shifts, validation de la tare</td></tr>
+<tr><td>Chef de parc</td><td>fleet_manager</td><td>Engins, tares, chauffeurs, tablettes</td></tr>
+<tr><td>Chef d'exploitation</td><td>operations_manager</td><td>Objectif, postes, dispatch, contrôle des fiches</td></tr>
+<tr><td>Pointeur</td><td>logistician</td><td>Étapes des voyages, kilométrage, fiche FR</td></tr>
+<tr><td>Chargé de contrats</td><td>contract_manager</td><td>Contrat, distances, pesée CBG, réconciliation, facture</td></tr>
+<tr><td>Directeur Général</td><td>director</td><td>Seul signataire de la facture</td></tr>
+<tr><td>Comptable</td><td>accountant</td><td>Encaissement</td></tr>
+</table>
+
+<div class="ok"><b>Astuce :</b> l'icône boîte de réception en haut de l'écran (<span class="menu">Mes validations</span>) liste à chacun ce qu'il doit faire, avec un lien direct.</div>
+
+<!-- ===================================================== -->
+<h2>Partie A. À faire une seule fois (préparation)</h2>
+
+<h3>Étape 1. Créer l'engin (chef de parc)</h3>
+<ol>
+<li>Menu <span class="menu">Flotte</span> → <span class="menu">Véhicules et engins</span> → bouton <b>Nouveau</b>.</li>
+<li>Remplir : immatriculation, modèle, type (benne, plateau, chargeuse...), capacité en tonnes, <b>site</b>.</li>
+<li>Enregistrer.</li>
+</ol>
+<div class="ex"><b class="t">EXEMPLE</b> : immatriculation <b>KG-EX-01</b>, modèle « Semi-remorque benne », capacité 30 t, site Sangarédi.</div>
+<div class="att">Renseignez toujours le <b>site</b> de l'engin : sans site, il ne peut pas être rattaché correctement à une tablette ni filtré par site.</div>
+
+<h3>Étape 2. Tare de référence (chef de parc, puis une autre personne)</h3>
+<ol>
+<li>Ouvrir la fiche de l'engin → onglet <b>Tare</b>.</li>
+<li>Le chef de parc <b>propose</b> la tare (poids à vide pesé au pont-bascule).</li>
+<li>Une <b>autre personne</b> (administrateur) ouvre <span class="menu">Mes validations</span> et <b>valide</b> la tare.</li>
+</ol>
+<div class="ex"><b class="t">EXEMPLE</b> : tare proposée 15,0 t par le chef de parc ; validée par l'administrateur.</div>
+
+<h3>Étape 3. Créer le chauffeur, son code et sa note GPS (chef de parc)</h3>
+<ol>
+<li><span class="menu">Flotte</span> → <span class="menu">Chauffeurs</span> → <b>Nouveau</b> : nom, permis, catégorie, date d'expiration, site.</li>
+<li>Fiche du chauffeur → onglet <b>Code tablette</b> → <b>Définir le code</b> : 6 chiffres, saisis deux fois (pas 123456, pas 111111). Le remettre au chauffeur de la main à la main ; il ne sera plus jamais affiché.</li>
+<li>Faire signer la <b>note d'information géolocalisation</b> (papier), puis onglet <b>Note de géolocalisation</b> → <b>Enregistrer la note signée</b> (date de signature).</li>
+</ol>
+<div class="att">Sans code <u>ou</u> sans note signée, le chauffeur ne peut pas ouvrir son service sur la tablette, et aucune position GPS n'arrive.</div>
+
+<h3>Étape 4. Installer et associer la tablette (chef de parc)</h3>
+<ol>
+<li>Sur le téléphone ou la tablette Android, ouvrir <b>https://sigtb.infranetgn.com</b> : sur la page de connexion, bouton <b>Télécharger l'APK</b>. Ouvrir le fichier, accepter l'installation depuis le navigateur.</li>
+<li>Au premier lancement, autoriser la <b>localisation « toujours »</b> et les notifications.</li>
+<li>Sur l'ordinateur : <span class="menu">Flotte</span> → <span class="menu">Appareils</span> → <b>Inviter un appareil</b> (type Tablette, site, libellé). Un <b>code d'invitation</b> s'affiche une seule fois (valable 15 min par défaut).</li>
+<li>Saisir ce code dans l'application SIGTB Terrain.</li>
+<li>Fiche de l'appareil → <b>Associer à un camion</b> (choisir le camion, motif). L'appareil passe « Actif ».</li>
+</ol>
+
+<h3>Étape 5. Distances et contrat CBG (chargé de contrats)</h3>
+<ol>
+<li><span class="menu">Opérations</span> → <span class="menu">Kilométrage</span> : saisir la <b>distance de référence</b> de chaque trajet et sa source (mesure, contrat).</li>
+<li><span class="menu">Contrats et finance</span> → <span class="menu">Dossier contractuel</span> → <b>Nouveau</b> : référence, devise, <b>délai de paiement</b>.</li>
+<li>Créer la version, puis les <b>tarifs</b> : pour chaque engin ou catégorie, choisir l'<b>unité</b> (tonne, km, heure, jour...) et le prix.</li>
+<li>Activer le contrat (avec motif).</li>
+</ol>
+<div class="ex"><b class="t">EXEMPLE</b> : trajet « Mine Sangarédi → Point CBG » = 50 km (source : mesure). Contrat « CBG-EX-2026 », devise USD, paiement à 30 jours, tarif camions = 5 USD par tonne.</div>
+<div class="att">Sans délai de paiement, la facture n'aura pas d'échéance et les retards ne seront pas comptés.</div>
+
+<!-- ===================================================== -->
+<h2 class="saut">Partie B. Chaque jour (exploitation)</h2>
+
+<h3>Étape 6. Objectif du jour (chef d'exploitation)</h3>
+<p><span class="menu">Opérations</span> → <span class="menu">Planification</span> : tonnes et voyages visés, site, shift.</p>
+<div class="ex"><b class="t">EXEMPLE</b> : Shift Jour du 24/11, Sangarédi : 600 t, 20 voyages.</div>
+
+<h3>Étape 7. Planifier et ouvrir le poste (chef d'exploitation)</h3>
+<ol>
+<li><span class="menu">Opérations</span> → <span class="menu">Dispatch</span> (ou <span class="menu">Postes de travail</span>) : <b>Planifier</b> le poste (date, shift, site), puis <b>Ouvrir</b> le poste.</li>
+</ol>
+
+<h3>Étape 8. Affecter un chauffeur à un camion (chef d'exploitation)</h3>
+<div class="ok"><b>C'est ici que l'on relie le chauffeur et le camion.</b> L'affectation vaut pour un poste (un shift d'une journée), pas pour toujours.</div>
+<ol>
+<li>Ouvrir la fiche du poste (<span class="menu">Opérations</span> → <span class="menu">Postes de travail</span> → le poste du jour).</li>
+<li>Action <b>Affecter un chauffeur et son camion au poste</b>.</li>
+<li>Choisir le <b>Chauffeur</b>, puis le <b>Camion</b>. Laisser « Sans camion (réserve) » seulement pour un chauffeur de réserve.</li>
+<li>Valider. Dans l'onglet <b>Équipe</b> du poste, les colonnes <b>Chauffeur</b> et <b>Camion</b> montrent l'affectation.</li>
+<li>Pointer la présence de chacun par la <b>fiche de présence (FPR)</b> du poste.</li>
+</ol>
+<div class="ex"><b class="t">EXEMPLE</b> : poste Shift Jour du 24/11 : chauffeur <b>Mamadou EXEMPLE</b> sur le camion <b>KG-EX-01</b>. Une relève (deuxième chauffeur sur le même camion) est permise ; elle est marquée « (relève) ».</div>
+<div class="att"><b>Pourquoi la carte GPS est vide ?</b> La tablette d'un camion ne propose un chauffeur que s'il est affecté <u>à ce camion</u> dans un poste ouvert. Sans cette affectation, pas de service ouvert, donc pas de position : la carte affiche « Sans données » et l'état « GPS indisponible ». Vérifier dans l'ordre : poste ouvert, chauffeur affecté <u>avec le camion</u>, code du chauffeur défini, note géolocalisation enregistrée, tablette associée au camion, localisation autorisée sur la tablette.</div>
+
+<h3>Étape 9. Le chauffeur ouvre son service sur la tablette</h3>
+<p>Sur la tablette du camion : choisir son nom, taper son code à 6 chiffres. Les positions sont alors envoyées et apparaissent dans <span class="menu">Pilotage</span> → <span class="menu">Suivi GPS</span>.</p>
+
+<h3>Étape 10. Créer et affecter le voyage (chef d'exploitation)</h3>
+<ol>
+<li><span class="menu">Opérations</span> → <span class="menu">Voyages &amp; Rotations</span> → <b>Nouveau</b> : date, départ, arrivée, shift.</li>
+<li><span class="menu">Dispatch</span> : le système <b>recommande</b> un camion et un chauffeur ; vous <b>acceptez</b>, ou modifiez avec un motif. L'humain décide.</li>
+</ol>
+
+<h3>Étape 11. Préparer la fiche de rotation FR (chef d'exploitation)</h3>
+<p>Depuis le poste : <span class="menu">Fiches</span> → préparer la <b>FR</b>, l'imprimer, l'attribuer et la remettre au pointeur.</p>
+
+<h3>Étape 12. Suivre le voyage (pointeur)</h3>
+<ol>
+<li>Fiche du voyage → bouton <b>Étape suivante</b> à chaque étape : arrivée au chargement, chargement, chargé, départ, arrivée, déchargement, livré.</li>
+<li>À la livraison, saisir le <b>numéro de ticket CBG</b> et le BL.</li>
+<li><span class="menu">Kilométrage</span> : relevé du compteur au départ chargé, à l'arrivée, en fin de rotation.</li>
+</ol>
+<div class="ex"><b class="t">EXEMPLE</b> : voyage V-EX-001, KG-EX-01, ticket CBG T-EX-4521. Compteur : 120 350 km au départ, 120 400 à l'arrivée (50 km).</div>
+<div class="att">Un relevé ne peut pas être plus petit ni plus ancien que le précédent du même camion. Saisissez le relevé de fin de rotation <u>avant</u> de démarrer la rotation suivante.</div>
+
+<h3>Étape 13. Remplir et valider la fiche FR</h3>
+<ol>
+<li><b>Pointeur</b> : fiche FR → enregistrer le retour, une ligne par rotation (voyage, ticket, km), fin de saisie, <b>Soumettre</b>.</li>
+<li><b>Chef d'exploitation</b> : <span class="menu">Mes validations</span> → FR → <b>Contrôler</b>, puis <b>Valider</b> (motif si écart).</li>
+</ol>
+
+<h3>Étape 14. Clôturer le poste</h3>
+<ol>
+<li><b>Chef d'exploitation</b> : <span class="menu">Dispatch</span> → <b>Clôturer le shift</b> (consignes, rapport). La présence doit être pointée avant.</li>
+<li><b>Une autre personne</b> (DG ou titulaire du droit) : fiche du poste → <b>Valider la clôture</b>.</li>
+</ol>
+
+<!-- ===================================================== -->
+<h2 class="saut">Partie C. Fin de période (facturation CBG)</h2>
+
+<h3>Étape 15. Valider les distances (chargé de contrats)</h3>
+<p><span class="menu">Opérations</span> → <span class="menu">Kilométrage</span> : valider la distance de chaque voyage livré. Ce ne doit pas être la personne qui a saisi les relevés.</p>
+
+<h3>Étape 16. Importer le relevé CBG et rapprocher (chargé de contrats)</h3>
+<ol>
+<li><span class="menu">Opérations</span> → <span class="menu">Pesée CBG</span> → <b>Importer</b> le fichier du relevé CBG (colonnes : ticket, date, immatriculation, poids net, ou brut et tare).</li>
+<li><b>Rapprocher</b> : chaque ticket du relevé est relié au voyage qui porte le même numéro. Examiner les écarts.</li>
+</ol>
+<div class="ex"><b class="t">EXEMPLE</b> : le relevé CBG indique ticket T-EX-4521, KG-EX-01, net 29,8 t. Le voyage V-EX-001 porte le même ticket : rapproché.</div>
+
+<h3>Étape 17. Réconciliation de la période (chargé de contrats)</h3>
+<ol>
+<li><span class="menu">Contrats et finance</span> → <span class="menu">Réconciliation mensuelle</span> → <b>Nouvelle</b> : contrat, période, tolérance.</li>
+<li>Pour chaque ligne : décision <b>Facturable</b> (ou non, avec motif).</li>
+<li><b>Clôturer</b> la réconciliation.</li>
+</ol>
+
+<h3>Étape 18. Facture : générer, signer, émettre</h3>
+<ol>
+<li><b>Chargé de contrats</b> : dans la réconciliation, <b>Générer la facture</b> (taux de taxe, objet), puis <b>Soumettre</b> au DG.</li>
+<li><b>Directeur Général</b> : <span class="menu">Mes validations</span> → facture → <b>Signer</b>. Lui seul peut signer.</li>
+<li><b>Chargé de contrats</b> : <b>Émettre</b>. La facture reçoit son numéro <b>FAC-AAAA-NNNN</b> et son échéance.</li>
+</ol>
+<div class="ex"><b class="t">EXEMPLE de calcul</b> (tarif fictif 5 USD/t) : 20 voyages facturables, 596 t nettes au total → 596 × 5 = <b>2 980 USD</b> hors taxe. Chaque ligne de la facture remonte à ses voyages, tickets CBG, relevés km et distances validées.</div>
+<div class="att">Une facture émise ne se modifie pas : pour corriger, on fait un <b>avoir</b>.</div>
+
+<h3>Étape 19. Encaissement (comptable)</h3>
+<ol>
+<li><span class="menu">Contrats et finance</span> → <span class="menu">Recouvrement</span> → la créance → <b>Enregistrer un encaissement</b> : date, montant, mode, référence du virement.</li>
+<li>Puis le chargé de contrats, sur la facture : <b>Clôturer les rotations</b>.</li>
+</ol>
+<div class="ex"><b class="t">EXEMPLE</b> : virement CBG de 2 980 USD reçu le 30/12, référence VIR-EX-0099 : créance soldée.</div>
+
+<!-- ===================================================== -->
+<h2>Partie D. Contrôle de la facture Neemba (coûts)</h2>
+<ol>
+<li>Chaque jour, pointer les heures productives des engins loués avec la fiche <b>FP</b> (pointage), et déclarer les immobilisations (fiche <b>FIMM</b>).</li>
+<li>À réception de la facture Neemba : <span class="menu">Contrats et finance</span> → <span class="menu">Contrôle factures Neemba</span>. SIGTB confronte la facture aux heures pointées (ou aux km des voyages livrés, selon l'unité du tarif) et au tarif du contrat Neemba.</li>
+<li>Les écarts sont chiffrés ; une unité différente est signalée, jamais estimée.</li>
+</ol>
+<div class="ex"><b class="t">EXEMPLE</b> : Neemba facture 220 h pour la chargeuse CH-EX-02 ; SIGTB a 204 h productives pointées : écart signalé de 16 h.</div>
+
+<h2>Aide-mémoire : ça ne marche pas ?</h2>
+<table>
+<tr><th>Ce que je vois</th><th>Cause probable</th><th>Que faire</th></tr>
+<tr><td>Carte GPS « Sans données »</td><td>Pas de service ouvert sur la tablette</td><td>Étape 8 (chauffeur <u>avec camion</u>), puis étape 9</td></tr>
+<tr><td>La tablette ne propose aucun chauffeur</td><td>Aucun chauffeur affecté à ce camion dans un poste ouvert</td><td>Étape 8</td></tr>
+<tr><td>Code chauffeur refusé</td><td>Code non défini, faux, ou 5 essais faux en 15 min</td><td>Étape 3 ; attendre 15 min</td></tr>
+<tr><td>« Note d'information » manquante</td><td>Note géolocalisation non enregistrée</td><td>Étape 3</td></tr>
+<tr><td>Je ne peux pas valider ma propre saisie</td><td>Règle des deux personnes</td><td>Faire valider par un autre compte</td></tr>
+<tr><td>Relevé km refusé</td><td>Plus petit ou plus ancien que le précédent</td><td>Corriger l'ordre des relevés</td></tr>
+<tr><td>Facture sans échéance</td><td>Délai de paiement absent du contrat</td><td>Étape 5</td></tr>
+</table>
+
+<p class="pied">Source : écrans et fonctions serveur de SIGTB (guide de saisie J1, guide du chef de parc). Les valeurs d'exemple sont fictives. Document : docs/guides/tutoriel-engins-a-facturation.html.</p>
+</body>
+</html>
