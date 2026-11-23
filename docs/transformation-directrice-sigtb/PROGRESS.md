@@ -19,6 +19,15 @@
 | F. Architecture | 26, 27, 28, 31, 32 | rendu |
 | Coordination | 04, 33, 34, 35, 36, DECISIONS, HYPOTHESES, CORRECTIONS_URGENTES, README | fait |
 
+## Approfondissement du 2026-11-23
+
+| Travail | Resultat |
+|---|---|
+| Controles executes | typecheck 0 ; lint 0 erreur, 41 avertissements ; vitest 402 reussis, 1 echec (C-01) ; rejeu 129/129 ; pgTAP 81 fichiers, 2 774 assertions vertes (`preuves/controles-2026-11-23.log`) |
+| Relecture independante | 23 documents corriges, `CONTROLE_CONFORMITE.md` (21 points du mandat, 30 affirmations reverifiees, 11 corrigees) |
+| Plan detaille | `lots/` T0 a T7 : 117 tickets planifies, 10 prepares sous declencheur ; 33 et 34 relies aux tickets |
+| Registres | KD-21 a KD-26, TD-13, H-16 a H-20 ajoutes ; C-08 revise |
+
 ## Arbitrages de coordination
 
 - Taxonomie unique (TD-11) : cinq piliers et un socle (doc 08), identifiants du catalogue (doc 09), menu en dix sections (doc 19).

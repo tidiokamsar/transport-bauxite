@@ -130,7 +130,7 @@ Chaque tableau : filtres site (perimetre), periode (jour, poste, semaine, mois),
 | DG | Piloter production, argent et risques sans tableur | director | K-01, K-08, K-60, K-61, K-62, K-64, K-65, K-70, K-30, K-80 | Ouvrir la facture, la creance, le contrat | Partiel : `CentrePilotageView`, `ChaineIntegree` |
 | Operations | Tenir le plan du jour | operations_manager | K-06, K-07, K-08, K-09, K-20 a K-28, K-36, K-80 | Ouvrir la rotation, le poste | Partiel : Centre de pilotage, Cycles |
 | Production | Tonnage par source | operations_manager, contract_manager | K-01 a K-05, K-08, K-11 | Ouvrir le dossier de pesee | Partiel : `TonnageProvisoireRetenu` |
-| Dispatch | Affecter et debloquer | dispatcher | K-07, K-21, K-23, K-29, K-36, K-88 | Ouvrir la recommandation, l'affectation | Partiel : `indicateurs_dispatch`, Jumeau |
+| Dispatch | Affecter et debloquer | `fleet_manager`, `operations_manager` (pas de role `dispatcher` dans l'enum `user_role` ; correspondance D-012) | K-07, K-21, K-23, K-29, K-36, K-88 | Ouvrir la recommandation, l'affectation | Partiel : `indicateurs_dispatch`, Jumeau |
 | Flotte | Disponibilite et etat | fleet_manager | K-30 a K-37 | Ouvrir l'engin, l'immobilisation | Partiel : Analyses flotte (non conforme) |
 | Maintenance | Pannes, delais, preventif | maintenance_chief | K-40 a K-44, K-55 | Ouvrir l'immobilisation, l'intervention | Partiel : `situation_maintenance` |
 | Neemba | Contrat de location | maintenance_chief, director | K-32, K-42, K-63, K-34 | Ouvrir l'etat contradictoire | Partiel : rapport loueur |
@@ -140,9 +140,34 @@ Chaque tableau : filtres site (perimetre), periode (jour, poste, semaine, mois),
 | Achats | Cycle de commande | logistician, accountant | K-58, K-64 | Ouvrir le bon | Partiel |
 | Finance | Creances, dettes, budgets | accountant, director | K-60 a K-65 | Ouvrir la facture, le bon a payer | Partiel : Facturation, Paiements, Finance |
 | Contrats | Engagements et tarifs | contract_manager | K-60, K-63, K-71 | Ouvrir la version, la clause | Partiel : Contrats |
-| HSE | Evenements et actions | HSE | K-80 a K-83 | Ouvrir l'evenement | Partiel |
+| HSE | Evenements et actions | a rattacher : aucun role HSE dans l'enum (HYPOTHESE, PROPOSITION P12-a du doc 05) ; `operations_manager` et `director` en attendant | K-80 a K-83 | Ouvrir l'evenement | Partiel |
 | Sites | Infrastructures et capacites | operations_manager | K-84, K-29 | Ouvrir la zone | Partiel |
 | Qualite des donnees | Fiches et dossiers en souffrance | administrateur, chefs de module | K-85 a K-89, K-09, K-10 | Ouvrir la fiche, le dossier | Partiel : centre de controle |
+
+### 3.1 Fiche complete de chaque tableau (ajout de la relecture du 2026-11-23)
+
+Regles valables pour tout indicateur des tableaux ci-dessus : la **frequence** est le calcul a la lecture (aucune valeur stockee hors rapports figes), l'heure de calcul et l'heure de la donnee la plus recente sont affichees ; tout **seuil** non consigne dans une decision est « a parametrer » (aucune valeur proposee) ; l'**acces au detail** passe par `tracabilite_indicateur` (D-126, D-130) vers les dossiers qui composent la valeur ; le **statut** reprend celui du catalogue (section 2).
+
+| Tableau | Filtres | Periode par defaut | Seuils | Statut global | Acces au detail |
+|---|---|---|---|---|---|
+| DG | site, periode, contrat, devise | mois en cours | a parametrer (aucun seuil consigne) | Partiel ; K-70 NON CALCULABLE | facture, creance, reconciliation, contrat |
+| Operations | site, poste, engin | poste en cours | delais de prise en charge des dossiers 15, 30, 60 min selon priorite (D-161, `20261203120000_centre_controle.sql`) ; autres a parametrer | Partiel | `dossier_rotation`, poste, dossier du centre de controle |
+| Production | site, periode, source du tonnage, destination | jour et mois | ecart net CBG / net SIGTB : a saisir (D-151) | Partiel ; K-01 A CORRIGER | `dossier_pesee`, ligne de reconciliation |
+| Dispatch | site, shift, engin, point de chargement | shift en cours | a parametrer | Partiel | recommandation, decision, engin |
+| Flotte | site, categorie, engin | semaine | a parametrer | NON CONFORME AU METIER (disponibilite calendaire, doc 11) | engin, immobilisation |
+| Maintenance | site, engin, imputation | mois | delai contractuel d'intervention : a saisir dans le contrat | Partiel | immobilisation, intervention |
+| Neemba | contrat, engin, periode | mois facture | selon contrat (a saisir) | Partiel ; K-63 A CORRIGER | etat contradictoire, ligne de facture loueur |
+| Carburant | site, cuve, engin | semaine | consommation et ecart d'inventaire : a parametrer | Partiel ; K-51 A CORRIGER | cuve, inventaire, distribution |
+| Pneus | engin, position | mois | seuils pneus (D-141) | Partiel | pneu, operation |
+| Stocks | depot, article | mois | seuils de reapprovisionnement : a parametrer | Partiel | article, mouvement |
+| Achats | fournisseur, periode | mois | a parametrer | Partiel | bon de commande, reception |
+| Finance | client, fournisseur, devise, periode | semaine | aucune conversion entre devises (D-125) ; anciennete des creances a parametrer | Partiel | facture, encaissement, bon a payer |
+| Contrats | contrat, version, periode | mois | minimum et maximum des engagements de la version (`contrat_engagements`) | Partiel | version, clause, engagement |
+| HSE | site, gravite, periode | mois | a parametrer | Partiel ; K-83 NON CALCULABLE | evenement, action corrective |
+| Sites | site, zone | jour | regles d'alerte par zone (`infrastructures_site`) | Partiel | zone, fermeture |
+| Qualite des donnees | site, module, anciennete | jour | delais D-161 pour les dossiers ; delai de validation des fiches a fixer | Partiel | fiche, dossier |
+
+Correspondance entre la colonne « Nature » du catalogue et les niveaux de verite : doc 05, section 0 bis.
 
 ## 4. Command Center par vues
 

@@ -10,12 +10,12 @@ Statuts et classes de decision : ceux de `00_CADRE_DE_LA_MISSION.md`. Aucun elem
 
 | # | Constat | Gravite | Preuve |
 |---|---|---|---|
-| 1 | Le socle serveur est reel et dense : 959 fonctions SQL distinctes, dont environ 650 `SECURITY DEFINER`, 32 tables de journal, 190 declencheurs ; toutes les tables et RPC appelees par l'ecran existent dans les migrations | Positif | analyse statique de `supabase/migrations/*.sql` ; croisement `.rpc(`/`.from(` de `src/` (0 manquant hors bucket `pieces`) |
+| 1 | Le socle serveur est reel et dense : 959 fonctions SQL distinctes, dont environ 650 `SECURITY DEFINER`, 37 tables de journal publiques (motif `*journal*`, `*_evenements`, `*events`, hors `reoptimization_events` archivee ; erratum de la relecture du 2026-11-23 : 32 dans la premiere version), environ 190 declencheurs (185 couples nom-table a l'analyse statique de la relecture) ; toutes les tables et RPC appelees par l'ecran existent dans les migrations | Positif | analyse statique de `supabase/migrations/*.sql` ; croisement `.rpc(`/`.from(` de `src/` (0 manquant hors bucket `pieces`) |
 | 2 | Navigation par fragment d'URL (`#/<vue>/<id>/<action>`), routeur maison sans dependance, aucune garde de droit au niveau de la route | Moyenne | `src/components/ui/routeur.ts` ; `src/App.tsx` `renderView()` sans `canAccessModule` ; la RLS reste la barriere reelle |
 | 3 | Bundle initial de 607,41 kB (180,43 kB gzip) : Leaflet charge au demarrage via le tableau de bord | Haute (terrain 3G) | sortie `vite build` ; `src/components/Dashboard/CarteFlotte.tsx` importe `react-leaflet`, importe en dur par `App.tsx` |
 | 4 | Deux formules de tonnage coexistent : `v_realisation_objectifs` (trips `accepted_tonnage`/`net_weight_reception`) et `v_tonnage_voyages` (reconciliation, releve CBG, ticket, releve KOGON) | Haute | `20261202110000_tonnage_net_sigtb.sql` ; `20261201180000_voyages_dossier_indicateurs.sql` |
 | 5 | Le tableau de bord lit `vehicle_tracking`, table declaree non reprise par D-156 (source unique `positions_gps`) | Haute | `DashboardView.tsx` l. 198 ; `COMMENT ON TABLE public.vehicle_tracking` dans `20261203090000_positions_gps.sql` l. 1088 |
-| 6 | 44 ecritures directes `.from().insert/update/upsert/delete` cote client sur des tables metier (contrats, chauffeurs, vehicules, sites, ordres de travail, paie...) : protegees par la RLS `ecriture_module`, mais sans fonction serveur ni journal metier | Haute | grep `src/` (liste au document 07, section 4) ; politique generique `20261110090000_droits_par_role.sql` l. 100-102 |
+| 6 | 44 ecritures directes (sites d'appel, sur 27 tables ; 55 occurrences si l'on compte separement les deux branches des appels ternaires insert/update, recompte de la relecture du 2026-11-23) `.from().insert/update/upsert/delete` cote client sur des tables metier (contrats, chauffeurs, vehicules, sites, ordres de travail, paie...) : protegees par la RLS `ecriture_module`, mais sans fonction serveur ni journal metier | Haute | grep `src/` (liste au document 07, section 4) ; politique generique `20261110090000_droits_par_role.sql` l. 100-102 |
 | 7 | La paie (ecran non repris) appelle `calculate_employee_payroll`, dont l'execution est retiree a `authenticated` : ecran inoperant, et ecrit `payroll_records` en direct | Haute | `HR/PayrollModal.tsx` l. 96, 133-164 ; `20261109120000_fermer_fonctions_definer.sql` l. 35 |
 | 8 | Test unitaire rouge sur `main` : 7 cles GPS nouvelles absentes de la liste fermee des parametres | Moyenne | `npx vitest run` : 1 echec / 405 (`Search/recherche.test.ts`, « liste fermee des cles lues par les fonctions SQL ») |
 | 9 | Code mort : 7 fichiers jamais importes, dont `Tracking/LiveMapView.tsx` (46,5 Ko) et `Tracking/VehicleDetailModal.tsx` (45,2 Ko) | Moyenne | detection des imports relatifs (section 3.5) ; absents des bundles |
@@ -56,7 +56,7 @@ flowchart LR
 | Chemin | Contenu | Volume constate |
 |---|---|---|
 | `src/App.tsx` | Coquille, 73 imports `lazy`, `switch` de 70 cas | 22,2 Ko |
-| `src/components/` | 51 dossiers d'ecrans | 276 `.tsx`, 175 `.ts` dans `src/` (cadre) |
+| `src/components/` | 53 dossiers d'ecrans (erratum de la relecture du 2026-11-23 : 51) | 276 `.tsx`, 175 `.ts` dans `src/` (cadre) |
 | `src/components/ui/` | Bibliotheque commune : `PageListe`, `PageDetail`, `PageFormulaire`, `PageAction`, `Fenetre`, `Historique`, `PiecesJointes`, `Panneau`, `routeur` | 18 fichiers, 88,9 Ko |
 | `src/contexts/` | `AuthContext` (droits role x module + `droits_utilisateur`), `SiteContext`, `LanguageContext` | 3 fichiers |
 | `src/lib/` | `supabase.ts`, `offline.ts` (file vers `synchroniser_saisies_mobile`), `exports.ts`, `piecesJointes.ts`, `rapports.ts` | 14 fichiers |
@@ -186,7 +186,7 @@ L'etat connu de `CLAUDE.md` (81 unitaires, 65 avertissements lint, 40 E2E) est p
 | Couts | `controler_facture_fournisseur`, `decider_mouvement_carburant`, `decider_inventaire_carburant`, `reserver_stock`, `enregistrer_bon_commande`, `proposer_paiement` | `20261111200000`, `20261115090000`, migrations D-044 a D-067 |
 | Fiches et documents | `creer_fiche`, `saisir_ligne_fiche`, `valider_fiche`, `generer_document`, `generer_document_periode`, `document_pdf_*` | `20261121215000`, `20261129090000`, `20261130090000`, `20261206160000` |
 | Terrain et GPS | `appareil_*` (13 appeles par Android), `gps_recevoir`, `synchroniser_saisies_mobile`, `calculer_evenements_geographiques` | `20261202090000`, `20261203090000`, D-103 |
-| Heritage Bolt encore present | `generate_random_position_in_zone` (positions aleatoires, executable par `anon` et `authenticated`, aucun appelant), `calculate_employee_payroll`, `generate_payroll_record` (retirees aux comptes) | `20260903000000_base_reference.sql` l. 1084, 10716-10717 ; `20261109120000` |
+| Heritage Bolt encore present | `generate_random_position_in_zone` (positions aleatoires, executable par `anon` et `authenticated`, aucun appelant), `calculate_employee_payroll` (retiree aux comptes, encore appelee par `HR/PayrollModal.tsx` l. 96), `generate_payroll_record` (retiree aux comptes, aucun appelant dans `src/`) | `20260903000000_base_reference.sql` l. 1084, 10716-10717 ; `20261109120000` |
 
 ### 4.3 Edge Functions
 

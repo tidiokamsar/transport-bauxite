@@ -30,7 +30,7 @@ Gravite : CRITIQUE = perte ou fuite de donnees, ou facture fausse probable ; HAU
 | R-20 | Gros fichiers (> 40 Ko) | FAIBLE | REFACTORISER |
 | R-21 | `window.confirm` pour des actions metier | MOYENNE | REMPLACER |
 | R-22 | Composants de la bibliotheque D-077 manquants (import, commentaires, affectation) | MOYENNE | CREER |
-| R-23 | Perimetre des ordres de travail KOGON face a Neemba | MOYENNE | A DECIDER |
+| R-23 | Perimetre des ordres de travail KOGON face a Neemba | MOYENNE | CORRIGER (perimetre a arbitrer par KOGON avant toute refactorisation ; classe normalisee par la relecture du 2026-11-23, « A DECIDER » dans la premiere version) |
 | R-24 | Dependance de types en production | FAIBLE | DEPLACER |
 
 ## 2. Doublons
@@ -52,9 +52,9 @@ Gravite : CRITIQUE = perte ou fuite de donnees, ou facture fausse probable ; HAU
 | ID | Tables | Preuve | Gravite | Recommandation |
 |---|---|---|---|---|
 | T1 | Positions : `positions_gps` (reference D-156), `vehicle_tracking` (non reprise, encore lue), `iot_gps_readings` (brut boitier), `trip_waypoints`, `trip_route_tracking` | `20261203090000_positions_gps.sql` l. 14-17, 1088 ; `DashboardView.tsx` l. 198 | HAUTE | REMPLACER les lectures par `positions_gps` / `v_dernieres_positions` ; archiver les autres apres decision |
-| T2 | Zones : `zones_site` (D-158, PostGIS) vs `geofence_zones` (Bolt, lue seulement par le code mort) | `Geofencing/GeofencingView.tsx` (`v_zones_site`) ; `Tracking/LiveMapView.tsx` | FAIBLE | ABANDONNER `geofence_zones` (archive) |
+| T2 | Zones : `infrastructures_site` lue par la vue `v_zones_site` (D-158, PostGIS ; erratum de la relecture du 2026-11-23 : il n'existe pas de table `zones_site`) vs `geofence_zones` (Bolt, lue seulement par le code mort) | `Geofencing/GeofencingView.tsx` (`v_zones_site`) ; `Tracking/LiveMapView.tsx` | FAIBLE | ABANDONNER `geofence_zones` (archive) |
 | T3 | Alertes : `alerts` (Bolt), `notifications` (Bolt), `dossiers_controle_*` (D-161) | `TopBar.tsx`, `MesValidationsView.tsx`, `CentreDecisionsView.tsx` | MOYENNE | FUSIONNER |
-| T4 | Personnes : `employees` et `drivers` (Bolt, separees) | `HR/`, `Drivers/` | MOYENNE | A ETUDIER (referentiel personne unique) |
+| T4 | Personnes : `employees` et `drivers` (Bolt, separees) | `HR/`, `Drivers/` | MOYENNE | FUSIONNER (referentiel personne unique, perimetre a etudier avant migration) |
 | T5 | Couts : `costs` (saisie manuelle, D-058) a cote de `factures_fournisseur`, `fuel_transactions`, `pneus_*` | `Costs/CostsView.tsx` | MOYENNE | FUSIONNER dans le calcul J2 |
 | T6 | Shifts et postes : `work_shifts` (referentiel), `plans_shift` (dispatch), `postes` (instance) | `Shifts/`, `Dispatch/PanneauShift.tsx`, `Postes/` | FAIBLE | CONSERVER (roles distincts), documenter |
 
@@ -90,27 +90,29 @@ Toutes sont soumises a la RLS (`ecriture_module FOR ALL USING has_module_write(.
 | `Contrats/ActionContrat.tsx:83` | `contrats` | update statut | finance | HAUTE |
 | `Contrats/Formulaires.tsx:75, 97, 102` (+ `ecrire()` l. 170, 270, 319) | `contrats`, `contrat_versions`, `contrat_tarifs`, `contrat_engagements` | insert, update | finance (tarifs de facturation) | HAUTE |
 | `Contrats/ComitesView.tsx:47, 59, 64` | `comites_contrat`, `comite_actions` | insert, update | contrats | MOYENNE |
-| `HR/PayrollModal.tsx:133, 153, 164` | `payroll_records` | insert, update | argent | HAUTE |
+| `HR/PayrollModal.tsx:132, 152, 164` | `payroll_records` | insert, update | argent | HAUTE |
 | `Vehicles/FormulaireVehicule.tsx:45, 48` | `vehicles` | insert, update | flotte | MOYENNE |
 | `Drivers/FormulaireChauffeur.tsx:47, 50` ; `Drivers/ActionChauffeur.tsx:58` | `drivers` | insert, update, statut | chauffeurs | MOYENNE |
 | `Drivers/HabilitationsView.tsx:58, 65, 69` | `habilitations_chauffeur`, `habilitations_requises` | insert, update, delete | dispatch (contrainte d'affectation) | MOYENNE |
 | `Documents/VehicleDocumentModal.tsx:59, 60` ; `VehicleDocumentsView.tsx:56` | `vehicle_documents` | insert, update, archivage | flotte | MOYENNE |
-| `Fuel/PagesStockage.tsx:197, 206, 294` | `stockages_carburant` | insert, update, activation | carburant | MOYENNE |
+| `Fuel/PagesStockage.tsx:197, 205, 294` | `stockages_carburant` | insert, update, activation | carburant | MOYENNE |
 | `Hse/ControlesDepartView.tsx:75, 79, 84` | `points_controle_depart`, `settings` | insert, update, upsert | HSE | MOYENNE |
-| `Maintenance/ActionOrdre.tsx:133, 134` ; `FormulaireOrdre.tsx:49, 55` | `maintenance_orders` | demarrage, fin, insert, update | maintenance | MOYENNE |
+| `Maintenance/ActionOrdre.tsx:133, 134` ; `FormulaireOrdre.tsx:49, 54` | `maintenance_orders` | demarrage, fin, insert, update | maintenance | MOYENNE |
 | `Maintenance/ActionPlanPreventif.tsx:53` ; `FormulairePlanning.tsx:42, 47` | `maintenance_schedules` | insert, update | maintenance | FAIBLE |
 | `Sites/FormulaireSite.tsx:60, 63` ; `ActionSite.tsx:57` | `sites` | insert, update | referentiel | MOYENNE |
 | `Sites/InfrastructuresView.tsx:72, 79` | `fermetures_site` | insert, levee | dispatch | MOYENNE |
 | `Stock/FormulaireStock.tsx:74, 79, 128` ; `ActionStock.tsx:75` | `stock_items`, `warehouses` | insert, update | stocks | MOYENNE |
 | `Trips/KilometrageView.tsx:124, 129` | `distances_reference` | insert, desactivation | facturation au km (D-033) | HAUTE |
 | `Settings/AdminSettingsView.tsx:67` | `organisations` | insert | admin | FAIBLE |
-| `Settings/FicheSociete.tsx:58` | `societe` | update | admin (mentions de facture) | MOYENNE |
-| `Settings/UserModal.tsx:212` | `profiles` | update | admin | MOYENNE |
+| `Settings/FicheSociete.tsx:57` | `societe` | update | admin (mentions de facture) | MOYENNE |
+| `Settings/UserModal.tsx:211` | `profiles` | update | admin | MOYENNE |
 | `Settings/ReglagesServeur.tsx:36` ; `Auth/SecuriteCompte.tsx:72` | `settings` | upsert (dont `mfa_exige`) | securite | MOYENNE |
 | `QuickActions/QuickActionsPanel.tsx:43` | `quick_actions_log` | insert | journal d'usage | FAIBLE |
-| `contexts/AuthContext.tsx:153` | `profiles.last_login` | update | technique | FAIBLE |
-| `contexts/AuthContext.tsx:314` (`signUp`, jamais appele) | `profiles` | insert avec role choisi | securite (code mort ; inscription fermee `DISABLE_SIGNUP`, garde `20260903090000_protect_profiles_role_escalation.sql`) | FAIBLE |
-| `contexts/LanguageContext.tsx:49` | `user_preferences` | upsert | preference | FAIBLE |
+| `contexts/AuthContext.tsx:152` | `profiles.last_login` | update | technique | FAIBLE |
+| `contexts/AuthContext.tsx:313` (`signUp`, jamais appele) | `profiles` | insert avec role choisi | securite (code mort ; inscription fermee `DISABLE_SIGNUP`, garde `20260903090000_protect_profiles_role_escalation.sql`) | FAIBLE |
+| `contexts/LanguageContext.tsx:48` | `user_preferences` | upsert | preference | FAIBLE |
+
+Numeros de ligne revus par la relecture du 2026-11-23 (decalage d'une ligne sur huit references dans la premiere version) ; total : 44 sites d'appel sur 27 tables.
 
 Recommandation : REFACTORISER par ordre de gravite (contrats et distances de reference d'abord, car ils fixent les montants factures), une fonction serveur par operation, avec journal (`journal_contrats` existe deja).
 
@@ -150,7 +152,7 @@ Recommandation : REFACTORISER par ordre de gravite (contrats et distances de ref
 | U2 | Formulaires en ligne dans des listes (habilitations, fermetures, distances, points de controle, comites) | `HabilitationsView.tsx`, `InfrastructuresView.tsx`, `KilometrageView.tsx`, `ControlesDepartView.tsx`, `ComitesView.tsx` | FAIBLE | REFACTORISER en `PageFormulaire` |
 | U3 | `window.confirm` / `alert` (16) dont signature d'un plan HSE | document 17, section 6 | MOYENNE | REMPLACER par `PageAction` |
 | U4 | Aucun composant d'import, de commentaire, d'affectation ou d'actions groupees dediees malgre D-077 | grep (0 fichier) ; `PageListe` porte `actionsGroupees` | MOYENNE | CREER au deuxieme usage (import de referentiels d'abord) |
-| U5 | Mode sombre : aucune classe `dark:` ; contraste en plein soleil non traite | grep `dark:` (0) | FAIBLE | A DECIDER (document 17) |
+| U5 | Mode sombre : aucune classe `dark:` ; contraste en plein soleil non traite | grep `dark:` (0) | FAIBLE | AMELIORER, sous reserve de decision du proprietaire (document 17) |
 
 ## 9. Gros fichiers (> 40 Ko)
 
@@ -180,7 +182,7 @@ Plus gros bundles (minifies) : `DispatchView` 111,97 kB, `AdminSettingsView` 91,
 | Q1 | 1 test unitaire rouge sur `main` (7 cles GPS manquantes dans la liste fermee) | `npx vitest run` : 402/405, echec `Search/recherche.test.ts` | MOYENNE | CORRIGER avant toute fusion (la CI locale echoue) |
 | Q2 | E2E navigateur sur API simulee seulement | `e2e/api-simulee.ts`, 49 fichiers l'utilisent | MOYENNE | CREER un parcours J1 contre la base jetable |
 | Q3 | Sauvegarde locale au VPS, aucune copie externe | `deploy/vps/sauvegarder.sh` l. 9 | HAUTE | CREER (cible a fournir par le proprietaire) |
-| Q4 | `CLAUDE.md` etat connu perime (81 unitaires vs 405 ; 65 avertissements vs 41 ; 40 E2E vs 51 fichiers) | `CLAUDE.md` ; mesures du 2026-11-22 | MOYENNE | CORRIGER |
+| Q4 | `CLAUDE.md` etat connu perime (81 unitaires vs 405 executes par vitest, 398 appels `it`/`test` comptes statiquement ; 65 avertissements vs 41 ; 40 E2E vs 158 `test(` dans 50 specs, 51 fichiers avec `api-simulee.ts`) | `CLAUDE.md` ; mesures du 2026-11-22 | MOYENNE | CORRIGER |
 | Q5 | Registre des decisions : D-152 a D-180 marques « non fusionnee, non deployee » alors que le code est sur `main` (et en production `cb04383` selon le cadre) | `docs/SIGTB_2.0_DECISIONS.md` l. 153-180 ; presence de `20261203090000_positions_gps.sql` sur `main` | MOYENNE | CORRIGER par erratum date (D-070) |
 | Q6 | Commentaire de `menu.ts` contraire au contenu (entrees GPS dites retirees, remises par D-147) | `menu.ts` l. 22-26 et 41-45 | FAIBLE | CORRIGER |
 | Q7 | `geofence-monitor` (410) conserve | `supabase/functions/geofence-monitor/index.ts` | FAIBLE | ABANDONNER par decision consignee |

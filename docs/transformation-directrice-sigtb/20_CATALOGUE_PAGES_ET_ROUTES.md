@@ -275,7 +275,7 @@ Estimation de l'etude, en jours de developpement d'un agent ou developpeur exper
 |---|---|---|
 | R-1 | Correspondance de motifs, table des routes, `RouteurApp`, pages acces refuse et introuvable, tests unitaires | 2 j |
 | R-2 | Hierarchie francaise par la table, redirections des anciennes adresses, mise a jour des 88 adresses E2E | 2 j |
-| R-3 | Garde de sortie (fragment et historique), boite de confirmation commune, retrait des 13 `window.confirm` | 1,5 j |
+| R-3 | Garde de sortie (fragment et historique), boite de confirmation commune, retrait des 10 `window.confirm` effectifs et du `confirm` de `PayrollModal` (13 occurrences, dont 3 commentaires) | 1,5 j |
 | R-4 | Fil d'Ariane, titre du navigateur, menu et recherche de pages lus dans la table ; passage au mode historique (si R1) | 1,5 j |
 | R-5 | Conversion des fenetres metier : Dispatch (4 fichiers), `NouveauVoyage`, `ComitesView`, `VehicleDocumentModal`, `UserModal` et decoupage d'`AdminSettingsView` | 5 a 7 j |
 | R-6 | Renommage des constantes `VUE_*` et nettoyage d'`App.tsx` | 1 j |

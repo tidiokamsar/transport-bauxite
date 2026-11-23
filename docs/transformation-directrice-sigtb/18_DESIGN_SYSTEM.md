@@ -15,7 +15,7 @@ Groupe E. Base : commit `ea79b53`. Objectif : une equipe implemente chaque ecran
 | Tailles arbitraires | `text-[11px]` et voisines : 57 occurrences ; `bg-[#...]` : 3 | `grep` | Remplacer par l'echelle |
 | Mode sombre | Aucune classe `dark:`, pas de `darkMode` dans la configuration | `grep "dark:"` : 0 | CREER (tokens d'abord) |
 | Graphiques | Anneau, barres, donut en SVG, couleurs en dur (`#16a34a`, `#ec6b1b`, `#f1e4d8`) | `Dashboard/Graphiques.tsx` | CONSERVER la technique, REFACTORISER les couleurs en tokens |
-| Confirmations | 13 `window.confirm` | `grep` | REMPLACER par `Confirmation` |
+| Confirmations | 10 `window.confirm` effectifs + 1 `confirm` (13 occurrences du texte, dont 3 commentaires ; relecture du 2026-11-23) | `grep` | REMPLACER par `Confirmation` |
 | Accessibilite du texte secondaire | `Provenance` en `text-[11px] text-stone-400` sur blanc : contraste d'environ 2,5:1 | `ui/Panneau.tsx` l. 29 | CORRIGER (section 2.6) |
 | Contraste du bouton principal | Texte blanc sur `#ec6b1b` (orange 500, debut du degrade) : environ 3,1:1, sous le seuil de 4,5:1 pour un texte de 14 px | calcul de luminance relative WCAG | CORRIGER (fond plein `#ad4212`, environ 5,9:1) |
 
@@ -97,7 +97,9 @@ Regle non negociable du projet : aucune donnee inventee ; chaque KPI expose peri
 | Simule | `simule` | Scenario, simulation | Bandeau ou cadre hachure « SIMULE », jamais dans un total reel | `FlaskConical` | `#7e22ce` sur `#faf5ff` |
 | Sans donnees | `absent` | Aucune donnee pour la periode | Texte « Sans donnees » (`SansDonnees`, actuel), pas de zero | `Minus` | `#78716c` |
 
-Interdit : un niveau « estime » ; une valeur `absent` affichee `0` ; un total qui melange `provisoire` et `officiel` ; un marqueur de position plein si la position est `ancien`.
+Ajout de la relecture du 2026-11-23 (correspondance complete : doc 05, section 0 bis) : la premiere version interdisait un niveau « estime », alors que le code produit deja des valeurs estimees etiquetees (`estimee_gps_non_facturable`, km a vide, D-033, D-162) et que les docs 05 et 12 les nomment. Proposition : ajouter un dixieme niveau visible `estime` (code `estime`, icone `Waves` (presente dans `lucide-react` 0.344 installe : `node_modules/lucide-react/dist/esm/icons/waves.js`), couleur des semantiques « attention »), rendu en italique avec la mention « estime, non facturable », jamais additionne a une valeur mesuree ni a un total facturable. Decision a demander (P-0 bis du doc 05).
+
+Interdit : une valeur estimee sans etiquette ou dans un total facturable ; une valeur `absent` affichee `0` ; un total qui melange `provisoire` et `officiel` ; un marqueur de position plein si la position est `ancien`.
 
 Composant `Verite` (CREER) : `<Verite niveau="provisoire" source="v_production_tonnage" heure={...}>1 234 t</Verite>` ; il rend la valeur, l'icone, et une infobulle avec source, regle et heure. Le bloc `MentionTonnage` (`Pilotage/TonnageProvisoireRetenu.tsx`) et `Provenance` deviennent des cas d'un composant unique `MentionIndicateur` : periode, source, fiabilite (part couverte, deja calculee dans `Cycles/cycles.ts`), heure de la donnee la plus recente, heure de lecture.
 

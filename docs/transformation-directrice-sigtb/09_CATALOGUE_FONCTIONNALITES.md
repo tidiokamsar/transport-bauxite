@@ -107,7 +107,7 @@ Groupe D. Etat constate sur `main` `ea79b53` (production `cb04383` plus document
 | P-09 | 21 | Analyses flotte | A REFACTORISER | `AnalysesFlotte.tsx` lit `maintenance_orders`, `tires` en direct | REFACTORISER | P2 | R-05 |
 | P-10 | 24 Workflow | Mes validations, notifications | EXISTANT ET FONCTIONNEL | `mes_validations` ; test 39 | CONSERVER | P2 | - |
 | P-11 | 24 | Centre de controle (dossiers, delais, escalade) | EXISTANT MAIS INCOMPLET | `dossiers_controle` ; test 84 ; valeurs par defaut a confirmer (D-160) | CORRIGER | P2 | Delais du proprietaire |
-| P-12 | 26 IA | Previsions, anomalies, recommandations calculees | MANQUANT | Declencheur D-190 : trois periodes facturees validees | Ne pas commencer | P3 | Trois mois de donnees validees |
+| P-12 | 26 IA | Previsions, anomalies, recommandations calculees | MANQUANT | Declencheur D-190 : trois periodes facturees validees | CREER sur declencheur seulement (ne pas commencer avant, bloc 1 section 9) | P3 | Trois mois de donnees validees |
 
 ## 7. Pilier S, Socle
 
@@ -121,7 +121,7 @@ Groupe D. Etat constate sur `main` `ea79b53` (production `cb04383` plus document
 | S-06 | 22 HSE | Evenements, accidents, actions correctives | A TESTER | FEV, FACC (D-172) ; tests 37, 51 (regime anterieur) | CONSERVER | P3 | - |
 | S-07 | 22 | Taux de frequence et de gravite | MANQUANT | Aucune heure travaillee enregistree | CREER apres FPR | P3 | E-06 |
 | S-08 | 18 | Moyens generaux | EXISTANT MAIS INCOMPLET | test 43 ; decisions par `window.prompt` (matrice de couverture) | CORRIGER | P3 | - |
-| S-09 | 25 | Portails partenaires | MANQUANT | Declencheur (bloc 1 section 9) | Ne pas commencer | P3 | Accord du partenaire |
+| S-09 | 25 | Portails partenaires | MANQUANT | Declencheur (bloc 1 section 9) | CREER sur declencheur seulement (ne pas commencer avant, bloc 1 section 9) | P3 | Accord du partenaire |
 
 ## 8. Synthese
 

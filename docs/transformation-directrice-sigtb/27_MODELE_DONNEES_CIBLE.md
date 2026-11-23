@@ -224,7 +224,7 @@ Classe : CORRIGER (rebrancher sur `v_dernieres_positions`) puis geler.
 | Regle | Enonce | Etat |
 |---|---|---|
 | M1 | Toute table metier a RLS active et au moins une politique ; pas de `FOR ALL USING (true)` | Assertion test 57 ; a etendre en test permanent sur toutes les tables (pas seulement celles de 2026-11-20) |
-| M2 | Ecriture par fonction serveur uniquement ; `authenticated` n'a que `SELECT` | Non tenu : ecritures directes sur environ 30 tables (doc 26, section 3) |
+| M2 | Ecriture par fonction serveur uniquement ; `authenticated` n'a que `SELECT` | Non tenu : ecritures directes sur 27 tables, 44 sites d'appel (doc 07 section 4) |
 | M3 | Colonnes d'audit : `*_par uuid REFERENCES auth.users`, `*_le timestamptz` par transition | Tenu sur les tables des lots (exemples section 4) ; absent des tables Bolt |
 | M4 | Correction par nouvelle ligne citant la precedente (`remplace_*`, `annule_*`, `facture_origine_id`) | Tenu sur J1 et carburant |
 | M5 | Journal append-only par objet a etats, protege par declencheur (15 messages « immuable » dans les migrations) | Tenu sur les objets recents |

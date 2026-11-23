@@ -10,9 +10,9 @@ Groupe A. Commit `ea79b53`, 2026-11-22. Audit par lecture du code (`src/componen
 | 2 | 10 modales metier restantes : 6 a convertir en pages adressables, 4 a retirer avec du code mort ou non repris | MOYENNE | section 3 | REFACTORISER |
 | 3 | Etats vides et provenance generalises : `SansDonnees` dans 136 fichiers, `Provenance` (source, heure) | Positif | `ui/Panneau.tsx` | CONSERVER |
 | 4 | Liste en cartes sous 640 px dans `PageListe` ; menu en tiroir sous 1024 px | Positif | `PageListe.tsx` l. 53, 175 ; `App.tsx` | CONSERVER |
-| 5 | 16 `window.confirm` / `alert`, dont la signature d'un plan HSE et l'archivage d'un document | MOYENNE | section 6 | REMPLACER par `PageAction` |
+| 5 | 15 confirmations et alertes natives (10 `window.confirm`, 1 `confirm`, 4 `alert` ; recompte de la relecture du 2026-11-23, 16 dans la premiere version), dont la signature d'un plan HSE et l'archivage d'un document | MOYENNE | section 6 | REMPLACER par `PageAction` |
 | 6 | Texte tres petit frequent : `text-xs` 765 fois, `text-[11px]` 36, `text-[10px]` 21 ; cibles tactiles de 44 a 48 px rares (`h-11`/`h-12` : 11 occurrences) | HAUTE pour le terrain (tablette, gants, soleil) | grep | AMELIORER (echelle tactile pour les ecrans terrain) |
-| 7 | Pas de mode sombre ni de theme haut contraste (`dark:` : 0) | FAIBLE | grep | A DECIDER |
+| 7 | Pas de mode sombre ni de theme haut contraste (`dark:` : 0) | FAIBLE | grep | AMELIORER, sous reserve de decision du proprietaire |
 | 8 | PWA partielle : manifest avec une seule icone SVG, service worker coquille sans donnees | MOYENNE | `public/manifest.webmanifest`, `public/sw.js` | AMELIORER (icones PNG 192/512, `maskable`) |
 | 9 | Huit points d'entree de pilotage et six ecrans carte : charge cognitive | MOYENNE | document 07, D1-D2 | FUSIONNER |
 

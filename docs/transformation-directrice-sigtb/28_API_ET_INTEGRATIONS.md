@@ -21,7 +21,7 @@ Groupe F. Redige le 2026-11-22 (`date -u`) sur `main` `ea79b53`, par lecture du 
 
 | Mesure | Valeur | Methode |
 |---|---|---|
-| Noms de fonctions crees | 960 | `CREATE [OR REPLACE] FUNCTION` dans les 129 migrations |
+| Noms de fonctions crees | 960 (comptage brut ; 959 distinctes en derniere definition, doc 01) | `CREATE [OR REPLACE] FUNCTION` dans les 129 migrations |
 | Fonctions avec `GRANT EXECUTE ... TO authenticated` litteral | 281 noms | grep ; les octrois par boucle `FOREACH ... EXECUTE format('GRANT ...')` s'y ajoutent (non comptes ici ; mesure exacte en production : `select count(*) from pg_proc where pronamespace='public'::regnamespace and has_function_privilege('authenticated', oid, 'EXECUTE')`) |
 | Fonctions executables par `anon` (portes d'appareil) | 11 : `appareil_chauffeurs_affectes`, `appareil_confirmer_piece`, `appareil_enregistrer_piece`, `appareil_envoyer_positions`, `appareil_etat_service`, `appareil_fermer_service`, `appareil_ouvrir_service`, `appareil_synchroniser`, `piece_stockage_depot_permis`, `piece_stockage_lecture_permis`, `sync_appareil_authentifie` ; plus par boucle `appareil_echanger_invitation`, `appareil_authentifier`, `appareil_renouveler_jeton`, `appareil_diagnostic` | `20261202090000_appareils.sql` l. 1007 a 1013 ; `20261203090000` l. 630, 951 a 954 ; `20261203110000` l. 427, 632, 904, 905, 929, 930 |
 | RPC distinctes appelees par `src` | 240 | `.rpc('...')` ; toutes existent dans les migrations |
@@ -74,6 +74,7 @@ Aucune table nouvelle n'est requise pour lire les evenements : une vue d'envelop
 | `statut` | declare, a_qualifier, verifie, valide, rejete, annule | `evenements_operationnels.statut`, `v_journal_voyage.statut` |
 | `correlation` | voyage, poste, service, lot d'import | `trip_id`, `poste_id`, `service_id`, `passe_id`, `client_id` |
 | `corrige_ref` | evenement corrige | `v_journal_voyage.corrige_ref` |
+| `audit` | trace de la ligne source : table de journal, immuabilite par declencheur, auteur et horodatage serveur, empreinte quand elle existe (ajout de la relecture du 2026-11-23) | journaux par objet (`factures_journal`, `immobilisations_journal`, `appareils_evenements`...), messages « immuable » des declencheurs (doc 27, regle M5), `documents.hash_final` |
 
 ### 4.2 Table de correspondance
 
@@ -142,7 +143,7 @@ sequenceDiagram
 |---|---|---|---|
 | R-API-1 | Pas de limitation de debit sur les RPC `anon` (echange d'invitation, authentification d'appareil) ; refus non journalises | `SIGTB_SECURITY_SPEC.md` 11, point 5 | Journal des refus + limite par Caddy (`rate_limit` n'est pas dans Caddy standard : HYPOTHESE, a verifier) ou compteur en base |
 | R-API-2 | `geofence-monitor` lit en `service_role` sans controle d'appelant ; non exposee mais joignable depuis l'hote | `geofence-monitor/index.ts` l. 73 | Retirer ou proteger |
-| R-API-3 | Ecritures directes par PostgREST sur environ 30 tables | doc 26, section 3 | Remplacer par RPC |
+| R-API-3 | Ecritures directes par PostgREST sur 27 tables (doc 07 section 4) | doc 26, section 3 | Remplacer par RPC |
 | R-API-4 | Deux portes de synchronisation avec deux listes blanches | doc 26, section 10 | Liste unique |
 | R-API-5 | Absence de contrat ecrit pour les RPC de la PWA (seuls les contrats Android sont rediges) | `SIGTB_API_CONTRACTS.md` | Generer un catalogue depuis `pg_proc` (commentaire `COMMENT ON FUNCTION` obligatoire) |
 

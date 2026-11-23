@@ -19,3 +19,8 @@ Aucune de ces hypotheses n'est codee comme regle metier.
 | H-13 | Le comptage SECURITY DEFINER (environ 650 sur 959 fonctions) est approximatif | Lecture statique (doc 01) | Revue de securite | Faible | Requete sur base rejouee | Agent |
 | H-14 | Les colonnes lues par les ecrans existent toutes | Seules les tables ont ete verifiees (doc 01) | Erreurs a l'execution | Moyen | E2E contre vraie base (T0) | Agent |
 | H-15 | Les tarifs des systemes miniers commerciaux sont hors de portee d'une flotte de cette taille | Aucun prix public (doc 03) | Strategie "principes, pas licences" | Faible | Demande de devis si souhaite | Proprietaire |
+| H-16 | Un role existant peut porter la fonction HSE | Aucun role HSE dans l'enum (relecture) | Droits HSE (KD-08) | Moyen | Decision KD-05 | Proprietaire |
+| H-17 | L'orientation papier en vigueur de chaque fiche est celle du modele en base | Lisible seulement par requete sur une base rejouee | Impression | Faible | Requete sur `fiches_catalogue` | Agent |
+| H-18 | Une session reste valide apres la suspension d'un compte jusqu'a expiration du jeton | Non verifie | Securite | Moyen | Essai sur base de test | Agent (T0) |
+| H-19 | Les numeros de tests cites par fonctionnalite dans les docs 02 et 09 sont exacts | Sondage partiel seulement | Matrice de preuves | Faible | Sondage complementaire (T0) | Agent |
+| H-20 | Le premier passage rate des tests de base du 2026-11-23 venait d'une execution concurrente | Second passage seul entierement vert ; cause non etablie | Fiabilite de la CI locale | Faible | Relancer isolement ; surveiller | Agent |

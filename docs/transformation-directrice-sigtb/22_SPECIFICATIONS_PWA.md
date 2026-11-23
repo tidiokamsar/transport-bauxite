@@ -146,6 +146,24 @@ Regles de la PWA (conformes a `docs/SIGTB_OFFLINE_SYNC_SPEC.md`) :
 5. Verrou entre onglets : un seul onglet envoie (`navigator.locks` si disponible, sinon jeton dans IndexedDB avec expiration), pour eviter deux envois concurrents du meme lot (le serveur est idempotent, mais l'affichage serait trouble).
 6. Interpretation des accuses : `interpreterAccuse` (actuel, teste).
 
+Diagramme de synchronisation (ajout de la relecture du 2026-11-23 ; memes regles pour la porte `appareil_synchroniser` de l'application Android) :
+
+```mermaid
+sequenceDiagram
+  participant U as Utilisateur
+  participant F as File locale (IndexedDB)
+  participant S as synchroniser_saisies_mobile
+  participant M as Fonction metier (liste blanche)
+  U->>F: saisie (client_id UUID v4, capture_le)
+  F-->>U: etat "en attente"
+  F->>S: lot (au plus 50 operations)
+  S->>S: authentification, liste blanche, idempotence par client_id
+  S->>M: appel de la fonction de saisie
+  M-->>S: resultat ou refus metier
+  S-->>F: accuse par operation (accepte, deja_recu, refuse, a_arbitrer)
+  F-->>U: "confirmee par le serveur" ou motif a traiter
+```
+
 ## 11. Conflits
 
 | Accuse | Affichage | Action proposee |

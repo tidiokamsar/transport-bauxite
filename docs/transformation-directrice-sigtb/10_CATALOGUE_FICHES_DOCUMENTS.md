@@ -83,6 +83,51 @@ Champs : liste resumee ; la source de verite est le gabarit (`v_fiches_gabarits`
 
 Codes historiques desactives, jamais supprimes : FCB-L (remplacee par FCL), FSEC, FINC, FENV (fusionnees dans FEV) ; types anterieurs conserves pour l'historique (`20261201140000` points 1.3 et 2).
 
+## 3 bis. Signatures, validations et formats (ajout de la relecture du 2026-11-23)
+
+Regles communes, verifiees dans le code :
+
+| Aspect | Regle | Preuve |
+|---|---|---|
+| Format papier | A4, orientation portrait ou paysage fixee par modele (`documents_modeles.orientation`) | `20261129090000_documents_moteur.sql` l. 18 ; `supabase/functions/document-pdf/composer.ts` l. 348 |
+| Identification | numero unique `<CODE>-AAAA-NNNNN` imprime avec code-barres Code 128 (jeu B), relu au scan lors de la saisie | `src/components/Fiches/socle/code128.ts` ; D-138 |
+| Production | PDF compose cote serveur, archive immuable, empreintes `hash_contenu` et `hash_final` ; reimpression = copie identifiee | D-177 |
+| Signatures sur papier (fiche T) | signature manuscrite de celui qui remplit (chauffeur, agent, pompiste) et visa du chef de poste ou du chef de module sur la feuille ; la feuille scannee devient piece jointe | D-138, D-144 ; colonne « Pieces » de la section 3 |
+| Validation a l'ecran (fiche T) | saisie par l'agent, validation par une autre personne ; la fonction metier n'est appliquee qu'a la validation | `valider_fiche`, `separation_violee` ; D-170 (4)(5) |
+| Validation a l'ecran (fiche D) | double controle : saisie, controle des ecarts (`controler_fiche`), validation par une personne distincte du saisisseur | D-144, `fiches_catalogue.niveau` |
+| Documents officiels | visa du chef du module, puis DG avec cachet physique du service ; aucun auteur ne signe son propre document ; pas de signature electronique qualifiee | D-137, D-141, D-175 |
+
+Correspondance des 26 objets demandes (section 2) avec ces exigences. Champs, calculs et pieces des fiches papier : section 3 ; des documents : section 4.
+
+| Objet | Support | Champs essentiels, calculs, pieces | Signatures | Validation | Format |
+|---|---|---|---|---|---|
+| Camion | fiche objet `v_fiche_vehicule` | immatriculation, categorie, propriete, contrat, tare validee, capacite, configuration pneus ; tare applicable a la date ; pieces : documents d'engin en pieces jointes | aucune | tare par l'administrateur (`valider_tare`) ; identite : fonction journalisee a creer (ecriture directe aujourd'hui) | page ecran, export |
+| Conducteur | fiche objet `drivers`, `habilitations_chauffeur` | identite, code chauffeur (D-157), habilitations et echeances ; pieces : permis, habilitations | note d'information GPS signee (FD-09, a creer) | habilitation horodatee (`horodater_habilitation`) | page ecran |
+| Equipement | fiche objet `vehicles` (chargeuse, pelle) | comme le camion, plus compteur horaire et unite de facturation du contrat (D-033) ; heures par FP | aucune | comme le camion | page ecran |
+| Prise de poste | ecran d'ouverture + FPR | responsable, consignes recues, presences ; presents et absents comptes, jamais deduits | chef de poste sur la FPR | FPR validee par une autre personne | FPR A4 |
+| Shift | objet `work_shifts` | horaires types | aucune | administrateur | page ecran |
+| Affectation | decision `decider_affectation` | engin, chauffeur, chargeuse, motif d'ecart a la recommandation | aucune (decideur trace) | controles bloquants serveur | page ecran |
+| Rotation | FR | section 3 | chauffeur et chef de poste sur la feuille | FR validee par une autre personne | FR A4 |
+| Chargement | section de la FR ; FP pour l'engin | section 3 | idem FR, FP | idem | A4 |
+| Ticket | numero sur la FR ; FCBG ; releve CBG importe | brut, tare, net ; net recalcule (P05) ; pieces : scan du ticket, feuille FCBG | agent KOGON sur la FCBG | FCBG validee ; releve annule seulement par une autre personne | FCBG A4 ; releve CSV |
+| Rapprochement | CONTROLE-PESEE, ETAT-CBG | section 4 | visa du chef d'exploitation ; DG avec cachet pour ETAT-CBG | circuit documentaire fige | PDF A4 |
+| Incident | FEV categorie incident | section 3 | declarant sur la feuille | FEV validee | A4 |
+| Panne | FIMM cause panne | section 3 | declarant | FIMM validee (engin bloque) | A4 |
+| Intervention | FM, FRET, DEM-INTERV | sections 3 et 4 | technicien Neemba sur la FRET | FRET validee par une autre personne | A4, PDF |
+| Ordre de travail | objet `maintenance_orders` | numero OT, engin, travaux ; pas de fiche papier | aucune | transitions en ecriture directe aujourd'hui (doc 07 section 4) | page ecran ; fiche papier MANQUANT si besoin (FD-06) |
+| Carburant | FCL, FC, FJC, FTC ; BR-CARB | section 3 | livreur et receptionnaire (FCL), beneficiaire (FC) | double controle (fiches D) | A4 |
+| Pneu | FPN, FPM | section 3 | inspecteur, monteur | FPN validee ; FPM double controle | A4 |
+| Inspection | FAV, FPN | section 3 | chauffeur ou inspecteur | validee ; valideurs FAV a arbitrer (FD-08) | A4 |
+| HSE | FEV, FACC | section 3 | declarant, temoins (FACC) | FACC double controle | A4 |
+| Reception | FRE, FCL | section 3 | receptionnaire | double controle | A4 |
+| Demande d'achat | FDEM, DEM-APPRO | sections 3 et 4 | demandeur | validee, puis circuit DEM-APPRO | A4, PDF |
+| Bon de commande | BON-CMD | section 4 ; devise absente (D-175) | logisticien, comptable, DG avec cachet | circuit documentaire | PDF A4 |
+| Bon d'entree | FRE | section 3 | receptionnaire | double controle | A4 |
+| Bon de sortie | FST | section 3 | magasinier et beneficiaire | double controle | A4 |
+| Decompte | reconciliation CBG + FACT-CBG ; decompte Neemba a creer (FD-05) | tonnage retenu x tarif de la version applicable ; aucun tarif saisi a ce jour (a parametrer) | comptable puis DG avec cachet | decision par ligne, cloture | PDF A4 |
+| Controle facture | `controler_facture_fournisseur` ; ETAT-NEEMBA | heures validees x tarif dans l'unite du tarif ; ecart par ligne | chef de maintenance puis DG avec cachet | controle trace (`controle_par`) | PDF A4 |
+| Validation | geste `valider_fiche`, `mes_validations` | sans objet | sans objet | separation des taches | sans objet |
+
 ## 4. Documents de controle et officiels
 
 | Code modele | Libelle | Famille | Module | Source des donnees | Circuit | Cachet | Statut d'audit |
