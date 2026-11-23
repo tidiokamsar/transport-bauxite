@@ -74,7 +74,7 @@ test.describe('Droits par utilisateur', () => {
     await ouvrir(page);
     await page.getByRole('button', { name: 'Paramètres' }).click();
     await page.getByRole('button', { name: 'Modifier' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Modifier Utilisateur' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Modifier le compte' })).toBeVisible();
     await expect(page.getByText('Droits d\'accès aux modules')).toBeVisible();
     await expect(page.getByText('Rôle : lecture', { exact: true })).toBeVisible();
 
@@ -89,6 +89,6 @@ test.describe('Droits par utilisateur', () => {
       expect.objectContaining({ p_utilisateur: 'u1', p_module: 'trips', p_niveau: 'ecriture', p_motif: 'Renfort ponctuel' }),
       expect.objectContaining({ p_utilisateur: 'u1', p_module: 'fuel', p_niveau: 'defaut', p_motif: 'Renfort ponctuel' }),
     ]));
-    await expect(page.getByRole('heading', { name: 'Modifier Utilisateur' })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Modifier le compte' })).toBeHidden();
   });
 });

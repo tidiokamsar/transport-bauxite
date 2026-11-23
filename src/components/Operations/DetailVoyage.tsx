@@ -13,6 +13,7 @@ import { JournalMetier } from './JournalMetier';
 import { IndicesGeoVoyage } from './IndicesGeoVoyage';
 import { ListePieces } from '../ui/PiecesJointes';
 import { formatNombre } from '../Dashboard/indicateurs';
+import { TonnageVerite } from '../ui/Verite';
 import { IncidentVoyage } from '../Trips/IncidentVoyage';
 import { DossierRotation } from '../Trips/DossierRotation';
 import { StatutAdministratifVoyage } from '../Trips/StatutAdministratifVoyage';
@@ -227,9 +228,10 @@ export const DetailVoyage = ({ id }: { id: string }) => {
                     ['Kilométrage mesuré', km === undefined ? 'Indisponible' : km === null || km.km_parcourus === null
                       ? `Sans données (${km?.source ?? 'aucun relevé de compteur'})` : `${formatNombre(km.km_parcourus)} km · ${km.nb_releves} relevé(s) de compteur`],
                     ['Tonnage provisoire (t)', tonnage === undefined ? 'Indisponible' : tonnage === null ? 'Voyage non livré'
-                      : tonnage.tonnes_provisoires === null ? '—' : `${formatNombre(tonnage.tonnes_provisoires, 2)} · non définitif`],
+                      : <TonnageVerite key="tp" valeur={tonnage.tonnes_provisoires} nature={tonnage.tonnes_provisoires === null ? 'sans_poids' : 'provisoire'} decimales={2} />],
                     ['Tonnage retenu (t)', tonnage === undefined ? 'Indisponible' : tonnage === null ? 'Voyage non livré'
-                      : !tonnage.retenu_lisible ? 'Non visible avec vos droits' : tonnage.tonnes_retenues === null ? '—' : formatNombre(tonnage.tonnes_retenues, 2)],
+                      : !tonnage.retenu_lisible ? 'Non visible avec vos droits'
+                        : <TonnageVerite key="tr" valeur={tonnage.tonnes_retenues} nature={tonnage.statut_ligne === 'exclue' ? 'exclu' : 'retenu'} decimales={2} />],
                     ['Base du tonnage', tonnage ? tonnage.source_tonnage : null]] },
                   { titre: 'Contrôles', champs: controles ? [['Alertes', synth.alertes], ['Sans données', synth.sansDonnees], ['Conformes', synth.conformes]]
                     : [['État', erreurControles || 'Chargement…']] },

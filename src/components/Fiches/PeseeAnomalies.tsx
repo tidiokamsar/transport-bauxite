@@ -82,10 +82,10 @@ export const PeseeAnomalies = ({ ctx }: { ctx: ContextePesee }) => {
   const preuveManquante = saisie.action === 'accepter_ecart_justifie' && a?.categorie === 'ecart_poids' && !saisie.preuve.trim();
 
   return <div className="space-y-5">
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
     <AvisLimite nombre={anomalies?.length} limite={500} quoi="anomalies" />
-    {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
-    <Panneau titre="Anomalies de pesée" action={<button onClick={exporter} disabled={visibles.length === 0} className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>}>
+    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
+    <Panneau titre="Anomalies de pesée" action={<button onClick={exporter} disabled={visibles.length === 0} className="flex items-center gap-2 rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>}>
       <div className="mb-3 grid gap-3 sm:grid-cols-3">
         <label className="text-sm">Statut<select value={filtre.statut} onChange={(e) => setFiltre({ ...filtre, statut: e.target.value })} className={CHAMP}>
           <option value="actives">Non clôturées</option><option value="">Toutes</option>{Object.entries(STATUTS_ANOMALIE).map(([k, v]) => <option key={k} value={k}>{v.libelle}</option>)}</select></label>
@@ -94,23 +94,23 @@ export const PeseeAnomalies = ({ ctx }: { ctx: ContextePesee }) => {
         <label className="text-sm">Site<select value={filtre.site} onChange={(e) => setFiltre({ ...filtre, site: e.target.value })} className={CHAMP}><option value="">Tous</option>
           {ctx.sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
       </div>
-      {anomalies === null ? <p className="text-sm text-stone-500">Chargement des anomalies…</p> : visibles.length === 0 ? <SansDonnees message="Aucune anomalie" detail="Les anomalies naissent du rapprochement d'un relevé CBG (espace C)." /> :
-        <ul className="divide-y divide-stone-100 text-sm">{visibles.map((x) => <li key={x.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${x.id === choisie ? 'bg-orange-50/50' : ''}`}>
+      {anomalies === null ? <p className="text-sm text-texte-3">Chargement des anomalies…</p> : visibles.length === 0 ? <SansDonnees message="Aucune anomalie" detail="Les anomalies naissent du rapprochement d'un relevé CBG (espace C)." /> :
+        <ul className="divide-y divide-bordure text-sm">{visibles.map((x) => <li key={x.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${x.id === choisie ? 'bg-orange-50/50' : ''}`}>
           <span className="flex flex-wrap items-center gap-1"><Puce teinte={CLASSES[x.categorie]?.teinte ?? 'gris'}>{CLASSES[x.categorie]?.libelle ?? x.categorie}</Puce>
             <Puce teinte={GRAVITE[x.gravite][1]}>{GRAVITE[x.gravite][0]}</Puce><Puce teinte={STATUTS_ANOMALIE[x.statut]?.teinte ?? 'gris'}>{STATUTS_ANOMALIE[x.statut]?.libelle ?? x.statut}</Puce>
             <span>{x.description}</span>{x.trip_id && <span className="font-mono text-xs">{refVoyage.get(x.trip_id) ?? ''}</span>}
-            {x.responsable_id && <span className="text-xs text-stone-500">· {nom.get(x.responsable_id) ?? 'responsable'}</span>}</span>
-          <button onClick={() => { setChoisie(x.id); setSaisie({ action: '', commentaire: '', preuve: '', responsable: '' }); }} aria-label={`Ouvrir ${x.description}`} className="rounded border border-stone-300 px-2 py-1 text-xs">Ouvrir</button>
+            {x.responsable_id && <span className="text-xs text-texte-3">· {nom.get(x.responsable_id) ?? 'responsable'}</span>}</span>
+          <button onClick={() => { setChoisie(x.id); setSaisie({ action: '', commentaire: '', preuve: '', responsable: '' }); }} aria-label={`Ouvrir ${x.description}`} className="rounded border border-bordure-forte px-2 py-1 text-xs">Ouvrir</button>
         </li>)}</ul>}
     </Panneau>
 
     {a && <Panneau titre={`Anomalie : ${CLASSES[a.categorie]?.libelle ?? a.categorie}`}>
       <dl className="grid gap-2 text-sm sm:grid-cols-2">
-        <div><dt className="text-xs text-stone-500">Description</dt><dd>{a.description}</dd></div>
-        <div><dt className="text-xs text-stone-500">Sources comparées</dt><dd>{a.sources.map((s) => s === 'cbg' ? 'Relevé CBG' : s === 'kogon' ? 'Fiche KOGON' : 'Rotation').join(' + ') || '-'}</dd></div>
-        <div className="sm:col-span-2"><dt className="text-xs text-stone-500">Valeurs comparées</dt><dd className="font-mono text-xs">{Object.entries(a.valeurs).map(([k, v]) => `${k} = ${Array.isArray(v) ? v.map((t) => refVoyage.get(String(t)) ?? t).join(', ') : String(v)}`).join(' · ') || '-'}</dd></div>
-        <div><dt className="text-xs text-stone-500">Décision</dt><dd>{a.decision ?? '-'}{a.preuve_ref ? ` · preuve ${a.preuve_ref}` : ''}</dd></div>
-        <div><dt className="text-xs text-stone-500">Site</dt><dd>{a.site_id ? nomSite.get(a.site_id) ?? '-' : 'Tous sites'}</dd></div>
+        <div><dt className="text-xs text-texte-3">Description</dt><dd>{a.description}</dd></div>
+        <div><dt className="text-xs text-texte-3">Sources comparées</dt><dd>{a.sources.map((s) => s === 'cbg' ? 'Relevé CBG' : s === 'kogon' ? 'Fiche KOGON' : 'Rotation').join(' + ') || '-'}</dd></div>
+        <div className="sm:col-span-2"><dt className="text-xs text-texte-3">Valeurs comparées</dt><dd className="font-mono text-xs">{Object.entries(a.valeurs).map(([k, v]) => `${k} = ${Array.isArray(v) ? v.map((t) => refVoyage.get(String(t)) ?? t).join(', ') : String(v)}`).join(' · ') || '-'}</dd></div>
+        <div><dt className="text-xs text-texte-3">Décision</dt><dd>{a.decision ?? '-'}{a.preuve_ref ? ` · preuve ${a.preuve_ref}` : ''}</dd></div>
+        <div><dt className="text-xs text-texte-3">Site</dt><dd>{a.site_id ? nomSite.get(a.site_id) ?? '-' : 'Tous sites'}</dd></div>
       </dl>
       {actions.length > 0 ? <div role="form" aria-label="Action sur l'anomalie" className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <label className="text-sm">Action<select value={saisie.action} onChange={(e) => setSaisie({ ...saisie, action: e.target.value as ActionAnomalie })} className={CHAMP}><option value="">Choisir</option>
@@ -121,9 +121,9 @@ export const PeseeAnomalies = ({ ctx }: { ctx: ContextePesee }) => {
           {personnes.map((p) => <option key={p.id} value={p.id}>{p.full_name ?? 'sans nom'}</option>)}</select></label>}
         <button disabled={busy || !saisie.action || motifManquant || preuveManquante || (saisie.action === 'affecter' && !saisie.responsable)} onClick={agir}
           className="mt-6 rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer l'action</button>
-      </div> : <p role="status" className="mt-4 text-sm text-stone-500">{a.statut === 'cloturee' ? 'Anomalie clôturée : elle ne change plus.' : 'Aucune action ouverte à votre profil sur cette anomalie.'}</p>}
-      <h3 className="mt-5 text-sm font-bold text-stone-800">Historique</h3>
-      {journal.length === 0 ? <p className="text-sm text-stone-500">Aucun événement.</p> :
+      </div> : <p role="status" className="mt-4 text-sm text-texte-3">{a.statut === 'cloturee' ? 'Anomalie clôturée : elle ne change plus.' : 'Aucune action ouverte à votre profil sur cette anomalie.'}</p>}
+      <h3 className="mt-5 text-sm font-bold text-texte">Historique</h3>
+      {journal.length === 0 ? <p className="text-sm text-texte-3">Aucun événement.</p> :
         <ol className="mt-2 space-y-1 text-xs">{journal.map((e) => <li key={e.id}>{dateHeure(e.le)} · {nom.get(e.auteur ?? '') ?? 'système'} · {LIBELLES_ACTION[e.action as ActionAnomalie] ?? e.action}
           {e.statut_avant && e.statut_avant !== e.statut_apres ? ` · ${STATUTS_ANOMALIE[e.statut_avant]?.libelle ?? e.statut_avant} → ${STATUTS_ANOMALIE[e.statut_apres]?.libelle ?? e.statut_apres}` : ''}
           {e.commentaire ? ` · « ${e.commentaire} »` : ''}{e.preuve_ref ? ` · preuve ${e.preuve_ref}` : ''}</li>)}</ol>}

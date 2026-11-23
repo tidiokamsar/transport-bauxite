@@ -2,9 +2,9 @@
 // sont SIMULATED, stockes et immuables ; ils ne sont jamais melanges aux
 // indicateurs reels.
 
-import { routeAction } from '../ui/routeur';
+import { routeDetail } from '../ui/routeur';
 
-export const routeScenario = (id: string) => routeAction('dispatch', 'simulation', id);
+export const routeScenario = (id: string) => routeDetail('dispatch-simulation', id);
 
 export const BANDEAU_SIMULATION = "SIMULATION : aucune donnée réelle n'est modifiée";
 

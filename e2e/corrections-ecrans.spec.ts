@@ -162,7 +162,8 @@ test.describe('Corrections des ecrans herites (D-061)', () => {
       return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
     });
     await aller(page, null, 'Paramètres');
-    await page.getByRole('button', { name: 'Général', exact: true }).click();
+    // Lot T4 restes : page /admin/reglages, ouverte par un lien.
+    await page.getByRole('link', { name: 'Général', exact: true }).click();
     await expect(page.getByText('Paramètres lus par le serveur')).toBeVisible();
     await expect(page.getByText(/sk_x/)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Intégrations' })).toHaveCount(0);

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { BadgeCheck, CheckCircle2, CircleDashed, Clock, CloudOff, FlaskConical, Hourglass, Minus, Sigma, Waves } from 'lucide-react';
-import { CLASSES_VERITE, NIVEAUX_VERITE, type NiveauVerite } from './niveauxVerite';
+import { CLASSES_VERITE, NIVEAUX_VERITE, veriteTonnage, type NiveauVerite } from './niveauxVerite';
 
 // Rendu visible des niveaux de verite (lot T4, doc 18 section 2.5) : icone
 // et libelle toujours, jamais la couleur seule. Le niveau « estime » est
@@ -50,6 +50,27 @@ export const Verite = ({ niveau, source, heure, children }: {
     <span title={details} className={`inline-flex flex-wrap items-center gap-1.5 ${niveau === 'ancien' ? 'opacity-70' : ''}`}>
       <span className={`tabular-nums ${def.italique ? 'italic' : ''}`}>{children}</span>
       {niveau !== 'officiel' && niveau !== 'valide' && <BadgeVerite niveau={niveau} />}
+    </span>
+  );
+};
+
+/**
+ * Tonnage qualifie (lot T4 restes) : la valeur et sa pastille (Retenu,
+ * Provisoire) ; sans valeur, la pastille « Sans poids » ou « Exclu », jamais 0.
+ */
+export const TonnageVerite = ({ valeur, nature, decimales = 1, source = 'v_tonnage_voyages' }: {
+  valeur: number | null | undefined;
+  nature: string | null | undefined;
+  decimales?: number;
+  source?: string;
+}) => {
+  const v = veriteTonnage(valeur === null || valeur === undefined ? (nature === 'exclu' ? 'exclu' : null) : nature);
+  if (valeur === null || valeur === undefined || v.niveau === 'absent') return <BadgeVerite niveau="absent" libelle={v.libelle} />;
+  const texte = `${valeur.toLocaleString('fr-FR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales })} t`;
+  return (
+    <span title={`${NIVEAUX_VERITE[v.niveau].signification}\nSource : ${source}`} className="inline-flex flex-wrap items-center gap-1.5">
+      <span className="font-semibold tabular-nums text-texte">{texte}</span>
+      <BadgeVerite niveau={v.niveau} libelle={v.libelle} />
     </span>
   );
 };

@@ -14,6 +14,7 @@ import { ListePieces } from '../ui/PiecesJointes';
 import { SansDonnees } from '../ui/Panneau';
 import { arianeModule } from '../ui/pages';
 import { adresseCanonique, naviguer, useRoute } from '../ui/routeur';
+import { BadgeVerite } from '../ui/Verite';
 
 // Pesee CBG a deux sources (D-081). CBG fait la pesee officielle (source A :
 // releve CBG importe) ; l'agent KOGON releve ce qu'il observe sur sa fiche
@@ -77,26 +78,31 @@ export const TicketsCbgView = () => {
     const ref = route.requete.ref ?? 'relevé';
     return <div className="space-y-4">
       <FilAriane elements={arianeModule('tickets-cbg', 'Pesée CBG', { libelle: `Relevé ${ref}`, vers: adresseCanonique('#/tickets-cbg/releves') }, { libelle: 'Pièces' })} />
-      <h1 className="text-2xl font-black text-stone-900">Pièces du relevé CBG {ref}</h1>
-      <p className="text-sm text-stone-500">Fichier original et justificatifs du relevé officiel (D-083) : jamais supprimés, une annulation est motivée et conservée.</p>
+      <h1 className="text-2xl font-black text-texte">Pièces du relevé CBG {ref}</h1>
+      <p className="text-sm text-texte-3">Fichier original et justificatifs du relevé officiel (D-083) : jamais supprimés, une annulation est motivée et conservée.</p>
       {releveChoisi ? <ListePieces objetType="releve_cbg" objetId={releveChoisi} peutDeposer={ctx?.peutEcrire ?? false} />
         : <SansDonnees message="Relevé non précisé" detail="Ouvrir les pièces depuis la liste des relevés." />}
-      <a href={adresseCanonique('#/tickets-cbg/releves')} className="inline-block text-sm font-medium text-stone-600 hover:underline">Retour aux relevés</a>
+      <a href={adresseCanonique('#/tickets-cbg/releves')} className="inline-block text-sm font-medium text-texte-2 hover:underline">Retour aux relevés</a>
     </div>;
   }
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-stone-900">Pesée CBG</h2>
-        <p className="text-sm text-stone-500">CBG pèse au dépôt (relevé officiel, source 1) ; l'agent KOGON relève chaque pesée sur sa fiche (source 2), il ne pèse pas. Deux sources conservées, rapprochées, chaque écart décidé par une personne.</p></div>
-      <button onClick={() => { charger(); setVersion((x) => x + 1); }} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+      <div><h2 className="text-2xl font-black text-texte">Pesée CBG</h2>
+        <p className="text-sm text-texte-3">CBG pèse au dépôt (relevé officiel, source 1) ; l'agent KOGON relève chaque pesée sur sa fiche (source 2), il ne pèse pas. Deux sources conservées, rapprochées, chaque écart décidé par une personne.</p></div>
+      <button onClick={() => { charger(); setVersion((x) => x + 1); }} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     <nav role="tablist" aria-label="Espaces de la pesée" className="flex flex-wrap gap-2">
       {ONGLETS.map(([id, texte]) => <a key={id} role="tab" aria-selected={onglet === id} href={adresseCanonique(`#/tickets-cbg/${id}`)}
-        className={`rounded-lg px-3 py-2 text-sm font-semibold ${onglet === id ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>{texte}</a>)}
+        className={`rounded-lg px-3 py-2 text-sm font-semibold ${onglet === id ? 'bg-stone-900 text-white' : 'border border-bordure bg-surface text-texte-2'}`}>{texte}</a>)}
     </nav>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-    {!ctx ? <p className="text-sm text-stone-500">Chargement des référentiels…</p> : <div key={version}>
+    <p className="flex flex-wrap items-center gap-2 text-xs text-texte-3" aria-label="Niveaux de vérité des poids">
+      <BadgeVerite niveau="officiel" libelle="Source 1 : relevé CBG, fait foi" />
+      <BadgeVerite niveau="saisi" libelle="Source 2 : relevé KOGON, contrôle" />
+      <BadgeVerite niveau="valide" libelle="Retenu après rapprochement" />
+    </p>
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {!ctx ? <p className="text-sm text-texte-3">Chargement des référentiels…</p> : <div key={version}>
       {onglet === 'releves' && <PeseeRelevesCbg ctx={ctx} onRapproche={voirRapprochement} />}
       {onglet === 'fiches' && <PeseeFichesKogon ctx={ctx} />}
       {onglet === 'rapprochement' && <PeseeRapprochement key={releveChoisi ?? ''} ctx={ctx} releveInitial={releveChoisi} />}

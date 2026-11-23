@@ -166,7 +166,7 @@ test.describe('Comptes (D-079)', () => {
       { utilisateur: 'u1', module: 'trips', role_lecture: true, role_ecriture: false, niveau_attribue: null },
     ]));
     await page.getByRole('button', { name: 'Modifier' }).nth(1).click();
-    await expect(page.getByRole('heading', { name: 'Modifier Utilisateur' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Modifier le compte' })).toBeVisible();
     await page.getByLabel('Compte global (lit tous les sites)').check();
     await page.getByLabel('Motif du périmètre global *').fill('Supervision de tous les sites');
     await page.getByLabel('Droits Voyages et fiches terrain').selectOption('ecriture');
@@ -194,13 +194,15 @@ test.describe('Comptes (D-079)', () => {
     });
     await afficherComptes(page);
     await expect(page.getByRole('columnheader')).toHaveCount(6);
-    await expect(page.getByRole('button', { name: 'Désactiver Aminata Test' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Désactiver Aminata Test' })).toHaveCount(0);
     await expect(page.getByText('supprimer', { exact: false })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Désactiver Mamadou Test' }).click();
-    const d = page.getByRole('dialog', { name: 'Désactiver le compte' });
-    await expect(d.getByRole('button', { name: 'Confirmer' })).toBeDisabled();
+    // Lot T4 restes : page d'action routee, motif obligatoire.
+    await page.getByRole('link', { name: 'Désactiver Mamadou Test' }).click();
+    await expect(page).toHaveURL(/\/admin\/utilisateurs\/[^/]+\/desactiver$/);
+    const d = page.getByRole('form', { name: /^Désactiver le compte de/ });
+    await expect(d.getByRole('button', { name: 'Désactiver' })).toBeDisabled();
     await d.getByLabel('Motif *').fill('Fin de contrat');
-    await d.getByRole('button', { name: 'Confirmer' }).click();
+    await d.getByRole('button', { name: 'Désactiver' }).click();
     await expect(d.getByRole('alert')).toContainText('Dernier administrateur actif');
     expect(appels).toEqual([{ p_utilisateur: 'u1', p_motif: 'Fin de contrat' }]);
   });

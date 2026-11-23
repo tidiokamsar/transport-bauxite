@@ -5,11 +5,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { TYPES_DOCUMENT, etatEcheance } from '../Vehicles/flotte';
-import { VehicleDocumentModal, type DocumentVehicule } from './VehicleDocumentModal';
-import { FenetreEnPage } from '../ui/Fenetre';
-import { FilAriane } from '../ui/PageDetail';
-import { arianeModule } from '../ui/pages';
-import { naviguer, routeListe, routeModifier, routeNouveau, useRoute } from '../ui/routeur';
+import { PageDocumentVehicule, type DocumentVehicule } from './PageDocumentVehicule';
+import { naviguer, routeModifier, routeNouveau, useRoute } from '../ui/routeur';
 
 // Documents des vehicules (D-062) : assurances, cartes grises, visites
 // techniques. Les alertes d'expiration (expires ou sous 30 jours) viennent
@@ -47,7 +44,8 @@ export const VehicleDocumentsView = () => {
     setAlertes((a.data ?? []) as Alerte[]);
     setHeure(new Date());
   }, []);
-  useEffect(() => { charger(); }, [charger]);
+  // Relecture a l'arrivee et au retour d'une page de saisie (meme composant monte).
+  useEffect(() => { charger(); }, [charger, route.mode]);
 
   const aujourdhui = useMemo(() => new Date(), []);
   const liste = useMemo(() => (documents ?? []).filter((d) => {
@@ -70,20 +68,10 @@ export const VehicleDocumentsView = () => {
 
   if (pageDocument) {
     const edite = route.mode === 'modifier' ? (documents ?? []).find((x) => x.id === route.id) : undefined;
-    const titre = route.mode === 'nouveau' ? 'Nouveau document' : 'Modifier le document';
     return (
-      <div className="space-y-5">
-        <FilAriane elements={arianeModule('documents', 'Documents d\'engins', { libelle: titre })} />
-        {route.mode === 'modifier' && !edite ? (
-          <p role="status" className="text-sm text-stone-500">{documents === null ? 'Chargement…' : 'Document introuvable ou hors de votre périmètre.'}</p>
-        ) : (
-          <FenetreEnPage>
-            <VehicleDocumentModal isOpen document={edite as DocumentVehicule | undefined}
-              onClose={() => naviguer(routeListe('documents'))}
-              onSuccess={() => { void charger(); naviguer(routeListe('documents'), { remplacer: true, forcer: true }); }} />
-          </FenetreEnPage>
-        )}
-      </div>
+      <PageDocumentVehicule key={edite?.id ?? 'nouveau'} document={edite as DocumentVehicule | undefined}
+        chargement={route.mode === 'modifier' && documents === null}
+        erreurChargement={route.mode === 'modifier' && documents !== null && !edite ? 'Document introuvable ou hors de votre périmètre.' : undefined} />
     );
   }
 

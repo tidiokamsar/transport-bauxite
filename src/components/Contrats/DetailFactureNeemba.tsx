@@ -13,6 +13,7 @@ import {
   MODES_REGUL, MODULE_FACTURES_NEEMBA, STATUTS_FACTURE_F, VUE_FACTURES_NEEMBA, actionFactureFInterdite, quantite,
   type ActionFactureF, type ContratLoueur, type FactureF, type LigneF, type RegulF,
 } from './facturesNeemba';
+import { BadgeVerite } from '../ui/Verite';
 
 // Fiche d'une facture du loueur (D-032, D-033, D-090) : montants facture,
 // attendu, reclame et recouvre ; lignes du controle (unite de chaque engin)
@@ -85,13 +86,13 @@ export const DetailFactureNeemba = ({ id }: { id: string }) => {
           <div className="space-y-4">
             <section aria-label="Montants" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                ['Facturé HT', montant(f.montant_ht_facture, f.devise), 'text-stone-900'],
-                ['Attendu (lignes contrôlables)', f.montant_attendu === null ? 'Non contrôlé' : montant(f.montant_attendu, f.devise), 'text-stone-900'],
-                ['Réclamé', f.montant_reclame === null ? '—' : montant(f.montant_reclame, f.devise), 'text-red-700'],
-                ['Recouvré', montant(recouvre, f.devise), 'text-green-700'],
-              ].map(([l, v, c]) => (
-                <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte">
-                  <p className="text-sm text-stone-500">{l}</p>
+                ['Facturé HT', montant(f.montant_ht_facture, f.devise), 'text-texte', null],
+                ['Attendu (lignes contrôlables)', f.montant_attendu === null ? 'Non contrôlé' : montant(f.montant_attendu, f.devise), 'text-texte', f.montant_attendu === null ? 'absent' : 'calcule'],
+                ['Réclamé', f.montant_reclame === null ? '—' : montant(f.montant_reclame, f.devise), 'text-danger-texte', null],
+                ['Recouvré', montant(recouvre, f.devise), 'text-succes-texte', null],
+              ].map(([l, v, c, niveau]) => (
+                <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
+                  <p className="flex flex-wrap items-center gap-2 text-sm text-texte-3">{l}{niveau && <BadgeVerite niveau={niveau as 'calcule' | 'absent'} libelle={niveau === 'calcule' ? 'Calculé : pointages × tarif' : 'Non contrôlé'} />}</p>
                   <p className={`text-lg font-black ${c}`}>{v}</p>
                 </div>
               ))}
@@ -122,7 +123,7 @@ export const DetailFactureNeemba = ({ id }: { id: string }) => {
                 { libelle: 'Arrêt loueur', valeur: (l) => (l.heures_arret_loueur ? `${l.heures_arret_loueur} h` : '—') },
                 { libelle: 'Facturé', valeur: (l) => montant(l.montant_facture, f.devise) },
                 { libelle: 'Attendu', valeur: (l) => (l.montant_attendu === null ? '—' : montant(l.montant_attendu, f.devise)) },
-                { libelle: 'Écart', valeur: (l) => (l.ecart === null ? '—' : <span className={(l.ecart ?? 0) > 0 ? 'font-semibold text-red-700' : ''}>{montant(l.ecart, f.devise)}</span>) },
+                { libelle: 'Écart', valeur: (l) => (l.ecart === null ? <BadgeVerite niveau="absent" libelle="Non contrôlable" /> : <span className={(l.ecart ?? 0) > 0 ? 'font-semibold text-danger-texte' : ''}>{montant(l.ecart, f.devise)}</span>) },
               ]}
               note={<Provenance source="unité et tarif de chaque engin dans la version du contrat en vigueur à la fin de la période : heures de marche des fiches de pointage signées ou kilomètres relevés des voyages livrés ; immobilisations imputées au loueur" />} />
             <Relation titre="Régularisations" lignes={reguls.lignes} erreur={reguls.erreur} cle={(g) => g.id} vide="Aucune régularisation"

@@ -118,11 +118,11 @@ export const PeseeRapprochement = ({ ctx, releveInitial }: { ctx: ContextePesee;
   })), `rapprochement-pesee-${releve?.reference ?? ''}`);
 
   return <div className="space-y-5">
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-    {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
     <Panneau titre="Rapprochement relevé CBG, fiche KOGON, rotation">
-      {releves === null ? <p className="text-sm text-stone-500">Chargement des relevés…</p> : releves.length === 0 ? <SansDonnees message="Aucun relevé à rapprocher" detail="Importez d'abord un relevé officiel CBG (espace A)." /> : <>
+      {releves === null ? <p className="text-sm text-texte-3">Chargement des relevés…</p> : releves.length === 0 ? <SansDonnees message="Aucun relevé à rapprocher" detail="Importez d'abord un relevé officiel CBG (espace A)." /> : <>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <label className="text-sm">Relevé<select value={choisi} onChange={(e) => setChoisi(e.target.value)} className={CHAMP}><option value="">Choisir</option>
             {releves.map((r) => <option key={r.id} value={r.id}>{r.reference}{r.rapproche_pesees_le ? '' : ' (non rapproché)'}</option>)}</select></label>
@@ -133,48 +133,48 @@ export const PeseeRapprochement = ({ ctx, releveInitial }: { ctx: ContextePesee;
           <label className="text-sm">Du<input type="date" value={filtre.du} onChange={(e) => setFiltre({ ...filtre, du: e.target.value })} className={CHAMP} /></label>
           <label className="text-sm">Au<input type="date" value={filtre.au} onChange={(e) => setFiltre({ ...filtre, au: e.target.value })} className={CHAMP} /></label>
         </div>
-        {choisi && <p role="status" className="mt-3 rounded-lg bg-stone-50 p-2 text-xs text-stone-600">{libelleTolerance(tolerance)}{releve?.site_id ? ` (site ${nomSite.get(releve.site_id) ?? ''})` : ''}. Chaque ligne garde la tolérance qui lui a été appliquée.</p>}
+        {choisi && <p role="status" className="mt-3 rounded-lg bg-surface-2 p-2 text-xs text-texte-2">{libelleTolerance(tolerance)}{releve?.site_id ? ` (site ${nomSite.get(releve.site_id) ?? ''})` : ''}. Chaque ligne garde la tolérance qui lui a été appliquée.</p>}
         {choisi && <div className="mt-3 flex flex-wrap gap-2">
           {ctx.peutEcrire && <button disabled={busy} onClick={relancer} className="flex items-center gap-2 rounded-lg bg-stone-800 px-3 py-2 text-sm font-bold text-white disabled:opacity-50"><Scale className="h-4 w-4" /> {releve?.rapproche_pesees_le ? 'Relancer le rapprochement' : 'Rapprocher'}</button>}
-          <button onClick={exporter} disabled={visibles.length === 0} className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>
+          <button onClick={exporter} disabled={visibles.length === 0} className="flex items-center gap-2 rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>
         </div>}
       </>}
-      {choisi && (lignes === null ? <p className="mt-3 text-sm text-stone-500">Chargement du rapprochement…</p> : lignes.length === 0
+      {choisi && (lignes === null ? <p className="mt-3 text-sm text-texte-3">Chargement du rapprochement…</p> : lignes.length === 0
         ? <div className="mt-3"><SansDonnees message="Relevé non encore rapproché" detail="Lancez le rapprochement pour confronter les deux sources." /></div>
         : visibles.length === 0 ? <div className="mt-3"><SansDonnees message="Aucune ligne pour ces filtres" /></div>
-        : <div className="mt-3 overflow-x-auto"><table aria-label="Rapprochement côte à côte" className="w-full text-xs"><thead><tr className="border-b text-left text-stone-500">
+        : <div className="mt-3 overflow-x-auto"><table aria-label="Rapprochement côte à côte" className="w-full text-xs"><thead><tr className="border-b text-left text-texte-3">
           <th className="py-2 pr-2">Ticket</th><th className="py-2 pr-2">CBG (officiel)</th><th className="py-2 pr-2">KOGON (terrain)</th><th className="py-2 pr-2">Rotation</th>
           <th className="py-2 pr-2 text-right">Écart</th><th className="py-2 pr-2">Constats</th><th className="py-2">Détail</th></tr></thead>
-          <tbody>{visibles.map((l) => <tr key={l.id} className="border-b border-stone-100 align-top">
-            <td className="py-2 pr-2 font-mono"><button onClick={() => ouvrirDetail(l)} className="text-orange-800 underline" aria-label={`Détail de la pesée ${l.ticket ?? ''}`}>{l.ticket ?? 'détail'}</button></td>
-            <td className="py-2 pr-2">{l.ligne_id ? <>{l.date_cbg ?? 'date ?'} · {l.immatriculation_cbg ?? 'camion ?'} · <b>{nombre(l.net_cbg)}</b></> : <span className="text-stone-400">absent du relevé</span>}</td>
-            <td className="py-2 pr-2">{l.releve_kogon_id ? <>{dateHeure(l.heure_kogon)} · {l.immatriculation_kogon ?? 'camion ?'} · <b>{nombre(l.net_kogon)}</b></> : <span className="text-stone-400">aucune fiche</span>}</td>
-            <td className="py-2 pr-2">{l.trip_id ? <a className="text-orange-800 underline" href={routeDetail('trips', l.trip_id)}>{refVoyage.get(l.trip_id) ?? 'voyage'}</a> : l.trips_candidats.length > 0 ? `Candidat(s) : ${l.trips_candidats.map((t) => refVoyage.get(t) ?? '?').join(', ')}` : '-'}</td>
+          <tbody>{visibles.map((l) => <tr key={l.id} className="border-b border-bordure align-top">
+            <td className="py-2 pr-2 font-mono"><button onClick={() => ouvrirDetail(l)} className="text-attention-texte underline" aria-label={`Détail de la pesée ${l.ticket ?? ''}`}>{l.ticket ?? 'détail'}</button></td>
+            <td className="py-2 pr-2">{l.ligne_id ? <>{l.date_cbg ?? 'date ?'} · {l.immatriculation_cbg ?? 'camion ?'} · <b>{nombre(l.net_cbg)}</b></> : <span className="text-texte-3">absent du relevé</span>}</td>
+            <td className="py-2 pr-2">{l.releve_kogon_id ? <>{dateHeure(l.heure_kogon)} · {l.immatriculation_kogon ?? 'camion ?'} · <b>{nombre(l.net_kogon)}</b></> : <span className="text-texte-3">aucune fiche</span>}</td>
+            <td className="py-2 pr-2">{l.trip_id ? <a className="text-attention-texte underline" href={routeDetail('trips', l.trip_id)}>{refVoyage.get(l.trip_id) ?? 'voyage'}</a> : l.trips_candidats.length > 0 ? `Candidat(s) : ${l.trips_candidats.map((t) => refVoyage.get(t) ?? '?').join(', ')}` : '-'}</td>
             <td className="py-2 pr-2 text-right">{l.ecart_t === null ? '-' : `${nombre(l.ecart_t)}${l.ecart_pct !== null ? ` (${l.ecart_pct} %)` : ''}`}</td>
             <td className="py-2 pr-2"><span className="flex flex-wrap gap-1">{l.classes.map((c) => <Puce key={c} teinte={CLASSES[c]?.teinte ?? 'gris'}>{CLASSES[c]?.libelle ?? c}</Puce>)}</span></td>
-            <td className="py-2 text-stone-600">{l.detail ?? ''}</td></tr>)}</tbody></table>
-          <p className="mt-2 text-[11px] text-stone-400">Source : passe n° {lignes[0].passe_numero} du {dateHeure(lignes[0].passe_le)} ; relevé officiel CBG et relevés terrain KOGON en vigueur.</p></div>)}
+            <td className="py-2 text-texte-2">{l.detail ?? ''}</td></tr>)}</tbody></table>
+          <p className="mt-2 text-[11px] text-texte-3">Source : passe n° {lignes[0].passe_numero} du {dateHeure(lignes[0].passe_le)} ; relevé officiel CBG et relevés terrain KOGON en vigueur.</p></div>)}
     </Panneau>
 
-    {detail && <Panneau titre={`Détail de la pesée ${detail.ligne.ticket ?? ''}`} action={<button onClick={() => setDetail(null)} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm">Fermer</button>}>
-      <div className="overflow-x-auto"><table aria-label="Ticket CBG et relevé de l'agent côte à côte" className="w-full text-sm"><thead><tr className="border-b text-left text-stone-500">
+    {detail && <Panneau titre={`Détail de la pesée ${detail.ligne.ticket ?? ''}`} action={<button onClick={() => setDetail(null)} className="rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm">Fermer</button>}>
+      <div className="overflow-x-auto"><table aria-label="Ticket CBG et relevé de l'agent côte à côte" className="w-full text-sm"><thead><tr className="border-b text-left text-texte-3">
         <th className="py-2 pr-2">Donnée</th><th className="py-2 pr-2">Ticket CBG (source 1, fait foi)</th><th className="py-2 pr-2">Relevé de l'agent KOGON (source 2)</th></tr></thead>
         <tbody>{([['ticket', 'Ticket'], ['date', 'Date ou heure'], ['immatriculation', 'Camion'], ['chauffeur', 'Chauffeur'], ['brut', 'Brut'], ['tare', 'Tare'], ['net', 'Net'], ['fiche', 'Fiche'], ['anomalie', 'Anomalie déclarée']] as [keyof DetailSource, string][]).map(([k, lib]) => {
           const a = detail.cbg?.[k] ?? null; const b = detail.agent?.[k] ?? null;
           const comparable = ['ticket', 'immatriculation', 'brut', 'tare', 'net'].includes(k);
           const diff = comparable && a !== null && b !== null && normer(['brut', 'tare', 'net'].includes(k) ? Number(a) : a) !== normer(['brut', 'tare', 'net'].includes(k) ? Number(b) : b);
           const aff = (v: string | number | null) => (v === null ? '-' : ['brut', 'tare', 'net'].includes(k) ? nombre(Number(v)) : String(v));
-          return <tr key={k} className={`border-b border-stone-100 ${diff ? 'bg-red-50 font-semibold text-red-800' : ''}`}>
-            <td className="py-1.5 pr-2 text-stone-500">{lib}{diff ? ' (différent)' : ''}</td><td className="py-1.5 pr-2">{detail.cbg ? aff(a) : 'absent du relevé'}</td><td className="py-1.5 pr-2">{detail.agent ? aff(b) : 'aucune fiche de l\'agent'}</td></tr>;
+          return <tr key={k} className={`border-b border-bordure ${diff ? 'bg-danger-doux font-semibold text-danger-texte' : ''}`}>
+            <td className="py-1.5 pr-2 text-texte-3">{lib}{diff ? ' (différent)' : ''}</td><td className="py-1.5 pr-2">{detail.cbg ? aff(a) : 'absent du relevé'}</td><td className="py-1.5 pr-2">{detail.agent ? aff(b) : 'aucune fiche de l\'agent'}</td></tr>;
         })}</tbody></table></div>
-      <p className="mt-2 text-sm text-stone-700">Rotation : {detail.ligne.trip_id ? <a className="text-orange-800 underline" href={routeDetail('trips', detail.ligne.trip_id)}>{refVoyage.get(detail.ligne.trip_id) ?? 'voir le voyage'}</a>
+      <p className="mt-2 text-sm text-texte-2">Rotation : {detail.ligne.trip_id ? <a className="text-attention-texte underline" href={routeDetail('trips', detail.ligne.trip_id)}>{refVoyage.get(detail.ligne.trip_id) ?? 'voir le voyage'}</a>
         : detail.ligne.trips_candidats.length ? `non rattachée, candidate(s) : ${detail.ligne.trips_candidats.map((x) => refVoyage.get(x) ?? '?').join(', ')}` : 'non retrouvée'}
         {' · '}écart {detail.ligne.ecart_t === null ? '-' : nombre(detail.ligne.ecart_t)} · {detail.ligne.classes.map((c) => CLASSES[c]?.libelle ?? c).join(' + ')}</p>
-      <p className="mt-1 text-xs text-stone-500">{detail.ligne.detail ?? ''} Les deux sources restent séparées : aucune n'est recopiée dans l'autre ; chaque écart se décide dans l'espace D.</p>
+      <p className="mt-1 text-xs text-texte-3">{detail.ligne.detail ?? ''} Les deux sources restent séparées : aucune n'est recopiée dans l'autre ; chaque écart se décide dans l'espace D.</p>
     </Panneau>}
 
     <Panneau titre="Tolérance de rapprochement (versionnée)">
-      <p className="mb-2 text-xs text-stone-500">Absolue (t) et relative (%), par site avec repli global. Chaque limite renseignée doit être respectée ; sans paramètre, tout écart non nul est signalé. Aucune valeur n'est proposée par défaut.</p>
+      <p className="mb-2 text-xs text-texte-3">Absolue (t) et relative (%), par site avec repli global. Chaque limite renseignée doit être respectée ; sans paramètre, tout écart non nul est signalé. Aucune valeur n'est proposée par défaut.</p>
       {ctx.peutParametrer && <div role="form" aria-label="Tolérance de pesée" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <label className="text-sm">Site<select value={param.site} onChange={(e) => setParam({ ...param, site: e.target.value })} className={CHAMP}><option value="">Global (tous sites)</option>
           {ctx.sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
@@ -183,8 +183,8 @@ export const PeseeRapprochement = ({ ctx, releveInitial }: { ctx: ContextePesee;
         <label className="text-sm">Motif *<input value={param.motif} onChange={(e) => setParam({ ...param, motif: e.target.value })} className={CHAMP} /></label>
         <button disabled={busy || !param.motif.trim()} onClick={definirTolerance} className="mt-6 rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer la version</button>
       </div>}
-      {parametres.length === 0 ? <p role="status" className="mt-2 text-sm text-stone-500">Tolérance non paramétrée.</p> :
-        <ul className="mt-2 divide-y divide-stone-100 text-sm">{parametres.map((p) => <li key={p.id} className="py-1.5">
+      {parametres.length === 0 ? <p role="status" className="mt-2 text-sm text-texte-3">Tolérance non paramétrée.</p> :
+        <ul className="mt-2 divide-y divide-bordure text-sm">{parametres.map((p) => <li key={p.id} className="py-1.5">
           {p.site_id ? nomSite.get(p.site_id) ?? 'site' : 'Global'} · v{p.version} · {p.tolerance_t ?? '-'} t · {p.tolerance_pct ?? '-'} % · {dateHeure(p.defini_le)} · {p.motif}</li>)}</ul>}
     </Panneau>
   </div>;

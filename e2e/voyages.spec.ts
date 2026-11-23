@@ -154,9 +154,9 @@ test.describe('Voyages & Rotations', () => {
     });
     await ouvrirVoyages(page);
     await page.getByRole('button', { name: 'Nouveau voyage' }).click();
-    // Page dediee du lot T4 (plus une fenetre).
+    // Page dediee du lot T4, formulaire PageFormulaire (lot T4 restes).
     await expect(page).toHaveURL(/\/operations\/voyages\/nouveau/);
-    const fenetre = page.getByRole('article', { name: 'Nouveau voyage' });
+    const fenetre = page.getByRole('form', { name: 'Nouveau voyage' });
     await fenetre.getByLabel('Origine *').selectOption({ label: 'Mine Nimba' });
     await fenetre.getByLabel('Destination *').selectOption({ label: 'Dépôt' });
     await fenetre.getByLabel('Camion').selectOption({ label: 'RC-1002' });
