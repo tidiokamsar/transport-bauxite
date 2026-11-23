@@ -38,10 +38,10 @@ Aucun etat « Deploye », « Utilisable » ni « Valide ». Aucun plan, aucune c
 ## 3. Verifications
 
 - `npm run typecheck` : 0 erreur.
-- `bash scripts/ci-qualite.sh` : voir le compte rendu de la PR.
-- `npx vitest run` : nouveau fichier `calage.test.ts` (12 tests : affine retrouvee, residus, 3 points, refus, matrice CSS, distances, dessin, CSV).
-- `bash scripts/rejeu-migrations.sh --tests` : toutes les migrations rejouent ; pgTAP 160 (47), 161 (22), 162 (16) verts.
-- E2E `e2e/plans-site.spec.ts` : creation d'un plan, calage par coordonnees saisies sur une **image PNG synthetique generee par le test**, import de zones. Aucune image ni document tiers dans le depot.
+- `bash scripts/ci-qualite.sh` : typecheck 0, lint 0 erreur et 15 avertissements (baseline 15, aucun ajoute), ordre des migrations conforme, 0 ecriture directe.
+- `npx vitest run` : 516 tests verts dont `calage.test.ts` (12 : affine retrouvee, residus, 3 points, refus, matrice CSS, distances, dessin, CSV). Un echec de duree (8,4 s pour 5 s) sur `catalogue.test.ts` en execution complete chargee ; vert seul (2,4 s), fichier non modifie par ce test.
+- `bash scripts/rejeu-migrations.sh --tests` : toutes les migrations rejouent, tous les pgTAP verts, dont 160 (47), 161 (22), 162 (16).
+- E2E (`E2E_PORT=5291`, build propre a ce worktree) : `plans-site`, `infrastructures`, `routes`, `pieces-jointes`, `flotte` : 12/12. `plans-site.spec.ts` : creation d'un plan, calage par coordonnees saisies sur une **image PNG synthetique generee par le test**, import de zones. Aucune image ni document tiers dans le depot.
 
 ## 4. Points de securite a faire relire (revue independante obligatoire : RLS, SECURITY DEFINER, migration)
 
