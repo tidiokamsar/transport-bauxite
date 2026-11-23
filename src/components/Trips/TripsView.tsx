@@ -8,6 +8,7 @@ import { SANS_SITE } from '../ui/referentiels';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { buildCSV } from '../../lib/exports';
 import { ETATS, PHASES, estEtat, phaseDe, tonnageVoyage, type Phase } from './cycle';
+import { chargerTonnages, type TonnageVoyage } from '../../lib/tonnage';
 import { COLONNES_VOYAGE, type Voyage } from './types';
 import { NouveauVoyage, type Option } from './NouveauVoyage';
 import { RapportsVoyages } from './RapportsVoyages';
@@ -97,7 +98,11 @@ const RegistreVoyages = () => {
       setVoyages([]);
     } else {
       setErreur('');
-      setVoyages((data ?? []) as Voyage[]);
+      const lus = (data ?? []) as Voyage[];
+      // Tonnage des voyages livres lu a la source unique (D-192).
+      let tonnages = new Map<string, TonnageVoyage>();
+      try { tonnages = await chargerTonnages(lus.map((v) => v.id)); } catch { /* repli sur les colonnes du voyage */ }
+      setVoyages(lus.map((v) => (tonnages.has(v.id) ? { ...v, tonnage_source: tonnages.get(v.id)! } : v)));
       // Fiche FR de chaque voyage (D-138) : lien vers la fiche d'origine.
       const ids = ((data ?? []) as Voyage[]).map((v) => v.id);
       const rf = ids.length ? await supabase.from('v_voyages_fiches').select('trip_id, fiche_id, numero, etat').in('trip_id', ids) : null;

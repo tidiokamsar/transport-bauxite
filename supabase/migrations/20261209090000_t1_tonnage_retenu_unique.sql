@@ -14,8 +14,11 @@
      son niveau de verite (retenu, provisoire, exclu, sans poids) ; jamais 0
      par defaut.
   2. `v_realisation_objectifs` et `v_realisation_ventilation` somment ce
-     tonnage ; colonnes inchangees, trois colonnes ajoutees en fin
-     (`tonnes_retenues`, `voyages_provisoires`, `source_tonnage`).
+     tonnage ; colonnes inchangees ; `v_realisation_objectifs` recoit trois
+     colonnes en fin (`tonnes_retenues`, `voyages_provisoires`, `source_tonnage`).
+  Revue : le tonnage accepte du voyage (ecrit a l'etat ACCEPTED depuis la ligne
+  de reconciliation, D-148) passe en tete des niveaux provisoires, pour qu'un
+  lecteur sans droit sur la reconciliation voie le meme chiffre.
   3. `indicateurs_pilotage` : « Tonnes livrees » et la realisation lisent la
      meme source ; « Tonnes acceptees par CBG » reste la colonne saisie
      (indicateur distinct, nomme comme tel).
@@ -38,9 +41,10 @@ SELECT t.id AS trip_id, t.reference, t.planned_date AS jour, t.etat,
        (public.has_module_view('invoices') OR public.has_module_view('contracts') OR public.is_admin()) AS retenu_lisible,
        CASE WHEN rl.statut = 'facturable' THEN rl.tonnage_base END AS tonnes_retenues,
        CASE WHEN rl.statut IS DISTINCT FROM 'facturable' AND rl.statut IS DISTINCT FROM 'exclue'
-            THEN coalesce(rp.net_cbg, tk.net, t.net_weight_reception, kg.net) END AS tonnes_provisoires,
+            THEN coalesce(t.accepted_tonnage, rp.net_cbg, tk.net, t.net_weight_reception, kg.net) END AS tonnes_provisoires,
        CASE WHEN rl.statut = 'facturable' THEN 'retenu : ligne de reconciliation facturable'
             WHEN rl.statut = 'exclue' THEN 'exclu : ligne de reconciliation exclue'
+            WHEN t.accepted_tonnage IS NOT NULL THEN 'tonnage accepte enregistre sur le voyage (reconciliation non lisible avec vos droits)'
             WHEN rp.net_cbg IS NOT NULL THEN 'provisoire : releve officiel CBG rapproche, non reconcilie'
             WHEN tk.net IS NOT NULL THEN 'provisoire : ticket CBG saisi'
             WHEN t.net_weight_reception IS NOT NULL THEN 'provisoire : pesee d''arrivee saisie sur le voyage'
@@ -237,7 +241,7 @@ BEGIN
   IF NOT v_trips THEN valeur := NULL; fiabilite := 'sans_donnees'; detail := c_masque; END IF; RETURN NEXT;
 
   code := 'tonnes_livrees'; libelle := 'Tonnes livrées'; valeur := round(v_tonnes, 2); unite := 't';
-  source := 'v_tonnage_voyages : retenu (réconciliation facturable), sinon provisoire (relevé CBG rapproché, ticket CBG, relevé KOGON déclaré) (D-192)';
+  source := 'v_tonnage_voyages : retenu (réconciliation facturable), sinon tonnage accepté, relevé CBG rapproché, ticket CBG, pesée d''arrivée, relevé KOGON déclaré (D-192)';
   fiabilite := CASE WHEN v_livres = 0 THEN 'sans_donnees' WHEN v_sans_poids > 0 THEN 'partielle' ELSE 'mesure' END;
   detail := nullif(concat_ws(' ; ',
     CASE WHEN v_sans_poids > 0 THEN v_sans_poids || ' voyage(s) livré(s) sans poids, non comptés' END,

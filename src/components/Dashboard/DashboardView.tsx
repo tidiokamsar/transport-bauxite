@@ -9,9 +9,10 @@ import { useSite } from '../../contexts/SiteContext';
 import { Embleme, NOM_PRODUIT } from '../Brand/Marque';
 import { Panneau, Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { Anneau, BarresProduction, Donut } from './Graphiques';
+import { chargerTonnages, type TonnageVoyage } from '../../lib/tonnage';
 import { CarteFlotte, type PositionAffichee } from './CarteFlotte';
 import {
-  bilanVoyages, debutJour, disponibilite, formatNombre, repartitionFlotte,
+  bilanVoyages, debutJour, disponibilite, formatNombre, repartitionFlotte, tonnageVoyage,
   tonnesParHeure, variation, type VoyageTermine,
 } from './indicateurs';
 import { fenetreJournee, totalJournee, type ObjectifRealise, type ShiftHoraire } from '../Planning/plan';
@@ -43,6 +44,7 @@ interface DernierVoyage {
   arrival_site_id: string | null;
   accepted_tonnage: number | null;
   net_weight_reception: number | null;
+  tonnage_source?: number | null;
   status: string;
 }
 
@@ -210,11 +212,21 @@ export const DashboardView = () => {
       supabase.from('work_shifts').select('id, display_name, start_time, end_time').eq('is_active', true),
     ]);
 
+    // Tonnage de chaque voyage lu a la source unique (D-192).
+    const voyagesLus = resultat<Voyage[]>(rT, 'Voyages');
+    const derniersLus = resultat<DernierVoyage[]>(rD, 'Derniers voyages');
+    let tonnages = new Map<string, TonnageVoyage>();
+    try {
+      tonnages = await chargerTonnages([...(voyagesLus ?? []), ...(derniersLus ?? [])].map((v) => v.id));
+    } catch { /* source illisible : repli sur les colonnes du voyage, signale par la provenance */ }
+    const avecTonnage = <T extends { id: string }>(l: T[] | null): T[] | null =>
+      l ? l.map((v) => (tonnages.has(v.id) ? { ...v, tonnage_source: tonnages.get(v.id)!.valeur } : v)) : l;
+
     setDonnees({
       vehicules: resultat<Vehicule[]>(rV, 'Véhicules'),
-      voyages: resultat<Voyage[]>(rT, 'Voyages'),
+      voyages: avecTonnage(voyagesLus),
       enCours: resultat<{ vehicle_id: string | null }[]>(rE, 'Voyages en cours'),
-      derniers: resultat<DernierVoyage[]>(rD, 'Derniers voyages'),
+      derniers: avecTonnage(derniersLus),
       kpi: resultat<Indicateur[]>(rK, 'Indicateurs du jour'),
       kpiVeille: resultat<Indicateur[]>(rKV, 'Indicateurs de la veille'),
       alertes: resultat<Alerte[]>(rA, 'Alertes'),
@@ -489,7 +501,7 @@ export const DashboardView = () => {
                 <tbody>
                   {donnees.derniers.map((v) => {
                     const statut = STATUT_VOYAGE[v.status] ?? { libelle: v.status, teinte: 'gris' as const };
-                    const t = v.accepted_tonnage ?? v.net_weight_reception;
+                    const t = tonnageVoyage(v);
                     return (
                       <tr key={v.id} className="border-b border-stone-100 last:border-0">
                         <td className="py-2.5 font-medium text-stone-800">{v.reference ?? '—'}</td>

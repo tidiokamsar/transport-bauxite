@@ -13,7 +13,7 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(8);
+SELECT plan(12);
 
 INSERT INTO auth.users (id, email) VALUES ('00000000-0000-4000-b695-000000000001', 'contrats.t095@exemple.invalid');
 INSERT INTO public.profiles (id, role, full_name, status) VALUES
@@ -65,6 +65,8 @@ SELECT is((SELECT (quantite_attendue, montant_attendu, ecart)::text FROM public.
   '(,,)', 'heures productives absentes : rien d''attendu, rien d''estime');
 SELECT ok((SELECT constat LIKE '%sans heures productives : a completer%' FROM public.factures_fournisseur_lignes WHERE libelle = 'T095-CHG2'),
   'ligne a completer');
+SELECT is((SELECT montant_reclame FROM public.factures_fournisseur WHERE id = '00000000-0000-4000-b695-000000000101'), 520.00::numeric,
+  'sans tolerance : l''ecart de 520 (1800 - 1280) est reclame');
 
 -- Tolerance : 50 % du montant attendu couvre l'ecart de 520 sur 1280 ; la
 -- ligne reste affichee mais n'est plus reclamee.
@@ -75,6 +77,36 @@ UPDATE public.factures_fournisseur SET statut = 'saisie' WHERE id = '00000000-00
 SET LOCAL ROLE authenticated;
 SELECT is(public.controler_facture_fournisseur('00000000-0000-4000-b695-000000000101'), 0::numeric,
   'ecart dans la tolerance parametree : non reclame');
+RESET ROLE;
+SELECT throws_ok($$ INSERT INTO public.settings (key, value) VALUES ('tolerance_controle_loueur_pct', '{"value": "2,5"}')
+  ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value $$, '22023', NULL, 'tolerance mal formee refusee par le serveur');
+
+-- Version unique entree en vigueur en cours de periode, aucune activite avant :
+-- la periode sans version compte pour 0 (revue du 2026-11-23).
+RESET ROLE;
+SELECT pg_temp.se_connecter(NULL);
+INSERT INTO public.fiches_terrain (id, numero, type, date_fiche, site_id, statut, etat) VALUES
+  ('00000000-0000-4000-b695-0000000000f3', 'FP-T095-3', 'pointage_engins', '2001-09-20', '00000000-0000-4000-b695-0000000000a1', 'saisie', 'validee');
+INSERT INTO public.contrats (id, reference, intitule, nature, contrepartie, devise, date_debut, statut) VALUES
+  ('00000000-0000-4000-b695-0000000000c2', 'TEST-T095-LOC2', 'Location T095 bis', 'location', 'Neemba', 'USD', '2001-09-10', 'actif');
+INSERT INTO public.contrat_versions (id, contrat_id, numero, intitule, date_effet) VALUES
+  ('00000000-0000-4000-b695-0000000000e2', '00000000-0000-4000-b695-0000000000c2', 0, 'Initial', '2001-09-10');
+INSERT INTO public.contrat_tarifs (version_id, libelle, unite, prix, categorie_materiel) VALUES
+  ('00000000-0000-4000-b695-0000000000e2', 'Chargeuse a l''heure', 'heure', 100, 'Chargeuse');
+INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status) VALUES
+  ('00000000-0000-4000-b695-0000000000b3', 'TEST-T095-CHG3', 'Test', 10, 'loader', 'active');
+INSERT INTO public.pointages_engins (fiche_id, vehicle_id, index_debut, index_fin, heures_productives) VALUES
+  ('00000000-0000-4000-b695-0000000000f3', '00000000-0000-4000-b695-0000000000b3', 300, 310, 10);
+INSERT INTO public.factures_fournisseur (id, contrat_id, numero_fournisseur, date_facture, periode_debut, periode_fin, devise, montant_ht_facture)
+VALUES ('00000000-0000-4000-b695-000000000102', '00000000-0000-4000-b695-0000000000c2', 'NB-T095-2', '2001-10-02', '2001-09-01', '2001-09-30', 'USD', 1000);
+INSERT INTO public.factures_fournisseur_lignes
+  (facture_id, vehicle_id, libelle, categorie_materiel, quantite_facturee, unite_facturee, taux_facture, montant_facture) VALUES
+  ('00000000-0000-4000-b695-000000000102', '00000000-0000-4000-b695-0000000000b3', 'T095-CHG3', 'Chargeuse', 10, 'heure', 100, 1000);
+SELECT pg_temp.se_connecter('00000000-0000-4000-b695-000000000001');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT public.controler_facture_fournisseur('00000000-0000-4000-b695-000000000102') $$, 'controle du second contrat');
+SELECT is((SELECT montant_attendu FROM public.factures_fournisseur_lignes WHERE libelle = 'T095-CHG3'), 1000.00::numeric,
+  'periode sans version et sans activite : 0 ; 10 h x 100 apres la date d''effet');
 
 SELECT * FROM finish();
 ROLLBACK;

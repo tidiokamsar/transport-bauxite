@@ -53,6 +53,7 @@ DECLARE
   v_sans_hp integer;
   v_tol numeric;
   v_pointe boolean;
+  v_livres_total integer;
 BEGIN
   IF NOT public.has_module_write('contracts') THEN
     RAISE EXCEPTION 'Droit d''ecriture sur les contrats requis' USING ERRCODE = '42501';
@@ -85,7 +86,7 @@ BEGIN
       -- Segments de la periode par version du contrat en vigueur (T1-09) :
       -- chaque jour suit la version dont la date d'effet est la plus recente.
       v_quantite := NULL; v_montant := NULL; v_taux_ref := NULL; v_taux_varie := false;
-      v_unite_ref := NULL; v_unite_varie := false; v_seg := 0; v_hors := NULL; v_arret := NULL; v_pointe := false;
+      v_unite_ref := NULL; v_unite_varie := false; v_seg := 0; v_hors := NULL; v_arret := NULL; v_pointe := false; v_livres_total := 0;
       FOR s IN
         WITH jours AS (
           SELECT d::date AS jour, public.version_contrat_applicable(f.contrat_id, d::date) AS version_id
@@ -96,10 +97,22 @@ BEGIN
         v_seg := v_seg + 1;
         v_taux := NULL; v_unite := NULL; v_retour := NULL; v_q_seg := NULL;
         IF s.version_id IS NULL THEN
+          -- Revue : un segment sans version ne bloque la ligne que s'il porte
+          -- une activite de l'engin (pointage ou voyage livre) ; sinon il
+          -- compte pour 0 et reste signale.
+          IF EXISTS (SELECT 1 FROM public.pointages_engins p JOIN public.fiches_terrain fi ON fi.id = p.fiche_id
+                      WHERE p.vehicle_id = l.vehicle_id AND fi.date_fiche BETWEEN s.debut AND s.fin)
+             OR EXISTS (SELECT 1 FROM public.trips t WHERE t.vehicle_id = l.vehicle_id
+                         AND t.planned_date BETWEEN s.debut AND s.fin
+                         AND t.etat IN ('DELIVERED', 'ACCEPTED', 'CLOSED', 'DISPUTED')) THEN
+            v_constat := concat_ws(' ; ', v_constat,
+              format('Activite sans version du contrat en vigueur du %s au %s : non verifiable', to_char(s.debut, 'DD/MM/YYYY'), to_char(s.fin, 'DD/MM/YYYY')));
+            v_montant := NULL; v_quantite := NULL; v_taux_ref := NULL;
+            EXIT;
+          END IF;
           v_constat := concat_ws(' ; ', v_constat,
-            format('Aucune version du contrat en vigueur du %s au %s', to_char(s.debut, 'DD/MM/YYYY'), to_char(s.fin, 'DD/MM/YYYY')));
-          v_montant := NULL; v_quantite := NULL; v_taux_ref := NULL;
-          EXIT;
+            format('Aucune version du contrat du %s au %s (aucune activite de l''engin)', to_char(s.debut, 'DD/MM/YYYY'), to_char(s.fin, 'DD/MM/YYYY')));
+          CONTINUE;
         END IF;
         -- Tarif de l'engin : par engin d'abord, puis categorie (D-033).
         SELECT t.prix, t.unite, t.km_retour_vide_facturable INTO v_taux, v_unite, v_retour
@@ -164,6 +177,7 @@ BEGIN
             FROM public.trips t LEFT JOIN public.v_distances_voyage d ON d.trip_id = t.id
            WHERE t.vehicle_id = l.vehicle_id AND t.planned_date BETWEEN s.debut AND s.fin
              AND t.etat IN ('DELIVERED', 'ACCEPTED', 'CLOSED', 'DISPUTED');
+          v_livres_total := v_livres_total + v_livres;
           IF v_livres = 0 THEN
             v_q_seg := 0;
           ELSIF v_valides < v_livres THEN
@@ -198,7 +212,7 @@ BEGIN
         v_constat := concat_ws(' ; ', v_constat, 'Aucun pointage valide sur la periode : heures non verifiables');
         v_quantite := NULL; v_montant := NULL;
       END IF;
-      IF v_unite_ref = 'km' AND v_quantite = 0 THEN
+      IF v_unite_ref = 'km' AND v_livres_total = 0 AND v_quantite IS NOT NULL THEN
         v_constat := concat_ws(' ; ', v_constat, 'Aucun voyage livre sur la periode : kilometres non verifiables');
         v_quantite := NULL; v_montant := NULL;
       END IF;
@@ -240,3 +254,62 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.controler_facture_fournisseur(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.controler_facture_fournisseur(uuid) TO authenticated;
+
+-- Revue : le reglage de tolerance est valide par le serveur (0 a 100).
+CREATE OR REPLACE FUNCTION public.valider_reglage()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE v text := NEW.value ->> 'value'; c record;
+BEGIN
+  IF NEW.key IN ('mfa_exige', 'carburant_validation_separee', 'kilometrage_validation_separee',
+                 'achats_validation_separee', 'paiements_validation_separee', 'controle_depart_exige',
+                 'planification_cloture_separee', 'clauses_renonciation_separee',
+                 'alerte_intervention_retard_active', 'alerte_controle_non_conforme_active', 'alerte_document_expire_active',
+                 'alerte_action_corrective_retard_active', 'alerte_epi_echu_active', 'alerte_inspection_retard_active',
+                 'pneu_blocage_montage_actif', 'pneu_blocage_remise_service_actif', 'pneu_configuration_exigee')
+     OR NEW.key ~ '^alerte_pneu_[a-z_]+_active$' THEN
+    IF v IS NULL OR v NOT IN ('true', 'false') THEN
+      RAISE EXCEPTION 'Reglage % : valeur true ou false attendue', NEW.key USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key IN ('alerte_immobilisation_longue_h', 'alerte_ecart_carburant_l', 'alerte_voyage_sans_ticket_h') THEN
+    IF v IS NULL OR v !~ '^\d+(\.\d+)?$' OR v::numeric <= 0 THEN
+      RAISE EXCEPTION 'Reglage % : nombre strictement positif attendu', NEW.key USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key IN ('tolerance_poids_cbg_t', 'pneu_profondeur_min_mm', 'pneu_inspection_max_jours', 'pneu_reforme_precoce_km') THEN
+    IF v IS NULL OR v !~ '^\d+(\.\d+)?$' THEN
+      RAISE EXCEPTION 'Reglage % : nombre positif attendu', NEW.key USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key = 'tolerance_controle_loueur_pct' THEN
+    -- D-192 : pourcentage du montant attendu, de 0 a 100.
+    IF v IS NULL OR v !~ '^\d+(\.\d+)?$' OR v::numeric > 100 THEN
+      RAISE EXCEPTION 'Reglage % : pourcentage de 0 a 100 attendu (point decimal)', NEW.key USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key IN ('fournisseurs_alerte_documents_jours', 'consultation_offres_minimum', 'contrats_alerte_echeance_jours') THEN
+    IF v IS NULL OR v !~ '^\d+$' OR (NEW.key = 'consultation_offres_minimum' AND v::integer < 1) THEN
+      RAISE EXCEPTION 'Reglage % : nombre entier attendu (au moins 1 offre)', NEW.key USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key ~ '^gps_[a-z_]+$' OR NEW.key IN ('chauffeur_code_essais_max', 'chauffeur_code_blocage_minutes') THEN
+    -- Lus par gps_parametre (D-156) : entier de 1 a 999999, sinon le defaut s'appliquerait en silence.
+    IF v IS NULL OR v !~ '^[0-9]{1,6}$' OR v::integer < 1 THEN
+      RAISE EXCEPTION 'Reglage % : nombre entier de 1 a 999999 attendu', NEW.key USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key = 'carte_tuiles_url' THEN
+    IF v IS NULL OR v !~ '^https://[^ ]+\{z\}[^ ]*\{x\}[^ ]*\{y\}' THEN
+      RAISE EXCEPTION 'Reglage % : adresse https avec {z}, {x} et {y} attendue', NEW.key USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key = 'carte_couleurs' THEN
+    IF jsonb_typeof(NEW.value -> 'value') IS DISTINCT FROM 'object' THEN
+      RAISE EXCEPTION 'Reglage % : objet {etat: "#rrggbb"} attendu', NEW.key USING ERRCODE = '22023';
+    END IF;
+    FOR c IN SELECT key, value FROM jsonb_each_text(NEW.value -> 'value') LOOP
+      IF c.key NOT IN ('mouvement', 'arret', 'ancienne', 'non_qualifiee', 'anomalie', 'selection') OR c.value !~ '^#[0-9a-fA-F]{6}$' THEN
+        RAISE EXCEPTION 'Reglage % : couleur % invalide', NEW.key, c.key USING ERRCODE = '22023';
+      END IF;
+    END LOOP;
+  END IF;
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$$;

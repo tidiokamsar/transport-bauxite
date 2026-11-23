@@ -16,7 +16,7 @@ A lire en premier a chaque reprise de session.
 | Lot | Etat | Preuve |
 |---|---|---|
 | T0 Fondations | FUSIONNE (PR #181), non deploye | rejeu 132/132, pgTAP 84 fichiers, vitest 403, revue independante |
-| T1 premiere livraison | EN COURS (teste localement) | voir ci-dessous |
+| T1 premiere livraison | FUSIONNE apres revue independante, non deploye | voir ci-dessous |
 
 ## Etat des tickets T1
 
@@ -24,7 +24,7 @@ A lire en premier a chaque reprise de session.
 |---|---|---|
 | T1-01 tonnage retenu unique | TESTE | migration `20261209090000`, test 92 (10 assertions) |
 | T1-02 vues de realisation | TESTE | meme migration ; tests 10, 41, 46 inchanges et verts |
-| T1-03 lecteurs d'interface | PARTIEL | indicateur serveur et vues realignes ; restent quatre calculs dans le navigateur (`Dashboard/indicateurs.ts` `tonnageVoyage`, `bilanVoyages`, `tonnesParHeure` ; `Trips/cycle.ts` `tonnageVoyage` lu par `TripsView.tsx` et `Operations/EtapeVoyage.tsx`) a remplacer par la lecture de `v_tonnage_voyages` (deuxieme livraison T1) |
+| T1-03 lecteurs d'interface | TESTE (tableau de bord, liste des voyages) ; `Operations/EtapeVoyage.tsx` reste sur les colonnes du voyage | `src/lib/tonnage.ts`, vitest 407, e2e verts |
 | T1-04 colonnes heritees declarees non sources | A FAIRE | |
 | T1-05 a T1-07 une porte pour le ticket CBG | A FAIRE | defaut KD-04 |
 | T1-08 tarif a la date d'operation (facture CBG) | TESTE | migration `20261209130000`, test 94 (9 assertions) |
