@@ -57,3 +57,10 @@ Note de coherence : les docs 20 (R2, routeur) et 22 (P1, service worker) present
 | Id | Sujet | Situation | Recommandation | Justification | Options | Impact | Risque |
 |---|---|---|---|---|---|---|---|
 | TD-13 | File hors ligne a la deconnexion | - | Conserver, chiffrer, rattacher au compte | Aucune saisie perdue | - | - | Appareil partage : file visible du seul auteur |
+
+## Revision a l'execution (2026-11-23)
+
+| Id | Sujet | Constat dans le code | Revision |
+|---|---|---|---|
+| KD-04 (revise) | Une porte pour le ticket CBG | Les "cinq portes" du doc 07 ecrivent toutes dans la seule table `tickets_pesee_cbg` : un ticket par voyage (unicite `trip_id`), numero libre controle par la garde commune `controler_ticket_cbg_libre` (tickets effectifs, tickets, journal du voyage), saisie au dechargement seulement, rattachement tardif motive, gel apres reconciliation cloturee (`20261121160000`). Le releve CBG importe est une seconde source voulue, rapprochee et non recopiee (D-062). | Aucune porte supprimee : retirer la saisie au dechargement casserait le geste reel au pont (D-078). Restent utiles et non bloquants : regrouper les ecrans de pesee (T1-07) et exiger une piece pour le rattachement tardif (a decider avec le format reel du releve CBG, H-05). Tickets T1-05 et T1-06 clos sans changement de code. |
+| P02-a et T1-14 (revises) | Cloture du poste par la seule FCS ; releves de compteur par la seule FR | D-180 (decision du proprietaire du 2026-11-22) laisse expressement en place la cloture du shift depuis le Dispatch et les releves de kilometrage par rotation. | Tickets T1-13 et T1-14 clos sans code : la decision du proprietaire prevaut sur le plan. A rouvrir seulement sur nouvelle decision. |
