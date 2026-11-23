@@ -51,6 +51,16 @@ Aucun etat « Deploye », « Utilisable » ni « Valide ». Aucun plan, aucune c
 4. Separation des taches : un plan valide par une autre personne que l'auteur et que la personne qui a cale (contrainte de table et fonction) ; une distance validee par une autre personne que l'auteur de la proposition.
 5. Lecture des brouillons limitee a `settings` ; un plan valide est lisible par `gps_tracking` et `trips` du site (image comprise).
 
+### 4.1 Corrections apres relecture independante (2026-11-23)
+
+- `valider_proposition_distance` refuse aussi l'auteur d'une version du trace (creation, modification, reprise) jusqu'a la version proposee (pgTAP 161 : A trace, B propose, A valide -> 42501).
+- `valider_plan_site` exige une image deposee et non annulee (pgTAP 160 : image annulee -> 22023).
+- `plan_calculer_calage` borne les pixels a 0..40000 (22023), comme l'ecran.
+- `journal_cartographie` : journal des plans et du seuil lu par `settings` (ou l'administrateur) seulement ; journal d'une proposition de distance lu par les deux sites, comme la proposition (pgTAP 160 et 161).
+- `importer_zones_a_valider` : refus neutre « code indisponible » (n'indique pas le site), import concurrent capture (violation d'unicite) sans faire echouer le lot.
+- Tests ajoutes : plan cale par B puis valide par l'auteur A (refus), distance active existante (23505), lecture `storage.objects` de l'image d'un brouillon refusee au lecteur GPS (image du plan valide lisible).
+- pgTAP : 160 (53), 161 (27), 162 (16).
+
 ## 5. Decision proposee D-206
 
 **D-206 (proposee). Plans de site recales, dessin des zones et pistes, noms de zones importes.** Un plan (CBG, exploitation) est une image privee (piece jointe D-083) recalee par une transformation affine vers Web Mercator, calculee par le serveur par moindres carres ; l'erreur residuelle de chaque point est mesuree en metres par PostGIS et affichee ; un seuil `plans_calage_erreur_max_m`, pose seulement par l'administrateur (motive), fait refuser calage et validation au-dela ; sans seuil, rien n'est refuse. Un plan est valide par une autre personne que son auteur et que la personne qui l'a cale ; valide, il est fige (opacite et retrait motive seulement) et peut etre superpose a toute carte commune, jamais par defaut. Les zones et pistes se dessinent sur la carte et s'ecrivent par `enregistrer_zone_site` ; la longueur d'une piste est celle de PostGIS (`st_length` sur geography) ; proposee comme distance de reference, elle est validee par une autre personne sous droit contrats et n'est jamais facturee automatiquement (D-043). Une liste de noms importee reste « a valider » tant que la forme n'est pas dessinee. Retour arriere : revert de la PR ; les tables ajoutees ne sont lues par aucun calcul de facturation.
