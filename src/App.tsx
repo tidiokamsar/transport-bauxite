@@ -13,7 +13,9 @@ import { avecContexte, contexteDepuisRequete } from './components/Operations/jou
 import { TopBar } from './components/Layout/TopBar';
 import { BandeauDemonstration } from './components/Layout/BandeauDemonstration';
 import { SiteProvider } from './contexts/SiteContext';
-import { DashboardView } from './components/Dashboard/DashboardView';
+// T2 (performance) : le tableau de bord et sa carte Leaflet sont charges a la demande,
+// plus au demarrage ni sur l'ecran de connexion.
+const DashboardView = lazy(() => import('./components/Dashboard/DashboardView').then(m => ({ default: m.DashboardView })));
 import OfflineIndicator from './components/Offline/OfflineIndicator';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
 import { Embleme } from './components/Brand/Marque';

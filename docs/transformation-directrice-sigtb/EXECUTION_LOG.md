@@ -27,3 +27,5 @@ Une ligne par action significative ; dates par `date -u`.
 | 2026-11-23 | T1 | PR #182 fusionnee (`0632185`), non deployee | - |
 | 2026-11-23 | Correctif facture CBG | Defaut anterieur (revue) : le tonnage total etait applique a chaque tarif a la tonne de la version. Migration `20261209150000` : un tarif par voyage (engin, sinon general unique), refus si ambiguite ou absence de tarif ; test 96 ; relecture independante (correctif : deux tarifs d'un meme engin refuses, libelle avec immatriculation) | rejeu 136/136, pgTAP 88 fichiers verts |
 | 2026-11-23 | T1-05, T1-06, T1-13, T1-14 | Clos sans code : garde unique du ticket deja en place (KD-04 revise) ; cloture du shift au Dispatch et releves par rotation conserves par D-180 | consigne dans `DECISIONS.md` |
+| 2026-11-23 | Correctif facture | PR #183 fusionnee, non deployee | - |
+| 2026-11-23 | T2 (performance) | Tableau de bord et carte Leaflet en chargement differe | bundle initial 613,56 kB vers 407,97 kB (gzip 182,72 vers 120,68 kB, `vite build`) ; 13 e2e verts |
