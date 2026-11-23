@@ -99,7 +99,9 @@ test.describe('Flotte', () => {
     await expect(page.getByRole('table').getByText('Valide')).toBeVisible();
 
     await page.getByRole('button', { name: 'Nouveau document' }).click();
-    const d = page.getByRole('dialog', { name: 'Nouveau document' });
+    // Page dediee du lot T4 (plus une fenetre).
+    await expect(page).toHaveURL(/\/flotte\/documents\/nouveau$/);
+    const d = page.getByRole('article', { name: 'Nouveau document' });
     await d.getByLabel('Véhicule *').selectOption('v1');
     await d.getByLabel('Type *').selectOption('technical_inspection');
     await d.getByLabel('Nom du document *').fill('Visite technique 2026');

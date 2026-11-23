@@ -102,7 +102,8 @@ test.describe('Base vide (référentiels non saisis)', () => {
     // Plus de module « Fiches terrain » (D-139, D-170) : chaque fiche vit dans
     // son module ; les fiches saisies attendent leur validation ici.
     await ouvrir(page, null, 'Mes validations', 'Mes validations');
-    await expect(page.getByText('Aucune fiche saisie en attente de validation')).toBeVisible();
+    // Etat vide de la file serveur mes_validations (lot T3 ; texte deja retire de main).
+    await expect(page.getByText('Rien n\'attend votre décision')).toBeVisible();
     await sansErreurNiChargement(page);
 
     await ouvrir(page, null, 'Pesée CBG', 'Pesée CBG');
