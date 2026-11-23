@@ -5,6 +5,8 @@ import { FilAriane } from './PageDetail';
 import { arianeModule } from './pages';
 import { naviguer, routeDetail, routeListe, useGardeSortie } from './routeur';
 import { Chargement, MessageErreur } from './Etats';
+import { useNecessiteConnexion } from './horsConnexion';
+import { LIBELLE_CONNEXION_REQUISE } from '../../lib/connexionRequise';
 
 // Creation et modification en pleine page (D-090, remplace CreateModal et
 // EditModal) : validation en temps reel (le module calcule `erreurs`),
@@ -39,6 +41,7 @@ export const SectionFormulaire = ({ titre, children }: { titre: string; children
 
 export const PageFormulaire = ({
   vue, module, titre, reference, id, description, modifie, erreurs = [], onSoumettre, libelleSoumettre, children, chargement, erreurChargement,
+  fonctionHorsLigne,
 }: {
   vue: string;
   module: string;
@@ -59,9 +62,15 @@ export const PageFormulaire = ({
   children: ReactNode;
   chargement?: boolean;
   erreurChargement?: string;
+  /**
+   * Fonction de la liste blanche hors ligne appelee par `saisirHorsLigne`
+   * (T6-06) ; absente, l'enregistrement est desactive hors connexion.
+   */
+  fonctionHorsLigne?: string;
 }) => {
   const [enCours, setEnCours] = useState(false);
   const [erreurServeur, setErreurServeur] = useState('');
+  const connexionRequise = useNecessiteConnexion(fonctionHorsLigne);
   const [tente, setTente] = useState(false);
   const verrou = useRef(false);
 
@@ -73,7 +82,7 @@ export const PageFormulaire = ({
   const soumettre = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setTente(true);
-    if (verrou.current || erreurs.length > 0) return;
+    if (verrou.current || erreurs.length > 0 || connexionRequise) return;
     verrou.current = true;
     setEnCours(true);
     setErreurServeur('');
@@ -108,10 +117,12 @@ export const PageFormulaire = ({
                 </div>
               )}
               {children}
+              {connexionRequise && <p role="status" data-testid="connexion-requise" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{connexionRequise} Votre saisie reste à l'écran : enregistrez-la au retour du réseau.</p>}
               <div className="sticky bottom-0 flex flex-col-reverse gap-2 border-t border-bordure bg-fond/95 py-3 sm:flex-row sm:justify-end">
                 <button type="button" onClick={annuler} disabled={enCours} className={BOUTON_SECONDAIRE}>Annuler</button>
-                <button type="submit" disabled={enCours} className={`${BOUTON_PRINCIPAL} inline-flex items-center justify-center gap-2`}>
-                  <Save className="h-4 w-4" />{enCours ? 'Enregistrement…' : libelleSoumettre}
+                <button type="submit" disabled={enCours || Boolean(connexionRequise)} title={connexionRequise ?? undefined}
+                  className={`${BOUTON_PRINCIPAL} inline-flex items-center justify-center gap-2`}>
+                  <Save className="h-4 w-4" />{connexionRequise ? LIBELLE_CONNEXION_REQUISE : enCours ? 'Enregistrement…' : libelleSoumettre}
                 </button>
               </div>
             </form>

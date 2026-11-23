@@ -142,17 +142,56 @@ describe('FileHorsLigne : envoi et accuses (D-154)', () => {
     expect((envoyerLot.mock.calls[0][0] as OperationEnvoyee[])[0].client_id).toBe('autre-onglet');
   });
 
-  it('retrait manuel limite aux refus et conflits', async () => {
+  it("abandon trace : jamais de suppression, plus d'envoi, conserve dans le journal (T6-07)", async () => {
+    const magasin = magasinMemoire();
     const envoyerLot = vi.fn(async (ops: OperationEnvoyee[]) => ops.map((o): AccuseSync => ({ client_id: o.client_id, accuse: 'refuse', motif: 'x' })));
+    const { file } = fabriquer({ envoyerLot, magasinPret: magasin });
+    await file.definirCompte(A);
+    const t = await file.fileRpc('saisir_ligne_rotation', {});
+    expect(await file.abandonner(t.id)).toEqual({ ok: true });
+    expect(file.getQueue()).toHaveLength(0);
+    expect(file.getQueueStatus()).toMatchObject({ total: 0, fileActive: false, abandonnees: 1 });
+    const journal = file.getJournal();
+    expect(journal).toHaveLength(1);
+    expect(journal[0]).toMatchObject({ status: 'abandonne', statutAvantAbandon: 'en_attente' });
+    expect((await magasin.lireTout())[0].status).toBe('abandonne');
+    file.definirEnLigne(true);
+    await file.syncQueue();
+    expect(envoyerLot).not.toHaveBeenCalled();
+    expect((await file.abandonner(t.id)).ok).toBe(false);
+  });
+
+  it('abandon refuse pour une saisie envoyee sans accuse, permis apres un refus', async () => {
+    let echec = true;
+    const envoyerLot = vi.fn(async (ops: OperationEnvoyee[]) => {
+      if (echec) throw new Error('Failed to fetch');
+      return ops.map((o): AccuseSync => ({ client_id: o.client_id, accuse: 'refuse', motif: 'x' }));
+    });
     const { file } = fabriquer({ envoyerLot });
     await file.definirCompte(A);
     const t = await file.fileRpc('saisir_ligne_rotation', {});
-    await file.retirer(t.id);
-    expect(file.getQueue()).toHaveLength(1); // en attente : non retirable
     file.definirEnLigne(true);
     await file.syncQueue();
-    await file.retirer(t.id);
-    expect(file.getQueue()).toHaveLength(0);
+    expect(file.getQueue()[0].status).toBe('envoye');
+    const refus = await file.abandonner(t.id);
+    expect(refus.ok).toBe(false);
+    echec = false;
+    await file.syncQueue();
+    expect(file.getQueue()[0].status).toBe('refuse');
+    expect(await file.abandonner(t.id)).toEqual({ ok: true });
+    expect(file.getJournal()[0].statutAvantAbandon).toBe('refuse');
+  });
+
+  it("le journal ne montre aucune saisie d'un autre compte", async () => {
+    const { file } = fabriquer();
+    await file.definirCompte(A);
+    await file.fileRpc('saisir_ligne_rotation', {});
+    await file.definirCompte(B);
+    expect(file.getJournal()).toHaveLength(0);
+    const autre = await file.fileRpc('declarer_pause', {});
+    await file.definirCompte(A);
+    expect(file.getJournal().map((t) => t.fonction)).toEqual(['saisir_ligne_rotation']);
+    expect((await file.abandonner(autre.id)).ok).toBe(false);
   });
 });
 

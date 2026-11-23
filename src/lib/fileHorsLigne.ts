@@ -10,7 +10,9 @@
  * - chaque operation garde son identifiant client jusqu'a l'accuse serveur ;
  *   un renvoi reutilise le meme identifiant (« deja_recu » cote serveur) ;
  * - une operation n'est retiree qu'apres un accuse « accepte » ; un refus ou
- *   un conflit a arbitrer reste affiche jusqu'au retrait par la personne ;
+ *   un conflit a arbitrer reste affiche jusqu'a son abandon par la personne ;
+ * - abandon (T6-07) : jamais de suppression ; l'operation passe a l'etat
+ *   « abandonne », n'est plus envoyee et reste tracee sur le poste ;
  * - TD-13 : chaque operation est rattachee au compte qui l'a saisie. Seul ce
  *   compte la voit et l'envoie ; a la deconnexion, la file est conservee sur
  *   le poste et repart a la prochaine connexion du meme compte.
@@ -23,8 +25,14 @@ import type { MagasinFile } from './stockageHorsLigne';
  * en_attente : enregistree sur ce poste, pas encore envoyee.
  * envoye : lot parti, accuse pas encore recu (renvoye tel quel si la reponse se perd).
  * refuse, a_arbitrer : accuse serveur, motif conserve.
+ * abandonne : abandon explicite de la personne (T6-07) ; jamais envoyee, conservee pour la trace.
  */
-export type StatutFile = 'en_attente' | 'envoye' | 'refuse' | 'a_arbitrer';
+export type StatutFile = 'en_attente' | 'envoye' | 'refuse' | 'a_arbitrer' | 'abandonne';
+
+/** Etats dont l'abandon est permis : rien n'est parti, ou le serveur a deja repondu. */
+export const ABANDON_PERMIS: readonly StatutFile[] = ['en_attente', 'refuse', 'a_arbitrer'];
+
+export type ResultatAbandon = { ok: true } | { ok: false; motif: string };
 
 export interface OfflineTransaction {
   id: string;
@@ -37,6 +45,9 @@ export interface OfflineTransaction {
   error?: string;
   envoyeLe?: number;
   accuseLe?: number;
+  /** Abandon explicite (T6-07) : horodatage local et etat au moment de l'abandon. */
+  abandonneLe?: number;
+  statutAvantAbandon?: StatutFile;
   /** Compte (auth.uid) qui a saisi l'operation (TD-13). Absent : reprise d'une file anterieure, rattachee au premier compte connecte. */
   compte?: string;
 }
@@ -174,6 +185,11 @@ export class FileHorsLigne {
     return this.compte ? this.toutes.filter((t) => t.compte === this.compte) : [];
   }
 
+  /** Operations du compte encore en cours (hors abandons, conserves pour la trace). */
+  private actives(): OfflineTransaction[] {
+    return this.miennes().filter((t) => t.status !== 'abandonne');
+  }
+
   private aEnvoyer(): OfflineTransaction[] {
     return this.miennes().filter((t) => t.status === 'en_attente' || t.status === 'envoye');
   }
@@ -185,7 +201,7 @@ export class FileHorsLigne {
   }
 
   private notifier() {
-    const etat = { enLigne: this.enLigne, fileActive: this.miennes().length > 0 };
+    const etat = { enLigne: this.enLigne, fileActive: this.actives().length > 0 };
     this.listeners.forEach((cb) => cb(etat));
   }
 
@@ -321,7 +337,7 @@ export class FileHorsLigne {
   }
 
   public getQueueStatus() {
-    const miennes = this.miennes();
+    const miennes = this.actives();
     const n = (s: StatutFile) => miennes.filter((t) => t.status === s).length;
     return {
       total: miennes.length,
@@ -329,6 +345,7 @@ export class FileHorsLigne {
       envoye: n('envoye'),
       refuse: n('refuse'),
       aArbitrer: n('a_arbitrer'),
+      abandonnees: this.miennes().filter((t) => t.status === 'abandonne').length,
       confirmeesSession: this.confirmeesSession,
       isOnline: this.enLigne,
       isSyncing: this.enEnvoi,
@@ -336,8 +353,14 @@ export class FileHorsLigne {
     };
   }
 
+  /** File en cours du compte (sans les abandons). */
   public getQueue(): OfflineTransaction[] {
-    return this.miennes().map((t) => ({ ...t }));
+    return this.actives().map((t) => ({ ...t }));
+  }
+
+  /** Toutes les operations du compte sur ce poste, abandons compris (page des saisies hors connexion). */
+  public getJournal(): OfflineTransaction[] {
+    return this.miennes().map((t) => ({ ...t, args: { ...t.args } }));
   }
 
   public diagnostic(): DiagnosticFile {
@@ -351,17 +374,31 @@ export class FileHorsLigne {
     };
   }
 
-  /** Retire une operation refusee ou a arbitrer du compte, sur action explicite de la personne. */
-  public async retirer(id: string): Promise<void> {
+  /**
+   * Abandon explicite d'une operation du compte (T6-07), apres confirmation
+   * dans l'interface. Jamais de suppression : l'operation reste sur le poste a
+   * l'etat « abandonne » et n'est plus envoyee. Refuse pour une operation
+   * partie sans accuse (le serveur a pu l'enregistrer) et pendant un envoi.
+   */
+  public async abandonner(id: string): Promise<ResultatAbandon> {
+    await this.pret;
     const t = this.miennes().find((x) => x.id === id);
-    if (!t || (t.status !== 'refuse' && t.status !== 'a_arbitrer')) return;
-    this.toutes = this.toutes.filter((x) => x.id !== id);
-    await this.persister([], [id]);
+    if (!t) return { ok: false, motif: 'Saisie introuvable dans la file de ce compte.' };
+    if (t.status === 'abandonne') return { ok: false, motif: 'Saisie deja abandonnee.' };
+    if (!ABANDON_PERMIS.includes(t.status)) {
+      return { ok: false, motif: "Saisie envoyee sans accuse : le serveur a pu l'enregistrer. Attendez l'accuse avant de l'abandonner." };
+    }
+    if (this.enEnvoi) return { ok: false, motif: "Envoi en cours : reessayez a la fin de l'envoi." };
+    t.statutAvantAbandon = t.status;
+    t.status = 'abandonne';
+    t.abandonneLe = this.maintenant();
+    await this.persister([t]);
+    return { ok: true };
   }
 
   public onConnectionChange(callback: (etat: EtatConnexion) => void) {
     this.listeners.add(callback);
-    callback({ enLigne: this.enLigne, fileActive: this.miennes().length > 0 });
+    callback({ enLigne: this.enLigne, fileActive: this.actives().length > 0 });
     return () => { this.listeners.delete(callback); };
   }
 
