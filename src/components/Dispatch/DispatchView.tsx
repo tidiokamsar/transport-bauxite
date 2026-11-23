@@ -335,17 +335,17 @@ export const DispatchView = () => {
   const selectionnes = acceptables.filter((v) => selection.has(v.id));
 
   const ligneRecommandation = (r: Recommandation | undefined) => r && (
-    r.impossible ? <span className="font-medium text-red-700">{r.impossible}</span> : (
+    r.impossible ? <span className="font-medium text-danger-texte">{r.impossible}</span> : (
       <>
-        <p className="font-semibold text-stone-900">{[r.camion?.registration, r.chauffeur?.name, r.engin?.registration].filter(Boolean).join(' · ')}</p>
-        <ul className="mt-0.5 space-y-0.5 text-xs text-stone-500">{r.explications.map((e) => <li key={e}>{e}</li>)}</ul>
-        <p className="mt-0.5 text-xs text-stone-500">
+        <p className="font-semibold text-texte">{[r.camion?.registration, r.chauffeur?.name, r.engin?.registration].filter(Boolean).join(' · ')}</p>
+        <ul className="mt-0.5 space-y-0.5 text-xs text-texte-3">{r.explications.map((e) => <li key={e}>{e}</li>)}</ul>
+        <p className="mt-0.5 text-xs text-texte-3">
           Confiance {r.confiance === 'elevee' ? 'élevée' : r.confiance}
           {r.capacite !== null ? ` · ${r.capacite} t` : ''}
           {r.dureeEstimeeMin !== null ? ` · cycle observé ${r.dureeEstimeeMin} min` : ''}
           {r.manques.length > 0 ? ` · manque : ${r.manques.join(', ')}` : ''}
         </p>
-        {r.avertissements.map((a) => <p key={a} role="note" className="mt-1 text-xs font-medium text-orange-800">{a}</p>)}
+        {r.avertissements.map((a) => <p key={a} role="note" className="mt-1 text-xs font-medium text-attention-texte">{a}</p>)}
       </>
     )
   );
@@ -367,7 +367,7 @@ export const DispatchView = () => {
         {pret ? <PanneauShift date={date} site={site} shift={shift} libelle={libelleShift}
           destinations={sites.filter((s) => s.id !== site).map((s) => ({ id: s.id, name: s.name }))}
           peutEcrire={peutEcrire} nonTermines={nonTermines} actualisation={actualisation} onModifie={charger} />
-          : <p role="status" className="py-8 text-center text-sm text-stone-500">Chargement…</p>}
+          : <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>}
       </div>
     );
   }
@@ -377,7 +377,7 @@ export const DispatchView = () => {
     return (
       <div className="space-y-4">
         <FilAriane elements={arianeModule('dispatch', 'Dispatch', { libelle: v?.reference ?? 'Voyage' })} />
-        {voyages === null ? <p role="status" className="py-8 text-center text-sm text-stone-500">Chargement…</p>
+        {voyages === null ? <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>
           : !v ? <SansDonnees message="Voyage introuvable" detail="Ce voyage n'est pas dans le shift choisi (date, site, shift)." />
             : !peutEcrire ? <SansDonnees message="Action impossible" detail="Droit d'écriture sur les voyages requis." />
               : (action === 'reprendre') !== suspendus.has(v.id) ? <SansDonnees message="Action impossible" detail={action === 'reprendre' ? 'Voyage non suspendu : rien à reprendre.' : 'Voyage déjà suspendu.'} />
@@ -399,7 +399,7 @@ export const DispatchView = () => {
       <div className="space-y-4">
         <FilAriane elements={arianeModule('dispatch', 'Dispatch', { libelle: v?.reference ?? 'Voyage' })} />
         {!mode ? <SansDonnees message="Action inconnue" detail={`« ${route.action} » n'est pas une décision du Dispatch.`} />
-          : voyages === null ? <p role="status" className="py-8 text-center text-sm text-stone-500">Chargement…</p>
+          : voyages === null ? <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>
             : !v || !r ? <SansDonnees message="Voyage non proposé" detail="Ce voyage n'est pas dans les recommandations du shift choisi (date, site, shift). Revenir au Dispatch." />
               : !peutEcrire ? <SansDonnees message="Action impossible" detail="Droit d'écriture sur les voyages requis." />
                 : (
@@ -418,16 +418,16 @@ export const DispatchView = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-stone-900">Dispatch</h2>
-          <p className="text-stone-500">Centre de contrôle : le système recommande, le dispatcher décide ; chaque décision est historisée</p>
+          <h2 className="text-2xl font-black text-texte">Dispatch</h2>
+          <p className="text-texte-3">Centre de contrôle : le système recommande, le dispatcher décide ; chaque décision est historisée</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm" />
-          <select value={site} onChange={(e) => setSite(e.target.value)} aria-label="Site de chargement" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm" disabled={Boolean(siteId) || sites.length === 0}>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
+          <select value={site} onChange={(e) => setSite(e.target.value)} aria-label="Site de chargement" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" disabled={Boolean(siteId) || sites.length === 0}>
             {sites.length === 0 && <option value="">Aucun site</option>}
             {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
-          <select value={shift} onChange={(e) => setShift(e.target.value)} aria-label="Shift" title="Filtre : shift configuré (l'état du shift est dans l'onglet Shift)" disabled={shifts.length === 0} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm">
+          <select value={shift} onChange={(e) => setShift(e.target.value)} aria-label="Shift" title="Filtre : shift configuré (l'état du shift est dans l'onglet Shift)" disabled={shifts.length === 0} className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm">
             {shifts.length === 0 && <option value="">Aucun shift</option>}
             {shifts.map((s) => <option key={s.id} value={s.id}>Shift {s.display_name}</option>)}
           </select>
@@ -437,16 +437,16 @@ export const DispatchView = () => {
 
       {aucunSite && <ReferentielVide>{SANS_SITE} Le dispatch prépare ensuite les voyages de ce site.</ReferentielVide>}
       {aucunShift && <ReferentielVide>{SANS_SHIFT} <LienVue vue="shifts">Ouvrir la gestion des shifts</LienVue></ReferentielVide>}
-      {erreur && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-      {erreurSanctions && <p role="alert" className="rounded-lg bg-orange-50 p-3 text-sm text-orange-800">{erreurSanctions}</p>}
+      {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreurSanctions && <p role="alert" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{erreurSanctions}</p>}
 
       {pret && <TableauDeBordDispatch date={date} site={site} shift={shift} actualisation={actualisation}
         onFiltre={(v) => { setVue(v); setOnglet('voyages'); }} />}
 
-      <div role="tablist" aria-label="Centre de contrôle" className="flex flex-wrap gap-1 border-b border-stone-200">
+      <div role="tablist" aria-label="Centre de contrôle" className="flex flex-wrap gap-1 border-b border-bordure">
         {ONGLETS_DISPATCH.map((o) => (
           <button key={o.cle} role="tab" aria-selected={onglet === o.cle} onClick={() => setOnglet(o.cle)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${onglet === o.cle ? 'border-orange-600 text-orange-700' : 'border-transparent text-stone-500 hover:text-stone-800'}`}>
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${onglet === o.cle ? 'border-orange-600 text-orange-700' : 'border-transparent text-texte-3 hover:text-texte'}`}>
             {o.libelle}
           </button>
         ))}
@@ -458,7 +458,7 @@ export const DispatchView = () => {
             titre={`Recommandations (${aAffecter.length})`}
             action={peutEcrire && acceptables.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                <button onClick={() => affecterEnGroupe(selectionnes.map((v) => v.id))} disabled={enCours || selectionnes.length === 0} className="flex items-center gap-2 rounded-xl border border-green-600 bg-white px-4 py-2 text-sm font-bold text-green-700 disabled:opacity-50">
+                <button onClick={() => affecterEnGroupe(selectionnes.map((v) => v.id))} disabled={enCours || selectionnes.length === 0} className="flex items-center gap-2 rounded-xl border border-green-600 bg-surface px-4 py-2 text-sm font-bold text-succes-texte disabled:opacity-50">
                   <Check className="h-4 w-4" /> Accepter la sélection ({selectionnes.length})
                 </button>
                 <button onClick={() => affecterEnGroupe(acceptables.map((v) => v.id))} disabled={enCours} className="flex items-center gap-2 rounded-xl bg-green-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
@@ -475,7 +475,7 @@ export const DispatchView = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-stone-200 text-left text-stone-500">
+                    <tr className="border-b border-bordure text-left text-texte-3">
                       {peutEcrire && <th className="w-8 py-2 pr-2 font-medium"><span className="sr-only">Sélection</span></th>}
                       <th className="py-2 pr-3 font-medium">Voyage</th>
                       <th className="py-2 pr-3 font-medium">Destination</th>
@@ -488,7 +488,7 @@ export const DispatchView = () => {
                       const r = recommandations.get(v.id);
                       const suspendu = suspendus.has(v.id);
                       return (
-                        <tr key={v.id} className="border-b border-stone-100 align-top last:border-0">
+                        <tr key={v.id} className="border-b border-bordure align-top last:border-0">
                           {peutEcrire && (
                             <td className="py-2.5 pr-2">
                               {r && !r.impossible && r.camion && r.chauffeur && !suspendu && (
@@ -501,20 +501,20 @@ export const DispatchView = () => {
                               )}
                             </td>
                           )}
-                          <td className="py-2.5 pr-3 font-semibold text-stone-900"><a href={avecContexte(routeDetail('trips', v.id), { date })} className="hover:underline">{v.reference}</a>{suspendu && <span className="ml-2"><Puce teinte="rouge">Suspendu</Puce></span>}</td>
-                          <td className="py-2.5 pr-3 text-stone-700">{nomSite.get(v.arrival_site_id ?? '') ?? '—'}</td>
+                          <td className="py-2.5 pr-3 font-semibold text-texte"><a href={avecContexte(routeDetail('trips', v.id), { date })} className="hover:underline">{v.reference}</a>{suspendu && <span className="ml-2"><Puce teinte="rouge">Suspendu</Puce></span>}</td>
+                          <td className="py-2.5 pr-3 text-texte-2">{nomSite.get(v.arrival_site_id ?? '') ?? '—'}</td>
                           <td className="py-2.5 pr-3">{ligneRecommandation(r)}</td>
                           {peutEcrire && r && (
                             <td className="whitespace-nowrap py-2.5">
                               {!r.impossible && !suspendu && (
-                                <button onClick={() => accepter([v.id])} disabled={enCours} className="mr-1 rounded-lg bg-green-50 px-2.5 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-100" aria-label={`Accepter ${v.reference}`}>
+                                <button onClick={() => accepter([v.id])} disabled={enCours} className="mr-1 rounded-lg bg-succes-doux px-2.5 py-1.5 text-xs font-semibold text-succes-texte hover:bg-green-100" aria-label={`Accepter ${v.reference}`}>
                                   <Check className="inline h-3.5 w-3.5" /> Accepter
                                 </button>
                               )}
-                              <button onClick={() => naviguer(routeAction('dispatch', v.id, 'modifiee'))} className="mr-1 rounded-lg bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-800 hover:bg-orange-100" aria-label={`Modifier ${v.reference}`}>
+                              <button onClick={() => naviguer(routeAction('dispatch', v.id, 'modifiee'))} className="mr-1 rounded-lg bg-attention-doux px-2.5 py-1.5 text-xs font-semibold text-attention-texte hover:bg-orange-100" aria-label={`Modifier ${v.reference}`}>
                                 <PenLine className="inline h-3.5 w-3.5" /> Modifier
                               </button>
-                              <button onClick={() => naviguer(routeAction('dispatch', v.id, 'refusee'))} className="rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100" aria-label={`Refuser ${v.reference}`}>
+                              <button onClick={() => naviguer(routeAction('dispatch', v.id, 'refusee'))} className="rounded-lg bg-danger-doux px-2.5 py-1.5 text-xs font-semibold text-danger-texte hover:bg-red-100" aria-label={`Refuser ${v.reference}`}>
                                 <X className="inline h-3.5 w-3.5" /> Refuser
                               </button>
                             </td>
@@ -529,16 +529,16 @@ export const DispatchView = () => {
           </Panneau>
 
           {rapport && (
-            <Panneau titre="Rapport de l'affectation groupée" action={<button onClick={() => setRapport(null)} className="text-sm text-stone-500 hover:text-stone-800">Fermer</button>}>
-              <p className="mb-2 text-sm text-stone-600">
+            <Panneau titre="Rapport de l'affectation groupée" action={<button onClick={() => setRapport(null)} className="text-sm text-texte-3 hover:text-texte">Fermer</button>}>
+              <p className="mb-2 text-sm text-texte-2">
                 {rapport.filter((l) => l.resultat === 'affecte').length} voyage(s) affecté(s), {rapport.filter((l) => l.resultat === 'refuse').length} refusé(s) par le serveur. Un refus n'annule que son voyage.
               </p>
-              <ul className="divide-y divide-stone-100 text-sm" aria-label="Rapport par voyage">
+              <ul className="divide-y divide-bordure text-sm" aria-label="Rapport par voyage">
                 {rapport.map((l, i) => (
                   <li key={`${l.trip_id ?? 'x'}-${i}`} className="flex flex-wrap items-center gap-2 py-2">
-                    <span className="font-semibold text-stone-900">{l.reference ?? 'Voyage inconnu'}</span>
+                    <span className="font-semibold text-texte">{l.reference ?? 'Voyage inconnu'}</span>
                     <Puce teinte={l.resultat === 'affecte' ? 'vert' : 'rouge'}>{l.resultat === 'affecte' ? 'Affecté' : 'Refusé'}</Puce>
-                    {l.raison && <span className="text-stone-600">{l.raison}</span>}
+                    {l.raison && <span className="text-texte-2">{l.raison}</span>}
                   </li>
                 ))}
               </ul>
@@ -547,18 +547,18 @@ export const DispatchView = () => {
 
           {aReaffecter.length > 0 && (
             <Panneau titre={`À réaffecter (${aReaffecter.length})`}>
-              <ul className="divide-y divide-stone-100">
+              <ul className="divide-y divide-bordure">
                 {aReaffecter.map(({ voyage: v, raison }) => {
                   const r = recommandations.get(v.id);
                   return (
                     <li key={v.id} className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
                       <div>
-                        <p className="font-semibold text-stone-900">{v.reference} <span className="ml-2 font-medium text-red-700">{raison}</span></p>
-                        <p className="text-stone-500">Actuel : {camionParId.get(v.vehicle_id ?? '')?.registration ?? '—'} · {chauffeurParId.get(v.driver_id ?? '')?.name ?? '—'}</p>
+                        <p className="font-semibold text-texte">{v.reference} <span className="ml-2 font-medium text-danger-texte">{raison}</span></p>
+                        <p className="text-texte-3">Actuel : {camionParId.get(v.vehicle_id ?? '')?.registration ?? '—'} · {chauffeurParId.get(v.driver_id ?? '')?.name ?? '—'}</p>
                         <div className="mt-1">{ligneRecommandation(r)}</div>
                       </div>
                       {peutEcrire && r && (
-                        <button onClick={() => naviguer(routeAction('dispatch', v.id, 'reaffectation'))} className="rounded-lg bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-800 hover:bg-orange-100">
+                        <button onClick={() => naviguer(routeAction('dispatch', v.id, 'reaffectation'))} className="rounded-lg bg-attention-doux px-3 py-1.5 text-xs font-semibold text-attention-texte hover:bg-orange-100">
                           Réaffecter
                         </button>
                       )}

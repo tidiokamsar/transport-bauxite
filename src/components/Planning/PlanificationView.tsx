@@ -176,15 +176,15 @@ const TableauPlanification = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-stone-900">Planification</h2>
-          <p className="text-stone-500">Objectifs de production par site et par shift, comparés aux voyages livrés</p>
+          <h2 className="text-2xl font-black text-texte">Planification</h2>
+          <p className="text-texte-3">Objectifs de production par site et par shift, comparés aux voyages livrés</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm"
+            className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm"
             aria-label="Date du plan"
           />
           {peutEcrire && (aucunSite ? (
@@ -209,21 +209,21 @@ const TableauPlanification = () => {
             valeur: suiviTotal?.prevision != null ? `${formatNombre(suiviTotal.prevision)} t` : '—',
           },
         ].map((k) => (
-          <div key={k.libelle} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte">
-            <p className="flex items-center gap-1.5 text-sm text-stone-500"><Target className="h-4 w-4 text-orange-600" />{k.libelle}</p>
-            <p className="mt-1 text-2xl font-black text-stone-900">{k.valeur}</p>
+          <div key={k.libelle} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
+            <p className="flex items-center gap-1.5 text-sm text-texte-3"><Target className="h-4 w-4 text-orange-600" />{k.libelle}</p>
+            <p className="mt-1 text-2xl font-black text-texte">{k.valeur}</p>
           </div>
         ))}
       </section>
 
-      <nav className="flex flex-wrap gap-1 border-b border-stone-200" role="tablist" aria-label="Volets de la planification">
+      <nav className="flex flex-wrap gap-1 border-b border-bordure" role="tablist" aria-label="Volets de la planification">
         {ONGLETS.map((o) => (
           <button
             key={o.id}
             role="tab"
             aria-selected={onglet === o.id}
             onClick={() => setOnglet(o.id)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${onglet === o.id ? 'border-orange-600 text-orange-700' : 'border-transparent text-stone-500 hover:text-stone-800'}`}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${onglet === o.id ? 'border-orange-600 text-orange-700' : 'border-transparent text-texte-3 hover:text-texte'}`}
           >
             {o.libelle}
           </button>
@@ -231,7 +231,7 @@ const TableauPlanification = () => {
       </nav>
 
       {aucunSite && <ReferentielVide>{SANS_SITE} Un objectif de production se définit par date, site de chargement et shift.</ReferentielVide>}
-      {erreur && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
 
       {onglet === 'simulation' && (
         <SimulationObjectifs

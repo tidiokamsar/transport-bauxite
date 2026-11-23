@@ -135,12 +135,12 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
                 ['Figé à la clôture', r.tonnage_facturable === null ? '—' : `${t(r.tonnage_facturable)} t`, r.voyages_facturables === null ? 'non clôturée' : `${r.voyages_facturables} voyage(s)`,
                   r.tonnage_facturable === null ? 'absent' : 'officiel', r.tonnage_facturable === null ? 'Non clôturé' : 'Figé'],
               ] as [string, string, string, NiveauVerite | null, string | null][]).map(([l, v, d, niveau, libelle]) => (
-                <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte">
+                <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
                   <p className="flex flex-wrap items-center gap-2 text-sm text-texte-3">{l}{niveau && libelle && <BadgeVerite niveau={niveau} libelle={libelle} />}</p><p className="text-2xl font-black tabular-nums text-texte">{lignes.lignes ? v : '—'}</p><p className="text-xs text-texte-3">{d}</p>
                 </div>
               ))}
             </section>
-            {comptes.a_examiner > 0 && ouverte && <p className="rounded-lg bg-orange-50 p-3 text-sm text-orange-900">Clôture impossible : {comptes.a_examiner} ligne(s) à examiner (onglet Lignes).</p>}
+            {comptes.a_examiner > 0 && ouverte && <p className="rounded-lg bg-attention-doux p-3 text-sm text-orange-900">Clôture impossible : {comptes.a_examiner} ligne(s) à examiner (onglet Lignes).</p>}
             <Informations groupes={[
               { titre: 'Paramètres', champs: [['Contrat', contrat ? `${contrat.reference} · ${contrat.contrepartie}` : null], ['Base de tonnage', BASES[r.base_tonnage] ?? r.base_tonnage],
                 ['Tolérance d\'écart', `${formatNombre(Number(r.tolerance_ecart_pct), 1)} %`],
@@ -157,20 +157,20 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
               <div className="flex flex-wrap gap-1 text-sm">
                 {FILTRES_LIGNES.map((s) => (
                   <button key={s} type="button" onClick={() => naviguer({ vue: VUE_RECONCILIATION, mode: 'detail', id, requete: { onglet: 'lignes', statut: s } }, { remplacer: true })}
-                    aria-pressed={filtre === s} className={`rounded-lg px-2.5 py-1 ${filtre === s ? 'bg-orange-100 font-semibold text-orange-800' : 'text-stone-600 hover:bg-stone-100'}`}>
+                    aria-pressed={filtre === s} className={`rounded-lg px-2.5 py-1 ${filtre === s ? 'bg-orange-100 font-semibold text-attention-texte' : 'text-texte-2 hover:bg-surface-2'}`}>
                     {s === 'toutes' ? 'Toutes' : STATUTS_LIGNE[s].libelle} ({s === 'toutes' ? lignes.lignes?.length ?? 0 : comptes[s]})
                   </button>
                 ))}
-                <button type="button" onClick={exporter} disabled={!lignes.lignes?.length} className="ml-2 flex items-center gap-1 rounded-lg border border-stone-200 px-3 py-1 disabled:opacity-50"><Download className="h-4 w-4" /> Exporter</button>
+                <button type="button" onClick={exporter} disabled={!lignes.lignes?.length} className="ml-2 flex items-center gap-1 rounded-lg border border-bordure px-3 py-1 disabled:opacity-50"><Download className="h-4 w-4" /> Exporter</button>
               </div>
             }
           >
-            {lignes.erreur ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{lignes.erreur}</p>
-              : lignes.lignes === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
+            {lignes.erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{lignes.erreur}</p>
+              : lignes.lignes === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
                 : visibles.length === 0 ? <SansDonnees message="Aucune ligne" /> : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                      <thead><tr className="border-b border-stone-200 text-left text-stone-500">
+                      <thead><tr className="border-b border-bordure text-left text-texte-3">
                         <th className="py-2 pr-2 font-medium">Voyage</th><th className="py-2 pr-2 text-right font-medium">Chargé</th><th className="py-2 pr-2 text-right font-medium">Reçu</th>
                         <th className="py-2 pr-2 text-right font-medium">Kogon</th><th className="py-2 pr-2 text-right font-medium">CBG</th><th className="py-2 pr-2 text-right font-medium">Net SIGTB · écart</th>
                         <th className="py-2 pr-2 text-right font-medium">Accepté</th><th className="py-2 pr-2 font-medium">Ticket · fiche</th><th className="py-2 pr-2 font-medium">Anomalies</th>
@@ -180,27 +180,27 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
                         const s = statutLigne(l.decision, l.anomalies);
                         const rectifie = l.anomalies.includes('ticket_rectifie');
                         return (
-                          <tr key={l.id} className="border-b border-stone-100 align-top last:border-0">
-                            <td className="py-2 pr-2"><p className="font-semibold text-stone-900">{l.reference}</p><p className="text-xs text-stone-500">{jour(l.date_voyage)}</p></td>
+                          <tr key={l.id} className="border-b border-bordure align-top last:border-0">
+                            <td className="py-2 pr-2"><p className="font-semibold text-texte">{l.reference}</p><p className="text-xs text-texte-3">{jour(l.date_voyage)}</p></td>
                             <td className="py-2 pr-2 text-right">{t(l.tonnage_charge)}</td>
                             <td className="py-2 pr-2 text-right">{t(l.tonnage_recu)}</td>
                             <td className="py-2 pr-2 text-right">{t(l.tonnage_kogon)}</td>
                             <td className="py-2 pr-2 text-right">{t(l.tonnage_cbg)}</td>
-                            <td className="py-2 pr-2 text-right">{t(l.net_sigtb ?? null)}{l.ecart_net_sigtb_t != null && <p className="text-xs text-stone-500">{l.ecart_net_sigtb_t > 0 ? '+' : ''}{t(l.ecart_net_sigtb_t)}{l.ecart_net_sigtb_pct != null ? ` (${l.ecart_net_sigtb_pct} %)` : ''}</p>}{l.statut_net_sigtb && <p className={`text-xs ${l.statut_net_sigtb === 'hors_seuil' ? 'text-red-700' : 'text-stone-500'}`}>{STATUTS_NET_SIGTB[l.statut_net_sigtb]}</p>}</td>
+                            <td className="py-2 pr-2 text-right">{t(l.net_sigtb ?? null)}{l.ecart_net_sigtb_t != null && <p className="text-xs text-texte-3">{l.ecart_net_sigtb_t > 0 ? '+' : ''}{t(l.ecart_net_sigtb_t)}{l.ecart_net_sigtb_pct != null ? ` (${l.ecart_net_sigtb_pct} %)` : ''}</p>}{l.statut_net_sigtb && <p className={`text-xs ${l.statut_net_sigtb === 'hors_seuil' ? 'text-danger-texte' : 'text-texte-3'}`}>{STATUTS_NET_SIGTB[l.statut_net_sigtb]}</p>}</td>
                             <td className="py-2 pr-2 text-right">{t(l.tonnage_accepte)}</td>
-                            <td className="py-2 pr-2 text-xs text-stone-600">{l.ticket ?? '—'}<br />{l.fiche ?? '—'}{l.ticket_document_ref && <><br />Doc: {l.ticket_document_ref}</>}</td>
-                            <td className="py-2 pr-2 text-xs">{l.anomalies.map((a) => <span key={a} className={`mr-1 inline-block rounded px-1.5 py-0.5 ${ANOMALIES[a]?.bloquante ? 'bg-orange-100 text-orange-800' : 'bg-stone-100 text-stone-600'}`}>{ANOMALIES[a]?.libelle ?? a}</span>)}</td>
-                            <td className="py-2 pr-2"><Puce teinte={STATUTS_LIGNE[s].teinte}>{STATUTS_LIGNE[s].libelle}</Puce>{l.motif_decision && <p className="mt-1 text-xs text-stone-500">{l.motif_decision}</p>}</td>
+                            <td className="py-2 pr-2 text-xs text-texte-2">{l.ticket ?? '—'}<br />{l.fiche ?? '—'}{l.ticket_document_ref && <><br />Doc: {l.ticket_document_ref}</>}</td>
+                            <td className="py-2 pr-2 text-xs">{l.anomalies.map((a) => <span key={a} className={`mr-1 inline-block rounded px-1.5 py-0.5 ${ANOMALIES[a]?.bloquante ? 'bg-orange-100 text-attention-texte' : 'bg-surface-2 text-texte-2'}`}>{ANOMALIES[a]?.libelle ?? a}</span>)}</td>
+                            <td className="py-2 pr-2"><Puce teinte={STATUTS_LIGNE[s].teinte}>{STATUTS_LIGNE[s].libelle}</Puce>{l.motif_decision && <p className="mt-1 text-xs text-texte-3">{l.motif_decision}</p>}</td>
                             {droits.ecrire && ouverte && (
                               <td className="whitespace-nowrap py-2 text-xs">
                                 {possible(l, 'facturable')
-                                  ? <a href={decider(l, 'facturable')} className="mr-1 inline-block rounded bg-green-50 px-2 py-1 font-semibold text-green-700"
+                                  ? <a href={decider(l, 'facturable')} className="mr-1 inline-block rounded bg-succes-doux px-2 py-1 font-semibold text-succes-texte"
                                     aria-label={rectifie ? `Approuver la facturation ${l.reference}` : `Facturer ${l.reference}`}>{rectifie ? 'Approuver la facturation' : 'Facturer'}</a>
-                                  : <span className="mr-1 inline-block text-stone-500" title="Ticket rectifié : décision motivée d'un approbateur de la facturation, distinct de l'auteur de la rectification">Facturation : approbateur</span>}
-                                <a href={decider(l, 'exclue')} className="mr-1 inline-block rounded bg-stone-100 px-2 py-1 font-semibold text-stone-700" aria-label={`Exclure ${l.reference}`}>Exclure</a>
+                                  : <span className="mr-1 inline-block text-texte-3" title="Ticket rectifié : décision motivée d'un approbateur de la facturation, distinct de l'auteur de la rectification">Facturation : approbateur</span>}
+                                <a href={decider(l, 'exclue')} className="mr-1 inline-block rounded bg-surface-2 px-2 py-1 font-semibold text-texte-2" aria-label={`Exclure ${l.reference}`}>Exclure</a>
                                 {l.ticket && <a href={ecrireRoute({ vue: VUE_RECONCILIATION, mode: 'action', id, action: 'rectifier', requete: { ligne: l.id } })}
-                                  className="mr-1 inline-block rounded bg-amber-50 px-2 py-1 font-semibold text-amber-800" aria-label={`Rectifier ticket CBG ${l.reference}`}>Ticket</a>}
-                                {possible(l, 'aucune') && <a href={decider(l, 'aucune')} className="inline-block rounded px-2 py-1 text-stone-500 hover:bg-stone-100" aria-label={`Annuler la décision ${l.reference}`}>Annuler la décision</a>}
+                                  className="mr-1 inline-block rounded bg-attention-doux px-2 py-1 font-semibold text-attention-texte" aria-label={`Rectifier ticket CBG ${l.reference}`}>Ticket</a>}
+                                {possible(l, 'aucune') && <a href={decider(l, 'aucune')} className="inline-block rounded px-2 py-1 text-texte-3 hover:bg-surface-2" aria-label={`Annuler la décision ${l.reference}`}>Annuler la décision</a>}
                               </td>
                             )}
                           </tr>

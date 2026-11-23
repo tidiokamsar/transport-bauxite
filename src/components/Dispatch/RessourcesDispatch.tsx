@@ -38,10 +38,10 @@ const Compteurs = ({ lignes }: { lignes: Ligne[] }) => {
 const Liste = ({ lignes, nom }: { lignes: Ligne[]; nom: (l: Ligne) => string }) => (
   <ul className="max-h-56 overflow-y-auto text-xs">
     {lignes.map((l) => (
-      <li key={l.id} className="flex flex-wrap gap-x-2 border-b border-stone-100 py-1">
-        <span className="font-medium text-stone-800">{nom(l)}</span>
-        {l.etat && <span className="text-stone-500">{ETATS[l.etat]?.libelle ?? l.etat}</span>}
-        {l.detail && <span className="text-stone-500">· {l.detail}</span>}
+      <li key={l.id} className="flex flex-wrap gap-x-2 border-b border-bordure py-1">
+        <span className="font-medium text-texte">{nom(l)}</span>
+        {l.etat && <span className="text-texte-3">{ETATS[l.etat]?.libelle ?? l.etat}</span>}
+        {l.detail && <span className="text-texte-3">· {l.detail}</span>}
       </li>
     ))}
   </ul>
@@ -66,7 +66,7 @@ export const RessourcesDispatch = ({ date, site, shift, actualisation }: { date:
     });
   }, [date, site, shift, actualisation]);
 
-  if (erreur) return <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>;
+  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>;
   if (!r) return null;
   const o = r.objectif;
   return (
@@ -88,7 +88,7 @@ export const RessourcesDispatch = ({ date, site, shift, actualisation }: { date:
       </Panneau>
       <Panneau titre="Objectif du shift">
         {!o ? <SansDonnees message="Aucun objectif saisi" detail="Planification : objectif du shift." /> : (
-          <p className="text-sm text-stone-700">
+          <p className="text-sm text-texte-2">
             {o.tonnes_cible != null ? `${o.tonnes_livrees} t livrées sur ${o.tonnes_cible} t (reste ${o.restant_t} t)` : 'Tonnage non visé'}
             {o.voyages_cible != null ? ` · ${o.voyages_livres} voyages livrés sur ${o.voyages_cible}` : ''}
             {` · ${o.voyages_en_cours} en cours, ${o.voyages_prevus} prévus`}
@@ -97,16 +97,16 @@ export const RessourcesDispatch = ({ date, site, shift, actualisation }: { date:
         <Provenance source={r.sources.objectif} />
       </Panneau>
       <Panneau titre="Points de chargement et destinations">
-        {r.points_chargement.length === 0 ? <p className="text-xs text-stone-500">Aucun point de chargement au référentiel du site.</p> :
+        {r.points_chargement.length === 0 ? <p className="text-xs text-texte-3">Aucun point de chargement au référentiel du site.</p> :
           <Liste lignes={r.points_chargement} nom={(l) => `${l.code as string} ${l.libelle as string} (${l.statut as string})`} />}
-        {r.destinations.length === 0 ? <p className="mt-2 text-xs text-stone-500">Aucune destination (distances de référence ou voyages du shift).</p> :
+        {r.destinations.length === 0 ? <p className="mt-2 text-xs text-texte-3">Aucune destination (distances de référence ou voyages du shift).</p> :
           <Liste lignes={r.destinations} nom={(l) => `${l.nom as string} · ${l.distance_reference_km != null ? `${l.distance_reference_km} km` : 'distance inconnue'} · ${l.en_route as number} en route${l.fermeture ? ` · FERMÉE : ${l.fermeture as string}` : ''}`} />}
         <Provenance source={`${r.sources.points_chargement} ; ${r.sources.destinations}`} />
       </Panneau>
       <Panneau titre="Routes fermées et dossiers ouverts">
-        {r.routes_fermees.length === 0 ? <p className="text-xs text-stone-500">Aucune route fermée au référentiel.</p> :
+        {r.routes_fermees.length === 0 ? <p className="text-xs text-texte-3">Aucune route fermée au référentiel.</p> :
           <Liste lignes={r.routes_fermees} nom={(l) => `${l.code as string} ${l.libelle as string} (${l.statut as string})`} />}
-        {r.dossiers_ouverts.length === 0 ? <p className="mt-2 text-xs text-stone-500">Aucun dossier ouvert lisible au centre de contrôle.</p> :
+        {r.dossiers_ouverts.length === 0 ? <p className="mt-2 text-xs text-texte-3">Aucun dossier ouvert lisible au centre de contrôle.</p> :
           <Liste lignes={r.dossiers_ouverts} nom={(l) => `${l.numero as string} ${l.titre as string} (${l.priorite as string}, ${l.etat as string})`} />}
         <Provenance source={`${r.sources.routes_fermees} ; ${r.sources.dossiers_ouverts}`} />
       </Panneau>

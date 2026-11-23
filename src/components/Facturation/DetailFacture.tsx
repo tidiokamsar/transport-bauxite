@@ -178,7 +178,7 @@ export const DetailFacture = ({ id }: { id: string }) => {
                     { libelle: 'Décision', valeur: (l) => (l.decision ? <span><Puce teinte={STATUTS_LIGNE.facturable.teinte}>Décidée</Puce> {l.motif_decision}</span>
                       : l.anomalies.length ? l.anomalies.map((a) => ANOMALIES[a]?.libelle ?? a).join(' ; ') : '—') },
                   ]} />
-                {tickets.erreur && <p role="alert" className="mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{tickets.erreur}</p>}
+                {tickets.erreur && <p role="alert" className="mt-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{tickets.erreur}</p>}
               </div>
             )}
             <Relation titre="Encaissements" lignes={encaissements.lignes} erreur={encaissements.erreur} cle={(e) => e.id} vide="Aucun encaissement"
