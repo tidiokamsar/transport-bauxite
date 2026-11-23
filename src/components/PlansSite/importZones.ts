@@ -39,7 +39,7 @@ const separateur = (premiere: string): string =>
   premiere.includes(';') ? ';' : premiere.includes('\t') ? '\t' : ',';
 
 export const lireCsvZones = (texte: string): { lignes: LigneZone[]; refusees: LigneRefusee[] } => {
-  const brutes = texte.replace(/^﻿/, '').split(/\r?\n/);
+  const brutes = texte.replace(/^\uFEFF/, '').split(/\r?\n/);
   const nonVides = brutes.map((t, i) => ({ t, rang: i + 1 })).filter((l) => l.t.trim() !== '');
   const lignes: LigneZone[] = [];
   const refusees: LigneRefusee[] = [];

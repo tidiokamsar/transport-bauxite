@@ -3,6 +3,7 @@ import L from 'leaflet';
 import { useMap } from 'react-leaflet';
 import { supabase } from '../../lib/supabase';
 import { formaterErreur, lireAffine, matriceCss, type Affine } from './calage';
+import { lireImagePlan } from './imagePlan';
 
 // Couche Leaflet maison (D-206 proposee) : une image de plan posee sur la
 // carte par la transformation affine du calage, en matrice CSS (aucune
@@ -91,12 +92,6 @@ export interface PlanCarte {
   source_document: string;
 }
 
-/** Image privee du bucket `pieces` en adresse locale (lecture soumise a la RLS du plan). */
-export const lireImagePlan = async (chemin: string): Promise<string> => {
-  const { data, error } = await supabase.storage.from('pieces').download(chemin);
-  if (error || !data) throw new Error(`Image du plan illisible : ${error?.message ?? 'fichier absent'}`);
-  return URL.createObjectURL(data);
-};
 
 /**
  * Choix d'un plan valide et de son opacite, place dans la carte (en haut a
