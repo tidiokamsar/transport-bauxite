@@ -6,6 +6,8 @@ export interface VoyageTermine {
   accepted_tonnage: number | null;
   net_weight_reception: number | null;
   actual_arrival_time: string | null;
+  /** Tonnage de la source unique v_tonnage_voyages (D-192), quand il a ete charge. */
+  tonnage_source?: number | null;
 }
 
 export interface VehiculeEtat {
@@ -13,9 +15,10 @@ export interface VehiculeEtat {
   status: string;
 }
 
-/** Tonnage d'un voyage : tonnage accepte, sinon net de reception CBG ; jamais la pesee KOGON au depart (D-155). */
-export const tonnageVoyage = (v: Pick<VoyageTermine, 'accepted_tonnage' | 'net_weight_reception'>): number | null =>
-  v.accepted_tonnage ?? v.net_weight_reception ?? null;
+/** Tonnage d'un voyage : celui de la source unique v_tonnage_voyages (D-192)
+ * quand il est charge ; sinon tonnage accepte, puis net de reception CBG. */
+export const tonnageVoyage = (v: Pick<VoyageTermine, 'accepted_tonnage' | 'net_weight_reception' | 'tonnage_source'>): number | null =>
+  v.tonnage_source !== undefined ? v.tonnage_source : v.accepted_tonnage ?? v.net_weight_reception ?? null;
 
 export interface Bilan {
   voyages: number;

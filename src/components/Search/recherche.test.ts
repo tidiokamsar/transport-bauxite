@@ -36,7 +36,7 @@ describe('parametres lus par le serveur (D-061)', () => {
       'gps_trajet_coupure_minutes', 'gps_trajet_periode_max_jours', 'gps_vitesse_max_kmh',
       'kilometrage_validation_separee', 'mfa_exige', 'paiements_validation_separee',
       'planification_cloture_separee', 'pneu_inspection_max_jours', 'pneu_profondeur_min_mm', 'pneu_reforme_precoce_km',
-      'tolerance_poids_cbg_t',
+      'tolerance_controle_loueur_pct', 'tolerance_poids_cbg_t',
     ]);
   });
   it('format controle comme valider_reglage', () => {

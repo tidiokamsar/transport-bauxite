@@ -14,6 +14,8 @@ export interface Voyage {
   net_weight: number | null;
   load_weight: number | null;
   net_weight_reception: number | null;
+  /** Tonnage de la source unique v_tonnage_voyages (D-192), charge a part. */
+  tonnage_source?: { valeur: number | null; niveau: string } | null;
   accepted_tonnage: number | null;
   actual_departure_time: string | null;
   actual_arrival_time: string | null;

@@ -99,7 +99,12 @@ export const phaseDe = (etat: string | null | undefined): Phase => (estEtat(etat
 export const tonnageVoyage = (v: {
   accepted_tonnage: number | null;
   net_weight_reception: number | null;
-}): { valeur: number; nature: 'accepté' | 'reçu' } | null => {
+  /** Tonnage de la source unique v_tonnage_voyages (D-192), quand il a ete charge. */
+  tonnage_source?: { valeur: number | null; niveau: string } | null;
+}): { valeur: number; nature: string } | null => {
+  if (v.tonnage_source !== undefined && v.tonnage_source !== null) {
+    return v.tonnage_source.valeur === null ? null : { valeur: v.tonnage_source.valeur, nature: v.tonnage_source.niveau };
+  }
   if (v.accepted_tonnage !== null) return { valeur: v.accepted_tonnage, nature: 'accepté' };
   if (v.net_weight_reception !== null) return { valeur: v.net_weight_reception, nature: 'reçu' };
   return null;

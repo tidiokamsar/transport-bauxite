@@ -69,6 +69,11 @@ export const REGLAGES: Reglage[] = [
     siAbsent: '0 t : tout écart est signalé.', lecteur: 'rapprocher_releve_cbg (D-050)',
   },
   {
+    cle: 'tolerance_controle_loueur_pct', libelle: 'Tolérance du contrôle des factures du loueur', type: 'nombre', unite: '%',
+    effet: 'Un écart positif inférieur à ce pourcentage du montant attendu reste affiché mais n’est pas réclamé au loueur.',
+    siAbsent: 'Tout écart positif est réclamé.', lecteur: 'controler_facture_fournisseur (D-192)',
+  },
+  {
     cle: 'pneu_profondeur_min_mm', libelle: 'Pneus : profondeur minimale', type: 'nombre', unite: 'mm',
     effet: 'Un pneu dont la dernière profondeur mesurée est inférieure apparaît dans les pneus à surveiller.',
     siAbsent: 'Aucune alerte de profondeur.', lecteur: 'seuil_pneus, v_pneus_a_surveiller (D-052)',
