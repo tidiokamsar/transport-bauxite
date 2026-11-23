@@ -39,7 +39,7 @@ const bauxite = {
 // Tailwind (bg-action/90).
 const role = (nom) => `rgb(var(--${nom}) / <alpha-value>)`;
 const semantique = (nom) => ({ doux: role(`${nom}-doux`), texte: role(`${nom}-texte`), point: role(`${nom}-point`) });
-// Meme liste que NIVEAUX_VERITE (src/components/ui/Verite.tsx).
+// Meme liste que NIVEAUX_VERITE (src/components/ui/niveauxVerite.ts).
 const NIVEAUX_VERITE = ['officiel', 'valide', 'saisi', 'provisoire', 'estime', 'calcule', 'en_file', 'ancien', 'simule', 'absent'];
 const verite = Object.fromEntries(NIVEAUX_VERITE.flatMap((n) => [
   [`${n}-texte`, role(`verite-${n}-texte`)],
