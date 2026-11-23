@@ -34,6 +34,14 @@ describe('cycle des fiches terrain (D-089, ecran D-088)', () => {
     expect(erreursPointage({ ...p, heures_productives: '7' })).toEqual({});
     expect(erreursPointage({ ...p, index_fin: '90', heures_productives: '' }).index_fin).toBeTruthy();
   });
+  it('pointage : heures productives exigees pour un engin facture a l heure (T1-10)', () => {
+    const p = { vehicle_id: 'e1', index_debut: '100', index_fin: '108', heures_productives: '', periode_debut: '', periode_fin: '', operateur: '', observations: '', motif: '' };
+    expect(erreursPointage(p)).toEqual({});
+    expect(erreursPointage(p, true).heures_productives).toBeTruthy();
+    expect(erreursPointage({ ...p, heures_productives: '8' }, true)).toEqual({});
+    expect(erreursPointage({ ...p, heures_productives: '0' }, true)).toEqual({});
+    expect(erreursPointage({ ...p, heures_productives: '8.5' }, true).heures_productives).toBeTruthy();
+  });
   it('carburant : litres, engin, index de pompe, motif de correction', () => {
     const c = { rang: '1', vehicle_id: 'e1', distribue_le: '2026-01-01T08:00', litres: '120', index_pompe_debut: '10', index_pompe_fin: '5',
       compteur_km: '', horametre: '', destinataire_confirme: true, destinataire_nom: '', observations: '', motif: '' };

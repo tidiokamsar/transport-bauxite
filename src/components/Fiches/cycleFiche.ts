@@ -145,8 +145,12 @@ export type SaisiePointage = {
   operateur: string; observations: string; motif: string;
 };
 
-/** Erreurs du pointage d'engin (memes regles que saisir_pointage_fiche). */
-export const erreursPointage = (s: SaisiePointage): Record<string, string> => {
+/**
+ * Erreurs du pointage d'engin (memes regles que saisir_pointage_fiche et
+ * pointage_engin_verifier). `heuresExigees` : tarif applicable a l'engin a
+ * l'heure a la date de la fiche (heures_productives_exigees, T1-10, D-193).
+ */
+export const erreursPointage = (s: SaisiePointage, heuresExigees = false): Record<string, string> => {
   const e: Record<string, string> = {};
   if (!s.vehicle_id) e.vehicle_id = 'Engin requis';
   if (s.index_debut.trim() === '' || invalide(s.index_debut)) e.index_debut = 'Horamètre de début requis';
@@ -154,6 +158,7 @@ export const erreursPointage = (s: SaisiePointage): Record<string, string> => {
   const d = nombreSaisi(s.index_debut); const f = nombreSaisi(s.index_fin); const p = nombreSaisi(s.heures_productives);
   if (!e.index_debut && !e.index_fin && d !== null && f !== null && f < d) e.index_fin = 'Horamètre de fin inférieur au début';
   if (invalide(s.heures_productives)) e.heures_productives = 'Heures invalides';
+  else if (heuresExigees && p === null) e.heures_productives = 'Heures productives requises : engin facturé à l’heure';
   else if (p !== null && d !== null && f !== null && f >= d && p > f - d) e.heures_productives = 'Heures productives supérieures aux heures moteur';
   if (s.periode_debut && s.periode_fin && Date.parse(s.periode_fin) < Date.parse(s.periode_debut)) e.periode_fin = 'Fin avant le début';
   return e;
