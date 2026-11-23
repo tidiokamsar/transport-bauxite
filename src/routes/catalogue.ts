@@ -131,6 +131,8 @@ export const ROUTES: DefRoute[] = [
   d('sites', '/admin/sites', 'admin', 'Sites', ['settings']),
   d('shifts', '/admin/shifts', 'admin', 'Shifts', ['settings', 'planning', 'trips']),
   d('infrastructures', '/admin/infrastructures', 'admin', 'Infrastructures et fermetures', ['trips']),
+  // Plans de site recales, pistes et zones importees (D-206 proposee)
+  d('plans-site', '/admin/plans', 'admin', 'Plans de site', ['settings', 'trips']),
   // Hors menu, adresse conservee (doc 20 section 3.11)
   d('iot-dashboard', '/plus-tard/capteurs', 'pilotage', 'Capteurs IoT (plus tard)', ['reports'], { horsMenu: 'plus-tard' }),
   d('fuel-sensors', '/plus-tard/jauges', 'carburant', 'Jauges connectées (plus tard)', ['fuel'], { horsMenu: 'plus-tard' }),

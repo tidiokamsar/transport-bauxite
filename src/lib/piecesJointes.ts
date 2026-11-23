@@ -10,7 +10,9 @@ export type ObjetPiece = 'voyage' | 'ticket_pesee_cbg' | 'releve_compteur' | 're
   // D-138 : scan ou photo de la feuille papier, joint a la fiche elle-meme.
   | 'fiche'
   // D-159 : photo d'un evenement operationnel (deposee par la tablette).
-  | 'evenement_operationnel';
+  | 'evenement_operationnel'
+  // D-206 : image d'un plan de site (jpeg, png ou webp seulement, controle par rattacher_image_plan).
+  | 'plan_site';
 
 /** Taille maximale d'un fichier, comme public.pieces_taille_max(). */
 export const TAILLE_MAX = 10 * 1024 * 1024;

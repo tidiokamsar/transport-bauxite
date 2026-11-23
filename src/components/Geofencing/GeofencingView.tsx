@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, RefreshCw, Upload } from 'lucide-react';
+import { PenLine, Plus, RefreshCw, Redo2, Undo2, Upload } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { CarteCommune } from '../Carte/CarteCommune';
 import { CoucheZones, type ZoneCarte } from '../Carte/CoucheZones';
+import { CoucheDessin } from '../Carte/CoucheDessin';
+import { longueurM } from '../Carte/calage';
+import { dessinVide, reduireDessin, sansFermeture, sommetsVersTexte, texteVersSommets, type ActionDessin, type EtatDessin } from '../Carte/dessin';
 import {
   COULEURS_DEFAUT, LIBELLES_TYPES_ZONE, coordonneesVersGeoJSON, formaterDuree, formaterHeure, geoJSONVersTexte, lireGeoJSON, pointsDe, urlTuiles, type Geometrie,
 } from '../Carte/carte';
@@ -13,7 +16,8 @@ import { routeDetail } from '../ui/routeur';
 
 // Georeperage (D-158, lot 7) : un seul referentiel geographique, celui des
 // Sites et infrastructures (v_zones_site). Zones et voies saisies par liste
-// de coordonnees ou import GeoJSON (aucun plugin de dessin ajoute), ecrites
+// de coordonnees, import GeoJSON ou dessin sur la carte (outil maison
+// D-206 : sommets au clic, deplacement, insertion, annulation), ecrites
 // par enregistrer_zone_site et changer_statut_zone_site (jamais
 // d'ecriture directe), historisees. Evenements d'entree et de sortie
 // calcules par le serveur sur les positions qualifiees, a l'heure de
@@ -31,6 +35,7 @@ interface Evenement {
 }
 interface Presence { vehicle_id: string; immatriculation: string; zone_id: string; zone_libelle: string; entree_le: string; duree_s: number }
 interface Lib { id: string; libelle: string }
+interface Importee { id: string; site_id: string; code: string; type: string; libelle: string }
 
 const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-3 py-2';
 const TYPES_GEOREPERAGE = ['zone_attente', 'depot_engins', 'zone_interdite', 'zone_temporaire', 'perimetre_site', 'poste_controle',
@@ -54,6 +59,9 @@ export default function GeofencingView() {
   const [busy, setBusy] = useState(false);
   const [luLe, setLuLe] = useState<Date | null>(null);
   const [tuilesServeur, setTuilesServeur] = useState<string | null>(null);
+  const [importees, setImportees] = useState<Importee[]>([]);
+  const [dessin, setDessin] = useState<EtatDessin>(dessinVide());
+  const [dessinActif, setDessinActif] = useState(false);
 
   const charger = useCallback(async () => {
     const depuis = new Date(Date.now() - Number(filtres.jours) * 86400 * 1000).toISOString();
@@ -63,12 +71,14 @@ export default function GeofencingView() {
     if (filtres.zone) requete = requete.eq('zone_id', filtres.zone);
     if (filtres.type) requete = requete.eq('type', filtres.type);
     if (filtres.camion.trim()) requete = requete.ilike('immatriculation', `%${filtres.camion.trim()}%`);
-    const [z, e, p, s, g] = await Promise.all([
+    const [z, e, p, s, g, im] = await Promise.all([
       supabase.from('v_zones_site').select('*').order('code'),
       requete,
       supabase.from('v_presences_zones').select('vehicle_id, immatriculation, zone_id, zone_libelle, entree_le, duree_s').order('entree_le'),
       supabase.from('sites').select('id, name').order('name'),
       supabase.rpc('gps_parametres'),
+      // Noms de zones importes a valider (D-206) : forme a dessiner ici.
+      supabase.from('zones_a_valider').select('id, site_id, code, type, libelle').eq('statut', 'a_valider').order('code'),
     ]);
     const err = z.error ?? e.error ?? p.error ?? s.error;
     setErreur(err?.message ?? '');
@@ -77,6 +87,7 @@ export default function GeofencingView() {
     setPresences((p.data ?? []) as Presence[]);
     setSites((s.data ?? []).map((x) => ({ id: x.id as string, libelle: x.name as string })));
     setTuilesServeur((g.data as { tuiles_url?: string | null } | null)?.tuiles_url ?? null);
+    setImportees((im.data ?? []) as Importee[]);
     setLuLe(new Date());
   }, [filtres]);
   useEffect(() => { charger(); }, [charger]);
@@ -93,22 +104,37 @@ export default function GeofencingView() {
   const geoZones = (zones ?? []).filter((z) => z.geometrie);
   const couche: ZoneCarte[] = useMemo(() => {
     const base = geoZones.filter((z) => z.id !== c('id'));
-    return apercu?.geometrie
+    return apercu?.geometrie && !dessinActif
       ? [...base, { id: 'apercu', code: c('code') || 'Aperçu', libelle: c('libelle') || 'nouvelle forme', type: c('type'), categorie: estVoie(c('type')) ? 'voie' : 'zone',
         statut: 'en_service', couleur: '#2563eb', geometrie: apercu.geometrie, alerte_entree: false, alerte_sortie: false, modifie_le: c('coordonnees') }]
       : base;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zones, apercu, champs]);
+  }, [zones, apercu, champs, dessinActif]);
   const cadrage = useMemo(() => couche.flatMap((z) => pointsDe(z.geometrie)), [couche]);
   const choisie = (zones ?? []).find((z) => z.id === selection) ?? null;
 
-  const ouvrir = (z?: Zone) => setChamps(z ? {
+  const agir = (a: ActionDessin) => {
+    const n = reduireDessin(dessin, a);
+    setDessin(n);
+    poser('coordonnees', sommetsVersTexte(n.sommets));
+  };
+  const basculerDessin = () => {
+    if (!dessinActif) setDessin(dessinVide(sansFermeture(texteVersSommets(c('coordonnees')))));
+    setDessinActif(!dessinActif);
+  };
+  const fermer = () => { setChamps(null); setDessinActif(false); setDessin(dessinVide()); };
+  const depuisImport = (id: string) => {
+    const l = importees.find((x) => x.id === id);
+    setChamps((x) => ({ ...(x ?? {}), import: id, ...(l ? { site: l.site_id, type: l.type, code: l.code, libelle: l.libelle } : {}) }));
+  };
+
+  const ouvrir = (z?: Zone) => { setDessinActif(false); setDessin(dessinVide()); setChamps(z ? {
     id: z.id, site: z.site_id ?? '', type: z.type, code: z.code, libelle: z.libelle, coordonnees: geoJSONVersTexte(z.geometrie),
     geojson: z.geometrie ? JSON.stringify(z.geometrie) : '', geojson_texte: geoJSONVersTexte(z.geometrie),
     valide_du: versLocal(z.valide_du), valide_au: versLocal(z.valide_au), alerte_entree: String(z.alerte_entree), alerte_sortie: String(z.alerte_sortie),
     couleur: z.couleur ?? '', description: z.description ?? '', capacite: z.capacite === null ? '' : String(z.capacite), unite: z.unite_capacite ?? '',
     presence: z.presence_max_minutes === null ? '' : String(z.presence_max_minutes), motif: '',
-  } : { type: 'zone_attente', alerte_entree: '', alerte_sortie: 'false', coordonnees: '' });
+  } : { type: 'zone_attente', alerte_entree: '', alerte_sortie: 'false', coordonnees: '' }); };
 
   const importer = async (fichier: File | undefined) => {
     if (!fichier) return;
@@ -139,11 +165,15 @@ export default function GeofencingView() {
       capacite: c('capacite') ? Number(c('capacite').replace(',', '.')) : null, unite_capacite: c('capacite') ? c('unite').trim() : null,
       presence_max_minutes: c('presence') ? Number(c('presence')) : null,
     };
-    const ok = await executer(() => supabase.rpc('enregistrer_zone_site', {
+    const ok = c('import') && !c('id')
+      ? await executer(() => supabase.rpc('creer_zone_depuis_import', {
+        p_id: c('import'), p_geometrie: apercu?.geometrie ?? null, p_details: details, p_libelle: c('libelle').trim(),
+      }), 'Zone créée depuis la liste importée.')
+      : await executer(() => supabase.rpc('enregistrer_zone_site', {
       p_id: c('id') || null, p_site: c('site') || null, p_type: c('id') ? null : c('type'), p_code: c('id') ? null : c('code').trim(),
       p_libelle: c('libelle').trim(), p_geometrie: apercu?.geometrie ?? null, p_details: details, p_motif: c('motif').trim() || null,
     }), c('id') ? 'Objet modifié (nouvelle version à l’historique).' : 'Objet créé.');
-    if (ok) setChamps(null);
+    if (ok) fermer();
   };
 
   const changerStatut = (z: Zone, statut: 'en_service' | 'suspendue' | 'archivee') => {
@@ -178,6 +208,7 @@ export default function GeofencingView() {
           <CarteCommune positions={[]} couleurs={COULEURS_DEFAUT} tuilesUrl={urlTuiles(tuilesServeur, import.meta.env.VITE_CARTE_TUILES_URL as string | undefined)}
             cadrage={cadrage}>
             <CoucheZones zones={couche} selection={selection} onSelection={setSelection} />
+            {champs && dessinActif && <CoucheDessin sommets={dessin.sommets} nature={estVoie(c('type')) ? 'ligne' : 'polygone'} actif onAction={agir} />}
           </CarteCommune>
         </div>
         <Panneau titre={choisie ? `${choisie.code} · ${choisie.libelle}` : 'Objet sélectionné'}>
@@ -206,11 +237,15 @@ export default function GeofencingView() {
       {champs && (
         <Panneau titre={c('id') ? `Modifier ${c('code')}` : 'Nouvelle zone ou voie'}>
           <div role="form" aria-label="Saisie de zone" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <label className="text-sm">Site{estVoie(c('type')) || c('type').startsWith('zone_') ? '' : ' *'}<select disabled={!!c('id')} value={c('site')} onChange={(e) => poser('site', e.target.value)} className={CHAMP}>
+            {!c('id') && importees.length > 0 && (
+              <label className="text-sm sm:col-span-2 xl:col-span-3">Depuis la liste importée (à valider)<select value={c('import')} onChange={(e) => (e.target.value ? depuisImport(e.target.value) : poser('import', ''))} className={CHAMP}>
+                <option value="">Aucune : saisie libre</option>{importees.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.libelle} ({LIBELLES_TYPES_ZONE[l.type] ?? l.type})</option>)}</select></label>
+            )}
+            <label className="text-sm">Site{estVoie(c('type')) || c('type').startsWith('zone_') ? '' : ' *'}<select disabled={!!c('id') || !!c('import')} value={c('site')} onChange={(e) => poser('site', e.target.value)} className={CHAMP}>
               <option value="">Sans site (périmètre global)</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
-            <label className="text-sm">Type *<select disabled={!!c('id')} value={c('type')} onChange={(e) => poser('type', e.target.value)} className={CHAMP}>
+            <label className="text-sm">Type *<select disabled={!!c('id') || !!c('import')} value={c('type')} onChange={(e) => poser('type', e.target.value)} className={CHAMP}>
               {TYPES_GEOREPERAGE.map((t) => <option key={t} value={t}>{LIBELLES_TYPES_ZONE[t]}</option>)}</select></label>
-            <label className="text-sm">Code *<input disabled={!!c('id')} value={c('code')} onChange={(e) => poser('code', e.target.value)} className={CHAMP} /></label>
+            <label className="text-sm">Code *<input disabled={!!c('id') || !!c('import')} value={c('code')} onChange={(e) => poser('code', e.target.value)} className={CHAMP} /></label>
             <label className="text-sm">Libellé *<input value={c('libelle')} onChange={(e) => poser('libelle', e.target.value)} className={CHAMP} /></label>
             <label className="text-sm">Valide du<input type="datetime-local" value={c('valide_du')} onChange={(e) => poser('valide_du', e.target.value)} className={CHAMP} /></label>
             <label className="text-sm">Valide au{c('type') === 'zone_temporaire' ? ' *' : ''}<input type="datetime-local" value={c('valide_au')} onChange={(e) => poser('valide_au', e.target.value)} className={CHAMP} /></label>
@@ -230,14 +265,25 @@ export default function GeofencingView() {
                 <Upload className="h-4 w-4" /> Choisir un fichier
                 <input type="file" accept=".geojson,.json,application/geo+json,application/json" className="hidden" onChange={(e) => importer(e.target.files?.[0])} />
               </label>
-              <p className="mt-2 text-xs text-stone-500">{apercu?.geometrie ? 'Aperçu en bleu sur la carte.' : apercu?.erreur ?? ''}</p>
+              <p className="mt-2 text-xs text-stone-500">{apercu?.geometrie ? (dessinActif ? 'Forme dessinée sur la carte.' : 'Aperçu en bleu sur la carte.') : apercu?.erreur ?? ''}</p>
+              <div className="mt-3 flex flex-wrap gap-1" aria-label="Outil de dessin">
+                <button type="button" onClick={basculerDessin} aria-pressed={dessinActif} className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs ${dessinActif ? 'border-orange-700 bg-orange-50 font-semibold' : 'border-stone-300'}`}>
+                  <PenLine className="h-3 w-3" /> {dessinActif ? 'Terminer le dessin' : 'Dessiner sur la carte'}</button>
+                {dessinActif && <>
+                  <button type="button" onClick={() => agir({ type: 'annuler' })} disabled={!dessin.passe.length} className="inline-flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs disabled:opacity-50"><Undo2 className="h-3 w-3" /> Annuler le geste</button>
+                  <button type="button" onClick={() => agir({ type: 'retablir' })} disabled={!dessin.futur.length} className="inline-flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs disabled:opacity-50"><Redo2 className="h-3 w-3" /> Rétablir</button>
+                  <button type="button" onClick={() => agir({ type: 'effacer' })} disabled={!dessin.sommets.length} className="rounded border border-stone-300 px-2 py-1 text-xs disabled:opacity-50">Effacer</button>
+                </>}
+              </div>
+              {dessinActif && <p className="mt-1 text-xs text-stone-500">Cliquez la carte pour poser un sommet ; glissez un sommet pour le déplacer, clic droit pour le retirer, cliquez un point milieu pour en insérer un.
+                {estVoie(c('type')) && dessin.sommets.length > 1 && ` Longueur (estimation du navigateur) : ${(longueurM(dessin.sommets) / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 3 })} km ; la longueur de référence est calculée par PostGIS à l’enregistrement.`}</p>}
             </div>
             <label className="text-sm sm:col-span-2 xl:col-span-3">Description<input value={c('description')} onChange={(e) => poser('description', e.target.value)} className={CHAMP} /></label>
             {c('id') && <label className="text-sm sm:col-span-2 xl:col-span-3">Motif de la modification *<input value={c('motif')} onChange={(e) => poser('motif', e.target.value)} className={CHAMP} /></label>}
           </div>
           <div className="mt-3 flex gap-2">
             <button disabled={busy || !pret} onClick={enregistrer} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
-            <button onClick={() => setChamps(null)} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Annuler</button>
+            <button onClick={fermer} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Annuler</button>
           </div>
         </Panneau>
       )}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, TileLayer, Tooltip, useMap } from 'react-leaflet';
+import { ControlePlans } from './CouchePlan';
 import { CENTRE_REFERENCE, TUILES_OSM, attributionTuiles, ZOOM_REFERENCE, formaterAge, type CouleursCarte, type PositionCamion } from './carte';
 
 // Carte commune (D-156, CDC 7.1 et 7.3) : un marqueur de camion par
@@ -9,7 +10,8 @@ import { CENTRE_REFERENCE, TUILES_OSM, attributionTuiles, ZOOM_REFERENCE, format
 // par Suivi GPS, Intelligence flotte, Historique des trajets, Georeperage et
 // Sites (D-158) : les couches supplementaires (zones, trace) passent en
 // enfants ; `cadrage` remplace les positions pour le cadrage initial.
-// Aucune position n'est interpolee ni deplacee.
+// Aucune position n'est interpolee ni deplacee. Un plan de site valide peut
+// etre superpose (D-206, ControlePlans), jamais par defaut.
 
 
 const icone = (couleur: string, cap: number | null, selection: boolean, contour: string) => {
@@ -49,11 +51,13 @@ export interface CarteCommuneProps {
   cadrage?: [number, number][];
   /** Point a centrer (curseur temporel, zone choisie). */
   centre?: [number, number] | null;
+  /** Choix d'un plan de site valide en surimpression (D-206) ; false pour le masquer (ecran de calage). */
+  plans?: boolean;
   children?: ReactNode;
 }
 
 export const CarteCommune = ({
-  positions, couleurs, tuilesUrl = TUILES_OSM, selection = null, onSelection, className = '', cadrage, centre = null, children,
+  positions, couleurs, tuilesUrl = TUILES_OSM, selection = null, onSelection, className = '', cadrage, centre = null, plans = true, children,
 }: CarteCommuneProps) => {
   const marqueurs = useMemo(() => positions.map((p) => ({
     p,
@@ -66,6 +70,7 @@ export const CarteCommune = ({
   return (
     <MapContainer center={CENTRE_REFERENCE} zoom={ZOOM_REFERENCE} scrollWheelZoom className={`h-full w-full rounded-xl ${className}`} attributionControl>
       <TileLayer attribution={attributionTuiles(tuilesUrl)} url={tuilesUrl} />
+      {plans && <ControlePlans />}
       {children}
       {marqueurs.map(({ p, icone: i }) => (
         <Marker key={p.vehicle_id} position={[p.latitude, p.longitude]} icon={i} zIndexOffset={p.vehicle_id === selection ? 1000 : 0}
