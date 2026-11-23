@@ -13,6 +13,8 @@ import { CONTRATS_CHAUFFEUR, VUE_CHAUFFEURS, corpsChauffeur, saisieDepuisChauffe
 // remplace DriverModal). Le statut change par les actions de la fiche
 // (suspendre, reactiver, archiver) ; les infractions et habilitations se
 // gerent dans la fiche. Dates et champs facultatifs vides -> null (D-078).
+// Ecriture par la fonction serveur definir_chauffeur (perimetre de site,
+// journal commun ; lot T2, D-195 proposee) : le statut n'y change pas.
 
 const CATEGORIES: Record<string, string> = { A: 'A - Moto', B: 'B - Voiture', C: 'C - Poids lourd', D: 'D - Transport de personnes', E: 'E - Remorque' };
 
@@ -44,12 +46,15 @@ export const FormulaireChauffeur = ({ id }: { id?: string }) => {
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     if (!corps) return { erreur: erreur ?? 'Saisie incomplète' };
     if (chauffeur) {
-      const { error } = await supabase.from('drivers').update({ ...corps, updated_at: new Date().toISOString() }).eq('id', chauffeur.id);
+      // Le statut change par les actions de la fiche (motif obligatoire).
+      const descriptif: Record<string, unknown> = { ...corps };
+      delete descriptif.status;
+      const { error } = await supabase.rpc('definir_chauffeur', { p_id: chauffeur.id, p_donnees: descriptif, p_motif: null });
       return error ? { erreur: error.message } : { vers: routeDetail(VUE_CHAUFFEURS, chauffeur.id) };
     }
-    const { data, error } = await supabase.from('drivers').insert([corps]).select('id');
+    const { data, error } = await supabase.rpc('definir_chauffeur', { p_id: null, p_donnees: corps, p_motif: null });
     if (error) return { erreur: error.message };
-    const nouveau = (data as { id: string }[] | null)?.[0]?.id;
+    const nouveau = typeof data === 'string' ? data : null;
     return { vers: nouveau ? routeDetail(VUE_CHAUFFEURS, nouveau) : routeListe(VUE_CHAUFFEURS) };
   };
 

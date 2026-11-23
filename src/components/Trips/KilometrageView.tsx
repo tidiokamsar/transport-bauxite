@@ -121,12 +121,14 @@ const KilometrageVoyages = () => {
     p_trip_id: v.id, p_charge_km: nombre(champs.charge ?? ''), p_retour_km: nombre(champs.retour ?? ''),
     p_declaree_km: nombre(champs.declaree ?? ''), p_motif: champs.motif?.trim() || null,
   }), 'Distance validée.').then((ok) => ok && setOuvert(null));
-  const ajouterReference = () => executer(() => supabase.from('distances_reference').insert({
+  // Distances de reference : fonctions serveur journalisees (lot T2, D-195 proposee).
+  const ajouterReference = () => executer(() => supabase.rpc('definir_distance_reference', { p_donnees: {
     site_depart_id: nouvelleRef.depart, site_arrivee_id: nouvelleRef.arrivee, distance_km: nombre(nouvelleRef.distance), source: nouvelleRef.source.trim(),
-  }), 'Distance de référence enregistrée.').then((ok) => ok && setNouvelleRef({ depart: '', arrivee: '', distance: '', source: '' }));
+  } }), 'Distance de référence enregistrée.').then((ok) => ok && setNouvelleRef({ depart: '', arrivee: '', distance: '', source: '' }));
   const desactiverReference = (r: Reference) => {
-    if (!window.confirm('Désactiver cette distance de référence ? Les validations passées gardent la valeur figée.')) return;
-    executer(() => supabase.from('distances_reference').update({ actif: false }).eq('id', r.id), 'Distance de référence désactivée.');
+    const motif = window.prompt('Motif de la désactivation (conservé au journal). Les validations passées gardent la valeur figée.');
+    if (!motif?.trim()) return;
+    executer(() => supabase.rpc('desactiver_distance_reference', { p_id: r.id, p_motif: motif.trim() }), 'Distance de référence désactivée.');
   };
   const exporter = () => exportToCSV((voyages ?? []).map((v) => {
     const m = mesurer(relevesDe(v.id)); const d = distanceDe(v.id);

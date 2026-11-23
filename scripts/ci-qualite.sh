@@ -46,6 +46,20 @@ if ! bash scripts/controle-ordre-migrations.sh; then
   ECHEC=1
 fi
 
+# Ecritures directes du navigateur sur les tables (T2-16, D-195 proposee) :
+# cliquet, a baisser a chaque table migree vers une fonction serveur.
+ECRITURES_NOW=$(node scripts/compter-ecritures-directes.mjs)
+echo "ecritures : $ECRITURES_NOW ecriture(s) directe(s) cote client (baseline ${ECRITURES_DIRECTES_BASELINE:-absente})"
+if [ -z "${ECRITURES_DIRECTES_BASELINE:-}" ] || ! [[ "$ECRITURES_NOW" =~ ^[0-9]+$ ]]; then
+  echo "::error::Compteur des ecritures directes indisponible ou baseline absente."
+  ECHEC=1
+elif [ "$ECRITURES_NOW" -gt "$ECRITURES_DIRECTES_BASELINE" ]; then
+  echo "::error::Regression : $ECRITURES_NOW ecritures directes > baseline $ECRITURES_DIRECTES_BASELINE. Ecrire par une fonction serveur (node scripts/compter-ecritures-directes.mjs --liste)."
+  ECHEC=1
+elif [ "$ECRITURES_NOW" -lt "$ECRITURES_DIRECTES_BASELINE" ]; then
+  echo "::notice::Ecritures directes en baisse : baisser ECRITURES_DIRECTES_BASELINE dans .github/ci-baseline.env."
+fi
+
 if [ "$ECHEC" -eq 0 ] && { [ "$TSC_NOW" -lt "$TSC_BASELINE" ] || [ "$LINT_WARNINGS" -lt "$LINT_WARN_BASELINE" ]; }; then
   echo "::notice::Dette reduite : pensez a baisser les baselines dans .github/ci-baseline.env dans cette meme PR."
 fi

@@ -59,15 +59,13 @@ test.describe('Dossier contractuel', () => {
     await page.screenshot({ path: 'test-results/contrats.png', fullPage: true });
   });
 
-  test('creation : devise ISO exigee, saisie envoyee telle quelle', async ({ page }) => {
+  test('creation : devise ISO exigee, saisie envoyee telle quelle a la fonction serveur', async ({ page }) => {
     await simulerApi(page, { profiles: CHARGE, role_permissions: DROITS });
     const corps: unknown[] = [];
-    await page.route('**/rest/v1/contrats*', (route) => {
-      if (route.request().method() === 'POST') {
-        corps.push(route.request().postDataJSON());
-        return route.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
-      }
-      return route.fallback();
+    // Ecriture par fonction serveur (lot T2) : le serveur cree le contrat en brouillon.
+    await page.route('**/rest/v1/rpc/definir_contrat', (route) => {
+      corps.push(route.request().postDataJSON());
+      return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
     });
     await ouvrir(page);
     await page.getByRole('link', { name: 'Nouveau contrat' }).click();
@@ -84,6 +82,7 @@ test.describe('Dossier contractuel', () => {
     await f.getByLabel('Devise (code ISO) *').fill('usd');
     await enregistrer.click();
     await expect.poll(() => corps.length).toBe(1);
-    expect(corps[0]).toMatchObject({ reference: 'NEEMBA-2026-01', nature: 'location', contrepartie: 'Neemba', devise: 'USD', statut: 'brouillon', delai_paiement_jours: null });
+    expect(corps[0]).toMatchObject({ p_id: null, p_donnees: { reference: 'NEEMBA-2026-01', nature: 'location', contrepartie: 'Neemba', devise: 'USD', delai_paiement_jours: null } });
+    expect((corps[0] as { p_donnees: Record<string, unknown> }).p_donnees).not.toHaveProperty('statut');
   });
 });

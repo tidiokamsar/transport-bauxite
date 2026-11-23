@@ -14,7 +14,9 @@ import { corpsVehicule, erreursVehicule, saisieDepuisVehicule } from './saisieVe
 // Creation et modification des champs descriptifs d'un engin en pleine page
 // (D-062, D-090 ; remplace VehicleModal). Le statut, la propriete et le
 // contrat passent par les actions de la fiche (fonctions serveur, journal) ;
-// le kilometrage par les releves de compteur (D-043).
+// le kilometrage par les releves de compteur (D-043). Creation et
+// modification par la fonction serveur definir_vehicule (perimetre de site,
+// journal_flotte ; lot T2, D-195 proposee).
 
 export const FormulaireVehicule = ({ id }: { id?: string }) => {
   const { sites } = useSite();
@@ -41,13 +43,10 @@ export const FormulaireVehicule = ({ id }: { id?: string }) => {
   const erreurs = erreursVehicule(f);
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     const corps: VehiculeDescriptif = corpsVehicule(f, siteProfil);
-    if (vehicule) {
-      const { error } = await supabase.from('vehicles').update(corps).eq('id', vehicule.id);
-      return error ? { erreur: error.message } : { vers: routeDetail(VUE_VEHICULES, vehicule.id) };
-    }
-    const { data, error } = await supabase.from('vehicles').insert(corps).select('id');
+    const { data, error } = await supabase.rpc('definir_vehicule', { p_id: vehicule?.id ?? null, p_donnees: corps, p_motif: null });
     if (error) return { erreur: error.message };
-    const nouveau = (data as { id: string }[] | null)?.[0]?.id;
+    if (vehicule) return { vers: routeDetail(VUE_VEHICULES, vehicule.id) };
+    const nouveau = typeof data === 'string' ? data : null;
     return { vers: nouveau ? routeDetail(VUE_VEHICULES, nouveau) : routeListe(VUE_VEHICULES) };
   };
 

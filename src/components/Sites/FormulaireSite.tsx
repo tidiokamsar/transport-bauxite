@@ -14,6 +14,8 @@ import {
 // Creation et modification d'un site en pleine page (D-090, remplace
 // SiteModal). Toutes les colonnes saisies sont rechargees depuis la ligne :
 // une modification ne remet jamais a vide un champ non touche (D-079).
+// Ecriture par la fonction serveur definir_site (perimetre, garde D-079,
+// journal commun ; lot T2, D-195 proposee).
 
 interface Compte { id: string; full_name: string | null; role: string }
 
@@ -56,13 +58,10 @@ export const FormulaireSite = ({ id }: { id?: string }) => {
 
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     const corps = corpsSite(f, site);
-    if (site) {
-      const { error } = await supabase.from('sites').update(corps).eq('id', site.id);
-      return error ? { erreur: error.message } : { vers: routeDetail(VUE_SITES, site.id) };
-    }
-    const { data, error } = await supabase.from('sites').insert([corps]).select('id');
+    const { data, error } = await supabase.rpc('definir_site', { p_id: site?.id ?? null, p_donnees: corps, p_motif: null });
     if (error) return { erreur: error.message };
-    const nouveau = (data as { id: string }[] | null)?.[0]?.id;
+    if (site) return { vers: routeDetail(VUE_SITES, site.id) };
+    const nouveau = typeof data === 'string' ? data : null;
     return { vers: nouveau ? routeDetail(VUE_SITES, nouveau) : routeListe(VUE_SITES) };
   };
 

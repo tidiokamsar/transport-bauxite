@@ -55,18 +55,25 @@ export const HabilitationsView = () => {
     if (error) { setErreur(error.message); return false; }
     setMessage(succes); await charger(); return true;
   };
-  const ajouter = () => executer(() => supabase.from('habilitations_chauffeur').insert({
+  // Ecritures par fonctions serveur journalisees (lot T2, D-195 proposee).
+  const ajouter = () => executer(() => supabase.rpc('definir_habilitation_chauffeur', { p_donnees: {
     driver_id: c('chauffeur'), type: c('type'), libelle: c('libelle').trim(), numero: c('numero').trim() || null,
     delivre_le: c('delivre'), expire_le: c('expire') || null, document_ref: c('piece').trim() || null,
-  }), 'Habilitation enregistrée.').then((ok) => { if (ok) { setOuvert(false); setChamps({}); } });
+  } }), 'Habilitation enregistrée.').then((ok) => { if (ok) { setOuvert(false); setChamps({}); } });
   const revoquer = (h: Habilitation) => {
     const motif = window.prompt(`Motif de la révocation de « ${h.libelle} »`);
     if (!motif?.trim()) return;
-    executer(() => supabase.from('habilitations_chauffeur').update({ revoque_le: new Date().toISOString(), motif_revocation: motif }).eq('id', h.id), 'Habilitation révoquée.');
+    executer(() => supabase.rpc('revoquer_habilitation_chauffeur', { p_id: h.id, p_motif: motif.trim() }), 'Habilitation révoquée.');
   };
   const basculerExigence = (type: string, exigee: boolean) => {
-    if (!window.confirm(exigee ? `Exiger « ${TYPES_HABILITATION[type as keyof typeof TYPES_HABILITATION]} » valide pour toute affectation au dispatch ?` : 'Lever cette exigence ?')) return;
-    executer(() => exigee ? supabase.from('habilitations_requises').insert({ type }) : supabase.from('habilitations_requises').delete().eq('type', type),
+    let motif: string | null = null;
+    if (exigee) {
+      if (!window.confirm(`Exiger « ${TYPES_HABILITATION[type as keyof typeof TYPES_HABILITATION]} » valide pour toute affectation au dispatch ?`)) return;
+    } else {
+      motif = window.prompt('Lever cette exigence : motif (conservé au journal)')?.trim() || null;
+      if (!motif) return;
+    }
+    executer(() => supabase.rpc('definir_habilitation_requise', { p_type: type, p_exigee: exigee, p_motif: motif }),
       exigee ? 'Exigence ajoutée : le dispatch la contrôle désormais.' : 'Exigence levée.');
   };
   const pret = c('chauffeur') && c('type') && c('libelle').trim() && c('delivre') && (!c('expire') || c('expire') >= c('delivre'));

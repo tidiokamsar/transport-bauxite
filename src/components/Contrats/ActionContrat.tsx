@@ -73,14 +73,14 @@ export const ActionContrat = ({ id, action, requete }: { id: string; action: str
       <PageAction
         {...commun}
         titre={`Changer le statut de ${c?.reference ?? 'ce contrat'}`}
-        description={c && <>Statut actuel : <b>{STATUTS[c.statut]?.libelle ?? c.statut}</b>. Le changement est journalisé par le serveur (journal du contrat).</>}
-        motif="aucun"
+        description={c && <>Statut actuel : <b>{STATUTS[c.statut]?.libelle ?? c.statut}</b>. Le changement est journalisé avec son motif par le serveur (journal du contrat).</>}
+        motif="obligatoire"
         libelleConfirmer="Enregistrer le statut"
         interdit={sansDroit}
         pret={Boolean(champs.statut) && champs.statut !== c?.statut}
         messageSucces="Statut du contrat mis à jour."
-        onExecuter={async () => {
-          const { error } = await supabase.from('contrats').update({ statut: champs.statut }).eq('id', id);
+        onExecuter={async (motif) => {
+          const { error } = await supabase.rpc('changer_statut_contrat', { p_contrat: id, p_statut: champs.statut, p_motif: motif });
           return error ? error.message : null;
         }}
       >
