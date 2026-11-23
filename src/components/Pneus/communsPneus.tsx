@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { naviguer, routeDetail } from '../ui/routeur';
+import { adresseCanonique, naviguer, routeDetail } from '../ui/routeur';
 import { Puce } from '../ui/Panneau';
 import { VUE_PNEUS, appeler } from './socle';
 
@@ -26,7 +26,7 @@ export const Douchette = ({ action, libelle = 'Code SIGTB ou numéro de série' 
     if (!id) { setMessage(`Aucun pneu « ${s} » dans votre périmètre.`); return; }
     setMessage('');
     setSaisie('');
-    naviguer(action ? `#/${VUE_PNEUS}/${id}/${action}` : routeDetail(VUE_PNEUS, id));
+    naviguer(action ? adresseCanonique(`#/${VUE_PNEUS}/${id}/${action}`) : routeDetail(VUE_PNEUS, id));
   };
   return (
     <form onSubmit={chercher} role="search" aria-label={libelle} className="flex flex-wrap items-center gap-2">

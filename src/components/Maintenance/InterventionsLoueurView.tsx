@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
-import { routeDetail, useRoute } from '../ui/routeur';
+import { adresseCanonique, routeDetail, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import {
   CANAUX, LIBELLE_STATUT_INTERVENTION, TEINTES_INTERVENTION, VUE_INTERVENTIONS, type StatutIntervention,
@@ -35,7 +35,7 @@ export const InterventionsLoueurView = () => {
     return (
       <RenvoiFiche titre="Demander l'intervention du loueur" texte={TEXTE_FM} saisir={routeSaisieDemandeNeemba()}
         imprimer={immobilisation ? { libelle: 'Imprimer la fiche FM', vers: routeImpressionDemandeNeemba(immobilisation) } : undefined}
-        retour={{ libelle: 'Interventions Neemba', vers: `#/${VUE_INTERVENTIONS}` }} />
+        retour={{ libelle: 'Interventions Neemba', vers: adresseCanonique(`#/${VUE_INTERVENTIONS}`) }} />
     );
   }
   if (route.mode === 'action' && route.action) return <ActionInterventionVue id={route.id ?? ''} action={route.action} />;

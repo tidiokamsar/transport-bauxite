@@ -7,7 +7,7 @@ import { Informations, OngletPieces, PageDetail } from '../ui/PageDetail';
 import { PageListe } from '../ui/PageListe';
 import { Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { lire, trouver, type Lecture } from '../ui/lecture';
-import { routeDetail, useRoute } from '../ui/routeur';
+import { adresseCanonique, routeDetail, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import type { DefinitionServeur } from '../ui/listeServeur';
 import { requetePaginee } from '../ui/requeteListe';
@@ -263,7 +263,7 @@ const DetailEvenement = ({ id }: { id: string }) => {
                 ['Objet métier rattaché', e.objet_type ? `${e.objet_type} ${e.objet_id}` : null],
               ] },
             ]} />
-            <p className="text-xs text-stone-500">Qualification et traitement : <a className="text-orange-700 underline" href="#/alerts">Centre des décisions</a> (D-160).</p>
+            <p className="text-xs text-stone-500">Qualification et traitement : <a className="text-orange-700 underline" href={adresseCanonique('#/alerts')}>Centre des décisions</a> (D-160).</p>
           </div>
         ) },
         { id: 'position', libelle: 'Position', contenu: position.length ? (

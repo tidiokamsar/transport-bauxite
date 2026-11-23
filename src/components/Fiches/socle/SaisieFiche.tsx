@@ -9,6 +9,7 @@ import {
   champsFormulaire, champsSection, dateFr, grilleDe, heureEtape, heureVersIso, isoVersHeure, lireFeuille, sectionDe, totalLitres, trouverFiche,
   type ColonneGabarit, type Feuille,
 } from './socle';
+import { adresseCanonique } from '../../ui/routeur';
 
 // « Saisir une fiche » (D-138, gestes 3 et 4), meme page dans chaque module :
 // le numero est tape ou scanne (douchette : numero puis Entree) ; l'ecran
@@ -290,7 +291,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
       <div>
         <h1 className="text-2xl font-black text-stone-900">Saisir une fiche</h1>
         <p className="text-stone-500">Taper ou scanner le numéro imprimé sur la feuille. L'écran reprend les cases du papier.</p>
-        <a href={`#/${vue}`} className="text-sm font-medium text-stone-600 hover:underline">Retour au module</a>
+        <a href={adresseCanonique(`#/${vue}`)} className="text-sm font-medium text-stone-600 hover:underline">Retour au module</a>
       </div>
       <form onSubmit={(e) => { e.preventDefault(); ouvrir(numero); }} className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col text-sm font-medium text-stone-700">

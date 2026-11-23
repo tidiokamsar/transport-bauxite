@@ -6,7 +6,7 @@ import { BOUTON_PRINCIPAL, BOUTON_SECONDAIRE, CHAMP_FENETRE } from '../ui/Fenetr
 import { FilAriane } from '../ui/PageDetail';
 import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
 import { arianeModule } from '../ui/pages';
-import { naviguer, routeAction } from '../ui/routeur';
+import { adresseCanonique, naviguer, routeAction } from '../ui/routeur';
 import { messageErreur } from './controle';
 import {
   BANDEAU_SIMULATION, CONFIANCE, TYPES_HYPOTHESE, libelleType, resumeHypothese, routeScenario, valeur,
@@ -416,7 +416,7 @@ export const PageScenario = ({ id, sites, shifts }: { id: string; sites: Site[];
 
   return (
     <div className="space-y-4">
-      <FilAriane elements={arianeModule('dispatch', 'Dispatch', { libelle: 'Simulation', vers: '#/dispatch?onglet=simulation' }, { libelle: scenario.nom })} />
+      <FilAriane elements={arianeModule('dispatch', 'Dispatch', { libelle: 'Simulation', vers: adresseCanonique('#/dispatch?onglet=simulation') }, { libelle: scenario.nom })} />
       <div>
         <h1 className="text-2xl font-black text-stone-900">{scenario.nom}</h1>
         <p className="text-sm text-stone-500">{nomSite.get(scenario.site_id) ?? 'Site'} · {scenario.date_base} · {scenario.shift_id ? shifts.find((s) => s.id === scenario.shift_id)?.display_name ?? 'Shift' : 'Journée'} · projection depuis {dateHeure(scenario.instant_base)}{scenario.description ? ` · ${scenario.description}` : ''}</p>

@@ -4,7 +4,7 @@ import { useSite } from '../../contexts/SiteContext';
 import { PageListe } from '../ui/PageListe';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { lire } from '../ui/lecture';
-import { naviguer, routeDetail, useRoute } from '../ui/routeur';
+import { adresseCanonique, naviguer, routeDetail, useRoute } from '../ui/routeur';
 import { ETATS, PHASES, estEtat, phaseDe, type Phase } from '../Trips/cycle';
 import { ETATS_FICHE } from '../Fiches/cycleFiche';
 import {
@@ -72,12 +72,12 @@ export const VueGeneraleOperations = () => {
   }, [fiches]);
 
   const tuiles: { titre: string; vers: string; valeur: string; detail: string }[] = [
-    { titre: 'Planification et shifts', vers: avecContexte('#/postes', ctx), valeur: postes ? String(postes.length) : '—', detail: 'instances de shift à cette date' },
-    { titre: 'Dispatch', vers: avecContexte('#/dispatch', ctx), valeur: voyages ? String(parPhase.prevu) : '—', detail: 'voyages à affecter ou affectés' },
-    { titre: 'Voyages & Rotations', vers: avecContexte('#/trips', ctx), valeur: voyages ? String(voyages.length) : '—', detail: 'voyages du jour' },
-    { titre: 'Fiches du jour', vers: '#/mes-validations', valeur: fiches ? String(fiches.length) : '—', detail: 'fiches datées du jour ; à valider dans Mes validations' },
-    { titre: 'Pesée CBG', vers: avecContexte('#/tickets-cbg', ctx), valeur: anomalies === null ? '—' : String(anomalies), detail: 'anomalies de pesée non clôturées (tous jours)' },
-    { titre: 'Journal des événements', vers: avecContexte('#/operations-journal', ctx), valeur: '', detail: 'chronologie unifiée' },
+    { titre: 'Planification et shifts', vers: avecContexte(adresseCanonique('#/postes'), ctx), valeur: postes ? String(postes.length) : '—', detail: 'instances de shift à cette date' },
+    { titre: 'Dispatch', vers: avecContexte(adresseCanonique('#/dispatch'), ctx), valeur: voyages ? String(parPhase.prevu) : '—', detail: 'voyages à affecter ou affectés' },
+    { titre: 'Voyages & Rotations', vers: avecContexte(adresseCanonique('#/trips'), ctx), valeur: voyages ? String(voyages.length) : '—', detail: 'voyages du jour' },
+    { titre: 'Fiches du jour', vers: adresseCanonique('#/mes-validations'), valeur: fiches ? String(fiches.length) : '—', detail: 'fiches datées du jour ; à valider dans Mes validations' },
+    { titre: 'Pesée CBG', vers: avecContexte(adresseCanonique('#/tickets-cbg'), ctx), valeur: anomalies === null ? '—' : String(anomalies), detail: 'anomalies de pesée non clôturées (tous jours)' },
+    { titre: 'Journal des événements', vers: avecContexte(adresseCanonique('#/operations-journal'), ctx), valeur: '', detail: 'chronologie unifiée' },
   ];
 
   return (
@@ -183,7 +183,7 @@ const AnomaliesOperations = () => {
     <PageListe<Anomalie>
       vue="operations-anomalies" titre="Anomalies et écarts" sousTitre="Anomalies de pesée (rapprochement des deux sources, D-081). Le traitement se fait dans Pesée CBG ; ici on les retrouve par voyage."
       lignes={lignes} erreur={erreur} cle={(a) => a.id} libelleOuverture={(a) => `Anomalie ${a.categorie}`}
-      ouvrir={(a) => naviguer(a.trip_id ? routeDetail('trips', a.trip_id, 'anomalies') : '#/tickets-cbg')}
+      ouvrir={(a) => naviguer(a.trip_id ? routeDetail('trips', a.trip_id, 'anomalies') : adresseCanonique('#/tickets-cbg'))}
       colonnes={[
         { id: 'voyage', libelle: 'Voyage', valeur: (a) => (a.trip_id ? refs[a.trip_id] ?? a.trip_id.slice(0, 8) : 'Non identifié') },
         { id: 'categorie', libelle: 'Catégorie', valeur: (a) => a.categorie },

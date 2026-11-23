@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
-import { routeAction, useRoute } from '../ui/routeur';
+import { adresseCanonique, routeAction, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { formatNombre } from '../Dashboard/indicateurs';
 import {
@@ -68,7 +68,7 @@ const EtatNeemba = () => {
   const { hasPermission } = useAuth();
   return (
     <div className="space-y-4">
-      <a href={`#/${VUE_IMMOBILISATIONS}`} className="text-sm font-semibold text-orange-800 hover:underline">← Immobilisations</a>
+      <a href={adresseCanonique(`#/${VUE_IMMOBILISATIONS}`)} className="text-sm font-semibold text-orange-800 hover:underline">← Immobilisations</a>
       <DocumentOfficielPeriode modele="ETAT-NEEMBA" titre="État contradictoire Neemba" unJour={false} siteObligatoire={false}
         peutGenerer={hasPermission('maintenance', 'create') || hasPermission('maintenance', 'edit')}
         description="Heures de marche des fiches validées, immobilisations par imputation, interventions demandées au loueur et factures du loueur contrôlées, engin par engin (engins loués du registre Flotte). Visa du chef de maintenance, puis signature du directeur général avec cachet physique." />
@@ -82,7 +82,7 @@ const TEXTE_FIMM = "Les immobilisations se déclarent par la fiche FIMM : Imprim
 const RenvoiImmobilisation = () => (
   <RenvoiFiche titre="Déclarer une immobilisation" texte={TEXTE_FIMM} saisir={routeSaisieRemise()}
     imprimer={{ libelle: 'Imprimer une fiche FIMM', vers: routeAction(VUE_IMMOBILISATIONS, 'fiche', 'imprimer') }}
-    retour={{ libelle: 'Immobilisations', vers: `#/${VUE_IMMOBILISATIONS}` }} />
+    retour={{ libelle: 'Immobilisations', vers: adresseCanonique(`#/${VUE_IMMOBILISATIONS}`) }} />
 );
 
 const moisCourant = () => {
@@ -232,7 +232,7 @@ const ListeImmobilisations = () => {
           <a href={routeAction(VUE_IMMOBILISATIONS, 'fiche', 'imprimer')} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
             <Printer className="h-4 w-4" /> Imprimer une fiche d'immobilisation
           </a>
-          <a href={`#/${VUE_IMMOBILISATIONS}/${ID_ETAT_NEEMBA}`} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+          <a href={adresseCanonique(`#/${VUE_IMMOBILISATIONS}/${ID_ETAT_NEEMBA}`)} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
             État contradictoire Neemba
           </a>
           <a href={routeSaisieRemise()} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">

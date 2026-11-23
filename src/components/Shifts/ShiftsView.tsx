@@ -11,7 +11,7 @@ import { PageListe } from '../ui/PageListe';
 import { Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { useSaisie } from '../ui/pages';
 import { lire, trouver } from '../ui/lecture';
-import { poserAnnonce, routeAction, routeDetail, routeModifier, routeNouveau, useRoute } from '../ui/routeur';
+import { adresseCanonique, poserAnnonce, routeAction, routeDetail, routeModifier, routeNouveau, useRoute } from '../ui/routeur';
 import type { EvenementHistorique } from '../ui/evenements';
 import { dureeMinutes, erreurSaisieShift, estDeNuit, type SaisieShift, type Shift } from './shifts';
 
@@ -150,7 +150,7 @@ const FormulaireShift = ({ id }: { id?: string }) => {
         if (error) return { erreur: error.message };
         poserAnnonce(id ? 'Shift modifié.' : 'Shift créé : il est proposé dans la planification, le dispatch, les postes et les fiches.');
         const nouvelId = id ?? (typeof data === 'string' ? data : null);
-        return { vers: nouvelId ? routeDetail(VUE, nouvelId) : '#/shifts' };
+        return { vers: nouvelId ? routeDetail(VUE, nouvelId) : adresseCanonique('#/shifts') };
       }}>
       <SectionFormulaire titre="Shift">
         {champ('libelle', 'Libellé affiché *')}

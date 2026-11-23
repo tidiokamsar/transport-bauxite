@@ -12,7 +12,7 @@ import { chargerTonnages, type TonnageVoyage } from '../../lib/tonnage';
 import { COLONNES_VOYAGE, type Voyage } from './types';
 import { NouveauVoyage, type Option } from './NouveauVoyage';
 import { RapportsVoyages } from './RapportsVoyages';
-import { ecrireRoute, naviguer, routeDetail, routeListe, routeNouveau, useRoute } from '../ui/routeur';
+import { adresseCanonique, ecrireRoute, naviguer, routeDetail, routeListe, routeNouveau, useRoute } from '../ui/routeur';
 import { FenetreEnPage } from '../ui/Fenetre';
 import { FilAriane } from '../ui/PageDetail';
 import { arianeModule } from '../ui/pages';
@@ -234,7 +234,7 @@ const RegistreVoyages = () => {
             <BarChart3 className="h-4 w-4" /> Rapports par axe
           </button>
           {peutEcrire && (
-            <a href="#/trips/fiche/imprimer" className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm hover:bg-stone-50">
+            <a href={adresseCanonique('#/trips/fiche/imprimer')} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm hover:bg-stone-50">
               <Printer className="h-4 w-4" /> Imprimer une fiche d'écart
             </a>
           )}

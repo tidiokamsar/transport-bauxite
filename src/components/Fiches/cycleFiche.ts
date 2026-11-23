@@ -2,6 +2,7 @@
 // transition_fiche_autorisee (migration 20261121215000) pour proposer les
 // actions ; le serveur reste seul juge et refuse le reste.
 import type { TeintePuce } from '../ui/Panneau';
+import { adresseCanonique } from '../ui/routeur';
 
 export const VUE_FICHES = 'fiches';
 
@@ -114,7 +115,7 @@ export const ligneVersServeur = (s: LigneRotationSaisie): Record<string, unknown
 };
 
 /** Adresse d'une action groupee sur plusieurs fiches (impression, remise, retour). */
-export const routeLot = (action: string, ids: string[]) => `#/fiches/lot/${action}?ids=${ids.map(encodeURIComponent).join(',')}`;
+export const routeLot = (action: string, ids: string[]) => adresseCanonique(`#/fiches/lot/${action}?ids=${ids.map(encodeURIComponent).join(',')}`);
 
 /** Identifiants d'un lot lus dans l'adresse ; seuls des identifiants plausibles sont gardes. */
 export const idsDuLot = (brut: string | undefined): string[] =>

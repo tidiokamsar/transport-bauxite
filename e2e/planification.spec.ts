@@ -140,7 +140,7 @@ test.describe('Planification', () => {
 
   test('le tableau de bord reprend l\'objectif du jour', async ({ page }) => {
     await simulerApi(page, { ...REFERENTIEL, v_realisation_objectifs: [objectif()] });
-    await page.goto('/');
+    await page.goto('/tableau-de-bord');
     await expect(page.getByText('4 800 T')).toBeVisible();
     await expect(page.getByText('-3 600 T')).toBeVisible();
     await expect(page.getByText('25 %')).toBeVisible();

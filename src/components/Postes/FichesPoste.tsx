@@ -7,6 +7,7 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { Panneau, ReferentielVide } from '../ui/Panneau';
 import { LIBELLE_STATUT_POSTE, VUE_POSTES, type StatutPoste } from './postes';
 import { FICHES_POSTE, estTypeFichePoste, type TypeFichePoste } from './typesFichesPoste';
+import { adresseCanonique } from '../ui/routeur';
 
 // Fiches du poste (D-174, socle D-138) : FPR (feuille de presence) et FCS
 // (cloture et passation) s'impriment depuis le poste, preremplies (site,
@@ -68,7 +69,7 @@ export const ImpressionFichePoste = ({ posteInitial = '', typeInitial = '' }: { 
       <div>
         <h1 className="text-2xl font-black text-stone-900">Imprimer une fiche de poste</h1>
         <p className="text-stone-500">Feuille de présence (FPR) ou clôture et passation (FCS), préremplie depuis le poste : site, date, shift et chef de poste.</p>
-        <a href={`#/${VUE_POSTES}`} className="text-sm font-medium text-stone-600 hover:underline">Retour au module</a>
+        <a href={adresseCanonique(`#/${VUE_POSTES}`)} className="text-sm font-medium text-stone-600 hover:underline">Retour au module</a>
       </div>
       {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
       {!peutEcrire && <p role="status" className="rounded-lg bg-stone-100 p-3 text-sm text-stone-600">Droit d'écriture sur la planification requis pour imprimer une fiche de poste.</p>}
