@@ -42,7 +42,7 @@ test.describe('Périmètre site', () => {
 
     await ouvrir(page);
     await page.getByRole('button', { name: 'Paramètres' }).click();
-    await page.getByRole('button', { name: 'Organisations' }).click();
+    await page.getByRole('link', { name: 'Organisations' }).click();
     await expect(page.getByText('Kogon Mining SARL')).toBeVisible();
     await page.getByPlaceholder('Raison sociale de la nouvelle organisation').fill('Société partenaires SA');
     await page.getByRole('button', { name: 'Créer' }).click();

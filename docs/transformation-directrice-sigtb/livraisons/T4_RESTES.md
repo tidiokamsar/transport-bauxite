@@ -52,7 +52,14 @@ Classes brutes remplacees par les roles (`text-texte*`, `border-bordure*`, `bg-s
 
 ## 3. Controles
 
-Voir la description de la PR (resultats de `npm run typecheck`, `bash scripts/ci-qualite.sh`, `npx vitest run`, suite Playwright complete).
+| Controle | Resultat |
+|---|---|
+| `npm run typecheck` | 0 erreur |
+| `bash scripts/ci-qualite.sh` | 0 erreur lint, 14 avertissements (baseline abaissee de 15 a 14), 0 ecriture directe, migrations conformes |
+| `npx vitest run` | 514 tests : 512 reussis, 2 a faire, 0 echec (delai du test qui lit tout `src/` porte a 30 s : 6 a 8 s mesures sur disque lent) |
+| Playwright complet (API simulee, `E2E_PORT=5293`) | 185 tests : 179 reussis au premier passage (21,4 min) ; les 6 echecs (onglets de l'Administration devenus des liens, formulaire du nouveau voyage) corriges dans les specs puis rejoues : `voyages`, `organisation`, `perimetre-site`, `corrections-ecrans` 17/17 |
+
+Le port par defaut 5174 est partage avec les autres copies (`reuseExistingServer`) : un premier passage a vise le serveur d'une autre copie, puis s'est arrete (connexion refusee) ; il a ete abandonne et relance sur un port propre.
 
 ## 4. Restes
 
