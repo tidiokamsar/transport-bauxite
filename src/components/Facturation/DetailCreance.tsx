@@ -201,7 +201,7 @@ export const LettreRelance = ({ id, niveau }: { id: string; niveau: number }) =>
         <FilAriane elements={arianeModule(VUE_RECOUVREMENT, MODULE, { libelle: c?.numero ?? 'Créance', vers: routeDetail(VUE_RECOUVREMENT, id) }, { libelle: 'Lettre de relance' })} />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <a href={routeDetail(VUE_RECOUVREMENT, id, 'relations')} className="inline-flex items-center gap-1 text-sm font-medium text-stone-600 hover:text-stone-900"><ArrowLeft className="h-4 w-4" /> Retour à la fiche</a>
-          <button type="button" onClick={() => window.print()} disabled={!c || !r} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
+          <button type="button" onClick={() => window.print()} disabled={!c || !r} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
         </div>
       </div>
       {erreur ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>

@@ -171,7 +171,7 @@ export const TopBar = ({
         >
           <Inbox className="h-6 w-6" />
           {!!aTraiter && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-600 px-1 text-[11px] font-bold text-white ring-2 ring-white">
+            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-action px-1 text-[11px] font-bold text-white ring-2 ring-white">
               {aTraiter > 99 ? '99+' : aTraiter}
             </span>
           )}
@@ -185,7 +185,7 @@ export const TopBar = ({
         >
           <Bell className="h-6 w-6" />
           {!!alertes && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white ring-2 ring-white">
+            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold text-white ring-2 ring-white">
               {alertes > 99 ? '99+' : alertes}
             </span>
           )}
@@ -213,7 +213,7 @@ export const TopBar = ({
         {menu === 'aide' && (
           <div className="absolute right-14 top-14 z-50 w-80 rounded-2xl border border-stone-200 bg-white p-4 text-sm text-stone-600 shadow-xl">
             <p className="font-semibold text-stone-900">Aide</p>
-            <a href={adresseAide(route.vue || 'dashboard')} target="_blank" rel="noopener" className="mt-2 block font-semibold text-orange-700 underline underline-offset-2">
+            <a href={adresseAide(route.vue || 'dashboard')} target="_blank" rel="noopener" className="mt-2 block font-semibold text-lien underline underline-offset-2">
               {aGuide(route.vue || 'dashboard') ? `Guide : ${sousTitre}` : 'Centre d\'aide'}
             </a>
             <ul className="mt-2 space-y-1">
@@ -232,7 +232,7 @@ export const TopBar = ({
             <div className="border-b border-stone-100 px-4 py-3">
               <p className="truncate font-semibold text-stone-900">{profile?.full_name}</p>
               <p className="truncate text-sm text-stone-500">{user?.email}</p>
-              <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-orange-600">
+              <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-lien">
                 {LIBELLES_ROLE[profile?.role ?? ''] ?? profile?.role}
               </p>
             </div>

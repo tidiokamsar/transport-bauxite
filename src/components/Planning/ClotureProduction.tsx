@@ -191,7 +191,7 @@ export const ClotureProduction = ({ date, siteId, sites, peutEcrire }: {
                   <span className="mb-1 block font-medium text-stone-700">Commentaire</span>
                   <textarea value={commentaire} onChange={(e) => setCommentaire(e.target.value)} rows={2} className={CHAMP} />
                 </label>
-                <button onClick={cloturer} disabled={enCours} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 font-bold text-white disabled:opacity-60">
+                <button onClick={cloturer} disabled={enCours} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 font-bold text-white disabled:opacity-60">
                   <Lock className="h-4 w-4" /> {enCours ? 'Clôture...' : 'Clôturer la journée'}
                 </button>
                 <p className="text-xs text-stone-500">La journée doit être terminée. La clôture fige le bilan et les objectifs du site pour cette date ; elle s'annule avec un motif.</p>

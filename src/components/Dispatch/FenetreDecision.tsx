@@ -122,7 +122,7 @@ export const FenetreDecision = ({
         <button
           type="submit"
           disabled={enCours || !motif.trim() || (!refus && (!camion || !chauffeur))}
-          className={`rounded-lg px-5 py-2 text-sm font-bold text-white disabled:opacity-50 ${refus ? 'bg-red-600' : 'bg-gradient-to-r from-orange-500 to-orange-700'}`}
+          className={`rounded-lg px-5 py-2 text-sm font-bold text-white disabled:opacity-50 ${refus ? 'bg-red-600' : 'bg-action hover:bg-action-survol'}`}
         >
           {enCours ? 'Enregistrement...' : refus ? 'Refuser' : 'Enregistrer la décision'}
         </button>

@@ -188,11 +188,11 @@ const TableauPlanification = () => {
             aria-label="Date du plan"
           />
           {peutEcrire && (aucunSite ? (
-            <button type="button" disabled className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow disabled:opacity-50">
+            <button type="button" disabled className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow disabled:opacity-50">
               <Plus className="h-4 w-4" /> Définir un objectif
             </button>
           ) : (
-            <a href={ecrireRoute({ vue: VUE_PLANIFICATION, mode: 'nouveau', requete: { date, ...(siteId ? { site: siteId } : {}) } })} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
+            <a href={ecrireRoute({ vue: VUE_PLANIFICATION, mode: 'nouveau', requete: { date, ...(siteId ? { site: siteId } : {}) } })} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
               <Plus className="h-4 w-4" /> Définir un objectif
             </a>
           ))}

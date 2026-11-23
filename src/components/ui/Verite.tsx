@@ -1,0 +1,55 @@
+import type { ReactNode } from 'react';
+import { BadgeCheck, CheckCircle2, CircleDashed, Clock, CloudOff, FlaskConical, Hourglass, Minus, Sigma, Waves } from 'lucide-react';
+import { CLASSES_VERITE, NIVEAUX_VERITE, type NiveauVerite } from './niveauxVerite';
+
+// Rendu visible des niveaux de verite (lot T4, doc 18 section 2.5) : icone
+// et libelle toujours, jamais la couleur seule. Le niveau « estime » est
+// visible et toujours etiquete « non facturable » (KD-21).
+
+const ICONES: Record<NiveauVerite, typeof Minus> = {
+  officiel: BadgeCheck,
+  valide: CheckCircle2,
+  saisi: CircleDashed,
+  provisoire: Hourglass,
+  estime: Waves,
+  calcule: Sigma,
+  en_file: CloudOff,
+  ancien: Clock,
+  simule: FlaskConical,
+  absent: Minus,
+};
+
+/** Pastille de niveau de verite, reutilisable dans une liste, une tuile ou une legende. */
+export const BadgeVerite = ({ niveau, libelle, className = '' }: { niveau: NiveauVerite; libelle?: string; className?: string }) => {
+  const Icone = ICONES[niveau];
+  const def = NIVEAUX_VERITE[niveau];
+  return (
+    <span title={def.signification} data-verite={niveau}
+      className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold ${CLASSES_VERITE[niveau]} ${niveau === 'simule' ? 'border border-dashed border-current' : ''} ${className}`}>
+      <Icone className="h-3 w-3 shrink-0" aria-hidden="true" />
+      {libelle ?? def.libelle}
+    </span>
+  );
+};
+
+/**
+ * Valeur qualifiee : la valeur, puis sa pastille (sauf officiel et valide,
+ * rendus normalement). `absent` affiche « Sans données », jamais 0.
+ */
+export const Verite = ({ niveau, source, heure, children }: {
+  niveau: NiveauVerite;
+  /** Table, vue ou regle d'origine (infobulle). */
+  source?: string;
+  heure?: Date | null;
+  children?: ReactNode;
+}) => {
+  const def = NIVEAUX_VERITE[niveau];
+  if (niveau === 'absent') return <BadgeVerite niveau="absent" />;
+  const details = [def.signification, source && `Source : ${source}`, heure && `Heure : ${heure.toLocaleString('fr-FR')}`].filter(Boolean).join('\n');
+  return (
+    <span title={details} className={`inline-flex flex-wrap items-center gap-1.5 ${niveau === 'ancien' ? 'opacity-70' : ''}`}>
+      <span className={`tabular-nums ${def.italique ? 'italic' : ''}`}>{children}</span>
+      {niveau !== 'officiel' && niveau !== 'valide' && <BadgeVerite niveau={niveau} />}
+    </span>
+  );
+};

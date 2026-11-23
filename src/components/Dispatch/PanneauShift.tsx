@@ -103,7 +103,7 @@ export const PanneauShift = ({
           {actions.map((a) => (
             <button key={a} type="button" onClick={() => setFenetre(a)}
               className={a === 'annuler' ? 'rounded-xl border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-700'
-                : a === 'preparer' ? 'rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-3 py-2 text-sm font-bold text-white'
+                : a === 'preparer' ? 'rounded-xl bg-action hover:bg-action-survol px-3 py-2 text-sm font-bold text-white'
                   : 'rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-800'}>
               {LIBELLES[a]}
             </button>

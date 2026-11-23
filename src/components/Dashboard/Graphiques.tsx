@@ -62,7 +62,7 @@ export const BarresProduction = ({
       {graduations.map((g) => (
         <g key={g}>
           <line x1={marge.g} x2={L - marge.d} y1={y(g)} y2={y(g)} stroke="#eee7e0" />
-          <text x={marge.g - 8} y={y(g) + 4} textAnchor="end" fontSize="11" fill="#78716c">
+          <text x={marge.g - 8} y={y(g) + 4} textAnchor="end" fontSize="11" className="fill-texte-3">
             {formatNombre(g)}
           </text>
         </g>
@@ -73,7 +73,7 @@ export const BarresProduction = ({
         return (
           <g key={p.heure}>
             {p.tonnes > 0 && <rect x={x} y={y(p.tonnes)} width={w} height={y(0) - y(p.tonnes)} rx="3" fill="url(#barre-degrade)" />}
-            <text x={x + w / 2} y={H - 8} textAnchor="middle" fontSize="11" fill="#57534e">
+            <text x={x + w / 2} y={H - 8} textAnchor="middle" fontSize="11" className="fill-texte-2">
               {String(p.heure).padStart(2, '0')}h
             </text>
           </g>

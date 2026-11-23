@@ -75,7 +75,7 @@ export const Sidebar = ({ currentView, onViewChange, ouvert: tiroirOuvert = fals
             niveau > 0 ? 'min-h-10 py-2 pl-11 pr-3 text-[13px]' : 'min-h-10 px-3 py-2.5 text-[15px]'
           } ${
             actif
-              ? 'bg-gradient-to-r from-orange-500 to-orange-600 font-semibold text-white shadow-lg shadow-orange-900/30'
+              ? 'bg-action font-semibold text-action-texte shadow-lg shadow-orange-900/30'
               : groupeActif
                 ? 'text-white'
                 : 'text-stone-200/85 hover:bg-white/10 hover:text-white'
@@ -94,7 +94,7 @@ export const Sidebar = ({ currentView, onViewChange, ouvert: tiroirOuvert = fals
     <>
     {tiroirOuvert && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" aria-hidden="true" onClick={onFermer} />}
     <aside
-      className={`fixed inset-y-0 left-0 z-50 flex h-full w-[17.5rem] max-w-[85vw] flex-shrink-0 flex-col bg-gradient-to-b from-[#3d1f15] via-[#331a11] to-[#24120b] text-white shadow-2xl transition-transform duration-200 lg:static lg:z-auto lg:h-screen lg:max-w-none lg:translate-x-0 ${
+      className={`fixed inset-y-0 left-0 z-50 flex h-full w-[17.5rem] max-w-[85vw] flex-shrink-0 flex-col bg-gradient-to-b from-menu-haut via-menu-milieu to-menu-bas text-white shadow-2xl transition-transform duration-200 lg:static lg:z-auto lg:h-screen lg:max-w-none lg:translate-x-0 ${
         tiroirOuvert ? 'translate-x-0' : '-translate-x-full'
       }`}
     >
