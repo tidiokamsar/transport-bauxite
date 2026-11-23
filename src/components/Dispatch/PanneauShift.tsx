@@ -3,7 +3,6 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { ETATS_POSTE, actionsPoste, type EtatPoste } from './controle';
 import { FenetreClotureShift, FenetreEtatShift, FenetrePreparationShift, type InstanceShift } from './FenetresShift';
-import { FenetreEnPage } from '../ui/Fenetre';
 import { naviguer, routeDetail, routeListe, useRoute } from '../ui/routeur';
 
 // Instance du shift (D-087) : etat, transitions, plan versionne, journal.
@@ -69,31 +68,29 @@ export const PanneauShift = ({
 
   const etat = (instance?.statut ?? null) as EtatPoste | null;
   const actions = instance === undefined ? [] : actionsPoste(etat);
-  const fait = () => { setFenetre(null); onModifie(); };
   const LIBELLES: Record<string, string> = {
     planifier: 'Planifier le shift', ouvrir: 'Ouvrir le shift', demarrer: 'Démarrer le shift',
     preparer: 'Préparer le shift', cloturer: 'Clôturer le shift', annuler: 'Annuler le shift',
   };
 
   if (fenetre) {
-    return (
-      <FenetreEnPage>
-        {fenetre === 'cloturer' && !instance
-          ? <p role="status" className="py-8 text-center text-sm text-texte-3">{instance === undefined ? 'Chargement…' : 'Aucune instance de shift à clôturer.'}</p>
-          : <>
-      {fenetre && ['planifier', 'ouvrir', 'demarrer', 'annuler'].includes(fenetre) && (
-              <FenetreEtatShift mode={fenetre as 'planifier'} date={date} site={site} shift={shift} instance={instance ?? null} libelle={libelle} onFermer={() => setFenetre(null)} onFait={fait} />
-            )}
-            {fenetre === 'cloturer' && instance && (
-              <FenetreClotureShift instance={instance} libelle={libelle} nonTermines={nonTermines} onFermer={() => setFenetre(null)} onFait={fait} />
-            )}
-            {fenetre === 'preparer' && (
-              <FenetrePreparationShift date={date} site={site} shift={shift} libelle={libelle} destinations={destinations}
-                versionPlan={plans[0]?.version ?? 0} onFermer={() => setFenetre(null)} onFait={fait} />
-            )}
-          </>}
-      </FenetreEnPage>
-    );
+    // Page d'action commune (PageAction) : lecture, action impossible (droit,
+    // erreur de lecture, etat), motif et refus du serveur (lot T4, D-211 proposee).
+    const commun = {
+      libelle, cle: fenetre, versRetour: routeListe('dispatch-shift'), onFait: onModifie,
+      chargement: instance === undefined && !erreur,
+      interdit: !peutEcrire ? 'Droit d\'écriture sur les voyages requis.'
+        : erreur ? erreur
+          : instance !== undefined && !actions.includes(fenetre) ? `Action impossible dans l'état actuel du shift (${instance ? ETATS_POSTE[etat as EtatPoste]?.libelle ?? instance.statut : 'non planifié'}).`
+            : null,
+    };
+    // Cle : la page est remontee une fois l'instance lue (adresse ouverte directement).
+    const cle = instance === undefined ? 'lecture' : 'lu';
+    if (fenetre === 'cloturer') return <FenetreClotureShift key={cle} {...commun} instance={instance ?? null} nonTermines={nonTermines} />;
+    if (fenetre === 'preparer') {
+      return <FenetrePreparationShift key={cle} {...commun} date={date} site={site} shift={shift} destinations={destinations} versionPlan={plans[0]?.version ?? 0} />;
+    }
+    return <FenetreEtatShift key={cle} {...commun} mode={fenetre} date={date} site={site} shift={shift} instance={instance ?? null} />;
   }
 
   return (
@@ -103,8 +100,8 @@ export const PanneauShift = ({
         <div className="flex flex-wrap gap-2">
           {actions.map((a) => (
             <button key={a} type="button" onClick={() => setFenetre(a)}
-              className={a === 'annuler' ? 'rounded-xl border border-red-200 bg-surface px-3 py-2 text-sm font-semibold text-danger-texte'
-                : a === 'preparer' ? 'rounded-xl bg-action hover:bg-action-survol px-3 py-2 text-sm font-bold text-white'
+              className={a === 'annuler' ? 'rounded-xl border border-danger-point/40 bg-surface px-3 py-2 text-sm font-semibold text-danger-texte'
+                : a === 'preparer' ? 'rounded-xl bg-action hover:bg-action-survol px-3 py-2 text-sm font-bold text-action-texte'
                   : 'rounded-xl border border-bordure-forte bg-surface px-3 py-2 text-sm font-semibold text-texte'}>
               {LIBELLES[a]}
             </button>

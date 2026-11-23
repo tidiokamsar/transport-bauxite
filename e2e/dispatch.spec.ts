@@ -85,8 +85,8 @@ test.describe('Dispatch', () => {
     await ouvrir(page);
     await expect(page.getByText('Camion RC-1009 indisponible (immobilisé)')).toBeVisible();
     await page.getByRole('button', { name: 'Réaffecter' }).click();
-    const fenetre = page.getByRole('article');
-    await expect(fenetre.getByLabel('Motif (obligatoire)')).toHaveValue('Camion RC-1009 indisponible (immobilisé)');
+    const fenetre = page.getByRole('form', { name: 'Réaffecter le voyage' });
+    await expect(fenetre.getByLabel('Motif *')).toHaveValue('Camion RC-1009 indisponible (immobilisé)');
     await expect(fenetre.getByLabel('Chauffeur').locator('option')).toHaveText(['Choisir', 'Alpha Test', 'Bah Test']);
     await fenetre.getByRole('button', { name: 'Enregistrer la décision' }).click();
     await expect.poll(() => decisions.length).toBe(1);
@@ -98,12 +98,28 @@ test.describe('Dispatch', () => {
     const decisions = await capturer(page, 'affecter_voyage');
     await ouvrir(page);
     await page.getByRole('button', { name: 'Refuser VYG-001' }).click();
-    const fenetre = page.getByRole('article');
+    const fenetre = page.getByRole('form', { name: 'Refuser la recommandation' });
     await expect(fenetre.getByRole('button', { name: 'Refuser' })).toBeDisabled();
-    await fenetre.getByLabel('Motif (obligatoire)').fill('Camion réservé à la piste sud');
+    await fenetre.getByLabel('Motif *').fill('Camion réservé à la piste sud');
     await fenetre.getByRole('button', { name: 'Refuser' }).click();
     await expect.poll(() => decisions.length).toBe(1);
     expect(decisions[0]).toMatchObject({ p_trip_id: 't1', p_decision: 'refusee', p_vehicle_id: null, p_driver_id: null });
+  });
+
+  test('decision : refus du serveur affiche dans la page, rien n\'est perdu (D-211)', async ({ page }) => {
+    await simulerApi(page, JEU);
+    await page.route('**/rest/v1/rpc/affecter_voyage', (route) => route.fulfill({
+      status: 400, contentType: 'application/json',
+      body: JSON.stringify({ code: '22023', message: 'Choix different de la recommandation : decision « modifiee » avec un motif' }),
+    }));
+    await ouvrir(page);
+    await page.getByRole('button', { name: 'Refuser VYG-001' }).click();
+    const fenetre = page.getByRole('form', { name: 'Refuser la recommandation' });
+    await fenetre.getByLabel('Motif *').fill('Camion réservé à la piste sud');
+    await fenetre.getByRole('button', { name: 'Refuser' }).click();
+    await expect(fenetre.getByText('Action refusée par le serveur', { exact: false })).toBeVisible();
+    await expect(fenetre.getByLabel('Motif *')).toHaveValue('Camion réservé à la piste sud');
+    await expect(fenetre.getByRole('link', { name: 'Annuler' })).toBeVisible();
   });
 
   test('preparation du shift en etapes depuis l objectif (D-087), confirmation humaine', async ({ page }) => {
@@ -120,7 +136,7 @@ test.describe('Dispatch', () => {
     await ouvrir(page);
     await page.getByRole('tab', { name: 'Shift et préparation' }).click();
     await page.getByRole('button', { name: 'Préparer le shift' }).click();
-    const fenetre = page.getByRole('article');
+    const fenetre = page.getByRole('form', { name: 'Préparer le shift' });
     await expect(fenetre.getByText('200 t')).toBeVisible();
     await fenetre.getByRole('button', { name: 'Suivant' }).click();
     await expect(fenetre.getByText('Hypothèse de charge à saisir', { exact: false })).toBeVisible();
