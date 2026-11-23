@@ -94,8 +94,10 @@ SELECT is((SELECT besoin_voyages FROM b75), (SELECT ceil(120 / (capacite_utile_t
 SELECT is((SELECT proposition FROM b75), (SELECT greatest(besoin_voyages - 2, 0) FROM b75), 'proposition = besoin - voyages existants');
 SELECT is((SELECT besoin_voyages FROM public.besoin_shift(current_date, '00000000-0000-4000-a870-0000000000a1', '00000000-0000-4000-a870-0000000000d1', NULL)),
   NULL, 'sans hypothese de charge : aucun besoin suppose');
-SELECT throws_ok($$SELECT public.confirmer_plan_shift(current_date, '00000000-0000-4000-a870-0000000000a1', '00000000-0000-4000-a870-0000000000d1',
-  '00000000-0000-4000-a870-0000000000a2', 75, 3, NULL, 1)$$, '22023', NULL, 'correction de la proposition : motif exige');
+-- Valeur differente de la proposition calculee (qui depend des engins
+-- communs presents en base) : la correction exige un motif.
+SELECT throws_ok(format($f$SELECT public.confirmer_plan_shift(current_date, '00000000-0000-4000-a870-0000000000a1', '00000000-0000-4000-a870-0000000000d1',
+  '00000000-0000-4000-a870-0000000000a2', 75, %s, NULL, 1)$f$, (SELECT proposition + 1 FROM b75)), '22023', NULL, 'correction de la proposition : motif exige');
 SELECT is((public.confirmer_plan_shift(current_date, '00000000-0000-4000-a870-0000000000a1', '00000000-0000-4000-a870-0000000000d1',
   '00000000-0000-4000-a870-0000000000a2', 75, 2, 'Deux voyages ajoutes', 1))->>'version', '2', 'proposition corrigee et motivee : version 2');
 SELECT is((SELECT voyages_crees FROM public.plans_shift WHERE poste_id = (SELECT id FROM poste) AND version = 2), 2, 'plan versionne conserve');

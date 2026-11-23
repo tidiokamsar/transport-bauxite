@@ -133,8 +133,12 @@ SELECT ok((SELECT r->'resultat'->'scenario'->'hypotheses_appliquees' @> '[{"type
             FROM lance), 'fermeture sans lien voyage-route : non estimable');
 SELECT is((SELECT (r->'resultat'->'scenario'->'objectif'->>'voyages_cible')::numeric FROM lance), 5::numeric, 'objectif simule applique');
 SELECT is((SELECT r->'resultat'->'reference'->'objectif'->>'voyages_cible' FROM lance), NULL, 'reference sans hypothese : objectif reel (aucun)');
-SELECT is((SELECT p->'propose'->>'camion' FROM lance, jsonb_array_elements(r->'resultat'->'propositions') p WHERE p->>'reference' = 'TSIM-D165-1'),
-  'TEST-D165-2', 'reaffectation proposee du voyage du camion en panne');
+-- Un engin reel sans site (commun) peut etre propose : le test ne suppose
+-- pas une base vide, il exige un autre camion actif admissible pour le site.
+SELECT ok((SELECT p->'propose'->>'camion' FROM lance, jsonb_array_elements(r->'resultat'->'propositions') p WHERE p->>'reference' = 'TSIM-D165-1')
+  IN (SELECT registration FROM public.vehicles WHERE status = 'active' AND vehicle_type = 'tipper' AND registration <> 'TEST-D165-1'
+        AND (site_id IS NULL OR site_id = '00000000-0000-4000-a165-0000000000a1')),
+  'reaffectation proposee du voyage du camion en panne');
 SELECT matches((SELECT p->>'application' FROM lance, jsonb_array_elements(r->'resultat'->'propositions') p WHERE p->>'reference' = 'TSIM-D165-1'),
   'Aucune application automatique', 'proposition seulement, application par le dispatcher');
 SELECT is((SELECT vehicle_id FROM public.trips WHERE id = '00000000-0000-4000-a165-000000000101'), '00000000-0000-4000-a165-0000000000b1'::uuid,
