@@ -93,7 +93,7 @@ export const ImpressionFichePoste = ({ posteInitial = '', typeInitial = '' }: { 
           </label>
         </div>
         <p className="mt-3 text-xs text-stone-500">Une fiche active par poste : une réimpression est une copie identifiée du même numéro. La présence se valide avant la clôture : la clôture est refusée tant qu'un membre de l'équipe n'est pas pointé.</p>
-        <button onClick={imprimer} disabled={!peutEcrire || !poste || occupe} className="mt-3 flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+        <button onClick={imprimer} disabled={!peutEcrire || !poste || occupe} className="mt-3 flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
           <Printer className="h-4 w-4" /> Imprimer la fiche
         </button>
       </Panneau>

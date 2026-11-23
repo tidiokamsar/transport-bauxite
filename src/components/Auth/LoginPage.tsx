@@ -226,7 +226,7 @@ export const LoginPage = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-6 py-4 text-lg font-bold text-white shadow-lg transition hover:from-orange-600 hover:to-orange-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-3 rounded-xl bg-action hover:bg-action-survol px-6 py-4 text-lg font-bold text-white shadow-lg transition hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <>

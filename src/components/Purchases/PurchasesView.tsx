@@ -94,7 +94,7 @@ const ListeBons = () => {
       libelleOuverture={(b) => `Ouvrir ${b.po_number}`}
       actions={<>
         {peutAcheter && (
-          <a href={routeNouveau(VUE_ACHATS)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
+          <a href={routeNouveau(VUE_ACHATS)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
             <Plus className="h-4 w-4" /> Nouveau bon de commande
           </a>
         )}

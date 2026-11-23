@@ -34,9 +34,23 @@ const bauxite = {
   950: '#22100b',
 };
 
+// Roles de la charte (lot T4, doc 18 section 8 ; docs/SIGTB_CHARTE_GRAPHIQUE.md) :
+// variables CSS de src/index.css en triplets RGB, pour garder l'opacite
+// Tailwind (bg-action/90).
+const role = (nom) => `rgb(var(--${nom}) / <alpha-value>)`;
+const semantique = (nom) => ({ doux: role(`${nom}-doux`), texte: role(`${nom}-texte`), point: role(`${nom}-point`) });
+// Meme liste que NIVEAUX_VERITE (src/components/ui/niveauxVerite.ts).
+const NIVEAUX_VERITE = ['officiel', 'valide', 'saisi', 'provisoire', 'estime', 'calcule', 'en_file', 'ancien', 'simule', 'absent'];
+const verite = Object.fromEntries(NIVEAUX_VERITE.flatMap((n) => [
+  [`${n}-texte`, role(`verite-${n}-texte`)],
+  [`${n}-doux`, role(`verite-${n}-doux`)],
+]));
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  // Mode sombre prepare, non active : classe `sombre` sur <html> (doc 18, 2.7).
+  darkMode: ['selector', '.sombre'],
   theme: {
     extend: {
       colors: {
@@ -45,6 +59,29 @@ export default {
         slate: colors.stone,
         gray: colors.stone,
         sable: '#faf6f2',
+        // Roles de la charte (lot T4) : composants communs et ecrans migres.
+        fond: role('fond'),
+        surface: { DEFAULT: role('surface'), 2: role('surface-2') },
+        bordure: { DEFAULT: role('bordure'), forte: role('bordure-forte') },
+        texte: { DEFAULT: role('texte'), 2: role('texte-2'), 3: role('texte-3') },
+        focus: role('focus'),
+        lien: role('lien'),
+        menu: { haut: role('menu-haut'), milieu: role('menu-milieu'), bas: role('menu-bas'), texte: role('menu-texte') },
+        action: {
+          DEFAULT: role('action'),
+          survol: role('action-survol'),
+          texte: role('action-texte'),
+          doux: role('action-doux'),
+          'doux-texte': role('action-doux-texte'),
+        },
+        neutre: semantique('neutre'),
+        info: semantique('info'),
+        attention: semantique('attention'),
+        controle: semantique('controle'),
+        succes: semantique('succes'),
+        danger: { DEFAULT: role('danger'), survol: role('danger-survol'), ...semantique('danger') },
+        annule: semantique('annule'),
+        verite,
       },
       fontFamily: {
         sans: ['"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'system-ui', 'sans-serif'],

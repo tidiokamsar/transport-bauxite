@@ -243,7 +243,7 @@ const ControlesOperations = () => {
         </div>
         <div className="flex gap-2">
           <ChoixDate date={date} setDate={setDate} />
-          <button type="button" onClick={lancer} disabled={enCours || !voyages?.length} className="rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow disabled:opacity-50">
+          <button type="button" onClick={lancer} disabled={enCours || !voyages?.length} className="rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow disabled:opacity-50">
             {enCours ? 'Contrôles en cours…' : 'Contrôler les voyages du jour'}
           </button>
         </div>

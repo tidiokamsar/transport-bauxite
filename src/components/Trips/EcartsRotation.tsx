@@ -75,7 +75,7 @@ export const ImpressionFicheEcartVoyage = ({ tripId }: { tripId: string }) => {
           </label>
         </div>
         <p className="mt-3 text-xs text-stone-500">Une seule fiche d'écart active par voyage : une nouvelle impression est une copie identifiée du même numéro. Rien ne compte avant la saisie et la validation par une autre personne ; le voyage n'est jamais corrigé par la fiche.</p>
-        <button onClick={imprimer} disabled={occupe} className="mt-3 flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+        <button onClick={imprimer} disabled={occupe} className="mt-3 flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
           <Printer className="h-4 w-4" /> Imprimer la fiche d'écart
         </button>
       </Panneau>

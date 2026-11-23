@@ -4,6 +4,7 @@ import { FilAriane } from './PageDetail';
 import { arianeModule, motifValide, type ExigenceMotif } from './pages';
 import { SansDonnees } from './Panneau';
 import { naviguer, poserAnnonce, routeDetail, useGardeSortie } from './routeur';
+import { Chargement, MessageErreur } from './Etats';
 
 // Action metier en pleine page (D-090, remplace ActionDialog et les
 // window.prompt) : suspendre, desactiver, valider, rejeter... Le motif est
@@ -65,27 +66,27 @@ export const PageAction = ({
   return (
     <div className="max-w-3xl space-y-5">
       <FilAriane elements={arianeModule(vue, module, { libelle: reference, vers: routeDetail(vue, id) }, { libelle: titre })} />
-      <h1 className="text-2xl font-black text-stone-900">{titre}</h1>
-      {erreurChargement ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurChargement}</p>
-        : chargement ? <p role="status" className="py-8 text-center text-sm text-stone-500">Chargement…</p>
+      <h1 className="text-2xl font-black text-texte">{titre}</h1>
+      {erreurChargement ? <MessageErreur>{erreurChargement}</MessageErreur>
+        : chargement ? <Chargement />
           : interdit ? (
             <div className="space-y-3">
               <SansDonnees message="Action impossible" detail={interdit} />
               <a href={routeDetail(vue, id)} className={BOUTON_SECONDAIRE}>Retour à la fiche</a>
             </div>
           ) : (
-            <form aria-label={titre} onSubmit={executer} aria-busy={enCours || undefined} className="space-y-4 rounded-2xl border border-stone-200/70 bg-white p-4 shadow-carte sm:p-5">
-              {description && <div className="text-sm text-stone-600">{description}</div>}
-              {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Action refusée par le serveur : {erreur}</p>}
+            <form aria-label={titre} onSubmit={executer} aria-busy={enCours || undefined} className="space-y-4 rounded-2xl border border-bordure bg-surface p-4 shadow-carte sm:p-5">
+              {description && <div className="text-sm text-texte-2">{description}</div>}
+              {erreur && <MessageErreur>Action refusée par le serveur : {erreur}</MessageErreur>}
               {children}
               {exigence !== 'aucun' && (
                 <div>
                   <label className="block text-sm">
-                    <span className="mb-1 block font-medium text-stone-700">{exigence === 'obligatoire' ? 'Motif *' : 'Motif (facultatif)'}</span>
+                    <span className="mb-1 block font-medium text-texte-2">{exigence === 'obligatoire' ? 'Motif *' : 'Motif (facultatif)'}</span>
                     <textarea value={motif} onChange={(e) => setMotif(e.target.value)} rows={3} className={CHAMP_FENETRE} />
                   </label>
                   {exigence === 'obligatoire' && !motifValide(motif, exigence, motifMinimum) && (
-                    <p className="mt-1 text-xs text-stone-500">Motif obligatoire ({motifMinimum} caractères au moins), conservé au journal.</p>
+                    <p className="mt-1 text-xs text-texte-3">Motif obligatoire ({motifMinimum} caractères au moins), conservé au journal.</p>
                   )}
                 </div>
               )}

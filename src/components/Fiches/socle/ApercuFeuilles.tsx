@@ -36,7 +36,7 @@ export const ApercuFeuilles = ({ ids, onFermer, pleinePage = false }: { ids: str
         </p>
         <div className="flex gap-2">
           <button onClick={() => window.print()} disabled={!feuilles?.length}
-            className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+            className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
             <Printer className="h-4 w-4" /> Imprimer
           </button>
           <button onClick={onFermer} className="flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-stone-700" aria-label="Fermer l'aperçu">

@@ -193,7 +193,7 @@ const Finance = () => {
           cle={(b) => b.id}
           libelleOuverture={(b) => `Fiche ${b.numero}`}
           actions={peutBudget && (
-            <a href={routeNouveau(VUE_BUDGETS)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
+            <a href={routeNouveau(VUE_BUDGETS)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
               <Plus className="h-4 w-4" /> Nouveau budget
             </a>
           )}
@@ -257,7 +257,7 @@ const Finance = () => {
             <label>Du mois<input type="month" value={mois.du} onChange={(e) => setMois({ ...mois, du: e.target.value })} className={CHAMP} /></label>
             <label>Au mois<input type="month" value={mois.au} onChange={(e) => setMois({ ...mois, au: e.target.value })} className={CHAMP} /></label>
             <button onClick={chargerEcritures} disabled={!mois.du || !mois.au || mois.au < mois.du} className="rounded-xl border border-stone-200 px-3 py-2 font-semibold disabled:opacity-50">Afficher</button>
-            <button onClick={exporter} disabled={!ecritures?.length} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-3 py-2 font-bold text-white disabled:opacity-50"><Download className="h-4 w-4" /> Exporter en CSV</button>
+            <button onClick={exporter} disabled={!ecritures?.length} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-3 py-2 font-bold text-white disabled:opacity-50"><Download className="h-4 w-4" /> Exporter en CSV</button>
           </div>
           {ecritures === null ? <SansDonnees message="Choisissez une période" /> : ecritures.length === 0 ? <SansDonnees message="Aucune écriture sur la période" /> : (
             <div className="overflow-x-auto">

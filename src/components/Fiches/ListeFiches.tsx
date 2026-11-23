@@ -112,7 +112,7 @@ export const ListeFiches = () => {
       libelleOuverture={(f) => `Fiche ${f.numero}`}
       ouvrir={(f) => naviguer(avecContexte(routeDetail(VUE_FICHES, f.id), contexte))}
       actions={peutEcrire && site ? (
-        <a href={avecContexte('#/fiches/nouveau', contexte)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
+        <a href={avecContexte('#/fiches/nouveau', contexte)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
           <Plus className="h-4 w-4" /> Préparer des fiches
         </a>
       ) : undefined}

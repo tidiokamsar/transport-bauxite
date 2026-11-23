@@ -116,7 +116,7 @@ export const DocumentImprimable = ({ documentId, vierge, copie, onFermer }: { do
       <div className="pas-imprime sticky top-0 z-10 mx-auto mb-4 flex max-w-[297mm] flex-wrap items-center justify-between gap-2 rounded-xl bg-stone-200/95 py-2">
         <p className="text-sm font-semibold text-stone-700">{payload?.reference ?? (payload?.donnees.vierge ? 'Gabarit vierge' : 'Document')} · {payload?.modele.nom ?? ''}</p>
         <div className="flex gap-2">
-          <button onClick={() => journaliser('impression')} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white">
+          <button onClick={() => journaliser('impression')} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white">
             <Printer className="h-4 w-4" /> Imprimer / PDF
           </button>
           <button onClick={() => journaliser('telechargement')} className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700">

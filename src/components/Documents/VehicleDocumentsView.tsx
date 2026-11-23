@@ -96,7 +96,7 @@ export const VehicleDocumentsView = () => {
         </div>
         <div className="flex gap-2">
           <button onClick={charger} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
-          {peutEcrire && <button onClick={() => naviguer(routeNouveau('documents'))} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow"><Plus className="h-4 w-4" /> Nouveau document</button>}
+          {peutEcrire && <button onClick={() => naviguer(routeNouveau('documents'))} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow"><Plus className="h-4 w-4" /> Nouveau document</button>}
         </div>
       </div>
       {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}

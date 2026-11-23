@@ -42,7 +42,7 @@ export const FenetreSuspension = ({
       onSubmit={(e) => { e.preventDefault(); if (!enCours && motif.trim()) valider(); }}
       pied={<>
         <button type="button" onClick={onFermer} disabled={enCours} className="rounded-lg px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100 disabled:opacity-50">Fermer</button>
-        <button type="submit" disabled={enCours || !motif.trim()} className="rounded-lg bg-gradient-to-r from-orange-500 to-orange-700 px-5 py-2 text-sm font-bold text-white disabled:opacity-50">
+        <button type="submit" disabled={enCours || !motif.trim()} className="rounded-lg bg-action hover:bg-action-survol px-5 py-2 text-sm font-bold text-white disabled:opacity-50">
           {enCours ? 'Enregistrement...' : suspendre ? 'Suspendre' : 'Reprendre'}
         </button>
       </>}

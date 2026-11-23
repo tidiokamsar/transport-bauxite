@@ -111,7 +111,7 @@ export const IoTDashboardView = () => {
           <p className="text-xs text-green-200 mt-1">sur {gpsDevices.length} trackers</p>
         </div>
 
-        <div className="bg-gradient-to-br from-orange-500 to-orange-700 rounded-xl shadow-sm p-6 text-white">
+        <div className="bg-action rounded-xl shadow-sm p-6 text-white">
           <div className="flex items-center justify-between mb-2">
             <p className="text-sm text-orange-100">Capteurs fuel</p>
             <Droplet className="w-8 h-8 text-orange-300" />

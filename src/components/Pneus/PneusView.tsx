@@ -200,7 +200,7 @@ const Registre = ({ droits }: { droits: ReturnType<typeof droitsPneus> }) => {
         placeholderRecherche="Code SIGTB, numéro de série, marque, dimension"
         cle={(p) => p.id}
         libelleOuverture={(p) => `Fiche ${p.code_sigtb}`}
-        actions={droits.ecriture ? <a href={routeSaisie('carcasse')} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-semibold text-white"><Plus className="h-4 w-4" /> Nouvelle carcasse</a> : undefined}
+        actions={droits.ecriture ? <a href={routeSaisie('carcasse')} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-semibold text-white"><Plus className="h-4 w-4" /> Nouvelle carcasse</a> : undefined}
         nomExport="registre-pneus"
         vide={{ message: 'Aucun pneu enregistré', detail: droits.ecriture ? 'Créez une carcasse ou réceptionnez un achat de pneus (Achats).' : 'Aucun pneu dans votre périmètre.' }}
         provenance={<Provenance source="v_pneus (D-091), alerts" />}

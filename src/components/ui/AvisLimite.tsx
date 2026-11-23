@@ -6,5 +6,5 @@ import { LIMITE_SERVEUR, messageLimite } from './listeServeur';
 
 export const AvisLimite = ({ nombre, limite = LIMITE_SERVEUR, quoi }: { nombre: number | null | undefined; limite?: number; quoi?: string }) => {
   const message = messageLimite(nombre, limite, quoi);
-  return message ? <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm font-medium text-amber-900">{message}</p> : null;
+  return message ? <p role="status" className="rounded-lg bg-attention-doux p-3 text-sm font-medium text-attention-texte">{message}</p> : null;
 };

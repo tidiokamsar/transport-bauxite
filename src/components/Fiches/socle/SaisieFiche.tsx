@@ -455,7 +455,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                   </label>
                 )}
                 <div className="flex flex-wrap gap-2">
-                  <button onClick={envoyer} disabled={occupe || (correction && motif.trim().length < 3)} className="rounded-lg bg-gradient-to-r from-orange-500 to-orange-700 px-5 py-2 text-sm font-bold text-white disabled:opacity-50">
+                  <button onClick={envoyer} disabled={occupe || (correction && motif.trim().length < 3)} className="rounded-lg bg-action hover:bg-action-survol px-5 py-2 text-sm font-bold text-white disabled:opacity-50">
                     Enregistrer la saisie
                   </button>
                   {f.type === 'collecte_tickets' && (

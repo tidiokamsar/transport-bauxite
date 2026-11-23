@@ -116,7 +116,7 @@ const ListeChauffeurs = () => {
       cle={(d) => d.id}
       libelleOuverture={(d) => `Fiche ${d.name}`}
       actions={hasPermission('drivers', 'create') && (
-        <a href={routeNouveau(VUE_CHAUFFEURS)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
+        <a href={routeNouveau(VUE_CHAUFFEURS)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
           <Plus className="h-4 w-4" /> Ajouter un chauffeur
         </a>
       )}

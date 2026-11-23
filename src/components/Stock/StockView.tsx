@@ -233,7 +233,7 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
   );
   const actions: ReactNode = (
     <>
-      {peutEcrire && <a href={routeImpressionFicheStock()} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-3 py-2 text-sm font-bold text-white shadow"><Printer className="h-4 w-4" /> Imprimer une fiche</a>}
+      {peutEcrire && <a href={routeImpressionFicheStock()} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-3 py-2 text-sm font-bold text-white shadow"><Printer className="h-4 w-4" /> Imprimer une fiche</a>}
       <a href={routeSaisieFiche(VUE_STOCK)} className={BOUTON}><ScanLine className="h-4 w-4" /> Saisir une fiche</a>
       {peutEcrire && <>
       <a href={saisie('reservation')} className={BOUTON}><BookmarkPlus className="h-4 w-4" /> Réserver</a>

@@ -115,7 +115,7 @@ export const ImpressionFicheRemise = ({ immobilisationId }: { immobilisationId: 
           </label>
           <div className="mt-3 flex flex-wrap gap-2">
             <button onClick={imprimer} disabled={!peutEcrire || occupe || (!ouverte && !active)}
-              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+              className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
               <Printer className="h-4 w-4" /> {active ? 'Réimprimer (copie)' : 'Imprimer la fiche'}
             </button>
             <a href={routeSaisieRemise(active?.numero)} className="flex items-center gap-2 rounded-xl border border-stone-200 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">

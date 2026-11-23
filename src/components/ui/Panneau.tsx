@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import { Badge, type TeinteStatut } from './Badge';
 
-// Briques d'interface de la charte SIGTB (maquettes du 2026-11-09).
+// Briques d'interface de la charte SIGTB (maquettes du 2026-11-09 ; tokens
+// du lot T4, docs/SIGTB_CHARTE_GRAPHIQUE.md).
 
 export const Panneau = ({
   titre,
@@ -13,10 +15,10 @@ export const Panneau = ({
   children: ReactNode;
   className?: string;
 }) => (
-  <section className={`min-w-0 rounded-2xl border border-stone-200/70 bg-white p-4 shadow-carte sm:p-5 ${className}`}>
+  <section className={`min-w-0 rounded-2xl border border-bordure bg-surface p-4 shadow-carte sm:p-5 ${className}`}>
     {(titre || action) && (
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        {titre && <h2 className="text-lg font-bold text-stone-900">{titre}</h2>}
+        {titre && <h2 className="text-lg font-bold text-texte">{titre}</h2>}
         {action}
       </header>
     )}
@@ -26,7 +28,7 @@ export const Panneau = ({
 
 /** Mention obligatoire d'un indicateur (CDC 8) : source et heure. */
 export const Provenance = ({ source, heure }: { source: string; heure?: Date | null }) => (
-  <p className="mt-3 text-[11px] text-stone-400">
+  <p className="mt-3 text-xs text-texte-3">
     Source : {source}
     {heure ? ` · mis à jour ${heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}
   </p>
@@ -37,7 +39,7 @@ export const Provenance = ({ source, heure }: { source: string; heure?: Date | n
  * creer et dans quel menu, au lieu d'un selecteur vide ou d'une erreur.
  */
 export const ReferentielVide = ({ children }: { children: ReactNode }) => (
-  <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{children}</p>
+  <p role="status" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{children}</p>
 );
 
 /**
@@ -45,33 +47,35 @@ export const ReferentielVide = ({ children }: { children: ReactNode }) => (
  * dit pourquoi, pour que personne ne le prenne pour un ecran de production.
  */
 export const BandeauNonRepris = ({ children }: { children: ReactNode }) => (
-  <div role="note" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+  <div role="note" className="rounded-xl border border-attention-point/60 bg-attention-doux p-4 text-sm text-attention-texte">
     <p className="font-bold">Écran non repris</p>
     <p className="mt-1">{children}</p>
   </div>
 );
 
-export const SansDonnees = ({ message = 'Sans données', detail }: { message?: string; detail?: string }) => (
-  <div className="flex h-full min-h-[120px] flex-col items-center justify-center rounded-xl border border-dashed border-stone-200 bg-stone-50/60 p-6 text-center">
-    <p className="text-sm font-semibold text-stone-500">{message}</p>
-    {detail && <p className="mt-1 max-w-sm text-xs text-stone-400">{detail}</p>}
+/** Etat vide : dit pourquoi ; `action` propose ce qui le resout (D-078). */
+export const SansDonnees = ({ message = 'Sans données', detail, action }: { message?: string; detail?: string; action?: ReactNode }) => (
+  <div className="flex h-full min-h-[120px] flex-col items-center justify-center rounded-xl border border-dashed border-bordure-forte bg-surface-2/60 p-6 text-center">
+    <p className="text-sm font-semibold text-texte-2">{message}</p>
+    {detail && <p className="mt-1 max-w-sm text-xs text-texte-3">{detail}</p>}
+    {action && <div className="mt-3 text-sm">{action}</div>}
   </div>
 );
 
-const TEINTES_PUCE = {
-  vert: 'bg-green-50 text-green-700 ring-green-200',
-  bleu: 'bg-blue-50 text-blue-700 ring-blue-200',
-  orange: 'bg-orange-50 text-orange-700 ring-orange-200',
-  rouge: 'bg-red-50 text-red-700 ring-red-200',
-  gris: 'bg-stone-100 text-stone-600 ring-stone-200',
-  violet: 'bg-purple-50 text-purple-700 ring-purple-200',
-} as const;
+// Teintes historiques de Puce, rapportees aux teintes semantiques (lot T4,
+// KD-12) : l'orange devient « attention » (ambre), l'orange restant reserve
+// aux actions. Nouveau code : utiliser Badge et TeinteStatut.
+const SEMANTIQUE_PUCE = {
+  vert: 'succes',
+  bleu: 'info',
+  orange: 'attention',
+  rouge: 'danger',
+  gris: 'neutre',
+  violet: 'controle',
+} as const satisfies Record<string, TeinteStatut>;
 
-export type TeintePuce = keyof typeof TEINTES_PUCE;
+export type TeintePuce = keyof typeof SEMANTIQUE_PUCE;
 
 export const Puce = ({ teinte, children }: { teinte: TeintePuce; children: ReactNode }) => (
-  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${TEINTES_PUCE[teinte]}`}>
-    <span className="h-1.5 w-1.5 rounded-full bg-current" />
-    {children}
-  </span>
+  <Badge teinte={SEMANTIQUE_PUCE[teinte]}>{children}</Badge>
 );

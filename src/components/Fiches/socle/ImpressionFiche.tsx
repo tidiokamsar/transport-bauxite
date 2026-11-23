@@ -133,7 +133,7 @@ export const ImpressionFiche = ({
           </label>
         </div>
         <p className="mt-3 text-xs text-stone-500">Chaque feuille porte un numéro unique et son code-barres. Une réimpression est une copie identifiée du même numéro. Rien ne compte avant la saisie et la validation par une autre personne.</p>
-        <button onClick={imprimer} disabled={!pret || occupe} className="mt-3 flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+        <button onClick={imprimer} disabled={!pret || occupe} className="mt-3 flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
           <Printer className="h-4 w-4" /> Imprimer la fiche
         </button>
       </Panneau>

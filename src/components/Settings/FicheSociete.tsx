@@ -92,7 +92,7 @@ export const FicheSociete = ({ peutEcrire }: { peutEcrire: boolean }) => {
           )}
           {peutEcrire && (
             <div className="sm:col-span-2">
-              <button onClick={enregistrer} disabled={enCours || !societe.raison_sociale.trim() || !motif.trim()} className="rounded-lg bg-gradient-to-r from-orange-500 to-orange-700 px-5 py-2 text-sm font-bold text-white disabled:opacity-50">
+              <button onClick={enregistrer} disabled={enCours || !societe.raison_sociale.trim() || !motif.trim()} className="rounded-lg bg-action hover:bg-action-survol px-5 py-2 text-sm font-bold text-white disabled:opacity-50">
                 {enCours ? 'Enregistrement...' : 'Enregistrer la fiche société'}
               </button>
             </div>

@@ -20,7 +20,7 @@ import { routeSaisieFiche } from '../Fiches/socle/socle';
 
 const LIEN = 'font-semibold text-orange-800 hover:underline';
 const BOUTON = 'inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium hover:bg-stone-50';
-const BOUTON_PRINCIPAL = 'inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-semibold text-white';
+const BOUTON_PRINCIPAL = 'inline-flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-semibold text-white';
 
 const Titre = ({ titre, sousTitre, children }: { titre: string; sousTitre?: string; children?: ReactNode }) => (
   <div className="flex flex-wrap items-end justify-between gap-3">

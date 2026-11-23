@@ -59,7 +59,7 @@ const ListeShifts = () => {
       vue={VUE} titre="Shifts" sousTitre="Horaires de travail communs à tous les sites ; un shift utilisé se désactive, il ne se supprime pas"
       lignes={shifts} erreur={erreur} cle={(s) => s.id} libelleOuverture={(s) => `Shift ${s.display_name}`}
       actions={peutEcrire ? (
-        <a href={routeNouveau(VUE)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white">
+        <a href={routeNouveau(VUE)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white">
           <Plus className="h-4 w-4" /> Nouveau shift
         </a>
       ) : undefined}
