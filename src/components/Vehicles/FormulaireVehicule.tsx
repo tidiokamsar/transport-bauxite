@@ -5,6 +5,8 @@ import { useSite } from '../../contexts/SiteContext';
 import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
 import { useSaisie } from '../ui/pages';
+import { SectionMotif } from '../ui/SectionMotif';
+import { erreurMotif } from '../ui/motifModification';
 import { lire, trouver } from '../ui/lecture';
 import { routeDetail, routeListe } from '../ui/routeur';
 import type { Vehicle, VehiculeDescriptif } from '../../types/vehicle';
@@ -27,6 +29,7 @@ export const FormulaireVehicule = ({ id }: { id?: string }) => {
   const [vehicule, setVehicule] = useState<Vehicle | null>(null);
   const [chargement, setChargement] = useState(Boolean(id));
   const [erreurChargement, setErreurChargement] = useState('');
+  const [motif, setMotif] = useState('');
   const { valeurs: f, poser, modifie, initialiser } = useSaisie(saisieDepuisVehicule(null, siteProfil));
 
   useEffect(() => {
@@ -43,7 +46,7 @@ export const FormulaireVehicule = ({ id }: { id?: string }) => {
   const erreurs = erreursVehicule(f);
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     const corps: VehiculeDescriptif = corpsVehicule(f, siteProfil);
-    const { data, error } = await supabase.rpc('definir_vehicule', { p_id: vehicule?.id ?? null, p_donnees: corps, p_motif: null });
+    const { data, error } = await supabase.rpc('definir_vehicule', { p_id: vehicule?.id ?? null, p_donnees: corps, p_motif: vehicule ? motif.trim() : null });
     if (error) return { erreur: error.message };
     if (vehicule) return { vers: routeDetail(VUE_VEHICULES, vehicule.id) };
     const nouveau = typeof data === 'string' ? data : null;
@@ -66,7 +69,7 @@ export const FormulaireVehicule = ({ id }: { id?: string }) => {
       id={id}
       description="Propriété, contrat et statut se renseignent depuis la fiche de l'engin (actions journalisées) ; le kilométrage par les relevés de compteur."
       modifie={modifie}
-      erreurs={erreurs}
+      erreurs={[...erreurs, ...erreurMotif(Boolean(vehicule), motif)]}
       onSoumettre={soumettre}
       libelleSoumettre="Enregistrer"
       chargement={chargement}
@@ -102,6 +105,7 @@ export const FormulaireVehicule = ({ id }: { id?: string }) => {
           <a href={routeDetail(VUE_VEHICULES, id, 'tare')} className="ml-1 font-semibold underline">Ouvrir la tare de référence</a>
         </p>
       )}
+      {vehicule && <SectionMotif valeur={motif} onChange={setMotif} />}
     </PageFormulaire>
   );
 };

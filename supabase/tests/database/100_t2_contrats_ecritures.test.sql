@@ -14,7 +14,7 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(20);
+SELECT plan(24);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-b100-000000000001', 'contrats.t100@exemple.invalid'),
@@ -78,6 +78,9 @@ SELECT throws_ok($$ SELECT public.definir_contrat((SELECT id FROM c100), '{"inti
   '22023', NULL, 'contrat actif : modification sans motif refusee');
 SELECT lives_ok($$ SELECT public.definir_contrat((SELECT id FROM c100), '{"intitule":"Transport T100 bis"}'::jsonb, 'Correction du libelle') $$,
   'contrat actif : modification motivee');
+SELECT throws_ok($$ SELECT public.definir_contrat((SELECT id FROM c100), '{"devise":"GNF"}'::jsonb, 'Changement de devise') $$,
+  '22023', 'Contrat actif, devise, nature, contrepartie et date de debut figees : creez un avenant',
+  'contrat actif : devise figee (avenant)');
 SELECT throws_ok($$ SELECT public.definir_tarif_contrat((SELECT id FROM t100), NULL, '{"prix":9}'::jsonb, 'Hausse') $$,
   '22023', NULL, 'garde D-079 appliquee : tarif en vigueur non modifiable sur place');
 SELECT throws_ok($$ SELECT public.definir_version_contrat(NULL, (SELECT id FROM c100), '{"numero":1,"intitule":"Avenant","date_effet":"2001-06-01"}'::jsonb, 'Avenant') $$,
@@ -93,12 +96,18 @@ SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE k100 AS SELECT public.definir_comite(NULL,
   jsonb_build_object('contrat_id', (SELECT id FROM c100), 'date_comite', '2001-02-01', 'objet', 'Revue mensuelle')) AS id;
 CREATE TEMP TABLE a100 AS SELECT public.definir_action_comite((SELECT id FROM k100), '{"libelle":"Relancer CBG"}'::jsonb) AS id;
+SELECT throws_ok($$ SELECT public.definir_comite(NULL, jsonb_build_object('contrat_id', (SELECT id FROM c100), 'date_comite', '2001-03-01', 'objet', 'Deja tenu', 'statut', 'tenu')) $$,
+  '22023', NULL, 'un comite ne se cree pas directement tenu');
+SELECT lives_ok($$ SELECT public.definir_comite((SELECT id FROM k100), '{"statut":"tenu","proces_verbal":"PV"}'::jsonb) $$,
+  'comite prevu passe tenu');
+SELECT throws_ok($$ SELECT public.definir_action_comite((SELECT id FROM k100), '{"libelle":"Apres coup"}'::jsonb) $$,
+  '22023', NULL, 'action ajoutee a un comite tenu sans motif refusee');
 SELECT throws_ok($$ SELECT public.changer_statut_action_comite((SELECT id FROM a100), 'abandonnee', NULL) $$,
   '22023', NULL, 'abandon d''une action sans motif refuse');
 SELECT lives_ok($$ SELECT public.changer_statut_action_comite((SELECT id FROM a100), 'faite') $$, 'action faite sans motif');
 RESET ROLE;
 SELECT is((SELECT count(*)::int FROM public.journal_contrats WHERE contrat_id = (SELECT id FROM c100)
-            AND table_cible IN ('comites_contrat', 'comite_actions')), 3, 'comite et actions au journal des contrats');
+            AND table_cible IN ('comites_contrat', 'comite_actions')), 4, 'comite (creation, passage tenu) et action au journal des contrats');
 
 SELECT * FROM finish();
 ROLLBACK;

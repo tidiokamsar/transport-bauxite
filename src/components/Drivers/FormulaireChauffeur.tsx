@@ -5,6 +5,8 @@ import { useSite } from '../../contexts/SiteContext';
 import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
 import { useSaisie } from '../ui/pages';
+import { SectionMotif } from '../ui/SectionMotif';
+import { erreurMotif } from '../ui/motifModification';
 import { lire, trouver } from '../ui/lecture';
 import { routeDetail, routeListe } from '../ui/routeur';
 import { CONTRATS_CHAUFFEUR, VUE_CHAUFFEURS, corpsChauffeur, saisieDepuisChauffeur, type Chauffeur } from './chauffeur';
@@ -27,6 +29,7 @@ export const FormulaireChauffeur = ({ id }: { id?: string }) => {
   const [chauffeur, setChauffeur] = useState<Chauffeur | null>(null);
   const [chargement, setChargement] = useState(Boolean(id));
   const [erreurChargement, setErreurChargement] = useState('');
+  const [motif, setMotif] = useState('');
   const { valeurs: f, poser, modifie, initialiser } = useSaisie(saisieDepuisChauffeur(null, siteProfil));
 
   useEffect(() => {
@@ -41,7 +44,8 @@ export const FormulaireChauffeur = ({ id }: { id?: string }) => {
   }, [id, initialiser, siteProfil]);
 
   const { corps, erreur } = corpsChauffeur(f, siteProfil);
-  const erreurs = [!String(f.employee_id).trim() && 'ID employé requis.', erreur].filter((m): m is string => Boolean(m));
+  const erreurs = [!String(f.employee_id).trim() && 'ID employé requis.', erreur, ...erreurMotif(Boolean(chauffeur), motif)]
+    .filter((m): m is string => Boolean(m));
 
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     if (!corps) return { erreur: erreur ?? 'Saisie incomplète' };
@@ -49,7 +53,7 @@ export const FormulaireChauffeur = ({ id }: { id?: string }) => {
       // Le statut change par les actions de la fiche (motif obligatoire).
       const descriptif: Record<string, unknown> = { ...corps };
       delete descriptif.status;
-      const { error } = await supabase.rpc('definir_chauffeur', { p_id: chauffeur.id, p_donnees: descriptif, p_motif: null });
+      const { error } = await supabase.rpc('definir_chauffeur', { p_id: chauffeur.id, p_donnees: descriptif, p_motif: motif.trim() });
       return error ? { erreur: error.message } : { vers: routeDetail(VUE_CHAUFFEURS, chauffeur.id) };
     }
     const { data, error } = await supabase.rpc('definir_chauffeur', { p_id: null, p_donnees: corps, p_motif: null });
@@ -121,6 +125,7 @@ export const FormulaireChauffeur = ({ id }: { id?: string }) => {
           <textarea value={String(f.notes ?? '')} onChange={(e) => poser('notes', e.target.value)} rows={3} className={CHAMP_FENETRE} />
         </ChampPage>
       </SectionFormulaire>
+      {chauffeur && <SectionMotif valeur={motif} onChange={setMotif} />}
     </PageFormulaire>
   );
 };

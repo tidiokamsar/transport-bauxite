@@ -3,6 +3,8 @@ import { supabase } from '../../lib/supabase';
 import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
 import { useSaisie } from '../ui/pages';
+import { SectionMotif } from '../ui/SectionMotif';
+import { erreurMotif } from '../ui/motifModification';
 import { lire, trouver } from '../ui/lecture';
 import { routeDetail, routeListe } from '../ui/routeur';
 import {
@@ -23,6 +25,7 @@ export const FormulaireSite = ({ id }: { id?: string }) => {
   const [site, setSite] = useState<SiteSaisi | null>(null);
   const [chargement, setChargement] = useState(Boolean(id));
   const [erreurChargement, setErreurChargement] = useState('');
+  const [motif, setMotif] = useState('');
   const [comptes, setComptes] = useState<Compte[]>([]);
   const [erreurComptes, setErreurComptes] = useState('');
   const [organisations, setOrganisations] = useState<{ id: string; raison_sociale: string }[]>([]);
@@ -54,11 +57,11 @@ export const FormulaireSite = ({ id }: { id?: string }) => {
 
   const erreurCoordonnees = verifierCoordonnees(f.latitude, f.longitude);
   const erreurCapacite = verifierCapacite(f.capacity);
-  const erreurs = erreursSite(f);
+  const erreurs = [...erreursSite(f), ...erreurMotif(Boolean(site), motif)];
 
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     const corps = corpsSite(f, site);
-    const { data, error } = await supabase.rpc('definir_site', { p_id: site?.id ?? null, p_donnees: corps, p_motif: null });
+    const { data, error } = await supabase.rpc('definir_site', { p_id: site?.id ?? null, p_donnees: corps, p_motif: site ? motif.trim() : null });
     if (error) return { erreur: error.message };
     if (site) return { vers: routeDetail(VUE_SITES, site.id) };
     const nouveau = typeof data === 'string' ? data : null;
@@ -131,6 +134,7 @@ export const FormulaireSite = ({ id }: { id?: string }) => {
           <textarea value={f.notes} onChange={(e) => poser('notes', e.target.value)} rows={3} className={CHAMP_FENETRE} />
         </ChampPage>
       </SectionFormulaire>
+      {site && <SectionMotif valeur={motif} onChange={setMotif} />}
     </PageFormulaire>
   );
 };

@@ -63,7 +63,13 @@ export const ComitesView = () => {
     if (!libelle) return;
     const responsable = window.prompt('Responsable') || null;
     const echeance = window.prompt('Échéance (AAAA-MM-JJ, facultatif)') || null;
-    const { error } = await supabase.rpc('definir_action_comite', { p_comite: c.id, p_donnees: { libelle, responsable, echeance } });
+    // Comite tenu ou annule : motif exige par le serveur.
+    let motif: string | null = null;
+    if (c.statut !== 'prevu') {
+      motif = window.prompt('Motif de l\'ajout à un comité déjà tenu ou annulé (conservé au journal)')?.trim() || null;
+      if (!motif) return;
+    }
+    const { error } = await supabase.rpc('definir_action_comite', { p_comite: c.id, p_donnees: { libelle, responsable, echeance }, p_motif: motif });
     if (error) setErreur(error.message);
     charger();
   };

@@ -1,8 +1,8 @@
 /*
   # T2 : sites, fermetures de site et organisations par fonctions serveur (T2-08)
 
-  - `definir_site(p_id, p_donnees, p_motif)` : creation ou modification du
-    referentiel ; la garde de saisie D-079 (stock non saisissable,
+  - `definir_site(p_id, p_donnees, p_motif)` : creation ou modification motivee
+    du referentiel ; la garde de saisie D-079 (stock non saisissable,
     responsable actif, responsable herite fige) s'applique a l'identique
     (`appel_api()`). L'activation ne change plus que par
     `changer_statut_site(p_id, p_actif, p_motif)` (motif obligatoire).
@@ -75,6 +75,7 @@ BEGIN
   IF NOT public.site_permis(p_id) THEN
     RAISE EXCEPTION 'Hors perimetre : ce site ne vous est pas permis' USING ERRCODE = '42501';
   END IF;
+  PERFORM public.motif_obligatoire(p_motif, 'modifier un site enregistre');
   n := jsonb_populate_record(v_avant, p_donnees);
   PERFORM public.ouvrir_ecriture_api(p_motif);
   UPDATE public.sites SET

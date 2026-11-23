@@ -3,10 +3,11 @@
 
   - `definir_vehicule(p_id, p_donnees, p_motif)` : creation ou modification
     du descriptif d'un engin (memes colonnes que le privilege de colonne
-    existant). Les actions existantes (suspendre, reformer, remettre en
+    existant) ; motif obligatoire pour modifier un engin enregistre. Les actions existantes (suspendre, reformer, remettre en
     service, propriete) sont inchangees. Journal `journal_flotte`.
-  - `definir_chauffeur(p_id, p_donnees, p_motif)` : creation ou modification
-    du dossier ; le statut ne change plus que par
+  - `definir_chauffeur(p_id, p_donnees, p_motif)` : creation (toujours
+    actif) ou modification motivee (y compris transfert de site) ; donnees
+    personnelles jamais en clair au journal ; le statut ne change plus que par
     `changer_statut_chauffeur(p_id, p_statut, p_motif)` (motif obligatoire ;
     la garde existante refuse l'archivage pendant un voyage en cours).
   - `definir_habilitation_chauffeur(p_donnees)` : saisie ;
@@ -62,6 +63,7 @@ BEGIN
   IF NOT FOUND OR NOT public.site_permis(v_avant.site_id) THEN
     RAISE EXCEPTION 'Engin introuvable ou hors de votre perimetre' USING ERRCODE = '42501';
   END IF;
+  PERFORM public.motif_obligatoire(p_motif, 'modifier un engin enregistre');
   n := jsonb_populate_record(v_avant, p_donnees);
   IF NOT public.site_permis(n.site_id) THEN
     RAISE EXCEPTION 'Hors perimetre : site de destination non permis' USING ERRCODE = '42501';
@@ -99,6 +101,25 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.exiger_ecriture_chauffeurs() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.exiger_ecriture_chauffeurs() TO service_role;
 
+-- Ligne de chauffeur pour le journal : les donnees personnelles ne sont pas
+-- conservees en clair, seul le nom des champs modifies l'est.
+CREATE OR REPLACE FUNCTION public.chauffeur_pour_journal(p_ligne public.drivers, p_avant public.drivers DEFAULT NULL)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  SELECT (to_jsonb(p_ligne) - ARRAY['base_salary', 'birth_date', 'phone', 'email', 'address',
+            'emergency_contact_name', 'emergency_contact_phone'])
+    || jsonb_build_object('champs_personnels_modifies', coalesce((
+         SELECT jsonb_agg(k ORDER BY k)
+           FROM unnest(ARRAY['base_salary', 'birth_date', 'phone', 'email', 'address',
+                             'emergency_contact_name', 'emergency_contact_phone']) k
+          WHERE p_avant IS NULL OR to_jsonb(p_ligne)->k IS DISTINCT FROM to_jsonb(p_avant)->k), '[]'::jsonb));
+$$;
+REVOKE EXECUTE ON FUNCTION public.chauffeur_pour_journal(public.drivers, public.drivers) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.chauffeur_pour_journal(public.drivers, public.drivers) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.definir_chauffeur(p_id uuid, p_donnees jsonb, p_motif text DEFAULT NULL)
 RETURNS uuid
 LANGUAGE plpgsql
@@ -119,14 +140,18 @@ BEGIN
     IF NOT public.site_permis(n.site_id) THEN
       RAISE EXCEPTION 'Hors perimetre : chauffeur a enregistrer sur un site permis' USING ERRCODE = '42501';
     END IF;
+    IF coalesce(n.status::text, 'active') <> 'active' THEN
+      RAISE EXCEPTION 'Un chauffeur se cree actif ; suspension et archivage par les actions dediees (motif)' USING ERRCODE = '22023';
+    END IF;
     INSERT INTO public.drivers (name, employee_id, phone, email, hire_date, birth_date, license_number, license_category,
       license_expiry, health_certificate_expiry, address, emergency_contact_name, emergency_contact_phone, contract_type,
       base_salary, status, notes, site_id)
     VALUES (coalesce(n.name, ''), n.employee_id, n.phone, n.email, n.hire_date, n.birth_date, n.license_number,
       n.license_category, n.license_expiry, n.health_certificate_expiry, n.address, n.emergency_contact_name,
-      n.emergency_contact_phone, n.contract_type, n.base_salary, coalesce(n.status, 'active'), n.notes, n.site_id)
+      n.emergency_contact_phone, n.contract_type, n.base_salary, 'active', n.notes, n.site_id)
     RETURNING * INTO n;
-    PERFORM public.journaliser_referentiel('drivers', 'drivers', n.id::text, 'creation', NULL, to_jsonb(n), p_motif);
+    PERFORM public.journaliser_referentiel('drivers', 'drivers', n.id::text, 'creation', NULL,
+      public.chauffeur_pour_journal(n), p_motif);
     RETURN n.id;
   END IF;
 
@@ -134,6 +159,7 @@ BEGIN
   IF NOT FOUND OR NOT public.site_permis(v_avant.site_id) THEN
     RAISE EXCEPTION 'Chauffeur introuvable ou hors de votre perimetre' USING ERRCODE = '42501';
   END IF;
+  PERFORM public.motif_obligatoire(p_motif, 'modifier un dossier chauffeur');
   n := jsonb_populate_record(v_avant, p_donnees);
   IF n.status IS DISTINCT FROM v_avant.status THEN
     RAISE EXCEPTION 'Statut du chauffeur : utiliser Suspendre, Reactiver ou Archiver (motif obligatoire)' USING ERRCODE = '42501';
@@ -149,7 +175,8 @@ BEGIN
     contract_type = n.contract_type, base_salary = n.base_salary, notes = n.notes, site_id = n.site_id, updated_at = now()
   WHERE id = p_id
   RETURNING * INTO n;
-  PERFORM public.journaliser_referentiel('drivers', 'drivers', p_id::text, 'modification', to_jsonb(v_avant), to_jsonb(n), p_motif);
+  PERFORM public.journaliser_referentiel('drivers', 'drivers', p_id::text, 'modification',
+    public.chauffeur_pour_journal(v_avant), public.chauffeur_pour_journal(n, v_avant), p_motif);
   RETURN p_id;
 END;
 $$;
@@ -181,7 +208,8 @@ BEGIN
   END IF;
   UPDATE public.drivers SET status = p_statut::public.driver_status, updated_at = now()
    WHERE id = p_id RETURNING * INTO n;
-  PERFORM public.journaliser_referentiel('drivers', 'drivers', p_id::text, 'statut', to_jsonb(v_avant), to_jsonb(n), v_motif);
+  PERFORM public.journaliser_referentiel('drivers', 'drivers', p_id::text, 'statut',
+    public.chauffeur_pour_journal(v_avant), public.chauffeur_pour_journal(n, v_avant), v_motif);
 END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.changer_statut_chauffeur(uuid, text, text) FROM PUBLIC, anon;

@@ -18,7 +18,10 @@
     obligatoire des que le contrat n'est plus brouillon. Les avenants restent
     `creer_avenant` et `modifier_tarif_par_avenant` (inchanges).
   - `definir_comite`, `definir_action_comite`, `changer_statut_action_comite` :
-    motif obligatoire pour modifier un comite tenu ou abandonner une action.
+    un comite nait prevu ; motif obligatoire pour modifier un comite tenu ou
+    annule, y ajouter une action, abandonner ou rouvrir une action.
+    Hors brouillon, devise, nature, contrepartie et date de debut d'un contrat
+    sont figees (avenant).
 
   Droit : module `contracts` en ecriture ou administrateur (meme regle que
   les politiques existantes). Journal : `journal_contrats` (declencheur
@@ -76,10 +79,16 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Contrat introuvable' USING ERRCODE = 'P0002';
   END IF;
+  n := jsonb_populate_record(v_avant, p_donnees);
   IF v_avant.statut <> 'brouillon' THEN
     PERFORM public.motif_obligatoire(p_motif, 'modifier un contrat ' || v_avant.statut);
+    -- Termes economiques figes hors brouillon : ils changent par avenant.
+    IF n.devise IS DISTINCT FROM v_avant.devise OR n.nature IS DISTINCT FROM v_avant.nature
+       OR n.contrepartie IS DISTINCT FROM v_avant.contrepartie OR n.date_debut IS DISTINCT FROM v_avant.date_debut THEN
+      RAISE EXCEPTION 'Contrat %, devise, nature, contrepartie et date de debut figees : creez un avenant', v_avant.statut
+        USING ERRCODE = '22023';
+    END IF;
   END IF;
-  n := jsonb_populate_record(v_avant, p_donnees);
   PERFORM public.ouvrir_ecriture_api(p_motif);
   UPDATE public.contrats SET
     reference = n.reference, intitule = n.intitule, nature = n.nature, contrepartie = n.contrepartie,
@@ -332,6 +341,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM public.contrats c WHERE c.id = n.contrat_id) THEN
       RAISE EXCEPTION 'Contrat du comite introuvable' USING ERRCODE = 'P0002';
     END IF;
+    IF coalesce(n.statut, 'prevu') <> 'prevu' THEN
+      RAISE EXCEPTION 'Un comite se cree prevu ; il passe tenu ou annule par modification motivee' USING ERRCODE = '22023';
+    END IF;
     INSERT INTO public.comites_contrat (contrat_id, date_comite, objet, ordre_du_jour, participants, proces_verbal, statut, cree_par)
     VALUES (n.contrat_id, n.date_comite, n.objet, n.ordre_du_jour, n.participants, n.proces_verbal, coalesce(n.statut, 'prevu'),
       auth.uid())
@@ -366,7 +378,7 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.definir_comite(uuid, jsonb, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.definir_comite(uuid, jsonb, text) TO authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION public.definir_action_comite(p_comite uuid, p_donnees jsonb)
+CREATE OR REPLACE FUNCTION public.definir_action_comite(p_comite uuid, p_donnees jsonb, p_motif text DEFAULT NULL)
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -375,12 +387,16 @@ AS $$
 DECLARE
   n public.comite_actions;
   v_contrat uuid;
+  v_statut text;
 BEGIN
   PERFORM public.exiger_ecriture_contrats();
   PERFORM public.champs_saisie(p_donnees, ARRAY['libelle', 'responsable', 'echeance', 'note']);
-  SELECT contrat_id INTO v_contrat FROM public.comites_contrat WHERE id = p_comite;
+  SELECT contrat_id, statut INTO v_contrat, v_statut FROM public.comites_contrat WHERE id = p_comite;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Comite introuvable' USING ERRCODE = 'P0002';
+  END IF;
+  IF v_statut <> 'prevu' THEN
+    PERFORM public.motif_obligatoire(p_motif, 'ajouter une action a un comite ' || v_statut);
   END IF;
   n := jsonb_populate_record(NULL::public.comite_actions, p_donnees);
   IF nullif(btrim(coalesce(n.libelle, '')), '') IS NULL THEN
@@ -389,13 +405,13 @@ BEGIN
   INSERT INTO public.comite_actions (comite_id, libelle, responsable, echeance, note)
   VALUES (p_comite, btrim(n.libelle), n.responsable, n.echeance, n.note)
   RETURNING * INTO n;
-  INSERT INTO public.journal_contrats (table_cible, ligne_id, contrat_id, action, avant, apres, auteur)
-  VALUES ('comite_actions', n.id, v_contrat, 'INSERT', NULL, to_jsonb(n), auth.uid());
+  INSERT INTO public.journal_contrats (table_cible, ligne_id, contrat_id, action, avant, apres, auteur, motif)
+  VALUES ('comite_actions', n.id, v_contrat, 'INSERT', NULL, to_jsonb(n), auth.uid(), nullif(btrim(coalesce(p_motif, '')), ''));
   RETURN n.id;
 END;
 $$;
-REVOKE EXECUTE ON FUNCTION public.definir_action_comite(uuid, jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.definir_action_comite(uuid, jsonb) TO authenticated, service_role;
+REVOKE EXECUTE ON FUNCTION public.definir_action_comite(uuid, jsonb, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.definir_action_comite(uuid, jsonb, text) TO authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.changer_statut_action_comite(p_id uuid, p_statut text, p_motif text DEFAULT NULL)
 RETURNS void

@@ -6,8 +6,14 @@
      journal propre (chauffeurs, habilitations, sites, fermetures, distances
      de reference, organisations). Une ligne par operation : table, module,
      identifiant, operation, avant, apres, motif, auteur, horodatage.
-     Lecture : administrateur, ou ecrivain du module de la table. Aucune
-     ecriture par l'API (privileges retires, garde append-only).
+     Lecture : administrateur, ou ecrivain du module de la table pour une
+     ligne de son perimetre de site (`journal_referentiel_visible` : chauffeur
+     et habilitation par le site du chauffeur, site, fermeture par son site,
+     distance par l'un de ses deux sites ; organisations : administrateur
+     seulement). Les donnees personnelles des chauffeurs (salaire, naissance,
+     contacts, adresse) ne sont jamais journalisees en clair : seuls les noms
+     des champs modifies le sont. Aucune ecriture par l'API (privileges
+     retires, garde append-only).
   2. `journaliser_referentiel(...)` : ecriture interne du journal, appelee par
      les fonctions serveur du lot ; non executable par `authenticated`.
   3. `champs_saisie(p_donnees, p_autorises)` : une saisie jsonb ne porte que
@@ -54,9 +60,55 @@ ALTER TABLE public.journal_referentiels ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.journal_referentiels FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.journal_referentiels TO authenticated;
 GRANT ALL ON public.journal_referentiels TO service_role;
+-- Ligne de journal dans le perimetre de site de l'appelant (hors RLS des
+-- tables cibles, d'ou SECURITY DEFINER ; ne renvoie qu'un booleen).
+CREATE OR REPLACE FUNCTION public.journal_referentiel_visible(p_table text, p_ligne text)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_id uuid;
+  v_site uuid;
+  v_site2 uuid;
+BEGIN
+  IF p_table = 'habilitations_requises' THEN
+    RETURN true;  -- parametrage du dispatch, sans donnee de site ni personnelle
+  END IF;
+  BEGIN
+    v_id := p_ligne::uuid;
+  EXCEPTION WHEN invalid_text_representation THEN
+    RETURN false;
+  END;
+  CASE p_table
+    WHEN 'drivers' THEN
+      SELECT d.site_id INTO v_site FROM public.drivers d WHERE d.id = v_id;
+      RETURN FOUND AND public.site_permis(v_site);
+    WHEN 'habilitations_chauffeur' THEN
+      SELECT d.site_id INTO v_site FROM public.habilitations_chauffeur h JOIN public.drivers d ON d.id = h.driver_id WHERE h.id = v_id;
+      RETURN FOUND AND public.site_permis(v_site);
+    WHEN 'sites' THEN
+      RETURN public.site_permis(v_id);
+    WHEN 'fermetures_site' THEN
+      SELECT f.site_id INTO v_site FROM public.fermetures_site f WHERE f.id = v_id;
+      RETURN FOUND AND public.site_permis(v_site);
+    WHEN 'distances_reference' THEN
+      SELECT r.site_depart_id, r.site_arrivee_id INTO v_site, v_site2 FROM public.distances_reference r WHERE r.id = v_id;
+      RETURN FOUND AND (public.site_permis(v_site) OR public.site_permis(v_site2));
+    ELSE
+      RETURN false;  -- organisations et toute autre table : administrateur seulement
+  END CASE;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.journal_referentiel_visible(text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.journal_referentiel_visible(text, text) TO authenticated, service_role;
+
 DROP POLICY IF EXISTS lecture ON public.journal_referentiels;
 CREATE POLICY lecture ON public.journal_referentiels FOR SELECT TO authenticated
-  USING (public.is_admin() OR public.has_module_write(module));
+  USING (public.is_admin()
+         OR (public.has_module_write(module) AND public.journal_referentiel_visible(table_cible, ligne_id)));
 DROP TRIGGER IF EXISTS append_only ON public.journal_referentiels;
 CREATE TRIGGER append_only BEFORE UPDATE OR DELETE ON public.journal_referentiels
   FOR EACH ROW EXECUTE FUNCTION public.garde_journal_append_only();

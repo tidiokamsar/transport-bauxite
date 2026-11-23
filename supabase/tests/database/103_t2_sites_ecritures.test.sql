@@ -13,7 +13,7 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(15);
+SELECT plan(16);
 
 INSERT INTO public.sites (id, name, type) VALUES
   ('00000000-0000-4000-b103-0000000000a1', 'Mine T103', 'mine'),
@@ -46,8 +46,10 @@ SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE s103 AS SELECT public.definir_site(NULL, '{"name":"Depot T103","type":"depot","city":"Kamsar"}'::jsonb) AS id;
 SELECT throws_ok($$ SELECT public.definir_site((SELECT id FROM s103), '{"current_stock":10}'::jsonb) $$,
   '42501', NULL, 'stock du site non saisissable (liste blanche)');
-SELECT throws_ok($$ SELECT public.definir_site((SELECT id FROM s103), '{"responsable_id":"00000000-0000-4000-b103-000000000004"}'::jsonb) $$,
-  '22023', NULL, 'garde D-079 appliquee a la fonction : responsable inactif refuse');
+SELECT throws_ok($$ SELECT public.definir_site((SELECT id FROM s103), '{"city":"Boke"}'::jsonb) $$,
+  '22023', 'Motif obligatoire pour modifier un site enregistre', 'modification d''un site sans motif refusee');
+SELECT throws_ok($$ SELECT public.definir_site((SELECT id FROM s103), '{"responsable_id":"00000000-0000-4000-b103-000000000004"}'::jsonb, 'Nouveau responsable') $$,
+  '22023', 'Responsable du site : compte inconnu ou inactif', 'garde D-079 appliquee a la fonction : responsable inactif refuse');
 SELECT throws_ok($$ SELECT public.changer_statut_site((SELECT id FROM s103), false, NULL) $$,
   '22023', NULL, 'desactivation sans motif refusee');
 SELECT lives_ok($$ SELECT public.changer_statut_site((SELECT id FROM s103), false, 'Depot ferme') $$,
@@ -63,7 +65,7 @@ SELECT is((SELECT string_agg(operation, ',' ORDER BY le) FROM public.journal_ref
 -- Perimetre : profil borne au site A.
 SELECT pg_temp.se_connecter('00000000-0000-4000-b103-000000000002');
 SET LOCAL ROLE authenticated;
-SELECT throws_ok($$ SELECT public.definir_site('00000000-0000-4000-b103-0000000000a2', '{"city":"Ailleurs"}'::jsonb) $$,
+SELECT throws_ok($$ SELECT public.definir_site('00000000-0000-4000-b103-0000000000a2', '{"city":"Ailleurs"}'::jsonb, 'Correction') $$,
   '42501', NULL, 'profil borne : autre site non modifiable');
 SELECT throws_ok($$ SELECT public.declarer_fermeture_site('{"site_id":"00000000-0000-4000-b103-0000000000a2","debut":"2001-01-01T00:00:00Z","motif":"Pluie"}'::jsonb) $$,
   '42501', NULL, 'profil borne : fermeture d''un autre site refusee');
