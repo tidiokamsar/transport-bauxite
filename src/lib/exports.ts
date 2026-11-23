@@ -1,3 +1,4 @@
+import { informer } from '../components/ui/confirmation';
 /**
  * Construit le contenu CSV (sans BOM) a partir de lignes homogenes.
  * Les en-tetes sont les cles de la premiere ligne. Fonction pure, testee
@@ -25,7 +26,7 @@ export const buildCSV = (data: Record<string, unknown>[]): string => {
 
 export const exportToCSV = (data: any[], filename: string) => {
   if (!data || data.length === 0) {
-    alert('Aucune donnée à exporter');
+    void informer('Aucune donnée à exporter');
     return;
   }
 
@@ -256,7 +257,7 @@ export const formatDataForExport = (data: any[], type: 'vehicles' | 'drivers' | 
 export const printDocument = (elementId: string, title: string) => {
   const element = document.getElementById(elementId);
   if (!element) {
-    alert('Élément à imprimer non trouvé');
+    void informer('Élément à imprimer non trouvé');
     return;
   }
 

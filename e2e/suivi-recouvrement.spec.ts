@@ -52,7 +52,7 @@ test.describe('Suivi et recouvrement', () => {
     const remises = await capturer(page, 'marquer_rapport_remis', null);
     await aller(page, 'Engagements et rapport');
     await page.getByRole('link', { name: 'Aperçu du rapport 2026-10-01' }).click();
-    await expect(page).toHaveURL(/#\/engagements\/r1\/apercu$/);
+    await expect(page).toHaveURL(/\/finance\/engagements\/r1\/apercu$/);
     await expect(page.getByRole('article', { name: 'Rapport de performance' })).toContainText('BROUILLON');
     await page.getByRole('link', { name: 'Retour à la fiche' }).click();
     const fiche = page.getByRole('article', { name: /^Fiche Rapport/ });

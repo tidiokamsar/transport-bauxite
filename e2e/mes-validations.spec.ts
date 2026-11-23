@@ -62,6 +62,6 @@ test.describe('Mes validations, categories du lot T3', () => {
     await expect(page.getByRole('link', { name: 'Traiter Document à signer FACT-CBG-2026-00001' })).toHaveAttribute('href', '#/reports/d1');
     await expect(page.getByRole('button', { name: '4 validations en attente' })).toHaveAttribute('title', /Fiches 1/);
     await page.getByRole('link', { name: 'Traiter Rotations à clôturer (facture émise) FT-2026-0001' }).click();
-    await expect(page).toHaveURL(/#\/invoices\/fa1/);
+    await expect(page).toHaveURL(/\/finance\/factures\/fa1/);
   });
 });

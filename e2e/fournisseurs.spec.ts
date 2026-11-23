@@ -126,7 +126,7 @@ test.describe('Fournisseurs', () => {
     await contact.getByRole('button', { name: 'Enregistrer le contact' }).click();
     await expect.poll(() => appels.length).toBe(2);
     expect(appels[1]).toMatchObject({ fonction: 'enregistrer_contact_fournisseur', corps: { p_fournisseur: 'f1', p_id: null, p_nom: 'Fatoumata Bah', p_email: 'f.bah@exemple.invalid', p_telephone: null, p_principal: false } });
-    await expect(page).toHaveURL(/#\/suppliers\/f1$/);
+    await expect(page).toHaveURL(/\/achats\/fournisseurs\/f1$/);
 
     await f.getByRole('link', { name: 'Évaluer' }).click();
     const ev = page.getByRole('form', { name: 'Évaluer Pièces Kogon' });
@@ -182,7 +182,7 @@ test.describe('Fournisseurs', () => {
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0]).toMatchObject({ fonction: 'enregistrer_offre', corps: { p_consultation: 'cs1', p_fournisseur: 'f4', p_delai_jours: 5,
       p_lignes: [{ ligne: 'l1', prix_unitaire: 95 }, { ligne: 'l2', prix_unitaire: 55 }] } });
-    await expect(page).toHaveURL(/#\/suppliers\/consultation-cs1\?onglet=offres$/);
+    await expect(page).toHaveURL(/\/achats\/fournisseurs\/consultation-cs1\?onglet=offres$/);
 
     await page.getByRole('link', { name: "Retenir l'offre de Pièces Kogon" }).click();
     const r = page.getByRole('form', { name: "Retenir l'offre de Pièces Kogon" });
@@ -222,6 +222,6 @@ test.describe('Fournisseurs', () => {
     await f.getByRole('button', { name: 'Ajouter la catégorie' }).click();
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0]).toMatchObject({ fonction: 'definir_categorie_fournisseur', corps: { p_libelle: 'Lubrifiants' } });
-    await expect(page).toHaveURL(/#\/suppliers\/referentiels$/);
+    await expect(page).toHaveURL(/\/achats\/fournisseurs\/referentiels$/);
   });
 });

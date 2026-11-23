@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { demanderConfirmation } from '../ui/confirmation';
 import { RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -231,7 +232,7 @@ export const HsePreventionView = () => {
               {x.signataire ? ` · signé par ${x.signataire} le ${d(x.signe_le)}` : ''}{x.motif_annulation ? ` · ${x.motif_annulation}` : ''}</span></span>
           <Puce teinte={ETATS_PLAN[x.etat]?.teinte ?? 'gris'}>{ETATS_PLAN[x.etat]?.texte ?? x.etat}</Puce>
           {x.statut === 'brouillon' && peutSigner && <button className={PRINCIPAL} aria-label={`Signer ${x.numero} v${x.version}`}
-            onClick={() => { if (window.confirm(`Signer le plan ${x.numero} v${x.version} ? Il ne sera plus modifiable.`)) executer('signer_plan_prevention', { p_plan: x.id }, 'Plan signé.'); }}>Signer</button>}
+            onClick={async () => { if (await demanderConfirmation({ titre: 'Signer le plan', message: `Signer le plan ${x.numero} v${x.version} ? Il ne sera plus modifiable.`, confirmer: 'Signer' })) executer('signer_plan_prevention', { p_plan: x.id }, 'Plan signé.'); }}>Signer</button>}
           {x.statut === 'brouillon' && peutEcrire && <button className={BOUTON} onClick={() => { setCible({ type: 'modifier', id: x.id }); setF({ intervenant: x.intervenant, responsable_intervenant: x.responsable_intervenant ?? '', perimetre: x.perimetre, risques: x.risques, mesures: x.mesures, valide_du: x.valide_du, valide_au: x.valide_au }); }}>Modifier</button>}
           {x.statut === 'signe' && peutEcrire && <button className={BOUTON} aria-label={`Nouvelle version ${x.numero}`} onClick={() => { setCible({ type: 'version', id: x.id }); setF({ intervenant: x.intervenant, responsable_intervenant: x.responsable_intervenant ?? '', perimetre: x.perimetre, risques: x.risques, mesures: x.mesures, valide_du: x.valide_du, valide_au: x.valide_au }); }}>Nouvelle version</button>}
           {['brouillon', 'signe'].includes(x.statut) && peutEcrire && <button className={BOUTON} onClick={() => avecMotif('annuler_plan_prevention', { p_plan: x.id }, 'Motif de l\'annulation ?', 'Plan annulé.')}>Annuler</button>}

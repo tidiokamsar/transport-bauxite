@@ -41,14 +41,14 @@ test.describe('Registre carburant', () => {
     await expect(page.getByText('sans données').first()).toBeVisible();
     await expect(page.getByText('Inventaire d\'ouverture requis')).toBeVisible();
     await page.getByRole('region', { name: 'À valider' }).getByRole('link', { name: /n° 2 · Distribution/ }).click();
-    await expect(page).toHaveURL(/#\/fuel-stocks\/mouvement-m2$/);
+    await expect(page).toHaveURL(/\/carburant\/cuves\/mouvement-m2$/);
     const fiche = page.getByRole('article', { name: 'Fiche Mouvement n° 2' });
     await expect(fiche.getByRole('link', { name: 'Annuler' })).toHaveCount(0);
     await fiche.getByRole('link', { name: 'Valider' }).click();
     await page.getByRole('form', { name: 'Valider le mouvement n° 2' }).getByRole('button', { name: 'Valider' }).click();
     await expect.poll(() => decisions.length).toBe(1);
     expect(decisions[0]).toEqual({ p_id: 'm2', p_valider: true, p_motif: null });
-    await expect(page).toHaveURL(/#\/fuel-stocks\/mouvement-m2$/);
+    await expect(page).toHaveURL(/\/carburant\/cuves\/mouvement-m2$/);
     await expect(page.getByRole('status').filter({ hasText: 'Mouvement validé.' })).toBeVisible();
 
     // Mouvement valide : annulation proposee, decision impossible.

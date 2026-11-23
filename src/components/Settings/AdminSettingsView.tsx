@@ -7,10 +7,12 @@ import { AffectationsSites } from './AffectationsSites';
 import { Delegations } from './Delegations';
 import { JournalConnexions } from './JournalConnexions';
 import { Referentiels } from './Referentiels';
-import { ErreurFenetre, Fenetre } from '../ui/Fenetre';
+import { ErreurFenetre, Fenetre, FenetreEnPage } from '../ui/Fenetre';
+import { FilAriane } from '../ui/PageDetail';
+import { arianeModule } from '../ui/pages';
 import { useAuth } from '../../contexts/AuthContext';
 import { Users, Building2, SlidersHorizontal, Edit, Plus, Search, UserX, UserCheck, MapPin, History, ListOrdered, FileStack, CircleDot } from 'lucide-react';
-import { useRoute } from '../ui/routeur';
+import { ecrireRoute, naviguer, useRoute } from '../ui/routeur';
 import { CatalogueFichesView } from '../Fiches/CatalogueFichesView';
 import { ParametragePneus } from '../Pneus/ParametragePneus';
 import { droitsPneus } from '../Pneus/socle';
@@ -43,8 +45,10 @@ export const AdminSettingsView = () => {
   const [users, setUsers] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isUserModalOpen, setIsUserModalOpen] = useState(false);
-  const [selectedUserId, setSelectedUserId] = useState<string | undefined>();
+  // Compte utilisateur en page dediee (lot T4) : /admin/parametres/nouveau
+  // et /admin/parametres/<id>/modifier (onglet Utilisateurs).
+  const pageCompte = route.vue === 'settings' && (route.mode === 'nouveau' || route.mode === 'modifier');
+  const listeComptes = ecrireRoute({ vue: 'settings', mode: 'liste', requete: { onglet: 'users' } });
   const [organisations, setOrganisations] = useState<{ id: string; raison_sociale: string; statut: string }[]>([]);
   const [nouvelleOrg, setNouvelleOrg] = useState('');
 
@@ -82,8 +86,7 @@ export const AdminSettingsView = () => {
   };
 
   const handleEditUser = (userId: string) => {
-    setSelectedUserId(userId);
-    setIsUserModalOpen(true);
+    naviguer(ecrireRoute({ vue: 'settings', mode: 'modifier', id: userId, requete: { onglet: 'users' } }));
   };
 
   // Desactivation et reactivation d'un compte (D-079) : fonction serveur,
@@ -119,9 +122,8 @@ export const AdminSettingsView = () => {
   };
 
   const handleUserModalClose = () => {
-    setIsUserModalOpen(false);
-    setSelectedUserId(undefined);
     fetchUsers();
+    naviguer(listeComptes, { remplacer: true, forcer: true });
   };
 
   // Parametres : seuls les onglets qui agissent reellement (D-061). Les
@@ -180,6 +182,18 @@ export const AdminSettingsView = () => {
     );
   }
 
+  if (pageCompte) {
+    return (
+      <div className="space-y-5">
+        <FilAriane elements={arianeModule('settings', 'Paramètres', { libelle: 'Utilisateurs', vers: listeComptes }, { libelle: route.mode === 'nouveau' ? 'Nouveau compte' : 'Modifier le compte' })} />
+        <FenetreEnPage>
+          <UserModal isOpen userId={route.mode === 'modifier' ? route.id : undefined}
+            onClose={() => naviguer(listeComptes)} onSuccess={handleUserModalClose} />
+        </FenetreEnPage>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -217,7 +231,7 @@ export const AdminSettingsView = () => {
               {erreurListe && <p role="alert" className="text-sm text-red-700">{erreurListe}</p>}
               {message && <p role="status" className="text-sm text-green-700">{message}</p>}
               <button
-                onClick={() => setIsUserModalOpen(true)}
+                onClick={() => naviguer(ecrireRoute({ vue: 'settings', mode: 'nouveau', requete: { onglet: 'users' } }))}
                 className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
               >
                 <Plus className="w-4 h-4" />
@@ -404,12 +418,6 @@ export const AdminSettingsView = () => {
         </Fenetre>
       )}
 
-      <UserModal
-        isOpen={isUserModalOpen}
-        onClose={handleUserModalClose}
-        userId={selectedUserId}
-        onSuccess={handleUserModalClose}
-      />
     </div>
   );
 };

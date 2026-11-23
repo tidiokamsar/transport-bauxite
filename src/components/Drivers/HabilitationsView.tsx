@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { demanderConfirmation } from '../ui/confirmation';
 import { BadgeCheck, Plus, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -65,10 +66,10 @@ export const HabilitationsView = () => {
     if (!motif?.trim()) return;
     executer(() => supabase.rpc('revoquer_habilitation_chauffeur', { p_id: h.id, p_motif: motif.trim() }), 'Habilitation révoquée.');
   };
-  const basculerExigence = (type: string, exigee: boolean) => {
+  const basculerExigence = async (type: string, exigee: boolean) => {
     let motif: string | null = null;
     if (exigee) {
-      if (!window.confirm(`Exiger « ${TYPES_HABILITATION[type as keyof typeof TYPES_HABILITATION]} » valide pour toute affectation au dispatch ?`)) return;
+      if (!await demanderConfirmation({ titre: 'Exigence d\'habilitation', message: `Exiger « ${TYPES_HABILITATION[type as keyof typeof TYPES_HABILITATION]} » valide pour toute affectation au dispatch ?`, confirmer: 'Exiger' })) return;
     } else {
       motif = window.prompt('Lever cette exigence : motif (conservé au journal)')?.trim() || null;
       if (!motif) return;

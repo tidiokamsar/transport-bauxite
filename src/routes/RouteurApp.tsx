@@ -185,9 +185,6 @@ const ECRANS: Record<string, Rendu> = {
   'operations-controles': () => <OperationsView />,
 };
 
-/** Vues rendues par l'aiguillage (test : toute route de la table a un ecran). */
-export const VUES_RENDUES = Object.keys(ECRANS);
-
 const ArianeErreur = ({ libelle }: { libelle: string }) => <FilAriane elements={[{ libelle: 'Accueil', vers: '/' }, { libelle }]} />;
 
 /** Page commune « Acces non autorise » (doc 20 section 2.2) : jamais de redirection silencieuse. */

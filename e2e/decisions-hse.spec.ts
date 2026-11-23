@@ -63,7 +63,7 @@ test.describe('Centre des decisions et HSE (D-068)', () => {
     expect(actualisations.length).toBeGreaterThan(0);
 
     await page.getByRole('button', { name: 'Dossier DC-2026-00002' }).click();
-    await expect(page).toHaveURL(/#\/alerts\/d2$/);
+    await expect(page).toHaveURL(/\/pilotage\/controle\/d2$/);
     await expect(page.getByText('Condition levée le')).toBeVisible();
     await page.getByRole('link', { name: 'Résoudre', exact: true }).click();
     const form = page.getByRole('form', { name: 'Résoudre' });
@@ -129,8 +129,9 @@ test.describe('Centre des decisions et HSE (D-068)', () => {
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0]).toMatchObject({ fn: 'remettre_epi', args: { p_site: 's1', p_type: 'casque', p_quantite: 1, p_remplace: 'e1', p_driver: 'c1', p_echeance: '2027-11-15' } });
     await page.getByRole('button', { name: 'Plans de prévention' }).click();
-    page.once('dialog', (d) => d.accept());
     await page.getByRole('button', { name: 'Signer PDP-2026-00001 v1' }).click();
+    // Confirmation commune du lot T4 (plus de window.confirm).
+    await page.getByRole('dialog', { name: 'Signer le plan' }).getByRole('button', { name: 'Signer' }).click();
     await expect.poll(() => appels.length).toBe(2);
     expect(appels[1]).toMatchObject({ fn: 'signer_plan_prevention', args: { p_plan: 'p1' } });
   });

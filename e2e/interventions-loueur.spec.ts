@@ -42,7 +42,7 @@ test.describe('Interventions du loueur', () => {
     await ouvrir(page);
     await expect(page.getByRole('table').getByText('Délai contractuel dépassé')).toBeVisible();
     await page.getByRole('button', { name: 'Fiche INT-2026-00001' }).click();
-    await expect(page).toHaveURL(/#\/interventions-loueur\/i1$/);
+    await expect(page).toHaveURL(/\/maintenance\/interventions\/i1$/);
     const fiche = page.getByRole('article', { name: 'Fiche INT-2026-00001 · PEL-01' });
     await expect(fiche.getByText('Injecteur remplacé')).toBeVisible();
     await fiche.getByRole('tab', { name: /Pièces remplacées/ }).click();
@@ -51,7 +51,7 @@ test.describe('Interventions du loueur', () => {
     // D-143 : la remise en service se valide par la fiche FRET (une seule porte),
     // imprimee depuis l'immobilisation d'origine ; rien n'est decide ici.
     await fiche.getByRole('link', { name: 'Imprimer / Saisir la fiche de remise en service' }).click();
-    await expect(page).toHaveURL(/#\/immobilisations\/m2\/remise-service$/);
+    await expect(page).toHaveURL(/\/maintenance\/immobilisations\/m2\/remise-service$/);
     expect(appels).toHaveLength(0);
 
     // D-180 : la demande se saisit par la seule fiche FM, imprimee depuis l'immobilisation.

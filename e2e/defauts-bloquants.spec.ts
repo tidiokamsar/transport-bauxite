@@ -51,7 +51,7 @@ test.describe('Défauts bloquants J1 (D-078)', () => {
     await page.getByRole('button', { name: 'Enregistrer le shift' }).click();
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0].corps).toMatchObject({ p_id: null, p_nom: 'jour', p_libelle: 'Jour', p_debut: '06:00', p_fin: '18:00', p_ordre: 1, p_actif: true });
-    await expect(page).toHaveURL(/#\/shifts\/s-jour$/);
+    await expect(page).toHaveURL(/\/admin\/shifts\/s-jour$/);
 
     // Le poste s'ouvre sur le shift cree
     await page.getByRole('button', { name: 'Postes de travail', exact: true }).click();

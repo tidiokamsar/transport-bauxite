@@ -76,14 +76,14 @@ test.describe('Operations transport (D-088)', () => {
     await capturer(page, 'controles_voyage', []);
     // D-139 : la vue generale devient l'onglet « Operations du jour » du Centre de pilotage.
     await aller(page, `#/operations?date=${JOUR}`);
-    await expect(page).toHaveURL(/#\/centre-pilotage\?.*onglet=operations/);
+    await expect(page).toHaveURL(/\/pilotage\/commandement\?.*onglet=operations/);
     await expect(page.getByRole('heading', { name: 'Opérations du jour' })).toBeVisible();
     await expect(page.getByRole('link', { name: /Journal des événements/ })).toHaveAttribute('href', `#/operations-journal?date=${JOUR}`);
     await page.getByRole('link', { name: /Voyages & Rotations/ }).click();
-    await expect(page).toHaveURL(new RegExp(`#/trips\\?date=${JOUR}`));
+    await expect(page).toHaveURL(new RegExp(`/operations/voyages\\?date=${JOUR}`));
     await page.getByRole('row').filter({ hasText: 'VYG-OPS-001' }).click();
     await expect(fiche(page)).toBeVisible();
-    await expect(page).toHaveURL(/#\/trips\/t1\?date=/);
+    await expect(page).toHaveURL(/\/operations\/voyages\/t1\?date=/);
     await expect(fiche(page)).toContainText('Mine Nimba → Dépôt CBG');
     await expect(fiche(page).getByRole('link', { name: 'Voir dans Dispatch' })).toHaveAttribute('href', new RegExp(`#/dispatch\\?date=${JOUR}`));
   });
@@ -168,7 +168,7 @@ test.describe('Operations transport (D-088)', () => {
     await aller(page, '#/operations-anomalies');
     await expect(page.getByRole('heading', { name: 'Anomalies et écarts' })).toBeVisible();
     await page.getByRole('row').filter({ hasText: 'ecart_poids' }).first().click();
-    await expect(page).toHaveURL(/#\/trips\/t1\?onglet=anomalies/);
+    await expect(page).toHaveURL(/\/operations\/voyages\/t1\?onglet=anomalies/);
     const table = fiche(page).getByRole('region', { name: 'Événements' });
     await expect(table).toContainText('Anomalie ecart_poids (haute)');
     await expect(table).toContainText('Anomalie : justifier (ouverte -> justifiee)');
@@ -201,7 +201,7 @@ test.describe('Operations transport (D-088)', () => {
     await expect(page.getByText('Voyages contrôlés : 1, en alerte : 1')).toBeVisible();
     expect(appels[0]).toMatchObject({ p_trip_id: 't1' });
     await page.getByRole('link', { name: 'VYG-OPS-001' }).click();
-    await expect(page).toHaveURL(/#\/trips\/t1\?.*onglet=controles/);
+    await expect(page).toHaveURL(/\/operations\/voyages\/t1\?.*onglet=controles/);
     await expect(fiche(page).getByRole('region', { name: 'Contrôles du voyage' })).toContainText('Aucune fiche terrain reliee : absence a justifier');
   });
 

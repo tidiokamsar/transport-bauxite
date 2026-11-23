@@ -12,7 +12,10 @@ import { chargerTonnages, type TonnageVoyage } from '../../lib/tonnage';
 import { COLONNES_VOYAGE, type Voyage } from './types';
 import { NouveauVoyage, type Option } from './NouveauVoyage';
 import { RapportsVoyages } from './RapportsVoyages';
-import { ecrireRoute, naviguer, routeDetail, useRoute } from '../ui/routeur';
+import { ecrireRoute, naviguer, routeDetail, routeListe, routeNouveau, useRoute } from '../ui/routeur';
+import { FenetreEnPage } from '../ui/Fenetre';
+import { FilAriane } from '../ui/PageDetail';
+import { arianeModule } from '../ui/pages';
 import { STATUTS_ADMIN, estStatutAdmin, motifsStatut, type StatutAdmin, type StatutRotation } from './statutAdministratif';
 import { DetailVoyage } from '../Operations/DetailVoyage';
 import { ActionVoyage } from '../Operations/ActionVoyage';
@@ -74,7 +77,8 @@ const RegistreVoyages = () => {
   const [vehicules, setVehicules] = useState<Vehicule[]>([]);
   const [chauffeurs, setChauffeurs] = useState<Chauffeur[]>([]);
   const [shifts, setShifts] = useState<Shift[]>([]);
-  const [creation, setCreation] = useState(false);
+  // Creation de voyage en page dediee (lot T4) : /operations/voyages/nouveau.
+  const creation = route.vue === 'trips' && route.mode === 'nouveau';
   const [rapports, setRapports] = useState(false);
   const [fiches, setFiches] = useState<Map<string, { fiche_id: string; numero: string; etat: string }>>(new Map());
   // Statut administratif calcule (lot T3, v_rotations_statut) ; filtre porte par l'adresse (?statut=).
@@ -188,6 +192,26 @@ const RegistreVoyages = () => {
   const options = (liste: Vehicule[], types: string[]): Option[] =>
     liste.filter((v) => types.includes(v.vehicle_type) && v.status === 'active').map((v) => ({ id: v.id, libelle: v.registration }));
 
+  if (creation) {
+    return (
+      <div className="space-y-5">
+        <FilAriane elements={arianeModule('trips', 'Voyages et rotations', { libelle: 'Nouveau voyage' })} />
+        <FenetreEnPage>
+          <NouveauVoyage
+            date={date}
+            sites={sites}
+            camions={options(vehicules, ['tipper', 'flatbed', 'tanker'])}
+            chauffeurs={chauffeurs.filter((c) => c.status === 'active').map((c) => ({ id: c.id, libelle: c.name }))}
+            chargeuses={options(vehicules, ['loader', 'excavator'])}
+            shifts={shifts.map((s) => ({ id: s.id, libelle: s.display_name }))}
+            onFermer={() => naviguer(routeListe('trips'))}
+            onCree={(id) => naviguer(routeDetail('trips', id), { remplacer: true, forcer: true })}
+          />
+        </FenetreEnPage>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -220,7 +244,7 @@ const RegistreVoyages = () => {
             </a>
           )}
           {peutEcrire && (
-            <button onClick={() => setCreation(true)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
+            <button onClick={() => naviguer(avecContexte(routeNouveau('trips'), contexte))} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
               <Plus className="h-4 w-4" /> Nouveau voyage
             </button>
           )}
@@ -336,21 +360,6 @@ const RegistreVoyages = () => {
         <Provenance source="voyages de la date choisie, journal des événements ; statut administratif calculé (v_rotations_statut, selon vos droits)" heure={heure} />
       </Panneau>
 
-      {creation && (
-        <NouveauVoyage
-          date={date}
-          sites={sites}
-          camions={options(vehicules, ['tipper', 'flatbed', 'tanker'])}
-          chauffeurs={chauffeurs.filter((c) => c.status === 'active').map((c) => ({ id: c.id, libelle: c.name }))}
-          chargeuses={options(vehicules, ['loader', 'excavator'])}
-          shifts={shifts.map((s) => ({ id: s.id, libelle: s.display_name }))}
-          onFermer={() => setCreation(false)}
-          onCree={(id) => {
-            setCreation(false);
-            naviguer(routeDetail('trips', id));
-          }}
-        />
-      )}
 
     </div>
   );

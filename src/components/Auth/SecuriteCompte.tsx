@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { demanderConfirmation } from '../ui/confirmation';
 import { KeyRound, ShieldCheck, ShieldOff, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -64,7 +65,7 @@ export const SecuriteCompte = () => {
     await charger();
   };
   const retirer = async (f: Facteur) => {
-    if (!window.confirm('Retirer ce facteur ? Votre compte ne sera plus protégé par la double authentification.')) return;
+    if (!await demanderConfirmation({ titre: 'Retirer le facteur', message: 'Retirer ce facteur ? Votre compte ne sera plus protégé par la double authentification.', confirmer: 'Retirer', danger: true })) return;
     const { error } = await supabase.auth.mfa.unenroll({ factorId: f.id });
     if (error) { setErreur(`Retrait impossible : ${error.message}. Reconnectez-vous avec votre code puis réessayez.`); return; }
     setMessage('Facteur retiré.'); await charger();
@@ -73,7 +74,7 @@ export const SecuriteCompte = () => {
     const texte = actif
       ? 'Exiger la double authentification pour les droits, les rectifications de tickets et la signature des factures ? Les comptes concernés doivent avoir inscrit leur facteur, sinon ces opérations leur seront refusées.'
       : 'Lever l\'exigence de double authentification pour les opérations sensibles ?';
-    if (!window.confirm(texte)) return;
+    if (!await demanderConfirmation({ titre: 'Double authentification', message: texte, confirmer: actif ? 'Exiger' : 'Lever l\'exigence' })) return;
     const { error } = await supabase.rpc('definir_reglage', { p_cle: 'mfa_exige', p_valeur: String(actif), p_motif: motifExigence.trim() });
     if (error) { setErreur(error.message); return; }
     setMotifExigence('');

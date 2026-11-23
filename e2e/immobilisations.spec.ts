@@ -56,7 +56,7 @@ test.describe('Immobilisations', () => {
     await page.screenshot({ path: 'test-results/immobilisations.png', fullPage: true });
 
     await page.getByRole('button', { name: /^Fiche RC-1001 du/ }).click();
-    await expect(page).toHaveURL(/#\/immobilisations\/i1$/);
+    await expect(page).toHaveURL(/\/maintenance\/immobilisations\/i1$/);
     const fiche = page.getByRole('article', { name: /^Fiche RC-1001 · Panne/ });
     // D-143 : la remise en service passe par la fiche FRET (une seule porte).
     await expect(fiche.getByRole('link', { name: 'Imprimer / Saisir la fiche de remise en service' })).toBeVisible();

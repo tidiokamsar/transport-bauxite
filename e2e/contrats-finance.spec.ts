@@ -59,7 +59,7 @@ test.describe('Contrats et finance (D-065)', () => {
     await expect(page.getByText('si renouvellement tacite : fin au 31/12/2027', { exact: false })).toBeVisible();
     await page.getByRole('tab', { name: /Versions et grille/ }).click();
     await page.getByRole('link', { name: '+ Ajouter une clause' }).click();
-    await expect(page).toHaveURL(/#\/contrats\/c1\/clause\?version=v0$/);
+    await expect(page).toHaveURL(/\/finance\/contrats\/c1\/clause\?version=v0$/);
     const f = page.getByRole('form', { name: 'Nouvelle clause chiffrée' });
     await f.getByLabel('Type *').selectOption('penalite');
     await f.getByLabel('Libellé *').fill('Pénalité de disponibilité');
@@ -76,7 +76,7 @@ test.describe('Contrats et finance (D-065)', () => {
     await f.getByRole('button', { name: 'Enregistrer' }).click();
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0].corps).toMatchObject({ p_version: 'v0', p_type: 'penalite', p_engagement: 'e1', p_declenchement: 'non_tenu', p_base: 'taux', p_valeur: 5, p_plafond: 3000, p_id: null });
-    await expect(page).toHaveURL(/#\/contrats\/c1\?onglet=grille$/);
+    await expect(page).toHaveURL(/\/finance\/contrats\/c1\?onglet=grille$/);
     await expect(page.getByRole('status').filter({ hasText: 'Clause ajoutée.' })).toBeVisible();
   });
 

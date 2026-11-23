@@ -77,11 +77,11 @@ test.describe('Fiches (socle D-138, moteur generique D-170)', () => {
         objet_id: 'f1', role_attendu: 'Écriture du module trips, autre personne que le saisisseur', lien: '#/fiches/f1', age_heures: 0 },
     ]));
     await aller(page, '#/fiches');
-    await expect(page).toHaveURL(/#\/mes-validations/);
+    await expect(page).toHaveURL(/\/validations/);
     await expect(page.getByRole('heading', { name: 'Mes validations' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Fiches (1)' })).toBeVisible();
     await page.getByRole('link', { name: 'Traiter Fiche à valider FR-261117-001' }).click();
-    await expect(page).toHaveURL(/#\/fiches\/f1/);
+    await expect(page).toHaveURL(/\/operations\/fiches\/f1/);
     await expect(page.getByRole('article', { name: 'Fiche FR-261117-001' })).toBeVisible();
   });
 
@@ -142,7 +142,7 @@ test.describe('Fiches (socle D-138, moteur generique D-170)', () => {
 
     // Geste 3 : l'ancienne adresse de saisie renvoie a la saisie au gabarit du module.
     await aller(page, '#/fiches/f2/saisir-pointage');
-    await expect(page).toHaveURL(/#\/vehicles\/fiche\/saisir\?numero=FP-261117-001/);
+    await expect(page).toHaveURL(/\/flotte\/engins\/fiche\/saisir\?numero=FP-261117-001/);
     await expect(page.getByRole('heading', { name: 'Saisir une fiche' })).toBeVisible();
     await page.getByLabel('Opérateur ligne 1').fill('Sekou Operateur');
     await page.getByLabel('Horamètre début ligne 1').fill('1200');
@@ -182,7 +182,7 @@ test.describe('Fiches (socle D-138, moteur generique D-170)', () => {
     const saisies = await capturer(page, 'saisir_fiche_carburant', { ecarts: 1 });
     const anciennes = await capturer(page, 'saisir_ligne_carburant', 'l1');
     await aller(page, '#/fiches/f3/saisir-carburant');
-    await expect(page).toHaveURL(/#\/fuel\/fiche\/saisir\?numero=FC-261117-001/);
+    await expect(page).toHaveURL(/\/carburant\/distribution\/fiche\/saisir\?numero=FC-261117-001/);
     await page.getByLabel('Index début').fill('5000');
     await page.getByLabel('Index fin').fill('5180');
     await page.getByLabel('Heure ligne 1').fill('08:00');

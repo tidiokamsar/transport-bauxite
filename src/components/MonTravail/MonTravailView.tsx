@@ -16,7 +16,7 @@ import { MonPosteView } from '../Contrats/MonPosteView';
 // charge de contrats (ancien onglet « Mon poste », D-139). Lecture seule.
 
 /** Actions rapides : creation en pleine page, affichee seulement avec le droit d'ecriture du module. */
-export const ACTIONS_RAPIDES: { vue: string; module: string; libelle: string }[] = [
+const ACTIONS_RAPIDES: { vue: string; module: string; libelle: string }[] = [
   { vue: 'postes', module: 'trips', libelle: 'Ouvrir un poste' },
   { vue: 'maintenance', module: 'maintenance', libelle: 'Créer un ordre de travail' },
   { vue: 'livraisons-cbg', module: 'fuel', libelle: 'Enregistrer une livraison de carburant' },

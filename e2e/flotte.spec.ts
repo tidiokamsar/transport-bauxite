@@ -51,7 +51,7 @@ test.describe('Flotte', () => {
 
     // Fiche en pleine page (D-090) : adresse partageable.
     await page.getByRole('button', { name: 'Fiche CAM-01' }).click();
-    await expect(page).toHaveURL(/#\/vehicles\/v1$/);
+    await expect(page).toHaveURL(/\/flotte\/engins\/v1$/);
     const fiche = page.getByRole('article', { name: 'Fiche CAM-01' });
     await expect(fiche.getByText('Sans prix connu (600 L non valorisés)')).toBeVisible();
     await expect(fiche.getByText('6', { exact: true })).toBeVisible();

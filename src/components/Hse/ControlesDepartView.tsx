@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { demanderConfirmation } from '../ui/confirmation';
 import { ClipboardCheck, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -83,9 +84,9 @@ export const ControlesDepartView = () => {
   }), 'Point ajouté.').then((ok) => { if (ok) setNouveauPoint({ categorie: 'freinage', bloquant: 'true' }); });
   const basculerPoint = (p: PointControle) => executer(() => supabase.rpc('changer_statut_point_controle_depart', { p_id: p.id, p_actif: !p.actif, p_motif: motif.trim() }),
     p.actif ? 'Point retiré de la liste.' : 'Point réactivé.');
-  const basculerExigence = () => {
+  const basculerExigence = async () => {
     const actif = !exige;
-    if (!window.confirm(actif ? 'Exiger un contrôle avant départ du jour, conforme ou avec réserves, pour qu\'un camion parte au chargement ?' : 'Lever l\'exigence du contrôle avant départ ?')) return;
+    if (!await demanderConfirmation({ titre: 'Contrôle avant départ', message: actif ? 'Exiger un contrôle avant départ du jour, conforme ou avec réserves, pour qu\'un camion parte au chargement ?' : 'Lever l\'exigence du contrôle avant départ ?', confirmer: actif ? 'Exiger' : 'Lever l\'exigence' })) return;
     executer(() => supabase.rpc('definir_reglage', { p_cle: 'controle_depart_exige', p_valeur: String(actif), p_motif: motif.trim() }),
       actif ? 'Exigence activée.' : 'Exigence levée.');
   };

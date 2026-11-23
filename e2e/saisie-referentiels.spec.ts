@@ -267,7 +267,7 @@ test.describe('Dossier contractuel (D-079)', () => {
     await f.getByRole('button', { name: 'Supprimer' }).click();
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0]).toEqual({ p_table: 'contrat_tarifs', p_id: 't1', p_motif: 'Doublon de saisie' });
-    await expect(page).toHaveURL(/#\/contrats\/c1\?onglet=grille$/);
+    await expect(page).toHaveURL(/\/finance\/contrats\/c1\?onglet=grille$/);
   });
 });
 

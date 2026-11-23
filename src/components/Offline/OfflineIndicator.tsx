@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { demanderConfirmation } from '../ui/confirmation';
 import { Wifi, WifiOff, RefreshCw, AlertCircle, Clock, Send, X, Ban } from 'lucide-react';
 import { offlineManager, type OfflineTransaction, type StatutFile } from '../../lib/offline';
 import { appliquerMiseAJour, motifReportMiseAJour, onMiseAJour } from '../../lib/miseAJour';
@@ -71,8 +72,8 @@ export default function OfflineIndicator() {
 
   const diag = offlineManager.diagnostic();
   const motifReport = motifReportMiseAJour({ envoye: status.envoye, enEnvoi: status.isSyncing });
-  const retirer = (t: OfflineTransaction) => {
-    if (window.confirm(`Retirer cette saisie de la file ? Elle n'a pas été acceptée par le serveur (${LIBELLES[t.status]}).`)) {
+  const retirer = async (t: OfflineTransaction) => {
+    if (await demanderConfirmation({ titre: 'Retirer la saisie', message: `Retirer cette saisie de la file ? Elle n'a pas été acceptée par le serveur (${LIBELLES[t.status]}).`, confirmer: 'Retirer', danger: true })) {
       void offlineManager.retirer(t.id);
     }
   };

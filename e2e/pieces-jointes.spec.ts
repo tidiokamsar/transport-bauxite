@@ -25,7 +25,7 @@ const ouvrir = async (page: Page) => {
   await page.getByRole('button', { name: 'Livraisons et factures CBG', exact: true }).click();
   await page.getByRole('button', { name: 'Fiche LIV-CBG-13' }).click();
   await page.getByRole('article', { name: 'Fiche LIV-CBG-13' }).getByRole('tab', { name: 'Pièces jointes' }).click();
-  await expect(page).toHaveURL(/#\/livraisons-cbg\/l1\?onglet=pieces$/);
+  await expect(page).toHaveURL(/\/carburant\/livraisons\/l1\?onglet=pieces$/);
 };
 
 test.describe('Pieces justificatives', () => {

@@ -64,7 +64,7 @@ describe('table des routes (lot T4)', () => {
 
   it('chaque route de la table a un ecran dans l\'aiguillage (RouteurApp)', () => {
     const source = readFileSync(join(__dirname, 'RouteurApp.tsx'), 'utf-8');
-    const corps = source.slice(source.indexOf('const ECRANS'), source.indexOf('export const VUES_RENDUES'));
+    const corps = source.slice(source.indexOf('const ECRANS'), source.indexOf('const ArianeErreur'));
     for (const r of ROUTES) {
       if (r.vue === 'introuvable') continue;
       const cle = /^[a-z]+$/.test(r.vue) ? `  ${r.vue}:` : `  '${r.vue}':`;
