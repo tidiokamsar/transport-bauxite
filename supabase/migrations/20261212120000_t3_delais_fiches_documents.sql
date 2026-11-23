@@ -7,7 +7,8 @@
 --     `delai_fiche_<code>_<etape>_h` (exemple `delai_fiche_fr_saisie_h`),
 --     etapes : retour (depuis la remise, a defaut l'impression, jusqu'au
 --     retour), saisie (depuis l'impression jusqu'a la fin de saisie),
---     validation (depuis la saisie jusqu'a la validation). Valeur : nombre
+--     validation (depuis la saisie jusqu'a la validation ; une fiche renvoyee
+--     en correction attend son saisisseur et n'est pas comptee). Valeur : nombre
 --     entier d'heures de 1 a 8760, ou absente. Ecriture par
 --     `definir_delai_fiche` (administrateur, motif, journal append-only
 --     `journal_delais_fiches`) ; lecture `v_delais_fiches`.
@@ -165,7 +166,7 @@ BEGIN
                                      THEN coalesce(f.remise_le, f.imprime_le) END
              WHEN 'saisie' THEN CASE WHEN f.etat IN ('imprimee', 'a_remettre', 'remise_agent', 'en_utilisation', 'retournee',
                                                      'a_saisir', 'saisie_en_cours') THEN f.imprime_le END
-             WHEN 'validation' THEN CASE WHEN f.etat IN ('saisie_terminee', 'a_controler', 'a_corriger') THEN f.saisie_le END
+             WHEN 'validation' THEN CASE WHEN f.etat IN ('saisie_terminee', 'a_controler') THEN f.saisie_le END
            END AS depuis,
            public.delai_fiche_heures(f.type, e.etape) AS heures
       FROM public.fiches_terrain f

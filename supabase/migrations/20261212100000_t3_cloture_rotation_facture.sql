@@ -16,6 +16,12 @@
 -- Proposition : `cloturer_rotations_facture(facture, motif)` cloture en un
 -- geste les voyages ACCEPTED d'une facture emise (un evenement par voyage) ;
 -- la page Mes validations propose ce geste (migration 20261212110000).
+-- Facture plus emise : impossible. Une facture emise ne s'annule pas
+-- (avancer_facture n'annule qu'un brouillon ou une facture a signer) et un
+-- avoir est une piece distincte qui laisse la facture d'origine `emise` : un
+-- voyage accepte d'une facture emise reste donc toujours cloturable. Un voyage
+-- accepte dont la facture n'est jamais emise reste « validee » dans
+-- v_rotations_statut, visible, jamais clos en silence (revue PR #187).
 -- Migration additive et idempotente. Retour arriere : DROP TRIGGER
 -- garde_cloture_facture ON trip_events ; la fonction de cloture groupee reste
 -- sans appelant.

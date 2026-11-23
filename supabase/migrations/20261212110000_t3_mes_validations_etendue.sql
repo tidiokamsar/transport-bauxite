@@ -17,10 +17,13 @@
 -- effectivement agir, avec les memes regles que la fonction d'action
 -- (separation_violee D-082 : ni son acte, ni celui de son delegant, ni celui de
 -- son delegue). `separation_violee` reste reservee au service : les tests se
--- font par trois fonctions SECURITY DEFINER qui ne repondent que pour
--- l'appelant (auth.uid()) :
---   separation_respectee(auteur, module_appelant, module_acte, acte_le)
+-- font par des fonctions SECURITY DEFINER bornees a un objet que l'appelant
+-- lit (perimetre verifie), qui ne repondent que pour l'appelant (auth.uid()) ;
+-- aucune n'accepte un auteur, un module ou une date libres (revue PR #187) :
 --   fiche_auteurs_separes(fiche, module)
+--   distance_validable_par_moi(voyage)
+--   tare_validable_par_moi(tare)
+--   anomalie_cloturable_par_moi(anomalie)
 --   document_action_pour_moi(document) (miroir de signer_document et de
 --     controler_document_retourne : etape ouverte que l'appelant peut tenir,
 --     auteur, delegant, etape deja tenue).
@@ -30,16 +33,36 @@
 -- Migration idempotente (DROP FUNCTION IF EXISTS puis CREATE). Retour
 -- arriere : reappliquer la definition de 20261203120000 (apres DROP).
 
--- L'appelant peut-il agir sur l'acte de p_auteur sans violer la separation ?
-CREATE OR REPLACE FUNCTION public.separation_respectee(p_auteur uuid, p_module_appelant text, p_module_acte text,
-                                                       p_acte_le timestamptz)
+-- Tare proposee que l'appelant peut valider (miroir de valider_tare :
+-- administrateur, engin dans son perimetre, autre personne que le proposant,
+-- ni son delegant ni son delegue).
+CREATE OR REPLACE FUNCTION public.tare_validable_par_moi(p_tare uuid)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
-  SELECT auth.uid() IS NOT NULL
-     AND NOT coalesce(public.separation_violee(p_auteur, p_module_appelant, p_module_acte, p_acte_le), false);
+  SELECT auth.uid() IS NOT NULL AND public.is_admin()
+     AND EXISTS (SELECT 1 FROM public.tare_references x
+                  WHERE x.id = p_tare AND x.statut = 'proposee' AND public.vehicule_permis(x.vehicle_id)
+                    AND x.propose_par IS DISTINCT FROM auth.uid()
+                    AND NOT coalesce(public.separation_violee(x.propose_par, 'vehicles', 'vehicles', x.propose_le), false));
 $$;
-REVOKE EXECUTE ON FUNCTION public.separation_respectee(uuid, text, text, timestamptz) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.separation_respectee(uuid, text, text, timestamptz) TO authenticated, service_role;
+REVOKE EXECUTE ON FUNCTION public.tare_validable_par_moi(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.tare_validable_par_moi(uuid) TO authenticated, service_role;
+
+-- Anomalie de pesee soumise que l'appelant peut cloturer (miroir de
+-- agir_anomalie_pesee 'cloturer' : ecriture facturation, site, ni celui qui a
+-- conclu ni celui qui a soumis, ni leurs delegants ou delegues).
+CREATE OR REPLACE FUNCTION public.anomalie_cloturable_par_moi(p_anomalie uuid)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT auth.uid() IS NOT NULL AND public.has_module_write('invoices')
+     AND EXISTS (SELECT 1 FROM public.anomalies_pesee a
+                  WHERE a.id = p_anomalie AND a.statut = 'soumise_validation' AND public.site_permis(a.site_id)
+                    AND a.soumis_par IS NOT NULL AND a.conclu_par IS NOT NULL
+                    AND NOT public.separation_violee(a.soumis_par, 'invoices', 'trips', a.soumis_le)
+                    AND NOT public.separation_violee(a.conclu_par, 'invoices', 'trips', a.conclu_le));
+$$;
+REVOKE EXECUTE ON FUNCTION public.anomalie_cloturable_par_moi(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.anomalie_cloturable_par_moi(uuid) TO authenticated, service_role;
 
 -- Aucun auteur de la saisie d'une fiche (saisisseur, journal de saisie) n'est
 -- l'appelant, son delegant ou son delegue (regle de valider_fiche et de
@@ -48,7 +71,7 @@ CREATE OR REPLACE FUNCTION public.fiche_auteurs_separes(p_fiche uuid, p_module t
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT auth.uid() IS NOT NULL
-     AND EXISTS (SELECT 1 FROM public.fiches_terrain f WHERE f.id = p_fiche)
+     AND EXISTS (SELECT 1 FROM public.fiches_terrain f WHERE f.id = p_fiche AND public.site_permis(f.site_id))
      AND NOT EXISTS (SELECT 1 FROM public.fiches_terrain f
                       WHERE f.id = p_fiche AND public.separation_violee(f.saisie_par, p_module, p_module, f.saisie_le))
      AND NOT EXISTS (SELECT 1 FROM public.fiches_journal j
@@ -298,9 +321,7 @@ AS $$
          x.propose_le, 'vehicles', x.id, 'Administrateur KOGON, autre personne que le proposant',
          '#/vehicles/' || x.vehicle_id::text || '?onglet=tare'
     FROM public.tare_references x JOIN public.vehicles v ON v.id = x.vehicle_id, moi
-   WHERE x.statut = 'proposee' AND moi.admin AND public.vehicule_permis(x.vehicle_id)
-     AND x.propose_par IS DISTINCT FROM moi.id
-     AND public.separation_respectee(x.propose_par, 'vehicles', 'vehicles', x.propose_le)
+   WHERE x.statut = 'proposee' AND moi.admin AND public.tare_validable_par_moi(x.id)
   UNION ALL
   -- T3-04 : distances a valider (voyage livre avec releves, sans distance validee).
   SELECT 'Kilométrage', 'Distance à valider', t.reference, to_char(t.planned_date, 'DD/MM/YYYY') || ' · relevés saisis, distance non validée',
@@ -334,10 +355,7 @@ AS $$
          a.soumis_le, 'tickets-cbg', a.id, 'Écriture de la facturation, autre personne que celles qui ont conclu et soumis',
          '#/tickets-cbg/anomalies'
     FROM public.anomalies_pesee a
-   WHERE a.statut = 'soumise_validation' AND a.soumis_par IS NOT NULL AND a.conclu_par IS NOT NULL
-     AND public.has_module_write('invoices') AND public.site_permis(a.site_id)
-     AND public.separation_respectee(a.soumis_par, 'invoices', 'trips', a.soumis_le)
-     AND public.separation_respectee(a.conclu_par, 'invoices', 'trips', a.conclu_le)
+   WHERE a.statut = 'soumise_validation' AND public.anomalie_cloturable_par_moi(a.id)
   UNION ALL
   -- T3-04 : ecarts de rotation FER a traiter (traiter_ecart_rotation).
   SELECT 'Voyages', 'Écart de rotation (FER) à traiter', e.numero, e.type_ecart || coalesce(' · ' || e.constate, ''),
