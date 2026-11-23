@@ -16,7 +16,7 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(12);
+SELECT plan(13);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-b122-000000000001', 'exploitation.t122@exemple.invalid'),
@@ -76,6 +76,7 @@ SELECT ok((SELECT valeur = 0 AND remarque LIKE 'Sans objet : engin de KOGON%' FR
   'cout par engin : location sans objet pour un engin de KOGON');
 SELECT ok((SELECT valeur IS NULL AND remarque = 'aucun cout mesure sur la periode' FROM ce WHERE section = 'Engin T122-C1' AND indicateur = 'Coût total réel'),
   'cout total sans cout mesure : NULL avec la raison');
+SELECT is((SELECT count(*) - count(DISTINCT rang) FROM ce)::integer, 0, 'rangs du rapport de cout uniques');
 RESET ROLE;
 
 -- Lecteur sans droit sur les voyages ni la maintenance

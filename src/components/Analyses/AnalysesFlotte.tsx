@@ -144,23 +144,24 @@ export const FiabiliteEnginsView = () => {
         ['Disponibilité mécanique (DM)', pct(s.dm)],
         ['Disponibilité opérationnelle (DO)', pct(s.do)],
         ['MTBF (heures de marche / panne)', heures(s.mtbf)],
-        ['MTTR (arrêts techniques clos)', heures(s.mttr)],
+        ['MTTR (pannes closes)', heures(s.mttr)],
       ]} />
       {s.arretsNonClasses > 0 && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{s.arretsNonClasses} arrêt(s) de cause non classée exclu(s) de la DM : classer les causes ci-dessous.</p>}
-      {lignes !== null && s.engins > s.enginsAvecPostes && <p className="rounded-lg bg-stone-50 p-3 text-sm text-stone-600">{s.engins - s.enginsAvecPostes} engin(s) sans poste sur leur site dans la période : DM et DO non calculables pour eux (jamais 100 %).</p>}
+      {lignes !== null && s.engins > s.enginsAvecPostes && <p className="rounded-lg bg-stone-50 p-3 text-sm text-stone-600">{s.engins - s.enginsAvecPostes} engin(s) sans poste sur leur site dans la période ou sans arrêts lisibles avec vos droits : DM et DO non calculables pour eux (jamais 100 %).</p>}
       <Panneau titre="Par catégorie">
         {lignes === null ? <Chargement /> : categories.length === 0 ? <SansDonnees message="Aucun engin" /> : (
           <div className="overflow-x-auto"><table className="w-full text-sm">
             <thead><tr className="border-b border-stone-200 text-left text-stone-500">
               <th className="py-2 pr-3 font-medium">Catégorie</th><th className="py-2 pr-3 text-right font-medium">Engins</th><th className="py-2 pr-3 text-right font-medium">Heures requises</th>
               <th className="py-2 pr-3 text-right font-medium">DM</th><th className="py-2 pr-3 text-right font-medium">DO</th><th className="py-2 pr-3 text-right font-medium">Imputable au loueur</th>
-              <th className="py-2 text-right font-medium">MTBF</th>
+              <th className="py-2 pr-3 text-right font-medium">MTBF</th><th className="py-2 text-right font-medium">Arrêts non classés</th>
             </tr></thead>
             <tbody>{categories.map((c) => (
               <tr key={c.categorie} className="border-b border-stone-100 last:border-0">
                 <td className="py-2 pr-3 font-semibold">{c.categorie}</td><td className="py-2 pr-3 text-right">{c.engins}</td>
                 <td className="py-2 pr-3 text-right">{heures(c.heuresRequises)}</td><td className="py-2 pr-3 text-right">{pct(c.dm)}</td>
-                <td className="py-2 pr-3 text-right">{pct(c.do)}</td><td className="py-2 pr-3 text-right">{pct(c.loueur)}</td><td className="py-2 text-right">{heures(c.mtbf)}</td>
+                <td className="py-2 pr-3 text-right">{pct(c.do)}</td><td className="py-2 pr-3 text-right">{pct(c.loueur)}</td><td className="py-2 pr-3 text-right">{heures(c.mtbf)}</td>
+                <td className="py-2 text-right">{c.arretsNonClasses ? <Puce teinte="orange">{c.arretsNonClasses} exclu(s) de la DM</Puce> : '0'}</td>
               </tr>
             ))}</tbody>
           </table></div>
@@ -186,7 +187,7 @@ export const FiabiliteEnginsView = () => {
             ))}</tbody>
           </table></div>
         )}
-        <Provenance source={`${periode ? `période du ${periode} ; ` : ''}heures requises = postes du site (horaires des shifts) ; arrêts = immobilisations intersectées avec ces heures ; DM = arrêts techniques ; DO = toutes causes ; MTBF = heures de marche des fiches validées / pannes techniques ; MTTR = durée moyenne des arrêts techniques clos`} heure={heure} />
+        <Provenance source={`${periode ? `période du ${periode} ; ` : ''}heures requises = postes du site (horaires des shifts) ; arrêts = immobilisations intersectées avec ces heures ; DM = arrêts techniques ; DO = toutes causes ; MTBF = heures de marche des fiches validées / pannes (cause panne) ; MTTR = durée moyenne des pannes closes`} heure={heure} />
       </Panneau>
       <ClassementCauses onChange={charger} />
     </div>

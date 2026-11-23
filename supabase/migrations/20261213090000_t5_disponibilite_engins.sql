@@ -23,9 +23,13 @@
        causes / heures requises ; indisponibilite imputable au loueur ;
      - heures de marche = pointages des fiches validees ou archivees ;
        utilisation = heures de marche / (heures requises - arrets) ;
-     - MTBF = heures de marche / pannes techniques commencees dans la
-       periode ; MTTR = duree moyenne des arrets techniques commences dans la
-       periode et clotures ;
+     - MTBF = heures de marche / pannes (cause « panne » seulement : une
+       attente de piece prolonge une panne, une maintenance planifiee n'est
+       pas une defaillance) commencees dans la periode ; MTTR = duree moyenne
+       de ces pannes cloturees ;
+     - sans lecture des immobilisations (maintenance, administrateur) :
+       arrets, DM, DO, utilisation, MTBF et MTTR NULL, fiabilite
+       `sans_donnees`, raison dite (revue de la PR #192) ;
      - periode, source, fiabilite (`mesure`, `partielle`, `sans_donnees`),
        raison et heure de calcul sur chaque ligne.
      SECURITY INVOKER : RLS et perimetre (`site_permis`) du lecteur. Un poste
@@ -76,6 +80,7 @@ CREATE OR REPLACE VIEW public.v_classes_causes_arret WITH (security_invoker = tr
 SELECT DISTINCT ON (c.cause) c.cause, c.classe, c.version, c.motif, c.defini_par, c.defini_le
   FROM public.classes_causes_arret c
  ORDER BY c.cause, c.version DESC;
+REVOKE ALL ON public.v_classes_causes_arret FROM anon;
 GRANT SELECT ON public.v_classes_causes_arret TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.definir_classe_cause_arret(p_cause text, p_classe text, p_motif text)
@@ -147,6 +152,10 @@ AS $$
 DECLARE
   v_t0 timestamptz := p_debut::timestamp AT TIME ZONE 'UTC';
   v_t1 timestamptz := least((p_fin + 1)::timestamp AT TIME ZONE 'UTC', now());
+  -- Revue PR #192 : sans lecture des immobilisations (RLS maintenance), aucun
+  -- arret n'est visible ; DM et DO seraient de 100 % a tort. Tout ce qui
+  -- depend des arrets est alors NULL, avec la raison.
+  v_lit_maint boolean := public.has_module_view('maintenance') OR public.is_admin();
 BEGIN
   IF p_debut IS NULL OR p_fin IS NULL OR p_fin < p_debut THEN
     RAISE EXCEPTION 'Periode invalide' USING ERRCODE = '22023';
@@ -194,10 +203,10 @@ BEGIN
            range_agg(im.r) FILTER (WHERE im.imputation = 'a_determiner') AS a_det,
            count(*) FILTER (WHERE im.classe = 'non_classee')::integer AS nb_non_cl,
            array_agg(DISTINCT im.cause) FILTER (WHERE im.classe = 'non_classee') AS causes_nc,
-           count(*) FILTER (WHERE im.classe = 'technique' AND im.debut >= v_t0)::integer AS pannes,
-           count(*) FILTER (WHERE im.classe = 'technique' AND im.debut >= v_t0 AND im.statut = 'cloturee')::integer AS clos,
+           count(*) FILTER (WHERE im.cause = 'panne' AND im.debut >= v_t0)::integer AS pannes,
+           count(*) FILTER (WHERE im.cause = 'panne' AND im.debut >= v_t0 AND im.statut = 'cloturee')::integer AS clos,
            avg(extract(epoch FROM im.fin - im.debut) / 3600)
-             FILTER (WHERE im.classe = 'technique' AND im.debut >= v_t0 AND im.statut = 'cloturee') AS mttr
+             FILTER (WHERE im.cause = 'panne' AND im.debut >= v_t0 AND im.statut = 'cloturee') AS mttr
       FROM immo im GROUP BY im.vehicle_id
   ),
   marche AS (
@@ -211,15 +220,16 @@ BEGIN
   calc AS (
     SELECT e.id, e.registration, e.vehicle_type, e.site_id, rq.nb,
            public.heures_intervalles(rq.mr) AS h_req,
-           CASE WHEN rq.mr IS NOT NULL THEN coalesce(public.heures_intervalles(rq.mr * a.tech), 0) END AS h_tech,
-           CASE WHEN rq.mr IS NOT NULL THEN coalesce(public.heures_intervalles(rq.mr * a.non_tech), 0) END AS h_non_tech,
-           CASE WHEN rq.mr IS NOT NULL THEN coalesce(public.heures_intervalles(rq.mr * a.non_cl), 0) END AS h_non_cl,
-           CASE WHEN rq.mr IS NOT NULL THEN coalesce(public.heures_intervalles(rq.mr * a.tout), 0) END AS h_tout,
-           CASE WHEN rq.mr IS NOT NULL THEN coalesce(public.heures_intervalles(rq.mr * a.loueur), 0) END AS h_loueur,
-           CASE WHEN rq.mr IS NOT NULL THEN coalesce(public.heures_intervalles(rq.mr * a.exploitant), 0) END AS h_exploitant,
-           CASE WHEN rq.mr IS NOT NULL THEN coalesce(public.heures_intervalles(rq.mr * a.a_det), 0) END AS h_a_det,
+           CASE WHEN rq.mr IS NOT NULL AND v_lit_maint THEN coalesce(public.heures_intervalles(rq.mr * a.tech), 0) END AS h_tech,
+           CASE WHEN rq.mr IS NOT NULL AND v_lit_maint THEN coalesce(public.heures_intervalles(rq.mr * a.non_tech), 0) END AS h_non_tech,
+           CASE WHEN rq.mr IS NOT NULL AND v_lit_maint THEN coalesce(public.heures_intervalles(rq.mr * a.non_cl), 0) END AS h_non_cl,
+           CASE WHEN rq.mr IS NOT NULL AND v_lit_maint THEN coalesce(public.heures_intervalles(rq.mr * a.tout), 0) END AS h_tout,
+           CASE WHEN rq.mr IS NOT NULL AND v_lit_maint THEN coalesce(public.heures_intervalles(rq.mr * a.loueur), 0) END AS h_loueur,
+           CASE WHEN rq.mr IS NOT NULL AND v_lit_maint THEN coalesce(public.heures_intervalles(rq.mr * a.exploitant), 0) END AS h_exploitant,
+           CASE WHEN rq.mr IS NOT NULL AND v_lit_maint THEN coalesce(public.heures_intervalles(rq.mr * a.a_det), 0) END AS h_a_det,
            coalesce(a.nb_non_cl, 0) AS nb_non_cl, a.causes_nc,
-           coalesce(a.pannes, 0) AS pannes, coalesce(a.clos, 0) AS clos, a.mttr,
+           CASE WHEN v_lit_maint THEN coalesce(a.pannes, 0) END AS pannes,
+           CASE WHEN v_lit_maint THEN coalesce(a.clos, 0) END AS clos, a.mttr,
            coalesce(m.nb, 0) AS nb_pt, m.heures AS h_marche
       FROM engins e
       LEFT JOIN requis rq ON rq.site_id = e.site_id
@@ -230,9 +240,9 @@ BEGIN
          coalesce(c.nb, 0), round(c.h_req, 2),
          round(c.h_tech, 2), round(c.h_non_tech, 2), round(c.h_non_cl, 2), c.nb_non_cl, round(c.h_tout, 2),
          round(c.h_loueur, 2), round(c.h_exploitant, 2), round(c.h_a_det, 2),
-         CASE WHEN c.h_req > 0 THEN round(greatest(0, 1 - c.h_tech / c.h_req) * 100, 1) END,
-         CASE WHEN c.h_req > 0 THEN round(greatest(0, 1 - c.h_tout / c.h_req) * 100, 1) END,
-         CASE WHEN c.h_req > 0 THEN round(c.h_loueur / c.h_req * 100, 1) END,
+         CASE WHEN c.h_req > 0 AND c.h_tech IS NOT NULL THEN round(greatest(0, 1 - c.h_tech / c.h_req) * 100, 1) END,
+         CASE WHEN c.h_req > 0 AND c.h_tout IS NOT NULL THEN round(greatest(0, 1 - c.h_tout / c.h_req) * 100, 1) END,
+         CASE WHEN c.h_req > 0 AND c.h_loueur IS NOT NULL THEN round(c.h_loueur / c.h_req * 100, 1) END,
          c.nb_pt, round(c.h_marche, 2),
          CASE WHEN c.h_marche IS NOT NULL AND c.h_req - c.h_tout > 0 THEN round(c.h_marche / (c.h_req - c.h_tout) * 100, 1) END,
          c.pannes,
@@ -240,17 +250,18 @@ BEGIN
          c.clos,
          round(c.mttr::numeric, 1),
          coalesce(c.causes_nc, ARRAY[]::text[]),
-         CASE WHEN NOT coalesce(c.h_req > 0, false) THEN 'sans_donnees'
+         CASE WHEN NOT v_lit_maint OR NOT coalesce(c.h_req > 0, false) THEN 'sans_donnees'
               WHEN c.nb_non_cl > 0 OR c.h_marche IS NULL THEN 'partielle'
               ELSE 'mesure' END,
          nullif(concat_ws(' ; ',
+           CASE WHEN NOT v_lit_maint THEN 'immobilisations non lisibles avec vos droits : arrets, DM, DO, utilisation, MTBF et MTTR non calculables' END,
            CASE WHEN c.site_id IS NULL THEN 'engin sans site : aucun poste de rattachement, DM et DO non calculables'
                 WHEN NOT coalesce(c.h_req > 0, false) THEN 'aucun poste sur le site de l''engin dans la periode (non saisi ou non lisible avec vos droits) : DM et DO non calculables' END,
            CASE WHEN c.nb_non_cl > 0 THEN c.nb_non_cl || ' arret(s) de cause non classee (' || array_to_string(c.causes_nc, ', ')
                 || ') exclu(s) de la DM : classement a parametrer' END,
            CASE WHEN c.h_marche IS NULL THEN 'aucun pointage valide : heures de marche, utilisation et MTBF non calculables' END,
-           CASE WHEN c.h_marche IS NOT NULL AND c.pannes = 0 THEN 'aucune panne technique commencee dans la periode : MTBF non calculable' END,
-           CASE WHEN c.clos = 0 AND c.pannes > 0 THEN 'aucun arret technique cloture : MTTR non calculable' END), ''),
+           CASE WHEN c.h_marche IS NOT NULL AND c.pannes = 0 THEN 'aucune panne (cause panne) commencee dans la periode : MTBF non calculable' END,
+           CASE WHEN c.clos = 0 AND c.pannes > 0 THEN 'aucune panne cloturee : MTTR non calculable' END), ''),
          to_char(p_debut, 'DD/MM/YYYY') || ' au ' || to_char(p_fin, 'DD/MM/YYYY'),
          'postes et work_shifts (heures requises) ; immobilisations et classes_causes_arret (arrets) ; pointages_engins des fiches validees (heures de marche)',
          now()

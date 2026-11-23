@@ -53,7 +53,8 @@ const num = (v: number | null | undefined) => (v === null || v === undefined ? n
 
 /** Synthese d'un ensemble d'engins, sur les sommes d'heures. */
 export const syntheseDisponibilite = (lignes: LigneDisponibilite[]): Synthese => {
-  const avec = lignes.filter((l) => (num(l.heures_requises) ?? 0) > 0);
+  // Un engin sans arrets lisibles (immobilisations hors droits) n'entre pas dans les taux.
+  const avec = lignes.filter((l) => (num(l.heures_requises) ?? 0) > 0 && num(l.heures_arret_total) !== null);
   const somme = (ls: LigneDisponibilite[], f: (l: LigneDisponibilite) => number | null) =>
     ls.reduce((s, l) => s + (f(l) ?? 0), 0);
   const req = somme(avec, (l) => num(l.heures_requises));
@@ -94,7 +95,7 @@ export const parCategorie = (lignes: LigneDisponibilite[]) => {
 export interface LigneCout {
   vehicle_id: string | null;
   registration: string | null;
-  poste: 'location' | 'carburant' | 'pneus' | 'maintenance' | 'couts_directs' | 'budget';
+  poste: 'location' | 'autres_factures' | 'carburant' | 'pneus' | 'maintenance' | 'couts_directs' | 'budget';
   nature: 'reel' | 'contractuel' | 'estime' | 'budgete';
   statut: 'mesure' | 'sans_objet' | 'non_calculable';
   montant: number | null;
@@ -108,6 +109,7 @@ export interface LigneCout {
 
 export const POSTES_COUT: Record<LigneCout['poste'], string> = {
   location: 'Location',
+  autres_factures: 'Autres factures',
   carburant: 'Carburant',
   pneus: 'Pneus',
   maintenance: 'Maintenance KOGON',

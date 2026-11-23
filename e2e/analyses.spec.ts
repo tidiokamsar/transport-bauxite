@@ -58,7 +58,8 @@ test.describe('Écrans remis à niveau', () => {
     await expect(page.getByText('83,3 %').first()).toBeVisible();
     await expect(page.getByText('1,5 h').first()).toBeVisible();
     await expect(page.getByText('1 arrêt(s) de cause non classée exclu(s) de la DM')).toBeVisible();
-    await expect(page.getByText('1 engin(s) sans poste sur leur site')).toBeVisible();
+    await expect(page.getByText('1 engin(s) sans poste sur leur site', { exact: false })).toBeVisible();
+    await expect(page.getByText('1 exclu(s) de la DM')).toBeVisible();
     await expect(page.getByText('100,0 %')).toHaveCount(0);
     await expect(page.getByRole('row', { name: /^Panne Technique/ })).toBeVisible();
     await expect(page.getByRole('row', { name: /^Pneumatique Non classée/ })).toBeVisible();

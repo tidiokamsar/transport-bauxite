@@ -33,9 +33,16 @@
      - maintenance a la charge de KOGON : sorties de stock vers l'engin ou
        ses ordres de travail, couts des ordres ; devise du registre non
        consignee (doc 15 section 7) : non calculable s'il y en a.
-     - couts directs : `costs` enregistres de l'engin, hors pieces reprises
-       du circuit fournisseur (D-082, sans double compte), par devise (TTC
-       saisi, D-082) ; sans devise : non calculable.
+     - autres factures : lignes fournisseur rattachees a l'engin d'un contrat
+       de nature autre que location ; poste distinct, memes regles ; jamais
+       ignorees ni additionnees a la location (revue de la PR #192).
+     - couts directs : `costs` enregistres de l'engin, par devise (TTC saisi,
+       D-082) ; un cout reprenant une facture du loueur est exclu (deja compte
+       par ses lignes), un cout reprenant un bon de commande compte (le bon
+       n'est impute a aucun engin ailleurs) ; sans devise : non calculable.
+     - « sans objet » (aucun mouvement) seulement pour un lecteur au
+       perimetre global ; un lecteur limite a son site ne voit pas les
+       mouvements d'autres sites : non calculable, raison dite.
      - budget : aucun budget par engin (doc 15 section 6, P2).
      SECURITY INVOKER ; une source non lisible est dite non lisible, jamais 0.
   2. `ratios_couts_engin(debut, fin, site)` : par engin et devise, total
@@ -67,6 +74,13 @@ DECLARE
   v_lit_stock boolean := public.has_module_view('stock') OR public.is_admin();
   v_lit_maint boolean := public.has_module_view('maintenance') OR public.is_admin();
   v_lit_couts boolean := public.has_module_view('costs') OR public.has_module_view('reports') OR public.is_admin();
+  -- Perimetre global (profil sans site ni affectation, regle de site_permis) :
+  -- sinon les mouvements d'une cuve, d'un depot ou d'un site non permis sont
+  -- invisibles et une absence de mouvement ne prouve pas un cout nul.
+  v_global boolean := EXISTS (SELECT 1 FROM public.profiles pr
+                               WHERE pr.id = auth.uid() AND pr.status = 'active'
+                                 AND pr.site_id IS NULL AND NOT pr.perimetre_affecte);
+  v_hors_perimetre constant text := 'perimetre limite a votre site : les mouvements d''autres sites ne sont pas lisibles, une absence ne prouve pas un cout nul';
 BEGIN
   IF p_debut IS NULL OR p_fin IS NULL OR p_fin < p_debut THEN
     RAISE EXCEPTION 'Periode invalide' USING ERRCODE = '22023';
@@ -86,26 +100,28 @@ BEGIN
   lignes_loueur AS (
     SELECT l.vehicle_id, f.devise, f.statut AS statut_facture, l.montant_facture, l.montant_attendu,
            (f.periode_debut >= p_debut AND f.periode_fin <= p_fin) AS incluse,
-           EXISTS (SELECT 1 FROM public.regularisations_fournisseur rg WHERE rg.facture_id = f.id) AS regularisee
+           EXISTS (SELECT 1 FROM public.regularisations_fournisseur rg WHERE rg.facture_id = f.id) AS regularisee,
+           (ct.nature = 'location') AS est_location
       FROM public.factures_fournisseur_lignes l
       JOIN public.factures_fournisseur f ON f.id = l.facture_id
+      JOIN public.contrats ct ON ct.id = f.contrat_id
      WHERE f.periode_debut <= p_fin AND f.periode_fin >= p_debut
   ),
   loc AS (
-    SELECT ll.vehicle_id,
+    SELECT ll.vehicle_id, ll.est_location, count(*) AS nb,
            count(*) FILTER (WHERE ll.incluse AND ll.statut_facture <> 'saisie') AS controlees,
            count(*) FILTER (WHERE NOT ll.incluse) AS a_cheval,
            count(*) FILTER (WHERE ll.incluse AND ll.statut_facture = 'saisie') AS non_controlees,
            count(*) FILTER (WHERE ll.incluse AND ll.regularisee) AS regularisees
-      FROM lignes_loueur ll WHERE ll.vehicle_id IS NOT NULL GROUP BY ll.vehicle_id
+      FROM lignes_loueur ll WHERE ll.vehicle_id IS NOT NULL GROUP BY ll.vehicle_id, ll.est_location
   ),
   loc_devise AS (
-    SELECT ll.vehicle_id, ll.devise, sum(ll.montant_facture) AS reel,
+    SELECT ll.vehicle_id, ll.est_location, ll.devise, sum(ll.montant_facture) AS reel,
            CASE WHEN bool_and(ll.montant_attendu IS NOT NULL) THEN sum(ll.montant_attendu) END AS attendu,
            count(*) FILTER (WHERE ll.montant_attendu IS NULL)::integer AS sans_attendu
       FROM lignes_loueur ll
      WHERE ll.vehicle_id IS NOT NULL AND ll.incluse AND ll.statut_facture <> 'saisie'
-     GROUP BY ll.vehicle_id, ll.devise
+     GROUP BY ll.vehicle_id, ll.est_location, ll.devise
   ),
   carb AS (
     SELECT ft.vehicle_id, sum(-m.variation) AS litres
@@ -141,7 +157,11 @@ BEGIN
   directs AS (
     SELECT c.vehicle_id, c.devise, sum(c.amount) AS montant, count(*) AS n
       FROM public.costs c
-     WHERE c.statut = 'enregistre' AND c.piece_reprise_id IS NULL AND c.vehicle_id IS NOT NULL
+     WHERE c.statut = 'enregistre' AND c.vehicle_id IS NOT NULL
+       -- D-082 : un cout reprenant une facture du loueur est deja compte par
+       -- ses lignes (location ou autres factures) ; un cout reprenant un bon
+       -- de commande est la seule imputation du bon a l'engin : il compte.
+       AND (c.piece_reprise_id IS NULL OR c.piece_reprise_source = 'bon_commande')
        AND c.date BETWEEN p_debut AND p_fin
      GROUP BY c.vehicle_id, c.devise
   ),
@@ -150,19 +170,27 @@ BEGIN
     SELECT e.id, e.registration, k.nature, ld.reel AS m0, ld.attendu AS m1, ld.devise,
            ld.sans_attendu, l.a_cheval, l.non_controlees, l.regularisees, e.propriete
       FROM engins e
-      LEFT JOIN loc l ON l.vehicle_id = e.id
-      LEFT JOIN loc_devise ld ON ld.vehicle_id = e.id
+      LEFT JOIN loc l ON l.vehicle_id = e.id AND l.est_location
+      LEFT JOIN loc_devise ld ON ld.vehicle_id = e.id AND ld.est_location
       CROSS JOIN (VALUES ('reel'::text), ('contractuel'::text)) k(nature)
+  ),
+  -- Lignes fournisseur d'un contrat qui n'est pas une location (nature autre)
+  autres AS (
+    SELECT e.id, e.registration, l.nb, l.a_cheval, l.non_controlees, l.regularisees, ld.devise, ld.reel
+      FROM engins e
+      LEFT JOIN loc l ON l.vehicle_id = e.id AND NOT l.est_location
+      LEFT JOIN loc_devise ld ON ld.vehicle_id = e.id AND NOT ld.est_location
   )
   -- 1. Location
   SELECT x.id, x.registration, 'location'::text, x.nature,
          CASE WHEN NOT v_lit_factures OR x.propriete IN ('inconnue', 'sous_traitant') THEN 'non_calculable'
-              WHEN x.propriete = 'kogon' THEN 'sans_objet'
+              WHEN x.propriete = 'kogon' AND x.devise IS NULL AND coalesce(x.a_cheval, 0) + coalesce(x.non_controlees, 0) = 0 THEN 'sans_objet'
+              WHEN x.propriete = 'kogon' THEN 'non_calculable'
               WHEN coalesce(x.a_cheval, 0) > 0 OR coalesce(x.non_controlees, 0) > 0 OR x.devise IS NULL THEN 'non_calculable'
               WHEN x.nature = 'reel' AND coalesce(x.regularisees, 0) > 0 THEN 'non_calculable'
               WHEN x.nature = 'contractuel' AND x.m1 IS NULL THEN 'non_calculable'
               ELSE 'mesure' END,
-         CASE WHEN v_lit_factures AND x.propriete = 'kogon' THEN 0::numeric
+         CASE WHEN v_lit_factures AND x.propriete = 'kogon' AND x.devise IS NULL AND coalesce(x.a_cheval, 0) + coalesce(x.non_controlees, 0) = 0 THEN 0::numeric
               WHEN v_lit_factures AND x.propriete = 'loue' AND coalesce(x.a_cheval, 0) = 0 AND coalesce(x.non_controlees, 0) = 0
                    AND NOT (x.nature = 'reel' AND coalesce(x.regularisees, 0) > 0)
               THEN CASE WHEN x.nature = 'reel' THEN x.m0 ELSE x.m1 END END,
@@ -170,7 +198,8 @@ BEGIN
          CASE WHEN NOT v_lit_factures THEN 'factures du loueur non lisibles avec vos droits'
               WHEN x.propriete = 'inconnue' THEN 'propriete de l''engin non renseignee (fiche engin)'
               WHEN x.propriete = 'sous_traitant' THEN 'engin sous-traitant : cout de sous-traitance non modelise'
-              WHEN x.propriete = 'kogon' THEN 'engin de KOGON : aucune location'
+              WHEN x.propriete = 'kogon' AND x.devise IS NULL AND coalesce(x.a_cheval, 0) + coalesce(x.non_controlees, 0) = 0 THEN 'engin de KOGON : aucune location'
+              WHEN x.propriete = 'kogon' THEN 'ligne(s) de facture de location rattachee(s) a un engin de KOGON : propriete ou facture a verifier'
               WHEN coalesce(x.a_cheval, 0) > 0 THEN x.a_cheval || ' ligne(s) de facture du loueur a cheval sur la periode : aucune repartition au prorata n''est decidee'
               WHEN coalesce(x.non_controlees, 0) > 0 THEN x.non_controlees || ' ligne(s) de facture du loueur non controlee(s)'
               WHEN x.devise IS NOT NULL AND x.nature = 'reel' AND coalesce(x.regularisees, 0) > 0
@@ -183,21 +212,42 @@ BEGIN
          now()
     FROM lignes x
   UNION ALL
-  -- Location : lignes sans engin, jamais reparties
-  SELECT NULL::uuid, NULL::text, 'location', 'reel', 'non_calculable', NULL::numeric, ll.devise, 'HT', count(*)::numeric, 'lignes',
-         'ligne(s) de facture du loueur sans engin pour ' || round(sum(ll.montant_facture), 2) || ' ' || ll.devise
-           || ' HT : aucune cle de repartition decidee',
+  -- 1 bis. Autres factures fournisseur rattachees a l'engin (contrat de nature
+  -- autre que location) : jamais ignorees ni additionnees a la location.
+  SELECT a.id, a.registration, 'autres_factures', 'reel',
+         CASE WHEN NOT v_lit_factures THEN 'non_calculable'
+              WHEN coalesce(a.nb, 0) = 0 THEN 'sans_objet'
+              WHEN coalesce(a.a_cheval, 0) > 0 OR coalesce(a.non_controlees, 0) > 0 OR coalesce(a.regularisees, 0) > 0 OR a.devise IS NULL THEN 'non_calculable'
+              ELSE 'mesure' END,
+         CASE WHEN v_lit_factures AND coalesce(a.nb, 0) = 0 THEN 0::numeric
+              WHEN v_lit_factures AND coalesce(a.a_cheval, 0) = 0 AND coalesce(a.non_controlees, 0) = 0 AND coalesce(a.regularisees, 0) = 0 THEN a.reel END,
+         a.devise, CASE WHEN a.devise IS NOT NULL THEN 'HT' END, a.nb::numeric, 'lignes',
+         CASE WHEN NOT v_lit_factures THEN 'factures fournisseur non lisibles avec vos droits'
+              WHEN coalesce(a.nb, 0) = 0 THEN 'aucune autre facture fournisseur sur l''engin'
+              WHEN coalesce(a.a_cheval, 0) > 0 THEN a.a_cheval || ' ligne(s) de facture fournisseur a cheval sur la periode : aucune repartition au prorata n''est decidee'
+              WHEN coalesce(a.non_controlees, 0) > 0 THEN a.non_controlees || ' ligne(s) de facture fournisseur non controlee(s)'
+              WHEN coalesce(a.regularisees, 0) > 0 THEN 'facture fournisseur regularisee au niveau de la facture : aucune repartition par engin decidee'
+              WHEN a.devise IS NULL THEN 'facture fournisseur sans devise' END,
+         'factures_fournisseur_lignes des contrats de nature autre que location', now()
+    FROM autres a
+  UNION ALL
+  -- Lignes fournisseur sans engin, jamais reparties
+  SELECT NULL::uuid, NULL::text, CASE WHEN ll.est_location THEN 'location' ELSE 'autres_factures' END, 'reel', 'non_calculable', NULL::numeric,
+         ll.devise, 'HT', count(*)::numeric, 'lignes',
+         'ligne(s) de facture ' || CASE WHEN ll.est_location THEN 'du loueur' ELSE 'fournisseur (contrat autre que location)' END
+           || ' sans engin pour ' || round(sum(ll.montant_facture), 2) || ' ' || ll.devise || ' HT : aucune cle de repartition decidee',
          'factures_fournisseur_lignes (vehicle_id vide)', now()
     FROM lignes_loueur ll
    WHERE v_lit_factures AND ll.vehicle_id IS NULL AND ll.incluse AND ll.statut_facture <> 'saisie'
-   GROUP BY ll.devise
+   GROUP BY ll.est_location, ll.devise
   UNION ALL
   -- 2. Carburant
   SELECT e.id, e.registration, 'carburant', 'reel',
-         CASE WHEN NOT v_lit_carburant THEN 'non_calculable' WHEN coalesce(cb.litres, 0) = 0 THEN 'sans_objet' ELSE 'non_calculable' END,
-         CASE WHEN v_lit_carburant AND coalesce(cb.litres, 0) = 0 THEN 0::numeric END, NULL::text, NULL::text,
+         CASE WHEN NOT v_lit_carburant THEN 'non_calculable' WHEN coalesce(cb.litres, 0) = 0 AND v_global THEN 'sans_objet' ELSE 'non_calculable' END,
+         CASE WHEN v_lit_carburant AND coalesce(cb.litres, 0) = 0 AND v_global THEN 0::numeric END, NULL::text, NULL::text,
          CASE WHEN v_lit_carburant THEN round(coalesce(cb.litres, 0), 2) END, 'L',
          CASE WHEN NOT v_lit_carburant THEN 'distributions de carburant non lisibles avec vos droits'
+              WHEN coalesce(cb.litres, 0) = 0 AND NOT v_global THEN v_hors_perimetre
               WHEN coalesce(cb.litres, 0) = 0 THEN 'aucune distribution validee sur la periode'
               ELSE 'methode de valorisation du carburant distribue non decidee et devise des livraisons non enregistree (doc 15 section 7)' END,
          'mouvements_carburant (distributions validees, non annulees)', now()
@@ -205,10 +255,11 @@ BEGIN
   UNION ALL
   -- 3. Pneus
   SELECT e.id, e.registration, 'pneus', 'reel',
-         CASE WHEN NOT v_lit_pneus THEN 'non_calculable' WHEN coalesce(pn.montages, 0) = 0 THEN 'sans_objet' ELSE 'non_calculable' END,
-         CASE WHEN v_lit_pneus AND coalesce(pn.montages, 0) = 0 THEN 0::numeric END, NULL, NULL,
+         CASE WHEN NOT v_lit_pneus THEN 'non_calculable' WHEN coalesce(pn.montages, 0) = 0 AND v_global THEN 'sans_objet' ELSE 'non_calculable' END,
+         CASE WHEN v_lit_pneus AND coalesce(pn.montages, 0) = 0 AND v_global THEN 0::numeric END, NULL, NULL,
          CASE WHEN v_lit_pneus THEN coalesce(pn.montages, 0)::numeric END, 'montages',
          CASE WHEN NOT v_lit_pneus THEN 'registre des pneus non lisible avec vos droits'
+              WHEN coalesce(pn.montages, 0) = 0 AND NOT v_global THEN v_hors_perimetre
               WHEN coalesce(pn.montages, 0) = 0 THEN 'aucun montage de pneu enregistre sur la periode'
               ELSE 'repartition du cout d''un pneu entre ses montages non decidee et devise non portee par les couts pneus (doc 15 sections 2 et 4.2)' END,
          'v_pneus_montages, v_pneus_couts', now()
@@ -217,10 +268,11 @@ BEGIN
   -- 4. Maintenance a la charge de KOGON
   SELECT e.id, e.registration, 'maintenance', 'reel',
          CASE WHEN NOT (v_lit_stock AND v_lit_maint) THEN 'non_calculable'
-              WHEN coalesce(so.n, 0) = 0 AND coalesce(o.n, 0) = 0 THEN 'sans_objet' ELSE 'non_calculable' END,
-         CASE WHEN v_lit_stock AND v_lit_maint AND coalesce(so.n, 0) = 0 AND coalesce(o.n, 0) = 0 THEN 0::numeric END, NULL, NULL,
+              WHEN coalesce(so.n, 0) = 0 AND coalesce(o.n, 0) = 0 AND v_global THEN 'sans_objet' ELSE 'non_calculable' END,
+         CASE WHEN v_lit_stock AND v_lit_maint AND coalesce(so.n, 0) = 0 AND coalesce(o.n, 0) = 0 AND v_global THEN 0::numeric END, NULL, NULL,
          CASE WHEN v_lit_stock AND v_lit_maint THEN (coalesce(so.n, 0) + coalesce(o.n, 0))::numeric END, 'pieces',
          CASE WHEN NOT (v_lit_stock AND v_lit_maint) THEN 'sorties de stock ou ordres de travail non lisibles avec vos droits'
+              WHEN coalesce(so.n, 0) = 0 AND coalesce(o.n, 0) = 0 AND NOT v_global THEN v_hors_perimetre
               WHEN coalesce(so.n, 0) = 0 AND coalesce(o.n, 0) = 0 THEN 'aucune sortie de stock ni ordre de travail chiffre sur la periode'
               ELSE concat_ws(' et ', CASE WHEN so.n > 0 THEN so.n || ' sortie(s) de stock' END, CASE WHEN o.n > 0 THEN o.n || ' ordre(s) de travail chiffre(s)' END)
                    || ' : devise du registre de stock et des ordres de travail non consignee (doc 15 section 7)' END,
@@ -229,15 +281,17 @@ BEGIN
   UNION ALL
   -- 5. Couts directs saisis : une ligne par devise, ou une ligne sans objet
   SELECT e.id, e.registration, 'couts_directs', 'reel',
-         CASE WHEN NOT v_lit_couts THEN 'non_calculable' WHEN d.vehicle_id IS NULL THEN 'sans_objet'
+         CASE WHEN NOT v_lit_couts THEN 'non_calculable' WHEN d.vehicle_id IS NULL AND NOT v_global THEN 'non_calculable'
+              WHEN d.vehicle_id IS NULL THEN 'sans_objet'
               WHEN d.devise IS NULL THEN 'non_calculable' ELSE 'mesure' END,
-         CASE WHEN v_lit_couts AND d.vehicle_id IS NULL THEN 0::numeric WHEN v_lit_couts AND d.devise IS NOT NULL THEN d.montant END,
+         CASE WHEN v_lit_couts AND d.vehicle_id IS NULL AND v_global THEN 0::numeric WHEN v_lit_couts AND d.devise IS NOT NULL THEN d.montant END,
          d.devise, CASE WHEN d.devise IS NOT NULL THEN 'TTC' END,
          CASE WHEN v_lit_couts THEN coalesce(d.n, 0)::numeric END, 'couts',
          CASE WHEN NOT v_lit_couts THEN 'couts non lisibles avec vos droits'
+              WHEN d.vehicle_id IS NULL AND NOT v_global THEN v_hors_perimetre
               WHEN d.vehicle_id IS NULL THEN 'aucun cout saisi pour l''engin sur la periode'
               WHEN d.devise IS NULL THEN d.n || ' cout(s) sans devise pour ' || round(d.montant, 2) END,
-         'costs enregistres, hors pieces reprises du circuit fournisseur (D-082)', now()
+         'costs enregistres ; un cout reprenant une facture du loueur est exclu (deja compte par ses lignes), un cout reprenant un bon de commande compte (D-082)', now()
     FROM engins e LEFT JOIN directs d ON d.vehicle_id = e.id
   UNION ALL
   -- 6. Budget : aucun budget par engin

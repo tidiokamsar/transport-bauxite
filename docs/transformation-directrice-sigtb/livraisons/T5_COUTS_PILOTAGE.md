@@ -11,9 +11,9 @@ Premiere PR coherente : points (1), (2), (3) du mandat ; point (4) analyse et do
 
 | Point du mandat | Tickets du plan | Etat | Preuve |
 |---|---|---|---|
-| (1) Causes d'arret classees, DM et DO distinctes, MTBF et MTTR sur heures de marche | T5-01, T5-02 | TESTE | migration `20261213090000`, pgTAP 120 (24 assertions), vitest `disponibilite.test.ts`, e2e `analyses.spec.ts` |
-| (2) Cout par engin, nature (reel, contractuel, estime, budgete), ratios par km, heure productive, rotation, tonne | T5-05, T5-07 (partie engin) | TESTE | migration `20261213100000`, pgTAP 121 (24 assertions), e2e `analyses.spec.ts` |
-| (3) Rapports : tickets non rapproches, disponibilite, cout par engin | T5-03, T5-09 (2 sur 3) | TESTE | migration `20261213110000`, pgTAP 122 (12 assertions), vitest `rapports.test.ts`, e2e `rapports.spec.ts` |
+| (1) Causes d'arret classees, DM et DO distinctes, MTBF et MTTR sur heures de marche | T5-01, T5-02 | TESTE | migration `20261213090000`, pgTAP 120 (25 assertions), vitest `disponibilite.test.ts`, e2e `analyses.spec.ts` |
+| (2) Cout par engin, nature (reel, contractuel, estime, budgete), ratios par km, heure productive, rotation, tonne | T5-05, T5-07 (partie engin) | TESTE | migration `20261213100000`, pgTAP 121 (28 assertions), e2e `analyses.spec.ts` |
+| (3) Rapports : tickets non rapproches, disponibilite, cout par engin | T5-03, T5-09 (2 sur 3) | TESTE | migration `20261213110000`, pgTAP 122 (13 assertions), vitest `rapports.test.ts`, e2e `rapports.spec.ts` |
 | (4) Un modele officiel de rapport de production | T5-15 | DOCUMENTE, non code | section 4 |
 | (5) File d'alertes unique | T5-12 | NON FAIT | section 5 |
 | (6) Points d'entree de pilotage regroupes | T5-11 | NON FAIT | section 5 |
@@ -30,7 +30,8 @@ Aucun etat « Utilisable » ni « Valide » : production sans donnees reelles (D
   - arrets = immobilisations non annulees **intersectees avec ces heures** (une panne de nuit hors poste ne compte pas), par classe et par imputation ;
   - DM = 1 - arrets techniques / requises ; DO = 1 - arrets toutes causes / requises ; indisponibilite imputable au loueur (K-32) ;
   - heures de marche = pointages des fiches `validee` ou `archivee` ; utilisation = marche / (requises - arrets) ;
-  - MTBF = heures de marche / pannes techniques commencees dans la periode ; MTTR = duree moyenne des arrets techniques commences et clotures ;
+  - MTBF = heures de marche / pannes (cause `panne` seulement : une attente de piece prolonge une panne, une maintenance planifiee n'est pas une defaillance) commencees dans la periode ; MTTR = duree moyenne de ces pannes cloturees ;
+  - lecteur sans droit sur les immobilisations (`maintenance`, administrateur) : arrets, DM, DO, utilisation, MTBF et MTTR NULL, fiabilite `sans_donnees`, raison « immobilisations non lisibles avec vos droits » (revue de la PR #192 : sinon DM = DO = 100 % a tort) ;
   - cause non classee : exclue de la DM, comptee (`arrets_non_classes`, `causes_non_classees`), fiabilite `partielle` ;
   - chaque ligne porte periode, source, fiabilite (`mesure`, `partielle`, `sans_donnees`), raison et heure de calcul ; engin sans site, periode sans poste ou postes non lisibles : DM et DO NULL avec la raison, jamais 100 %.
 - `fiabilite_engins` conservee (lue par `realise_engagements`, `suivi_contrats`, `rapport_client`) ; commentaire SQL : ne mesure ni DM ni DO. Les ecrans de la flotte ne la lisent plus.
@@ -46,11 +47,12 @@ Aucun etat « Utilisable » ni « Valide » : production sans donnees reelles (D
 | Carburant | litres des distributions validees non annulees | Non calculable des qu'un litre est distribue : methode de valorisation et devise non decidees (doc 15 section 7) |
 | Pneus | montages couvrant la periode | Non calculable si montage : repartition d'un cout de pneu entre ses montages non decidee, devise non portee |
 | Maintenance KOGON | sorties de stock vers l'engin ou ses OT, OT chiffres | Non calculable s'il y en a : devise du registre et des OT non consignee (doc 15 section 7). La vue `v_valorisation_stock` affiche GNF par convention (`20261121130000`) ; cette convention n'est pas reprise pour un cout tant que la devise n'est pas decidee |
-| Couts directs | `costs` enregistres de l'engin, hors pieces reprises (`piece_reprise_id`, D-082 : pas de double compte avec la facture du loueur), par devise, TTC | Mesure ; sans devise : non calculable |
+| Autres factures fournisseur | lignes portant l'engin des factures d'un contrat de nature autre que location ; memes regles que la location | Poste distinct : jamais ignorees (engin de KOGON) ni additionnees a la location (revue PR #192) |
+| Couts directs | `costs` enregistres de l'engin, par devise, TTC ; un cout reprenant une facture du loueur est exclu (deja compte par ses lignes), un cout reprenant un bon de commande compte (le bon n'est impute a aucun engin ailleurs, D-082) | Mesure ; sans devise : non calculable |
 | Budget (budgete) | aucun budget par engin | Non calculable (doc 15 P2) |
 | Estime | jamais produit | - |
 
-Une source non lisible avec les droits du lecteur est dite non lisible (non calculable), jamais 0.
+Une source non lisible avec les droits du lecteur est dite non lisible (non calculable), jamais 0. « Sans objet » (aucun mouvement, 0) n'est rendu qu'a un lecteur au perimetre global : pour un lecteur limite a son site, les mouvements d'une cuve, d'un depot ou d'un site non permis sont invisibles, le poste est non calculable avec la raison. Location d'un engin de KOGON : sans objet seulement s'il n'a aucune ligne de location.
 
 `ratios_couts_engin(debut, fin, site)` : par engin et devise, total reel NULL si un poste est non calculable (postes listes) ou si HT et TTC se melent ; km valides en charge (`v_distances_voyage`), heures productives des fiches validees, rotations terminees (ACCEPTED, CLOSED), tonnes retenues (`v_tonnage_voyages`) ; chaque ratio publie seulement si numerateur et denominateur sont mesures (un voyage sans km valide, un pointage sans heures productives, un voyage au tonnage provisoire suffisent a ne pas publier), sinon NULL avec la raison.
 
@@ -83,7 +85,7 @@ Toutes additives et rejouables ; aucune migration existante modifiee ; aucune do
 | `npm run typecheck` | 0 erreur |
 | `bash scripts/ci-qualite.sh` | typecheck 0 (baseline 0), lint 0 erreur, 15 avertissements (baseline 15), ordre des migrations conforme |
 | `npx vitest run` | 72 fichiers, 428 tests verts (2 a faire, preexistants) |
-| `bash scripts/rejeu-migrations.sh --tests` | 144 migrations sur 144 ; 93 fichiers pgTAP verts (120 : 24, 121 : 24, 122 : 12) ; test 91 (securite globale) vert apres revocation de `classes_causes_arret_immuable` a PUBLIC |
+| `bash scripts/rejeu-migrations.sh --tests` | 144 migrations sur 144 ; 93 fichiers pgTAP verts (120 : 25, 121 : 28, 122 : 13) ; test 91 (securite globale) vert apres revocation de `classes_causes_arret_immuable` a PUBLIC |
 | e2e Playwright `analyses.spec.ts`, `rapports.spec.ts` | 10 verts (dont 3 nouveaux) |
 
 ## 4. Modele officiel de rapport de production (point 4, documente)
@@ -144,3 +146,16 @@ Options pour le point 4 (recommandation en premier) : (a) desactiver `RAPPORT-PR
 ## 9. Retour arriere
 
 `DROP FUNCTION` de `rapport_couts_engin`, `rapport_disponibilite`, `rapport_tickets_non_rapproches`, `ratios_couts_engin`, `couts_engin`, `disponibilite_engins`, `definir_classe_cause_arret`, `heures_intervalles` ; table `classes_causes_arret` et vue conservees ; revert du code de l'interface (les ecrans relisent alors `fiabilite_engins`).
+
+## 10. Revue independante de la PR #192 (2026-11-23) et corrections
+
+| Constat | Gravite | Correction | Preuve |
+|---|---|---|---|
+| `disponibilite_engins` : lecteur des postes sans droit sur les immobilisations, aucun arret vu, DM = DO = 100 % | BLOQUANT | sans `has_module_view('maintenance')` ni `is_admin()` : arrets, DM, DO, utilisation, MTBF, MTTR NULL, fiabilite `sans_donnees`, raison ; synthese de l'ecran et du rapport : engin sans arrets lisibles exclu des taux | test 120 (assertion 24), vitest `disponibilite.test.ts` |
+| `couts_engin` : factures d'un contrat de nature autre ignorees (engin de KOGON) ou additionnees a la location | A CORRIGER | poste `autres_factures` distinct ; location limitee aux contrats `location` ; sans objet seulement sans aucune ligne | test 121 (3 assertions) |
+| Couts reprenant un bon de commande exclus sans etre comptes ailleurs | A CORRIGER | comptes dans les couts directs ; seule la reprise d'une facture du loueur reste exclue | test 121 (K1 : 125 GNF) |
+| `v_classes_causes_arret` sans revocation a anon | MINEUR | `REVOKE ALL ... FROM anon` | migration |
+| MTBF compte toutes les causes techniques | MINEUR | pannes = cause `panne` seulement (documente) | test 120 inchange (2 pannes) |
+| Sources hors perimetre de site affichees « sans objet, 0 » | MINEUR | non calculable pour un lecteur non global, raison | test 121 |
+| `rapport_couts_engin` : rangs pouvant se chevaucher | MINEUR | 10000 par engin, 100 par poste, ratios a 9000 | test 122 (rangs uniques) |
+| Ecran « Par categorie » sans les arrets non classes | MINEUR | colonne « Arrets non classes » | e2e `analyses.spec.ts` |

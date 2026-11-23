@@ -105,11 +105,11 @@ AS $$
   vis AS (SELECT (public.is_admin() OR public.has_module_view('maintenance')) AS maint),
   s AS (
     SELECT count(*) AS engins,
-           count(*) FILTER (WHERE d.heures_requises > 0) AS avec_postes,
-           sum(d.heures_requises) FILTER (WHERE d.heures_requises > 0) AS req,
-           sum(d.heures_arret_technique) FILTER (WHERE d.heures_requises > 0) AS tech,
-           sum(d.heures_arret_total) FILTER (WHERE d.heures_requises > 0) AS tout,
-           sum(d.heures_arret_loueur) FILTER (WHERE d.heures_requises > 0) AS loueur,
+           count(*) FILTER (WHERE d.heures_requises > 0 AND d.heures_arret_total IS NOT NULL) AS avec_postes,
+           sum(d.heures_requises) FILTER (WHERE d.heures_requises > 0 AND d.heures_arret_total IS NOT NULL) AS req,
+           sum(d.heures_arret_technique) FILTER (WHERE d.heures_requises > 0 AND d.heures_arret_total IS NOT NULL) AS tech,
+           sum(d.heures_arret_total) FILTER (WHERE d.heures_requises > 0 AND d.heures_arret_total IS NOT NULL) AS tout,
+           sum(d.heures_arret_loueur) FILTER (WHERE d.heures_requises > 0 AND d.heures_arret_total IS NOT NULL) AS loueur,
            sum(d.arrets_non_classes) AS non_cl,
            sum(d.heures_marche) AS marche,
            sum(d.pannes) FILTER (WHERE d.heures_marche IS NOT NULL) AS pannes_mesurees,
@@ -121,7 +121,7 @@ AS $$
     SELECT l.* FROM s, vis, LATERAL (VALUES
       (10, 'Engins du périmètre', s.engins::numeric, 'engins', NULL::integer, NULL::text),
       (11, 'Engins avec heures requises (postes)', s.avec_postes::numeric, 'engins', (s.engins - s.avec_postes)::integer,
-           CASE WHEN s.engins > s.avec_postes THEN (s.engins - s.avec_postes) || ' engin(s) sans poste sur leur site : exclus des taux' END),
+           CASE WHEN s.engins > s.avec_postes THEN (s.engins - s.avec_postes) || ' engin(s) sans poste sur leur site ou sans arrêts lisibles : exclus des taux' END),
       (12, 'Heures requises', round(s.req, 1), 'h', NULL, NULL),
       (13, 'Disponibilité mécanique (DM)', CASE WHEN s.req > 0 THEN round(greatest(0, 1 - s.tech / s.req) * 100, 1) END, '%',
            s.non_cl::integer, CASE WHEN s.non_cl > 0 THEN s.non_cl || ' arrêt(s) de cause non classée exclu(s) de la DM' END),
@@ -130,11 +130,11 @@ AS $$
       (16, 'Heures d''arrêt toutes causes', round(s.tout, 1), 'h', NULL, NULL),
       (17, 'Indisponibilité imputable au loueur', CASE WHEN s.req > 0 THEN round(s.loueur / s.req * 100, 1) END, '%', NULL, NULL),
       (18, 'Heures de marche (pointages validés)', round(s.marche, 1), 'h', NULL, NULL),
-      (19, 'Pannes techniques commencées', s.pannes::numeric, 'pannes', NULL, NULL),
+      (19, 'Pannes commencées (cause panne)', s.pannes::numeric, 'pannes', NULL, NULL),
       (20, 'MTBF (heures de marche / pannes)', CASE WHEN s.pannes_mesurees > 0 THEN round(s.marche / s.pannes_mesurees, 1) END, 'h', NULL,
-           CASE WHEN coalesce(s.pannes_mesurees, 0) = 0 THEN 'Aucune panne technique sur un engin pointé' END),
-      (21, 'MTTR (durée moyenne des arrêts techniques clos)', CASE WHEN s.clos > 0 THEN round(s.mttr_x / s.clos, 1) END, 'h', NULL,
-           CASE WHEN coalesce(s.clos, 0) = 0 THEN 'Aucun arrêt technique clos' END)
+           CASE WHEN coalesce(s.pannes_mesurees, 0) = 0 THEN 'Aucune panne sur un engin pointé' END),
+      (21, 'MTTR (durée moyenne des pannes closes)', CASE WHEN s.clos > 0 THEN round(s.mttr_x / s.clos, 1) END, 'h', NULL,
+           CASE WHEN coalesce(s.clos, 0) = 0 THEN 'Aucune panne close' END)
     ) AS l(rang, indicateur, valeur, unite, manquants, remarque)
   ),
   detail AS (
@@ -180,9 +180,10 @@ AS $$
       FROM (SELECT DISTINCT c.vehicle_id, c.registration FROM c WHERE c.vehicle_id IS NOT NULL) x
   ),
   libelles(poste, ordre, libelle) AS (VALUES
-    ('location', 1, 'Location (loueur)'), ('carburant', 2, 'Carburant'), ('pneus', 3, 'Pneus'),
-    ('maintenance', 4, 'Maintenance à la charge de KOGON'), ('couts_directs', 5, 'Coûts directs saisis'), ('budget', 6, 'Budget'))
-  SELECT 1000 * e.n + 10 * l.ordre + (row_number() OVER (PARTITION BY e.n, l.ordre ORDER BY c.nature DESC, c.devise))::integer,
+    ('location', 1, 'Location (loueur)'), ('autres_factures', 2, 'Autres factures fournisseur'), ('carburant', 3, 'Carburant'),
+    ('pneus', 4, 'Pneus'), ('maintenance', 5, 'Maintenance à la charge de KOGON'), ('couts_directs', 6, 'Coûts directs saisis'), ('budget', 7, 'Budget'))
+  -- Rang : 10000 par engin, 100 par poste (99 lignes de devise au plus), ratios a 9000.
+  SELECT 10000 * e.n + 100 * l.ordre + (row_number() OVER (PARTITION BY e.n, l.ordre ORDER BY c.nature DESC, c.devise))::integer,
          'Engin ' || e.registration,
          l.libelle || CASE c.nature WHEN 'contractuel' THEN ' (contractuel)' WHEN 'budgete' THEN ' (budgété)' ELSE '' END
            || CASE WHEN c.devise IS NOT NULL THEN ' ' || c.base || ' (' || c.devise || ')' ELSE '' END,
@@ -192,7 +193,7 @@ AS $$
                        WHEN 'non_calculable' THEN 'Non calculable : ' || c.raison END
     FROM c JOIN engins e ON e.vehicle_id = c.vehicle_id JOIN libelles l ON l.poste = c.poste
   UNION ALL
-  SELECT 1000 * e.n + 100 + k.o, 'Engin ' || e.registration,
+  SELECT 10000 * e.n + 9000 + 10 * (row_number() OVER (PARTITION BY e.n ORDER BY r.devise NULLS LAST))::integer + k.o, 'Engin ' || e.registration,
          k.libelle || CASE WHEN r.devise IS NOT NULL THEN ' (' || r.devise || ')' ELSE '' END,
          k.v, k.u, CASE WHEN k.o = 0 THEN nullif(r.postes_non_calculables, 0) END, 'ratios_couts_engin', k.rq
     FROM r JOIN engins e ON e.vehicle_id = r.vehicle_id,
@@ -208,8 +209,9 @@ AS $$
                CASE WHEN r.cout_tonne IS NULL THEN coalesce(r.raison_tonne, 'Non calculable') END)
          ) AS k(o, libelle, v, u, rq)
   UNION ALL
-  SELECT 900000 + (row_number() OVER (ORDER BY c.devise))::integer, 'Non imputé à un engin',
-         'Lignes de facture du loueur sans engin (' || c.devise || ')', c.quantite, 'lignes', NULL, c.source, c.raison
+  SELECT 2000000000 + (row_number() OVER (ORDER BY c.poste, c.devise))::integer, 'Non imputé à un engin',
+         CASE WHEN c.poste = 'location' THEN 'Lignes de facture du loueur sans engin' ELSE 'Lignes de facture fournisseur sans engin' END
+           || ' (' || c.devise || ')', c.quantite, 'lignes', NULL, c.source, c.raison
     FROM c WHERE c.vehicle_id IS NULL
   ORDER BY 1;
 $$;

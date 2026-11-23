@@ -25,6 +25,11 @@ describe('syntheseDisponibilite', () => {
     expect(s.do).toBeNull();
     expect(s.enginsAvecPostes).toBe(0);
   });
+  it('arrets non lisibles : engin exclu des taux, jamais 100 %', () => {
+    const s = syntheseDisponibilite([ligne({ heures_requises: 12, heures_arret_technique: null, heures_arret_total: null, heures_arret_loueur: null, dm_pct: null, do_pct: null })]);
+    expect(s.dm).toBeNull();
+    expect(s.enginsAvecPostes).toBe(0);
+  });
   it('MTBF sur les engins pointes seulement ; MTTR pondere par arret clos', () => {
     const s = syntheseDisponibilite([
       ligne({ heures_marche: 8, pannes: 2, arrets_techniques_clos: 2, mttr_heures: 1.5 }),

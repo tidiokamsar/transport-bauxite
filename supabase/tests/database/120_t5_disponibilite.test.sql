@@ -17,22 +17,26 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(24);
+SELECT plan(25);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-b120-000000000001', 'admin.t120@exemple.invalid'),
   ('00000000-0000-4000-b120-000000000002', 'maint.t120@exemple.invalid'),
-  ('00000000-0000-4000-b120-000000000003', 'maintseule.t120@exemple.invalid');
+  ('00000000-0000-4000-b120-000000000003', 'maintseule.t120@exemple.invalid'),
+  ('00000000-0000-4000-b120-000000000004', 'sansmaint.t120@exemple.invalid');
 INSERT INTO public.profiles (id, role, full_name, status) VALUES
   ('00000000-0000-4000-b120-000000000001', 'admin', 'Admin T120', 'active'),
   ('00000000-0000-4000-b120-000000000002', 'operations_manager', 'Maintenance T120', 'active'),
-  ('00000000-0000-4000-b120-000000000003', 'operations_manager', 'Maintenance seule T120', 'active')
+  ('00000000-0000-4000-b120-000000000003', 'operations_manager', 'Maintenance seule T120', 'active'),
+  ('00000000-0000-4000-b120-000000000004', 'operations_manager', 'Sans maintenance T120', 'active')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = NULL;
 -- Lecteur complet : maintenance et voyages (postes) ; lecteur sans droit sur les postes.
 INSERT INTO public.droits_utilisateur (utilisateur, module, niveau)
 SELECT '00000000-0000-4000-b120-000000000002'::uuid, m, 'lecture' FROM unnest(ARRAY['maintenance', 'trips', 'reports']) m
 UNION ALL
 SELECT '00000000-0000-4000-b120-000000000003'::uuid, m, n FROM (VALUES ('maintenance', 'lecture'), ('trips', 'aucun'), ('planning', 'aucun')) x(m, n)
+UNION ALL
+SELECT '00000000-0000-4000-b120-000000000004'::uuid, m, n FROM (VALUES ('maintenance', 'aucun'), ('trips', 'lecture'), ('contracts', 'lecture')) x(m, n)
 ON CONFLICT (utilisateur, module) DO UPDATE SET niveau = EXCLUDED.niveau;
 
 INSERT INTO public.sites (id, name, type) VALUES ('00000000-0000-4000-b120-0000000000a1', 'Mine T120', 'mine');
@@ -115,6 +119,16 @@ SET LOCAL ROLE authenticated;
 SELECT ok((SELECT heures_requises IS NULL AND dm_pct IS NULL AND raison LIKE '%non lisible avec vos droits%'
              FROM public.disponibilite_engins('2001-03-01', '2001-03-31') WHERE registration = 'T120-E1'),
   'postes non lisibles : DM NULL avec raison, jamais calculee sur un autre base');
+RESET ROLE;
+-- 4. Revue PR #192 : lecteur des postes sans droit sur les immobilisations :
+-- aucun arret visible, jamais DM = DO = 100 %
+SELECT pg_temp.se_connecter('00000000-0000-4000-b120-000000000004');
+SET LOCAL ROLE authenticated;
+SELECT ok((SELECT heures_requises = 12 AND dm_pct IS NULL AND do_pct IS NULL AND heures_arret_total IS NULL
+                  AND mtbf_heures IS NULL AND mttr_heures IS NULL AND utilisation_pct IS NULL AND fiabilite = 'sans_donnees'
+                  AND raison LIKE 'immobilisations non lisibles avec vos droits%'
+             FROM public.disponibilite_engins('2001-03-01', '2001-03-31') WHERE registration = 'T120-E1'),
+  'immobilisations non lisibles : arrets, DM, DO, MTBF, MTTR NULL et raison, jamais 100 %');
 RESET ROLE;
 SELECT throws_ok($$SELECT * FROM public.disponibilite_engins('2001-03-31', '2001-03-01')$$, '22023', NULL, 'periode inversee refusee');
 
