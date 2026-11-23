@@ -70,6 +70,7 @@ interface Position {
 const COULEUR_MOUVEMENT = '#16a34a';
 const COULEUR_ARRET = '#eab308';
 const COULEUR_ANCIENNE = '#a8a29e';
+const COULEUR_NON_QUALIFIEE = '#dc2626';
 
 interface Donnees {
   vehicules: Vehicule[] | null;
@@ -254,7 +255,9 @@ export const DashboardView = () => {
         horodatage: p.capture_le,
         vitesse: p.vitesse_kmh,
         ancienne,
-        couleur: ancienne ? COULEUR_ANCIENNE : p.etat_gps === 'mouvement' ? COULEUR_MOUVEMENT : COULEUR_ARRET,
+        couleur: ancienne ? COULEUR_ANCIENNE
+          : p.etat_gps === 'mouvement' ? COULEUR_MOUVEMENT
+          : p.etat_gps === 'arret' ? COULEUR_ARRET : COULEUR_NON_QUALIFIEE,
       });
     }
 
@@ -274,6 +277,8 @@ export const DashboardView = () => {
       positions,
       anciennes,
       enMouvement: positions.filter((p) => p.couleur === COULEUR_MOUVEMENT).length,
+      aLArret: positions.filter((p) => p.couleur === COULEUR_ARRET).length,
+      nonQualifiees: positions.filter((p) => p.couleur === COULEUR_NON_QUALIFIEE).length,
       immat,
     };
   }, [donnees]);
@@ -415,13 +420,14 @@ export const DashboardView = () => {
             <CarteFlotte positions={calculs.positions} />
             {calculs.positions.length === 0 && (
               <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-white/90 px-3 py-2 text-center text-sm text-stone-600 shadow">
-                Sans données : aucune position GPS reçue
+                Sans données : aucune position visible avec vos droits
               </div>
             )}
           </div>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-stone-700">
             <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-green-600" />En mouvement ({calculs.enMouvement})</span>
-            <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-yellow-500" />À l'arrêt ({calculs.positions.length - calculs.enMouvement - calculs.anciennes})</span>
+            <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-yellow-500" />À l'arrêt ({calculs.aLArret})</span>
+            {calculs.nonQualifiees > 0 && <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-red-600" />Position non qualifiée ({calculs.nonQualifiees})</span>}
             <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-blue-500" />Voyages en cours ({flotte.enMission})</span>
             {calculs.anciennes > 0 && <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-stone-400" />Position ancienne ({calculs.anciennes})</span>}
           </div>

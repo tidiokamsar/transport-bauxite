@@ -47,7 +47,9 @@ export const CarteFlotte = ({ positions }: { positions: PositionAffichee[] }) =>
         pathOptions={{ color: '#ffffff', weight: 2, fillColor: p.couleur, fillOpacity: 1 }}
       >
         <Tooltip>
-          {p.immatriculation} · {p.ancienne ? 'position ancienne, ' : ''}{new Date(p.horodatage).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+          {p.immatriculation} · {p.ancienne ? 'position ancienne, ' : ''}{new Date(p.horodatage).toDateString() === new Date().toDateString()
+            ? new Date(p.horodatage).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+            : new Date(p.horodatage).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
           {p.vitesse !== null && !p.ancienne ? ` · ${p.vitesse} km/h` : ''}
         </Tooltip>
       </CircleMarker>

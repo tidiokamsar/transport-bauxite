@@ -49,3 +49,11 @@ BEGIN
     REVOKE EXECUTE ON FUNCTION public.update_user_password(uuid, text) FROM PUBLIC, anon, authenticated;
   END IF;
 END $$;
+
+-- Revue independante du 2026-11-23 : les privileges par defaut du schema
+-- `public` accordaient EXECUTE a `anon` sur toute nouvelle fonction ; ce droit
+-- explicite est retire. Le droit par defaut de PUBLIC est global (il ne peut
+-- pas etre retire pour un seul schema) et le retirer toucherait les extensions
+-- et les schemas de la pile Supabase : il reste, et chaque migration continue
+-- d'ecrire `REVOKE ... FROM PUBLIC, anon`. Le test 91 bloque tout oubli au rejeu.
+ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin, postgres IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon;

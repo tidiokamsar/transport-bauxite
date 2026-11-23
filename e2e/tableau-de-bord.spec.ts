@@ -11,7 +11,7 @@ test.describe('Tableau de bord', () => {
     await expect(page.getByText('Centre de Contrôle Opérationnel')).toBeVisible();
     await expect(page.getByText('Aucun voyage enregistré.')).toBeVisible();
     await expect(page.getByText('Aucune alerte active')).toBeVisible();
-    await expect(page.getByText('Sans données : aucune position GPS reçue')).toBeVisible();
+    await expect(page.getByText('Sans données : aucune position visible avec vos droits')).toBeVisible();
     await expect(page.getByText('Objectif jour')).toBeVisible();
     await expect(page.getByText('Non défini', { exact: true })).toBeVisible();
     await expect(page.getByText('Aucun shift défini')).toBeVisible();

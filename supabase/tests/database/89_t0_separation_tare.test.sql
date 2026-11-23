@@ -12,7 +12,7 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(6);
+SELECT plan(7);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-b689-000000000001', 'a1.t089@exemple.invalid'),
@@ -33,7 +33,8 @@ SELECT pg_temp.se_connecter('00000000-0000-4000-b689-000000000001');
 CREATE TEMP TABLE t089 AS
   SELECT public.proposer_tare('00000000-0000-4000-b689-0000000000b1', 18, NULL, NULL, 'Pesee a vide') AS id;
 SELECT throws_ok($$ SELECT public.valider_tare((SELECT id FROM t089), 'Validation par le proposant') $$,
-  '42501', NULL, 'le proposant ne valide pas sa propre tare');
+  '42501', 'Separation des taches : la tare doit etre validee par une autre personne que celle qui l''a proposee',
+  'le proposant ne valide pas sa propre tare');
 SELECT is((SELECT statut FROM public.tare_references WHERE id = (SELECT id FROM t089)), 'proposee',
   'la proposition reste en attente');
 
@@ -44,6 +45,24 @@ SELECT is((SELECT valide_par FROM public.tare_references WHERE id = (SELECT id F
   '00000000-0000-4000-b689-000000000002'::uuid, 'le validateur est journalise');
 SELECT is((SELECT count(*)::int FROM public.journal_tare WHERE reference_id = (SELECT id FROM t089) AND action = 'validation'),
   1, 'une ligne de validation au journal');
+
+-- Delegation (D-064) : un delegue qui detient le droit en propre agit en son
+-- nom. Seul un administrateur valide une tare et tout administrateur detient
+-- le droit flotte en propre : la delegation ne change rien, seule compte la
+-- personne qui a propose.
+INSERT INTO auth.users (id, email) VALUES ('00000000-0000-4000-b689-000000000004', 'a3.t089@exemple.invalid');
+INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
+  ('00000000-0000-4000-b689-000000000004', 'admin', 'Admin C', 'active', NULL)
+ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status;
+SELECT pg_temp.se_connecter('00000000-0000-4000-b689-000000000004');
+CREATE TEMP TABLE t089c AS
+  SELECT public.proposer_tare('00000000-0000-4000-b689-0000000000b1', 18.2, NULL, NULL, 'Nouvelle pesee a vide') AS id;
+INSERT INTO public.delegations_droits (delegant, delegue, module, niveau, debut, fin, motif)
+VALUES ('00000000-0000-4000-b689-000000000004', '00000000-0000-4000-b689-000000000001', 'vehicles', 'ecriture',
+        now() - interval '1 day', now() + interval '1 day', 'Interim T089');
+SELECT pg_temp.se_connecter('00000000-0000-4000-b689-000000000001');
+SELECT lives_ok($$ SELECT public.valider_tare((SELECT id FROM t089c), 'Validation par un administrateur delegue') $$,
+  'administrateur delegue mais titulaire du droit en propre : valide (D-064)');
 
 -- Parcours nominal : le chef de parc propose, l'administrateur valide.
 SELECT pg_temp.se_connecter('00000000-0000-4000-b689-000000000003');

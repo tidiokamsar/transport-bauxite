@@ -17,7 +17,7 @@ DO $$
 BEGIN
   IF to_regprocedure('public.generate_random_position_in_zone(numeric, numeric, integer)') IS NOT NULL THEN
     REVOKE ALL ON FUNCTION public.generate_random_position_in_zone(numeric, numeric, integer)
-      FROM PUBLIC, anon, authenticated;
+      FROM PUBLIC, anon, authenticated, service_role;
     ALTER FUNCTION public.generate_random_position_in_zone(numeric, numeric, integer) SET SCHEMA archive_bolt;
   END IF;
 END $$;
