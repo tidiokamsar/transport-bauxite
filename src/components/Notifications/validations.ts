@@ -1,3 +1,5 @@
+import { adresseCanonique } from '../ui/routeur';
+
 // File de validations (D-056, lot T3) : element tel que rendu par la
 // fonction serveur mes_validations, et mises en forme pures (testees).
 
@@ -39,5 +41,15 @@ export const regrouperParCategorie = (elements: ElementValidation[]): { categori
   return [...groupes.entries()].map(([categorie, liste]) => ({ categorie, elements: liste }));
 };
 
-/** Adresse de la page d'action : le lien serveur s'il est sur l'application (#/...), sinon aucune. */
-export const lienAction = (e: ElementValidation): string | null => (e.lien && e.lien.startsWith('#/') ? e.lien : null);
+/**
+ * Adresse de la page d'action : le lien serveur s'il est sur l'application,
+ * sinon aucune. Le serveur produit encore l'ancienne forme `#/vue/id` (aucune
+ * migration modifiee, lot T4) : elle est convertie en adresse sans `#` ; la
+ * forme `/pilier/module/id` est acceptee telle quelle.
+ */
+export const lienAction = (e: ElementValidation): string | null => {
+  if (!e.lien) return null;
+  if (e.lien.startsWith('#/')) return adresseCanonique(e.lien);
+  if (e.lien.startsWith('/') && !e.lien.startsWith('//')) return e.lien;
+  return null;
+};

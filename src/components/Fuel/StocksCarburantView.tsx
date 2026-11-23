@@ -9,7 +9,7 @@ import { PageListe } from '../ui/PageListe';
 import { AvisLimite } from '../ui/AvisLimite';
 import { Relation } from '../ui/PageDetail';
 import { Provenance, Puce } from '../ui/Panneau';
-import { routeDetail, routeNouveau, useRoute } from '../ui/routeur';
+import { adresseCanonique, routeDetail, routeNouveau, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { ParcoursCarburant } from './ParcoursCarburant';
 import { LIBELLE_STATUT_DECISION, VUE_STOCKS, idRoute, lireIdRoute } from './carburant';
@@ -57,7 +57,7 @@ export const StocksCarburantView = () => {
       return (
         <RenvoiFiche titre={renvoi.titre} texte={TEXTE_FICHES_CUVE}
           imprimer={{ libelle: `Imprimer une fiche ${renvoi.code}`, vers: routeImpressionFicheCuve(renvoi.code, route.requete.stockage) }}
-          saisir={routeSaisieFicheCuve()} retour={{ libelle: 'Réceptions, cuves et inventaires', vers: `#/${VUE_STOCKS}` }} />
+          saisir={routeSaisieFicheCuve()} retour={{ libelle: 'Réceptions, cuves et inventaires', vers: adresseCanonique(`#/${VUE_STOCKS}`) }} />
       );
     }
     return <FormulaireStockage />;

@@ -31,7 +31,7 @@ test.describe('Postes de travail', () => {
     }
     await ouvrir(page);
     await page.getByRole('button', { name: /^Fiche du poste Jour Mine de Nimba/ }).click();
-    await expect(page).toHaveURL(/#\/postes\/p1$/);
+    await expect(page).toHaveURL(/\/operations\/postes\/p1$/);
     const fiche = page.getByRole('article', { name: /^Fiche Jour · Mine de Nimba/ });
     await expect(fiche.getByText('Piste nord dégradée')).toBeVisible();
 
@@ -65,6 +65,6 @@ test.describe('Postes de travail', () => {
     await page.getByRole('button', { name: 'Ouvrir le poste' }).click();
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0]).toMatchObject({ p_date: jour, p_shift_id: 's1', p_site_id: SITE_MINE });
-    await expect(page).toHaveURL(/#\/postes\/p2$/);
+    await expect(page).toHaveURL(/\/operations\/postes\/p2$/);
   });
 });

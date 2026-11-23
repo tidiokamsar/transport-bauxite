@@ -23,7 +23,9 @@ const groupeDe = (vue: string) => MENU.find((m) => m.children?.some((c) => c.id 
 export const Sidebar = ({ currentView, onViewChange, ouvert: tiroirOuvert = false, onFermer }: SidebarProps) => {
   const { canAccessModule } = useAuth();
   const { sites, siteId, choisirSite } = useSite();
-  const [ouverts, setOuverts] = useState<Set<string>>(() => new Set([groupeDe(currentView) ?? 'exploitation']));
+  // Dix sections (lot T4, KD-10), ouvertes a l'arrivee : chaque entree permise
+  // reste visible ; chaque section se replie par son titre.
+  const [ouverts, setOuverts] = useState<Set<string>>(() => new Set(MENU.map((m) => m.id)));
   const [recherche, setRecherche] = useState(false);
 
   useEffect(() => {

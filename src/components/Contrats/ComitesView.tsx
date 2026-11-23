@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { ErreurFenetre, Fenetre } from '../ui/Fenetre';
+import { ErreurFenetre, Fenetre, FenetreEnPage } from '../ui/Fenetre';
+import { FilAriane } from '../ui/PageDetail';
+import { arianeModule } from '../ui/pages';
+import { naviguer, routeListe, routeModifier, routeNouveau, useRoute } from '../ui/routeur';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
@@ -36,6 +39,19 @@ export const ComitesView = () => {
   }, []);
   useEffect(() => { charger(); }, [charger]);
 
+  // Creation et modification en page dediee (lot T4) : /finance/comites/nouveau
+  // et /finance/comites/<id>/modifier ; la liste reste la page du module.
+  const route = useRoute();
+  const enPage = route.vue === 'comites' && (route.mode === 'nouveau' || route.mode === 'modifier');
+  useEffect(() => {
+    if (route.vue !== 'comites') return;
+    if (route.mode === 'nouveau') setEdition({ contrat_id: contrats[0]?.id, date_comite: new Date().toISOString().slice(0, 10), statut: 'prevu' });
+    else if (route.mode === 'modifier' && comites) setEdition(comites.find((x) => x.id === route.id) ?? null);
+    else setEdition(null);
+    setErreur('');
+  }, [route.vue, route.mode, route.id, comites, contrats]);
+  const fermer = () => naviguer(routeListe('comites'));
+
   const enregistrer = async () => {
     if (!edition) return;
     const ligne = {
@@ -54,9 +70,9 @@ export const ComitesView = () => {
     const { error } = await supabase.rpc('definir_comite', { p_id: edition.id ?? null, p_donnees: ligne, p_motif: motif });
     setEnCours(false);
     if (error) { setErreur(error.message); return; }
-    setEdition(null);
     setErreur('');
-    charger();
+    await charger();
+    naviguer(routeListe('comites'), { remplacer: true, forcer: true });
   };
   const ajouterAction = async (c: Comite) => {
     const libelle = window.prompt('Action décidée');
@@ -86,18 +102,55 @@ export const ComitesView = () => {
   };
   const contrat = (id: string) => contrats.find((c) => c.id === id);
 
+  if (enPage) {
+    const titre = route.mode === 'nouveau' ? 'Nouveau comité' : 'Modifier le comité';
+    return (
+      <div className="space-y-5">
+        <FilAriane elements={arianeModule('comites', 'Comités de contrat', { libelle: titre })} />
+        {!edition ? (
+          <p role="status" className="text-sm text-stone-500">{comites === null ? 'Chargement…' : 'Comité introuvable ou hors de votre périmètre.'}</p>
+        ) : (
+          <FenetreEnPage>
+            <Fenetre
+              titre={titre}
+              ariaLabel="Comité de contrat"
+              onFermer={fermer}
+              enCours={enCours}
+              onSubmit={(e) => { e.preventDefault(); if (edition.contrat_id && edition.date_comite && edition.objet?.trim()) enregistrer(); }}
+              pied={<>
+                <button type="button" onClick={fermer} disabled={enCours} className="rounded-lg px-4 py-2 text-sm text-stone-600 hover:bg-stone-100 disabled:opacity-50">Annuler</button>
+                <button type="submit" disabled={enCours || !edition.contrat_id || !edition.date_comite || !edition.objet?.trim()} className="rounded-lg bg-action hover:bg-action-survol px-5 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
+              </>}
+            >
+              <ErreurFenetre className="mb-3">{erreur}</ErreurFenetre>
+              <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                <label>Contrat *<select value={edition.contrat_id ?? ''} onChange={(e) => setEdition({ ...edition, contrat_id: e.target.value })} className={CHAMP}>{contrats.map((c) => <option key={c.id} value={c.id}>{c.reference} · {c.contrepartie}</option>)}</select></label>
+                <label>Date *<input type="date" value={edition.date_comite ?? ''} onChange={(e) => setEdition({ ...edition, date_comite: e.target.value })} className={CHAMP} /></label>
+                <label className="sm:col-span-2">Objet *<input value={edition.objet ?? ''} onChange={(e) => setEdition({ ...edition, objet: e.target.value })} className={CHAMP} /></label>
+                <label>Statut<select value={edition.statut ?? 'prevu'} onChange={(e) => setEdition({ ...edition, statut: e.target.value as Comite['statut'] })} className={CHAMP}><option value="prevu">Prévu</option><option value="tenu">Tenu</option><option value="annule">Annulé</option></select></label>
+                <label>Participants<input value={edition.participants ?? ''} onChange={(e) => setEdition({ ...edition, participants: e.target.value })} className={CHAMP} /></label>
+                <label className="sm:col-span-2">Ordre du jour<textarea rows={3} value={edition.ordre_du_jour ?? ''} onChange={(e) => setEdition({ ...edition, ordre_du_jour: e.target.value })} className={CHAMP} /></label>
+                <label className="sm:col-span-2">Procès-verbal<textarea rows={4} value={edition.proces_verbal ?? ''} onChange={(e) => setEdition({ ...edition, proces_verbal: e.target.value })} className={CHAMP} /></label>
+              </div>
+            </Fenetre>
+          </FenetreEnPage>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><h2 className="text-2xl font-black text-stone-900">Comités de contrat</h2><p className="text-stone-500">Préparation, procès-verbal et suivi des actions</p></div>
-        {peutEcrire && <button onClick={() => setEdition({ contrat_id: contrats[0]?.id, date_comite: new Date().toISOString().slice(0, 10), statut: 'prevu' })} disabled={contrats.length === 0} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><Plus className="h-4 w-4" /> Nouveau comité</button>}
+        {peutEcrire && <button onClick={() => naviguer(routeNouveau('comites'))} disabled={contrats.length === 0} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><Plus className="h-4 w-4" /> Nouveau comité</button>}
       </div>
       {erreur && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
       {comites === null ? <div className="h-16" /> : comites.length === 0 ? <Panneau><SansDonnees message="Aucun comité" detail="Préparez le prochain comité de contrat." /></Panneau> : comites.map((c) => {
         const liste = actions.filter((a) => a.comite_id === c.id);
         return (
           <Panneau key={c.id} titre={`${new Date(c.date_comite + 'T00:00:00').toLocaleDateString('fr-FR')} · ${c.objet}`} action={
-            <div className="flex items-center gap-2"><Puce teinte={STATUTS[c.statut].t}>{STATUTS[c.statut].l}</Puce>{peutEcrire && <button onClick={() => setEdition(c)} className="rounded-lg border border-stone-200 px-2.5 py-1 text-xs">Modifier</button>}</div>
+            <div className="flex items-center gap-2"><Puce teinte={STATUTS[c.statut].t}>{STATUTS[c.statut].l}</Puce>{peutEcrire && <button onClick={() => naviguer(routeModifier('comites', c.id))} className="rounded-lg border border-stone-200 px-2.5 py-1 text-xs">Modifier</button>}</div>
           }>
             <p className="text-sm text-stone-500">{contrat(c.contrat_id)?.reference} · {contrat(c.contrat_id)?.contrepartie}{c.participants ? ` · participants : ${c.participants}` : ''}</p>
             {c.ordre_du_jour && <div className="mt-2 text-sm"><p className="font-semibold">Ordre du jour</p><p className="whitespace-pre-line text-stone-700">{c.ordre_du_jour}</p></div>}
@@ -115,30 +168,6 @@ export const ComitesView = () => {
         );
       })}
 
-      {edition && (
-        <Fenetre
-          titre={edition.id ? 'Modifier le comité' : 'Nouveau comité'}
-          ariaLabel="Comité de contrat"
-          onFermer={() => setEdition(null)}
-          enCours={enCours}
-          onSubmit={(e) => { e.preventDefault(); if (edition.contrat_id && edition.date_comite && edition.objet?.trim()) enregistrer(); }}
-          pied={<>
-            <button type="button" onClick={() => setEdition(null)} disabled={enCours} className="rounded-lg px-4 py-2 text-sm text-stone-600 hover:bg-stone-100 disabled:opacity-50">Annuler</button>
-            <button type="submit" disabled={enCours || !edition.contrat_id || !edition.date_comite || !edition.objet?.trim()} className="rounded-lg bg-action hover:bg-action-survol px-5 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
-          </>}
-        >
-            <ErreurFenetre className="mb-3">{erreur}</ErreurFenetre>
-            <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-              <label>Contrat *<select value={edition.contrat_id ?? ''} onChange={(e) => setEdition({ ...edition, contrat_id: e.target.value })} className={CHAMP}>{contrats.map((c) => <option key={c.id} value={c.id}>{c.reference} · {c.contrepartie}</option>)}</select></label>
-              <label>Date *<input type="date" value={edition.date_comite ?? ''} onChange={(e) => setEdition({ ...edition, date_comite: e.target.value })} className={CHAMP} /></label>
-              <label className="sm:col-span-2">Objet *<input value={edition.objet ?? ''} onChange={(e) => setEdition({ ...edition, objet: e.target.value })} className={CHAMP} /></label>
-              <label>Statut<select value={edition.statut ?? 'prevu'} onChange={(e) => setEdition({ ...edition, statut: e.target.value as Comite['statut'] })} className={CHAMP}><option value="prevu">Prévu</option><option value="tenu">Tenu</option><option value="annule">Annulé</option></select></label>
-              <label>Participants<input value={edition.participants ?? ''} onChange={(e) => setEdition({ ...edition, participants: e.target.value })} className={CHAMP} /></label>
-              <label className="sm:col-span-2">Ordre du jour<textarea rows={3} value={edition.ordre_du_jour ?? ''} onChange={(e) => setEdition({ ...edition, ordre_du_jour: e.target.value })} className={CHAMP} /></label>
-              <label className="sm:col-span-2">Procès-verbal<textarea rows={4} value={edition.proces_verbal ?? ''} onChange={(e) => setEdition({ ...edition, proces_verbal: e.target.value })} className={CHAMP} /></label>
-            </div>
-        </Fenetre>
-      )}
     </div>
   );
 };

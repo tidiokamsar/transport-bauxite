@@ -8,6 +8,7 @@
 import { supabase } from '../../../lib/supabase';
 import type { TeintePuce } from '../../ui/Panneau';
 import { horodater } from '../fiches';
+import { adresseCanonique } from '../../ui/routeur';
 
 /** Etats visibles, miroir de fiche_etat_visible (les seize etats D-089 restent en base). */
 export type EtatVisible = 'imprimee' | 'saisie' | 'a_corriger' | 'validee' | 'annulee';
@@ -215,11 +216,11 @@ export const dateHeureFr = (d: string | null | undefined) => (d ? new Date(d).to
 
 /** Adresse de la page « Imprimer une fiche de distribution » du Carburant (cuve facultative, preremplie). */
 export const routeImpressionFicheCarburant = (cuve?: string) =>
-  `#/fuel/fiche/imprimer${cuve ? `?cuve=${encodeURIComponent(cuve)}` : ''}`;
+  adresseCanonique(`#/fuel/fiche/imprimer${cuve ? `?cuve=${encodeURIComponent(cuve)}` : ''}`);
 
 /** Adresse de la page « Saisir une fiche » d'un module (numero facultatif, prerempli). */
 export const routeSaisieFiche = (vue: string, numero?: string) =>
-  `#/${vue}/fiche/saisir${numero ? `?numero=${encodeURIComponent(numero)}` : ''}`;
+  adresseCanonique(`#/${vue}/fiche/saisir${numero ? `?numero=${encodeURIComponent(numero)}` : ''}`);
 
 /** Geste 1 de la FRET (D-143) : depuis une immobilisation ouverte ; une seule fiche active par immobilisation (reimpression = copie). */
 export const imprimerFicheRemiseService = async (immobilisationId: string, agent?: string, motif?: string) => {

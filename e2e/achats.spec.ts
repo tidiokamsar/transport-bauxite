@@ -24,7 +24,6 @@ const jeu = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Stocks & Achats', exact: true }).click();
   await page.getByRole('button', { name: 'Achats', exact: true }).click();
 };
 
@@ -56,7 +55,7 @@ test.describe('Circuit achat', () => {
     await expect(page.getByRole('article', { name: 'Fiche BC-2026-00007' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Réceptionner', exact: true })).toHaveCount(0);
     await page.getByRole('link', { name: 'Imprimer la fiche de réception (FRE)' }).click();
-    await expect(page).toHaveURL(/#\/stock\/fiche\/imprimer\?type=entree_magasin/);
+    await expect(page).toHaveURL(/\/achats\/stocks\/fiche\/imprimer\?type=entree_magasin/);
     expect(appels).toHaveLength(1);
   });
 

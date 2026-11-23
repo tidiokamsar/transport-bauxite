@@ -57,7 +57,6 @@ const ouvrir = async (page: Page, vue: string, titre: string) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Paramètres', exact: true }).waitFor();
   const cible = page.getByRole('button', { name: vue, exact: true });
-  if (!(await cible.isVisible())) await page.getByRole('button', { name: 'Flotte', exact: true }).click();
   await cible.click();
   await expect(page.getByRole('heading', { name: titre, exact: true })).toBeVisible();
 };

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { demanderConfirmation } from '../ui/confirmation';
 import { ClipboardCheck, FileText, History, Plus, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -184,8 +185,8 @@ export const MoyensGenerauxView = () => {
     if (!motif?.trim()) return;
     executer('annuler_constat_inventaire', { p_ligne: l.id, p_motif: motif }, 'Constat annulé.');
   };
-  const cloturer = () => {
-    if (!campagne || !window.confirm('Clôturer la campagne ? Les biens attendus non constatés seront déclarés manquants ; les constats ne pourront plus changer.')) return;
+  const cloturer = async () => {
+    if (!campagne || !await demanderConfirmation({ titre: 'Clôturer la campagne', message: 'Clôturer la campagne ? Les biens attendus non constatés seront déclarés manquants ; les constats ne pourront plus changer.', confirmer: 'Clôturer', danger: true })) return;
     executer('cloturer_inventaire_biens', { p_inventaire: campagne.c.id }, 'Campagne clôturée : écarts figés.');
   };
 

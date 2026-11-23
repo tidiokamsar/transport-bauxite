@@ -32,7 +32,9 @@ describe('file de validations (lot T3)', () => {
   });
 
   it('n\'ouvre que des adresses de l\'application', () => {
-    expect(lienAction(el('Fiches', null, '#/fiches/f1'))).toBe('#/fiches/f1');
+    expect(lienAction(el('Fiches', null, '#/fiches/f1'))).toBe('/operations/fiches/f1');
+    expect(lienAction(el('Fiches', null, '/operations/fiches/f2'))).toBe('/operations/fiches/f2');
+    expect(lienAction(el('Fiches', null, '//ailleurs.invalid/x'))).toBeNull();
     expect(lienAction(el('Fiches', null, 'https://ailleurs.invalid'))).toBeNull();
     expect(lienAction(el('Fiches', null, null))).toBeNull();
   });

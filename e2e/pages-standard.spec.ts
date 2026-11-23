@@ -55,10 +55,9 @@ test.describe('Pages standard (D-090)', () => {
     await simulerApi(page, JEU);
     await ouvrir(page);
     const entree = page.getByRole('button', { name: 'Sites', exact: true });
-    await expect(page.getByRole('button', { name: 'Exploitation', exact: true })).toBeVisible();
-    if (!(await entree.isVisible())) await page.getByRole('button', { name: 'Exploitation', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Administration', exact: true })).toBeVisible();
     await entree.click();
-    await expect(page).toHaveURL(/#\/sites$/);
+    await expect(page).toHaveURL(/\/admin\/sites$/);
 
     // Filtre et recherche portes par l'adresse.
     await page.getByLabel('Filtrer : Statut').selectOption('actif');
@@ -69,7 +68,7 @@ test.describe('Pages standard (D-090)', () => {
 
     // Clic sur la ligne -> fiche.
     await page.getByRole('row').filter({ hasText: 'Mine Nimba' }).getByRole('cell').nth(2).click();
-    await expect(page).toHaveURL(/#\/sites\/s1$/);
+    await expect(page).toHaveURL(/\/admin\/sites\/s1$/);
     const fiche = page.getByRole('article', { name: 'Fiche Mine Nimba' });
     await expect(fiche.getByRole('navigation', { name: 'Fil d\'Ariane' })).toContainText('Sites');
     await expect(fiche.getByText('12 000 t')).toBeVisible();
@@ -78,7 +77,7 @@ test.describe('Pages standard (D-090)', () => {
 
     await fiche.getByRole('tab', { name: 'Relations' }).click();
     await expect(page).toHaveURL(/onglet=relations/);
-    await expect(fiche.getByRole('region', { name: 'Engins affectés' }).getByRole('link', { name: 'CAM-01' })).toHaveAttribute('href', '#/vehicles/v1');
+    await expect(fiche.getByRole('region', { name: 'Engins affectés' }).getByRole('link', { name: 'CAM-01' })).toHaveAttribute('href', '/flotte/engins/v1');
     await expect(fiche.getByRole('region', { name: 'Chauffeurs affectés' })).toContainText('Alpha Diallo');
     await fiche.getByRole('tab', { name: 'Historique' }).click();
     await expect(fiche.getByText('ne sont pas journalisées')).toBeVisible();
@@ -88,10 +87,10 @@ test.describe('Pages standard (D-090)', () => {
 
     // Retour a la liste : filtres conserves (lien et bouton retour du navigateur).
     await fiche.getByRole('button', { name: 'Retour à la liste' }).click();
-    await expect(page).toHaveURL(/#\/sites\?.*q=nimba/);
+    await expect(page).toHaveURL(/\/admin\/sites\?.*q=nimba/);
     await expect(page.getByPlaceholder('Rechercher un site...')).toHaveValue('nimba');
     await page.goBack();
-    await expect(page).toHaveURL(/#\/sites\/s1/);
+    await expect(page).toHaveURL(/\/admin\/sites\/s1/);
     await page.goBack();
     await expect(page.getByLabel('Filtrer : Statut')).toHaveValue('actif');
 
@@ -118,24 +117,46 @@ test.describe('Pages standard (D-090)', () => {
     await expect(f.getByRole('alert')).toContainText('Ville requise.');
     expect(ecritures).toHaveLength(0);
 
-    // Annulation refusee puis acceptee : retour a la fiche, rien d'envoye.
-    page.once('dialog', (d) => { expect(d.message()).toContain('Abandonner les modifications'); void d.dismiss(); });
+    // Garde unique du lot T4 : annulation refusee puis acceptee, retour a la fiche, rien d'envoye.
+    const garde = page.getByRole('dialog', { name: 'Modifications non enregistrées' });
     await f.getByRole('button', { name: 'Annuler' }).click();
-    await expect(page).toHaveURL(/#\/sites\/s1\/modifier$/);
-    page.once('dialog', (d) => void d.accept());
+    await expect(garde).toContainText('Quitter sans enregistrer');
+    await garde.getByRole('button', { name: 'Rester' }).click();
+    await expect(page).toHaveURL(/\/admin\/sites\/s1\/modifier$/);
     await f.getByRole('button', { name: 'Annuler' }).click();
-    await expect(page).toHaveURL(/#\/sites\/s1$/);
+    await garde.getByRole('button', { name: 'Quitter' }).click();
+    await expect(page).toHaveURL(/\/admin\/sites\/s1$/);
+    expect(ecritures).toHaveLength(0);
+
+    // La garde couvre aussi les liens (fil d'Ariane) et les boutons de
+    // l'historique du navigateur : retour au formulaire, saisie, puis sortie.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/admin\/sites\/s1\/modifier$/);
+    await f.getByLabel('Ville *').fill('Autre');
+    await page.getByRole('navigation', { name: "Fil d'Ariane" }).getByRole('link', { name: 'Sites' }).click();
+    await expect(garde).toBeVisible();
+    await garde.getByRole('button', { name: 'Rester' }).click();
+    await expect(page).toHaveURL(/\/admin\/sites\/s1\/modifier$/);
+    await expect(f.getByLabel('Ville *')).toHaveValue('Autre');
+    await page.goForward();
+    await expect(garde).toBeVisible();
+    await garde.getByRole('button', { name: 'Rester' }).click();
+    await expect(page).toHaveURL(/\/admin\/sites\/s1\/modifier$/);
+    await expect(f.getByLabel('Ville *')).toHaveValue('Autre');
+    await f.getByRole('button', { name: 'Annuler' }).click();
+    await garde.getByRole('button', { name: 'Quitter' }).click();
+    await expect(page).toHaveURL(/\/admin\/sites\/s1$/);
     expect(ecritures).toHaveLength(0);
 
     // Desactivation en pleine page : retour a la fiche avec confirmation.
     await page.getByRole('link', { name: 'Désactiver' }).click();
-    await expect(page).toHaveURL(/#\/sites\/s1\/desactiver$/);
+    await expect(page).toHaveURL(/\/admin\/sites\/s1\/desactiver$/);
     const desactivation = page.getByRole('form', { name: 'Désactiver le site Mine Nimba' });
     await desactivation.getByLabel('Motif *').fill('Site fermé');
     await desactivation.getByRole('button', { name: 'Désactiver' }).click();
     await expect.poll(() => ecritures.length).toBe(1);
     expect(ecritures[0]).toEqual({ p_id: 's1', p_actif: false, p_motif: 'Site fermé' });
-    await expect(page).toHaveURL(/#\/sites\/s1$/);
+    await expect(page).toHaveURL(/\/admin\/sites\/s1$/);
     await expect(page.getByRole('status').filter({ hasText: 'Site désactivé.' })).toBeVisible();
   });
 

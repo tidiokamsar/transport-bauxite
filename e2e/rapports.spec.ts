@@ -40,7 +40,6 @@ const surveillerImpression = async (page: Page) => {
 const ouvrirRapports = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Reporting & Analyse', exact: true }).click();
   await page.getByRole('button', { name: 'Rapports', exact: true }).click();
 };
 
@@ -164,7 +163,6 @@ test.describe('Coûts directs', () => {
     }
     await page.setViewportSize({ width: 1600, height: 1200 });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Contrats & Finance', exact: true }).click();
     await page.getByRole('button', { name: 'Coûts', exact: true }).click();
     await expect(page.getByText('1 dépense(s)', { exact: false })).toBeVisible();
 

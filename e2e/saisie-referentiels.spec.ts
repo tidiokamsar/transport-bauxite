@@ -22,8 +22,7 @@ const ouvrir = async (page: Page) => {
 const ouvrirSites = async (page: Page) => {
   await ouvrir(page);
   const entree = page.getByRole('button', { name: 'Sites', exact: true });
-  await expect(page.getByRole('button', { name: 'Exploitation', exact: true })).toBeVisible();
-  if (!(await entree.isVisible())) await page.getByRole('button', { name: 'Exploitation', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Administration', exact: true })).toBeVisible();
   await entree.click();
   await expect(page.getByRole('heading', { name: 'Gestion des Sites' })).toBeVisible();
 };
@@ -224,7 +223,6 @@ test.describe('Dossier contractuel (D-079)', () => {
   });
   const ouvrirContrats = async (page: Page) => {
     await ouvrir(page);
-    await page.getByRole('button', { name: 'Contrats & Finance' }).click();
     await page.getByRole('button', { name: 'Dossier contractuel' }).click();
     await expect(page.getByRole('heading', { name: 'Dossier contractuel', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Fiche CBG-2026-01' }).click();
@@ -267,7 +265,7 @@ test.describe('Dossier contractuel (D-079)', () => {
     await f.getByRole('button', { name: 'Supprimer' }).click();
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0]).toEqual({ p_table: 'contrat_tarifs', p_id: 't1', p_motif: 'Doublon de saisie' });
-    await expect(page).toHaveURL(/#\/contrats\/c1\?onglet=grille$/);
+    await expect(page).toHaveURL(/\/finance\/contrats\/c1\?onglet=grille$/);
   });
 });
 
@@ -284,7 +282,6 @@ test('consultation sans depot : le depot est demande pour preparer le bon', asyn
   await page.route('**/rest/v1/rpc/preparer_bon_commande_consultation', (route) => { appels.push(corps(route)); return repondre(route, 'po1'); });
   await page.route('**/rest/v1/rpc/delai_alerte_documents_fournisseurs', (route) => repondre(route, 30));
   await ouvrir(page);
-  await page.getByRole('button', { name: 'Stocks & Achats', exact: true }).click();
   await page.getByRole('button', { name: 'Fournisseurs', exact: true }).click();
   await page.getByRole('link', { name: 'Consultations' }).click();
   await page.getByRole('link', { name: 'Fiche CONS-2026-00002' }).click();

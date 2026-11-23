@@ -9,6 +9,7 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { Panneau, ReferentielVide } from '../ui/Panneau';
 import { VUE_LIVRAISONS, VUE_STOCKS } from './carburant';
 import { FICHES_CUVE, routeImpressionFicheCuve, routeSaisieFicheCuve, type CodeFicheCuve } from './fichesCuve';
+import { adresseCanonique } from '../ui/routeur';
 
 // Fiches de cuve du Carburant (D-173, socle D-138, moteur D-170), geste 1 :
 // FCL (livraison CBG et reception en cuve, une feuille par livraison), FJC
@@ -67,7 +68,7 @@ export const ImpressionFicheCuve = ({ code, cuveInitiale = '' }: { code: CodeFic
       <div>
         <h1 className="text-2xl font-black text-stone-900">{def.titre}</h1>
         <p className="text-stone-500">{def.description}</p>
-        <a href={`#/${VUE_STOCKS}`} className="text-sm font-medium text-stone-600 hover:underline">Retour aux réceptions, cuves et inventaires</a>
+        <a href={adresseCanonique(`#/${VUE_STOCKS}`)} className="text-sm font-medium text-stone-600 hover:underline">Retour aux réceptions, cuves et inventaires</a>
       </div>
       {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
       {!peutEcrire && <p role="status" className="rounded-lg bg-stone-100 p-3 text-sm text-stone-600">Droit d'écriture sur le carburant requis pour imprimer une fiche.</p>}
@@ -76,7 +77,7 @@ export const ImpressionFicheCuve = ({ code, cuveInitiale = '' }: { code: CodeFic
       )}
       {code === 'FCL' && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          La fiche ne se valide qu'une fois la livraison enregistrée avec le prix du bon CBG : <a href={`#/${VUE_LIVRAISONS}`} className="font-semibold underline">Livraisons et factures CBG</a>.
+          La fiche ne se valide qu'une fois la livraison enregistrée avec le prix du bon CBG : <a href={adresseCanonique(`#/${VUE_LIVRAISONS}`)} className="font-semibold underline">Livraisons et factures CBG</a>.
         </p>
       )}
       <Panneau titre="Feuille à imprimer">

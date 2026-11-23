@@ -12,7 +12,6 @@ const ENGINS = [
 const aller = async (page: Page, groupe: string, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: groupe, exact: true }).click();
   await page.getByRole('button', { name: ecran, exact: true }).click();
 };
 const rpc = (page: Page, fonction: string, corps: unknown) =>
@@ -110,7 +109,7 @@ test.describe('Écrans remis à niveau', () => {
     await expect(ligne).toContainText('RC-1001');
     await expect(ligne).toContainText('—');
     await expect(page.getByRole('link', { name: 'Saisir un plein' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Imprimer une fiche de distribution' })).toHaveAttribute('href', '#/fuel/fiche/imprimer');
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche de distribution' })).toHaveAttribute('href', '/carburant/distribution/fiche/imprimer');
     await page.goto('/#/fuel/nouveau');
     await expect(page.getByText("Saisie directe d'un plein retirée")).toBeVisible();
     expect(envois).toHaveLength(0);

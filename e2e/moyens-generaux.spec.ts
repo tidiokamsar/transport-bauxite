@@ -35,7 +35,6 @@ const jeu = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Stocks & Achats', exact: true }).click();
   await page.getByRole('button', { name: 'Moyens généraux et patrimoine', exact: true }).click();
 };
 
@@ -91,8 +90,9 @@ test.describe('Moyens generaux', () => {
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0]).toMatchObject({ fonction: 'constater_inventaire_bien', corps: { p_inventaire: 'i1', p_numero: 'MOB-001', p_etat: 'bon' } });
 
-    page.once('dialog', (d) => d.accept());
     await page.getByRole('button', { name: 'Clôturer la campagne' }).click();
+    // Confirmation commune du lot T4 (plus de window.confirm).
+    await page.getByRole('dialog', { name: 'Clôturer la campagne' }).getByRole('button', { name: 'Clôturer' }).click();
     await expect.poll(() => appels.length).toBe(2);
     expect(appels[1]).toMatchObject({ fonction: 'cloturer_inventaire_biens', corps: { p_inventaire: 'i1' } });
   });

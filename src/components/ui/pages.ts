@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { pilierDeVue } from '../../routes/catalogue';
 import { routeListe } from './routeur';
 
 // Regles et etats partages par les pages standard (D-090) : fil d'Ariane,
@@ -6,11 +7,21 @@ import { routeListe } from './routeur';
 
 export interface ElementAriane { libelle: string; vers?: string }
 
-/** Fil d'Ariane d'une page du module : Accueil > module > (reference) > page. */
-export const arianeModule = (vue: string, module: string, ...suite: ElementAriane[]): ElementAriane[] =>
-  [{ libelle: 'Accueil', vers: '#/dashboard' }, { libelle: module, vers: routeListe(vue) }, ...suite];
+/**
+ * Fil d'Ariane d'une page du module : Accueil > pilier > module >
+ * (reference) > page ; le pilier est lu dans la table des routes (lot T4).
+ */
+export const arianeModule = (vue: string, module: string, ...suite: ElementAriane[]): ElementAriane[] => {
+  const pilier = pilierDeVue(vue);
+  return [
+    { libelle: 'Accueil', vers: '/' },
+    ...(pilier && pilier.segment ? [{ libelle: pilier.libelle, vers: `/${pilier.segment}` }] : []),
+    { libelle: module, vers: routeListe(vue) },
+    ...suite,
+  ];
+};
 
-export const QUITTER_SANS_ENREGISTRER = 'Abandonner les modifications non enregistrées ?';
+export { QUITTER_SANS_ENREGISTRER } from './routeur';
 
 /** Etat d'une saisie : valeurs, modification d'un champ et indicateur « modifie ». */
 export const useSaisie = <V extends Record<string, unknown>>(initiales: V) => {

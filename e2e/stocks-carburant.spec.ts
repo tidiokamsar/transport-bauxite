@@ -27,7 +27,6 @@ const jeu = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Carburant', exact: true }).click();
   await page.getByRole('button', { name: 'Réceptions, cuves et inventaires', exact: true }).click();
 };
 
@@ -41,14 +40,14 @@ test.describe('Registre carburant', () => {
     await expect(page.getByText('sans données').first()).toBeVisible();
     await expect(page.getByText('Inventaire d\'ouverture requis')).toBeVisible();
     await page.getByRole('region', { name: 'À valider' }).getByRole('link', { name: /n° 2 · Distribution/ }).click();
-    await expect(page).toHaveURL(/#\/fuel-stocks\/mouvement-m2$/);
+    await expect(page).toHaveURL(/\/carburant\/cuves\/mouvement-m2$/);
     const fiche = page.getByRole('article', { name: 'Fiche Mouvement n° 2' });
     await expect(fiche.getByRole('link', { name: 'Annuler' })).toHaveCount(0);
     await fiche.getByRole('link', { name: 'Valider' }).click();
     await page.getByRole('form', { name: 'Valider le mouvement n° 2' }).getByRole('button', { name: 'Valider' }).click();
     await expect.poll(() => decisions.length).toBe(1);
     expect(decisions[0]).toEqual({ p_id: 'm2', p_valider: true, p_motif: null });
-    await expect(page).toHaveURL(/#\/fuel-stocks\/mouvement-m2$/);
+    await expect(page).toHaveURL(/\/carburant\/cuves\/mouvement-m2$/);
     await expect(page.getByRole('status').filter({ hasText: 'Mouvement validé.' })).toBeVisible();
 
     // Mouvement valide : annulation proposee, decision impossible.
@@ -82,12 +81,12 @@ test.describe('Registre carburant', () => {
     await ouvrir(page);
     await expect(page.getByRole('link', { name: 'Réception CBG', exact: true })).toHaveCount(0);
     await expect(page.getByRole('note').filter({ hasText: 'se saisissent par les fiches FCL, FTC et FJC' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Imprimer une fiche de réception CBG' })).toHaveAttribute('href', '#/fuel-stocks/fiche/imprimer?type=FCL');
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche de réception CBG' })).toHaveAttribute('href', '/carburant/cuves/fiche/imprimer?type=FCL');
     // Ancienne adresse de la saisie directe : renvoi vers la fiche, sans formulaire.
     await page.goto('/#/fuel-stocks/nouveau?objet=reception&stockage=s1');
     await expect(page.getByRole('form', { name: 'Réception d\'une livraison CBG' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Imprimer une fiche FCL' })).toHaveAttribute('href', '#/fuel-stocks/fiche/imprimer?type=FCL&cuve=s1');
-    await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', '#/fuel-stocks/fiche/saisir');
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche FCL' })).toHaveAttribute('href', '/carburant/cuves/fiche/imprimer?type=FCL&cuve=s1');
+    await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', '/carburant/cuves/fiche/saisir');
     expect(receptions).toHaveLength(0);
   });
 });

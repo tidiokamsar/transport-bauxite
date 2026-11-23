@@ -16,7 +16,6 @@ const aller = async (page: Page, groupe: string | null, vue: string) => {
   await page.getByRole('button', { name: 'Paramètres', exact: true }).waitFor();
   const cible = page.getByRole('button', { name: vue, exact: true });
   // Le groupe Exploitation est ouvert par defaut : ne pas le refermer.
-  if (groupe && !(await cible.isVisible())) await page.getByRole('button', { name: groupe, exact: true }).click();
   await cible.click();
 };
 
@@ -70,7 +69,7 @@ test.describe('Corrections des ecrans herites (D-061)', () => {
     await expect(fiche.getByRole('link', { name: 'Sortir du stock' })).toHaveCount(0);
     await page.goto('/#/maintenance/o1/sortir');
     await expect(page.getByRole('form', { name: 'Sortir une pièce du stock' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Imprimer une fiche FST' })).toHaveAttribute('href', /#\/stock\/fiche\/imprimer\?type=sortie_magasin/);
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche FST' })).toHaveAttribute('href', /\/achats\/stocks\/fiche\/imprimer\?type=sortie_magasin/);
     expect(appels.filter((a) => a.fonction === 'mouvement_stock')).toHaveLength(0);
 
     await page.goto('/#/maintenance');

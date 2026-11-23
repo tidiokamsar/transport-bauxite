@@ -24,7 +24,7 @@ describe('regles du centre de controle (D-161)', () => {
     expect(erreursRegle({ ...SAISIE_VIDE, code: 'ok_1', libelle: 'Regle', type_evenement: 'panne', delai_prise_en_charge_minutes: '0' }, []).length).toBe(1);
   });
   it('routes', () => {
-    expect(routeRegles()).toBe('#/alerts/regles');
-    expect(routeRegles('modifier', 'a b')).toBe('#/alerts/regles/modifier?code=a%20b');
+    expect(routeRegles()).toBe('/pilotage/controle/regles');
+    expect(routeRegles('modifier', 'a b')).toBe('/pilotage/controle/regles/modifier?code=a+b');
   });
 });

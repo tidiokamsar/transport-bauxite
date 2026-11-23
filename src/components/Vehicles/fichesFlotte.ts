@@ -1,6 +1,7 @@
 import type { ImpressionFicheProps } from '../Fiches/socle/ImpressionFiche';
 import { TYPES_CAMION, TYPES_ENGIN } from '../Dispatch/recommandation';
 import { VUE_VEHICULES } from './flotte';
+import { adresseCanonique } from '../ui/routeur';
 
 // Fiches de la flotte au moteur generique (D-171, socle D-138, moteur
 // D-170) : FP et FAV s'impriment et se saisissent dans « Vehicules et
@@ -38,5 +39,5 @@ export const estCodeFicheFlotte = (code: string | undefined): code is CodeFicheF
 
 /** Page « Imprimer une fiche » de la flotte (engin facultatif, prerempli). */
 export const routeImpressionFicheFlotte = (code: CodeFicheFlotte, engin?: string) =>
-  `#/${FICHES_FLOTTE[code].vue}/fiche/imprimer?code=${code}${engin ? `&engin=${encodeURIComponent(engin)}` : ''}`;
+  adresseCanonique(`#/${FICHES_FLOTTE[code].vue}/fiche/imprimer?code=${code}${engin ? `&engin=${encodeURIComponent(engin)}` : ''}`);
 

@@ -84,7 +84,7 @@ test.describe('Planification avancée', () => {
     await page.route('**/rest/v1/rpc/ventiler_objectif', (route) => { corps = route.request().postDataJSON(); return repondre(route, 1); });
     await ouvrir(page);
     await page.getByRole('link', { name: 'Ventiler' }).click();
-    await expect(page).toHaveURL(/#\/planification\/o1\/ventiler$/);
+    await expect(page).toHaveURL(/\/operations\/planification\/o1\/ventiler$/);
     const fenetre = page.getByRole('form', { name: 'Ventiler l\'objectif' });
     await fenetre.getByLabel('Destination 1').selectOption({ label: 'Dépôt CBG' });
     await fenetre.getByLabel('Contrat 1').selectOption({ label: 'CT-CBG-01 · Transport bauxite' });
@@ -113,7 +113,7 @@ test.describe('Planification avancée', () => {
     await page.screenshot({ path: 'test-results/planification-simulation.png', fullPage: true });
 
     await page.getByRole('button', { name: 'Retenir ce scénario' }).first().click();
-    await expect(page).toHaveURL(/#\/planification\/o1\/modifier\?/);
+    await expect(page).toHaveURL(/\/operations\/planification\/o1\/modifier\?/);
     await expect(page.getByText('Scénario retenu')).toBeVisible();
     const fenetre = page.getByRole('form', { name: 'Réviser l\'objectif (version 2)' });
     await expect(fenetre.getByLabel('Objectif (tonnes) *')).toHaveValue('560');

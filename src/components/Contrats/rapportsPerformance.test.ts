@@ -12,7 +12,7 @@ describe('rapport de performance', () => {
     expect(moisOuDefaut(undefined, '2026-11')).toBe('2026-11');
   });
   it('liste filtree par contrat et mois dans l\'adresse', () => {
-    expect(routeListeEngagements('c1', '2026-10')).toBe('#/engagements?contrat=c1&mois=2026-10');
+    expect(routeListeEngagements('c1', '2026-10')).toBe('/finance/engagements?contrat=c1&mois=2026-10');
   });
   it('remise d\'un brouillon seulement, destinataire et date non future exiges', () => {
     expect(remiseInterdite({ statut: 'brouillon' }, true)).toBeNull();

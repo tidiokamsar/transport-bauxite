@@ -21,7 +21,7 @@ describe('cycle des fiches terrain (D-089, ecran D-088)', () => {
     expect(actionPermise('saisir-carburant', 'a_corriger', 'carburant')).toBe(true);
   });
   it('lot : adresse et identifiants', () => {
-    expect(routeLot('imprimer', ['a1', 'b2'])).toBe('#/fiches/lot/imprimer?ids=a1,b2');
+    expect(routeLot('imprimer', ['a1', 'b2'])).toBe('/operations/fiches/lot/imprimer?ids=a1%2Cb2');
     expect(idsDuLot('a1,b2, ,x;y')).toEqual(['a1', 'b2']);
   });
   it('tableau de bord par groupe d\'etats', () => {

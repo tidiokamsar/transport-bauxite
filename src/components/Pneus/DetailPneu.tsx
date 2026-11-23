@@ -6,7 +6,7 @@ import { Informations, OngletPieces, PageDetail, Relation, type ActionPage } fro
 import { ListePieces } from '../ui/PiecesJointes';
 import { Provenance, Puce } from '../ui/Panneau';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
-import { routeModifier } from '../ui/routeur';
+import { adresseCanonique, routeModifier } from '../ui/routeur';
 import { MOTIF_ANNULATION_RECEPTION, TYPES_OPERATION, etatAffiche, texteKm, type EtatPneu } from './pneus';
 import {
   CATEGORIES_COUT, COLONNES_INTERVENTION, DECISIONS_REMISE, LIBELLE_GRAVITE, MODULE_PNEUS, NATURES_INSPECTION, RECOMMANDATIONS,
@@ -181,7 +181,7 @@ export const DetailPneu = ({ id }: { id: string }) => {
         {
           id: 'position', libelle: 'Position actuelle', contenu: (
             <Informations groupes={[{ titre: 'Position', champs: t.status === 'active'
-              ? [['Engin', t.vehicle_id ? <a href={`#/${VUE_PNEUS}/engin-${t.vehicle_id}`} className={LIEN}>{nomEngin.get(t.vehicle_id) ?? 'Engin'} (schéma)</a> : null],
+              ? [['Engin', t.vehicle_id ? <a href={adresseCanonique(`#/${VUE_PNEUS}/engin-${t.vehicle_id}`)} className={LIEN}>{nomEngin.get(t.vehicle_id) ?? 'Engin'} (schéma)</a> : null],
                 ['Position', t.position], ['Monté le', date(montages.lignes?.[0]?.monte_le ?? t.installation_date)],
                 ['Compteur au montage', nombre(montages.lignes?.[0]?.km_montage, 'km', 0)]]
               : [['Lieu', t.status === 'en_intervention' ? `Chez le prestataire${ouverte ? ` (${ouverte.prestataire})` : ''}` : t.site_id ? `Stock : ${nomSite.get(t.site_id) ?? 'site'}` : null],

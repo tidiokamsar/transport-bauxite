@@ -9,7 +9,7 @@ import { Informations, OngletPieces, PageDetail, Relation } from '../ui/PageDeta
 import { ChampPage } from '../ui/PageFormulaire';
 import { SansDonnees } from '../ui/Panneau';
 import { lire, trouver } from '../ui/lecture';
-import { routeAction, routeDetail } from '../ui/routeur';
+import { naviguer, routeAction, routeDetail } from '../ui/routeur';
 import type { EvenementHistorique } from '../ui/evenements';
 import { DocumentsFiche } from '../Documents/DocumentsFiche';
 import { routeSaisieFiche } from './socle/socle';
@@ -143,23 +143,23 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
     // D-138 : la FR se saisit au gabarit unique, depuis Voyages (meme page partout).
     if (a === 'saisir-ligne') { naviguerSaisie(fiche.numero); return null; }
     // D-171 : FP et FAV se saisissent au gabarit unique dans Vehicules et engins, FKM dans Kilometrage.
-    if (a === 'saisir-pointage') { window.location.hash = routeSaisieFiche(VUE_VEHICULES, fiche.numero); return null; }
-    if (a === 'saisir-metier' && fiche.type === 'controle_avant_depart') { window.location.hash = routeSaisieFiche(VUE_VEHICULES, fiche.numero); return null; }
-    if (a === 'saisir-metier' && fiche.type === 'releve_kilometrique') { window.location.hash = routeSaisieFiche(VUE_KILOMETRAGE, fiche.numero); return null; }
+    if (a === 'saisir-pointage') { queueMicrotask(() => naviguer(routeSaisieFiche(VUE_VEHICULES, fiche.numero))); return null; }
+    if (a === 'saisir-metier' && fiche.type === 'controle_avant_depart') { queueMicrotask(() => naviguer(routeSaisieFiche(VUE_VEHICULES, fiche.numero))); return null; }
+    if (a === 'saisir-metier' && fiche.type === 'releve_kilometrique') { queueMicrotask(() => naviguer(routeSaisieFiche(VUE_KILOMETRAGE, fiche.numero))); return null; }
     // D-140 : la FC se saisit au gabarit unique, depuis le module Carburant.
-    if (a === 'saisir-carburant') { window.location.hash = routeSaisieFiche('fuel', fiche.numero); return null; }
+    if (a === 'saisir-carburant') { queueMicrotask(() => naviguer(routeSaisieFiche('fuel', fiche.numero))); return null; }
     // D-143 : la FRET se saisit au gabarit unique, depuis la Maintenance (immobilisations).
-    if (a === 'saisir-metier' && fiche.type === 'retour_atelier') { window.location.hash = routeSaisieFiche('immobilisations', fiche.numero); return null; }
+    if (a === 'saisir-metier' && fiche.type === 'retour_atelier') { queueMicrotask(() => naviguer(routeSaisieFiche('immobilisations', fiche.numero))); return null; }
     // D-172 : FPN et FPM depuis Pneus, FEV et FACC depuis Incidents (HSE), au gabarit unique.
-    if (a === 'saisir-metier' && VUE_SAISIE_D172[fiche.type]) { window.location.hash = routeSaisieFiche(VUE_SAISIE_D172[fiche.type], fiche.numero); return null; }
+    if (a === 'saisir-metier' && VUE_SAISIE_D172[fiche.type]) { queueMicrotask(() => naviguer(routeSaisieFiche(VUE_SAISIE_D172[fiche.type], fiche.numero))); return null; }
     // D-173 : FIMM (immobilisations), FM (interventions Neemba), FCL, FJC, FTC (cuves) au gabarit, dans leur module.
-    if (a === 'saisir-metier' && fiche.type === 'immobilisation') { window.location.hash = routeSaisieFiche('immobilisations', fiche.numero); return null; }
-    if (a === 'saisir-metier' && fiche.type === 'intervention_loueur') { window.location.hash = routeSaisieFiche('interventions-loueur', fiche.numero); return null; }
+    if (a === 'saisir-metier' && fiche.type === 'immobilisation') { queueMicrotask(() => naviguer(routeSaisieFiche('immobilisations', fiche.numero))); return null; }
+    if (a === 'saisir-metier' && fiche.type === 'intervention_loueur') { queueMicrotask(() => naviguer(routeSaisieFiche('interventions-loueur', fiche.numero))); return null; }
     if (a === 'saisir-metier' && ['livraison_carburant', 'inventaire_cuve', 'transfert_cuves'].includes(fiche.type)) {
-      window.location.hash = routeSaisieFiche('fuel-stocks', fiche.numero); return null;
+      queueMicrotask(() => naviguer(routeSaisieFiche('fuel-stocks', fiche.numero))); return null;
     }
     // D-174 : fiches des postes, des achats et des stocks saisies dans leur module.
-    if (a === 'saisir-metier' && VUE_SAISIE_D174[fiche.type]) { window.location.hash = routeSaisieFiche(VUE_SAISIE_D174[fiche.type], fiche.numero); return null; }
+    if (a === 'saisir-metier' && VUE_SAISIE_D174[fiche.type]) { queueMicrotask(() => naviguer(routeSaisieFiche(VUE_SAISIE_D174[fiche.type], fiche.numero))); return null; }
     // D-179 : la FER (ecart de rotation) se saisit au gabarit unique, depuis Voyages.
     if (a === 'saisir-metier' && fiche.type === 'ecart_rotation') { naviguerSaisie(fiche.numero); return null; }
   if (a === 'saisir-metier') return <SaisieMetierPage fiche={fiche} />;
@@ -219,4 +219,4 @@ const VUE_SAISIE_D172: Record<string, string> = {
   intervention_pneumatique: 'tires', mouvement_pneu: 'tires', evenement: 'incidents', accident: 'incidents',
 };
 
-const naviguerSaisie = (numero: string) => { window.location.hash = routeSaisieFiche('trips', numero); };
+const naviguerSaisie = (numero: string) => { naviguer(routeSaisieFiche('trips', numero)); };

@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Save } from 'lucide-react';
 import { BOUTON_PRINCIPAL, BOUTON_SECONDAIRE } from './Fenetre';
 import { FilAriane } from './PageDetail';
-import { QUITTER_SANS_ENREGISTRER, arianeModule } from './pages';
-import { naviguer, routeDetail, routeListe } from './routeur';
+import { arianeModule } from './pages';
+import { naviguer, routeDetail, routeListe, useGardeSortie } from './routeur';
 import { Chargement, MessageErreur } from './Etats';
 
 // Creation et modification en pleine page (D-090, remplace CreateModal et
 // EditModal) : validation en temps reel (le module calcule `erreurs`),
-// erreur du serveur affichee telle quelle, soumission unique, annulation
-// confirmee quand la saisie a change, avertissement avant de quitter la page.
+// erreur du serveur affichee telle quelle, soumission unique. Saisie modifiee :
+// la garde unique du routeur (lot T4) confirme toute sortie (Annuler, menu,
+// lien, bouton precedent du navigateur, fermeture de l'onglet).
 
 /** Champ libelle ; l'erreur s'affiche sous le champ, hors du nom accessible. */
 export const ChampPage = ({ libelle, aide, erreur, className = '', children }: {
@@ -64,19 +65,10 @@ export const PageFormulaire = ({
   const [tente, setTente] = useState(false);
   const verrou = useRef(false);
 
-  // Fermeture ou rechargement de l'onglet avec une saisie en cours.
-  useEffect(() => {
-    if (!modifie) return;
-    const avertir = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
-    window.addEventListener('beforeunload', avertir);
-    return () => window.removeEventListener('beforeunload', avertir);
-  }, [modifie]);
+  useGardeSortie(modifie);
 
   const retour = id ? routeDetail(vue, id) : routeListe(vue);
-  const annuler = () => {
-    if (modifie && !window.confirm(QUITTER_SANS_ENREGISTRER)) return;
-    naviguer(retour);
-  };
+  const annuler = () => naviguer(retour);
 
   const soumettre = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -88,7 +80,7 @@ export const PageFormulaire = ({
     try {
       const r = await onSoumettre();
       if ('erreur' in r) { setErreurServeur(r.erreur); return; }
-      naviguer(r.vers, { remplacer: true });
+      naviguer(r.vers, { remplacer: true, forcer: true });
     } finally {
       verrou.current = false;
       setEnCours(false);

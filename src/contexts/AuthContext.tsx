@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, Profile } from '../lib/supabase';
+import { droitDeVue } from '../routes/catalogue';
 
 interface Permission {
   module: string;
@@ -199,93 +200,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const canAccessModule = (moduleId: string): boolean => {
     if (profile?.role === 'admin') return true;
 
-    // Une entree peut citer plusieurs modules : l'ecran s'ouvre si l'un
-    // d'eux est lisible (miroir des politiques de lecture du serveur).
-    const modulePermissionMap: Record<string, string | string[]> = {
-      'dashboard': 'dashboard',
-      'mes-validations': 'dashboard',
-      'centre-pilotage': 'dashboard',
-      'vehicles': 'vehicles',
-      'tires': 'vehicles',
-      'documents': 'vehicles',
-      'appareils': 'vehicles',
-      'drivers': 'drivers',
-      'habilitations': 'drivers',
-      'trips': 'trips',
-      'kilometrage': 'trips',
-      'tickets-cbg': 'trips',
-      'postes': 'trips',
-      'fiches': 'trips',
-      'catalogue-fiches': 'dashboard',
-      'planification': 'planning',
-      'dispatch': 'trips',
-      'operations': 'trips',
-      'operations-journal': 'trips',
-      'evenements-terrain': ['trips', 'maintenance', 'gps_tracking'],
-      'operations-anomalies': ['trips', 'invoices'],
-      'operations-controles': 'trips',
-      'gps-tracking': 'gps_tracking',
-      'geofencing': 'gps_tracking',
-      'route-history': 'gps_tracking',
-      'jumeau-numerique': ['trips', 'gps_tracking'],
-      'cycles': 'trips',
-      'fuel': 'fuel',
-      'livraisons-cbg': 'fuel',
-      'fuel-sensors': 'fuel',
-      'fuel-dashboard': 'fuel',
-      'fuel-anomalies': 'fuel',
-      'immobilisations': 'maintenance',
-      'interventions-loueur': 'maintenance',
-      'maintenance': 'maintenance',
-      'preventive': 'maintenance',
-      'stock': 'stock',
-      'moyens-generaux': 'stock',
-      'purchases': 'purchases',
-      'suppliers': 'purchases',
-      'contrats': 'contracts',
-      'mon-poste': 'contracts',
-      'engagements': 'contracts',
-      'comites': 'contracts',
-      'recouvrement': 'invoices',
-      'factures-neemba': 'contracts',
-      // D-065 : evaluations du loueur (contracts) ; budgets lus par costs,
-      // invoices ou reports ; contracts n'y voit que l'onglet Referentiels
-      // (plan comptable, natures, comptes de tiers ; FinanceView, D-078).
-      'evaluation-loueur': 'contracts',
-      'budgets': ['costs', 'invoices', 'reports', 'contracts'],
-      'paiements': 'invoices',
-      'reconciliation': 'invoices',
-      'invoices': 'invoices',
-      'costs': 'costs',
-      'hr-employees': 'hr',
-      'hr-attendance': 'hr',
-      'hr-payroll': 'hr',
-      'reports': 'reports',
-      'predictive-maintenance': 'reports',
-      'driver-behavior': 'reports',
-      'fleet-health': 'reports',
-      'tco-analysis': 'reports',
-      'notifications': 'dashboard',
-      'quick-actions': 'dashboard',
-      'fleet-intelligence': 'gps_tracking',
-      'fuel-stocks': 'fuel',
-      'incidents': 'reports',
-      'controles-depart': 'trips',
-      'hse-prevention': 'trips',
-      'alerts': 'reports',
-      'sites': 'settings',
-      'infrastructures': 'trips',
-      'iot-dashboard': 'reports',
-      'esg-tracking': 'reports',
-      'settings': 'settings',
-      // D-078 : shifts lisibles par tout compte, ecrits sous le droit settings.
-      'shifts': ['settings', 'planning', 'trips'],
-    };
-
-    const permissionModule = modulePermissionMap[moduleId];
-    if (!permissionModule) return false;
-
-    return (Array.isArray(permissionModule) ? permissionModule : [permissionModule])
+    // Droit de lecture lu dans la table des routes (lot T4, src/routes/
+    // catalogue.ts, reprise a l'identique de l'ancienne table de ce fichier) :
+    // une entree peut citer plusieurs modules, l'ecran s'ouvre si l'un d'eux
+    // est lisible (miroir des politiques de lecture du serveur).
+    const droit = droitDeVue(moduleId);
+    if (!droit) return false;
+    if (droit === 'connecte') return true;
+    return droit
       .some((m) => hasPermission(m, 'view'));
   };
 

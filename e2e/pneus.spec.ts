@@ -44,8 +44,8 @@ test.describe('Pneus', () => {
     await page.goto('/#/tires/p1/monter');
     await expect(page.getByRole('form', { name: 'Monter un pneu' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Monter un pneu' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Imprimer une fiche FPM' })).toHaveAttribute('href', /#\/tires\/fiche\/imprimer\?fiche=fpm/);
-    await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', '#/tires/fiche/saisir');
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche FPM' })).toHaveAttribute('href', /\/flotte\/pneus\/fiche\/imprimer\?fiche=fpm/);
+    await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', '/flotte/pneus/fiche/saisir');
     await page.goto('/#/tires/p1');
     await expect(page.getByRole('link', { name: 'Monter', exact: true })).toHaveCount(0);
     expect(appels).toHaveLength(0);

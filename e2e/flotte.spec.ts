@@ -29,7 +29,6 @@ const jeu = {
 const aller = async (page: Page, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Flotte', exact: true }).click();
   await page.getByRole('button', { name: ecran, exact: true }).click();
 };
 
@@ -51,7 +50,7 @@ test.describe('Flotte', () => {
 
     // Fiche en pleine page (D-090) : adresse partageable.
     await page.getByRole('button', { name: 'Fiche CAM-01' }).click();
-    await expect(page).toHaveURL(/#\/vehicles\/v1$/);
+    await expect(page).toHaveURL(/\/flotte\/engins\/v1$/);
     const fiche = page.getByRole('article', { name: 'Fiche CAM-01' });
     await expect(fiche.getByText('Sans prix connu (600 L non valorisés)')).toBeVisible();
     await expect(fiche.getByText('6', { exact: true })).toBeVisible();
@@ -100,7 +99,9 @@ test.describe('Flotte', () => {
     await expect(page.getByRole('table').getByText('Valide')).toBeVisible();
 
     await page.getByRole('button', { name: 'Nouveau document' }).click();
-    const d = page.getByRole('dialog', { name: 'Nouveau document' });
+    // Page dediee du lot T4 (plus une fenetre).
+    await expect(page).toHaveURL(/\/flotte\/documents\/nouveau$/);
+    const d = page.getByRole('article', { name: 'Nouveau document' });
     await d.getByLabel('Véhicule *').selectOption('v1');
     await d.getByLabel('Type *').selectOption('technical_inspection');
     await d.getByLabel('Nom du document *').fill('Visite technique 2026');

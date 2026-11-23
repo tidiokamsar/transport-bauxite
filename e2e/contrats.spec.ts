@@ -21,7 +21,6 @@ const VERSIONS = [
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Contrats & Finance' }).click();
   await page.getByRole('button', { name: 'Dossier contractuel' }).click();
   await expect(page.getByRole('heading', { name: 'Dossier contractuel', exact: true })).toBeVisible();
 };
@@ -48,7 +47,7 @@ test.describe('Dossier contractuel', () => {
     });
     await ouvrir(page);
     await page.getByRole('button', { name: 'Fiche CBG-2026-01' }).click();
-    await expect(page).toHaveURL(/#\/contrats\/c1$/);
+    await expect(page).toHaveURL(/\/finance\/contrats\/c1$/);
     const fiche = page.getByRole('article', { name: 'Fiche CBG-2026-01' });
     await fiche.getByRole('tab', { name: /Versions et grille/ }).click();
     await expect(page.getByText('Version en vigueur : Avenant n° 1 · Révision des engagements')).toBeVisible();

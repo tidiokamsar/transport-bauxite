@@ -14,7 +14,6 @@ const COMMANDE = {
 const ouvrirAchats = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Stocks & Achats', exact: true }).click();
   await page.getByRole('button', { name: 'Achats', exact: true }).click();
 };
 

@@ -64,7 +64,7 @@ describe('journal du voyage (D-088)', () => {
   it('contexte : lu dans la requete et ajoute sans ecraser', () => {
     const c = contexteDepuisRequete({ date: '2026-11-17', site: 's1', q: 'x', camion: '' });
     expect(c).toEqual({ date: '2026-11-17', site: 's1' });
-    expect(avecContexte('#/dispatch', c)).toBe('#/dispatch?date=2026-11-17&site=s1');
-    expect(avecContexte('#/trips/t1?date=2026-11-16', c)).toBe('#/trips/t1?date=2026-11-16&site=s1');
+    expect(avecContexte('#/dispatch', c)).toBe('/operations/dispatch?date=2026-11-17&site=s1');
+    expect(avecContexte('#/trips/t1?date=2026-11-16', c)).toBe('/operations/voyages/t1?date=2026-11-16&site=s1');
   });
 });

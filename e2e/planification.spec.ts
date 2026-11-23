@@ -100,7 +100,7 @@ test.describe('Planification', () => {
     });
     await ouvrir(page);
     await page.getByRole('link', { name: 'Définir un objectif' }).click();
-    await expect(page).toHaveURL(/#\/planification\/nouveau/);
+    await expect(page).toHaveURL(/\/operations\/planification\/nouveau/);
     const fenetre = page.getByRole('form', { name: 'Définir un objectif' });
     await fenetre.getByLabel('Site de chargement *').selectOption({ label: 'Mine Nimba' });
     await fenetre.getByLabel('Portée').selectOption({ label: 'Shift Jour (00:00 – 23:59)' });
@@ -109,7 +109,7 @@ test.describe('Planification', () => {
     await fenetre.getByRole('button', { name: 'Enregistrer l\'objectif' }).click();
     await expect.poll(() => corps).not.toBeNull();
     expect(corps).toMatchObject({ p_site_id: SITE_MINE, p_shift_id: SHIFT_JOUR, p_tonnes: 4800, p_camions: 20, p_voyages: null, p_motif: null });
-    await expect(page).toHaveURL(/#\/planification\/nouvel-objectif$/);
+    await expect(page).toHaveURL(/\/operations\/planification\/nouvel-objectif$/);
   });
 
   test('fiche d\'un objectif : versions, historique, annulation motivee en page', async ({ page }) => {
@@ -140,7 +140,7 @@ test.describe('Planification', () => {
 
   test('le tableau de bord reprend l\'objectif du jour', async ({ page }) => {
     await simulerApi(page, { ...REFERENTIEL, v_realisation_objectifs: [objectif()] });
-    await page.goto('/');
+    await page.goto('/tableau-de-bord');
     await expect(page.getByText('4 800 T')).toBeVisible();
     await expect(page.getByText('-3 600 T')).toBeVisible();
     await expect(page.getByText('25 %')).toBeVisible();

@@ -19,7 +19,6 @@ const OUVERTE = { id: 'i1', vehicle_id: 'v1', debut: ilYa(0.5), fin: null, cause
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Maintenance' }).first().click();
   await page.getByRole('button', { name: 'Immobilisations' }).first().click();
   await expect(page.getByRole('heading', { name: 'Immobilisations', exact: true })).toBeVisible();
 };
@@ -56,7 +55,7 @@ test.describe('Immobilisations', () => {
     await page.screenshot({ path: 'test-results/immobilisations.png', fullPage: true });
 
     await page.getByRole('button', { name: /^Fiche RC-1001 du/ }).click();
-    await expect(page).toHaveURL(/#\/immobilisations\/i1$/);
+    await expect(page).toHaveURL(/\/maintenance\/immobilisations\/i1$/);
     const fiche = page.getByRole('article', { name: /^Fiche RC-1001 · Panne/ });
     // D-143 : la remise en service passe par la fiche FRET (une seule porte).
     await expect(fiche.getByRole('link', { name: 'Imprimer / Saisir la fiche de remise en service' })).toBeVisible();
@@ -87,12 +86,12 @@ test.describe('Immobilisations', () => {
     await ouvrir(page);
     await expect(page.getByRole('link', { name: 'Déclarer une immobilisation' })).toHaveCount(0);
     await expect(page.getByRole('note').filter({ hasText: 'se déclarent par la fiche FIMM' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Imprimer une fiche d\'immobilisation' })).toHaveAttribute('href', '#/immobilisations/fiche/imprimer');
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche d\'immobilisation' })).toHaveAttribute('href', '/maintenance/immobilisations/fiche/imprimer');
     // L'ancienne adresse de la declaration renvoie vers la fiche, sans formulaire.
     await page.goto('/#/immobilisations/nouveau');
     await expect(page.getByRole('heading', { name: 'Déclarer une immobilisation' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Imprimer une fiche FIMM' })).toHaveAttribute('href', '#/immobilisations/fiche/imprimer');
-    await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', /#\/immobilisations\/fiche\/saisir/);
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche FIMM' })).toHaveAttribute('href', '/maintenance/immobilisations/fiche/imprimer');
+    await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', /\/maintenance\/immobilisations\/fiche\/saisir/);
     await expect(page.getByRole('form', { name: 'Déclarer une immobilisation' })).toHaveCount(0);
     expect(corps).toHaveLength(0);
   });
@@ -108,7 +107,7 @@ test.describe('Immobilisations', () => {
     await page.goto('/#/immobilisations/i1/cloturer');
     await expect(page.getByRole('heading', { name: 'Remettre en service' })).toBeVisible();
     await expect(page.getByText(/La remise en service passe par la fiche FRET/)).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Imprimer la fiche de remise en service' })).toHaveAttribute('href', '#/immobilisations/i1/remise-service');
+    await expect(page.getByRole('link', { name: 'Imprimer la fiche de remise en service' })).toHaveAttribute('href', '/maintenance/immobilisations/i1/remise-service');
     await expect(page.getByRole('button', { name: 'Clôturer' })).toHaveCount(0);
   });
 });

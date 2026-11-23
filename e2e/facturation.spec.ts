@@ -27,7 +27,6 @@ const LIGNES_FACTURE = [{ id: 'l1', facture_id: 'f1', libelle: 'Transport mine -
 const aller = async (page: Page, groupe: string, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: groupe }).click();
   await page.getByRole('button', { name: ecran, exact: true }).click();
 };
 const capturer = async (page: Page, fonction: string) => {
@@ -38,7 +37,7 @@ const capturer = async (page: Page, fonction: string) => {
 const ficheReconciliation = async (page: Page) => {
   await aller(page, 'Contrats & Finance', 'Réconciliation mensuelle');
   await page.getByRole('button', { name: /^Réconciliation CBG-2026-01/ }).click();
-  await expect(page).toHaveURL(/#\/reconciliation\/r1$/);
+  await expect(page).toHaveURL(/\/finance\/rapprochements\/r1$/);
 };
 
 test.describe('Réconciliation et facturation', () => {
@@ -62,7 +61,7 @@ test.describe('Réconciliation et facturation', () => {
     await f.getByRole('button', { name: 'Déclarer la ligne facturable' }).click();
     await expect.poll(() => decisions.length).toBe(1);
     expect(decisions[0]).toMatchObject({ p_ligne_id: '2', p_decision: 'facturable', p_motif: 'Écart expliqué par la tare du pont' });
-    await expect(page).toHaveURL(/#\/reconciliation\/r1$/);
+    await expect(page).toHaveURL(/\/finance\/rapprochements\/r1$/);
   });
 
   test('ticket CBG rectifie : facturation decidee par un approbateur (D-082)', async ({ page }) => {

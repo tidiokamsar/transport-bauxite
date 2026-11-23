@@ -1,0 +1,143 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { AlertTriangle, ArrowRight, Inbox, Plus } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
+import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
+import { routeListe, routeNouveau } from '../ui/routeur';
+import { libelleAge, lienAction, teinteAge, type ElementValidation } from '../Notifications/validations';
+import { routeDeVue } from '../../routes/catalogue';
+import { MonPosteView } from '../Contrats/MonPosteView';
+
+// Espace « Mon travail » (lot T4, T4-08, doc 16) : page d'arrivee de chaque
+// profil. Le travail vient a la personne : la file serveur mes_validations
+// (droits, perimetre de site et separation des taches appliques par le
+// serveur, etendue par D-196), les alertes et echeances actives, les actions
+// rapides permises par les droits, et pour le droit contracts le poste du
+// charge de contrats (ancien onglet « Mon poste », D-139). Lecture seule.
+
+/** Actions rapides : creation en pleine page, affichee seulement avec le droit d'ecriture du module. */
+const ACTIONS_RAPIDES: { vue: string; module: string; libelle: string }[] = [
+  { vue: 'postes', module: 'trips', libelle: 'Ouvrir un poste' },
+  { vue: 'maintenance', module: 'maintenance', libelle: 'Créer un ordre de travail' },
+  { vue: 'livraisons-cbg', module: 'fuel', libelle: 'Enregistrer une livraison de carburant' },
+  { vue: 'reconciliation', module: 'invoices', libelle: 'Préparer une réconciliation' },
+  { vue: 'factures-neemba', module: 'contracts', libelle: 'Saisir une facture Neemba' },
+  { vue: 'purchases', module: 'purchases', libelle: 'Créer un bon de commande' },
+  { vue: 'vehicles', module: 'vehicles', libelle: 'Ajouter un engin' },
+  { vue: 'drivers', module: 'drivers', libelle: 'Ajouter un chauffeur' },
+];
+
+interface Alerte { id: string; title: string; message: string | null; severity: string | null; created_at: string }
+
+const PLAFOND = 8;
+
+const quand = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'date inconnue');
+
+const Lien = ({ vers, children, libelle }: { vers: string; children: ReactNode; libelle?: string }) => (
+  <a href={vers} aria-label={libelle} className="inline-flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50">{children}</a>
+);
+
+export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }) => {
+  const { profile, hasPermission, canAccessModule } = useAuth();
+  const [validations, setValidations] = useState<ElementValidation[] | null>(null);
+  const [erreurValidations, setErreurValidations] = useState('');
+  const [alertes, setAlertes] = useState<Alerte[] | null>(null);
+  const [erreurAlertes, setErreurAlertes] = useState('');
+  const [heure, setHeure] = useState<Date | null>(null);
+  const voitAlertes = canAccessModule('alerts');
+
+  const lire = useCallback(async () => {
+    const { data, error } = await supabase.rpc('mes_validations');
+    if (error) { setErreurValidations(`File de validations illisible : ${error.message}`); setValidations([]); }
+    else { setErreurValidations(''); setValidations(Array.isArray(data) ? (data as ElementValidation[]) : []); }
+    if (voitAlertes) {
+      // Alertes calculees par le serveur a la lecture (D-068) ; memes statuts
+      // que le compteur de la barre superieure. Les echeances (documents,
+      // habilitations expires) sont des alertes du serveur.
+      await supabase.rpc('actualiser_alertes');
+      const r = await supabase.from('alerts').select('id, title, message, severity, created_at')
+        .in('status', ['active', 'acknowledged']).order('created_at', { ascending: false }).limit(PLAFOND);
+      if (r.error) { setErreurAlertes(`Alertes illisibles : ${r.error.message}`); setAlertes([]); }
+      else { setErreurAlertes(''); setAlertes((r.data ?? []) as Alerte[]); }
+    }
+    setHeure(new Date());
+  }, [voitAlertes]);
+
+  useEffect(() => { void lire(); }, [lire]);
+
+  const plusAnciens = [...(validations ?? [])].sort((a, b) => (b.age_heures ?? -1) - (a.age_heures ?? -1)).slice(0, PLAFOND);
+  const actions = ACTIONS_RAPIDES.filter((a) => routeDeVue(a.vue) && hasPermission(a.module, 'create'));
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-black text-stone-900">Mon travail</h1>
+        <p className="mt-1 text-sm text-stone-500">
+          Ce qui attend votre décision, les alertes et les échéances{profile?.role ? ` (profil ${profile.role})` : ''}.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <Panneau titre={`À traiter (${validations?.length ?? 0})`} action={canAccessModule('mes-validations') && <Lien vers={routeListe('mes-validations')}>Tout voir <ArrowRight className="h-3 w-3" /></Lien>}>
+          {erreurValidations && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurValidations}</p>}
+          {validations === null ? <p role="status">Chargement…</p> : plusAnciens.length === 0 ? <SansDonnees message="Rien n'attend votre décision" /> : (
+            <ul className="divide-y divide-stone-100 text-sm">
+              {plusAnciens.map((e, i) => {
+                const lien = lienAction(e);
+                const libelle = `Traiter ${e.objet} ${e.reference ?? ''}`.trim();
+                return (
+                  <li key={`${e.objet}-${e.objet_id ?? e.reference}-${i}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span className="min-w-0">
+                      <Inbox className="mr-1 inline h-4 w-4" aria-hidden="true" /><b>{e.objet}</b>{e.reference && ` · ${e.reference}`}
+                      <span className="block text-xs text-stone-500">{e.categorie} · depuis le {quand(e.depuis)} <Puce teinte={teinteAge(e.age_heures)}>{libelleAge(e.age_heures)}</Puce></span>
+                    </span>
+                    {lien ? <Lien vers={lien} libelle={libelle}>Ouvrir</Lien>
+                      : <button type="button" onClick={() => onAllerA(e.ecran)} aria-label={libelle} className="rounded border border-stone-300 px-2 py-1 text-xs">Ouvrir l'écran</button>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <Provenance source="mes_validations (droits, périmètre de site et séparation des tâches appliqués par le serveur), lecture seule" heure={heure} />
+        </Panneau>
+
+        {voitAlertes && (
+          <Panneau titre="Alertes et échéances" action={<Lien vers={routeListe('alerts')}>Centre des décisions <ArrowRight className="h-3 w-3" /></Lien>}>
+            {erreurAlertes && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurAlertes}</p>}
+            {alertes === null ? <p role="status">Chargement…</p> : alertes.length === 0 ? <SansDonnees message="Aucune alerte active" /> : (
+              <ul className="divide-y divide-stone-100 text-sm">
+                {alertes.map((a) => (
+                  <li key={a.id} className="py-2">
+                    <AlertTriangle className="mr-1 inline h-4 w-4 text-amber-600" aria-hidden="true" /><b>{a.title}</b>
+                    {a.severity && <> <Puce teinte={a.severity === 'critical' || a.severity === 'high' ? 'rouge' : 'orange'}>{a.severity}</Puce></>}
+                    <span className="block text-xs text-stone-500">{a.message ? `${a.message} · ` : ''}{quand(a.created_at)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Provenance source={`alerts (statuts active et prise en compte, ${PLAFOND} plus récentes), calculées par actualiser_alertes`} heure={heure} />
+          </Panneau>
+        )}
+      </div>
+
+      {actions.length > 0 && (
+        <Panneau titre="Actions rapides">
+          <div className="flex flex-wrap gap-2">
+            {actions.map((a) => (
+              <a key={a.vue} href={routeNouveau(a.vue)} className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium text-stone-700 shadow-sm hover:bg-stone-50">
+                <Plus className="h-4 w-4" aria-hidden="true" />{a.libelle}
+              </a>
+            ))}
+          </div>
+        </Panneau>
+      )}
+
+      {canAccessModule('mon-poste') && (
+        <section aria-label="Mon poste (contrats)" className="space-y-3">
+          <h2 className="text-lg font-bold text-stone-900">Mon poste (contrats)</h2>
+          <MonPosteView />
+        </section>
+      )}
+    </div>
+  );
+};

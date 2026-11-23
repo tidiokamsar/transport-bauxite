@@ -1,5 +1,6 @@
 import type { Priorite } from './centreControle';
 import { VUE_CENTRE } from './centreControle';
+import { adresseCanonique } from '../ui/routeur';
 
 // Regles du centre de controle (D-160, D-161) : conversion entre la ligne
 // regles_controle, la saisie de l'ecran et l'objet attendu par
@@ -32,7 +33,7 @@ export const ACTIONS_REGLES = { nouvelle: 'nouvelle', modifier: 'modifier', desa
 
 /** #/alerts/regles, #/alerts/regles/<action>?code=<code>. */
 export const routeRegles = (action?: string, code?: string) =>
-  `#/${VUE_CENTRE}/regles${action ? `/${action}` : ''}${code ? `?code=${encodeURIComponent(code)}` : ''}`;
+  adresseCanonique(`#/${VUE_CENTRE}/regles${action ? `/${action}` : ''}${code ? `?code=${encodeURIComponent(code)}` : ''}`);
 
 const texte = (v: number | string | null) => (v === null || v === undefined ? '' : String(v));
 

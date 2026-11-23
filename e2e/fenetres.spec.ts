@@ -33,56 +33,38 @@ const aller = async (page: Page, groupe: string | null, vue: string, largeur: nu
   await page.goto('/');
   await page.getByRole('button', { name: 'Paramètres', exact: true }).waitFor();
   const cible = page.getByRole('button', { name: vue, exact: true }).first();
-  if (groupe && !(await cible.isVisible())) await page.getByRole('button', { name: groupe, exact: true }).click();
   await cible.click();
   await page.setViewportSize({ width: largeur, height: hauteur });
 };
 
-const verifierFenetre = async (page: Page, principal: string, hauteur: number, doitDefiler = false) => {
-  const fenetre = page.getByRole('dialog').last();
-  await expect(fenetre).toBeVisible();
-  const bouton = fenetre.getByRole('button', { name: principal, exact: true });
-  await expect(bouton).toBeInViewport();
-  await expect(fenetre.getByRole('button', { name: 'Fermer', exact: true }).first()).toBeInViewport();
-
-  const boite = await fenetre.boundingBox();
-  expect(boite).not.toBeNull();
-  expect(boite!.y).toBeGreaterThanOrEqual(0);
-  expect(boite!.y + boite!.height).toBeLessThanOrEqual(hauteur + 1);
-
-  // Le contenu defile dans la fenetre ; la page en dessous ne defile plus.
-  const corps = fenetre.locator('[data-fenetre-corps]');
-  const mesure = await corps.evaluate((el) => {
-    const avant = { hauteur: el.scrollHeight, visible: el.clientHeight, style: getComputedStyle(el).overflowY };
-    el.scrollTop = el.scrollHeight;
-    return { ...avant, defile: el.scrollTop, page: getComputedStyle(document.body).overflow };
-  });
-  expect(mesure.style).toBe('auto');
-  expect(mesure.page).toBe('hidden');
-  if (doitDefiler) expect(mesure.hauteur).toBeGreaterThan(mesure.visible);
-  if (mesure.hauteur > mesure.visible) expect(mesure.defile).toBeGreaterThan(0);
-  // Apres defilement complet, le bouton principal est toujours visible.
-  await expect(bouton).toBeInViewport();
-
-  // Echap ferme la fenetre.
-  await page.keyboard.press('Escape');
+/** Page dediee : titre h1, aucune fenetre superposee, bouton principal atteignable. */
+const verifierPage = async (page: Page, principal: string) => {
+  await expect(page.getByRole('heading', { level: 1 }).last()).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  const bouton = page.getByRole('button', { name: principal, exact: true });
+  await bouton.scrollIntoViewIfNeeded();
+  await expect(bouton).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Retour' })).toBeVisible();
 };
 
 for (const { largeur, hauteur, nom } of ECRANS) {
   test.describe(`Fenêtres sur ${nom} (${largeur}x${hauteur})`, () => {
     test.beforeEach(async ({ page }) => { await simulerApi(page, JEU); });
 
-    test('nouveau voyage', async ({ page }) => {
+    // Lot T4 : creation de voyage et compte utilisateur sont des pages dediees
+    // (adresse propre, aucune superposition), plus des fenetres.
+    test('nouveau voyage en page', async ({ page }) => {
       await aller(page, null, 'Voyages & Rotations', largeur, hauteur);
       await page.getByRole('button', { name: 'Nouveau voyage' }).click();
-      await verifierFenetre(page, 'Créer le voyage', hauteur);
+      await expect(page).toHaveURL(/\/operations\/voyages\/nouveau/);
+      await verifierPage(page, 'Créer le voyage');
     });
 
-    test('utilisateur', async ({ page }) => {
+    test('utilisateur en page', async ({ page }) => {
       await aller(page, null, 'Paramètres', largeur, hauteur);
       await page.getByRole('button', { name: 'Ajouter utilisateur' }).click();
-      await verifierFenetre(page, 'Créer', hauteur, true);
+      await expect(page).toHaveURL(/\/admin\/parametres\/nouveau/);
+      await verifierPage(page, 'Créer');
     });
   });
 }

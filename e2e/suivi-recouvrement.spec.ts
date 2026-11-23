@@ -14,7 +14,6 @@ const CREANCE = {
 const aller = async (page: Page, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Contrats & Finance', exact: true }).click();
   await page.getByRole('button', { name: ecran, exact: true }).click();
 };
 const capturer = async (page: Page, fonction: string, reponse: unknown) => {
@@ -52,7 +51,7 @@ test.describe('Suivi et recouvrement', () => {
     const remises = await capturer(page, 'marquer_rapport_remis', null);
     await aller(page, 'Engagements et rapport');
     await page.getByRole('link', { name: 'Aperçu du rapport 2026-10-01' }).click();
-    await expect(page).toHaveURL(/#\/engagements\/r1\/apercu$/);
+    await expect(page).toHaveURL(/\/finance\/engagements\/r1\/apercu$/);
     await expect(page.getByRole('article', { name: 'Rapport de performance' })).toContainText('BROUILLON');
     await page.getByRole('link', { name: 'Retour à la fiche' }).click();
     const fiche = page.getByRole('article', { name: /^Fiche Rapport/ });
@@ -110,10 +109,10 @@ test.describe('Suivi et recouvrement', () => {
       delai_recouvrement_jours: 38, factures_soldees: 2, creances_en_retard: 1, montant_en_retard: 400, factures_a_signer: 1,
       ecarts_detectes: 1000, ecarts_recouvres: 600, factures_fournisseur_controlees: 2,
     }]);
-    // « Mon tableau de bord » est un onglet du Tableau de bord (D-139).
+    // Le poste du charge de contrats est une section de « Mon travail » (lot T4, ex-onglet D-139).
     await page.setViewportSize({ width: 1600, height: 1200 });
     await page.goto('/');
-    await page.getByRole('tab', { name: 'Mon poste (contrats)' }).click();
+    await expect(page.getByRole('region', { name: 'Mon poste (contrats)' })).toBeVisible();
     await expect(page.getByText('4,5 j')).toBeVisible();
     await expect(page.getByText('1 000 / 600')).toBeVisible();
     await expect(page.getByText('Phase 6')).toBeVisible();

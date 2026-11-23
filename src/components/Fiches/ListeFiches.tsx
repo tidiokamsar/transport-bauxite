@@ -11,7 +11,7 @@ import { SANS_SHIFT, SANS_SITE } from '../ui/referentiels';
 import { LienVue } from '../ui/LienVue';
 import { useSaisie } from '../ui/pages';
 import { lire } from '../ui/lecture';
-import { naviguer, poserAnnonce, routeDetail, routeListe, useRoute } from '../ui/routeur';
+import { adresseCanonique, naviguer, poserAnnonce, routeDetail, routeListe, useRoute } from '../ui/routeur';
 import { avecContexte, contexteDepuisRequete, correspondRessources, dateDuContexte } from '../Operations/journal';
 import { BandeauContexte } from '../Operations/BandeauContexte';
 import { TYPES_FICHE, TYPES_RETIRES, type TypeFiche } from './fiches';
@@ -112,7 +112,7 @@ export const ListeFiches = () => {
       libelleOuverture={(f) => `Fiche ${f.numero}`}
       ouvrir={(f) => naviguer(avecContexte(routeDetail(VUE_FICHES, f.id), contexte))}
       actions={peutEcrire && site ? (
-        <a href={avecContexte('#/fiches/nouveau', contexte)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
+        <a href={avecContexte(adresseCanonique('#/fiches/nouveau'), contexte)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
           <Plus className="h-4 w-4" /> Préparer des fiches
         </a>
       ) : undefined}

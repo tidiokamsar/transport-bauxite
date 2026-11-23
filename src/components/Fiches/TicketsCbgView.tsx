@@ -13,7 +13,7 @@ import { FilAriane } from '../ui/PageDetail';
 import { ListePieces } from '../ui/PiecesJointes';
 import { SansDonnees } from '../ui/Panneau';
 import { arianeModule } from '../ui/pages';
-import { naviguer, useRoute } from '../ui/routeur';
+import { adresseCanonique, naviguer, useRoute } from '../ui/routeur';
 
 // Pesee CBG a deux sources (D-081). CBG fait la pesee officielle (source A :
 // releve CBG importe) ; l'agent KOGON releve ce qu'il observe sur sa fiche
@@ -42,7 +42,7 @@ export const TicketsCbgView = () => {
   const enPesee = route.vue === 'tickets-cbg';
   const onglet: Onglet = (enPesee && ONGLETS.find(([id]) => id === route.id)?.[0]) || 'releves';
   const releveChoisi = enPesee ? route.requete.releve ?? null : null;
-  const setOnglet = (o: Onglet, requete = '') => naviguer(`#/tickets-cbg/${o}${requete}`);
+  const setOnglet = (o: Onglet, requete = '') => naviguer(adresseCanonique(`#/tickets-cbg/${o}${requete}`));
   const [ctx, setCtx] = useState<ContextePesee | null>(null);
   const [erreur, setErreur] = useState('');
   const [version, setVersion] = useState(0);
@@ -76,12 +76,12 @@ export const TicketsCbgView = () => {
   if (enPesee && route.mode === 'detail' && route.id === 'pieces') {
     const ref = route.requete.ref ?? 'relevé';
     return <div className="space-y-4">
-      <FilAriane elements={arianeModule('tickets-cbg', 'Pesée CBG', { libelle: `Relevé ${ref}`, vers: '#/tickets-cbg/releves' }, { libelle: 'Pièces' })} />
+      <FilAriane elements={arianeModule('tickets-cbg', 'Pesée CBG', { libelle: `Relevé ${ref}`, vers: adresseCanonique('#/tickets-cbg/releves') }, { libelle: 'Pièces' })} />
       <h1 className="text-2xl font-black text-stone-900">Pièces du relevé CBG {ref}</h1>
       <p className="text-sm text-stone-500">Fichier original et justificatifs du relevé officiel (D-083) : jamais supprimés, une annulation est motivée et conservée.</p>
       {releveChoisi ? <ListePieces objetType="releve_cbg" objetId={releveChoisi} peutDeposer={ctx?.peutEcrire ?? false} />
         : <SansDonnees message="Relevé non précisé" detail="Ouvrir les pièces depuis la liste des relevés." />}
-      <a href="#/tickets-cbg/releves" className="inline-block text-sm font-medium text-stone-600 hover:underline">Retour aux relevés</a>
+      <a href={adresseCanonique('#/tickets-cbg/releves')} className="inline-block text-sm font-medium text-stone-600 hover:underline">Retour aux relevés</a>
     </div>;
   }
 
@@ -92,7 +92,7 @@ export const TicketsCbgView = () => {
       <button onClick={() => { charger(); setVersion((x) => x + 1); }} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     <nav role="tablist" aria-label="Espaces de la pesée" className="flex flex-wrap gap-2">
-      {ONGLETS.map(([id, texte]) => <a key={id} role="tab" aria-selected={onglet === id} href={`#/tickets-cbg/${id}`}
+      {ONGLETS.map(([id, texte]) => <a key={id} role="tab" aria-selected={onglet === id} href={adresseCanonique(`#/tickets-cbg/${id}`)}
         className={`rounded-lg px-3 py-2 text-sm font-semibold ${onglet === id ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>{texte}</a>)}
     </nav>
     {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}

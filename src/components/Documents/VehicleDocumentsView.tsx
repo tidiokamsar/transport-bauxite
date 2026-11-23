@@ -6,6 +6,10 @@ import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { TYPES_DOCUMENT, etatEcheance } from '../Vehicles/flotte';
 import { VehicleDocumentModal, type DocumentVehicule } from './VehicleDocumentModal';
+import { FenetreEnPage } from '../ui/Fenetre';
+import { FilAriane } from '../ui/PageDetail';
+import { arianeModule } from '../ui/pages';
+import { naviguer, routeListe, routeModifier, routeNouveau, useRoute } from '../ui/routeur';
 
 // Documents des vehicules (D-062) : assurances, cartes grises, visites
 // techniques. Les alertes d'expiration (expires ou sous 30 jours) viennent
@@ -24,7 +28,10 @@ export const VehicleDocumentsView = () => {
   const [recherche, setRecherche] = useState('');
   const [filtreType, setFiltreType] = useState('');
   const [archives, setArchives] = useState(false);
-  const [modal, setModal] = useState<{ document?: DocumentVehicule } | null>(null);
+  // Document d'engin en page dediee (lot T4) : /flotte/documents/nouveau et
+  // /flotte/documents/<id>/modifier.
+  const route = useRoute();
+  const pageDocument = route.vue === 'documents' && (route.mode === 'nouveau' || route.mode === 'modifier');
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
 
@@ -61,6 +68,25 @@ export const VehicleDocumentsView = () => {
     charger();
   };
 
+  if (pageDocument) {
+    const edite = route.mode === 'modifier' ? (documents ?? []).find((x) => x.id === route.id) : undefined;
+    const titre = route.mode === 'nouveau' ? 'Nouveau document' : 'Modifier le document';
+    return (
+      <div className="space-y-5">
+        <FilAriane elements={arianeModule('documents', 'Documents d\'engins', { libelle: titre })} />
+        {route.mode === 'modifier' && !edite ? (
+          <p role="status" className="text-sm text-stone-500">{documents === null ? 'Chargement…' : 'Document introuvable ou hors de votre périmètre.'}</p>
+        ) : (
+          <FenetreEnPage>
+            <VehicleDocumentModal isOpen document={edite as DocumentVehicule | undefined}
+              onClose={() => naviguer(routeListe('documents'))}
+              onSuccess={() => { void charger(); naviguer(routeListe('documents'), { remplacer: true, forcer: true }); }} />
+          </FenetreEnPage>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -70,7 +96,7 @@ export const VehicleDocumentsView = () => {
         </div>
         <div className="flex gap-2">
           <button onClick={charger} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
-          {peutEcrire && <button onClick={() => setModal({})} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow"><Plus className="h-4 w-4" /> Nouveau document</button>}
+          {peutEcrire && <button onClick={() => naviguer(routeNouveau('documents'))} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow"><Plus className="h-4 w-4" /> Nouveau document</button>}
         </div>
       </div>
       {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
@@ -112,7 +138,7 @@ export const VehicleDocumentsView = () => {
                   <td className="py-2 pr-3"><Puce teinte={e.teinte}>{e.texte}</Puce></td>
                   <td className="py-2 pr-3 text-right">{d.cost === null ? '—' : formatNombre(Number(d.cost))}</td>
                   <td className="py-2 text-right">{peutEcrire && d.status !== 'archived' && <span className="inline-flex gap-1">
-                    <button onClick={() => setModal({ document: d })} aria-label={`Modifier ${d.document_name}`} className="rounded p-1 text-stone-500 hover:bg-stone-100"><Edit className="h-4 w-4" /></button>
+                    <button onClick={() => naviguer(routeModifier('documents', d.id))} aria-label={`Modifier ${d.document_name}`} className="rounded p-1 text-stone-500 hover:bg-stone-100"><Edit className="h-4 w-4" /></button>
                     <button onClick={() => archiver(d)} aria-label={`Archiver ${d.document_name}`} className="rounded p-1 text-stone-500 hover:bg-stone-100"><Archive className="h-4 w-4" /></button>
                   </span>}</td>
                 </tr>); })}</tbody>
@@ -121,7 +147,6 @@ export const VehicleDocumentsView = () => {
         )}
       </Panneau>
 
-      <VehicleDocumentModal isOpen={modal !== null} document={modal?.document} onClose={() => setModal(null)} onSuccess={() => { setModal(null); charger(); }} />
     </div>
   );
 };

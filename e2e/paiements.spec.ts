@@ -20,7 +20,6 @@ const jeu = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Contrats & Finance', exact: true }).click();
   await page.getByRole('button', { name: 'Paiements fournisseurs', exact: true }).click();
 };
 
@@ -39,7 +38,7 @@ test.describe('Paiements fournisseurs', () => {
     const appels = await capturer(page, ['proposer_paiement', 'enregistrer_execution_paiement'], { proposer_paiement: 'p1' });
     await ouvrir(page);
     await page.getByRole('link', { name: 'Proposer un paiement NEE-2026-118' }).click();
-    await expect(page).toHaveURL(/#\/paiements\/nouveau\?source=facture_loueur&piece=f1$/);
+    await expect(page).toHaveURL(/\/finance\/paiements\/nouveau\?source=facture_loueur&piece=f1$/);
     const f = page.getByRole('form', { name: 'Bon à payer : NEE-2026-118' });
     await expect(f.getByLabel('Montant (USD) *')).toHaveValue('680');
     await f.getByLabel('Montant (USD) *').fill('700');
@@ -52,7 +51,7 @@ test.describe('Paiements fournisseurs', () => {
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0]).toMatchObject({ fonction: 'proposer_paiement', corps: { p_montant: 680, p_objet: 'Solde novembre', p_facture: 'f1', p_bon: null } });
 
-    await expect(page).toHaveURL(/#\/paiements\/p1$/);
+    await expect(page).toHaveURL(/\/finance\/paiements\/p1$/);
     const fiche = page.getByRole('article', { name: 'Fiche PAY-2026-00002' });
     await expect(fiche.getByRole('status').filter({ hasText: 'Bon à payer proposé' })).toBeVisible();
     await fiche.getByRole('link', { name: 'Saisir l\'exécution' }).click();
@@ -64,7 +63,7 @@ test.describe('Paiements fournisseurs', () => {
     await e.getByRole('button', { name: 'Enregistrer l\'exécution' }).click();
     await expect.poll(() => appels.length).toBe(2);
     expect(appels[1]).toMatchObject({ fonction: 'enregistrer_execution_paiement', corps: { p_id: 'p1', p_date: '2026-11-14', p_mode: 'virement', p_montant: 300, p_reference: 'VIR-0042' } });
-    await expect(page).toHaveURL(/#\/paiements\/p1$/);
+    await expect(page).toHaveURL(/\/finance\/paiements\/p1$/);
   });
 
   test('rejet motive en pleine page, refus de l\'approbation par le proposant', async ({ page }) => {

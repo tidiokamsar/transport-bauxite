@@ -33,7 +33,6 @@ const jeu = (facture: Record<string, unknown> = FACTURE) => ({
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Contrats & Finance', exact: true }).click();
   await page.getByRole('button', { name: 'Contrôle factures Neemba', exact: true }).click();
 };
 
@@ -44,7 +43,7 @@ test.describe('Contrôle des factures Neemba', () => {
     await page.route('**/rest/v1/rpc/notifier_ecart_fournisseur', (route) => { appels.push(route.request().postDataJSON()); return repondre(route, 'notifiee'); });
     await ouvrir(page);
     await page.getByRole('button', { name: 'Fiche facture NB-2026-10' }).click();
-    await expect(page).toHaveURL(/#\/factures-neemba\/ff1$/);
+    await expect(page).toHaveURL(/\/finance\/factures-neemba\/ff1$/);
     const fiche = page.getByRole('article', { name: 'Fiche Facture NB-2026-10' });
     await expect(fiche.getByRole('region', { name: 'Montants' })).toContainText('101 000,00 USD');
     await fiche.getByRole('tab', { name: /Lignes et régularisations/ }).click();
@@ -58,7 +57,7 @@ test.describe('Contrôle des factures Neemba', () => {
     await form.getByRole('button', { name: 'Notifier l\'écart' }).click();
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0]).toMatchObject({ p_id: 'ff1', p_reference: 'KM/DC/2026-014' });
-    await expect(page).toHaveURL(/#\/factures-neemba\/ff1$/);
+    await expect(page).toHaveURL(/\/finance\/factures-neemba\/ff1$/);
   });
 
   test('lettre de notification en pleine page ; refusee sans ecart notifie', async ({ page }) => {
@@ -66,7 +65,7 @@ test.describe('Contrôle des factures Neemba', () => {
     await ouvrir(page);
     await page.getByRole('button', { name: 'Fiche facture NB-2026-10' }).click();
     await page.getByRole('link', { name: 'Notification', exact: true }).click();
-    await expect(page).toHaveURL(/#\/factures-neemba\/ff1\/notification$/);
+    await expect(page).toHaveURL(/\/finance\/factures-neemba\/ff1\/notification$/);
     const lettre = page.getByRole('article', { name: 'Notification d\'écart' });
     await expect(lettre).toContainText('notification d\'écart · facture n° NB-2026-10');
     await expect(lettre).toContainText('RC-1001');
@@ -110,6 +109,6 @@ test.describe('Contrôle des factures Neemba', () => {
     await expect.poll(() => envois.length).toBe(1);
     expect(envois[0]).toMatchObject({ p_numero: 'NB-2026-10', p_contrat_id: 'c1', p_montant_ht: 11000 });
     expect((envois[0].p_lignes as Record<string, unknown>[])[0]).toMatchObject({ vehicle_id: 'v1', quantite_facturee: 110, unite_facturee: 'heure', montant_facture: 11000 });
-    await expect(page).toHaveURL(/#\/factures-neemba\/f-nouvelle$/);
+    await expect(page).toHaveURL(/\/finance\/factures-neemba\/f-nouvelle$/);
   });
 });
