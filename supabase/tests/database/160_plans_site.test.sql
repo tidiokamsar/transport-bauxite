@@ -85,7 +85,7 @@ SELECT throws_ok($$SELECT public.plan_calculer_calage(jsonb_build_array(pg_temp.
   '22023', NULL, 'points de l''image alignes refuses');
 SELECT throws_ok($$SELECT public.plan_calculer_calage(jsonb_build_array(pg_temp.pt(0, 0), pg_temp.pt(100, 0)))$$,
   '22023', NULL, 'moins de 3 points refuses');
-SELECT throws_ok($$SELECT public.plan_calculer_calage(jsonb_build_array(pg_temp.pt(0, 0), pg_temp.pt(50000, 0), pg_temp.pt(0, 800))))$$,
+SELECT throws_ok($$SELECT public.plan_calculer_calage(jsonb_build_array(pg_temp.pt(0, 0), pg_temp.pt(50000, 0), pg_temp.pt(0, 800)))$$,
   '22023', NULL, 'pixel hors borne (40000) refuse proprement');
 SELECT throws_ok($$SELECT public.plan_calculer_calage('[{"x": 1, "y": 2, "lat": 95, "lng": 0}, {"x": 5, "y": 2, "lat": 1, "lng": 0}, {"x": 1, "y": 9, "lat": 0, "lng": 1}]'::jsonb)$$,
   '22023', NULL, 'latitude hors domaine refusee');
