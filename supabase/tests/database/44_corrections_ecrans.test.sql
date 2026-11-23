@@ -81,15 +81,17 @@ SELECT lives_ok($$INSERT INTO public.settings (key, value) VALUES ('tolerance_po
 -- 1. Ordres de travail -------------------------------------------------------
 SELECT pg_temp.se_connecter('00000000-0000-4000-9d00-000000000001');
 SET LOCAL ROLE authenticated;
+RESET ROLE;  -- mise en place hors API (T2-15 : plus d'ecriture directe)
 INSERT INTO public.maintenance_orders (id, vehicle_id, maintenance_type, title, description)
   VALUES ('00000000-0000-4000-9d00-000000000021', '00000000-0000-4000-9d00-0000000000b1', 'corrective', 'Fuite', 'TEST-D061 A');
+SET LOCAL ROLE authenticated;
 SELECT matches((SELECT work_order_number FROM public.maintenance_orders WHERE id = '00000000-0000-4000-9d00-000000000021'),
   '^OT-[0-9]{4}-[0-9]{5}$', 'numero d''ordre attribue par le serveur');
 SELECT is((SELECT requested_by FROM public.maintenance_orders WHERE id = '00000000-0000-4000-9d00-000000000021'),
   '00000000-0000-4000-9d00-000000000001'::uuid, 'demandeur = compte connecte');
-SELECT throws_ok($$UPDATE public.maintenance_orders SET work_order_number = 'X' WHERE id = '00000000-0000-4000-9d00-000000000021'$$,
+SELECT throws_ok($$SELECT public.definir_ordre_travail('00000000-0000-4000-9d00-000000000021', '{"work_order_number":"X"}'::jsonb, 'Essai')$$,
   '42501', NULL, 'numero non modifiable');
-SELECT throws_ok($$UPDATE public.maintenance_orders SET status = 'cancelled' WHERE id = '00000000-0000-4000-9d00-000000000021'$$,
+SELECT throws_ok($$SELECT public.definir_ordre_travail('00000000-0000-4000-9d00-000000000021', '{"status":"cancelled"}'::jsonb, 'Essai')$$,
   '42501', NULL, 'annulation directe refusee');
 SELECT throws_ok($$SELECT public.annuler_ordre_travail('00000000-0000-4000-9d00-000000000021', ' ')$$,
   '22023', NULL, 'annulation sans motif refusee');
@@ -124,27 +126,33 @@ SELECT lives_ok($$SELECT public.annuler_ordre_travail('00000000-0000-4000-9d00-0
 SELECT results_eq($$SELECT status::text, motif_annulation, annule_par FROM public.maintenance_orders
   WHERE id = '00000000-0000-4000-9d00-000000000021'$$,
   $$VALUES ('cancelled', 'Doublon', '00000000-0000-4000-9d00-000000000001'::uuid)$$, 'annulation journalisee sur l''ordre');
-SELECT throws_ok($$UPDATE public.maintenance_orders SET notes = 'x' WHERE id = '00000000-0000-4000-9d00-000000000021'$$,
+SELECT throws_ok($$SELECT public.definir_ordre_travail('00000000-0000-4000-9d00-000000000021', '{"notes":"x"}'::jsonb, 'Essai')$$,
   '42501', NULL, 'ordre annule non modifiable');
 SELECT throws_ok($$SELECT public.mouvement_stock('00000000-0000-4000-9d00-0000000000d1', 'exit', 1,
   '00000000-0000-4000-9d00-0000000000c1', NULL, now(), NULL, NULL, NULL, '00000000-0000-4000-9d00-000000000021')$$,
   '22023', NULL, 'aucune piece sur un ordre annule');
 
 -- Un ordre termine ne se rouvre pas.
+RESET ROLE;  -- mise en place hors API (T2-15 : plus d'ecriture directe)
 INSERT INTO public.maintenance_orders (id, vehicle_id, maintenance_type, description)
   VALUES ('00000000-0000-4000-9d00-000000000023', '00000000-0000-4000-9d00-0000000000b1', 'preventive', 'TEST-D061 C');
-UPDATE public.maintenance_orders SET status = 'completed', completion_date = '2001-09-02' WHERE id = '00000000-0000-4000-9d00-000000000023';
-SELECT throws_ok($$UPDATE public.maintenance_orders SET status = 'open' WHERE id = '00000000-0000-4000-9d00-000000000023'$$,
+SET LOCAL ROLE authenticated;
+SELECT public.demarrer_ordre_travail('00000000-0000-4000-9d00-000000000023');
+SELECT public.cloturer_ordre_travail('00000000-0000-4000-9d00-000000000023');
+SELECT throws_ok($$SELECT public.demarrer_ordre_travail('00000000-0000-4000-9d00-000000000023')$$,
   '22023', NULL, 'ordre termine non rouvert');
 
 -- 2. Planning preventif : colonnes alignees, echeance seulement si connue.
+RESET ROLE;  -- mise en place hors API (T2-15 : plus d'ecriture directe)
 INSERT INTO public.maintenance_schedules (id, vehicle_id, title, maintenance_type, interval_km, last_maintenance_km)
   VALUES ('00000000-0000-4000-9d00-000000000061', '00000000-0000-4000-9d00-0000000000b1', 'Vidange', 'Vidange moteur', 10000, 50000);
+SET LOCAL ROLE authenticated;
 SELECT results_eq($$SELECT frequency_type, frequency_value, next_service_km, next_service_date, active
   FROM public.maintenance_schedules WHERE id = '00000000-0000-4000-9d00-000000000061'$$,
   $$VALUES ('km'::text, 10000::numeric, 60000::numeric, NULL::date, true)$$, 'planning : colonnes heritees alignees, date inconnue non inventee');
-SELECT throws_ok($$INSERT INTO public.maintenance_schedules (vehicle_id, title, maintenance_type)
-  VALUES ('00000000-0000-4000-9d00-0000000000b1', 'Sans intervalle', 'Autre')$$, '22023', NULL, 'planning sans intervalle refuse');
+SELECT throws_ok($$SELECT public.definir_plan_preventif(NULL,
+  '{"vehicle_id":"00000000-0000-4000-9d00-0000000000b1","title":"Sans intervalle","maintenance_type":"Autre"}'::jsonb)$$,
+  '22023', NULL, 'planning sans intervalle refuse');
 
 -- 3. Chauffeurs.
 SELECT ok(NOT has_table_privilege('authenticated', 'public.drivers', 'DELETE'), 'dossier chauffeur non supprimable (D-042)');

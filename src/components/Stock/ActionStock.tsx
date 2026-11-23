@@ -13,8 +13,8 @@ import {
 // remplacent window.prompt et window.confirm) : annulation d'un mouvement
 // (contre-mouvement, annuler_mouvement_stock) et levee d'une reservation
 // (lever_reservation_stock), motif exige par le serveur ; archivage d'un
-// article dans sa table sous RLS comme l'ecran d'origine, sans motif
-// (aucune colonne ne le conserverait).
+// article par changer_statut_article_stock (lot T2, D-200 proposee) : motif
+// obligatoire, refuse tant qu'un depot detient de l'article.
 
 const ACTIONS: Record<ObjetStock, string[]> = { article: ['archiver'], depot: [], mouvement: ['annuler'], reservation: ['lever'] };
 
@@ -65,16 +65,13 @@ export const ActionStock = ({ objet, id, action }: { objet: ObjetStock; id: stri
         {...commun}
         reference={article?.item_code ?? 'Article'}
         titre={`Archiver l'article ${article?.item_code ?? ''}`.trim()}
-        description="L'article archivé ne se propose plus aux saisies ; son historique et ses mouvements restent consultables."
-        motif="aucun"
+        description="L'article archivé ne se propose plus aux saisies ; son historique et ses mouvements restent consultables. Archivage refusé tant qu'un dépôt détient de l'article ; motif conservé au journal."
+        motif="obligatoire"
         libelleConfirmer="Archiver"
         danger
         interdit={droit ?? (article?.active === false ? 'Article déjà archivé.' : null)}
         messageSucces="Article archivé."
-        onExecuter={async () => {
-          const { error } = await supabase.from('stock_items').update({ active: false }).eq('id', id);
-          return error ? error.message : null;
-        }}
+        onExecuter={(motif) => rpc('changer_statut_article_stock', { p_id: id, p_actif: false, p_motif: motif })}
       />
     );
   }

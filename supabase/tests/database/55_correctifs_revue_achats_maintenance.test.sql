@@ -52,8 +52,10 @@ DELETE FROM public.settings WHERE key IN ('consultation_offres_minimum', 'achats
 -- R4-2 : un mouvement de pieces d'un ordre annule ne s'annule plus
 SELECT pg_temp.se_connecter('00000000-0000-4000-c550-000000000001');
 SET LOCAL ROLE authenticated;
+RESET ROLE;  -- mise en place hors API (T2-15 : plus d'ecriture directe)
 INSERT INTO public.maintenance_orders (id, vehicle_id, maintenance_type, title, description)
   VALUES ('00000000-0000-4000-c550-000000000021', '00000000-0000-4000-c550-0000000000b1', 'corrective', 'S1', 'TEST S1');
+SET LOCAL ROLE authenticated;
 SELECT public.mouvement_stock('00000000-0000-4000-c550-0000000000d1', 'entry', 10, NULL, '00000000-0000-4000-c550-0000000000c1');
 CREATE TEMP TABLE s1_sortie AS SELECT public.mouvement_stock('00000000-0000-4000-c550-0000000000d1', 'exit', 3, '00000000-0000-4000-c550-0000000000c1', NULL,
   now(), 1000, NULL, NULL, '00000000-0000-4000-c550-000000000021') AS id;
@@ -71,8 +73,10 @@ SELECT is(public.pieces_nettes_ordre('00000000-0000-4000-c550-000000000021'), 0,
 -- R4-2 : annulation d'une sortie d'un ordre ouvert, rattachee a l'ordre
 SELECT pg_temp.se_connecter('00000000-0000-4000-c550-000000000001');
 SET LOCAL ROLE authenticated;
+RESET ROLE;  -- mise en place hors API (T2-15 : plus d'ecriture directe)
 INSERT INTO public.maintenance_orders (id, vehicle_id, maintenance_type, title, description)
   VALUES ('00000000-0000-4000-c550-000000000024', '00000000-0000-4000-c550-0000000000b1', 'corrective', 'S1b', 'TEST S1b');
+SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE s1b AS SELECT public.mouvement_stock('00000000-0000-4000-c550-0000000000d1', 'exit', 2, '00000000-0000-4000-c550-0000000000c1', NULL,
   now(), 1000, NULL, NULL, '00000000-0000-4000-c550-000000000024') AS id;
 SELECT lives_ok($$SELECT public.annuler_mouvement_stock((SELECT id FROM s1b), 'Mauvais article')$$, 'R4-2 sortie d''un ordre ouvert annulable');
@@ -97,8 +101,10 @@ SET LOCAL ROLE authenticated;
 SELECT throws_ok($$INSERT INTO public.maintenance_orders (vehicle_id, site_id, maintenance_type, title, description)
   VALUES ('00000000-0000-4000-c550-0000000000b2', '00000000-0000-4000-c550-0000000000a1', 'corrective', 'S2b', 'TEST S2b')$$, '22023', NULL,
   'R4-1 site de l''ordre different du site de l''engin refuse');
+RESET ROLE;  -- mise en place hors API (T2-15 : plus d'ecriture directe)
 INSERT INTO public.maintenance_orders (id, vehicle_id, maintenance_type, title, description)
   VALUES ('00000000-0000-4000-c550-000000000025', '00000000-0000-4000-c550-0000000000b2', 'corrective', 'S2c', 'TEST S2c');
+SET LOCAL ROLE authenticated;
 RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-c550-000000000002');
 SET LOCAL ROLE authenticated;
@@ -112,13 +118,15 @@ RESET ROLE;
 -- R4-3 : engin fige apres imputation de pieces
 SELECT pg_temp.se_connecter('00000000-0000-4000-c550-000000000001');
 SET LOCAL ROLE authenticated;
+RESET ROLE;  -- mise en place hors API (T2-15 : plus d'ecriture directe)
 INSERT INTO public.maintenance_orders (id, vehicle_id, maintenance_type, title, description)
   VALUES ('00000000-0000-4000-c550-000000000023', '00000000-0000-4000-c550-0000000000b1', 'corrective', 'S3', 'TEST S3');
+SET LOCAL ROLE authenticated;
 SELECT public.mouvement_stock('00000000-0000-4000-c550-0000000000d1', 'exit', 1, '00000000-0000-4000-c550-0000000000c1', NULL,
   now(), 1000, NULL, NULL, '00000000-0000-4000-c550-000000000023');
-SELECT throws_ok($$UPDATE public.maintenance_orders SET vehicle_id = '00000000-0000-4000-c550-0000000000b2'
-  WHERE id = '00000000-0000-4000-c550-000000000023'$$, '22023', NULL, 'R4-3 engin de l''ordre fige apres sortie de pieces');
-SELECT lives_ok($$UPDATE public.maintenance_orders SET notes = 'Suivi' WHERE id = '00000000-0000-4000-c550-000000000023'$$,
+SELECT throws_ok($$SELECT public.definir_ordre_travail('00000000-0000-4000-c550-000000000023',
+  '{"vehicle_id":"00000000-0000-4000-c550-0000000000b2"}'::jsonb, 'Essai')$$, '22023', NULL, 'R4-3 engin de l''ordre fige apres sortie de pieces');
+SELECT lives_ok($$SELECT public.definir_ordre_travail('00000000-0000-4000-c550-000000000023', '{"notes":"Suivi"}'::jsonb, 'Suivi')$$,
   'R4-3 les autres champs restent modifiables');
 
 -- R4-6 : tables geofence_* non reprises (D-158), lecture seule : aucune

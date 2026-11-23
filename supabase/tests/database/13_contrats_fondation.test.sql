@@ -72,7 +72,8 @@ SELECT throws_ok($$DELETE FROM public.contrats WHERE id = '00000000-0000-4000-8d
 SELECT throws_ok($$INSERT INTO public.journal_contrats (table_cible, ligne_id, action) VALUES ('x', gen_random_uuid(), 'INSERT')$$,
   '42501', NULL, 'journal non modifiable directement');
 
-UPDATE public.societe SET nif = 'NIF-TEST' WHERE id = 1;
+-- T2-15 (D-200 proposee) : la fiche societe s'ecrit par definir_societe (motif).
+SELECT public.definir_societe('{"nif":"NIF-TEST"}'::jsonb, 'NIF communique');
 SELECT is((SELECT nif FROM public.societe WHERE id = 1), 'NIF-TEST', 'fiche societe modifiable (module parametres)');
 RESET ROLE;
 

@@ -42,11 +42,13 @@ INSERT INTO public.warehouses (id, name, code, warehouse_type, site_id) VALUES
 
 SELECT pg_temp.se_connecter('00000000-0000-4000-9a00-000000000001');
 SET LOCAL ROLE authenticated;
+RESET ROLE;  -- mise en place hors API (T2-15 : plus d'ecriture directe)
 INSERT INTO public.stock_items (id, item_code, name, unit_of_measure, minimum_threshold)
 VALUES ('00000000-0000-4000-9a00-0000000000f1', 'TEST-FILTRE-D044', 'Filtre a huile', 'piece', 5);
+SET LOCAL ROLE authenticated;
 SELECT throws_ok($$INSERT INTO public.stock_items (item_code, name, quantity_in_stock) VALUES ('TEST-X-D044', 'X', 100)$$,
   '42501', NULL, 'quantite non saisissable a la creation');
-SELECT throws_ok($$UPDATE public.stock_items SET quantity_in_stock = 50 WHERE id = '00000000-0000-4000-9a00-0000000000f1'$$,
+SELECT throws_ok($$SELECT public.definir_article_stock('00000000-0000-4000-9a00-0000000000f1', '{"quantity_in_stock":50}'::jsonb, 'Essai')$$,
   '42501', NULL, 'quantite non modifiable');
 SELECT throws_ok($$INSERT INTO public.stock_movements (movement_number, movement_type, stock_item_id, quantity, to_warehouse_id)
   VALUES ('X', 'entry', '00000000-0000-4000-9a00-0000000000f1', 10, '00000000-0000-4000-9a00-0000000000d1')$$,

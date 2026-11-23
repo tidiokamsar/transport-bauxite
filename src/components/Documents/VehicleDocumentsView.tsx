@@ -52,8 +52,11 @@ export const VehicleDocumentsView = () => {
   const expires = alertes.filter((a) => a.jours_restants < 0).length;
 
   const archiver = async (d: Ligne) => {
-    if (!window.confirm(`Archiver « ${d.document_name} » ? Il ne comptera plus dans les alertes.`)) return;
-    const { error } = await supabase.from('vehicle_documents').update({ status: 'archived' }).eq('id', d.id);
+    // Archivage motive par archiver_document_vehicule (lot T2, D-200 proposee).
+    const motif = window.prompt(`Archiver « ${d.document_name} » ? Il ne comptera plus dans les alertes.\nMotif de l'archivage (obligatoire, conservé au journal) :`);
+    if (motif === null) return;
+    if (!motif.trim()) { setErreur('Motif de l\'archivage obligatoire.'); return; }
+    const { error } = await supabase.rpc('archiver_document_vehicule', { p_id: d.id, p_motif: motif.trim() });
     if (error) { setErreur(error.message); return; }
     charger();
   };

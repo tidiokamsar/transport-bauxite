@@ -180,8 +180,9 @@ test.describe('Comptes (D-079)', () => {
       { fonction: 'definir_site_compte', corps: { p_utilisateur: 'u1', p_site: null, p_motif: 'Supervision de tous les sites' } },
       { fonction: 'definir_droit_module', corps: { p_utilisateur: 'u1', p_module: 'trips', p_niveau: 'ecriture', p_motif: 'Remplacement du dispatcheur' } },
     ]));
-    expect(patchs[0]).not.toHaveProperty('status');
-    expect(patchs[0]).not.toHaveProperty('site_id');
+    // Profil inchange : aucune ecriture du profil (lot T2, D-200 proposee :
+    // modifier_profil_utilisateur et changer_role_compte seulement sur changement).
+    expect(patchs).toHaveLength(0);
   });
 
   test('desactivation : jamais sur soi-meme, motif obligatoire, refus du serveur affiche', async ({ page }) => {

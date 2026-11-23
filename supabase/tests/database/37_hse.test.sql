@@ -39,7 +39,7 @@ INSERT INTO public.settings (key, value, category) VALUES ('controle_depart_exig
 
 -- Administrateur : liste des points
 SELECT pg_temp.se_connecter('00000000-0000-4000-a400-000000000001');
-SET LOCAL ROLE authenticated;
+-- Mise en place hors API (T2-15 : la liste s'ecrit par definir_point_controle_depart).
 INSERT INTO public.points_controle_depart (id, libelle, categorie, bloquant, ordre) VALUES
   ('00000000-0000-4000-a400-0000000000e1', 'Freins', 'freinage', true, 1),
   ('00000000-0000-4000-a400-0000000000e2', 'Retroviseurs', 'securite', false, 2);

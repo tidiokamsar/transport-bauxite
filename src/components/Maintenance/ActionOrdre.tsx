@@ -17,15 +17,14 @@ import { ACTIONS_ORDRE, COLONNES_ORDRE, MODULE_ORDRES, VUE_ORDRES, actionOrdreIn
 // (non vide). D-180 : les pieces ne sortent et ne reviennent plus en
 // saisie directe ; elles passent par les fiches FST et FRS du magasin
 // (mouvement_stock a la validation, ordre de travail sur la ligne).
-// Demarrer et terminer : mise a jour de maintenance_orders sous droits de
-// colonne, comme l'ecran d'origine (aucune fonction serveur dediee ; gardes
-// d'etat du declencheur garde_ordre_travail ; pas de motif conserve).
+// Demarrer et terminer : fonctions serveur demarrer_ordre_travail et
+// cloturer_ordre_travail (lot T2, D-200 proposee) : ouvert -> en cours ->
+// termine, heure et date posees par le serveur, journal des referentiels.
 
 const TITRES: Record<ActionOrdre, string> = {
   demarrer: 'Démarrer l\'ordre', terminer: 'Terminer l\'ordre', annuler: 'Annuler l\'ordre de travail',
   sortir: 'Sortir une pièce du stock', retourner: 'Retourner une pièce au stock', 'annuler-mouvement': 'Annuler un mouvement de pièce',
 };
-const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
 export const ActionOrdreVue = ({ id, action, requete }: { id: string; action: string; requete: Record<string, string> }) => {
   const { hasPermission } = useAuth();
@@ -129,9 +128,7 @@ export const ActionOrdreVue = ({ id, action, requete }: { id: string; action: st
       libelleConfirmer={demarrer ? 'Démarrer' : 'Terminer l\'ordre'}
       interdit={interditEtat}
       messageSucces={demarrer ? 'Ordre démarré.' : 'Ordre terminé.'}
-      onExecuter={() => executer(demarrer
-        ? supabase.from('maintenance_orders').update({ status: 'in_progress', started_at: new Date().toISOString() }).eq('id', id)
-        : supabase.from('maintenance_orders').update({ status: 'completed', completion_date: aujourdhui() }).eq('id', id))}
+      onExecuter={() => executer(supabase.rpc(demarrer ? 'demarrer_ordre_travail' : 'cloturer_ordre_travail', { p_id: id }))}
     />
   );
 };

@@ -9,6 +9,9 @@ import { entierOuNull } from '../../lib/formulaires';
 // joint (stockage indisponible) : la reference de la piece suffit. L'etat
 // d'expiration n'est plus fige a l'enregistrement : il est calcule a la
 // lecture depuis la date d'echeance. Aucune valeur par defaut inventee.
+// Ecriture par la fonction serveur definir_document_vehicule (lot T2,
+// D-200 proposee) : perimetre de l'engin, motif obligatoire pour modifier un
+// document enregistre, journal.
 
 export interface DocumentVehicule {
   id: string; vehicle_id: string; document_type: string; document_name: string; reference_number: string | null;
@@ -23,12 +26,14 @@ export const VehicleDocumentModal = ({ isOpen, onClose, onSuccess, document }: {
 }) => {
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState('');
+  const [motif, setMotif] = useState('');
   const [vehicules, setVehicules] = useState<{ id: string; registration: string; brand_model: string }[]>([]);
   const [f, setF] = useState({ vehicle_id: '', document_type: '', document_name: '', reference_number: '', issue_date: '', expiry_date: '', provider: '', cost: '', notes: '' });
 
   useEffect(() => {
     if (!isOpen) return;
     setErreur('');
+    setMotif('');
     supabase.from('vehicles').select('id, registration, brand_model').neq('status', 'sold').order('registration')
       .then(({ data }) => setVehicules((data ?? []) as { id: string; registration: string; brand_model: string }[]));
     setF({
@@ -44,20 +49,20 @@ export const VehicleDocumentModal = ({ isOpen, onClose, onSuccess, document }: {
   const lectureCout = entierOuNull(f.cost, 'Coût (GNF)');
   const cout = lectureCout.valeur;
   const pret = f.vehicle_id && f.document_type && f.document_name.trim() && (cout === null || cout >= 0)
-    && (!f.issue_date || !f.expiry_date || f.expiry_date >= f.issue_date);
+    && (!f.issue_date || !f.expiry_date || f.expiry_date >= f.issue_date) && (!document || motif.trim() !== '');
 
   const enregistrer = async () => {
     if (lectureCout.erreur) { setErreur(lectureCout.erreur); return; }
-    if (!pret) { setErreur('Véhicule, type et nom requis ; échéance après l\'émission ; coût positif'); return; }
+    if (!pret) { setErreur(`Véhicule, type et nom requis ; échéance après l'émission ; coût positif${document ? ' ; motif de la modification' : ''}`); return; }
     const corps = {
       vehicle_id: f.vehicle_id, document_type: f.document_type, document_name: f.document_name.trim(),
       reference_number: f.reference_number.trim() || null, issue_date: f.issue_date || null, expiry_date: f.expiry_date || null,
       provider: f.provider.trim() || null, cost: cout, notes: f.notes.trim() || null,
     };
     setBusy(true);
-    const { error } = document
-      ? await supabase.from('vehicle_documents').update(corps).eq('id', document.id)
-      : await supabase.from('vehicle_documents').insert({ ...corps, status: 'active' });
+    const { error } = await supabase.rpc('definir_document_vehicule', {
+      p_id: document?.id ?? null, p_donnees: corps, p_motif: document ? motif.trim() : null,
+    });
     setBusy(false);
     if (error) { setErreur(error.message); return; }
     onSuccess();
@@ -88,6 +93,7 @@ export const VehicleDocumentModal = ({ isOpen, onClose, onSuccess, document }: {
           <label>Date d'expiration<input type="date" value={f.expiry_date} onChange={(e) => poser('expiry_date', e.target.value)} className={CHAMP} /></label>
           <label>Coût (GNF)<input inputMode="decimal" value={f.cost} onChange={(e) => poser('cost', e.target.value)} className={CHAMP} /></label>
           <label className="sm:col-span-2">Notes<textarea rows={2} value={f.notes} onChange={(e) => poser('notes', e.target.value)} className={CHAMP} /></label>
+          {document && <label className="sm:col-span-2">Motif de la modification *<textarea rows={2} value={motif} onChange={(e) => setMotif(e.target.value)} className={CHAMP} /></label>}
           <p className="text-xs text-stone-500 sm:col-span-2">Pièce jointe indisponible tant que le stockage de fichiers n'est pas installé : noter la référence de la pièce.</p>
         </div>
     </Fenetre>

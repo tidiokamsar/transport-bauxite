@@ -88,9 +88,10 @@ test.describe('Flotte', () => {
       ],
     });
     const envois: Record<string, unknown>[] = [];
-    await page.route('**/rest/v1/vehicle_documents*', (route) => {
-      if (route.request().method() === 'POST') { envois.push(route.request().postDataJSON()); return route.fulfill({ status: 201, body: '' }); }
-      return route.fallback();
+    // Ecriture par definir_document_vehicule (lot T2, D-200 proposee).
+    await page.route('**/rest/v1/rpc/definir_document_vehicule', (route) => {
+      envois.push(route.request().postDataJSON());
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '"d9"' });
     });
     await aller(page, 'Documents');
     await expect(page.getByText('Expiré depuis 5 j')).toBeVisible();
@@ -106,6 +107,8 @@ test.describe('Flotte', () => {
     await d.getByLabel('Date d\'expiration').fill('2027-11-20');
     await d.getByRole('button', { name: 'Enregistrer' }).click();
     await expect.poll(() => envois.length).toBe(1);
-    expect(envois[0]).toMatchObject({ vehicle_id: 'v1', document_type: 'technical_inspection', expiry_date: '2027-11-20', issue_date: null, cost: null, status: 'active' });
+    expect(envois[0]).toMatchObject({ p_id: null, p_motif: null,
+      p_donnees: { vehicle_id: 'v1', document_type: 'technical_inspection', expiry_date: '2027-11-20', issue_date: null, cost: null } });
+    expect(envois[0]).not.toHaveProperty('p_donnees.status');
   });
 });

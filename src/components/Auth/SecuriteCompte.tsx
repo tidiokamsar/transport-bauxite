@@ -9,6 +9,10 @@ import { Delegations } from '../Settings/Delegations';
 // Securite du compte (D-045) : inscription d'un facteur TOTP, liste et
 // retrait des facteurs. L'administrateur active ensuite l'exigence aal2 pour
 // les operations sensibles (reglage settings mfa_exige, garde serveur D-040).
+// Ecriture par definir_reglage (lot T2, D-200 proposee) : administrateur,
+// motif obligatoire, journal ; l'activation n'est acceptee que d'une session
+// deja verifiee en deux etapes (aal2). L'activation est une decision du
+// proprietaire (KD-17, « toujours demander »).
 
 interface Facteur { id: string; friendly_name?: string; factor_type: string; status: string; created_at: string }
 interface Inscription { id: string; qr: string; secret: string }
@@ -24,6 +28,7 @@ export const SecuriteCompte = () => {
   const [erreur, setErreur] = useState('');
   const [message, setMessage] = useState('');
   const [enCours, setEnCours] = useState(false);
+  const [motifExigence, setMotifExigence] = useState('');
 
   const charger = useCallback(async () => {
     const [f, a] = await Promise.all([supabase.auth.mfa.listFactors(), supabase.auth.mfa.getAuthenticatorAssuranceLevel()]);
@@ -69,10 +74,9 @@ export const SecuriteCompte = () => {
       ? 'Exiger la double authentification pour les droits, les rectifications de tickets et la signature des factures ? Les comptes concernés doivent avoir inscrit leur facteur, sinon ces opérations leur seront refusées.'
       : 'Lever l\'exigence de double authentification pour les opérations sensibles ?';
     if (!window.confirm(texte)) return;
-    const { error } = await supabase.from('settings').upsert(
-      { key: 'mfa_exige', value: { value: String(actif) }, category: 'securite', description: 'Exiger aal2 pour les operations sensibles (D-040)' },
-      { onConflict: 'key' });
+    const { error } = await supabase.rpc('definir_reglage', { p_cle: 'mfa_exige', p_valeur: String(actif), p_motif: motifExigence.trim() });
     if (error) { setErreur(error.message); return; }
+    setMotifExigence('');
     setMessage(actif ? 'Exigence activée.' : 'Exigence levée.'); await charger();
   };
 
@@ -109,9 +113,12 @@ export const SecuriteCompte = () => {
 
     {estAdmin && <Panneau titre="Exigence pour les opérations sensibles (administrateur)">
       <p className="mb-3 text-sm text-stone-600">Quand l'exigence est active, le serveur refuse sans session vérifiée en deux étapes : la modification des droits par utilisateur, la rectification d'un ticket de pesée CBG et la signature d'une facture. Activez-la après l'inscription du facteur de chaque compte concerné (administrateur, directeur, chargé de contrats).</p>
+      <p className="mb-3 text-sm text-amber-800">L'activation est une décision du propriétaire : elle n'est acceptée que depuis une session déjà vérifiée en deux étapes, avec un motif conservé au journal.</p>
       <p className="mb-3 text-sm">État : {mfaExige === null ? '…' : mfaExige ? <Puce teinte="vert">Exigée</Puce> : <Puce teinte="gris">Non exigée</Puce>}</p>
-      {mfaExige === false && <button onClick={() => basculerExigence(true)} disabled={verifies.length === 0} title={verifies.length === 0 ? 'Activez d\'abord la double authentification de votre compte' : undefined} className="flex items-center gap-2 rounded-lg bg-stone-800 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><ShieldCheck className="h-4 w-4" /> Exiger</button>}
-      {mfaExige && <button onClick={() => basculerExigence(false)} className="flex items-center gap-2 rounded-lg border border-stone-300 px-4 py-2 text-sm"><ShieldOff className="h-4 w-4" /> Lever l'exigence</button>}
+      {mfaExige !== null && <label className="mb-3 block text-sm">Motif *
+        <input aria-label="Motif du changement d'exigence" value={motifExigence} onChange={(e) => setMotifExigence(e.target.value)} className="mt-1 w-full max-w-lg rounded border border-stone-300 px-3 py-2 text-sm" /></label>}
+      {mfaExige === false && <button onClick={() => basculerExigence(true)} disabled={verifies.length === 0 || niveau !== 'aal2' || !motifExigence.trim()} title={verifies.length === 0 ? 'Activez d\'abord la double authentification de votre compte' : niveau !== 'aal2' ? 'Reconnectez-vous avec votre second facteur' : !motifExigence.trim() ? 'Motif obligatoire' : undefined} className="flex items-center gap-2 rounded-lg bg-stone-800 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><ShieldCheck className="h-4 w-4" /> Exiger</button>}
+      {mfaExige && <button onClick={() => basculerExigence(false)} disabled={!motifExigence.trim()} title={!motifExigence.trim() ? 'Motif obligatoire' : undefined} className="flex items-center gap-2 rounded-lg border border-stone-300 px-4 py-2 text-sm disabled:opacity-50"><ShieldOff className="h-4 w-4" /> Lever l'exigence</button>}
     </Panneau>}
 
     <Delegations />

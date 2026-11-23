@@ -6,7 +6,9 @@ import { CLES_REGLAGES, REGLAGES, valeurAffichee, valeurValide, type Reglage } f
 // Parametres generaux (D-061) : uniquement les reglages lus par le serveur,
 // avec leur effet reel. Ceux qui ont un ecran dedie y restent modifiables
 // (lecture seule ici). Aucune valeur n'est proposee par defaut : une cle
-// absente applique le comportement indique.
+// absente applique le comportement indique. Ecriture par definir_reglage
+// (lot T2, D-200 proposee) : administrateur, liste blanche des cles, motif
+// obligatoire, journal avant et apres.
 
 export const ReglagesServeur = ({ peutEcrire }: { peutEcrire: boolean }) => {
   const [valeurs, setValeurs] = useState<Record<string, string> | null>(null);
@@ -14,6 +16,7 @@ export const ReglagesServeur = ({ peutEcrire }: { peutEcrire: boolean }) => {
   const [erreur, setErreur] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [motif, setMotif] = useState('');
 
   const charger = useCallback(async () => {
     const { data, error } = await supabase.from('settings').select('key, value').in('key', CLES_REGLAGES);
@@ -32,13 +35,12 @@ export const ReglagesServeur = ({ peutEcrire }: { peutEcrire: boolean }) => {
     const saisie = (saisies[r.cle] ?? '').trim();
     setErreur(''); setMessage('');
     if (!valeurValide(r, saisie)) { setErreur(`${r.libelle} : ${r.type === 'booleen' ? 'choisissez oui ou non' : r.type === 'entier' ? 'nombre entier attendu' : 'nombre positif attendu'}.`); return; }
+    if (!motif.trim()) { setErreur('Motif du changement obligatoire (conservé au journal).'); return; }
     setBusy(true);
-    const { error } = await supabase.from('settings').upsert(
-      { key: r.cle, value: { value: saisie }, category: 'serveur', description: `${r.libelle} (${r.lecteur})` },
-      { onConflict: 'key' },
-    );
+    const { error } = await supabase.rpc('definir_reglage', { p_cle: r.cle, p_valeur: saisie, p_motif: motif.trim() });
     setBusy(false);
     if (error) { setErreur(error.message); return; }
+    setMotif('');
     setMessage(`${r.libelle} : enregistré.`);
     await charger();
   };
@@ -49,6 +51,8 @@ export const ReglagesServeur = ({ peutEcrire }: { peutEcrire: boolean }) => {
         Seuls ces réglages ont un effet : ils sont lus par les fonctions serveur indiquées. Une clé absente applique le comportement décrit.
       </p>
       {erreur && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {peutEcrire && <label className="mb-3 block text-sm">Motif du changement *
+        <input aria-label="Motif du changement de réglage" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Conservé au journal avec l'ancienne et la nouvelle valeur" className="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm" /></label>}
       {message && <p role="status" className="mb-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
       {valeurs === null ? <p className="text-sm">Chargement…</p> : (
         <ul className="divide-y divide-stone-100">

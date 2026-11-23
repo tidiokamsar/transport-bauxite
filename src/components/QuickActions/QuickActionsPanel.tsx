@@ -30,26 +30,6 @@ export default function QuickActionsPanel({ onNavigate }: QuickActionsPanelProps
   const [loading, setLoading] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const logAction = async (
-    actionType: string,
-    actionName: string,
-    status: 'success' | 'failed',
-    executionTimeMs: number,
-    error?: string
-  ) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    await supabase.from('quick_actions_log').insert({
-      user_id: user.id,
-      action_type: actionType,
-      action_name: actionName,
-      execution_time_ms: executionTimeMs,
-      status,
-      error_message: error
-    });
-  };
-
   const showMessage = (type: 'success' | 'error', text: string) => {
     setMessage({ type, text });
     setTimeout(() => setMessage(null), 3000);
@@ -83,18 +63,14 @@ export default function QuickActionsPanel({ onNavigate }: QuickActionsPanelProps
       color: 'bg-indigo-500 hover:bg-indigo-600',
       action: async () => {
         setLoading('driver-status');
-        const debut = performance.now();
         const { count, error } = await supabase
           .from('drivers')
           .select('id', { count: 'exact', head: true })
           .eq('status', 'active');
-        const duree = Math.round(performance.now() - debut);
 
         if (error) {
-          await logAction('check', 'Driver Status', 'failed', duree, error.message);
           showMessage('error', 'Impossible de lire le statut des chauffeurs');
         } else {
-          await logAction('check', 'Driver Status', 'success', duree);
           showMessage('success', `${count ?? 0} chauffeur(s) au statut actif`);
         }
         setLoading(null);

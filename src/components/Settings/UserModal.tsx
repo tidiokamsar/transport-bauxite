@@ -25,6 +25,8 @@ interface UserForm {
   global: boolean;
   motifGlobal: string;
   motifDroits: string;
+  /** Motif d'une modification du profil ou du role d'un compte existant (lot T2, D-200 proposee). */
+  motifProfil: string;
 }
 
 const FORMULAIRE_VIDE: UserForm = {
@@ -40,7 +42,13 @@ const FORMULAIRE_VIDE: UserForm = {
   global: false,
   motifGlobal: '',
   motifDroits: '',
+  motifProfil: '',
 };
+
+// Champs du profil modifiables par modifier_profil_utilisateur ; le role
+// passe par changer_role_compte (motif, journal, jamais son propre role).
+type ChampsProfil = Pick<UserForm, 'full_name' | 'phone' | 'department' | 'photo_url' | 'role'>;
+const PROFIL_VIDE: ChampsProfil = { full_name: '', phone: '', department: '', photo_url: '', role: '' };
 
 // Roles de l'enum user_role (D-010, D-012) ; les droits de chacun sont
 // ceux de la matrice role_permissions, appliques par le serveur (D-021).
@@ -108,6 +116,7 @@ export const UserModal = ({ isOpen, onClose, userId, onSuccess }: UserModalProps
   const [sites, setSites] = useState<{ id: string; name: string }[]>([]);
   const [erreurSites, setErreurSites] = useState('');
   const [siteInitial, setSiteInitial] = useState('');
+  const [profilInitial, setProfilInitial] = useState<ChampsProfil>(PROFIL_VIDE);
   const [formData, setFormData] = useState<UserForm>(FORMULAIRE_VIDE);
 
   useEffect(() => {
@@ -154,6 +163,10 @@ export const UserModal = ({ isOpen, onClose, userId, onSuccess }: UserModalProps
         global: !data.site_id,
       });
       setSiteInitial(data.site_id || '');
+      setProfilInitial({
+        full_name: data.full_name || '', phone: data.phone || '', department: data.department || 'Opérations',
+        photo_url: data.photo_url || '', role: data.role || 'driver',
+      });
     }
 
     const { data: droits, error: erreurDroits } = await supabase
@@ -177,6 +190,7 @@ export const UserModal = ({ isOpen, onClose, userId, onSuccess }: UserModalProps
   const resetForm = () => {
     setFormData(FORMULAIRE_VIDE);
     setSiteInitial('');
+    setProfilInitial(PROFIL_VIDE);
     setDroitsModules([]);
     setChoixDroits({});
   };
@@ -193,11 +207,16 @@ export const UserModal = ({ isOpen, onClose, userId, onSuccess }: UserModalProps
     : (!formData.site ? "Site d'affectation obligatoire (ou cocher « compte global » avec un motif)." : '');
   const erreurDroits = changementsDroits.length > 0 && !formData.motifDroits.trim()
     ? 'Motif du changement de droits obligatoire.' : '';
+  const profilChange = Boolean(userId) && (['full_name', 'phone', 'department', 'photo_url'] as const)
+    .some((k) => formData[k].trim() !== profilInitial[k].trim());
+  const roleChange = Boolean(userId) && formData.role !== profilInitial.role;
+  const erreurProfil = (profilChange || roleChange) && !formData.motifProfil.trim()
+    ? 'Motif de la modification du compte obligatoire (conservé au journal).' : '';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (erreurPerimetre || erreurDroits) {
-      setErreur(erreurPerimetre || erreurDroits);
+    if (erreurPerimetre || erreurDroits || erreurProfil) {
+      setErreur(erreurPerimetre || erreurDroits || erreurProfil);
       return;
     }
     setLoading(true);
@@ -205,21 +224,22 @@ export const UserModal = ({ isOpen, onClose, userId, onSuccess }: UserModalProps
 
     try {
       if (userId) {
-        // Statut et site ne passent pas par cette mise a jour : ils ont
-        // leurs fonctions serveur (motif et journal, D-079).
-        const { error } = await supabase
-          .from('profiles')
-          .update({
-            full_name: formData.full_name,
-            phone: formData.phone,
-            role: formData.role,
-            department: formData.department,
-            photo_url: formData.photo_url,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', userId);
-
-        if (error) throw error;
+        // Profil, role, statut et site : chacun sa fonction serveur (motif et
+        // journal, D-079, lot T2 D-200 proposee) ; rien ne part sans changement.
+        if (profilChange) {
+          const { error } = await supabase.rpc('modifier_profil_utilisateur', {
+            p_utilisateur: userId,
+            p_donnees: { full_name: formData.full_name, phone: formData.phone, department: formData.department, photo_url: formData.photo_url },
+            p_motif: formData.motifProfil.trim(),
+          });
+          if (error) throw error;
+        }
+        if (roleChange) {
+          const { error } = await supabase.rpc('changer_role_compte', {
+            p_utilisateur: userId, p_role: formData.role, p_motif: formData.motifProfil.trim(),
+          });
+          if (error) throw error;
+        }
 
         if (perimetreChange) {
           const { error: erreurSite } = await supabase.rpc('definir_site_compte', {
@@ -466,6 +486,22 @@ export const UserModal = ({ isOpen, onClose, userId, onSuccess }: UserModalProps
               </select>
             </div>
           </div>
+
+          {(profilChange || roleChange) && (
+            <div>
+              <label htmlFor="compte-motif-profil" className="block text-sm font-medium text-slate-700 mb-2">
+                Motif de la modification du compte *
+              </label>
+              <input
+                id="compte-motif-profil"
+                value={formData.motifProfil}
+                onChange={(e) => setFormData({ ...formData, motifProfil: e.target.value })}
+                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Ex. changement de poste, correction du nom"
+              />
+              <p className="text-xs text-slate-500 mt-1">Conservé au journal des comptes (noms des champs modifiés, ancien et nouveau rôle).</p>
+            </div>
+          )}
 
           {formData.global && (!userId || perimetreChange) && (
             <div>

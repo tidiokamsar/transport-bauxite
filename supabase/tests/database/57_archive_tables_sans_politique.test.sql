@@ -136,9 +136,15 @@ SELECT is((SELECT count(*)::int FROM public.iot_gps_readings WHERE device_id LIK
   'sans droit GPS ni IoT : aucune mesure');
 
 -- Journal des actions rapides : personnel ----------------------------------------
-SELECT lives_ok($$INSERT INTO public.quick_actions_log (user_id, action_type, action_name)
-  VALUES ('00000000-0000-4000-d710-000000000002', 'test', 'Action D710')$$,
-  'chacun journalise ses propres actions rapides');
+-- T2-14 (D-200 proposee) : journal des actions rapides abandonne, plus
+-- aucune ecriture du navigateur ; lecture personnelle conservee.
+SELECT throws_ok($$INSERT INTO public.quick_actions_log (user_id, action_type, action_name)
+  VALUES ('00000000-0000-4000-d710-000000000002', 'test', 'Action D710')$$, '42501', NULL,
+  'journal des actions rapides abandonne : plus d''ecriture directe');
+RESET ROLE;  -- ligne posee hors API pour le controle de lecture
+INSERT INTO public.quick_actions_log (user_id, action_type, action_name)
+  VALUES ('00000000-0000-4000-d710-000000000002', 'test', 'Action D710');
+SET LOCAL ROLE authenticated;
 SELECT throws_ok($$INSERT INTO public.quick_actions_log (user_id, action_type, action_name)
   VALUES ('00000000-0000-4000-d710-000000000001', 'test', 'Usurpation D710')$$, '42501', NULL,
   'pas d''ecriture au nom d''un autre');
