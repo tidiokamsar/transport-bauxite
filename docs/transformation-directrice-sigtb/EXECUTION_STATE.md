@@ -6,7 +6,7 @@ A lire en premier a chaque reprise de session.
 |---|---|
 | Mandat | Transformation autonome du 2026-11-23 ; seules les operations reelles irreversibles, les depenses, les engagements contractuels et le deploiement en production attendent une autorisation |
 | Methode | Un agent par lot, chacun dans sa copie git (worktree) avec plages de migrations et de tests reservees ; relecture independante par agent avant toute fusion touchant RLS, SECURITY DEFINER, argent ou migration ; rejeu complet seul avant fusion ; fusion par la coordination |
-| Production | DEPLOYEE le 2026-11-23 08:30 UTC : version `820c13a` (PR #181 a #193), 158 migrations, autorisation du proprietaire ; restauration testee IDENTIQUE |
+| Production | DEPLOYEE : `820c13a` le 2026-11-23 08:30 UTC (PR #181 a #193, 158 migrations, restauration IDENTIQUE), puis `7dc90b2` le 2026-11-23 19:05 UTC (lot T4, aucune migration) ; autorisation du proprietaire |
 | CI GitHub | Ne demarre pas (compte bloque pour facturation, D-015) : seule la CI locale fait foi |
 
 ## Livraisons fusionnees (2026-11-23)
@@ -31,7 +31,7 @@ Dernier rejeu complet : 150 migrations, 98 fichiers pgTAP verts.
 | Lot | Etat |
 |---|---|
 | T5 couts et pilotage | FUSIONNE (PR #192, D-197) et DEPLOYE |
-| T4 routes, pages, charte graphique | A lancer apres T5 (touche tous les ecrans) |
+| T4 routes, pages, charte graphique | FUSIONNE (PR #195, #196 ; D-201, D-202) et DEPLOYE (`7dc90b2`) ; restes dans `livraisons/T4_ROUTES.md` et `T4_CHARTE.md` |
 
 ## Restes identifies (a planifier)
 

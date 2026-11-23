@@ -33,3 +33,4 @@ Une ligne par action significative ; dates par `date -u`.
 | 2026-11-23 | D-199 | Erratum : site d'exploitation Sangaredi (pas Nimba), signale par le proprietaire | CLAUDE.md et registre des decisions |
 | 2026-11-23 | T5, T2 suite | PR #192 (D-197) et #193 (D-200) fusionnees apres revues independantes (disponibilite masquee sans droit maintenance, nature du contrat dans les couts, levee de mfa_exige en aal2) | rejeu 158 migrations, 105 fichiers pgTAP |
 | 2026-11-23 | Deploiement | `820c13a` en production sur autorisation du proprietaire | pgTAP serveur vert, REST 401, base non redemarree, RESTAURATION IDENTIQUE |
+| 2026-11-23 | T4 | PR #195 (charte) et #196 (routes, pages, Mon travail) fusionnees ; deploiement `7dc90b2` | pgTAP serveur vert, REST 401, nouvelles adresses 200 |
