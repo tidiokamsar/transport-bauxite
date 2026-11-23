@@ -18,7 +18,15 @@
      une decision du proprietaire ; la fonction l'accepte de
      l'administrateur, motivee, et seulement depuis une session deja
      verifiee en deux etapes (aal2), pour qu'un administrateur ne se retire
-     pas l'acces aux operations sensibles. Aucune migration ne l'active.
+     pas l'acces aux operations sensibles. Une fois l'exigence active, toute
+     ecriture de la cle (levee comprise) exige aussi aal2 : sinon une
+     session aal1 leverait l'exigence pour contourner la garde aal2
+     (constat de relecture). Facteur perdu : remise a false par le role de
+     service (psql ou cle service_role, hors API des comptes), consignee au
+     journal d'exploitation. Aucune migration ne l'active.
+     `carte_tuiles_url` (fond de carte, D-156) admise dans la liste blanche ;
+     `carte_couleurs` (objet jsonb) et `geoloc_note_version_en_vigueur`
+     (note D-151) ne s'ecrivent plus par l'API : migration ou role de service.
   3. Fiche societe (`societe`, droit `settings` ou administrateur) :
      `definir_societe(p_donnees, p_motif)` : mentions imprimees sur les
      factures, motif obligatoire, journal avant et apres.
@@ -141,7 +149,7 @@ AS $$
       'alerte_inspection_retard_active', 'alerte_immobilisation_longue_h', 'alerte_ecart_carburant_l',
       'alerte_voyage_sans_ticket_h', 'tolerance_poids_cbg_t', 'tolerance_controle_loueur_pct',
       'fournisseurs_alerte_documents_jours', 'consultation_offres_minimum', 'contrats_alerte_echeance_jours',
-      'chauffeur_code_essais_max', 'chauffeur_code_blocage_minutes')
+      'chauffeur_code_essais_max', 'chauffeur_code_blocage_minutes', 'carte_tuiles_url')
     OR coalesce(p_cle ~ '^gps_[a-z_]+$', false);
 $$;
 REVOKE EXECUTE ON FUNCTION public.reglage_generique(text) FROM PUBLIC, anon;
@@ -166,14 +174,15 @@ BEGIN
     RAISE EXCEPTION 'Reglage % : cle non modifiable par cette fonction', coalesce(p_cle, '(vide)') USING ERRCODE = '42501';
   END IF;
   v_motif := public.motif_obligatoire(p_motif, 'modifier un reglage serveur');
+  SELECT to_jsonb(s) INTO v_avant FROM public.settings s WHERE s.key = p_cle FOR UPDATE;
   -- KD-17 : l'activation de la double authentification reste une decision du
-  -- proprietaire ; elle n'est acceptee que d'une session deja aal2.
-  IF p_cle = 'mfa_exige' AND v_val = 'true'
+  -- proprietaire ; elle n'est acceptee que d'une session deja aal2, et une
+  -- exigence active ne se leve (ni ne se reecrit) qu'en aal2.
+  IF p_cle = 'mfa_exige' AND (v_val = 'true' OR (v_avant -> 'value' ->> 'value') = 'true')
      AND coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'aal', '') <> 'aal2' THEN
-    RAISE EXCEPTION 'Exiger la double authentification : connectez-vous d''abord avec votre second facteur (session aal2)'
+    RAISE EXCEPTION 'Double authentification : connectez-vous d''abord avec votre second facteur (session aal2)'
       USING ERRCODE = '42501';
   END IF;
-  SELECT to_jsonb(s) INTO v_avant FROM public.settings s WHERE s.key = p_cle FOR UPDATE;
   INSERT INTO public.settings (key, value, category, description, updated_by)
   VALUES (p_cle, jsonb_build_object('value', v_val),
     CASE p_cle WHEN 'mfa_exige' THEN 'securite' WHEN 'controle_depart_exige' THEN 'hse' ELSE 'serveur' END,

@@ -15,7 +15,7 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated', 'aal', p_aal)::text END, true);
 $$;
 
-SELECT plan(30);
+SELECT plan(35);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-b142-000000000001', 'admin.t142@exemple.invalid'),
@@ -75,6 +75,26 @@ SELECT throws_ok($$ SELECT public.definir_reglage('mfa_exige', 'true', 'Essai d'
   '42501', NULL, 'activation de mfa_exige refusee hors session aal2');
 SELECT lives_ok($$ SELECT public.definir_reglage('mfa_exige', 'false', 'Etat explicite : non exige') $$,
   'mfa_exige posee a false avec motif');
+RESET ROLE;
+-- Relecture : exigence active (dans cette transaction annulee seulement),
+-- la levee en aal1 est refusee ; elle n'est possible qu'en aal2.
+SELECT pg_temp.se_connecter('00000000-0000-4000-b142-000000000001', 'aal2');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT public.definir_reglage('mfa_exige', 'true', 'Essai en transaction annulee') $$,
+  'activation acceptee d''une session aal2');
+RESET ROLE;
+SELECT pg_temp.se_connecter('00000000-0000-4000-b142-000000000001', 'aal1');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT public.definir_reglage('mfa_exige', 'false', 'Contournement') $$,
+  '42501', NULL, 'exigence active : levee refusee en aal1');
+SELECT throws_ok($$ SELECT public.changer_role_compte('00000000-0000-4000-b142-000000000003', 'admin', 'Promotion') $$,
+  '42501', NULL, 'exigence active : changement de role refuse en aal1 (garde aal2 du journal des comptes)');
+RESET ROLE;
+SELECT is((SELECT value ->> 'value' FROM public.settings WHERE key = 'mfa_exige'), 'true', 'exigence toujours active apres la tentative aal1');
+SELECT pg_temp.se_connecter('00000000-0000-4000-b142-000000000001', 'aal2');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT public.definir_reglage('mfa_exige', 'false', 'Fin de l''essai') $$,
+  'levee acceptee en aal2');
 RESET ROLE;
 SELECT is((SELECT value ->> 'value' FROM public.settings WHERE key = 'mfa_exige'), 'false', 'mfa_exige reste a false');
 SELECT is((SELECT operation || '|' || (apres -> 'value' ->> 'value') || '|' || motif FROM public.journal_referentiels

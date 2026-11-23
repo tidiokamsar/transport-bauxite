@@ -24,7 +24,7 @@ LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
   SELECT quantity_in_stock FROM public.stock_items WHERE id = p_id;
 $$;
 
-SELECT plan(47);
+SELECT plan(48);
 
 -- Donnees de test (sans JWT : gardes inactives).
 INSERT INTO auth.users (id, email) VALUES
@@ -91,6 +91,11 @@ SELECT is((SELECT requested_by FROM public.maintenance_orders WHERE id = '000000
   '00000000-0000-4000-9d00-000000000001'::uuid, 'demandeur = compte connecte');
 SELECT throws_ok($$SELECT public.definir_ordre_travail('00000000-0000-4000-9d00-000000000021', '{"work_order_number":"X"}'::jsonb, 'Essai')$$,
   '42501', NULL, 'numero non modifiable');
+-- Garde de la donnee (garde_ordre_travail), hors API : s'applique a tout chemin authentifie.
+RESET ROLE;
+SELECT throws_ok($$UPDATE public.maintenance_orders SET work_order_number = 'X' WHERE id = '00000000-0000-4000-9d00-000000000021'$$,
+  '42501', 'Le numero d''un ordre de travail ne se modifie pas', 'garde_ordre_travail : numero fige meme hors API');
+SET LOCAL ROLE authenticated;
 SELECT throws_ok($$SELECT public.definir_ordre_travail('00000000-0000-4000-9d00-000000000021', '{"status":"cancelled"}'::jsonb, 'Essai')$$,
   '42501', NULL, 'annulation directe refusee');
 SELECT throws_ok($$SELECT public.annuler_ordre_travail('00000000-0000-4000-9d00-000000000021', ' ')$$,
