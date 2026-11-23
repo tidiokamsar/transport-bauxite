@@ -24,7 +24,12 @@ describe('routeur v2 sans # (lot T4, KD-11)', () => {
     expect(lireRoute('/pilotage/analyses/cout-tonne').vue).toBe('tco-analysis');
     expect(lireRoute('/pilotage/analyses/flotte?onglet=fiabilite')).toEqual({ vue: 'fleet-health', mode: 'liste', requete: { onglet: 'fiabilite' } });
     expect(lireRoute('/operations/rotations/t1')).toEqual({ vue: 'trips', mode: 'detail', id: 't1', requete: {} });
-    expect(lireRoute('/admin/utilisateurs').requete).toEqual({ onglet: 'users' });
+    // Administration et Dispatch decoupes en pages (lot T4 restes).
+    expect(lireRoute('/admin/utilisateurs')).toEqual({ vue: 'admin-utilisateurs', mode: 'liste', requete: {} });
+    expect(lireRoute('/admin/utilisateurs/u1/desactiver')).toEqual({ vue: 'admin-utilisateurs', mode: 'action', id: 'u1', action: 'desactiver', requete: {} });
+    expect(lireRoute('/operations/dispatch/supervision')).toEqual({ vue: 'dispatch-supervision', mode: 'liste', requete: {} });
+    expect(lireRoute('/operations/dispatch/shift/preparer')).toEqual({ vue: 'dispatch-shift', mode: 'detail', id: 'preparer', requete: {} });
+    expect(lireRoute('/operations/dispatch/t1/modifiee')).toEqual({ vue: 'dispatch', mode: 'action', id: 't1', action: 'modifiee', requete: {} });
   });
 
   it('lit la requete et tolere un segment mal encode', () => {
@@ -81,7 +86,7 @@ describe('anciennes adresses #/ (favoris, liens du serveur, courriels)', () => {
     expect(adresseCanonique('#/op-planification')).toBe('/operations/planification');
     expect(adresseCanonique('#/fiches')).toBe('/validations');
     expect(adresseCanonique('#/fiches/f1')).toBe('/operations/fiches/f1');
-    expect(adresseCanonique('#/catalogue-fiches')).toBe('/admin/parametres?onglet=catalogue-fiches');
+    expect(adresseCanonique('#/catalogue-fiches')).toBe('/admin/catalogue-fiches');
     expect(adresseCanonique('#/operations?date=2026-11-23')).toBe('/pilotage/commandement?date=2026-11-23&onglet=operations');
     expect(adresseCanonique('#/mon-poste')).toBe('/mon-travail');
   });

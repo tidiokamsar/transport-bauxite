@@ -42,6 +42,11 @@ export interface DefRoute {
   horsMenu?: 'plus-tard' | 'non-repris' | 'cache';
   /** Sous-titre de l'en-tete quand il differe du libelle. */
   sousTitre?: string;
+  /**
+   * Sous-page d'un ecran decoupe (lot T4 restes : Administration, Dispatch) :
+   * entree du menu mise en evidence et module du fil d'Ariane.
+   */
+  parent?: string;
 }
 
 const d = (vue: string, chemin: string, pilier: Pilier, libelle: string, droit: DroitRoute, extra: Partial<DefRoute> = {}): DefRoute =>
@@ -71,6 +76,12 @@ export const ROUTES: DefRoute[] = [
   d('planification', '/operations/planification', 'operations', 'Planification', ['planning']),
   d('postes', '/operations/postes', 'operations', 'Postes de travail', ['trips']),
   d('dispatch', '/operations/dispatch', 'operations', 'Dispatch', ['trips']),
+  // Sous-pages du Dispatch (lot T4 restes) : memes donnees, meme droit.
+  ...([
+    ['recommandations', 'Recommandations'], ['ressources', 'Ressources'], ['simulation', 'Simulation'],
+    ['voyages', 'Voyages par état'], ['supervision', 'Supervision'], ['shift', 'Shift et préparation'], ['journal', 'Journal'],
+  ] as const).map(([seg, lib]) => d(`dispatch-${seg}`, `/operations/dispatch/${seg}`, 'operations', `Dispatch : ${lib.toLowerCase()}`, ['trips'],
+    { horsMenu: 'cache', parent: 'dispatch', sousTitre: `Dispatch : ${lib.toLowerCase()}` })),
   d('trips', '/operations/voyages', 'operations', 'Voyages & Rotations', ['trips']),
   d('kilometrage', '/operations/kilometrage', 'operations', 'Kilométrage', ['trips']),
   d('tickets-cbg', '/operations/pesee', 'operations', 'Pesée CBG', ['trips']),
@@ -128,6 +139,14 @@ export const ROUTES: DefRoute[] = [
   d('hse-prevention', '/rh-hse/prevention', 'rh-hse', 'Prévention HSE', ['trips']),
   // 10. Administration (Sites, Shifts, Infrastructures : KD-10)
   d('settings', '/admin/parametres', 'admin', 'Paramètres', ['settings']),
+  // Pages de l'Administration (lot T4 restes, ex-onglets de Parametres).
+  ...([
+    ['utilisateurs', 'utilisateurs', 'Utilisateurs'], ['organisations', 'organisations', 'Organisations'],
+    ['affectations', 'affectations', 'Affectations multisites'], ['delegations', 'delegations', 'Délégations'],
+    ['connexions', 'journal-connexions', 'Journal de connexion'], ['referentiels', 'referentiels', 'Référentiels et numérotation'],
+    ['catalogue-fiches', 'catalogue-fiches', 'Catalogue des fiches et cachets'], ['pneus', 'pneus', 'Paramétrage des pneus'],
+    ['reglages', 'reglages', 'Réglages généraux'],
+  ] as const).map(([id, seg, lib]) => d(`admin-${id}`, `/admin/${seg}`, 'admin', lib, ['settings'], { horsMenu: 'cache', parent: 'settings' })),
   d('sites', '/admin/sites', 'admin', 'Sites', ['settings']),
   d('shifts', '/admin/shifts', 'admin', 'Shifts', ['settings', 'planning', 'trips']),
   d('infrastructures', '/admin/infrastructures', 'admin', 'Infrastructures et fermetures', ['trips']),
@@ -168,7 +187,7 @@ export const ANCIENNES_VUES: Record<string, { vue: string; onglet?: string; list
   'op-supervision': { vue: 'centre-pilotage' },
   operations: { vue: 'centre-pilotage', onglet: 'operations', liste: true },
   fiches: { vue: 'mes-validations', liste: true },
-  'catalogue-fiches': { vue: 'settings', onglet: 'catalogue-fiches' },
+  'catalogue-fiches': { vue: 'admin-catalogue-fiches' },
   'mon-poste': { vue: 'mon-travail' },
   'predictive-maintenance': { vue: 'fleet-health', onglet: 'fiabilite' },
   'driver-behavior': { vue: 'fleet-health', onglet: 'chauffeurs' },
@@ -182,14 +201,6 @@ export const ANCIENNES_VUES: Record<string, { vue: string; onglet?: string; list
 export const ALIAS_CHEMINS: { chemin: string; vue: string; requete?: Record<string, string> }[] = [
   { chemin: '/flotte/camions', vue: 'vehicles' },
   { chemin: '/operations/rotations', vue: 'trips' },
-  { chemin: '/admin/utilisateurs', vue: 'settings', requete: { onglet: 'users' } },
-  { chemin: '/admin/organisations', vue: 'settings', requete: { onglet: 'organisations' } },
-  { chemin: '/admin/affectations', vue: 'settings', requete: { onglet: 'affectations' } },
-  { chemin: '/admin/delegations', vue: 'settings', requete: { onglet: 'delegations' } },
-  { chemin: '/admin/journal-connexions', vue: 'settings', requete: { onglet: 'connexions' } },
-  { chemin: '/admin/referentiels', vue: 'settings', requete: { onglet: 'referentiels' } },
-  { chemin: '/admin/catalogue-fiches', vue: 'settings', requete: { onglet: 'catalogue-fiches' } },
-  { chemin: '/admin/reglages', vue: 'settings', requete: { onglet: 'general' } },
 ];
 
 /**
