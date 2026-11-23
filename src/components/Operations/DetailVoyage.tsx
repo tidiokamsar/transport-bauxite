@@ -15,6 +15,7 @@ import { ListePieces } from '../ui/PiecesJointes';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { IncidentVoyage } from '../Trips/IncidentVoyage';
 import { DossierRotation } from '../Trips/DossierRotation';
+import { StatutAdministratifVoyage } from '../Trips/StatutAdministratifVoyage';
 import { EcartsRotationVoyage } from '../Trips/EcartsRotation';
 import { DossierTransversal, LienModule } from './DossierTransversal';
 import { DocumentsVoyage } from '../Documents/DocumentsVoyage';
@@ -176,7 +177,8 @@ export const DetailVoyage = ({ id }: { id: string }) => {
         reference={voyage?.reference ?? 'Voyage'}
         titre={voyage ? `Voyage ${voyage.reference}` : undefined}
         statut={voyage && ph ? { libelle: `${estEtat(etat) ? ETATS[etat].libelle : etat}${suspendu ? ' (suspendu)' : ''}`, teinte: suspendu ? 'rouge' : ph.teinte } : null}
-        resume={libelles ? <>{libelles.origine} → {libelles.destination} · {voyage?.planned_date} · camion {libelles.camion} · chauffeur {libelles.chauffeur}</> : null}
+        resume={libelles ? <>{libelles.origine} → {libelles.destination} · {voyage?.planned_date} · camion {libelles.camion} · chauffeur {libelles.chauffeur}
+          <StatutAdministratifVoyage tripId={id} vehiculeId={voyage?.vehicle_id} ficheId={fr?.fiche_id} /></> : null}
         actions={actions}
         chargement={chargement}
         erreur={erreur}
