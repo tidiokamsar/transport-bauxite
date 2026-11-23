@@ -57,6 +57,7 @@ export const ROUTES: DefRoute[] = [
   d('mes-validations', '/validations', 'accueil', 'Mes validations', ['dashboard']),
   d('notifications', '/notifications', 'accueil', 'Notifications', ['dashboard'], { horsMenu: 'cache' }),
   d('securite-compte', '/mon-compte/securite', 'accueil', 'Sécurité du compte', 'connecte', { horsMenu: 'cache' }),
+  d('saisies-hors-ligne', '/mon-compte/saisies-hors-ligne', 'accueil', 'Saisies hors connexion', 'connecte', { horsMenu: 'cache' }),
   d('quick-actions', '/actions-rapides', 'accueil', 'Actions rapides', ['dashboard'], { horsMenu: 'cache' }),
   d('introuvable', '/introuvable', 'accueil', 'Page introuvable', 'connecte', { horsMenu: 'cache' }),
   // 2. Pilotage

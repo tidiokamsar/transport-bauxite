@@ -5,6 +5,8 @@ import { arianeModule, motifValide, type ExigenceMotif } from './pages';
 import { SansDonnees } from './Panneau';
 import { naviguer, poserAnnonce, routeDetail, useGardeSortie } from './routeur';
 import { Chargement, MessageErreur } from './Etats';
+import { useNecessiteConnexion } from './horsConnexion';
+import { LIBELLE_CONNEXION_REQUISE } from '../../lib/connexionRequise';
 
 // Action metier en pleine page (D-090, remplace ActionDialog et les
 // window.prompt) : suspendre, desactiver, valider, rejeter... Le motif est
@@ -13,7 +15,7 @@ import { Chargement, MessageErreur } from './Etats';
 
 export const PageAction = ({
   vue, module, reference, id, titre, description, motif: exigence, motifMinimum = 3, libelleConfirmer, danger = false,
-  interdit, onExecuter, messageSucces, children, pret = true, chargement, erreurChargement, versApres,
+  interdit, onExecuter, messageSucces, children, pret = true, chargement, erreurChargement, versApres, fonctionHorsLigne,
 }: {
   vue: string;
   module: string;
@@ -37,7 +39,10 @@ export const PageAction = ({
   erreurChargement?: string;
   /** Page ouverte apres succes ; par defaut la fiche (ex. liste apres une suppression). */
   versApres?: string;
+  /** Fonction de la liste blanche hors ligne, si l'action passe par `saisirHorsLigne` (T6-06). */
+  fonctionHorsLigne?: string;
 }) => {
+  const connexionRequise = useNecessiteConnexion(fonctionHorsLigne);
   const [motif, setMotif] = useState('');
   const [erreur, setErreur] = useState('');
   const [enCours, setEnCours] = useState(false);
@@ -48,7 +53,7 @@ export const PageAction = ({
 
   const executer = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (verrou.current || !valide || interdit) return;
+    if (verrou.current || !valide || interdit || connexionRequise) return;
     verrou.current = true;
     setEnCours(true);
     setErreur('');
@@ -90,10 +95,12 @@ export const PageAction = ({
                   )}
                 </div>
               )}
+              {connexionRequise && <p role="status" data-testid="connexion-requise" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{connexionRequise}</p>}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <a href={routeDetail(vue, id)} className={`${BOUTON_SECONDAIRE} text-center`}>Annuler</a>
-                <button type="submit" disabled={!valide || enCours} className={danger ? BOUTON_DANGER : BOUTON_PRINCIPAL}>
-                  {enCours ? 'En cours…' : libelleConfirmer}
+                <button type="submit" disabled={!valide || enCours || Boolean(connexionRequise)} title={connexionRequise ?? undefined}
+                  className={danger ? BOUTON_DANGER : BOUTON_PRINCIPAL}>
+                  {connexionRequise ? LIBELLE_CONNEXION_REQUISE : enCours ? 'En cours…' : libelleConfirmer}
                 </button>
               </div>
             </form>

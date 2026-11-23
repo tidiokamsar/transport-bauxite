@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { demanderConfirmation } from '../ui/confirmation';
 import { Wifi, WifiOff, RefreshCw, AlertCircle, Clock, Send, X, Ban } from 'lucide-react';
-import { offlineManager, type OfflineTransaction, type StatutFile } from '../../lib/offline';
+import { offlineManager, ABANDON_PERMIS, type OfflineTransaction, type StatutFile } from '../../lib/offline';
+import { routeListe } from '../ui/routeur';
 import { appliquerMiseAJour, motifReportMiseAJour, onMiseAJour } from '../../lib/miseAJour';
 
 // Libelles des etats de la file (D-154). Aucun etat ne dit « synchronise » :
@@ -11,6 +12,7 @@ const LIBELLES: Record<StatutFile, string> = {
   envoye: 'Envoyée, accusé attendu',
   refuse: 'Refusée par le serveur',
   a_arbitrer: 'À arbitrer',
+  abandonne: 'Abandonnée',
 };
 
 const icone = (status: StatutFile) => {
@@ -19,6 +21,7 @@ const icone = (status: StatutFile) => {
     case 'envoye': return <Send className="w-4 h-4 text-blue-600" />;
     case 'refuse': return <Ban className="w-4 h-4 text-red-600" />;
     case 'a_arbitrer': return <AlertCircle className="w-4 h-4 text-red-600" />;
+    case 'abandonne': return <X className="w-4 h-4 text-gray-500" />;
   }
 };
 
@@ -72,9 +75,12 @@ export default function OfflineIndicator() {
 
   const diag = offlineManager.diagnostic();
   const motifReport = motifReportMiseAJour({ envoye: status.envoye, enEnvoi: status.isSyncing });
-  const retirer = async (t: OfflineTransaction) => {
-    if (await demanderConfirmation({ titre: 'Retirer la saisie', message: `Retirer cette saisie de la file ? Elle n'a pas été acceptée par le serveur (${LIBELLES[t.status]}).`, confirmer: 'Retirer', danger: true })) {
-      void offlineManager.retirer(t.id);
+  // Abandon trace (T6-07) : jamais de suppression ; la saisie reste visible
+  // dans la page « Saisies hors connexion ».
+  const abandonner = async (t: OfflineTransaction) => {
+    if (await demanderConfirmation({ titre: 'Abandonner la saisie', message: `Abandonner cette saisie ? Elle n'a pas été acceptée par le serveur (${LIBELLES[t.status]}) et ne sera jamais envoyée. Elle reste tracée sur ce poste (page « Saisies hors connexion »).`, confirmer: 'Abandonner', danger: true })) {
+      const r = await offlineManager.abandonner(t.id);
+      if (!r.ok) void demanderConfirmation({ titre: 'Abandon impossible', message: r.motif, information: true });
     }
   };
 
@@ -180,6 +186,13 @@ export default function OfflineIndicator() {
             </div>
           )}
 
+          <div className="px-4 py-2 border-b border-gray-200 text-sm">
+            <a href={routeListe('saisies-hors-ligne')} onClick={() => setShowDetails(false)} className="font-medium text-blue-700 underline">
+              Voir toutes mes saisies hors connexion
+            </a>
+            {status.abandonnees > 0 && <span className="text-xs text-gray-600"> ({status.abandonnees} abandonnée(s), conservées)</span>}
+          </div>
+
           <div className="max-h-96 overflow-y-auto">
             {queue.length === 0 ? (
               <div className="px-4 py-8 text-center text-gray-500">
@@ -199,9 +212,9 @@ export default function OfflineIndicator() {
                         <p className="text-xs text-gray-500 break-all">Identifiant client {t.clientId}</p>
                         {t.error && <p className="text-xs text-red-700 mt-1">{t.error}</p>}
                       </div>
-                      {(t.status === 'refuse' || t.status === 'a_arbitrer') && (
-                        <button type="button" onClick={() => retirer(t)} className="text-xs text-gray-700 underline whitespace-nowrap">
-                          Retirer
+                      {(t.status === 'refuse' || t.status === 'a_arbitrer') && ABANDON_PERMIS.includes(t.status) && (
+                        <button type="button" onClick={() => { void abandonner(t); }} className="text-xs text-gray-700 underline whitespace-nowrap">
+                          Abandonner
                         </button>
                       )}
                     </div>
