@@ -80,6 +80,13 @@ export const LIBELLES_FRAICHEUR: Record<Fraicheur, string> = {
 };
 
 /** Fond de carte : public OSM tant qu'aucune source auto-hebergee n'est configuree. */
+/** Cadrage initial des cartes : zone de la mine de Sangaredi (prefecture de
+ * Boke), precisee par le proprietaire le 2026-11-23 (erratum de D-011 qui
+ * citait les monts Nimba). Ce n'est pas une donnee : seulement le point de vue
+ * d'ouverture quand aucune position ni zone n'est connue. */
+export const CENTRE_REFERENCE: [number, number] = [11.08, -13.8];
+export const ZOOM_REFERENCE = 11;
+
 export const TUILES_OSM = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const ATTRIBUTION_OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 

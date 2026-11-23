@@ -108,12 +108,15 @@ export const GPSTrackingView = () => {
         <div className="h-[520px] lg:col-span-2">
           {positions === null && !erreur ? (
             <div className="flex h-full items-center justify-center rounded-xl border border-stone-200 text-sm text-stone-500">Chargement…</div>
-          ) : positions && positions.length === 0 ? (
-            <div className="flex h-full items-center justify-center rounded-xl border border-stone-200">
-              <SansDonnees message="Sans données" detail="Aucune position reçue : aucune tablette ou aucun boîtier en service, ou aucun camion visible dans votre périmètre." />
-            </div>
           ) : (
-            <CarteCommune positions={visibles} couleurs={couleurs} tuilesUrl={tuiles} selection={selection} onSelection={setSelection} />
+            <div className="relative h-full">
+              <CarteCommune positions={visibles} couleurs={couleurs} tuilesUrl={tuiles} selection={selection} onSelection={setSelection} />
+              {positions && positions.length === 0 && (
+                <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-white/90 p-3 shadow">
+                  <SansDonnees message="Sans données" detail="Aucune position reçue : aucune tablette ou aucun boîtier en service, ou aucun camion visible dans votre périmètre." />
+                </div>
+              )}
+            </div>
           )}
         </div>
         <Panneau titre={choisi ? choisi.immatriculation : 'Camions'}
