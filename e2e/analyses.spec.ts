@@ -39,18 +39,57 @@ test.describe('Écrans remis à niveau', () => {
     await expect(page.getByPlaceholder('non appliqué')).toBeVisible();
   });
 
-  test('fiabilite des engins : MTTR et disponibilite depuis les immobilisations', async ({ page }) => {
-    await simulerApi(page, { profiles: PROFIL, vehicles: ENGINS });
-    await rpc(page, 'fiabilite_engins', [
-      { vehicle_id: 'v2', heures_periode: 240, heures_arret: 36, pannes: 2, heures_pannes: 30, mttr_heures: 15, mtbf_heures: 102, disponibilite_pct: 85, derniere_panne: '2026-11-05T00:00:00Z', heures_loueur: 30 },
-      { vehicle_id: 'v1', heures_periode: 240, heures_arret: 0, pannes: 0, heures_pannes: 0, mttr_heures: null, mtbf_heures: null, disponibilite_pct: 100, derniere_panne: null, heures_loueur: 0 },
+  test('disponibilite des engins : DM et DO sur les heures des postes, cause non classee comptee', async ({ page }) => {
+    const base = { categorie: 'tipper', postes: 1, heures_arret_non_technique: 0, heures_arret_non_classees: 0, indisponibilite_loueur_pct: 0,
+      causes_non_classees: [], periode: '01/11/2026 au 30/11/2026', source: 'postes', calcule_le: '2026-11-23T08:00:00Z' };
+    await simulerApi(page, { profiles: PROFIL, vehicles: ENGINS, v_classes_causes_arret: [
+      { cause: 'panne', classe: 'technique', version: 1, motif: 'Avis maintenance', defini_le: '2026-11-20T08:00:00Z' }] });
+    await rpc(page, 'disponibilite_engins', [
+      { ...base, vehicle_id: 'v2', registration: 'RC-1002', heures_requises: 12, heures_arret_technique: 2, heures_arret_total: 3, heures_arret_loueur: 2,
+        arrets_non_classes: 1, dm_pct: 83.3, do_pct: 75, pointages: 1, heures_marche: 8, utilisation_pct: 88.9, pannes: 2, mtbf_heures: 4,
+        arrets_techniques_clos: 2, mttr_heures: 1.5, fiabilite: 'partielle', raison: '1 arret(s) de cause non classee (pneumatique) exclu(s) de la DM' },
+      { ...base, vehicle_id: 'v1', registration: 'RC-1001', heures_requises: null, heures_arret_technique: null, heures_arret_total: null, heures_arret_loueur: null,
+        arrets_non_classes: 0, dm_pct: null, do_pct: null, pointages: 0, heures_marche: null, utilisation_pct: null, pannes: 0, mtbf_heures: null,
+        arrets_techniques_clos: 0, mttr_heures: null, fiabilite: 'sans_donnees', raison: 'aucun poste sur le site de l\'engin dans la periode' },
     ]);
     // Les trois analyses de la flotte forment un seul ecran a onglets (D-139).
     await aller(page, 'Reporting & Analyse', 'Analyses de la flotte');
     await page.getByRole('tab', { name: 'Fiabilité des engins' }).click();
-    await expect(page.getByText('15,0 h').first()).toBeVisible();
-    await expect(page.getByText('92,5 %')).toBeVisible();
-    await page.screenshot({ path: 'test-results/fiabilite.png', fullPage: true });
+    await expect(page.getByText('83,3 %').first()).toBeVisible();
+    await expect(page.getByText('1,5 h').first()).toBeVisible();
+    await expect(page.getByText('1 arrêt(s) de cause non classée exclu(s) de la DM')).toBeVisible();
+    await expect(page.getByText('1 engin(s) sans poste sur leur site')).toBeVisible();
+    await expect(page.getByText('100,0 %')).toHaveCount(0);
+    await expect(page.getByRole('row', { name: /^Panne Technique/ })).toBeVisible();
+    await expect(page.getByRole('row', { name: /^Pneumatique Non classée/ })).toBeVisible();
+    await page.screenshot({ path: 'test-results/disponibilite.png', fullPage: true });
+  });
+
+  test('cout par engin : postes par devise, total non publie si un poste est inconnu', async ({ page }) => {
+    await simulerApi(page, { profiles: PROFIL, vehicles: ENGINS });
+    const c = (p: Record<string, unknown>) => ({ vehicle_id: 'v1', registration: 'RC-1001', nature: 'reel', statut: 'sans_objet', montant: 0, devise: null, base: null,
+      quantite: null, unite: null, raison: 'aucun mouvement', source: 's', ...p });
+    await rpc(page, 'couts_engin', [
+      c({ poste: 'location', statut: 'mesure', montant: 1000, devise: 'USD', base: 'HT', raison: null }),
+      c({ poste: 'location', nature: 'contractuel', statut: 'mesure', montant: 900, devise: 'USD', base: 'HT', raison: null }),
+      c({ poste: 'carburant', statut: 'non_calculable', montant: null, quantite: 250, raison: 'methode de valorisation du carburant distribue non decidee' }),
+      c({ poste: 'pneus' }), c({ poste: 'maintenance' }), c({ poste: 'couts_directs', statut: 'mesure', montant: 200, devise: 'USD', base: 'TTC', raison: null }),
+      c({ poste: 'budget', nature: 'budgete', statut: 'non_calculable', montant: null, raison: 'aucun budget par engin' }),
+      { vehicle_id: null, registration: null, poste: 'location', nature: 'reel', statut: 'non_calculable', montant: null, devise: 'USD', base: 'HT', quantite: 1, unite: 'lignes',
+        raison: 'ligne(s) de facture du loueur sans engin pour 50.00 USD HT : aucune cle de repartition decidee', source: 's' },
+    ]);
+    await rpc(page, 'ratios_couts_engin', [{ vehicle_id: 'v1', registration: 'RC-1001', devise: 'USD', total_reel: null, postes_non_calculables: 1,
+      raison_total: 'carburant : methode de valorisation du carburant distribue non decidee', km: null, heures_productives: null, rotations: 2, tonnes: null,
+      cout_km: null, cout_heure_productive: null, cout_rotation: null, cout_tonne: null, raison_km: 'total non publie', raison_heure: 'total non publie',
+      raison_tonne: 'total non publie', fiabilite: 'sans_donnees', periode: '01/11/2026 au 30/11/2026', calcule_le: '2026-11-23T08:00:00Z' }]);
+    await aller(page, 'Reporting & Analyse', 'Coût par engin');
+    const ligne = page.getByRole('row').filter({ hasText: 'RC-1001' }).first();
+    await expect(ligne).toContainText(/1\s000 USD HT/);
+    await expect(ligne).toContainText('Non calculable');
+    await expect(ligne).toContainText('200 USD TTC');
+    await expect(page.getByText('Non publié', { exact: true })).toBeVisible();
+    await expect(page.getByText('ligne(s) de facture du loueur sans engin pour 50.00 USD HT : aucune cle de repartition decidee')).toBeVisible();
+    await expect(page.getByText(/1\s200/)).toHaveCount(0);
   });
 
   test('distribution aux engins : prix jamais invente, saisie directe retiree au profit de la fiche FC', async ({ page }) => {

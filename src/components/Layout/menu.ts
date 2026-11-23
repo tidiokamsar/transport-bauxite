@@ -145,7 +145,7 @@ export const MENU: MenuItem[] = [
     icon: BarChart3,
     children: [
       { id: 'reports', label: 'Rapports', icon: BarChart3 },
-      { id: 'tco-analysis', label: 'Coût direct par tonne', icon: Calculator },
+      { id: 'tco-analysis', label: 'Coût par engin', icon: Calculator },
       { id: 'fleet-health', label: 'Analyses de la flotte', icon: Activity },
     ],
   },

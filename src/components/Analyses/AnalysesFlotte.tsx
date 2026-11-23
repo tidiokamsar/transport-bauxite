@@ -5,6 +5,10 @@ import { paginable } from '../ui/requeteListe';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { CAUSES, type Cause } from '../Maintenance/immobilisations';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  POSTES_COUT, bornesJours, parCategorie, syntheseDisponibilite, texteCout, type LigneCout, type LigneDisponibilite,
+} from '../../lib/disponibilite';
 
 // Analyses de flotte sur donnees reelles (D-030). Remplacent les maquettes
 // Bolt (maintenance predictive, comportement, sante de flotte, cout de
@@ -41,68 +45,150 @@ const useEngins = () => {
   return engins;
 };
 
-interface Fiabilite {
-  vehicle_id: string; heures_periode: number; heures_arret: number; pannes: number; heures_pannes: number;
-  mttr_heures: number | null; mtbf_heures: number | null; disponibilite_pct: number | null; derniere_panne: string | null; heures_loueur: number;
-}
+const CLASSES: Record<'technique' | 'non_technique', string> = { technique: 'Technique', non_technique: 'Non technique' };
+const pct = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${n(v, 1)} %`);
+const heures = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? '—' : `${n(v, d)} h`);
+const FIABILITE: Record<LigneDisponibilite['fiabilite'], { libelle: string; teinte: 'vert' | 'orange' | 'gris' }> = {
+  mesure: { libelle: 'Mesurée', teinte: 'vert' },
+  partielle: { libelle: 'Partielle', teinte: 'orange' },
+  sans_donnees: { libelle: 'Sans données', teinte: 'gris' },
+};
 
-/** Fiabilite des engins (ancienne « maintenance predictive »). */
+interface ClasseCause { cause: Cause; classe: 'technique' | 'non_technique'; version: number; motif: string; defini_le: string }
+
+/** Classement technique / non technique des causes d'arret (T5-01) : lecture pour tous, ecriture administrateur. */
+const ClassementCauses = ({ onChange }: { onChange: () => void }) => {
+  const { profile } = useAuth();
+  const admin = profile?.role === 'admin';
+  const [classes, setClasses] = useState<ClasseCause[] | null>(null);
+  const [erreur, setErreur] = useState('');
+  const [saisie, setSaisie] = useState<{ cause: Cause; classe: 'technique' | 'non_technique'; motif: string } | null>(null);
+  const charger = useCallback(async () => {
+    const { data, error } = await supabase.from('v_classes_causes_arret').select('cause, classe, version, motif, defini_le');
+    if (error) setErreur(error.message);
+    setClasses((data ?? []) as ClasseCause[]);
+  }, []);
+  useEffect(() => { charger(); }, [charger]);
+  const enregistrer = async () => {
+    if (!saisie) return;
+    setErreur('');
+    const { error } = await supabase.rpc('definir_classe_cause_arret', { p_cause: saisie.cause, p_classe: saisie.classe, p_motif: saisie.motif });
+    if (error) { setErreur(error.message); return; }
+    setSaisie(null);
+    await charger();
+    onChange();
+  };
+  const parCause = new Map((classes ?? []).map((c) => [c.cause, c]));
+  return (
+    <Panneau titre="Classement des causes d'arrêt">
+      <p className="mb-3 text-sm text-stone-500">La disponibilité mécanique ne compte que les arrêts de cause technique. Une cause non classée est exclue de la DM et comptée ; aucun classement n'est fixé par défaut.</p>
+      {erreur && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-2 text-sm text-red-700">{erreur}</p>}
+      {classes === null ? <Chargement /> : (
+        <table className="w-full text-sm"><tbody>{(Object.keys(CAUSES) as Cause[]).map((cause) => {
+          const c = parCause.get(cause);
+          return (
+            <tr key={cause} className="border-b border-stone-100 last:border-0">
+              <td className="py-2 pr-3 font-semibold">{CAUSES[cause]}</td>
+              <td className="py-2 pr-3">{c ? <Puce teinte={c.classe === 'technique' ? 'violet' : 'bleu'}>{CLASSES[c.classe]}</Puce> : <Puce teinte="orange">Non classée</Puce>}</td>
+              <td className="py-2 pr-3 text-xs text-stone-500">{c ? `v${c.version} · ${c.motif} · ${new Date(c.defini_le).toLocaleDateString('fr-FR')}` : ''}</td>
+              <td className="py-2 text-right">{admin && (
+                <button onClick={() => setSaisie({ cause, classe: c?.classe === 'technique' ? 'non_technique' : 'technique', motif: '' })}
+                  className="rounded-lg border border-stone-300 px-2 py-1 text-xs">Classer</button>)}</td>
+            </tr>
+          );
+        })}</tbody></table>
+      )}
+      {saisie && (
+        <div role="form" aria-label="Classer une cause" className="mt-3 grid gap-2 rounded-xl border border-stone-200 p-3 sm:grid-cols-4">
+          <p className="text-sm font-semibold sm:col-span-4">{CAUSES[saisie.cause]}</p>
+          <label className="text-sm">Classe<select value={saisie.classe} onChange={(e) => setSaisie({ ...saisie, classe: e.target.value as 'technique' | 'non_technique' })}
+            className="mt-1 w-full rounded border border-stone-300 px-2 py-1.5">{Object.entries(CLASSES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <label className="text-sm sm:col-span-2">Motif (avis de la maintenance, de Neemba)<input value={saisie.motif} onChange={(e) => setSaisie({ ...saisie, motif: e.target.value })}
+            className="mt-1 w-full rounded border border-stone-300 px-2 py-1.5" /></label>
+          <div className="flex items-end gap-2">
+            <button disabled={!saisie.motif.trim()} onClick={enregistrer} className="rounded-lg bg-orange-700 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
+            <button onClick={() => setSaisie(null)} className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm">Annuler</button>
+          </div>
+        </div>
+      )}
+      <Provenance source="classes_causes_arret (version en vigueur par cause)" />
+    </Panneau>
+  );
+};
+
+/** Disponibilite et fiabilite des engins (T5-02) : DM, DO, utilisation, MTBF et MTTR sur bases correctes. */
 export const FiabiliteEnginsView = () => {
-  const engins = useEngins();
-  const [jours, setJours] = useState(90);
-  const [lignes, setLignes] = useState<Fiabilite[] | null>(null);
+  const [jours, setJours] = useState(30);
+  const [lignes, setLignes] = useState<LigneDisponibilite[] | null>(null);
+  const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
   const charger = useCallback(async () => {
-    const au = new Date();
-    const du = new Date(au.getTime() - jours * 86_400_000);
-    const { data } = await supabase.rpc('fiabilite_engins', { p_du: du.toISOString(), p_au: au.toISOString() });
-    setLignes(((data ?? []) as Fiabilite[]).sort((a, b) => Number(b.heures_arret) - Number(a.heures_arret)));
+    const { debut, fin } = bornesJours(jours);
+    setErreur('');
+    const { data, error } = await supabase.rpc('disponibilite_engins', { p_debut: debut, p_fin: fin, p_site: null });
+    if (error) setErreur(error.message);
+    setLignes(((data ?? []) as LigneDisponibilite[]).sort((a, b) => (a.dm_pct ?? 101) - (b.dm_pct ?? 101)));
     setHeure(new Date());
   }, [jours]);
   useEffect(() => { charger(); }, [charger]);
-  const synthese = useMemo(() => {
-    const l = lignes ?? [];
-    const pannes = l.reduce((s, x) => s + x.pannes, 0);
-    const hPannes = l.reduce((s, x) => s + Number(x.heures_pannes), 0);
-    const dispo = l.filter((x) => x.disponibilite_pct !== null);
-    return {
-      pannes, mttr: pannes > 0 ? hPannes / pannes : null,
-      dispo: dispo.length ? dispo.reduce((s, x) => s + Number(x.disponibilite_pct), 0) / dispo.length : null,
-      loueur: l.reduce((s, x) => s + Number(x.heures_loueur), 0),
-    };
-  }, [lignes]);
+  const s = useMemo(() => syntheseDisponibilite(lignes ?? []), [lignes]);
+  const categories = useMemo(() => parCategorie(lignes ?? []), [lignes]);
+  const periode = lignes?.[0]?.periode ?? '';
   return (
     <div className="space-y-6">
-      <Entete titre="Fiabilité des engins" sousTitre="Pannes, temps de réparation et disponibilité, calculés sur les immobilisations déclarées">
+      <Entete titre="Disponibilité et fiabilité des engins" sousTitre="Sur les heures des postes du site de chaque engin, jamais sur les heures calendaires ; MTBF sur heures de marche pointées">
         <div className="flex gap-1 text-sm">{PERIODES.map((p) => <button key={p.jours} onClick={() => setJours(p.jours)} className={`rounded-lg px-3 py-1.5 ${jours === p.jours ? 'bg-orange-100 font-semibold text-orange-800' : 'border border-stone-200 bg-white'}`}>{p.libelle}</button>)}</div>
       </Entete>
+      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
       <Tuiles valeurs={[
-        ['Disponibilité moyenne', synthese.dispo === null ? '—' : `${n(synthese.dispo, 1)} %`],
-        ['Pannes', String(synthese.pannes)],
-        ['Temps moyen de réparation', synthese.mttr === null ? '—' : `${n(synthese.mttr, 1)} h`],
-        ['Heures d\'arrêt à la charge du loueur', `${n(synthese.loueur, 1)} h`],
+        ['Disponibilité mécanique (DM)', pct(s.dm)],
+        ['Disponibilité opérationnelle (DO)', pct(s.do)],
+        ['MTBF (heures de marche / panne)', heures(s.mtbf)],
+        ['MTTR (arrêts techniques clos)', heures(s.mttr)],
       ]} />
-      <Panneau titre="Par engin (les plus arrêtés d'abord)">
-        {lignes === null ? <Chargement /> : lignes.length === 0 ? <SansDonnees message="Aucun engin" /> : (
+      {s.arretsNonClasses > 0 && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{s.arretsNonClasses} arrêt(s) de cause non classée exclu(s) de la DM : classer les causes ci-dessous.</p>}
+      {lignes !== null && s.engins > s.enginsAvecPostes && <p className="rounded-lg bg-stone-50 p-3 text-sm text-stone-600">{s.engins - s.enginsAvecPostes} engin(s) sans poste sur leur site dans la période : DM et DO non calculables pour eux (jamais 100 %).</p>}
+      <Panneau titre="Par catégorie">
+        {lignes === null ? <Chargement /> : categories.length === 0 ? <SansDonnees message="Aucun engin" /> : (
           <div className="overflow-x-auto"><table className="w-full text-sm">
             <thead><tr className="border-b border-stone-200 text-left text-stone-500">
-              <th className="py-2 pr-3 font-medium">Engin</th><th className="py-2 pr-3 text-right font-medium">Disponibilité</th><th className="py-2 pr-3 text-right font-medium">Heures d'arrêt</th>
-              <th className="py-2 pr-3 text-right font-medium">Pannes</th><th className="py-2 pr-3 text-right font-medium">MTTR</th><th className="py-2 pr-3 text-right font-medium">MTBF</th><th className="py-2 font-medium">Dernière panne</th>
+              <th className="py-2 pr-3 font-medium">Catégorie</th><th className="py-2 pr-3 text-right font-medium">Engins</th><th className="py-2 pr-3 text-right font-medium">Heures requises</th>
+              <th className="py-2 pr-3 text-right font-medium">DM</th><th className="py-2 pr-3 text-right font-medium">DO</th><th className="py-2 pr-3 text-right font-medium">Imputable au loueur</th>
+              <th className="py-2 text-right font-medium">MTBF</th>
             </tr></thead>
-            <tbody>{lignes.map((x) => (
-              <tr key={x.vehicle_id} className="border-b border-stone-100 last:border-0">
-                <td className="py-2 pr-3 font-semibold">{engins.get(x.vehicle_id)?.registration ?? '—'}</td>
-                <td className="py-2 pr-3 text-right">{x.disponibilite_pct === null ? '—' : `${n(x.disponibilite_pct, 1)} %`}</td>
-                <td className="py-2 pr-3 text-right">{n(x.heures_arret, 1)} h</td><td className="py-2 pr-3 text-right">{x.pannes}</td>
-                <td className="py-2 pr-3 text-right">{x.mttr_heures === null ? '—' : `${n(x.mttr_heures, 1)} h`}</td>
-                <td className="py-2 pr-3 text-right">{x.mtbf_heures === null ? '—' : `${n(x.mtbf_heures, 0)} h`}</td>
-                <td className="py-2">{x.derniere_panne ? new Date(x.derniere_panne).toLocaleDateString('fr-FR') : '—'}</td>
+            <tbody>{categories.map((c) => (
+              <tr key={c.categorie} className="border-b border-stone-100 last:border-0">
+                <td className="py-2 pr-3 font-semibold">{c.categorie}</td><td className="py-2 pr-3 text-right">{c.engins}</td>
+                <td className="py-2 pr-3 text-right">{heures(c.heuresRequises)}</td><td className="py-2 pr-3 text-right">{pct(c.dm)}</td>
+                <td className="py-2 pr-3 text-right">{pct(c.do)}</td><td className="py-2 pr-3 text-right">{pct(c.loueur)}</td><td className="py-2 text-right">{heures(c.mtbf)}</td>
               </tr>
             ))}</tbody>
           </table></div>
         )}
-        <Provenance source="immobilisations (pannes = panne, attente de pièce, accident) ; MTTR = heures de panne / pannes ; MTBF = heures disponibles / pannes" heure={heure} />
       </Panneau>
+      <Panneau titre="Par engin (les moins disponibles d'abord)">
+        {lignes === null ? <Chargement /> : lignes.length === 0 ? <SansDonnees message="Aucun engin" /> : (
+          <div className="overflow-x-auto"><table className="w-full text-sm">
+            <thead><tr className="border-b border-stone-200 text-left text-stone-500">
+              <th className="py-2 pr-3 font-medium">Engin</th><th className="py-2 pr-3 text-right font-medium">Heures requises</th><th className="py-2 pr-3 text-right font-medium">DM</th>
+              <th className="py-2 pr-3 text-right font-medium">DO</th><th className="py-2 pr-3 text-right font-medium">Utilisation</th><th className="py-2 pr-3 text-right font-medium">Pannes</th>
+              <th className="py-2 pr-3 text-right font-medium">MTBF</th><th className="py-2 pr-3 text-right font-medium">MTTR</th><th className="py-2 font-medium">Fiabilité</th>
+            </tr></thead>
+            <tbody>{lignes.map((x) => (
+              <tr key={x.vehicle_id} className="border-b border-stone-100 align-top last:border-0">
+                <td className="py-2 pr-3 font-semibold">{x.registration}{x.raison && <span className="block max-w-xs text-xs font-normal text-stone-500">{x.raison}</span>}</td>
+                <td className="py-2 pr-3 text-right">{heures(x.heures_requises)}</td><td className="py-2 pr-3 text-right">{pct(x.dm_pct)}</td>
+                <td className="py-2 pr-3 text-right">{pct(x.do_pct)}</td><td className="py-2 pr-3 text-right">{pct(x.utilisation_pct)}</td>
+                <td className="py-2 pr-3 text-right">{x.pannes}</td><td className="py-2 pr-3 text-right">{heures(x.mtbf_heures, 0)}</td>
+                <td className="py-2 pr-3 text-right">{heures(x.mttr_heures)}</td>
+                <td className="py-2"><Puce teinte={FIABILITE[x.fiabilite].teinte}>{FIABILITE[x.fiabilite].libelle}</Puce></td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+        <Provenance source={`${periode ? `période du ${periode} ; ` : ''}heures requises = postes du site (horaires des shifts) ; arrêts = immobilisations intersectées avec ces heures ; DM = arrêts techniques ; DO = toutes causes ; MTBF = heures de marche des fiches validées / pannes techniques ; MTTR = durée moyenne des arrêts techniques clos`} heure={heure} />
+      </Panneau>
+      <ClassementCauses onChange={charger} />
     </div>
   );
 };
@@ -157,21 +243,22 @@ export const PerformanceChauffeursView = () => {
 /** Sante de la flotte : etat, arret en cours, disponibilite et activite sur 30 jours. */
 export const SanteFlotteView = () => {
   const engins = useEngins();
-  const [fiab, setFiab] = useState<Map<string, Fiabilite>>(new Map());
+  const [fiab, setFiab] = useState<Map<string, LigneDisponibilite>>(new Map());
   const [arrets, setArrets] = useState<Map<string, { cause: Cause; debut: string }>>(new Map());
   const [voyages, setVoyages] = useState<Map<string, number>>(new Map());
   const [heure, setHeure] = useState<Date | null>(null);
   useEffect(() => {
     const au = new Date();
     const du = new Date(au.getTime() - 30 * 86_400_000);
+    const { debut, fin } = bornesJours(30, au);
     Promise.all([
-      supabase.rpc('fiabilite_engins', { p_du: du.toISOString(), p_au: au.toISOString() }),
+      supabase.rpc('disponibilite_engins', { p_debut: debut, p_fin: fin, p_site: null }),
       supabase.from('immobilisations').select('vehicle_id, cause, debut').eq('statut', 'ouverte'),
       // Comptage sur tous les voyages des 30 jours, lus par lots (T2-17) : jamais sur une liste amputee a 1 000 lignes.
       lireTout(() => paginable<{ vehicle_id: string | null }>(supabase.from('trips').select('vehicle_id')
         .gte('planned_date', du.toISOString().slice(0, 10)).in('etat', ['DELIVERED', 'ACCEPTED', 'CLOSED', 'DISPUTED']))),
     ]).then(([f, i, t]) => {
-      setFiab(new Map(((f.data ?? []) as Fiabilite[]).map((x) => [x.vehicle_id, x])));
+      setFiab(new Map(((f.data ?? []) as LigneDisponibilite[]).map((x) => [x.vehicle_id, x])));
       setArrets(new Map(((i.data ?? []) as { vehicle_id: string; cause: Cause; debut: string }[]).map((x) => [x.vehicle_id, x])));
       const c = new Map<string, number>();
       for (const v of t.erreur ? [] : t.lignes) if (v.vehicle_id) c.set(v.vehicle_id, (c.get(v.vehicle_id) ?? 0) + 1);
@@ -181,14 +268,14 @@ export const SanteFlotteView = () => {
   }, []);
   const liste = [...engins.entries()].filter(([, e]) => e.status !== 'sold').sort((a, b) => a[1].registration.localeCompare(b[1].registration));
   const actifs = liste.filter(([, e]) => e.status === 'active').length;
-  const dispo = [...fiab.values()].filter((x) => x.disponibilite_pct !== null);
+  const dispo = syntheseDisponibilite([...fiab.values()]);
   return (
     <div className="space-y-6">
       <Entete titre="Santé de la flotte" sousTitre="État de chaque engin, arrêt en cours, disponibilité et activité sur 30 jours" />
       <Tuiles valeurs={[
         ['Engins en service', liste.length ? `${actifs} / ${liste.length}` : '—'],
         ['Arrêtés maintenant', String(arrets.size)],
-        ['Disponibilité 30 jours', dispo.length ? `${n(dispo.reduce((s, x) => s + Number(x.disponibilite_pct), 0) / dispo.length, 1)} %` : '—'],
+        ['Disponibilité opérationnelle 30 jours', dispo.do === null ? '—' : `${n(dispo.do, 1)} %`],
         ['Voyages livrés 30 jours', String([...voyages.values()].reduce((s, x) => s + x, 0))],
       ]} />
       <Panneau titre="Engins">
@@ -196,7 +283,7 @@ export const SanteFlotteView = () => {
           <div className="overflow-x-auto"><table className="w-full text-sm">
             <thead><tr className="border-b border-stone-200 text-left text-stone-500">
               <th className="py-2 pr-3 font-medium">Engin</th><th className="py-2 pr-3 font-medium">État</th><th className="py-2 pr-3 font-medium">Arrêt en cours</th>
-              <th className="py-2 pr-3 text-right font-medium">Disponibilité 30 j</th><th className="py-2 pr-3 text-right font-medium">Voyages 30 j</th><th className="py-2 pr-3 text-right font-medium">Année</th><th className="py-2 text-right font-medium">Km</th>
+              <th className="py-2 pr-3 text-right font-medium">DO 30 j</th><th className="py-2 pr-3 text-right font-medium">Voyages 30 j</th><th className="py-2 pr-3 text-right font-medium">Année</th><th className="py-2 text-right font-medium">Km</th>
             </tr></thead>
             <tbody>{liste.map(([id, e]) => {
               const a = arrets.get(id);
@@ -206,77 +293,125 @@ export const SanteFlotteView = () => {
                   <td className="py-2 pr-3 font-semibold">{e.registration}</td>
                   <td className="py-2 pr-3"><Puce teinte={e.status === 'active' ? 'vert' : e.status === 'maintenance' ? 'orange' : 'rouge'}>{e.status === 'active' ? 'En service' : e.status === 'maintenance' ? 'En maintenance' : 'Immobilisé'}</Puce></td>
                   <td className="py-2 pr-3 text-stone-600">{a ? `${CAUSES[a.cause]} depuis le ${new Date(a.debut).toLocaleDateString('fr-FR')}` : '—'}</td>
-                  <td className="py-2 pr-3 text-right">{f?.disponibilite_pct === null || f === undefined ? '—' : `${n(f.disponibilite_pct, 1)} %`}</td>
+                  <td className="py-2 pr-3 text-right" title={f?.raison ?? undefined}>{f?.do_pct === null || f === undefined ? '—' : `${n(f.do_pct, 1)} %`}</td>
                   <td className="py-2 pr-3 text-right">{voyages.get(id) ?? 0}</td><td className="py-2 pr-3 text-right">{e.year ?? '—'}</td><td className="py-2 text-right">{n(e.current_km)}</td>
                 </tr>
               );
             })}</tbody>
           </table></div>
         )}
-        <Provenance source="flotte, immobilisations ouvertes, fiabilité sur 30 jours, voyages livrés" heure={heure} />
+        <Provenance source="flotte, immobilisations ouvertes, disponibilité opérationnelle sur les heures des postes (30 jours), voyages livrés" heure={heure} />
       </Panneau>
     </div>
   );
 };
 
-interface Conso { vehicle_id: string; litres: number; cout: number | null; tonnes: number | null }
+interface Ratio {
+  vehicle_id: string; registration: string; devise: string | null; total_reel: number | null; postes_non_calculables: number; raison_total: string | null;
+  km: number | null; heures_productives: number | null; rotations: number; tonnes: number | null;
+  cout_km: number | null; cout_heure_productive: number | null; cout_rotation: number | null; cout_tonne: number | null;
+  raison_km: string | null; raison_heure: string | null; raison_tonne: string | null; fiabilite: string; periode: string; calcule_le: string;
+}
 
-/** Cout direct par tonne (ancien « cout de possession ») : charges de l'exploitant. */
+const Ratio = ({ v, devise, unite, raison }: { v: number | null; devise: string | null; unite: string; raison: string | null }) =>
+  v === null ? <span className="text-stone-400" title={raison ?? undefined}>—</span> : <span>{n(v, 2)} {devise}/{unite}</span>;
+
+/** Cout par engin (T5-05, T5-07) : postes, nature, devise ; total et ratios publies seulement sur donnees mesurees. */
 export const CoutTonneView = () => {
-  const engins = useEngins();
   const [mois, setMois] = useState(moisCourant);
-  const [lignes, setLignes] = useState<{ id: string; carburant: number; maintenance: number; pneus: number; tonnes: number | null }[] | null>(null);
+  const [couts, setCouts] = useState<LigneCout[] | null>(null);
+  const [ratios, setRatios] = useState<Ratio[] | null>(null);
+  const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
   const charger = useCallback(async () => {
     const { du, au } = bornesMois(mois);
-    const [c, m, p] = await Promise.all([
-      supabase.rpc('consommation_carburant', { p_du: du, p_au: au }),
-      supabase.from('maintenance_orders').select('vehicle_id, actual_cost').gte('request_date', du).lte('request_date', au),
-      supabase.from('tires').select('vehicle_id, purchase_price').gte('purchase_date', du).lte('purchase_date', au),
+    setErreur('');
+    const [c, r] = await Promise.all([
+      supabase.rpc('couts_engin', { p_debut: du, p_fin: au, p_site: null }),
+      supabase.rpc('ratios_couts_engin', { p_debut: du, p_fin: au, p_site: null }),
     ]);
-    const parEngin = new Map<string, { id: string; carburant: number; maintenance: number; pneus: number; tonnes: number | null }>();
-    const ligne = (id: string) => parEngin.get(id) ?? parEngin.set(id, { id, carburant: 0, maintenance: 0, pneus: 0, tonnes: null }).get(id)!;
-    for (const x of (c.data ?? []) as Conso[]) { const l = ligne(x.vehicle_id); l.carburant += Number(x.cout ?? 0); l.tonnes = x.tonnes === null ? null : Number(x.tonnes); }
-    for (const x of (m.data ?? []) as { vehicle_id: string | null; actual_cost: number | null }[]) if (x.vehicle_id) ligne(x.vehicle_id).maintenance += Number(x.actual_cost ?? 0);
-    for (const x of (p.data ?? []) as { vehicle_id: string | null; purchase_price: number | null }[]) if (x.vehicle_id) ligne(x.vehicle_id).pneus += Number(x.purchase_price ?? 0);
-    setLignes([...parEngin.values()].sort((a, b) => (b.carburant + b.maintenance + b.pneus) - (a.carburant + a.maintenance + a.pneus)));
+    if (c.error || r.error) setErreur((c.error ?? r.error)?.message ?? '');
+    setCouts((c.data ?? []) as LigneCout[]);
+    setRatios((r.data ?? []) as Ratio[]);
     setHeure(new Date());
   }, [mois]);
   useEffect(() => { charger(); }, [charger]);
-  const total = (lignes ?? []).reduce((s, x) => ({ cout: s.cout + x.carburant + x.maintenance + x.pneus, tonnes: s.tonnes + (x.tonnes ?? 0) }), { cout: 0, tonnes: 0 });
+  const engins = useMemo(() => {
+    const m = new Map<string, { registration: string; couts: LigneCout[]; ratios: Ratio[] }>();
+    for (const x of couts ?? []) if (x.vehicle_id) {
+      const e = m.get(x.vehicle_id) ?? { registration: x.registration ?? '—', couts: [], ratios: [] };
+      e.couts.push(x); m.set(x.vehicle_id, e);
+    }
+    for (const x of ratios ?? []) m.get(x.vehicle_id)?.ratios.push(x);
+    return [...m.entries()].sort((a, b) => a[1].registration.localeCompare(b[1].registration));
+  }, [couts, ratios]);
+  const nonImputes = (couts ?? []).filter((x) => !x.vehicle_id);
+  const publies = (ratios ?? []).filter((x) => x.total_reel !== null);
+  const totaux = useMemo(() => {
+    const t = new Map<string, number>();
+    for (const x of publies) if (x.devise) t.set(x.devise, (t.get(x.devise) ?? 0) + Number(x.total_reel));
+    return [...t.entries()];
+  }, [publies]);
+  const postes = Object.keys(POSTES_COUT).filter((p) => p !== 'budget') as LigneCout['poste'][];
   return (
     <div className="space-y-6">
-      <Entete titre="Coût direct par tonne" sousTitre="Charges de l'exploitant par engin (carburant, pneus, maintenance à sa charge) rapportées aux tonnes livrées">
+      <Entete titre="Coût par engin" sousTitre="Location, carburant, pneus, maintenance et coûts saisis, par devise ; un poste inconnu rend le total non publié, jamais estimé">
         <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm" />
       </Entete>
-      <p className="rounded-lg bg-orange-50 p-3 text-sm text-orange-900">La location des engins (Neemba, à l'heure) n'est pas encore incluse : elle sera calculée par le contrôle des factures Neemba (phase 5).</p>
+      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
       <Tuiles valeurs={[
-        ['Coûts directs du mois', lignes ? n(total.cout) : '—'],
-        ['Tonnes livrées', lignes ? `${n(total.tonnes, 1)} t` : '—'],
-        ['Coût direct par tonne', total.tonnes > 0 ? n(total.cout / total.tonnes, 2) : '—'],
-        ['Engins concernés', lignes ? String(lignes.length) : '—'],
+        ['Engins', couts ? String(engins.length) : '—'],
+        ['Totaux publiés', ratios ? `${publies.length} / ${ratios.length}` : '—'],
+        ['Coût total des engins publiés', totaux.length ? totaux.map(([d, v]) => `${n(v)} ${d}`).join(' · ') : '—'],
+        ['Lignes du loueur sans engin', String(nonImputes.reduce((s, x) => s + Number(x.quantite ?? 0), 0))],
       ]} />
-      <Panneau titre="Par engin">
-        {lignes === null ? <Chargement /> : lignes.length === 0 ? <SansDonnees message="Aucun coût ce mois-ci" /> : (
+      <Panneau titre="Postes par engin (réel)">
+        {couts === null ? <Chargement /> : engins.length === 0 ? <SansDonnees message="Aucun engin" /> : (
           <div className="overflow-x-auto"><table className="w-full text-sm">
             <thead><tr className="border-b border-stone-200 text-left text-stone-500">
-              <th className="py-2 pr-3 font-medium">Engin</th><th className="py-2 pr-3 text-right font-medium">Carburant</th><th className="py-2 pr-3 text-right font-medium">Pneus</th>
-              <th className="py-2 pr-3 text-right font-medium">Maintenance</th><th className="py-2 pr-3 text-right font-medium">Tonnes</th><th className="py-2 text-right font-medium">Coût / t</th>
+              <th className="py-2 pr-3 font-medium">Engin</th>{postes.map((p) => <th key={p} className="py-2 pr-3 font-medium">{POSTES_COUT[p]}</th>)}
+              <th className="py-2 font-medium">Location contractuelle</th>
             </tr></thead>
-            <tbody>{lignes.map((x) => {
-              const cout = x.carburant + x.maintenance + x.pneus;
-              return (
-                <tr key={x.id} className="border-b border-stone-100 last:border-0">
-                  <td className="py-2 pr-3 font-semibold">{engins.get(x.id)?.registration ?? '—'}</td><td className="py-2 pr-3 text-right">{n(x.carburant)}</td>
-                  <td className="py-2 pr-3 text-right">{n(x.pneus)}</td><td className="py-2 pr-3 text-right">{n(x.maintenance)}</td>
-                  <td className="py-2 pr-3 text-right">{n(x.tonnes, 1)}</td><td className="py-2 text-right font-semibold">{x.tonnes && x.tonnes > 0 ? n(cout / x.tonnes, 2) : '—'}</td>
-                </tr>
-              );
-            })}</tbody>
+            <tbody>{engins.map(([id, e]) => (
+              <tr key={id} className="border-b border-stone-100 align-top last:border-0">
+                <td className="py-2 pr-3 font-semibold">{e.registration}</td>
+                {[...postes.map((p) => e.couts.filter((x) => x.poste === p && x.nature === 'reel')), e.couts.filter((x) => x.poste === 'location' && x.nature === 'contractuel')].map((ls, i) => {
+                  const t = texteCout(ls, (v) => n(v));
+                  return <td key={i} className="py-2 pr-3"><Puce teinte={t.teinte}>{t.texte}</Puce>{t.detail && <span className="mt-1 block max-w-[14rem] text-xs text-stone-500">{t.detail}</span>}</td>;
+                })}
+              </tr>
+            ))}</tbody>
           </table></div>
         )}
-        <Provenance source="pleins au prix saisi, pneus achetés (prix d'achat), ordres de maintenance (coût réel), voyages livrés du mois ; devise des saisies" heure={heure} />
+        <Provenance source="factures du loueur contrôlées (HT) ; distributions validées ; montages de pneus ; sorties de stock et ordres de travail ; coûts saisis (TTC, hors pièces reprises, D-082)" heure={heure} />
       </Panneau>
+      <Panneau titre="Total et ratios unitaires">
+        {ratios === null ? <Chargement /> : ratios.length === 0 ? <SansDonnees message="Aucun engin" /> : (
+          <div className="overflow-x-auto"><table className="w-full text-sm">
+            <thead><tr className="border-b border-stone-200 text-left text-stone-500">
+              <th className="py-2 pr-3 font-medium">Engin</th><th className="py-2 pr-3 text-right font-medium">Total réel</th>
+              <th className="py-2 pr-3 text-right font-medium">Par km</th><th className="py-2 pr-3 text-right font-medium">Par heure productive</th>
+              <th className="py-2 pr-3 text-right font-medium">Par rotation</th><th className="py-2 text-right font-medium">Par tonne retenue</th>
+            </tr></thead>
+            <tbody>{ratios.map((x) => (
+              <tr key={`${x.vehicle_id}-${x.devise ?? ''}`} className="border-b border-stone-100 align-top last:border-0">
+                <td className="py-2 pr-3 font-semibold">{x.registration}</td>
+                <td className="py-2 pr-3 text-right">{x.total_reel === null
+                  ? <><span className="text-stone-400">Non publié</span><span className="block max-w-xs text-xs text-stone-500">{x.raison_total}</span></>
+                  : `${n(x.total_reel)} ${x.devise}`}</td>
+                <td className="py-2 pr-3 text-right"><Ratio v={x.cout_km} devise={x.devise} unite="km" raison={x.raison_km} /></td>
+                <td className="py-2 pr-3 text-right"><Ratio v={x.cout_heure_productive} devise={x.devise} unite="h" raison={x.raison_heure} /></td>
+                <td className="py-2 pr-3 text-right"><Ratio v={x.cout_rotation} devise={x.devise} unite="rotation" raison={null} /></td>
+                <td className="py-2 text-right"><Ratio v={x.cout_tonne} devise={x.devise} unite="t" raison={x.raison_tonne} /></td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+        <Provenance source={`${ratios?.[0]?.periode ? `période du ${ratios[0].periode} ; ` : ''}ratios publiés seulement si numérateur et dénominateur sont mesurés : km validés, heures productives des fiches validées, rotations terminées, tonnage retenu (survol d'un tiret : raison)`} heure={heure} />
+      </Panneau>
+      {nonImputes.length > 0 && <Panneau titre="Non imputé à un engin">
+        <ul className="space-y-1 text-sm">{nonImputes.map((x, i) => <li key={i}>{x.raison}</li>)}</ul>
+      </Panneau>}
     </div>
   );
 };

@@ -109,6 +109,52 @@ test.describe('Rapports', () => {
   });
 });
 
+test.describe('Rapports manquants (T5)', () => {
+  test('tickets non rapproches, disponibilite et cout par engin : periode, raison affichee, jamais figes', async ({ page }) => {
+    await simulerApi(page, jeu);
+    const appels: { fonction: string; corps: Record<string, unknown> }[] = [];
+    await page.route('**/rest/v1/rpc/rapport_journalier', (route) => repondre(route, journalier));
+    const reponses: Record<string, unknown[]> = {
+      rapport_tickets_non_rapproches: [
+        L(10, 'Voyages livrés sans ticket CBG', 'Voyages livrés sans ticket', 2, 'voyages', null, 'Plus ancien : 03/11/2026 (20 jours)'),
+        L(21, 'Relevé CBG : écarts non décidés', 'Tickets CBG sans rotation SIGTB', 1, 'écarts', null, '1 en litige'),
+      ],
+      rapport_disponibilite: [
+        L(13, 'Synthèse', 'Disponibilité mécanique (DM)', 83.3, '%', 1, '1 arrêt(s) de cause non classée exclu(s) de la DM'),
+        L(101, 'Engin RC-1001', 'Disponibilité mécanique (DM)', null, '%', null, 'aucun poste sur le site de l\'engin dans la periode'),
+      ],
+      rapport_couts_engin: [
+        L(1011, 'Engin RC-1001', 'Location (loueur) HT (USD)', 1000, 'USD', null, null),
+        L(1100, 'Engin RC-1001', 'Coût total réel (USD)', null, 'USD', 1, 'carburant : methode de valorisation du carburant distribue non decidee'),
+      ],
+    };
+    for (const fonction of Object.keys(reponses)) {
+      await page.route(`**/rest/v1/rpc/${fonction}`, (route) => {
+        appels.push({ fonction, corps: route.request().postDataJSON() });
+        return repondre(route, reponses[fonction]);
+      });
+    }
+    await ouvrirRapports(page);
+    const f = page.getByRole('form', { name: 'Paramètres du rapport' });
+    await f.getByRole('combobox', { name: /^Rapport/ }).selectOption('tickets');
+    await f.getByLabel('Du', { exact: true }).fill('2026-11-01');
+    await f.getByLabel('Au', { exact: true }).fill('2026-11-30');
+    await expect(page.getByRole('heading', { name: 'Tickets non rapprochés du 01/11/2026 au 30/11/2026 · tous les sites du périmètre' })).toBeVisible();
+    await expect(page.getByText('Plus ancien : 03/11/2026 (20 jours)')).toBeVisible();
+    expect(appels.filter((a) => a.fonction === 'rapport_tickets_non_rapproches').at(-1)?.corps).toEqual({ p_debut: '2026-11-01', p_fin: '2026-11-30', p_site: null });
+    await expect(page.getByRole('button', { name: 'Figer' })).toHaveCount(0);
+
+    await f.getByRole('combobox', { name: /^Rapport/ }).selectOption('disponibilite');
+    await expect(page.getByText('83,3 %')).toBeVisible();
+    await expect(page.getByText('aucun poste sur le site de l\'engin dans la periode')).toBeVisible();
+
+    await f.getByRole('combobox', { name: /^Rapport/ }).selectOption('couts');
+    await expect(page.getByText(/^1\s000 USD$/)).toBeVisible();
+    await expect(page.getByText('carburant : methode de valorisation du carburant distribue non decidee')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Export CSV' })).toBeEnabled();
+  });
+});
+
 test.describe('Coûts directs', () => {
   test('nouvelle depense par fonction serveur, devise exigee, annulation motivee', async ({ page }) => {
     await simulerApi(page, jeu);
