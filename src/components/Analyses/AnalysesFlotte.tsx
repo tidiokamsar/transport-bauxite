@@ -316,7 +316,7 @@ interface Ratio {
 }
 
 const Ratio = ({ v, devise, unite, raison }: { v: number | null; devise: string | null; unite: string; raison: string | null }) =>
-  v === null ? <span title={raison ?? undefined}><BadgeVerite niveau="absent" libelle="Non publié" /></span>
+  v === null ? <span className="text-texte-3" title={raison ?? 'Sans données'}>—</span>
     : <Verite niveau="calcule" source="v_cout_engin_ratios">{n(v, 2)} {devise}/{unite}</Verite>;
 
 /** Cout par engin (T5-05, T5-07) : postes, nature, devise ; total et ratios publies seulement sur donnees mesurees. */
