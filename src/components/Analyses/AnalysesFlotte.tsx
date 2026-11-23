@@ -9,6 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import {
   POSTES_COUT, bornesJours, parCategorie, syntheseDisponibilite, texteCout, type LigneCout, type LigneDisponibilite,
 } from '../../lib/disponibilite';
+import { BadgeVerite, Verite } from '../ui/Verite';
 
 // Analyses de flotte sur donnees reelles (D-030). Remplacent les maquettes
 // Bolt (maintenance predictive, comportement, sante de flotte, cout de
@@ -315,7 +316,8 @@ interface Ratio {
 }
 
 const Ratio = ({ v, devise, unite, raison }: { v: number | null; devise: string | null; unite: string; raison: string | null }) =>
-  v === null ? <span className="text-stone-400" title={raison ?? undefined}>—</span> : <span>{n(v, 2)} {devise}/{unite}</span>;
+  v === null ? <span title={raison ?? undefined}><BadgeVerite niveau="absent" libelle="Non publié" /></span>
+    : <Verite niveau="calcule" source="v_cout_engin_ratios">{n(v, 2)} {devise}/{unite}</Verite>;
 
 /** Cout par engin (T5-05, T5-07) : postes, nature, devise ; total et ratios publies seulement sur donnees mesurees. */
 export const CoutTonneView = () => {
@@ -398,8 +400,8 @@ export const CoutTonneView = () => {
               <tr key={`${x.vehicle_id}-${x.devise ?? ''}`} className="border-b border-stone-100 align-top last:border-0">
                 <td className="py-2 pr-3 font-semibold">{x.registration}</td>
                 <td className="py-2 pr-3 text-right">{x.total_reel === null
-                  ? <><span className="text-stone-400">Non publié</span><span className="block max-w-xs text-xs text-stone-500">{x.raison_total}</span></>
-                  : `${n(x.total_reel)} ${x.devise}`}</td>
+                  ? <><BadgeVerite niveau="absent" libelle="Non publié" /><span className="block max-w-xs text-xs text-texte-3">{x.raison_total}</span></>
+                  : <Verite niveau="calcule" source="v_cout_engin_ratios">{n(x.total_reel)} {x.devise}</Verite>}</td>
                 <td className="py-2 pr-3 text-right"><Ratio v={x.cout_km} devise={x.devise} unite="km" raison={x.raison_km} /></td>
                 <td className="py-2 pr-3 text-right"><Ratio v={x.cout_heure_productive} devise={x.devise} unite="h" raison={x.raison_heure} /></td>
                 <td className="py-2 pr-3 text-right"><Ratio v={x.cout_rotation} devise={x.devise} unite="rotation" raison={null} /></td>

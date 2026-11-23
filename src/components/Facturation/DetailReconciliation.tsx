@@ -17,6 +17,8 @@ import {
 import {
   FILTRES_LIGNES, STATUTS_NET_SIGTB, clotureInterdite, comptesLignes, decisionInterdite, type DecisionLigne, type LigneReconciliation, type Reconciliation,
 } from './reconciliation';
+import { BadgeVerite } from '../ui/Verite';
+import type { NiveauVerite } from '../ui/niveauxVerite';
 
 // Fiche d'une reconciliation (D-029, D-090) : parametres et comptes,
 // lignes (voyages, pesees, tickets, fiches, anomalies, decisions motivees),
@@ -127,13 +129,14 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
           <div className="space-y-4">
             <section aria-label="Synthèse des lignes" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {([
-                ['Facturable', `${t(comptes.tonnes)} t`, `${comptes.facturable} voyage(s)`],
-                ['À examiner', String(comptes.a_examiner), comptes.a_examiner > 0 ? 'décision motivée attendue avant la clôture' : 'aucune ligne en attente'],
-                ['Exclues', String(comptes.exclue), 'décisions motivées'],
-                ['Figé à la clôture', r.tonnage_facturable === null ? '—' : `${t(r.tonnage_facturable)} t`, r.voyages_facturables === null ? 'non clôturée' : `${r.voyages_facturables} voyage(s)`],
-              ] as [string, string, string][]).map(([l, v, d]) => (
+                ['Facturable', `${t(comptes.tonnes)} t`, `${comptes.facturable} voyage(s)`, 'valide', 'Retenu'],
+                ['À examiner', String(comptes.a_examiner), comptes.a_examiner > 0 ? 'décision motivée attendue avant la clôture' : 'aucune ligne en attente', null, null],
+                ['Exclues', String(comptes.exclue), 'décisions motivées', null, null],
+                ['Figé à la clôture', r.tonnage_facturable === null ? '—' : `${t(r.tonnage_facturable)} t`, r.voyages_facturables === null ? 'non clôturée' : `${r.voyages_facturables} voyage(s)`,
+                  r.tonnage_facturable === null ? 'absent' : 'officiel', r.tonnage_facturable === null ? 'Non clôturé' : 'Figé'],
+              ] as [string, string, string, NiveauVerite | null, string | null][]).map(([l, v, d, niveau, libelle]) => (
                 <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte">
-                  <p className="text-sm text-stone-500">{l}</p><p className="text-2xl font-black text-stone-900">{lignes.lignes ? v : '—'}</p><p className="text-xs text-stone-500">{d}</p>
+                  <p className="flex flex-wrap items-center gap-2 text-sm text-texte-3">{l}{niveau && libelle && <BadgeVerite niveau={niveau} libelle={libelle} />}</p><p className="text-2xl font-black tabular-nums text-texte">{lignes.lignes ? v : '—'}</p><p className="text-xs text-texte-3">{d}</p>
                 </div>
               ))}
             </section>

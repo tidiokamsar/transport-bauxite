@@ -8,6 +8,7 @@ import {
   DIMENSIONS, LIBELLES_NATURE, PHASES_ROTATION, formaterDureeCycle, formaterValeur, lignesExportIndicateurs,
   lignesExportRotations, phaseDe, serieIndicateur, type Dimension, type IndicateurCycle, type RotationCycle,
 } from './cycles';
+import { BadgeVerite, Verite } from '../ui/Verite';
 
 // Cycles et files d'attente (lot 12, D-162, CDC directeur 5.8) : indicateurs
 // calcules cote serveur (`indicateurs_cycles`) a partir des phases
@@ -201,7 +202,7 @@ export const CyclesView = () => {
                           </td>
                         );
                       })}
-                      <td className="px-2">{r.km_vide === null ? <span className="text-stone-400">inconnu</span> : `${r.km_vide} km${r.km_vide_complet ? '' : ' (trou GPS)'}`}</td>
+                      <td className="px-2">{r.km_vide === null ? <BadgeVerite niveau="absent" libelle="Inconnu" /> : <Verite niveau="estime" source="evenements_geographiques (GPS)">{`${r.km_vide} km${r.km_vide_complet ? '' : ' (trou GPS)'}`}</Verite>}</td>
                       <td className="px-2">{r.phases_connues}/8</td>
                     </tr>
                   ))}

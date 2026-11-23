@@ -16,6 +16,7 @@ import {
   ANOMALIES, JOURNAL_FACTURE, NIVEAUX_RELANCE, STATUTS_FACTURE, STATUTS_LIGNE, VUE_FACTURES, VUE_RECONCILIATION, VUE_RECOUVREMENT, actionFactureInterdite,
   libelleFacture, montant, statutLigne, type ActionFacture, type Facture,
 } from './facturation';
+import { BadgeVerite } from '../ui/Verite';
 
 // Fiche d'une facture ou d'un avoir (D-029, D-090) : montants et lignes,
 // chaine de preuve (contrat -> reconciliation -> voyages facturables ->
@@ -127,7 +128,8 @@ export const DetailFacture = ({ id }: { id: string }) => {
             { titre: 'Client', champs: [['Client', contrat?.contrepartie ?? null], ['Contrat', contrat ? `${contrat.reference} · ${contrat.intitule}` : null],
               ['Période', f.periode_debut ? `du ${jour(f.periode_debut)} au ${jour(f.periode_fin ?? null)}` : null]] },
             { titre: 'Montants', champs: [['Hors taxes', montant(f.montant_ht, f.devise)], [`Taxe (${Number(f.taux_taxe_pct).toLocaleString('fr-FR')} %)`, montant(f.montant_taxe, f.devise)],
-              ['TTC', <b key="ttc">{montant(f.montant_ttc, f.devise)}</b>]] },
+              ['TTC', <span key="ttc" className="inline-flex flex-wrap items-center gap-2"><b>{montant(f.montant_ttc, f.devise)}</b>
+                <BadgeVerite niveau={f.numero ? 'officiel' : 'calcule'} libelle={f.numero ? 'Officiel (facture émise)' : 'Calculé, non émis'} /></span>]] },
             { titre: 'Circuit', champs: [['Préparée le', new Date(f.prepare_le).toLocaleString('fr-FR')], ['Signée le', f.signee_le ? new Date(f.signee_le).toLocaleString('fr-FR') : null],
               ['Émise le', jour(f.date_emission)], ['Échéance', f.date_emission ? jour(f.date_echeance) ?? 'Non définie (délai absent du contrat)' : null]] },
           ]} />

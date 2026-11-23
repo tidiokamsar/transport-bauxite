@@ -14,6 +14,7 @@ import { ListePieces } from '../ui/PiecesJointes';
 import { SansDonnees } from '../ui/Panneau';
 import { arianeModule } from '../ui/pages';
 import { adresseCanonique, naviguer, useRoute } from '../ui/routeur';
+import { BadgeVerite } from '../ui/Verite';
 
 // Pesee CBG a deux sources (D-081). CBG fait la pesee officielle (source A :
 // releve CBG importe) ; l'agent KOGON releve ce qu'il observe sur sa fiche
@@ -95,7 +96,12 @@ export const TicketsCbgView = () => {
       {ONGLETS.map(([id, texte]) => <a key={id} role="tab" aria-selected={onglet === id} href={adresseCanonique(`#/tickets-cbg/${id}`)}
         className={`rounded-lg px-3 py-2 text-sm font-semibold ${onglet === id ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>{texte}</a>)}
     </nav>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+    <p className="flex flex-wrap items-center gap-2 text-xs text-texte-3" aria-label="Niveaux de vérité des poids">
+      <BadgeVerite niveau="officiel" libelle="Source 1 : relevé CBG, fait foi" />
+      <BadgeVerite niveau="saisi" libelle="Source 2 : relevé KOGON, contrôle" />
+      <BadgeVerite niveau="valide" libelle="Retenu après rapprochement" />
+    </p>
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
     {!ctx ? <p className="text-sm text-stone-500">Chargement des référentiels…</p> : <div key={version}>
       {onglet === 'releves' && <PeseeRelevesCbg ctx={ctx} onRapproche={voirRapprochement} />}
       {onglet === 'fiches' && <PeseeFichesKogon ctx={ctx} />}

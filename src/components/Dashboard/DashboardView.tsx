@@ -8,6 +8,7 @@ import { PanneauCyclesFlotte } from '../Cycles/PanneauCyclesFlotte';
 import { useSite } from '../../contexts/SiteContext';
 import { Embleme, NOM_PRODUIT } from '../Brand/Marque';
 import { Panneau, Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
+import { BadgeVerite, TonnageVerite } from '../ui/Verite';
 import { Anneau, BarresProduction, Donut } from './Graphiques';
 import { chargerTonnages, type TonnageVoyage } from '../../lib/tonnage';
 import type { PositionAffichee } from './CarteFlotte';
@@ -47,6 +48,8 @@ interface DernierVoyage {
   accepted_tonnage: number | null;
   net_weight_reception: number | null;
   tonnage_source?: number | null;
+  /** Niveau du tonnage (retenu, provisoire, exclu, sans_poids), source unique D-192. */
+  tonnage_nature?: string;
   status: string;
 }
 
@@ -222,7 +225,7 @@ export const DashboardView = () => {
       tonnages = await chargerTonnages([...(voyagesLus ?? []), ...(derniersLus ?? [])].map((v) => v.id));
     } catch { /* source illisible : repli sur les colonnes du voyage, signale par la provenance */ }
     const avecTonnage = <T extends { id: string }>(l: T[] | null): T[] | null =>
-      l ? l.map((v) => (tonnages.has(v.id) ? { ...v, tonnage_source: tonnages.get(v.id)!.valeur } : v)) : l;
+      l ? l.map((v) => (tonnages.has(v.id) ? { ...v, tonnage_source: tonnages.get(v.id)!.valeur, tonnage_nature: tonnages.get(v.id)!.niveau } : v)) : l;
 
     setDonnees({
       vehicules: resultat<Vehicule[]>(rV, 'Véhicules'),
@@ -352,23 +355,23 @@ export const DashboardView = () => {
       {/* Indicateurs du jour */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4">
         <Tuile
-          teinte="border-orange-100 bg-orange-50/70"
-          icone={<Mountain className="h-9 w-9 text-orange-700" />}
+          teinte="border-attention-point/30 bg-attention-doux/60"
+          icone={<Mountain className="h-9 w-9 text-attention-texte" />}
           titre="Tonnes livrées (jour, non définitif)"
           valeur={valeurKpi('tonnes_livrees')}
-          pied={<><Variation valeur={ecartVeille('tonnes_livrees')} /><MentionKpi i={k('tonnes_livrees')} /></>}
+          pied={<><BadgeVerite niveau="provisoire" libelle="Provisoire, non facturé" className="mr-2" /><Variation valeur={ecartVeille('tonnes_livrees')} /><MentionKpi i={k('tonnes_livrees')} /></>}
           droite={<Anneau pourcentage={calculs.pourcentagePlan} legende="du plan" />}
         />
         <Tuile
-          teinte="border-blue-100 bg-blue-50/70"
-          icone={<Truck className="h-9 w-9 text-blue-600" />}
+          teinte="border-info-point/30 bg-info-doux/60"
+          icone={<Truck className="h-9 w-9 text-info-texte" />}
           titre="Voyages livrés"
           valeur={valeurKpi('voyages_livres')}
           pied={<><Variation valeur={ecartVeille('voyages_livres')} /><MentionKpi i={k('voyages_livres')} /></>}
         />
         <Tuile
-          teinte="border-green-100 bg-green-50/70"
-          icone={<Truck className="h-9 w-9 text-green-600" />}
+          teinte="border-succes-point/30 bg-succes-doux/60"
+          icone={<Truck className="h-9 w-9 text-succes-texte" />}
           titre="Engins en service"
           valeur={valeurKpi('engins_actifs')}
           pied={<>
@@ -377,7 +380,7 @@ export const DashboardView = () => {
           </>}
         />
         <Tuile
-          teinte="border-red-100 bg-red-50/70"
+          teinte="border-danger-point/30 bg-danger-doux/60"
           icone={<Fuel className="h-9 w-9 text-danger-texte" />}
           titre="Carburant distribué"
           valeur={valeurKpi('litres_distribues')}
@@ -461,18 +464,18 @@ export const DashboardView = () => {
                 total={flotte.total}
                 libelleTotal="Véhicules"
                 segments={[
-                  { libelle: 'En mission', valeur: flotte.enMission, couleur: '#16a34a' },
-                  { libelle: 'Disponibles', valeur: flotte.disponibles, couleur: '#2563eb' },
-                  { libelle: 'En maintenance', valeur: flotte.maintenance, couleur: '#a8a29e' },
-                  { libelle: 'Immobilisés', valeur: flotte.immobilises, couleur: '#dc2626' },
+                  { libelle: 'En mission', valeur: flotte.enMission, couleur: 'rgb(var(--succes-point))' },
+                  { libelle: 'Disponibles', valeur: flotte.disponibles, couleur: 'rgb(var(--info-point))' },
+                  { libelle: 'En maintenance', valeur: flotte.maintenance, couleur: 'rgb(var(--neutre-point))' },
+                  { libelle: 'Immobilisés', valeur: flotte.immobilises, couleur: 'rgb(var(--danger-point))' },
                 ]}
               />
               <ul className="w-full space-y-2.5 text-sm">
                 {[
-                  ['En mission', flotte.enMission, 'bg-green-600'],
-                  ['Disponibles', flotte.disponibles, 'bg-blue-600'],
-                  ['En maintenance', flotte.maintenance, 'bg-stone-400'],
-                  ['Immobilisés', flotte.immobilises, 'bg-red-600'],
+                  ['En mission', flotte.enMission, 'bg-succes-point'],
+                  ['Disponibles', flotte.disponibles, 'bg-info-point'],
+                  ['En maintenance', flotte.maintenance, 'bg-neutre-point'],
+                  ['Immobilisés', flotte.immobilises, 'bg-danger-point'],
                 ].map(([libelle, n, couleur]) => (
                   <li key={libelle as string} className="flex items-center gap-2">
                     <span className={`h-3 w-3 rounded-full ${couleur}`} />
@@ -484,6 +487,7 @@ export const DashboardView = () => {
               </ul>
             </div>
           )}
+          <p className="mt-2"><BadgeVerite niveau="calcule" libelle="Disponibilité calculée" /></p>
           <Provenance source="statut des véhicules et voyages en cours" heure={donnees.heure} />
         </Panneau>
 
@@ -511,7 +515,7 @@ export const DashboardView = () => {
                         <td className="py-2.5 font-medium text-texte">{v.reference ?? '—'}</td>
                         <td className="py-2.5 text-texte-2">{calculs.immat.get(v.vehicle_id ?? '') ?? '—'}</td>
                         <td className="py-2.5 text-texte-2">{nomSite(v.departure_site_id)} → {nomSite(v.arrival_site_id)}</td>
-                        <td className="py-2.5 text-right font-semibold text-texte">{t === null ? '—' : `${formatNombre(t, 1)} T`}</td>
+                        <td className="py-2.5 text-right">{t === null && !v.tonnage_nature ? <span className="text-texte-3">—</span> : <TonnageVerite valeur={t} nature={v.tonnage_nature ?? 'provisoire'} />}</td>
                         <td className="py-2.5 pl-3"><Puce teinte={statut.teinte}>{statut.libelle}</Puce></td>
                       </tr>
                     );

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Puce, SansDonnees } from '../ui/Panneau';
+import { SansDonnees } from '../ui/Panneau';
+import { BadgeVerite } from '../ui/Verite';
 import { cumuler, jourFr, lireTonnage, nombreTonnage as nombre, SOURCE_TONNAGE, tonnes, type LigneTonnage } from './tonnage';
 
 // Tonnage en deux colonnes (D-149, I7) : « provisoire » = livre ou declare,
@@ -43,20 +44,20 @@ export const TonnageProvisoireRetenu = ({ debut, fin, site = '', parJour = false
   return (
     <div data-testid="tonnage-provisoire-retenu">
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
-          <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-stone-700">Provisoire</span><Puce teinte="orange">Non définitif</Puce></div>
-          <p className="mt-1 text-2xl font-black text-stone-900">{tonnes(t.provisoires)}</p>
-          <p className="text-xs text-stone-600">{t.voyagesProvisoires} voyage(s) livré(s) ou déclaré(s), pas encore retenu(s) par le rapprochement.</p>
+        <div className="rounded-lg border border-attention-point/40 bg-attention-doux/60 p-3">
+          <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-texte-2">Provisoire</span><BadgeVerite niveau="provisoire" libelle="Non définitif" /></div>
+          <p className="mt-1 text-2xl font-black tabular-nums text-texte">{tonnes(t.provisoires)}</p>
+          <p className="text-xs text-texte-2">{t.voyagesProvisoires} voyage(s) livré(s) ou déclaré(s), pas encore retenu(s) par le rapprochement.</p>
         </div>
-        <div className="rounded-lg border border-green-200 bg-green-50/60 p-3">
-          <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-stone-700">Retenu</span><Puce teinte="vert">Base facturable</Puce></div>
-          <p className="mt-1 text-2xl font-black text-stone-900">{t.retenuLisible ? tonnes(t.retenues) : 'Non visible'}</p>
-          <p className="text-xs text-stone-600">{t.retenuLisible
+        <div className="rounded-lg border border-succes-point/40 bg-succes-doux/60 p-3">
+          <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-texte-2">Retenu</span><BadgeVerite niveau="valide" libelle="Base facturable" /></div>
+          <p className="mt-1 text-2xl font-black tabular-nums text-texte">{t.retenuLisible ? tonnes(t.retenues) : 'Non visible'}</p>
+          <p className="text-xs text-texte-2">{t.retenuLisible
             ? `${t.voyagesRetenus} voyage(s) sur une ligne de réconciliation facturable (valeur CBG qui fait foi).`
             : 'Vos droits ne permettent pas de lire la réconciliation : les voyages déjà retenus sont comptés dans le provisoire.'}</p>
         </div>
       </div>
-      <p className="mt-2 text-xs text-stone-600">{t.voyages} voyage(s) livré(s) · {t.exclus} exclu(s) par la réconciliation (comptés nulle part) · {t.sansPoids} sans poids (aucune valeur estimée).</p>
+      <p className="mt-2 text-xs text-texte-2">{t.voyages} voyage(s) livré(s) · {t.exclus} exclu(s) par la réconciliation (comptés nulle part) · {t.sansPoids} sans poids (aucune valeur estimée).</p>
       {parJour && jours.length > 0 && (
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-sm" aria-label="Tonnage provisoire et retenu par jour">
