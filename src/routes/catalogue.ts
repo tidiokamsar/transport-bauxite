@@ -71,7 +71,7 @@ export const ROUTES: DefRoute[] = [
   d('planification', '/operations/planification', 'operations', 'Planification', ['planning']),
   d('postes', '/operations/postes', 'operations', 'Postes de travail', ['trips']),
   d('dispatch', '/operations/dispatch', 'operations', 'Dispatch', ['trips']),
-  d('trips', '/operations/voyages', 'operations', 'Voyages et rotations', ['trips']),
+  d('trips', '/operations/voyages', 'operations', 'Voyages & Rotations', ['trips']),
   d('kilometrage', '/operations/kilometrage', 'operations', 'Kilométrage', ['trips']),
   d('tickets-cbg', '/operations/pesee', 'operations', 'Pesée CBG', ['trips']),
   d('fiches', '/operations/fiches', 'operations', 'Fiches terrain', ['trips'], { horsMenu: 'cache' }),
@@ -83,7 +83,7 @@ export const ROUTES: DefRoute[] = [
   d('vehicles', '/flotte/engins', 'flotte', 'Véhicules et engins', ['vehicles']),
   d('drivers', '/flotte/chauffeurs', 'flotte', 'Chauffeurs', ['drivers']),
   d('habilitations', '/flotte/habilitations', 'flotte', 'Habilitations chauffeurs', ['drivers']),
-  d('documents', '/flotte/documents', 'flotte', 'Documents d\'engins', ['vehicles']),
+  d('documents', '/flotte/documents', 'flotte', 'Documents', ['vehicles']),
   d('appareils', '/flotte/appareils', 'flotte', 'Appareils', ['vehicles']),
   d('tires', '/flotte/pneus', 'flotte', 'Pneus', ['vehicles']),
   // GPS de la tablette (D-147) : entrees remises au menu.
@@ -101,7 +101,7 @@ export const ROUTES: DefRoute[] = [
   d('livraisons-cbg', '/carburant/livraisons', 'carburant', 'Livraisons et factures CBG', ['fuel']),
   d('fuel-stocks', '/carburant/cuves', 'carburant', 'Réceptions, cuves et inventaires', ['fuel']),
   d('fuel-dashboard', '/carburant/analyse', 'carburant', 'Analyse carburant', ['fuel']),
-  d('fuel-anomalies', '/carburant/anomalies', 'carburant', 'Anomalies carburant', ['fuel']),
+  d('fuel-anomalies', '/carburant/anomalies', 'carburant', 'Anomalies', ['fuel']),
   // 7. Achats et stocks
   d('stock', '/achats/stocks', 'achats', 'Stocks', ['stock']),
   d('purchases', '/achats/commandes', 'achats', 'Achats', ['purchases']),

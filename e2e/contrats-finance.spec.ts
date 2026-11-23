@@ -34,7 +34,6 @@ const jeuContrat = {
 const ouvrir = async (page: Page, rubrique: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Contrats & Finance', exact: true }).click();
   await page.getByRole('button', { name: rubrique, exact: true }).click();
 };
 

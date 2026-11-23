@@ -29,7 +29,6 @@ const jeu = {
 const aller = async (page: Page, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Flotte', exact: true }).click();
   await page.getByRole('button', { name: ecran, exact: true }).click();
 };
 

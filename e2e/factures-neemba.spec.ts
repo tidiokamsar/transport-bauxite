@@ -33,7 +33,6 @@ const jeu = (facture: Record<string, unknown> = FACTURE) => ({
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Contrats & Finance', exact: true }).click();
   await page.getByRole('button', { name: 'Contrôle factures Neemba', exact: true }).click();
 };
 

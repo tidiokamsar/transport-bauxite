@@ -19,7 +19,6 @@ const OUVERTE = { id: 'i1', vehicle_id: 'v1', debut: ilYa(0.5), fin: null, cause
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Maintenance' }).first().click();
   await page.getByRole('button', { name: 'Immobilisations' }).first().click();
   await expect(page.getByRole('heading', { name: 'Immobilisations', exact: true })).toBeVisible();
 };

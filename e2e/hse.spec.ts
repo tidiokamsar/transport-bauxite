@@ -23,7 +23,6 @@ const jeu = {
 const ouvrir = async (page: Page, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'RH & Sécurité', exact: true }).click();
   await page.getByRole('button', { name: ecran, exact: true }).click();
 };
 

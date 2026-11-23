@@ -65,7 +65,6 @@ consultation.suppliers = [F1, F2, F3, { ...F1, id: 'f4', supplier_number: 'FRS-0
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Stocks & Achats', exact: true }).click();
   await page.getByRole('button', { name: 'Fournisseurs', exact: true }).click();
 };
 

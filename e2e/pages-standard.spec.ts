@@ -55,8 +55,8 @@ test.describe('Pages standard (D-090)', () => {
     await simulerApi(page, JEU);
     await ouvrir(page);
     const entree = page.getByRole('button', { name: 'Sites', exact: true });
-    await expect(page.getByRole('button', { name: 'Exploitation', exact: true })).toBeVisible();
-    if (!(await entree.isVisible())) await page.getByRole('button', { name: 'Exploitation', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Administration', exact: true })).toBeVisible();
+    if (!(await entree.isVisible())) await page.getByRole('button', { name: 'Administration', exact: true }).click();
     await entree.click();
     await expect(page).toHaveURL(/\/admin\/sites$/);
 

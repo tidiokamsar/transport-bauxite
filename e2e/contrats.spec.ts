@@ -21,7 +21,6 @@ const VERSIONS = [
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Contrats & Finance' }).click();
   await page.getByRole('button', { name: 'Dossier contractuel' }).click();
   await expect(page.getByRole('heading', { name: 'Dossier contractuel', exact: true })).toBeVisible();
 };

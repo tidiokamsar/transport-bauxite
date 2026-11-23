@@ -21,7 +21,6 @@ const PDF = { name: 'BL 13.pdf', mimeType: 'application/pdf', buffer: Buffer.fro
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Carburant', exact: true }).click();
   await page.getByRole('button', { name: 'Livraisons et factures CBG', exact: true }).click();
   await page.getByRole('button', { name: 'Fiche LIV-CBG-13' }).click();
   await page.getByRole('article', { name: 'Fiche LIV-CBG-13' }).getByRole('tab', { name: 'Pièces jointes' }).click();

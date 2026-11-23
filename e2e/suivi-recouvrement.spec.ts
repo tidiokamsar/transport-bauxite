@@ -14,7 +14,6 @@ const CREANCE = {
 const aller = async (page: Page, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Contrats & Finance', exact: true }).click();
   await page.getByRole('button', { name: ecran, exact: true }).click();
 };
 const capturer = async (page: Page, fonction: string, reponse: unknown) => {
