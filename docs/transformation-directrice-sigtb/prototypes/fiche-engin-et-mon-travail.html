@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype SIGTB (EXEMPLE)</title>
+<!--
+  Prototype isole du plan directeur (doc 18 et 24). Aucun import du code de
+  l'application, aucun appel reseau, aucune donnee reelle : toutes les valeurs
+  sont des EXEMPLES. Ouvrir directement dans un navigateur.
+-->
+<style>
+  :root {
+    --fond: #faf6f2; --surface: #ffffff; --surface-2: #f5f5f4; --bordure: #e7e5e4;
+    --texte: #1c1917; --texte-2: #57534e; --texte-3: #78716c;
+    --action: #ad4212; --action-survol: #8a3616; --action-doux: #fff5ed; --action-doux-texte: #8a3616;
+    --menu: #2c160e; --focus: #ec6b1b;
+    --neutre-f: #f5f5f4; --neutre-t: #44403c;
+    --info-f: #eff6ff; --info-t: #1d4ed8;
+    --attention-f: #fffbeb; --attention-t: #b45309;
+    --controle-f: #faf5ff; --controle-t: #7e22ce;
+    --succes-f: #f0fdf4; --succes-t: #15803d;
+    --danger-f: #fef2f2; --danger-t: #b91c1c;
+    --officiel-f: #dbeafe; --officiel-t: #1e3a8a;
+  }
+  :root.sombre {
+    --fond: #141110; --surface: #1f1a17; --surface-2: #292421; --bordure: #3a332e;
+    --texte: #f5f5f4; --texte-2: #d6d3d1; --texte-3: #a8a29e;
+    --action: #f6853a; --action-survol: #fba56b; --action-doux: #3d1508; --action-doux-texte: #fba56b;
+    --menu: #1a1411; --focus: #f6853a;
+    --neutre-f: #292421; --neutre-t: #d6d3d1;
+    --info-f: #172554; --info-t: #93c5fd;
+    --attention-f: #451a03; --attention-t: #fcd34d;
+    --controle-f: #3b0764; --controle-t: #d8b4fe;
+    --succes-f: #052e16; --succes-t: #86efac;
+    --danger-f: #450a0a; --danger-t: #fca5a5;
+    --officiel-f: #172554; --officiel-t: #bfdbfe;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif;
+    background: var(--fond); color: var(--texte); font-size: 14px; line-height: 20px; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .cadre { display: flex; min-height: 100vh; }
+  nav.menu { width: 240px; background: var(--menu); color: #e7e5e4; padding: 16px 12px; flex-shrink: 0; }
+  nav.menu b { display: block; font-size: 20px; margin: 0 8px 16px; color: #fff; }
+  nav.menu a { display: block; color: #e7e5e4; text-decoration: none; padding: 8px 12px; border-radius: 8px; }
+  nav.menu a.actif { background: #d45513; color: #fff; font-weight: 600; }
+  nav.menu small { display: block; margin: 16px 12px 4px; text-transform: uppercase; font-size: 12px; color: #a8a29e; }
+  main { flex: 1; min-width: 0; padding: 24px; }
+  .bandeau-exemple { background: var(--controle-f); color: var(--controle-t); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; font-weight: 600; }
+  header.entete { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .ariane { color: var(--texte-2); }
+  .ariane a { color: var(--texte-2); }
+  button { font: inherit; cursor: pointer; border-radius: 8px; min-height: 40px; padding: 0 16px; }
+  .b-principal { background: var(--action); color: #fff; border: 0; font-weight: 700; }
+  :root.sombre .b-principal { color: #1c1917; }
+  .b-principal:hover { background: var(--action-survol); }
+  .b-secondaire { background: var(--surface); color: var(--texte-2); border: 1px solid #d6d3d1; }
+  .b-danger { background: var(--surface); color: var(--danger-t); border: 1px solid var(--danger-t); }
+  .panneau { background: var(--surface); border: 1px solid var(--bordure); border-radius: 16px; padding: 20px; margin-bottom: 24px;
+    box-shadow: 0 1px 2px rgba(54,26,18,.06), 0 4px 16px rgba(54,26,18,.06); }
+  h1 { font-size: 24px; line-height: 32px; margin: 0; }
+  h2 { font-size: 18px; line-height: 28px; margin: 0 0 12px; }
+  .mono { font-family: Consolas, "Courier New", monospace; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .neutre { background: var(--neutre-f); color: var(--neutre-t); }
+  .info { background: var(--info-f); color: var(--info-t); }
+  .attention { background: var(--attention-f); color: var(--attention-t); }
+  .controle { background: var(--controle-f); color: var(--controle-t); }
+  .succes { background: var(--succes-f); color: var(--succes-t); }
+  .danger { background: var(--danger-f); color: var(--danger-t); }
+  .synthese { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  .synthese .faits { color: var(--texte-2); margin-top: 6px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .alerte { background: var(--attention-f); color: var(--attention-t); border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; }
+  .onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--bordure); margin-bottom: 16px; overflow-x: auto; }
+  .onglets button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--texte-2); white-space: nowrap; }
+  .onglets button[aria-selected="true"] { color: var(--action); border-bottom-color: var(--action); font-weight: 600; }
+  .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 8px; border-bottom: 1px solid var(--bordure); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .verite { display: inline-flex; gap: 6px; align-items: center; }
+  .v-officiel { background: var(--officiel-f); color: var(--officiel-t); border-radius: 6px; padding: 0 6px; font-size: 12px; }
+  .v-saisi { font-style: italic; }
+  .v-provisoire { background: repeating-linear-gradient(45deg, var(--attention-f), var(--attention-f) 4px, transparent 4px, transparent 8px); padding: 0 6px; border-radius: 6px; }
+  .v-ancien { opacity: .6; }
+  .mention { font-size: 12px; color: var(--texte-3); margin-top: 8px; }
+  .liste-travail div { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--bordure); }
+  @media (max-width: 767px) {
+    nav.menu { display: none; }
+    main { padding: 16px; }
+  }
+  @media (prefers-reduced-motion: no-preference) { button { transition: background-color .15s; } }
+</style>
+</head>
+<body>
+<div class="cadre">
+  <nav class="menu" aria-label="Menu principal (exemple)">
+    <b>SIGTB</b>
+    <small>Accueil</small>
+    <a href="#travail">Mon travail</a>
+    <small>Operations</small>
+    <a href="#">Dispatch</a><a href="#">Voyages</a><a href="#">Pesee CBG</a>
+    <small>Flotte</small>
+    <a href="#fiche" class="actif">Engins</a><a href="#">Chauffeurs</a>
+  </nav>
+  <main>
+    <p class="bandeau-exemple" role="note">PROTOTYPE : toutes les valeurs sont des EXEMPLES, aucune donnee reelle.</p>
+
+    <header class="entete">
+      <nav class="ariane" aria-label="Fil d'Ariane"><a href="#">Flotte</a> &gt; <a href="#">Engins</a> &gt; <strong>CAM-EXEMPLE-04</strong></nav>
+      <button class="b-secondaire" id="theme" type="button" aria-pressed="false">Theme sombre</button>
+    </header>
+
+    <section class="panneau" id="fiche" aria-labelledby="titre-fiche">
+      <div class="synthese">
+        <div>
+          <h1 id="titre-fiche"><span class="mono">CAM-EXEMPLE-04</span> <span class="badge succes">Disponible</span></h1>
+          <div class="faits">Semi-remorque EXEMPLE · Loue · Site EXEMPLE · Unite de facturation : km (contrat EXEMPLE)</div>
+          <div class="faits">Tare de reference <span class="verite"><span class="v-officiel">Valide</span> 00,0 t</span> · Tablette TAB-EX-02 <span class="v-ancien">derniere communication 06:58 (ancienne)</span></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="b-principal" type="button">Declarer une immobilisation</button>
+        <button class="b-secondaire" type="button">Modifier</button>
+        <button class="b-danger" type="button">Suspendre</button>
+      </div>
+    </section>
+
+    <p class="alerte" role="status">Document « assurance » : echeance dans 12 jours (EXEMPLE).</p>
+
+    <div class="onglets" role="tablist" aria-label="Onglets de la fiche">
+      <button role="tab" aria-selected="true">Synthese</button>
+      <button role="tab" aria-selected="false">Chronologie</button>
+      <button role="tab" aria-selected="false">Voyages</button>
+      <button role="tab" aria-selected="false">Maintenance</button>
+      <button role="tab" aria-selected="false">Documents</button>
+      <button role="tab" aria-selected="false">Historique</button>
+    </div>
+
+    <div class="grille">
+      <section class="panneau">
+        <h2>Synthese 30 jours</h2>
+        <table>
+          <tr><td>Voyages livres</td><td class="num">00</td></tr>
+          <tr><td>Km valides</td><td class="num"><span class="v-officiel">Valide</span> 0 000</td></tr>
+          <tr><td>Km declares non valides</td><td class="num v-saisi">000</td></tr>
+          <tr><td>Tonnage provisoire</td><td class="num"><span class="v-provisoire">000 t</span></td></tr>
+          <tr><td>Consommation</td><td class="num">Sans donnees</td></tr>
+        </table>
+        <p class="mention">Periode : EXEMPLE · Sources : EXEMPLE · fiabilite 00 % · donnee la plus recente 07:41 · lu a 07:42</p>
+      </section>
+      <section class="panneau">
+        <h2>Badges de statut</h2>
+        <p><span class="badge neutre">A preparer</span> <span class="badge info">En utilisation</span> <span class="badge attention">A saisir</span></p>
+        <p><span class="badge controle">A controler</span> <span class="badge succes">Validee</span> <span class="badge danger">A corriger</span></p>
+      </section>
+    </div>
+
+    <section class="panneau" id="travail" aria-labelledby="titre-travail">
+      <h2 id="titre-travail">Mon travail (extrait)</h2>
+      <div class="grille liste-travail">
+        <div><span>Fiche <span class="mono">FR-EXEMPLE</span> <span class="badge controle">A controler</span></span><button class="b-secondaire" type="button">Ouvrir</button></div>
+        <div><span>Distance <span class="mono">VYG-EXEMPLE-012</span> <span class="badge controle">A valider</span></span><button class="b-secondaire" type="button">Ouvrir</button></div>
+        <div><span>Poste du 21 EXEMPLE <span class="badge attention">A cloturer</span></span><button class="b-secondaire" type="button">Ouvrir</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+  // Bascule de theme du prototype : classe sur <html>, sans stockage.
+  var bouton = document.getElementById('theme');
+  bouton.addEventListener('click', function () {
+    var sombre = document.documentElement.classList.toggle('sombre');
+    bouton.setAttribute('aria-pressed', String(sombre));
+    bouton.textContent = sombre ? 'Theme clair' : 'Theme sombre';
+  });
+  // Onglets : selection visuelle seulement.
+  document.querySelectorAll('[role="tab"]').forEach(function (o) {
+    o.addEventListener('click', function () {
+      document.querySelectorAll('[role="tab"]').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
+      o.setAttribute('aria-selected', 'true');
+    });
+  });
+</script>
+</body>
+</html>
