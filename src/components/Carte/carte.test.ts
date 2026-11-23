@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COULEURS_DEFAUT, TUILES_OSM, coordonneesVersGeoJSON, formaterAge, formaterCap, formaterDuree, fusionnerCouleurs, geoJSONVersTexte,
+  ATTRIBUTION_OSM, COULEURS_DEFAUT, TUILES_OSM, attributionTuiles, coordonneesVersGeoJSON, formaterAge, formaterCap, formaterDuree, fusionnerCouleurs, geoJSONVersTexte,
   lireGeoJSON, pointsDe, urlTuiles,
 } from './carte';
 
@@ -10,6 +10,11 @@ describe('carte commune (D-156)', () => {
     expect(urlTuiles('https://tuiles.exemple/{z}/{x}/{y}.png', undefined)).toBe('https://tuiles.exemple/{z}/{x}/{y}.png');
     expect(urlTuiles('https://a/{z}/{x}/{y}.png', 'https://b/{z}/{x}/{y}.png')).toBe('https://b/{z}/{x}/{y}.png');
     expect(urlTuiles('http://non-chiffre/{z}/{x}/{y}.png', '')).toBe(TUILES_OSM);
+  });
+
+  it('attribution OSM conservee pour des tuiles auto-hebergees (ODbL, T6-14)', () => {
+    expect(attributionTuiles(TUILES_OSM)).toBe(ATTRIBUTION_OSM);
+    expect(attributionTuiles('https://sigtb.exemple/tuiles/{z}/{x}/{y}.png')).toContain(ATTRIBUTION_OSM);
   });
 
   it('couleurs : reglage valide applique, valeur invalide ignoree', () => {

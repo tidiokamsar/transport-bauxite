@@ -45,6 +45,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gn.sigtb.terrain.BuildConfig
 import gn.sigtb.terrain.PhotoPrete
 import gn.sigtb.terrain.coeur.Codes
+import gn.sigtb.terrain.coeur.Diagnostic
+import gn.sigtb.terrain.coeur.Niveau
 import gn.sigtb.terrain.coeur.StatutDeclaration
 import gn.sigtb.terrain.reseau.ChauffeurAffecte
 import gn.sigtb.terrain.coeur.TypeDeclaration
@@ -154,6 +156,44 @@ fun age(ms: Long?, maintenant: Long): String {
     }
 }
 
+// ---------------------------------------------------------------------------- synthese (T6)
+
+private fun couleurNiveau(n: Niveau): Color = when (n) {
+    Niveau.BON -> VERT
+    Niveau.ATTENTION -> ORANGE
+    Niveau.ALERTE -> ROUGE
+}
+
+/** Trois voyants : derniere synchronisation, file en attente, etat GPS (aucune valeur inventee). */
+@Composable
+fun CarteSynthese(vm: TerrainViewModel) {
+    val e by vm.etat.collectAsStateWithLifecycle()
+    val i by vm.instantane.collectAsStateWithLifecycle()
+    val positions by vm.positionsEnAttente.collectAsStateWithLifecycle()
+    val ancienne by vm.plusAncienneEnAttente.collectAsStateWithLifecycle()
+    val declarations by vm.declarationsEnAttente.collectAsStateWithLifecycle()
+    val declErreur by vm.declarationsEnErreur.collectAsStateWithLifecycle()
+    val dernierEnvoi = listOfNotNull(e.dernierEnvoiPositionsMs, e.dernierEnvoiDeclarationsMs).maxOrNull()
+    val s = Diagnostic.synthese(
+        maintenantMs = i.maintenantMs,
+        dernierEnvoiMs = dernierEnvoi,
+        positionsEnAttente = positions,
+        declarationsEnAttente = declarations,
+        declarationsEnErreur = declErreur,
+        plusAncienneEnAttenteMs = ancienne,
+        localisationActive = i.localisationActive,
+        gpsActif = i.gpsActive,
+        collecteActive = e.collecteActive,
+        derniereCaptureMs = e.derniereCaptureMs,
+    )
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Etat de la tablette", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            listOf(s.synchro, s.file, s.gps).forEach { v -> Ligne(v.titre, v.detail, couleurNiveau(v.niveau)) }
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------- enregistrement
 
 @Composable
@@ -219,6 +259,7 @@ fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, aller: (Ecran) -
         BoutonSecondaire("Fermer le service de ${etat.chauffeurServeur ?: "ce chauffeur"}") { aller(Ecran.CONNEXION) }
     }
     GrosBouton("Diagnostic") { aller(Ecran.DIAGNOSTIC) }
+    CarteSynthese(vm)
     Text(
         "En attente d'envoi : $positions position(s), $declarations declaration(s)",
         fontSize = 17.sp, color = if (positions + declarations > 0) ORANGE else GRIS,
@@ -435,6 +476,7 @@ fun EcranDiagnostic(vm: TerrainViewModel, retour: () -> Unit) {
     val now = i.maintenantMs
 
     Text("Diagnostic", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    CarteSynthese(vm)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text("File locale", fontSize = 19.sp, fontWeight = FontWeight.Bold)

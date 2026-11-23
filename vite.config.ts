@@ -1,9 +1,43 @@
-import { defineConfig } from 'vite';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { injecterPrecache, listePrecache, versionPrecache } from './src/lib/precacheSw';
+
+const fichiersDe = (racine: string, dossier = racine): string[] =>
+  readdirSync(dossier).flatMap((nom) => {
+    const chemin = join(dossier, nom);
+    return statSync(chemin).isDirectory() ? fichiersDe(racine, chemin) : [relative(racine, chemin)];
+  });
+
+// Precache versionne du service worker (T6-02, TD-06 : sans dependance).
+// Apres l'ecriture du build, `sw.js` recoit la liste des fichiers produits
+// et une version derivee de leur contenu.
+const precacheServiceWorker = (): Plugin => {
+  let sortie = 'dist';
+  return {
+    name: 'sigtb-precache-service-worker',
+    apply: 'build',
+    configResolved(config) {
+      sortie = resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      const cheminSw = join(sortie, 'sw.js');
+      const fichiers = fichiersDe(sortie);
+      const liste = listePrecache(fichiers);
+      const empreintes = fichiers
+        .filter((f) => listePrecache([f]).length > 0)
+        .map((f): [string, string] => [f.replace(/\\/g, '/'), createHash('sha256').update(readFileSync(join(sortie, f))).digest('hex')]);
+      const version = versionPrecache(empreintes, (t) => createHash('sha256').update(t).digest('hex'));
+      writeFileSync(cheminSw, injecterPrecache(readFileSync(cheminSw, 'utf8'), version, liste));
+    },
+  };
+};
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), precacheServiceWorker()],
   optimizeDeps: {
     exclude: ['lucide-react'],
   },
