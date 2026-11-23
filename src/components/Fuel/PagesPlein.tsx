@@ -12,6 +12,8 @@ import {
   LIBELLE_STATUT_DECISION, MODULE_PLEINS, VUE_PLEINS, VUE_STOCKS, idRoute, type StatutDecision,
 } from './carburant';
 import { LIBELLE_MOUVEMENT } from './stocks';
+import { ValeurVerite } from '../ui/Verite';
+import { natureCarburantFiche, veriteCarburant } from '../ui/niveauxVerite';
 
 // Fiche d'un plein (D-062, D-090).
 
@@ -36,8 +38,16 @@ export const FichePlein = ({ id }: { id: string }) => {
   const [plein, setPlein] = useState<Lecture<Plein>>(attente);
   const [mouvements, setMouvements] = useState<Lecture<MouvementLie>>(attente);
   const [noms, setNoms] = useState({ engin: '', chauffeur: '', stockages: new Map<string, string>() });
+  // Fiche d'origine du volume (lot T4, D-211 proposee) : undefined = en lecture,
+  // null = origine non lue (erreur), sinon { avecFiche, etat }.
+  const [origine, setOrigine] = useState<{ avecFiche: boolean; etat: string | null } | null | undefined>(undefined);
 
   useEffect(() => {
+    supabase.from('fiches_carburant_lignes').select('fiche_id, fiches_terrain(etat)').eq('fuel_transaction_id', id).limit(1).then(({ data, error }) => {
+      if (error) { setOrigine(null); return; }
+      const l = ((data ?? []) as unknown as { fiche_id: string; fiches_terrain: { etat: string } | null }[])[0];
+      setOrigine({ avecFiche: Boolean(l), etat: l?.fiches_terrain?.etat ?? null });
+    });
     lire<Plein>(supabase.from('fuel_transactions').select(COLONNES_PLEIN).eq('id', id), 'plein').then(async (r) => {
       setPlein(r);
       const p = trouver(r.lignes, id);
@@ -91,7 +101,9 @@ export const FichePlein = ({ id }: { id: string }) => {
             { titre: 'Plein', champs: [['Référence', <span className="font-mono">{p.reference}</span>], ['Date', jour(p.transaction_date)],
               ['Type', p.transaction_type === 'refuel' ? 'Plein' : 'Remplissage cuve'], ['Engin', noms.engin || null], ['Chauffeur', noms.chauffeur || null],
               ['Site', nomSite], ['Compteur km ou horamètre', p.odometer_reading === null ? null : formatNombre(Number(p.odometer_reading))]] },
-            { titre: 'Quantité et coût', champs: [['Litres', `${formatNombre(Number(p.volume_liters))} L`],
+            { titre: 'Quantité et coût', champs: [['Litres', origine === undefined ? `${formatNombre(Number(p.volume_liters))} L`
+              : <ValeurVerite key="litres" valeur={Number(p.volume_liters)} unite="L" source="fuel_transactions, fiche d'origine (fiches_carburant_lignes)"
+                verite={veriteCarburant(natureCarburantFiche(origine?.etat, origine?.avecFiche ?? false, origine !== null))} />],
               ['Prix au litre', p.unit_price === null ? 'Porté par les livraisons CBG' : formatNombre(Number(p.unit_price))],
               ['Montant', p.total_cost === null ? null : formatNombre(Number(p.total_cost))], ['Fournisseur', p.supplier], ['Note', p.notes]] },
           ]} />

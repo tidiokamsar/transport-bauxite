@@ -208,35 +208,35 @@ const RegistreVoyages = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-stone-900">Voyages & Rotations</h2>
-          <p className="text-stone-500">Cycle de chaque voyage, de l'affectation à l'acceptation des tonnes</p>
+          <h2 className="text-2xl font-black text-texte">Voyages & Rotations</h2>
+          <p className="text-texte-3">Cycle de chaque voyage, de l'affectation à l'acceptation des tonnes</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm"
+            className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm"
             aria-label="Date des voyages"
           />
-          <button onClick={exporter} disabled={visibles.length === 0} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm hover:bg-stone-50 disabled:opacity-50">
+          <button onClick={exporter} disabled={visibles.length === 0} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm hover:bg-surface-2 disabled:opacity-50">
             <Download className="h-4 w-4" /> Exporter
           </button>
-          <button onClick={() => setRapports(!rapports)} aria-pressed={rapports} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium shadow-sm ${rapports ? 'border-orange-400 bg-orange-50 text-orange-800' : 'border-stone-200 bg-white hover:bg-stone-50'}`}>
+          <button onClick={() => setRapports(!rapports)} aria-pressed={rapports} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium shadow-sm ${rapports ? 'border-action bg-action-doux text-action-doux-texte' : 'border-bordure bg-surface hover:bg-surface-2'}`}>
             <BarChart3 className="h-4 w-4" /> Rapports par axe
           </button>
           {peutEcrire && (
-            <a href={adresseCanonique('#/trips/fiche/imprimer')} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm hover:bg-stone-50">
+            <a href={adresseCanonique('#/trips/fiche/imprimer')} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm hover:bg-surface-2">
               <Printer className="h-4 w-4" /> Imprimer une fiche d'écart
             </a>
           )}
           {peutEcrire && (
-            <a href={routeSaisieFiche('trips')} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm hover:bg-stone-50">
+            <a href={routeSaisieFiche('trips')} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm hover:bg-surface-2">
               <FileText className="h-4 w-4" /> Saisir une fiche
             </a>
           )}
           {peutEcrire && (
-            <button onClick={() => naviguer(avecContexte(routeNouveau('trips'), contexte))} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
+            <button onClick={() => naviguer(avecContexte(routeNouveau('trips'), contexte))} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-action-texte shadow">
               <Plus className="h-4 w-4" /> Nouveau voyage
             </button>
           )}
@@ -254,19 +254,19 @@ const RegistreVoyages = () => {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-7">
         <button
           onClick={() => setPhase('toutes')}
-          className={`rounded-2xl border p-4 text-left shadow-carte transition ${phase === 'toutes' ? 'border-orange-400 bg-orange-50' : 'border-stone-200 bg-white hover:border-orange-200'}`}
+          className={`rounded-2xl border p-4 text-left shadow-carte transition ${phase === 'toutes' ? 'border-action bg-action-doux' : 'border-bordure bg-surface hover:border-action/40'}`}
         >
-          <p className="text-sm text-stone-500">Tous</p>
-          <p className="text-2xl font-black text-stone-900">{voyages?.length ?? '—'}</p>
+          <p className="text-sm text-texte-3">Tous</p>
+          <p className="text-2xl font-black text-texte">{voyages?.length ?? '—'}</p>
         </button>
         {(Object.keys(PHASES) as Phase[]).map((p) => (
           <button
             key={p}
             onClick={() => setPhase(p)}
-            className={`rounded-2xl border p-4 text-left shadow-carte transition ${phase === p ? 'border-orange-400 bg-orange-50' : 'border-stone-200 bg-white hover:border-orange-200'}`}
+            className={`rounded-2xl border p-4 text-left shadow-carte transition ${phase === p ? 'border-action bg-action-doux' : 'border-bordure bg-surface hover:border-action/40'}`}
           >
-            <p className="text-sm text-stone-500">{PHASES[p].libelle}</p>
-            <p className="text-2xl font-black text-stone-900">{voyages ? parPhase.compte[p] : '—'}</p>
+            <p className="text-sm text-texte-3">{PHASES[p].libelle}</p>
+            <p className="text-2xl font-black text-texte">{voyages ? parPhase.compte[p] : '—'}</p>
             {p === 'livre' && voyages && (
               <p className="flex flex-wrap gap-1 text-xs">
                 <TonnageVerite valeur={parPhase.tonnes.retenu} nature="retenu" decimales={0} />
@@ -282,33 +282,33 @@ const RegistreVoyages = () => {
         action={
           <div className="flex flex-wrap items-center gap-2">
           <select value={filtreStatut} onChange={(e) => choisirStatut(e.target.value)} aria-label="Statut administratif"
-            className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm">
+            className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm">
             <option value="">Tous les statuts administratifs</option>
             {(Object.keys(STATUTS_ADMIN) as StatutAdmin[]).map((k) => <option key={k} value={k}>{STATUTS_ADMIN[k].libelle}</option>)}
           </select>
           <label className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-texte-3" />
             <input
               value={recherche}
               onChange={(e) => setRecherche(e.target.value)}
               placeholder="Référence, camion, chauffeur"
-              className="w-64 rounded-xl border border-stone-200 py-2 pl-9 pr-3 text-sm"
+              className="w-64 rounded-xl border border-bordure py-2 pl-9 pr-3 text-sm"
             />
           </label>
           </div>
         }
       >
-        {erreur && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-        {erreurStatuts && <p role="alert" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{erreurStatuts}</p>}
+        {erreur && <p className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        {erreurStatuts && <p role="alert" className="mb-3 rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{erreurStatuts}</p>}
         {voyages === null ? (
-          <div className="flex h-32 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-orange-200 border-t-orange-600" /></div>
+          <div className="flex h-32 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-action-doux border-t-action" /></div>
         ) : visibles.length === 0 ? (
           <SansDonnees message="Aucun voyage" detail={voyages.length === 0 ? 'Aucun voyage prévu à cette date pour ce périmètre.' : 'Aucun voyage ne correspond au filtre.'} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-stone-200 text-left text-stone-500">
+                <tr className="border-b border-bordure text-left text-texte-3">
                   <th className="py-2 pr-3 font-medium">Voyage</th>
                   <th className="py-2 pr-3 font-medium">Camion</th>
                   <th className="py-2 pr-3 font-medium">Chauffeur</th>
@@ -326,25 +326,25 @@ const RegistreVoyages = () => {
                   const p = PHASES[phaseDe(v.etat)];
                   const t = tonnageVoyage(v);
                   return (
-                    <tr key={v.id} onClick={() => naviguer(avecContexte(routeDetail('trips', v.id), { ...contexte, date }))} className="cursor-pointer border-b border-stone-100 last:border-0 hover:bg-orange-50/50">
-                      <td className="py-2.5 pr-3 font-semibold text-stone-900">{v.reference}</td>
-                      <td className="py-2.5 pr-3 text-stone-700">{nom(noms.vehicule, v.vehicle_id)}</td>
-                      <td className="py-2.5 pr-3 text-stone-700">{nom(noms.chauffeur, v.driver_id)}</td>
-                      <td className="py-2.5 pr-3 text-stone-700">{nom(noms.vehicule, v.loader_vehicle_id)}</td>
-                      <td className="py-2.5 pr-3 text-stone-700">{nom(noms.site, v.departure_site_id)} → {nom(noms.site, v.arrival_site_id)}</td>
+                    <tr key={v.id} onClick={() => naviguer(avecContexte(routeDetail('trips', v.id), { ...contexte, date }))} className="cursor-pointer border-b border-bordure last:border-0 hover:bg-action-doux/60">
+                      <td className="py-2.5 pr-3 font-semibold text-texte">{v.reference}</td>
+                      <td className="py-2.5 pr-3 text-texte-2">{nom(noms.vehicule, v.vehicle_id)}</td>
+                      <td className="py-2.5 pr-3 text-texte-2">{nom(noms.chauffeur, v.driver_id)}</td>
+                      <td className="py-2.5 pr-3 text-texte-2">{nom(noms.vehicule, v.loader_vehicle_id)}</td>
+                      <td className="py-2.5 pr-3 text-texte-2">{nom(noms.site, v.departure_site_id)} → {nom(noms.site, v.arrival_site_id)}</td>
                       <td className="py-2.5 pr-3 text-right">
                         {t ? <TonnageVerite valeur={t.valeur} nature={t.nature} /> : phaseDe(v.etat) === 'livre' ? <TonnageVerite valeur={null} nature="sans_poids" /> : <span className="text-texte-3">—</span>}
                       </td>
                       <td className="py-2.5 pr-3"><Puce teinte={p.teinte}>{estEtat(v.etat) ? ETATS[v.etat].libelle : v.etat}</Puce></td>
                       <td className="py-2.5 pr-3">{(() => {
                         const st = statuts.get(v.id);
-                        if (!st || !estStatutAdmin(st.statut_administratif)) return <span className="text-stone-400">—</span>;
+                        if (!st || !estStatutAdmin(st.statut_administratif)) return <span className="text-texte-3">—</span>;
                         const motifs = motifsStatut(st);
                         return <span title={motifs || undefined}><Puce teinte={STATUTS_ADMIN[st.statut_administratif].teinte}>{STATUTS_ADMIN[st.statut_administratif].libelle}</Puce>
-                          {motifs && <span className="block max-w-[16rem] truncate text-xs text-stone-500">{motifs}</span>}</span>;
+                          {motifs && <span className="block max-w-[16rem] truncate text-xs text-texte-3">{motifs}</span>}</span>;
                       })()}</td>
                       <td className="py-2.5 pr-3"><LienFiche ficheId={fiches.get(v.id)?.fiche_id} numero={fiches.get(v.id)?.numero} etat={fiches.get(v.id)?.etat ?? null} peutEcrire={peutEcrire} /></td>
-                      <td className="py-2.5 text-stone-500">
+                      <td className="py-2.5 text-texte-3">
                         {v.etat_modifie_le ? new Date(v.etat_modifie_le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}
                       </td>
                     </tr>

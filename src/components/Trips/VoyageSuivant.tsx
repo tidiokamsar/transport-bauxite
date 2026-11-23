@@ -85,30 +85,30 @@ export const VoyageSuivant = ({ voyage, onModifie }: { voyage: Voyage; onModifie
   };
 
   return (
-    <section className="border-b border-stone-200 px-6 py-4" aria-label="Voyage suivant">
-      <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-stone-700"><Repeat className="h-4 w-4" /> Voyage suivant</h3>
+    <section className="border-b border-bordure px-6 py-4" aria-label="Voyage suivant">
+      <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-texte-2"><Repeat className="h-4 w-4" /> Voyage suivant</h3>
       {erreurLecture ? (
-        <p role="alert" className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{erreurLecture}</p>
-      ) : proposition === null ? <p className="text-sm text-stone-400">Chargement…</p> : !proposition.possible ? (
-        <p className="text-sm text-stone-600">Enchaînement impossible : {proposition.raison}</p>
+        <p role="alert" className="rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">{erreurLecture}</p>
+      ) : proposition === null ? <p className="text-sm text-texte-3">Chargement…</p> : !proposition.possible ? (
+        <p className="text-sm text-texte-2">Enchaînement impossible : {proposition.raison}</p>
       ) : (
         <>
-          <p className="text-sm font-semibold text-stone-900">Recommandé : {proposition.suivant ? `enchaîner ${proposition.suivant.reference}` : 'enchaîner un nouveau voyage sur le même trajet'}</p>
-          <ul className="mt-1 space-y-0.5 text-xs text-stone-500">{proposition.explications.map((e) => <li key={e}>{e}</li>)}</ul>
-          {proposition.avertissements.map((a) => <p key={a} role="note" className="mt-1 text-xs font-medium text-orange-800">{a}</p>)}
+          <p className="text-sm font-semibold text-texte">Recommandé : {proposition.suivant ? `enchaîner ${proposition.suivant.reference}` : 'enchaîner un nouveau voyage sur le même trajet'}</p>
+          <ul className="mt-1 space-y-0.5 text-xs text-texte-3">{proposition.explications.map((e) => <li key={e}>{e}</li>)}</ul>
+          {proposition.avertissements.map((a) => <p key={a} role="note" className="mt-1 text-xs font-medium text-attention-texte">{a}</p>)}
           {!proposition.suivant && (
-            <label className="mt-2 block text-sm text-stone-700">Date du nouveau voyage
+            <label className="mt-2 block text-sm text-texte-2">Date du nouveau voyage
               <input type="date" aria-label="Date du voyage suivant" value={date} min={voyage.planned_date ?? undefined}
-                onChange={(e) => setDate(e.target.value)} className="ml-2 rounded-lg border border-stone-300 px-2 py-1 text-sm" />
+                onChange={(e) => setDate(e.target.value)} className="ml-2 rounded-lg border border-bordure-forte px-2 py-1 text-sm" />
             </label>
           )}
-          <button onClick={enchainer} disabled={enCours || !date} className="mt-3 rounded-lg bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
+          <button onClick={enchainer} disabled={enCours || !date} className="mt-3 rounded-lg bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-60">
             {enCours ? 'Enregistrement...' : 'Enchaîner le voyage suivant'}
           </button>
         </>
       )}
-      {message && <p role="status" className="mt-2 rounded-lg bg-green-50 p-2 text-sm text-green-800">{message}</p>}
-      {erreur && <p role="alert" className="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-700">{erreur}</p>}
+      {message && <p role="status" className="mt-2 rounded-lg bg-succes-doux p-2 text-sm text-succes-texte">{message}</p>}
+      {erreur && <p role="alert" className="mt-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">{erreur}</p>}
     </section>
   );
 };

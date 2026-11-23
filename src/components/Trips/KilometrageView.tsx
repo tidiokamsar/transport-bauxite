@@ -13,6 +13,8 @@ import { ImpressionFiche } from '../Fiches/socle/ImpressionFiche';
 import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { FICHES_FLOTTE, VUE_KILOMETRAGE, routeImpressionFicheFlotte } from '../Vehicles/fichesFlotte';
+import { ValeurVerite } from '../ui/Verite';
+import { veriteKilometrage } from '../ui/niveauxVerite';
 
 // Kilometrage des voyages (D-043) : releves d'odometre saisis depuis les
 // fiches, distance mesuree, distance de reference, distance validee par une
@@ -194,7 +196,7 @@ const KilometrageVoyages = () => {
           <label className="text-sm">Distance déclarée (km)<input inputMode="decimal" value={champs.declaree ?? ''} onChange={(e) => setChamps({ ...champs, declaree: e.target.value })} className={CHAMP} /></label>
           <label className="text-sm">Motif{motifObligatoire ? ' *' : ''}<input value={champs.motif ?? ''} onChange={(e) => setChamps({ ...champs, motif: e.target.value })} placeholder={motifObligatoire ? 'Écart à la mesure ou mesure absente' : ''} className={CHAMP} /></label>
         </div>
-        <button disabled={busy || nombre(champs.charge ?? '') === null || (motifObligatoire && !champs.motif?.trim())} onClick={() => valider(v)} className="flex items-center gap-2 rounded-lg bg-green-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><CheckCircle2 className="h-4 w-4" /> Valider la distance</button>
+        <button disabled={busy || nombre(champs.charge ?? '') === null || (motifObligatoire && !champs.motif?.trim())} onClick={() => valider(v)} className="flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte hover:bg-action-survol disabled:opacity-50"><CheckCircle2 className="h-4 w-4" /> Valider la distance</button>
       </div>}
       <button onClick={() => setOuvert(null)} className="mt-3 rounded-lg border border-bordure-forte px-3 py-1.5 text-sm">Fermer</button>
     </Panneau>}
@@ -210,12 +212,13 @@ const KilometrageVoyages = () => {
               <td className="py-2 pr-3">{nomEngin.get(x.vehicle_id ?? '') ?? '—'}</td>
               <td className="py-2 pr-3 text-xs">{nomSite.get(x.departure_site_id ?? '') ?? '?'} → {nomSite.get(x.arrival_site_id ?? '') ?? '?'}</td>
               <td className="py-2 pr-3">{relevesDe(x.id).length}/3</td>
-              <td className="py-2 pr-3 text-right">{km(m.charge)}{m.retour !== null && <span className="block text-xs text-texte-3">retour {km(m.retour)}</span>}</td>
-              <td className="py-2 pr-3 text-right">{km(referenceDe(x)?.distance_km)}</td>
-              <td className="py-2 pr-3 text-right" title={d?.motif ?? undefined}>{d ? <><b>{km(d.validee_charge_km)}</b>{d.validee_retour_km !== null && <span className="block text-xs text-texte-3">retour {km(d.validee_retour_km)}</span>}</> : livre ? <Puce teinte="orange">À valider</Puce> : '—'}</td>
+              {/* Lot T4 (D-211 proposee) : chaque distance porte son niveau ; absente = « Sans données ». */}
+              <td className="py-2 pr-3 text-right"><ValeurVerite valeur={m.charge} unite="km" verite={veriteKilometrage(m.charge === null ? null : 'releves')} source="v_releves_compteur (arrivée dépôt - départ chargé)" gras={false} />{m.retour !== null && <span className="block text-xs text-texte-3">retour {km(m.retour)}</span>}</td>
+              <td className="py-2 pr-3 text-right"><ValeurVerite valeur={referenceDe(x)?.distance_km} unite="km" verite={veriteKilometrage(referenceDe(x) ? 'reference' : null)} source="distances_reference" gras={false} /></td>
+              <td className="py-2 pr-3 text-right" title={d?.motif ?? undefined}>{d ? <><ValeurVerite valeur={d.validee_charge_km} unite="km" verite={veriteKilometrage('valide')} source="v_distances_voyage" />{d.validee_retour_km !== null && <span className="block text-xs text-texte-3">retour {km(d.validee_retour_km)}</span>}</> : livre ? <Puce teinte="orange">À valider</Puce> : '—'}</td>
               <td className="py-2"><span className="flex gap-1">
                 <button onClick={() => ouvrirReleves(x)} aria-label={`Relevés ${x.reference}`} className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><Gauge className="h-3 w-3" /> Relevés</button>
-                {peutValider && livre && <button onClick={() => ouvrirValidation(x)} aria-label={`Valider la distance ${x.reference}`} className="flex items-center gap-1 rounded bg-stone-800 px-2 py-1 text-xs font-bold text-white"><CheckCircle2 className="h-3 w-3" /> {d ? 'Revalider' : 'Valider'}</button>}
+                {peutValider && livre && <button onClick={() => ouvrirValidation(x)} aria-label={`Valider la distance ${x.reference}`} className="flex items-center gap-1 rounded bg-texte px-2 py-1 text-xs font-bold text-surface"><CheckCircle2 className="h-3 w-3" /> {d ? 'Revalider' : 'Valider'}</button>}
               </span></td>
             </tr>; })}</tbody></table></div>}
     </Panneau>
