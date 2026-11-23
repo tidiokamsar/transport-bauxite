@@ -13,7 +13,9 @@
     ligne ne porte de version (champ `base`) ;
   - `contrat.version_applicable` : la version si elle est seule, NULL si la
     facture en ventile plusieurs (compatibilite de l'ecran) ;
-  - `lignes[].contrat_version` : la version de chaque ligne.
+  - `lignes[].contrat_version` : la version de chaque ligne ;
+  - `contrat.lignes_sans_version` : nombre de lignes ne portant aucune
+    version (avoir, facture anterieure, ligne manuelle), jamais attribuees.
 
   Correctif au passage : la clause d'une ligne etait jointe par
   `contrat_clauses.id = facture_lignes.calcul_clause_id`, or cette colonne
@@ -38,6 +40,7 @@ DECLARE
   v_solde numeric;
   v_version record;
   v_versions jsonb;
+  v_sans_version integer;
 BEGIN
   IF p_facture IS NULL
      OR NOT (public.has_module_view('invoices') OR public.has_module_view('contracts') OR public.is_admin()) THEN
@@ -86,6 +89,12 @@ BEGIN
            WHERE l.facture_id = p_facture AND coalesce(l.contrat_version_id, cl.version_id) IS NOT NULL
            GROUP BY 1) u
     JOIN public.contrat_versions cv ON cv.id = u.version_id;
+  -- Lignes sans version (ni tarif versionne ni clause) : comptees, jamais attribuees.
+  SELECT count(*)::integer INTO v_sans_version
+    FROM public.facture_lignes l
+    LEFT JOIN public.calculs_clauses kc ON kc.id = l.calcul_clause_id
+    LEFT JOIN public.contrat_clauses cl ON cl.id = kc.clause_id
+   WHERE l.facture_id = p_facture AND coalesce(l.contrat_version_id, cl.version_id) IS NULL;
   IF v_versions IS NULL AND v_version.numero IS NOT NULL THEN
     v_versions := jsonb_build_array(jsonb_build_object(
       'numero', v_version.numero, 'intitule', v_version.intitule, 'date_effet', v_version.date_effet,
@@ -123,7 +132,8 @@ BEGIN
       'nature', v_f.contrat_nature, 'contrepartie', v_f.contrepartie,
       -- Une seule version appliquee : elle ; plusieurs : NULL (voir versions_appliquees).
       'version_applicable', CASE WHEN jsonb_array_length(coalesce(v_versions, '[]'::jsonb)) = 1 THEN v_versions -> 0 END,
-      'versions_appliquees', coalesce(v_versions, '[]'::jsonb)
+      'versions_appliquees', coalesce(v_versions, '[]'::jsonb),
+      'lignes_sans_version', v_sans_version
     ) END,
     'decompte', CASE WHEN v_f.reconciliation_id IS NULL THEN NULL ELSE (
       SELECT jsonb_build_object(

@@ -18,7 +18,7 @@ interface VersionAppliquee { numero: number; date_effet: string; resume: string 
 interface Dossier {
   lisible: boolean;
   facture: { numero: string; devise: string | null; montant_ttc: number | null; statut: string; date_emission: string | null; date_echeance: string | null };
-  contrat: { reference: string; intitule: string; contrepartie: string; versions_appliquees?: VersionAppliquee[] } | null;
+  contrat: { reference: string; intitule: string; contrepartie: string; versions_appliquees?: VersionAppliquee[]; lignes_sans_version?: number } | null;
   decompte: { periode_debut: string; periode_fin: string; base_tonnage: string | null; tonnage_facturable: number | null; voyages_facturables: number | null; statut: string } | null;
   lignes: LigneFacture[];
   regles_calculees: { id: string; libelle: string; type_clause: string; montant_calcule_ht: number | null; montant_propose_ht: number | null; raison: string | null }[];
@@ -72,6 +72,9 @@ export const DossierFinancier = ({ factureId }: { factureId: string }) => {
                 ))}
               </ul>
             ) : <p className="text-orange-800">Aucune version contractuelle portée par les lignes ni applicable à la date d’émission.</p>}
+            {(dossier.contrat.lignes_sans_version ?? 0) > 0 && (
+              <p className="text-xs text-orange-800">{dossier.contrat.lignes_sans_version} ligne(s) sans version du contrat.</p>
+            )}
           </div>
         ) : <SansDonnees message="Aucun contrat rattaché" />}
       </Panneau>

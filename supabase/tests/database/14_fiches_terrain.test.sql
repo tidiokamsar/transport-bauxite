@@ -112,7 +112,10 @@ SELECT is((SELECT etat FROM public.trips WHERE id = (SELECT v2 FROM vy)), 'ASSIG
 SELECT throws_ok($$SELECT public.saisir_rotation((SELECT id FROM fr), (SELECT v3 FROM vy), (SELECT e FROM etapes))$$,
   '22023', NULL, 'voyage d''un autre camion refuse');
 
--- Pointage des engins avec un arret
+-- Pointage des engins avec un arret. saisir_pointage n'est plus executable
+-- par les comptes (20261210130000, D-193 : verifie par le test 98) ; sa
+-- logique reste testee ici hors role authenticated, session utilisateur.
+RESET ROLE;
 CREATE TEMP TABLE fp AS SELECT public.preparer_fiche('pointage_engins', current_date, '00000000-0000-4000-8e00-0000000000a1') AS id;
 SELECT lives_ok($$SELECT public.saisir_pointage((SELECT id FROM fp), '00000000-0000-4000-8e00-0000000000e1', 1520.4, 1530.9, 'Operateur A', NULL,
   jsonb_build_array(jsonb_build_object('debut', now() - interval '4 hours', 'fin', now() - interval '3 hours',
@@ -123,6 +126,7 @@ SELECT is((SELECT statut || ' ' || imputation FROM public.immobilisations WHERE 
 SELECT throws_ok($$SELECT public.saisir_pointage((SELECT id FROM fp), '00000000-0000-4000-8e00-0000000000b2', 100, 90)$$,
   '22023', NULL, 'index de fin inferieur au debut refuse');
 
+SET LOCAL ROLE authenticated;
 -- Carburant
 CREATE TEMP TABLE fc AS SELECT public.preparer_fiche('carburant', current_date, '00000000-0000-4000-8e00-0000000000a1') AS id;
 SELECT is(public.saisir_carburant((SELECT id FROM fc), NULL, 'CBG',

@@ -13,10 +13,12 @@
   Tarif applicable (`heures_productives_exigees(engin, date)`), meme priorite
   que le controle du loueur (D-033, 20261209140000) :
   1. tarif propre a l'engin (`contrat_tarifs.engin`) dans la version en
-     vigueur a la date (`version_contrat_applicable`) d'un contrat signe
-     (statut different de brouillon) : exige si l'un d'eux est a l'heure ;
-  2. sinon, contrat de l'engin (`vehicles.contrat_id`) : tarif general de la
-     version, retenu seulement s'il est seul (aucun choix arbitraire) ;
+     vigueur a la date (`version_contrat_applicable`) d'un contrat actif,
+     limite au contrat de l'engin (`vehicles.contrat_id`) s'il est renseigne :
+     exige si l'un d'eux est a l'heure ;
+  2. sinon, contrat actif de l'engin (`vehicles.contrat_id`) : tarif general
+     de la version, retenu seulement s'il est seul (aucun choix arbitraire ;
+     deux tarifs generaux : non exige) ;
   3. un tarif par categorie de materiel ne se rattache pas a un engin (la
      categorie est portee par la ligne de facture du loueur) : non pris en
      compte ; le controle du loueur rend alors la ligne « a completer ».
@@ -34,11 +36,13 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
     (SELECT bool_or(t.unite = 'heure')
        FROM public.contrat_tarifs t
        JOIN public.contrat_versions cv ON cv.id = t.version_id
-       JOIN public.contrats co ON co.id = cv.contrat_id AND co.statut <> 'brouillon'
-      WHERE t.engin = p_vehicle_id AND cv.id = public.version_contrat_applicable(co.id, p_date)),
+       JOIN public.contrats co ON co.id = cv.contrat_id AND co.statut = 'actif'
+       JOIN public.vehicles ve ON ve.id = p_vehicle_id
+      WHERE t.engin = p_vehicle_id AND cv.id = public.version_contrat_applicable(co.id, p_date)
+        AND (ve.contrat_id IS NULL OR ve.contrat_id = co.id)),
     (SELECT CASE WHEN count(*) = 1 THEN bool_and(t.unite = 'heure') END
        FROM public.vehicles ve
-       JOIN public.contrats co ON co.id = ve.contrat_id AND co.statut <> 'brouillon'
+       JOIN public.contrats co ON co.id = ve.contrat_id AND co.statut = 'actif'
        JOIN public.contrat_tarifs t ON t.version_id = public.version_contrat_applicable(co.id, p_date)
                                    AND t.engin IS NULL AND t.categorie_materiel IS NULL
       WHERE ve.id = p_vehicle_id),
@@ -182,6 +186,11 @@ BEGIN
     -- T1-10 (D-193) : la validation appliquera pointage_engin_verifier, qui refuse.
     INSERT INTO pg_temp.ecarts_fiche VALUES ('heures_productives_requises', 'alerte',
       'Heures productives requises (tarif a l''heure de l''engin, D-033) : la validation sera refusee', f.numero, NULL, (v_fin - v_deb)::text);
+  ELSIF v_hp = 0 AND v_fin > v_deb AND public.heures_productives_exigees(f.vehicle_id, f.date_fiche) THEN
+    -- T1-10 (D-193, revue) : zero heure productive avec des heures moteur sur
+    -- un engin facture a l'heure : accepte, mais signale (rien n'est facture).
+    INSERT INTO pg_temp.ecarts_fiche VALUES ('heures_productives_nulles', 'alerte',
+      'Zero heure productive pour des heures moteur sur un engin facture a l''heure : a confirmer', f.numero, NULL, (v_fin - v_deb)::text);
   ELSIF v_hp IS NULL THEN
     INSERT INTO pg_temp.ecarts_fiche VALUES ('heures_productives_absentes', 'info',
       'Heures productives non renseignees (heures moteur seules)', f.numero, NULL, (v_fin - v_deb)::text);
