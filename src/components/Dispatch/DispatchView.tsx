@@ -1,19 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, PenLine, Printer, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, PenLine, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
 import { Panneau, Provenance, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
 import { SANS_SHIFT, SANS_SITE } from '../ui/referentiels';
 import { LienVue } from '../ui/LienVue';
-import { naviguer, routeCourante, poserAnnonce, routeAction, routeDetail, routeListe, useRoute } from '../ui/routeur';
+import { naviguer, routeCourante, poserAnnonce, routeAction, routeDetail, useRoute } from '../ui/routeur';
 import { FenetreEnPage } from '../ui/Fenetre';
 import { FilAriane } from '../ui/PageDetail';
 import { arianeModule } from '../ui/pages';
 import { avecContexte, contexteDepuisRequete, correspondRessources, dateDuContexte } from '../Operations/journal';
 import { BandeauContexte } from '../Operations/BandeauContexte';
-import { ApercuFeuilles } from '../Fiches/socle/ApercuFeuilles';
-import { imprimerFichesPoste, routeSaisieFiche } from '../Fiches/socle/socle';
 import {
   A_AFFECTER, TYPES_ENGIN, camionDisponible, chauffeurDisponible, instantane, raisonReaffectation, recommander,
   type Chauffeur, type Engin, type Recommandation,
@@ -30,6 +28,9 @@ import { SupervisionDispatch } from './SupervisionDispatch';
 import { PanneauRecommandations } from './PanneauRecommandations';
 import { RessourcesDispatch } from './RessourcesDispatch';
 import { ListeSimulations, PageNouveauScenario, PageScenario } from './PanneauSimulation';
+import { ONGLETS_DISPATCH, adresseOnglet, ongletDeRoute, redirectionOnglet, type OngletDispatch } from './pagesDispatch';
+import { JournalDispatch, type DecisionDispatch, type SuspensionDispatch } from './JournalDispatch';
+import { ImpressionFichesPoste } from './ImpressionFichesPoste';
 import { SANCTIONS_CONDUITE, SELECTION_SANCTIONS_CONDUITE, sanctionsConduiteParChauffeur, type SanctionConduite } from '../Drivers/infractions';
 
 // Dispatch Control Center (D-087, etend D-024 et D-066). Le systeme
@@ -50,36 +51,9 @@ const decaler = (date: string, jours: number) => {
 };
 
 interface Shift { id: string; display_name: string; start_time: string; end_time: string }
-interface Decision {
-  id: string;
-  trip_id: string;
-  decision: string;
-  nature: string;
-  recommandation: { camion?: string | null; chauffeur?: string | null };
-  vehicle_id: string | null;
-  driver_id: string | null;
-  motif: string | null;
-  decide_le: string;
-}
-interface Suspension { trip_id: string; action: 'suspension' | 'reprise'; motif: string; cree_le: string; rang: number }
+type Decision = DecisionDispatch;
+type Suspension = SuspensionDispatch;
 
-const DECISIONS: Record<string, { libelle: string; teinte: 'vert' | 'orange' | 'rouge' }> = {
-  acceptee: { libelle: 'Acceptée', teinte: 'vert' },
-  modifiee: { libelle: 'Modifiée', teinte: 'orange' },
-  refusee: { libelle: 'Refusée', teinte: 'rouge' },
-};
-
-type Onglet = 'affectations' | 'recommandations' | 'ressources' | 'simulation' | 'voyages' | 'supervision' | 'shift' | 'journal';
-const ONGLETS: { cle: Onglet; libelle: string }[] = [
-  { cle: 'affectations', libelle: 'Affectations' },
-  { cle: 'recommandations', libelle: 'Recommandations' },
-  { cle: 'ressources', libelle: 'Ressources' },
-  { cle: 'simulation', libelle: 'Simulation' },
-  { cle: 'voyages', libelle: 'Voyages par état' },
-  { cle: 'supervision', libelle: 'Supervision' },
-  { cle: 'shift', libelle: 'Shift et préparation' },
-  { cle: 'journal', libelle: 'Journal' },
-];
 const ENGAGES = ['AT_LOADING', 'LOADING', 'LOADED', 'WEIGHED_OUT', 'IN_TRANSIT', 'AT_DESTINATION', 'UNLOADING', 'WEIGHED_IN', 'INTERRUPTED'];
 const TERMINES = ['DELIVERED', 'ACCEPTED', 'CLOSED', 'DISPUTED', 'CANCELLED', 'REJECTED'];
 
@@ -108,10 +82,19 @@ export const DispatchView = () => {
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
   const [actualisation, setActualisation] = useState(0);
-  // Pages D-090 (D-088 suite) : decision #/dispatch/<voyage>/<mode>, action de
-  // shift #/dispatch/shift/<action>, onglet dans ?onglet=.
+  // Sous-pages routees (lot T4 restes) : /operations/dispatch/<page> ; pages
+  // D-090 : decision /operations/dispatch/<voyage>/<mode>, action de shift
+  // /operations/dispatch/shift/<action>. Toutes rendent ce meme composant a la
+  // meme place (RouteurApp) : date, site, shift et donnees sont conserves.
   const route = useRoute();
-  const [onglet, setOnglet] = useState<Onglet>(() => (ONGLETS.find((o) => o.cle === route.requete.onglet)?.cle ?? 'affectations'));
+  const onglet = ongletDeRoute(route);
+  const setOnglet = (o: OngletDispatch) => naviguer(adresseOnglet(o, route.requete));
+  // Sous-page de retour apres une decision ou une suspension.
+  const dernierOnglet = useRef<OngletDispatch>(onglet);
+  if (route.mode === 'liste') dernierOnglet.current = onglet;
+  // Ancienne adresse ?onglet=<cle> : remplacee par la sous-page.
+  const ancienne = redirectionOnglet(route);
+  useEffect(() => { if (ancienne) naviguer(ancienne, { remplacer: true }); }, [ancienne]);
   const [vue, setVue] = useState<VueVoyages | 'tous'>('tous');
   const [enCours, setEnCours] = useState(false);
   const [selection, setSelection] = useState<Set<string>>(new Set());
@@ -368,18 +351,19 @@ export const DispatchView = () => {
   );
 
   const pret = Boolean(site && shift);
-  const retourListe = () => naviguer(`${routeListe('dispatch').split('?')[0]}?onglet=${onglet}`);
+  const retourListe = () => naviguer(adresseOnglet(dernierOnglet.current));
 
-  // Simulation (D-165) : #/dispatch/simulation/nouveau et #/dispatch/simulation/<scenario>.
-  if (route.vue === 'dispatch' && route.mode === 'action' && route.id === 'simulation' && route.action) {
-    return route.action === 'nouveau'
-      ? <PageNouveauScenario date={date} site={site} shift={shift} shifts={shifts} sites={sites.map((s) => ({ id: s.id, name: s.name }))} />
-      : <PageScenario id={route.action} shifts={shifts} sites={sites.map((s) => ({ id: s.id, name: s.name }))} />;
+  // Simulation (D-165) : /operations/dispatch/simulation/nouveau et /<scenario>.
+  if (route.vue === 'dispatch-simulation' && route.mode === 'nouveau') {
+    return <PageNouveauScenario date={date} site={site} shift={shift} shifts={shifts} sites={sites.map((s) => ({ id: s.id, name: s.name }))} />;
   }
-  if (route.vue === 'dispatch' && route.mode === 'action' && route.id === 'shift') {
+  if (route.vue === 'dispatch-simulation' && route.mode === 'detail' && route.id) {
+    return <PageScenario id={route.id} shifts={shifts} sites={sites.map((s) => ({ id: s.id, name: s.name }))} />;
+  }
+  if (route.vue === 'dispatch-shift' && route.mode === 'detail') {
     return (
       <div className="space-y-4">
-        <FilAriane elements={arianeModule('dispatch', 'Dispatch', { libelle: 'Shift' })} />
+        <FilAriane elements={arianeModule('dispatch', 'Dispatch', { libelle: 'Shift', vers: adresseOnglet('shift') })} />
         {pret ? <PanneauShift date={date} site={site} shift={shift} libelle={libelleShift}
           destinations={sites.filter((s) => s.id !== site).map((s) => ({ id: s.id, name: s.name }))}
           peutEcrire={peutEcrire} nonTermines={nonTermines} actualisation={actualisation} onModifie={charger} />
@@ -460,7 +444,7 @@ export const DispatchView = () => {
         onFiltre={(v) => { setVue(v); setOnglet('voyages'); }} />}
 
       <div role="tablist" aria-label="Centre de contrôle" className="flex flex-wrap gap-1 border-b border-stone-200">
-        {ONGLETS.map((o) => (
+        {ONGLETS_DISPATCH.map((o) => (
           <button key={o.cle} role="tab" aria-selected={onglet === o.cle} onClick={() => setOnglet(o.cle)}
             className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${onglet === o.cle ? 'border-orange-600 text-orange-700' : 'border-transparent text-stone-500 hover:text-stone-800'}`}>
             {o.libelle}
@@ -619,72 +603,10 @@ export const DispatchView = () => {
       )}
 
       {onglet === 'journal' && (
-        <Panneau titre="Journal des décisions du shift">
-          {decisions.length === 0 && suspensions.length === 0 ? (
-            <SansDonnees message="Aucune décision" detail="Les acceptations, modifications, refus, réaffectations, suspensions et reprises apparaîtront ici." />
-          ) : (
-            <ul className="divide-y divide-stone-100 text-sm" aria-label="Journal du dispatch">
-              {[
-                ...decisions.map((d) => ({ cle: d.id, quand: d.decide_le, contenu: (
-                  <>
-                    <span className="font-semibold text-stone-900">{referenceDe.get(d.trip_id) ?? '—'}</span>
-                    <Puce teinte={DECISIONS[d.decision]?.teinte ?? 'orange'}>{DECISIONS[d.decision]?.libelle ?? d.decision}</Puce>
-                    {d.nature === 'reaffectation' && <span className="text-xs text-stone-500">réaffectation</span>}
-                    <span className="text-stone-700">
-                      {d.decision === 'refusee'
-                        ? `recommandé : ${d.recommandation?.camion ?? '—'}`
-                        : `${camionParId.get(d.vehicle_id ?? '')?.registration ?? '—'} · ${chauffeurParId.get(d.driver_id ?? '')?.name ?? '—'}`}
-                    </span>
-                    {d.motif && <span className="text-stone-500">« {d.motif} »</span>}
-                  </>
-                ) })),
-                ...suspensions.map((s) => ({ cle: `s-${s.rang}`, quand: s.cree_le, contenu: (
-                  <>
-                    <span className="font-semibold text-stone-900">{referenceDe.get(s.trip_id) ?? '—'}</span>
-                    <Puce teinte={s.action === 'suspension' ? 'rouge' : 'bleu'}>{s.action === 'suspension' ? 'Suspension' : 'Reprise'}</Puce>
-                    <span className="text-stone-500">« {s.motif} »</span>
-                  </>
-                ) })),
-              ].sort((a, b) => b.quand.localeCompare(a.quand)).map((l) => (
-                <li key={l.cle} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                  <span className="w-12 text-stone-500">{new Date(l.quand).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>
-                  {l.contenu}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panneau>
+        <JournalDispatch decisions={decisions} suspensions={suspensions} reference={(id) => referenceDe.get(id)}
+          camion={(id) => camionParId.get(id ?? '')?.registration} chauffeur={(id) => chauffeurParId.get(id ?? '')?.name} />
       )}
 
     </div>
-  );
-};
-
-// Geste 1 du socle des fiches (D-138) : apres le plan, le lot des FR du
-// poste, une feuille numerotee par camion affecte, impression tracee.
-const ImpressionFichesPoste = ({ date, site, shift }: { date: string; site: string; shift: string }) => {
-  const { hasPermission } = useAuth();
-  const [ids, setIds] = useState<string[] | null>(null);
-  const [erreur, setErreur] = useState('');
-  const [occupe, setOccupe] = useState(false);
-  if (!(hasPermission('trips', 'create') || hasPermission('trips', 'edit'))) return null;
-  const imprimer = async () => {
-    setOccupe(true); setErreur('');
-    const r = await imprimerFichesPoste(date, site, shift);
-    setOccupe(false);
-    if (r.erreur) { setErreur(r.erreur); return; }
-    if (!r.ids.length) { setErreur('Aucun camion affecté sur ce poste : aucune fiche à imprimer.'); return; }
-    setIds(r.ids);
-  };
-  return (
-    <>
-      <button onClick={imprimer} disabled={occupe} title="Une fiche de rotation numérotée par camion affecté"
-        className="flex items-center gap-2 rounded-xl bg-orange-800 px-3 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-50">
-        <Printer className="h-4 w-4" /> Imprimer les FR du poste
-      </button>
-      <a href={routeSaisieFiche('trips')} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm hover:bg-stone-50">Saisir une fiche</a>
-      {erreur && <span role="alert" className="text-sm text-red-700">{erreur}</span>}
-      {ids && <ApercuFeuilles ids={ids} onFermer={() => setIds(null)} />}
-    </>
   );
 };

@@ -4,7 +4,7 @@ import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { ETATS_POSTE, actionsPoste, type EtatPoste } from './controle';
 import { FenetreClotureShift, FenetreEtatShift, FenetrePreparationShift, type InstanceShift } from './FenetresShift';
 import { FenetreEnPage } from '../ui/Fenetre';
-import { naviguer, routeAction, routeListe, useRoute } from '../ui/routeur';
+import { naviguer, routeDetail, routeListe, useRoute } from '../ui/routeur';
 
 // Instance du shift (D-087) : etat, transitions, plan versionne, journal.
 // Le filtre date / site / shift de l'ecran n'est jamais un shift actif : seul
@@ -36,11 +36,12 @@ export const PanneauShift = ({
   const [plans, setPlans] = useState<Plan[]>([]);
   const [journal, setJournal] = useState<Transition[]>([]);
   const [erreur, setErreur] = useState('');
-  // Action du shift en pleine page (D-090) : #/dispatch/shift/<action>.
+  // Action du shift en pleine page (D-090) : /operations/dispatch/shift/<action>
+  // (sous-page Shift du Dispatch, lot T4 restes).
   const route = useRoute();
-  const fenetre = route.vue === 'dispatch' && route.mode === 'action' && route.id === 'shift'
-    ? (ACTIONS_SHIFT.find((a) => a === route.action) ?? null) : null;
-  const setFenetre = (a: ActionShift | null) => naviguer(a ? routeAction('dispatch', 'shift', a) : `${routeListe('dispatch').split('?')[0]}?onglet=shift`);
+  const fenetre = route.vue === 'dispatch-shift' && route.mode === 'detail'
+    ? (ACTIONS_SHIFT.find((a) => a === route.id) ?? null) : null;
+  const setFenetre = (a: ActionShift | null) => naviguer(a ? routeDetail('dispatch-shift', a) : routeListe('dispatch-shift'));
 
   useEffect(() => {
     let actif = true;
