@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { TONNAGE_NON_DEFINITIF } from '../Pilotage/pilotage';
+import { ValeurVerite } from '../ui/Verite';
+import { natureKmDossier, veriteKilometrage } from '../ui/niveauxVerite';
 
 // Dossier de rotation (D-121) et controle de pesee (D-122), lus par les
 // fonctions serveur dossier_rotation et dossier_pesee. Le kilometrage n'est
@@ -68,8 +70,8 @@ export const DossierRotation = ({ tripId }: { tripId: string }) => {
     });
   }, [tripId]);
 
-  if (erreur) return <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Dossier indisponible : {erreur}</p>;
-  if (!dossier && !pesee) return <p role="status" className="text-sm text-stone-500">Chargement du dossier…</p>;
+  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">Dossier indisponible : {erreur}</p>;
+  if (!dossier && !pesee) return <p role="status" className="text-sm text-texte-3">Chargement du dossier…</p>;
   if (dossier === null && pesee === null) {
     return <SansDonnees message="Dossier non lisible" detail="Vos droits ne permettent pas de lire ce voyage." />;
   }
@@ -80,9 +82,14 @@ export const DossierRotation = ({ tripId }: { tripId: string }) => {
   return (
     <div className="space-y-4">
       <Panneau titre="Kilométrage mesuré">
-        <p className="text-2xl font-black text-stone-900">{valeur(dossier?.kilometrage.km_parcourus, 'km')}</p>
-        <p className="text-sm text-stone-600">Source : {dossier?.kilometrage.source ?? 'sans donnée'}</p>
-        <p className="text-xs text-stone-500">{dossier?.kilometrage.nb_releves ?? 0} relevé(s) compteur rattaché(s) au voyage.</p>
+        {/* Lot T4 (D-211 proposee) : niveau visible (mesure non validee, declare) ; la
+            validation des distances se fait dans Kilometrage (D-043). */}
+        <p className="text-2xl font-black text-texte">
+          <ValeurVerite valeur={dossier?.kilometrage.km_parcourus} unite="km" source={dossier?.kilometrage.source ?? 'dossier_rotation'}
+            verite={veriteKilometrage(natureKmDossier(dossier?.kilometrage.source, dossier?.kilometrage.km_parcourus))} />
+        </p>
+        <p className="text-sm text-texte-2">Source : {dossier?.kilometrage.source ?? 'sans donnée'}</p>
+        <p className="text-xs text-texte-3">{dossier?.kilometrage.nb_releves ?? 0} relevé(s) compteur rattaché(s) au voyage.</p>
       </Panneau>
 
       <Panneau titre="Contrôle de pesée CBG">
@@ -90,20 +97,20 @@ export const DossierRotation = ({ tripId }: { tripId: string }) => {
           <div className="space-y-2 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <Puce teinte={statut.teinte}>{statut.texte}</Puce>
-              <span className="text-stone-600">{c.detail}</span>
+              <span className="text-texte-2">{c.detail}</span>
             </div>
             <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              <div><dt className="text-xs text-stone-500">Brut CBG</dt><dd className="font-semibold">{valeur(c.brut_cbg, 't')}</dd></div>
-              <div><dt className="text-xs text-stone-500">Tare applicable</dt><dd className="font-semibold">{valeur(c.tare_applicable, 't')}</dd></div>
-              <div><dt className="text-xs text-stone-500">Net communiqué par CBG</dt><dd className="font-semibold">{valeur(c.net_cbg, 't')}</dd></div>
-              <div><dt className="text-xs text-stone-500">Net calculé par SIGTB</dt><dd className="font-semibold">{valeur(c.net_sigtb, 't')}</dd></div>
-              <div><dt className="text-xs text-stone-500">Écart</dt><dd className="font-semibold">{valeur(c.ecart_t, 't')}{c.ecart_pct === null ? '' : ` (${nombre.format(c.ecart_pct)} %)`}</dd></div>
-              <div><dt className="text-xs text-stone-500">Tolérance</dt><dd className="font-semibold">{valeur(c.tolerance_t, 't')}{c.tolerance_pct === null ? '' : ` / ${nombre.format(c.tolerance_pct)} %`}</dd></div>
-              <div><dt className="text-xs text-stone-500">Source de la tolérance</dt><dd className="font-semibold">{c.source_tolerance ?? 'non paramétrée'}</dd></div>
-              <div><dt className="text-xs text-stone-500">Ticket</dt><dd className="font-semibold">{pesee?.ticket?.ticket ?? '—'}</dd></div>
+              <div><dt className="text-xs text-texte-3">Brut CBG</dt><dd className="font-semibold">{valeur(c.brut_cbg, 't')}</dd></div>
+              <div><dt className="text-xs text-texte-3">Tare applicable</dt><dd className="font-semibold">{valeur(c.tare_applicable, 't')}</dd></div>
+              <div><dt className="text-xs text-texte-3">Net communiqué par CBG</dt><dd className="font-semibold">{valeur(c.net_cbg, 't')}</dd></div>
+              <div><dt className="text-xs text-texte-3">Net calculé par SIGTB</dt><dd className="font-semibold">{valeur(c.net_sigtb, 't')}</dd></div>
+              <div><dt className="text-xs text-texte-3">Écart</dt><dd className="font-semibold">{valeur(c.ecart_t, 't')}{c.ecart_pct === null ? '' : ` (${nombre.format(c.ecart_pct)} %)`}</dd></div>
+              <div><dt className="text-xs text-texte-3">Tolérance</dt><dd className="font-semibold">{valeur(c.tolerance_t, 't')}{c.tolerance_pct === null ? '' : ` / ${nombre.format(c.tolerance_pct)} %`}</dd></div>
+              <div><dt className="text-xs text-texte-3">Source de la tolérance</dt><dd className="font-semibold">{c.source_tolerance ?? 'non paramétrée'}</dd></div>
+              <div><dt className="text-xs text-texte-3">Ticket</dt><dd className="font-semibold">{pesee?.ticket?.ticket ?? '—'}</dd></div>
             </dl>
-            <p className="text-xs text-stone-500">Règle : {c.regle}. Le net communiqué par CBG fait foi ; le net SIGTB reste un contrôle indépendant (D-096).</p>
-            <p className="text-xs text-stone-500">Tare : {pesee?.tare_applicable.tonnes === null || pesee?.tare_applicable.tonnes === undefined
+            <p className="text-xs text-texte-3">Règle : {c.regle}. Le net communiqué par CBG fait foi ; le net SIGTB reste un contrôle indépendant (D-096).</p>
+            <p className="text-xs text-texte-3">Tare : {pesee?.tare_applicable.tonnes === null || pesee?.tare_applicable.tonnes === undefined
               ? 'aucune tare de référence figée sur la rotation'
               : `${nombre.format(pesee.tare_applicable.tonnes)} t (${pesee.tare_applicable.statut_reference ?? 'statut non renseigné'})`}</p>
           </div>
@@ -111,18 +118,18 @@ export const DossierRotation = ({ tripId }: { tripId: string }) => {
       </Panneau>
 
       <Panneau titre="Contribution aux indicateurs">
-        {contributions === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
+        {contributions === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
           : contributions.length === 0 ? <SansDonnees message="Aucune contribution" detail="Cette rotation n'alimente aucun indicateur de la période, ou vos droits ne le permettent pas." />
             : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm" aria-label="Indicateurs auxquels la rotation contribue">
-                  <thead><tr className="border-b border-stone-200 text-left text-stone-500">
+                  <thead><tr className="border-b border-bordure text-left text-texte-3">
                     <th className="py-2">Indicateur</th><th>Période</th><th>Contribution</th><th>Source</th>
                   </tr></thead>
                   <tbody>{contributions.map((x) => (
-                    <tr key={x.code} className="border-b border-stone-100">
-                      <td className="py-1.5"><b>{x.libelle}</b><span className="block text-xs text-stone-500">{x.code}</span>
-                        {TONNAGE_NON_DEFINITIF[x.code] && <span className="block text-xs text-amber-800">{TONNAGE_NON_DEFINITIF[x.code]}</span>}</td>
+                    <tr key={x.code} className="border-b border-bordure">
+                      <td className="py-1.5"><b>{x.libelle}</b><span className="block text-xs text-texte-3">{x.code}</span>
+                        {TONNAGE_NON_DEFINITIF[x.code] && <span className="block text-xs text-attention-texte">{TONNAGE_NON_DEFINITIF[x.code]}</span>}</td>
                       <td>{x.periode_debut} au {x.periode_fin}</td><td>{valeur(x.contribution, x.unite)}</td><td className="text-xs">{x.source}</td>
                     </tr>
                   ))}</tbody>
@@ -132,11 +139,11 @@ export const DossierRotation = ({ tripId }: { tripId: string }) => {
       </Panneau>
 
       <Panneau titre="Pièces et fiches rattachées">
-        <p className="text-sm text-stone-700">
+        <p className="text-sm text-texte-2">
           {dossier?.pieces.length ?? 0} pièce(s) jointe(s) · {dossier?.fiches.length ?? 0} fiche(s) terrain ·{' '}
           {dossier?.incidents.length ?? 0} incident(s) · {dossier?.evenements.length ?? 0} événement(s) du cycle.
         </p>
-        <p className="mt-1 text-xs text-stone-500">Le détail de chaque pièce et de chaque événement reste dans les onglets « Documents et preuves », « Chronologie » et « Incidents ».</p>
+        <p className="mt-1 text-xs text-texte-3">Le détail de chaque pièce et de chaque événement reste dans les onglets « Documents et preuves », « Chronologie » et « Incidents ».</p>
       </Panneau>
     </div>
   );

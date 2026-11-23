@@ -11,7 +11,7 @@ import type { Voyage } from './types';
 
 interface IncidentLu { id: string; numero: string | null; type: string | null; severity: string; incident_time: string; statut: string; description: string }
 
-const CHAMP = 'mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm';
+const CHAMP = 'mt-1 w-full rounded-lg border border-bordure-forte px-3 py-2 text-sm';
 const versLocal = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 export const IncidentVoyage = ({
@@ -58,26 +58,26 @@ export const IncidentVoyage = ({
   };
 
   return (
-    <section className="border-b border-stone-200 px-6 py-4" aria-label="Incidents du voyage">
+    <section className="border-b border-bordure px-6 py-4" aria-label="Incidents du voyage">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-stone-700"><ShieldAlert className="h-4 w-4" /> Incidents du voyage</h3>
-        {peutEcrire && !saisie && <button onClick={ouvrir} className="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100">Déclarer un incident</button>}
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-texte-2"><ShieldAlert className="h-4 w-4" /> Incidents du voyage</h3>
+        {peutEcrire && !saisie && <button onClick={ouvrir} className="rounded-lg bg-danger-doux px-3 py-1.5 text-xs font-semibold text-danger-texte hover:bg-danger-doux/70">Déclarer un incident</button>}
       </div>
-      {erreurLecture ? <p role="alert" className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{erreurLecture}</p>
-        : incidents === null ? <p className="text-sm text-stone-400">Chargement…</p> : incidents.length === 0 ? (
-        <p className="text-sm text-stone-500">Aucun incident déclaré sur ce voyage.</p>
+      {erreurLecture ? <p role="alert" className="rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">{erreurLecture}</p>
+        : incidents === null ? <p className="text-sm text-texte-3">Chargement…</p> : incidents.length === 0 ? (
+        <p className="text-sm text-texte-3">Aucun incident déclaré sur ce voyage.</p>
       ) : (
         <ul className="space-y-1 text-sm">{incidents.map((i) => (
           <li key={i.id} className="flex flex-wrap items-center gap-2">
             <b>{i.numero ?? 'Sans numéro'}</b> {TYPES_INCIDENT[i.type ?? ''] ?? 'Type non renseigné'}
             <Puce teinte={GRAVITES[i.severity]?.teinte ?? 'gris'}>{GRAVITES[i.severity]?.texte ?? i.severity}</Puce>
             <Puce teinte={STATUTS_INCIDENT[i.statut]?.teinte ?? 'gris'}>{STATUTS_INCIDENT[i.statut]?.texte ?? i.statut}</Puce>
-            <span className="text-stone-500">{new Date(i.incident_time).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</span>
+            <span className="text-texte-3">{new Date(i.incident_time).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</span>
           </li>))}</ul>
       )}
       {saisie && (
-        <div role="form" aria-label="Déclaration d'incident du voyage" className="mt-3 space-y-3 rounded-xl bg-stone-50 p-4">
-          <p className="text-xs text-stone-600">Rattaché au voyage {voyage.reference} · camion {libelles.camion} · chauffeur {libelles.chauffeur} · site {libelles.origine}</p>
+        <div role="form" aria-label="Déclaration d'incident du voyage" className="mt-3 space-y-3 rounded-xl bg-surface-2 p-4">
+          <p className="text-xs text-texte-2">Rattaché au voyage {voyage.reference} · camion {libelles.camion} · chauffeur {libelles.chauffeur} · site {libelles.origine}</p>
           <div className="grid grid-cols-2 gap-3">
             <label className="text-sm">Type *<select value={c('type')} onChange={(e) => poser('type', e.target.value)} className={CHAMP}>{Object.entries(TYPES_INCIDENT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
             <label className="text-sm">Gravité *<select value={c('gravite')} onChange={(e) => poser('gravite', e.target.value)} className={CHAMP}>{Object.entries(GRAVITES).map(([k, v]) => <option key={k} value={k}>{v.texte}</option>)}</select></label>
@@ -86,14 +86,14 @@ export const IncidentVoyage = ({
             <label className="col-span-2 text-sm">Coût estimé (GNF)<input inputMode="numeric" value={c('cout')} onChange={(e) => poser('cout', e.target.value)} className={CHAMP} /></label>
             <label className="col-span-2 text-sm">Description *<textarea value={c('description')} onChange={(e) => poser('description', e.target.value)} rows={2} className={CHAMP} /></label>
           </div>
-          {erreur && <p role="alert" className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{erreur}</p>}
+          {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">{erreur}</p>}
           <div className="flex justify-end gap-2">
-            <button onClick={() => setSaisie(false)} className="rounded-lg px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100">Annuler</button>
-            <button onClick={declarer} disabled={enCours || !c('description').trim() || !c('quand')} className="rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Déclarer l'incident</button>
+            <button onClick={() => setSaisie(false)} className="rounded-lg px-4 py-2 text-sm font-medium text-texte-2 hover:bg-surface-2">Annuler</button>
+            <button onClick={declarer} disabled={enCours || !c('description').trim() || !c('quand')} className="rounded-lg bg-danger px-4 py-2 text-sm font-bold text-white hover:bg-danger-survol disabled:opacity-50">Déclarer l'incident</button>
           </div>
         </div>
       )}
-      {message && <p role="status" className="mt-2 rounded-lg bg-green-50 p-2 text-sm text-green-800">{message}</p>}
+      {message && <p role="status" className="mt-2 rounded-lg bg-succes-doux p-2 text-sm text-succes-texte">{message}</p>}
     </section>
   );
 };

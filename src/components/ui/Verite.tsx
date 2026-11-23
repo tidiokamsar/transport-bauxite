@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { BadgeCheck, CheckCircle2, CircleDashed, Clock, CloudOff, FlaskConical, Hourglass, Minus, Sigma, Waves } from 'lucide-react';
-import { CLASSES_VERITE, NIVEAUX_VERITE, veriteTonnage, type NiveauVerite } from './niveauxVerite';
+import { CLASSES_VERITE, NIVEAUX_VERITE, veriteTonnage, type NiveauVerite, type VeriteValeur } from './niveauxVerite';
 
 // Rendu visible des niveaux de verite (lot T4, doc 18 section 2.5) : icone
 // et libelle toujours, jamais la couleur seule. Le niveau « estime » est
@@ -20,11 +20,17 @@ const ICONES: Record<NiveauVerite, typeof Minus> = {
 };
 
 /** Pastille de niveau de verite, reutilisable dans une liste, une tuile ou une legende. */
-export const BadgeVerite = ({ niveau, libelle, className = '' }: { niveau: NiveauVerite; libelle?: string; className?: string }) => {
+export const BadgeVerite = ({ niveau, libelle, signification, className = '' }: {
+  niveau: NiveauVerite;
+  libelle?: string;
+  /** Sens precis (infobulle) ; par defaut celui du niveau. */
+  signification?: string;
+  className?: string;
+}) => {
   const Icone = ICONES[niveau];
   const def = NIVEAUX_VERITE[niveau];
   return (
-    <span title={def.signification} data-verite={niveau}
+    <span title={signification ?? def.signification} data-verite={niveau}
       className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold ${CLASSES_VERITE[niveau]} ${niveau === 'simule' ? 'border border-dashed border-current' : ''} ${className}`}>
       <Icone className="h-3 w-3 shrink-0" aria-hidden="true" />
       {libelle ?? def.libelle}
@@ -74,3 +80,34 @@ export const TonnageVerite = ({ valeur, nature, decimales = 1, source = 'v_tonna
     </span>
   );
 };
+
+/**
+ * Valeur qualifiee generique (kilometrage, carburant ; lot T4, D-211
+ * proposee) : la valeur, son unite et sa pastille, toujours affichee (la
+ * validation fait partie de l'information). Sans valeur, ou niveau
+ * `absent` : la pastille « Sans données », jamais 0 ni valeur supposee.
+ */
+export const ValeurVerite = ({ valeur, unite, verite, decimales = 0, source, gras = true }: {
+  valeur: number | null | undefined;
+  unite: string;
+  verite: VeriteValeur;
+  decimales?: number;
+  /** Table, vue ou fonction d'origine (infobulle). */
+  source?: string;
+  gras?: boolean;
+}) => {
+  if (valeur === null || valeur === undefined || !Number.isFinite(Number(valeur)) || verite.niveau === 'absent') {
+    const absent = verite.niveau === 'absent' ? verite : veriteAbsente(verite);
+    return <BadgeVerite niveau="absent" libelle={absent.libelle} signification={source ? `${absent.signification}\nSource : ${source}` : absent.signification} />;
+  }
+  const texte = `${Number(valeur).toLocaleString('fr-FR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales })} ${unite}`;
+  const def = NIVEAUX_VERITE[verite.niveau];
+  return (
+    <span title={[verite.signification, source && `Source : ${source}`].filter(Boolean).join('\n')} className="inline-flex flex-wrap items-center gap-1.5">
+      <span className={`tabular-nums text-texte ${gras ? 'font-semibold' : ''} ${def.italique ? 'italic' : ''}`}>{texte}</span>
+      <BadgeVerite niveau={verite.niveau} libelle={verite.libelle} signification={verite.signification} />
+    </span>
+  );
+};
+
+const veriteAbsente = (v: VeriteValeur): VeriteValeur => ({ niveau: 'absent', libelle: 'Sans données', signification: `Aucune valeur (${v.libelle.toLowerCase()})` });

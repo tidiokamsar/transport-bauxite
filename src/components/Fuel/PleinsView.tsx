@@ -16,6 +16,8 @@ import { PLAFOND_EXPORT, lireTout } from '../ui/listeServeur';
 import { paginable } from '../ui/requeteListe';
 import { ParcoursCarburant } from './ParcoursCarburant';
 import { VUE_PLEINS } from './carburant';
+import { ValeurVerite } from '../ui/Verite';
+import { natureCarburantFiche, veriteCarburant } from '../ui/niveauxVerite';
 import { COLONNES_PLEIN, FichePlein, type Plein } from './PagesPlein';
 
 // Pleins et remplissages de cuve (D-030, D-062) au standard des pages
@@ -68,6 +70,7 @@ const ListePleins = () => {
   const [engins, setEngins] = useState<Map<string, string>>(new Map());
   const [chauffeurs, setChauffeurs] = useState<Map<string, string>>(new Map());
   const [fiches, setFiches] = useState<Map<string, OrigineFiche>>(new Map());
+  const [origineLue, setOrigineLue] = useState(true);
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
 
@@ -93,6 +96,7 @@ const ListePleins = () => {
         .not('fuel_transaction_id', 'is', null).gte('distribue_le', `${mois}-01T00:00:00Z`).lte('distribue_le', `${fin}T23:59:59Z`))),
     ]);
     setFiches(new Map(o.lignes.map((x) => [x.fuel_transaction_id, x])));
+    setOrigineLue(!o.erreur);
     setErreur(p.erreur ? `Pleins indisponibles : ${p.erreur}`
       : p.plafonne ? `Plus de ${PLAFOND_EXPORT.toLocaleString('fr-FR')} mouvements ce mois-ci : liste et totaux incomplets, filtrez par site.`
         : o.erreur ? `Origine des pleins indisponible : ${o.erreur}` : '');
@@ -104,15 +108,23 @@ const ListePleins = () => {
   useEffect(() => { charger(); }, [charger]);
 
   const nomSite = useMemo(() => new Map(sites.map((s) => [s.id, s.name])), [sites]);
+  // Lot T4 (D-211 proposee) : niveau de chaque volume selon sa fiche d'origine ;
+  // les litres valides et les autres ne sont jamais additionnes.
+  const nature = useCallback((x: Plein) => {
+    const o = fiches.get(x.id);
+    return natureCarburantFiche(o?.fiches_terrain?.etat, Boolean(o), origineLue);
+  }, [fiches, origineLue]);
   const totaux = useMemo(() => {
     const l = pleins ?? [];
     const distrib = l.filter((x) => x.transaction_type === 'refuel');
+    const valides = distrib.filter((x) => nature(x) === 'fiche_validee');
     return {
-      litres: distrib.reduce((s, x) => s + Number(x.volume_liters), 0),
+      litres: valides.reduce((s, x) => s + Number(x.volume_liters), 0),
+      litresAutres: distrib.filter((x) => nature(x) !== 'fiche_validee').reduce((s, x) => s + Number(x.volume_liters), 0),
       cout: distrib.some((x) => x.total_cost === null) ? null : distrib.reduce((s, x) => s + Number(x.total_cost), 0),
       cuves: l.filter((x) => x.transaction_type === 'tank_fill').reduce((s, x) => s + Number(x.volume_liters), 0),
     };
-  }, [pleins]);
+  }, [pleins, nature]);
 
   const colonnes = useMemo<ColonneListe<Plein>[]>(() => [
     { id: 'date', libelle: 'Date', valeur: (x) => x.transaction_date, rendu: (x) => new Date(`${x.transaction_date}T00:00:00`).toLocaleDateString('fr-FR') },
@@ -120,7 +132,10 @@ const ListePleins = () => {
     { id: 'type', libelle: 'Type', valeur: (x) => (x.transaction_type === 'refuel' ? 'Plein' : 'Remplissage cuve'), masquee: true },
     { id: 'engin', libelle: 'Engin', valeur: (x) => (x.transaction_type === 'tank_fill' ? `Cuve · ${x.site_id ? nomSite.get(x.site_id) ?? '' : ''}` : engins.get(x.vehicle_id ?? '') ?? null) },
     { id: 'chauffeur', libelle: 'Chauffeur', valeur: (x) => (x.driver_id ? chauffeurs.get(x.driver_id) ?? null : null) },
-    { id: 'litres', libelle: 'Litres', valeur: (x) => Number(x.volume_liters), rendu: (x) => formatNombre(Number(x.volume_liters)), alignement: 'droite' },
+    { id: 'litres', libelle: 'Litres', valeur: (x) => Number(x.volume_liters), alignement: 'droite',
+      rendu: (x) => <ValeurVerite valeur={x.volume_liters === null ? null : Number(x.volume_liters)} unite="L" decimales={0} gras={false}
+        verite={veriteCarburant(nature(x))} source="fuel_transactions, fiche d'origine (fiches_carburant_lignes)" /> },
+    { id: 'fiabilite', libelle: 'Fiabilité', valeur: (x) => veriteCarburant(nature(x)).libelle, masquee: true },
     { id: 'prix', libelle: 'Prix / L', valeur: (x) => x.unit_price, rendu: (x) => (x.unit_price === null ? '—' : formatNombre(Number(x.unit_price))), alignement: 'droite' },
     { id: 'montant', libelle: 'Montant', valeur: (x) => x.total_cost, rendu: (x) => (x.total_cost === null ? '—' : formatNombre(Number(x.total_cost))), alignement: 'droite' },
     { id: 'site', libelle: 'Site', valeur: (x) => (x.site_id ? nomSite.get(x.site_id) ?? null : null), masquee: true },
@@ -132,7 +147,7 @@ const ListePleins = () => {
           ? <LienFiche ficheId={o.fiche_id} numero={o.fiches_terrain.numero} peutEcrire={peutEcrire} />
           : <span className="text-stone-600">{[x.notes, x.supplier].filter(Boolean).join(' · ') || '—'}</span>;
       } },
-  ], [engins, chauffeurs, nomSite, fiches, peutEcrire]);
+  ], [engins, chauffeurs, nomSite, fiches, peutEcrire, nature]);
   const filtres = useMemo<FiltreListe<Plein>[]>(() => [
     { id: 'type', libelle: 'Type', options: [{ valeur: 'refuel', libelle: 'Plein' }, { valeur: 'tank_fill', libelle: 'Remplissage cuve' }], correspond: (x, v) => x.transaction_type === v },
   ], []);
@@ -165,10 +180,16 @@ const ListePleins = () => {
         synthese={(
           <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Synthèse des pleins">
             {[
-              ['Litres distribués aux engins', `${formatNombre(totaux.litres)} L`],
+              ['Litres distribués aux engins (validés)', `${formatNombre(totaux.litres)} L`,
+                totaux.litresAutres > 0 ? `Hors total : ${formatNombre(totaux.litresAutres)} L déclarés ou non validés` : null],
               ['Coût des distributions', totaux.cout === null || totaux.cout === 0 ? '—' : formatNombre(totaux.cout)],
               ['Litres reçus en cuve', `${formatNombre(totaux.cuves)} L`],
-            ].map(([l, v]) => <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte"><p className="text-sm text-stone-500">{l}</p><p className="text-2xl font-black text-stone-900">{pleins ? v : '—'}</p></div>)}
+            ].map(([l, v, note]) => (
+              <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
+                <p className="text-sm text-texte-3">{l}</p><p className="text-2xl font-black text-texte">{pleins ? v : '—'}</p>
+                {pleins && note && <p className="mt-1 text-xs font-medium text-attention-texte">{note}</p>}
+              </div>
+            ))}
           </section>
         )}
         nomExport={`pleins-${mois}`}

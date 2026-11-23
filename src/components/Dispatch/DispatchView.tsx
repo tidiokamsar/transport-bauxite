@@ -6,8 +6,7 @@ import { useSite } from '../../contexts/SiteContext';
 import { Panneau, Provenance, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
 import { SANS_SHIFT, SANS_SITE } from '../ui/referentiels';
 import { LienVue } from '../ui/LienVue';
-import { naviguer, routeCourante, poserAnnonce, routeAction, routeDetail, useRoute } from '../ui/routeur';
-import { FenetreEnPage } from '../ui/Fenetre';
+import { naviguer, routeCourante, routeAction, routeDetail, useRoute } from '../ui/routeur';
 import { FilAriane } from '../ui/PageDetail';
 import { arianeModule } from '../ui/pages';
 import { avecContexte, contexteDepuisRequete, correspondRessources, dateDuContexte } from '../Operations/journal';
@@ -351,7 +350,6 @@ export const DispatchView = () => {
   );
 
   const pret = Boolean(site && shift);
-  const retourListe = () => naviguer(adresseOnglet(dernierOnglet.current));
 
   // Simulation (D-165) : /operations/dispatch/simulation/nouveau et /<scenario>.
   if (route.vue === 'dispatch-simulation' && route.mode === 'nouveau') {
@@ -361,56 +359,56 @@ export const DispatchView = () => {
     return <PageScenario id={route.id} shifts={shifts} sites={sites.map((s) => ({ id: s.id, name: s.name }))} />;
   }
   if (route.vue === 'dispatch-shift' && route.mode === 'detail') {
-    return (
+    // Action du shift : page d'action commune rendue par PanneauShift (fil
+    // d'Ariane, chargement, motif, refus du serveur).
+    return pret ? (
+      <PanneauShift date={date} site={site} shift={shift} libelle={libelleShift}
+        destinations={sites.filter((s) => s.id !== site).map((s) => ({ id: s.id, name: s.name }))}
+        peutEcrire={peutEcrire} nonTermines={nonTermines} actualisation={actualisation} onModifie={charger} />
+    ) : (
       <div className="space-y-4">
         <FilAriane elements={arianeModule('dispatch', 'Dispatch', { libelle: 'Shift', vers: adresseOnglet('shift') })} />
-        {pret ? <PanneauShift date={date} site={site} shift={shift} libelle={libelleShift}
-          destinations={sites.filter((s) => s.id !== site).map((s) => ({ id: s.id, name: s.name }))}
-          peutEcrire={peutEcrire} nonTermines={nonTermines} actualisation={actualisation} onModifie={charger} />
-          : <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>}
+        <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>
       </div>
     );
   }
   if (route.vue === 'dispatch' && route.mode === 'action' && route.id && (route.action === 'suspendre' || route.action === 'reprendre')) {
+    // Page d'action commune (PageAction) : chargement, action impossible,
+    // motif et refus du serveur y sont affiches (lot T4, D-211 proposee).
     const v = (voyages ?? []).find((x) => x.id === route.id) ?? null;
     const action = route.action;
+    const interdit = voyages === null ? null
+      : !v ? 'Ce voyage n\'est pas dans le shift choisi (date, site, shift).'
+        : !peutEcrire ? 'Droit d\'écriture sur les voyages requis.'
+          : (action === 'reprendre') !== suspendus.has(v.id) ? (action === 'reprendre' ? 'Voyage non suspendu : rien à reprendre.' : 'Voyage déjà suspendu.')
+            : null;
     return (
-      <div className="space-y-4">
-        <FilAriane elements={arianeModule('dispatch', 'Dispatch', { libelle: v?.reference ?? 'Voyage' })} />
-        {voyages === null ? <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>
-          : !v ? <SansDonnees message="Voyage introuvable" detail="Ce voyage n'est pas dans le shift choisi (date, site, shift)." />
-            : !peutEcrire ? <SansDonnees message="Action impossible" detail="Droit d'écriture sur les voyages requis." />
-              : (action === 'reprendre') !== suspendus.has(v.id) ? <SansDonnees message="Action impossible" detail={action === 'reprendre' ? 'Voyage non suspendu : rien à reprendre.' : 'Voyage déjà suspendu.'} />
-                : (
-                  <FenetreEnPage>
-                    <FenetreSuspension mode={action} voyageId={v.id} reference={v.reference} onFermer={retourListe}
-                      onFait={() => { poserAnnonce(action === 'reprendre' ? 'Voyage repris.' : 'Voyage suspendu.'); charger(); retourListe(); }} />
-                  </FenetreEnPage>
-                )}
-      </div>
+      <FenetreSuspension key={voyages === null ? 'lecture' : 'lu'} mode={action} voyageId={route.id} reference={v?.reference ?? 'Voyage'}
+        versRetour={adresseOnglet(dernierOnglet.current)} chargement={voyages === null} interdit={interdit} onFait={charger} />
     );
   }
   if (route.vue === 'dispatch' && route.mode === 'action' && route.id) {
     const mode = MODES_DECISION.find((m) => m === route.action) ?? null;
+    if (!mode) {
+      return (
+        <div className="space-y-4">
+          <FilAriane elements={arianeModule('dispatch', 'Dispatch', { libelle: 'Voyage' })} />
+          <SansDonnees message="Action inconnue" detail={`« ${route.action} » n'est pas une décision du Dispatch.`} />
+        </div>
+      );
+    }
     const v = (voyages ?? []).find((x) => x.id === route.id) ?? null;
-    const r = recommandations.get(route.id);
+    const r = recommandations.get(route.id) ?? null;
     const raison = aReaffecter.find((x) => x.voyage.id === route.id)?.raison;
+    const interdit = voyages === null ? null
+      : !v || !r ? 'Ce voyage n\'est pas dans les recommandations du shift choisi (date, site, shift). Revenir au Dispatch.'
+        : !peutEcrire ? 'Droit d\'écriture sur les voyages requis.'
+          : null;
     return (
-      <div className="space-y-4">
-        <FilAriane elements={arianeModule('dispatch', 'Dispatch', { libelle: v?.reference ?? 'Voyage' })} />
-        {!mode ? <SansDonnees message="Action inconnue" detail={`« ${route.action} » n'est pas une décision du Dispatch.`} />
-          : voyages === null ? <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>
-            : !v || !r ? <SansDonnees message="Voyage non proposé" detail="Ce voyage n'est pas dans les recommandations du shift choisi (date, site, shift). Revenir au Dispatch." />
-              : !peutEcrire ? <SansDonnees message="Action impossible" detail="Droit d'écriture sur les voyages requis." />
-                : (
-                  <FenetreEnPage>
-                    <FenetreDecision mode={mode} reference={v.reference} recommandation={r} raison={raison}
-                      camions={camionsSite} chauffeurs={chauffeursDispo} engins={enginsSite}
-                      version={versions.get(r.voyageId) ?? 0} onFermer={retourListe}
-                      onDecide={() => { poserAnnonce('Décision enregistrée.'); charger(); retourListe(); }} />
-                  </FenetreEnPage>
-                )}
-      </div>
+      <FenetreDecision key={voyages === null ? 'lecture' : 'lu'} mode={mode} voyageId={route.id} reference={v?.reference ?? 'Voyage'}
+        recommandation={r} raison={raison} camions={camionsSite} chauffeurs={chauffeursDispo} engins={enginsSite}
+        version={versions.get(route.id) ?? 0} versRetour={adresseOnglet(dernierOnglet.current)}
+        chargement={voyages === null} interdit={interdit} onDecide={charger} />
     );
   }
 
@@ -446,7 +444,7 @@ export const DispatchView = () => {
       <div role="tablist" aria-label="Centre de contrôle" className="flex flex-wrap gap-1 border-b border-bordure">
         {ONGLETS_DISPATCH.map((o) => (
           <button key={o.cle} role="tab" aria-selected={onglet === o.cle} onClick={() => setOnglet(o.cle)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${onglet === o.cle ? 'border-orange-600 text-orange-700' : 'border-transparent text-texte-3 hover:text-texte'}`}>
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${onglet === o.cle ? 'border-action text-action-doux-texte' : 'border-transparent text-texte-3 hover:text-texte'}`}>
             {o.libelle}
           </button>
         ))}
@@ -458,17 +456,17 @@ export const DispatchView = () => {
             titre={`Recommandations (${aAffecter.length})`}
             action={peutEcrire && acceptables.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                <button onClick={() => affecterEnGroupe(selectionnes.map((v) => v.id))} disabled={enCours || selectionnes.length === 0} className="flex items-center gap-2 rounded-xl border border-green-600 bg-surface px-4 py-2 text-sm font-bold text-succes-texte disabled:opacity-50">
+                <button onClick={() => affecterEnGroupe(selectionnes.map((v) => v.id))} disabled={enCours || selectionnes.length === 0} className="flex items-center gap-2 rounded-xl border border-succes-point bg-surface px-4 py-2 text-sm font-bold text-succes-texte disabled:opacity-50">
                   <Check className="h-4 w-4" /> Accepter la sélection ({selectionnes.length})
                 </button>
-                <button onClick={() => affecterEnGroupe(acceptables.map((v) => v.id))} disabled={enCours} className="flex items-center gap-2 rounded-xl bg-green-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+                <button onClick={() => affecterEnGroupe(acceptables.map((v) => v.id))} disabled={enCours} className="flex items-center gap-2 rounded-xl bg-action px-4 py-2 text-sm font-bold text-action-texte hover:bg-action-survol disabled:opacity-50">
                   <Check className="h-4 w-4" /> Tout accepter ({acceptables.length})
                 </button>
               </div>
             )}
           >
             {voyages === null ? (
-              <div className="flex h-24 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-orange-200 border-t-orange-600" /></div>
+              <div className="flex h-24 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-action-doux border-t-action" /></div>
             ) : aAffecter.length === 0 ? (
               <SansDonnees message="Aucun voyage à affecter" detail="Tous les voyages du shift ont un camion, ou aucun voyage n'est préparé (onglet Shift et préparation)." />
             ) : (
@@ -507,14 +505,14 @@ export const DispatchView = () => {
                           {peutEcrire && r && (
                             <td className="whitespace-nowrap py-2.5">
                               {!r.impossible && !suspendu && (
-                                <button onClick={() => accepter([v.id])} disabled={enCours} className="mr-1 rounded-lg bg-succes-doux px-2.5 py-1.5 text-xs font-semibold text-succes-texte hover:bg-green-100" aria-label={`Accepter ${v.reference}`}>
+                                <button onClick={() => accepter([v.id])} disabled={enCours} className="mr-1 rounded-lg bg-succes-doux px-2.5 py-1.5 text-xs font-semibold text-succes-texte hover:bg-succes-doux/70" aria-label={`Accepter ${v.reference}`}>
                                   <Check className="inline h-3.5 w-3.5" /> Accepter
                                 </button>
                               )}
-                              <button onClick={() => naviguer(routeAction('dispatch', v.id, 'modifiee'))} className="mr-1 rounded-lg bg-attention-doux px-2.5 py-1.5 text-xs font-semibold text-attention-texte hover:bg-orange-100" aria-label={`Modifier ${v.reference}`}>
+                              <button onClick={() => naviguer(routeAction('dispatch', v.id, 'modifiee'))} className="mr-1 rounded-lg bg-attention-doux px-2.5 py-1.5 text-xs font-semibold text-attention-texte hover:bg-attention-doux/70" aria-label={`Modifier ${v.reference}`}>
                                 <PenLine className="inline h-3.5 w-3.5" /> Modifier
                               </button>
-                              <button onClick={() => naviguer(routeAction('dispatch', v.id, 'refusee'))} className="rounded-lg bg-danger-doux px-2.5 py-1.5 text-xs font-semibold text-danger-texte hover:bg-red-100" aria-label={`Refuser ${v.reference}`}>
+                              <button onClick={() => naviguer(routeAction('dispatch', v.id, 'refusee'))} className="rounded-lg bg-danger-doux px-2.5 py-1.5 text-xs font-semibold text-danger-texte hover:bg-danger-doux/70" aria-label={`Refuser ${v.reference}`}>
                                 <X className="inline h-3.5 w-3.5" /> Refuser
                               </button>
                             </td>
@@ -558,7 +556,7 @@ export const DispatchView = () => {
                         <div className="mt-1">{ligneRecommandation(r)}</div>
                       </div>
                       {peutEcrire && r && (
-                        <button onClick={() => naviguer(routeAction('dispatch', v.id, 'reaffectation'))} className="rounded-lg bg-attention-doux px-3 py-1.5 text-xs font-semibold text-attention-texte hover:bg-orange-100">
+                        <button onClick={() => naviguer(routeAction('dispatch', v.id, 'reaffectation'))} className="rounded-lg bg-attention-doux px-3 py-1.5 text-xs font-semibold text-attention-texte hover:bg-attention-doux/70">
                           Réaffecter
                         </button>
                       )}

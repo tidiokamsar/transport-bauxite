@@ -60,22 +60,22 @@ export const ImpressionFicheEcartVoyage = ({ tripId }: { tripId: string }) => {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-stone-900">Signaler un écart de rotation (FER)</h1>
-        <p className="text-stone-500">Feuille préremplie depuis le voyage : référence, camion, chauffeur, origine et destination connus de SIGTB. L'agent note chaque écart constaté, le chef d'exploitation vise.</p>
-        <a href={routeDetail('trips', tripId)} className="text-sm font-medium text-stone-600 hover:underline">Retour au voyage</a>
+        <h1 className="text-2xl font-black text-texte">Signaler un écart de rotation (FER)</h1>
+        <p className="text-texte-3">Feuille préremplie depuis le voyage : référence, camion, chauffeur, origine et destination connus de SIGTB. L'agent note chaque écart constaté, le chef d'exploitation vise.</p>
+        <a href={routeDetail('trips', tripId)} className="text-sm font-medium text-texte-2 hover:underline">Retour au voyage</a>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       <Panneau titre="Feuille à imprimer">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col text-sm font-medium text-stone-700">Agent qui constate
+          <label className="flex flex-col text-sm font-medium text-texte-2">Agent qui constate
             <input value={agent} onChange={(e) => setAgent(e.target.value)} placeholder="Nom (facultatif)" className={CHAMP_FENETRE} />
           </label>
-          <label className="flex flex-col text-sm font-medium text-stone-700">Motif de la réimpression
+          <label className="flex flex-col text-sm font-medium text-texte-2">Motif de la réimpression
             <input value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Seulement pour une copie" className={CHAMP_FENETRE} />
           </label>
         </div>
-        <p className="mt-3 text-xs text-stone-500">Une seule fiche d'écart active par voyage : une nouvelle impression est une copie identifiée du même numéro. Rien ne compte avant la saisie et la validation par une autre personne ; le voyage n'est jamais corrigé par la fiche.</p>
-        <button onClick={imprimer} disabled={occupe} className="mt-3 flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+        <p className="mt-3 text-xs text-texte-3">Une seule fiche d'écart active par voyage : une nouvelle impression est une copie identifiée du même numéro. Rien ne compte avant la saisie et la validation par une autre personne ; le voyage n'est jamais corrigé par la fiche.</p>
+        <button onClick={imprimer} disabled={occupe} className="mt-3 flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50">
           <Printer className="h-4 w-4" /> Imprimer la fiche d'écart
         </button>
       </Panneau>
@@ -90,7 +90,7 @@ const Traitement = ({ ecart, onTraite }: { ecart: EcartRotation; onTraite: () =>
   const [motif, setMotif] = useState('');
   const [erreur, setErreur] = useState('');
   const [occupe, setOccupe] = useState(false);
-  if (!ouvert) return <button onClick={() => setOuvert(true)} className="rounded-lg bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-800 hover:bg-orange-100">Traiter</button>;
+  if (!ouvert) return <button onClick={() => setOuvert(true)} className="rounded-lg bg-action-doux px-2 py-1 text-xs font-semibold text-action-doux-texte hover:bg-action-doux/70">Traiter</button>;
   const valider = async () => {
     setOccupe(true); setErreur('');
     const { error } = await supabase.rpc('traiter_ecart_rotation', { p_id: ecart.id, p_decision: decision, p_motif: motif.trim() });
@@ -101,14 +101,14 @@ const Traitement = ({ ecart, onTraite }: { ecart: EcartRotation; onTraite: () =>
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <select value={decision} onChange={(e) => setDecision(e.target.value)} aria-label={`Décision ${ecart.numero}`} className="rounded-lg border border-stone-200 px-2 py-1 text-xs">
+        <select value={decision} onChange={(e) => setDecision(e.target.value)} aria-label={`Décision ${ecart.numero}`} className="rounded-lg border border-bordure px-2 py-1 text-xs">
           {Object.entries(DECISIONS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <input value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Motif (obligatoire)" aria-label={`Motif ${ecart.numero}`} className="rounded-lg border border-stone-200 px-2 py-1 text-xs" />
-        <button onClick={valider} disabled={occupe || !motif.trim()} className="rounded-lg bg-orange-600 px-2 py-1 text-xs font-semibold text-white disabled:opacity-50">Enregistrer</button>
-        <button onClick={() => setOuvert(false)} className="text-xs text-stone-500 hover:underline">Annuler</button>
+        <input value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Motif (obligatoire)" aria-label={`Motif ${ecart.numero}`} className="rounded-lg border border-bordure px-2 py-1 text-xs" />
+        <button onClick={valider} disabled={occupe || !motif.trim()} className="rounded-lg bg-action px-2 py-1 text-xs font-semibold text-action-texte hover:bg-action-survol disabled:opacity-50">Enregistrer</button>
+        <button onClick={() => setOuvert(false)} className="text-xs text-texte-3 hover:underline">Annuler</button>
       </div>
-      {erreur && <p role="alert" className="text-xs text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="text-xs text-danger-texte">{erreur}</p>}
     </div>
   );
 };
@@ -118,7 +118,7 @@ const TableEcarts = ({ ecarts, numeros, peutEcrire, avecVoyage, references, onTr
 }) => (
   <div className="overflow-x-auto">
     <table className="w-full text-sm" aria-label="Écarts de rotation">
-      <thead><tr className="border-b border-stone-200 text-left text-stone-500">
+      <thead><tr className="border-b border-bordure text-left text-texte-3">
         <th className="py-2 pr-3 font-medium">Écart</th>
         {avecVoyage && <th className="py-2 pr-3 font-medium">Voyage</th>}
         <th className="py-2 pr-3 font-medium">Type</th><th className="py-2 pr-3 font-medium">Prévu ou déclaré</th>
@@ -126,17 +126,17 @@ const TableEcarts = ({ ecarts, numeros, peutEcrire, avecVoyage, references, onTr
         <th className="py-2 pr-3 font-medium">Fiche</th><th className="py-2 font-medium">Statut</th>
       </tr></thead>
       <tbody>{ecarts.map((e) => (
-        <tr key={e.id} className="border-b border-stone-100 align-top last:border-0">
-          <td className="py-2 pr-3 font-mono font-semibold text-stone-900">{e.numero}</td>
-          {avecVoyage && <td className="py-2 pr-3"><a href={routeDetail('trips', e.trip_id, 'dossier')} className="font-semibold text-orange-800 hover:underline">{references?.get(e.trip_id) ?? 'Voyage'}</a></td>}
+        <tr key={e.id} className="border-b border-bordure align-top last:border-0">
+          <td className="py-2 pr-3 font-mono font-semibold text-texte">{e.numero}</td>
+          {avecVoyage && <td className="py-2 pr-3"><a href={routeDetail('trips', e.trip_id, 'dossier')} className="font-semibold text-lien hover:underline">{references?.get(e.trip_id) ?? 'Voyage'}</a></td>}
           <td className="py-2 pr-3">{TYPES_ECART[e.type_ecart] ?? e.type_ecart}</td>
-          <td className="py-2 pr-3 text-stone-600">{e.attendu ?? '—'}</td>
-          <td className="py-2 pr-3">{e.constate}{e.observation && <span className="block text-xs text-stone-500">{e.observation}</span>}{e.piece && <span className="block text-xs text-stone-500">Pièce : {e.piece}</span>}</td>
-          <td className="py-2 pr-3 text-xs text-stone-500">{dt(e.constate_le)}</td>
-          <td className="py-2 pr-3"><LienFiche ficheId={e.fiche_id} numero={e.fiche_id ? numeros.get(e.fiche_id) : null} peutEcrire={peutEcrire} />{e.fiche_rang && <span className="text-xs text-stone-500"> ligne {e.fiche_rang}</span>}</td>
+          <td className="py-2 pr-3 text-texte-2">{e.attendu ?? '—'}</td>
+          <td className="py-2 pr-3">{e.constate}{e.observation && <span className="block text-xs text-texte-3">{e.observation}</span>}{e.piece && <span className="block text-xs text-texte-3">Pièce : {e.piece}</span>}</td>
+          <td className="py-2 pr-3 text-xs text-texte-3">{dt(e.constate_le)}</td>
+          <td className="py-2 pr-3"><LienFiche ficheId={e.fiche_id} numero={e.fiche_id ? numeros.get(e.fiche_id) : null} peutEcrire={peutEcrire} />{e.fiche_rang && <span className="text-xs text-texte-3"> ligne {e.fiche_rang}</span>}</td>
           <td className="py-2">
             {e.statut === 'traite'
-              ? <span className="flex flex-col gap-1"><Puce teinte={e.decision === 'confirme' ? 'rouge' : 'gris'}>{DECISIONS[e.decision ?? ''] ?? e.decision}</Puce><span className="text-xs text-stone-500">{e.motif_decision} · {dt(e.decide_le)}</span></span>
+              ? <span className="flex flex-col gap-1"><Puce teinte={e.decision === 'confirme' ? 'rouge' : 'gris'}>{DECISIONS[e.decision ?? ''] ?? e.decision}</Puce><span className="text-xs text-texte-3">{e.motif_decision} · {dt(e.decide_le)}</span></span>
               : peutEcrire ? <span className="flex flex-col gap-1"><Puce teinte="orange">À traiter</Puce><Traitement ecart={e} onTraite={onTraite} /></span>
                 : <Puce teinte="orange">À traiter</Puce>}
           </td>
@@ -162,13 +162,13 @@ export const EcartsRotationVoyage = ({ tripId, peutEcrire }: { tripId: string; p
   }, [tripId]);
   useEffect(() => { charger(); }, [charger]);
   return (
-    <section aria-label="Écarts de rotation" className="rounded-2xl border border-stone-200/70 bg-white p-4 shadow-carte sm:p-5">
-      <h2 className="mb-3 text-sm font-semibold text-stone-700">Écarts de rotation (FER)</h2>
-      {erreur ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>
-        : ecarts === null ? <p role="status" className="text-sm text-stone-500">Chargement des écarts…</p>
-          : ecarts.length === 0 ? <p className="text-sm text-stone-500">Aucun écart de rotation validé pour ce voyage.</p>
+    <section aria-label="Écarts de rotation" className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte sm:p-5">
+      <h2 className="mb-3 text-sm font-semibold text-texte-2">Écarts de rotation (FER)</h2>
+      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>
+        : ecarts === null ? <p role="status" className="text-sm text-texte-3">Chargement des écarts…</p>
+          : ecarts.length === 0 ? <p className="text-sm text-texte-3">Aucun écart de rotation validé pour ce voyage.</p>
             : <TableEcarts ecarts={ecarts} numeros={numeros} peutEcrire={peutEcrire} onTraite={charger} />}
-      <p className="mt-2 text-xs text-stone-500">Un écart compte à la validation de la fiche FER par une autre personne ; il ne corrige jamais le voyage. Sa décision, motivée, revient à une autre personne que les auteurs de la saisie.</p>
+      <p className="mt-2 text-xs text-texte-3">Un écart compte à la validation de la fiche FER par une autre personne ; il ne corrige jamais le voyage. Sa décision, motivée, revient à une autre personne que les auteurs de la saisie.</p>
       <Provenance source="ecarts_rotation (fiches FER validées, journal immuable ; droits et périmètre du lecteur)" heure={heure} />
     </section>
   );
@@ -196,7 +196,7 @@ export const EcartsATraiter = ({ peutEcrire }: { peutEcrire: boolean }) => {
   if (!erreur && (ecarts === null || ecarts.length === 0)) return null;
   return (
     <Panneau titre="Écarts de rotation à traiter (FER)">
-      {erreur ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>
+      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>
         : ecarts && ecarts.length > 0 ? <TableEcarts ecarts={ecarts} numeros={numeros} peutEcrire={peutEcrire} avecVoyage references={references} onTraite={charger} />
           : <SansDonnees message="Aucun écart à traiter" />}
       <Provenance source="ecarts_rotation au statut « à traiter » (100 au plus, droits et périmètre du lecteur)" heure={heure} />

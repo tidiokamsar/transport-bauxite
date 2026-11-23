@@ -58,3 +58,66 @@ export const veriteTonnage = (nature: string | null | undefined): { niveau: Nive
     default: return { niveau: 'absent', libelle: 'Sans poids' };
   }
 };
+
+/** Niveau d'une valeur qualifiee : pastille, libelle et sens precis (infobulle). */
+export interface VeriteValeur { niveau: NiveauVerite; libelle: string; signification: string }
+
+/**
+ * Origine d'un kilometrage affiche (lot T4, D-211 proposee ; D-043) :
+ * distance validee par une autre personne (v_distances_voyage) ; mesure par
+ * releves de compteur non encore validee ; compteurs depart et arrivee
+ * declares sur le voyage ; distance de reference du trajet (parametre,
+ * jamais facturee d'office) ; estimation (GPS, distance prevue), jamais
+ * facturable ; rien = sans donnees, jamais 0.
+ */
+export type NatureKilometrage = 'valide' | 'releves' | 'declare' | 'reference' | 'estime';
+
+export const veriteKilometrage = (nature: NatureKilometrage | null | undefined): VeriteValeur => {
+  switch (nature) {
+    case 'valide': return { niveau: 'valide', libelle: 'Validé', signification: 'Distance validée par une autre personne (D-043) : seule retenue pour le contrôle des factures au km' };
+    case 'releves': return { niveau: 'saisi', libelle: 'Mesuré, non validé', signification: 'Différence des relevés de compteur du voyage : mesure en attente de validation, ne compte pas encore' };
+    case 'declare': return { niveau: 'provisoire', libelle: 'Déclaré', signification: 'Compteurs de départ et d\'arrivée déclarés sur le voyage, sans relevé rattaché ni validation' };
+    case 'reference': return { niveau: 'provisoire', libelle: 'Référence', signification: 'Distance de référence du trajet (paramètre) : proposée à la validation, jamais facturée d\'office' };
+    case 'estime': return { niveau: 'estime', libelle: NIVEAUX_VERITE.estime.libelle, signification: NIVEAUX_VERITE.estime.signification };
+    default: return { niveau: 'absent', libelle: 'Sans données', signification: 'Aucun relevé kilométrique exploitable' };
+  }
+};
+
+/**
+ * Nature du kilometrage renvoye par dossier_rotation (champ `source`, texte
+ * de la fonction serveur) : releves de compteur, sinon km_start et km_end
+ * du voyage, sinon rien. Texte inconnu = sans donnees (jamais suppose mesure).
+ */
+export const natureKmDossier = (source: string | null | undefined, km: number | null | undefined): NatureKilometrage | null => {
+  if (km === null || km === undefined || !source) return null;
+  if (source.startsWith('releves_compteur')) return 'releves';
+  if (source.startsWith('trips.km_start')) return 'declare';
+  return null;
+};
+
+/**
+ * Origine d'un volume de carburant (lot T4, D-211 proposee ; D-140) : ligne
+ * d'une fiche de distribution FC validee par une autre personne ; fiche
+ * saisie non encore validee ; saisie unitaire anterieure aux fiches (declaree,
+ * jamais validee) ; rien = sans donnees.
+ */
+export type NatureCarburant = 'fiche_validee' | 'fiche_non_validee' | 'saisie_unitaire' | 'origine_inconnue';
+
+export const veriteCarburant = (nature: NatureCarburant | null | undefined): VeriteValeur => {
+  switch (nature) {
+    case 'fiche_validee': return { niveau: 'valide', libelle: 'Validé', signification: 'Ligne d\'une fiche de distribution FC validée par une autre personne' };
+    case 'fiche_non_validee': return { niveau: 'saisi', libelle: 'Non validé', signification: 'Fiche de distribution saisie, en attente de validation : ne compte pas encore' };
+    case 'saisie_unitaire': return { niveau: 'provisoire', libelle: 'Déclaré', signification: 'Saisie unitaire antérieure aux fiches FC : déclarée, jamais validée par une autre personne' };
+    case 'origine_inconnue': return { niveau: 'saisi', libelle: 'Origine non lue', signification: 'Fiche d\'origine non lue : validation inconnue, jamais comptée comme validée' };
+    default: return { niveau: 'absent', libelle: 'Sans données', signification: 'Aucun volume enregistré' };
+  }
+};
+
+/**
+ * Nature d'un plein selon sa fiche d'origine (etat de fiches_terrain) ; sans
+ * fiche = saisie unitaire ; origine non lue (erreur de lecture) = inconnue,
+ * jamais supposee validee ni declaree.
+ */
+export const natureCarburantFiche = (etatFiche: string | null | undefined, avecFiche: boolean, origineLue = true): NatureCarburant =>
+  !origineLue ? 'origine_inconnue'
+    : !avecFiche ? 'saisie_unitaire' : etatFiche === 'validee' || etatFiche === 'archivee' ? 'fiche_validee' : 'fiche_non_validee';

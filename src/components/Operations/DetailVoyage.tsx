@@ -13,7 +13,8 @@ import { JournalMetier } from './JournalMetier';
 import { IndicesGeoVoyage } from './IndicesGeoVoyage';
 import { ListePieces } from '../ui/PiecesJointes';
 import { formatNombre } from '../Dashboard/indicateurs';
-import { TonnageVerite } from '../ui/Verite';
+import { TonnageVerite, ValeurVerite } from '../ui/Verite';
+import { natureKmDossier, veriteKilometrage } from '../ui/niveauxVerite';
 import { IncidentVoyage } from '../Trips/IncidentVoyage';
 import { DossierRotation } from '../Trips/DossierRotation';
 import { StatutAdministratifVoyage } from '../Trips/StatutAdministratifVoyage';
@@ -43,6 +44,7 @@ export type VoyageDetail = Voyage & { shift_sequence?: number | null; estimated_
 
 interface TonnageVoyage { tonnes_provisoires: number | null; tonnes_retenues: number | null; statut_ligne: string | null; retenu_lisible: boolean; source_tonnage: string }
 interface Kilometrage { km_parcourus: number | null; source: string; nb_releves: number }
+interface DistanceValidee { validee_charge_km: number; validee_retour_km: number | null; valide_le: string }
 
 interface Nom { id: string; libelle: string }
 
@@ -69,7 +71,7 @@ export const TableJournal = ({ lignes, vide, verifier }: { lignes: LigneJournal[
       { libelle: 'Justificatif', valeur: (l) => l.justificatif ?? '—' },
       { libelle: 'Statut', valeur: (l) => <StatutEvt statut={l.statut} /> },
       { libelle: 'Corrige', valeur: (l) => (l.corrige_ref ? <code className="text-xs">{l.corrige_ref.split(':')[0]}</code> : '—') },
-      { libelle: 'Action', valeur: (l) => { const v = verifier?.(l); return v ? <a href={v} className="text-orange-800 hover:underline">Vérifier</a> : '—'; } },
+      { libelle: 'Action', valeur: (l) => { const v = verifier?.(l); return v ? <a href={v} className="text-lien hover:underline">Vérifier</a> : '—'; } },
     ]}
     note="Journal unifié (vue v_journal_voyage) : chaque ligne vient de sa table d'origine, sans recopie. Une correction est une nouvelle ligne qui cite la précédente."
   />
@@ -93,6 +95,7 @@ export const DetailVoyage = ({ id }: { id: string }) => {
   const [heure, setHeure] = useState<Date | null>(null);
   const [tonnage, setTonnage] = useState<TonnageVoyage | null | undefined>(undefined);
   const [km, setKm] = useState<Kilometrage | null | undefined>(undefined);
+  const [kmValide, setKmValide] = useState<DistanceValidee | null | undefined>(undefined);
 
   const charger = useCallback(async () => {
     const r = await lire<VoyageDetail>(supabase.from('trips').select(`${COLONNES_VOYAGE}, shift_sequence, estimated_distance_km`).eq('id', id), 'voyage');
@@ -107,10 +110,13 @@ export const DetailVoyage = ({ id }: { id: string }) => {
     setTicket(tk.error ? undefined : tk.data ? { id: tk.data.id as string, ticket: tk.data.ticket as string, net: Number(tk.data.net) } : null);
     const rf = await supabase.from('v_voyages_fiches').select('fiche_id, numero, etat').eq('trip_id', id).maybeSingle();
     setFr(rf.error ? null : (rf.data as { fiche_id: string; numero: string; etat: string } | null));
-    const [tg, dr] = await Promise.all([
+    const [tg, dr, dv] = await Promise.all([
       supabase.from('v_tonnage_voyages').select('tonnes_provisoires, tonnes_retenues, statut_ligne, retenu_lisible, source_tonnage').eq('trip_id', id).maybeSingle(),
       supabase.rpc('dossier_rotation', { p_trip: id }),
+      // Distance validee par une autre personne (D-043), derniere version.
+      supabase.from('v_distances_voyage').select('validee_charge_km, validee_retour_km, valide_le').eq('trip_id', id).maybeSingle(),
     ]);
+    setKmValide(dv.error ? undefined : ((dv.data ?? null) as DistanceValidee | null));
     setTonnage(tg.error ? undefined : ((tg.data ?? null) as TonnageVoyage | null));
     setKm(dr.error ? undefined : (((dr.data as { kilometrage?: Kilometrage } | null)?.kilometrage) ?? null));
     const c = await supabase.rpc('controles_voyage', { p_trip_id: id });
@@ -189,29 +195,29 @@ export const DetailVoyage = ({ id }: { id: string }) => {
             id: 'synthese', libelle: 'Synthèse', contenu: voyage && libelles && (
               <div className="space-y-4">
                 {peutEcrire && !suspendu && etapes.length > 0 && (
-                  <section aria-label="Étape suivante" className="rounded-2xl border border-stone-200/70 bg-white p-4 shadow-carte">
-                    <h2 className="mb-2 text-sm font-semibold text-stone-700">Étape suivante</h2>
+                  <section aria-label="Étape suivante" className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
+                    <h2 className="mb-2 text-sm font-semibold text-texte-2">Étape suivante</h2>
                     <div className="flex flex-wrap gap-2">
                       {etapes.map(({ e, exception }) => (
                         <a key={e} href={`${routeAction(VUE_VOYAGES, id, 'etape')}?vers=${e}`}
-                          className={`rounded-lg px-3 py-2 text-sm font-semibold ${exception ? 'bg-red-50 text-red-700 hover:bg-red-100' : 'bg-orange-50 text-orange-800 hover:bg-orange-100'}`}>
+                          className={`rounded-lg px-3 py-2 text-sm font-semibold ${exception ? 'bg-danger-doux text-danger-texte hover:bg-danger-doux/70' : 'bg-action-doux text-action-doux-texte hover:bg-action-doux/70'}`}>
                           {ETATS[e].action}
                         </a>
                       ))}
                     </div>
                   </section>
                 )}
-                {suspendu && <p role="status" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Voyage suspendu : il n'avance plus tant qu'il n'est pas repris.</p>}
+                {suspendu && <p role="status" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">Voyage suspendu : il n'avance plus tant qu'il n'est pas repris.</p>}
                 {ticket && (
-                  <section aria-label="Ticket CBG" className="rounded-2xl border border-stone-200/70 bg-white p-4 text-sm shadow-carte">
+                  <section aria-label="Ticket CBG" className="rounded-2xl border border-bordure bg-surface p-4 text-sm shadow-carte">
                     <p>Ticket CBG <b>{ticket.ticket}</b> · net {formatNombre(ticket.net, 2)} t</p>
                     <div className="mt-2"><ListePieces objetType="ticket_pesee_cbg" objetId={ticket.id} peutDeposer={peutEcrire} /></div>
                   </section>
                 )}
                 {ticket === null && estEtat(etat) && LIVRES_SANS_TICKET.includes(etat) && (
-                  <section aria-label="Ticket CBG absent" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                  <section aria-label="Ticket CBG absent" className="rounded-2xl border border-attention-point/40 bg-attention-doux p-4 text-sm text-attention-texte">
                     <p role="status">Aucun ticket CBG : le numéro du ticket se note sur la fiche de rotation (FR) ; il compte à la validation de la fiche, le poids vient du relevé CBG.</p>
-                    {peutEcrire && <a href={routeSaisieFiche(VUE_VOYAGES, fr?.numero)} className="mt-2 inline-block rounded-lg bg-white px-3 py-2 font-semibold text-orange-800">Saisir la fiche FR</a>}
+                    {peutEcrire && <a href={routeSaisieFiche(VUE_VOYAGES, fr?.numero)} className="mt-2 inline-block rounded-lg bg-surface px-3 py-2 font-semibold text-lien">Saisir la fiche FR</a>}
                   </section>
                 )}
                 {peutEcrire && <VoyageSuivant voyage={voyage} onModifie={charger} />}
@@ -225,8 +231,19 @@ export const DetailVoyage = ({ id }: { id: string }) => {
                     ['Chargeuse ou pelle', lienEngin('vehicles', voyage.loader_vehicle_id, nom(noms.vehicule, voyage.loader_vehicle_id))],
                     ['Décisions Dispatch', journal ? affectations.length : null]] },
                   { titre: 'Exécution', champs: [['Départ réel', dt(voyage.actual_departure_time)], ['Arrivée réelle', dt(voyage.actual_arrival_time)],
-                    ['Kilométrage mesuré', km === undefined ? 'Indisponible' : km === null || km.km_parcourus === null
-                      ? `Sans données (${km?.source ?? 'aucun relevé de compteur'})` : `${formatNombre(km.km_parcourus)} km · ${km.nb_releves} relevé(s) de compteur`],
+                    // Lot T4 (D-211 proposee) : chaque kilometrage porte son niveau (mesure non valide,
+                    // declare, valide) ; sans releve = « Sans données », jamais 0.
+                    ['Kilométrage mesuré', km === undefined ? 'Indisponible'
+                      : <span key="km" className="inline-flex flex-wrap items-center gap-1.5">
+                        <ValeurVerite valeur={km?.km_parcourus} unite="km" verite={veriteKilometrage(natureKmDossier(km?.source, km?.km_parcourus))} source={km?.source ?? 'dossier_rotation'} />
+                        {km && km.km_parcourus !== null && <span className="text-xs text-texte-3">{km.nb_releves} relevé(s) de compteur</span>}
+                      </span>],
+                    ['Kilométrage validé', kmValide === undefined ? 'Indisponible'
+                      : <span key="kmv" className="inline-flex flex-wrap items-center gap-1.5">
+                        <ValeurVerite valeur={kmValide?.validee_charge_km} unite="km" source="v_distances_voyage (trajet chargé)"
+                          verite={kmValide ? veriteKilometrage('valide') : { niveau: 'absent', libelle: 'Non validé', signification: 'Aucune distance validée pour ce voyage (D-043) : kilomètres non contrôlables' }} />
+                        {kmValide && kmValide.validee_retour_km !== null && <span className="text-xs text-texte-3">retour à vide {formatNombre(kmValide.validee_retour_km)} km</span>}
+                      </span>],
                     ['Tonnage provisoire (t)', tonnage === undefined ? 'Indisponible' : tonnage === null ? 'Voyage non livré'
                       : <TonnageVerite key="tp" valeur={tonnage.tonnes_provisoires} nature={tonnage.tonnes_provisoires === null ? 'sans_poids' : 'provisoire'} decimales={2} />],
                     ['Tonnage retenu (t)', tonnage === undefined ? 'Indisponible' : tonnage === null ? 'Voyage non livré'
@@ -267,7 +284,7 @@ export const DetailVoyage = ({ id }: { id: string }) => {
           { id: 'etapes', libelle: 'Étapes', compte: journal ? deFamille(lignes, FAMILLES.etapes).length : null,
             contenu: <TableJournal lignes={journal ? deFamille(lignes, FAMILLES.etapes) : null} vide="Aucune étape enregistrée." verifier={verifier} /> },
           { id: 'chronologie', libelle: 'Chronologie', compte: journal?.length ?? null,
-            contenu: erreurJournal ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurJournal}</p>
+            contenu: erreurJournal ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurJournal}</p>
               : <TableJournal lignes={journal} vide="Aucun événement enregistré." verifier={verifier} /> },
           { id: 'journal', libelle: 'Journal',
             contenu: <JournalMetier tripId={id} vehiculeIds={[voyage?.vehicle_id, voyage?.loader_vehicle_id]} chauffeurId={voyage?.driver_id} /> },
@@ -312,14 +329,14 @@ export const DetailVoyage = ({ id }: { id: string }) => {
           {
             id: 'controles', libelle: 'Contrôles', compte: controles ? synth.alertes : null, contenu: (
               <section aria-label="Contrôles du voyage" className="space-y-2">
-                {erreurControles ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurControles}</p>
-                  : controles === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
+                {erreurControles ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurControles}</p>
+                  : controles === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
                     : (
-                      <ul className="divide-y divide-stone-100 rounded-2xl border border-stone-200/70 bg-white shadow-carte">
+                      <ul className="divide-y divide-bordure rounded-2xl border border-bordure bg-surface shadow-carte">
                         {controles.map((c) => (
                           <li key={c.code} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
-                            <span className="font-semibold text-stone-900">{c.libelle}</span>
-                            <span className="flex items-center gap-2 text-stone-600">{c.detail}<Puce teinte={RESULTATS[c.resultat]?.teinte ?? 'gris'}>{RESULTATS[c.resultat]?.libelle ?? c.resultat}</Puce></span>
+                            <span className="font-semibold text-texte">{c.libelle}</span>
+                            <span className="flex items-center gap-2 text-texte-2">{c.detail}<Puce teinte={RESULTATS[c.resultat]?.teinte ?? 'gris'}>{RESULTATS[c.resultat]?.libelle ?? c.resultat}</Puce></span>
                           </li>
                         ))}
                       </ul>
