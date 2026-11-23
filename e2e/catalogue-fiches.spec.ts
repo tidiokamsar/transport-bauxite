@@ -22,7 +22,8 @@ test.describe('Catalogue des fiches', () => {
     await simulerApi(page, { profiles: PROFIL, v_fiches_catalogue_actives: FICHES, fiches_catalogue: [], v_documents_modeles_courants: [] });
     await page.setViewportSize({ width: 1600, height: 1200 });
     await page.goto('/#/catalogue-fiches');
-    await expect(page).toHaveURL(/\/admin\/parametres\?onglet=catalogue-fiches/);
+    // Lot T4 restes : page propre de l'Administration.
+    await expect(page).toHaveURL(/\/admin\/catalogue-fiches$/);
     await expect(page.getByRole('heading', { name: 'Catalogue des fiches' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'FR · Rotations camion (v3)' })).toBeVisible();
     await expect(page.getByText('Opérationnelle').first()).toBeVisible();

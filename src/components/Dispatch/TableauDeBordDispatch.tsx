@@ -57,10 +57,10 @@ export const TableauDeBordDispatch = ({
 
   return (
     <section aria-label="Tableau de bord du dispatch" className="space-y-3">
-      {erreur && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       {GROUPES.map((g) => (
         <div key={g.titre}>
-          <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-stone-500">{g.titre}</h3>
+          <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-texte-3">{g.titre}</h3>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {g.codes.map((code) => {
               const i = parCode.get(code);
@@ -73,20 +73,20 @@ export const TableauDeBordDispatch = ({
                   onClick={() => onFiltre(vue)}
                   title={i ? `Source : ${i.source}` : undefined}
                   aria-label={i ? `${i.libelle} : ${i.valeur === null ? 'sans données' : `${formatNombre(Number(i.valeur))} ${i.unite}`}` : code}
-                  className="rounded-xl border border-stone-200 bg-white p-3 text-left shadow-carte transition hover:border-orange-300 disabled:opacity-60"
+                  className="rounded-xl border border-bordure bg-surface p-3 text-left shadow-carte transition hover:border-orange-300 disabled:opacity-60"
                 >
-                  <span className="block text-xs text-stone-500">{i?.libelle ?? '…'}</span>
+                  <span className="block text-xs text-texte-3">{i?.libelle ?? '…'}</span>
                   {i && i.valeur !== null
-                    ? <span className="block text-xl font-black text-stone-900">{formatNombre(Number(i.valeur))} <span className="text-xs font-medium text-stone-500">{i.unite}</span></span>
-                    : <span className="block text-sm font-semibold text-stone-400">{indicateurs === null ? '—' : 'Sans données'}</span>}
-                  {i && <span className="mt-0.5 block truncate text-[11px] text-stone-400">{i.source}</span>}
+                    ? <span className="block text-xl font-black text-texte">{formatNombre(Number(i.valeur))} <span className="text-xs font-medium text-texte-3">{i.unite}</span></span>
+                    : <span className="block text-sm font-semibold text-texte-3">{indicateurs === null ? '—' : 'Sans données'}</span>}
+                  {i && <span className="mt-0.5 block truncate text-[11px] text-texte-3">{i.source}</span>}
                 </button>
               );
             })}
           </div>
         </div>
       ))}
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-texte-3">
         Calcul serveur sur données réelles (indicateurs_dispatch){heure ? `, à ${heure}` : ''}. Tonnes validées : relevé officiel CBG rapproché (D-081) ; la pesée KOGON n'est jamais une pesée officielle.
       </p>
     </section>

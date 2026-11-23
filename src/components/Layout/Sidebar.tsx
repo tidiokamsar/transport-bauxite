@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, MapPin, Search, X } from 'lucide-react';
 import { MENU, resoudreVue, type MenuItem } from './menu';
+import { routeDeVue } from '../../routes/catalogue';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
 import { GlobalSearchModal } from '../Search/GlobalSearchModal';
@@ -20,9 +21,11 @@ interface SidebarProps {
 
 const groupeDe = (vue: string) => MENU.find((m) => m.children?.some((c) => c.id === vue))?.id;
 
-export const Sidebar = ({ currentView, onViewChange, ouvert: tiroirOuvert = false, onFermer }: SidebarProps) => {
+export const Sidebar = ({ currentView: vueCourante, onViewChange, ouvert: tiroirOuvert = false, onFermer }: SidebarProps) => {
   const { canAccessModule } = useAuth();
   const { sites, siteId, choisirSite } = useSite();
+  // Sous-page (Administration, Dispatch) : l'entree parente reste en evidence.
+  const currentView = routeDeVue(vueCourante)?.parent ?? vueCourante;
   // Dix sections (lot T4, KD-10), ouvertes a l'arrivee : chaque entree permise
   // reste visible ; chaque section se replie par son titre.
   const [ouverts, setOuverts] = useState<Set<string>>(() => new Set(MENU.map((m) => m.id)));

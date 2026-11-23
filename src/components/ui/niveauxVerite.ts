@@ -42,3 +42,19 @@ export const CLASSES_VERITE: Record<NiveauVerite, string> = {
   simule: 'bg-verite-simule-doux text-verite-simule-texte',
   absent: 'bg-verite-absent-doux text-verite-absent-texte',
 };
+
+/**
+ * Niveau de verite d'un tonnage de voyage (source unique v_tonnage_voyages,
+ * D-192 ; lot T4 restes) : retenu par le rapprochement = valide ;
+ * provisoire (releve, ticket ou pesee non encore retenu) = provisoire ;
+ * exclu ou sans poids = absent, jamais 0. Les natures de repli lues sur le
+ * voyage (accepte, recu) restent provisoires : elles ne sont pas retenues.
+ */
+export const veriteTonnage = (nature: string | null | undefined): { niveau: NiveauVerite; libelle: string } => {
+  switch (nature) {
+    case 'retenu': return { niveau: 'valide', libelle: 'Retenu' };
+    case 'provisoire': case 'accepté': case 'reçu': return { niveau: 'provisoire', libelle: 'Provisoire' };
+    case 'exclu': return { niveau: 'absent', libelle: 'Exclu' };
+    default: return { niveau: 'absent', libelle: 'Sans poids' };
+  }
+};

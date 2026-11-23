@@ -72,7 +72,7 @@ export const SaisiePointagePage = ({ fiche }: { fiche: FicheSaisie }) => {
   return (
     <PageFormulaire vue={VUE_FICHES} module={MODULE} titre={`Saisir un pointage de la fiche ${fiche.numero}`} reference={fiche.numero} id={fiche.id}
       description="Heures moteur (horamètre) et heures productives sont distinctes. Un pointage déjà saisi se corrige avec un motif, tracé au journal de la fiche."
-      modifie={modifie} erreurs={Object.values(erreurs)} libelleSoumettre="Enregistrer le pointage"
+      modifie={modifie} erreurs={Object.values(erreurs)} libelleSoumettre="Enregistrer le pointage" fonctionHorsLigne="saisir_pointage_fiche"
       onSoumettre={async () => {
         const { error, file, clientId } = await saisirHorsLigne('saisir_pointage_fiche', {
           p_fiche_id: fiche.id, p_vehicle_id: valeurs.vehicle_id, p_index_debut: nombreSaisi(valeurs.index_debut), p_index_fin: nombreSaisi(valeurs.index_fin),
@@ -126,6 +126,7 @@ export const SaisieCarburantPage = ({ fiche }: { fiche: FicheSaisie }) => {
     <PageFormulaire vue={VUE_FICHES} module={MODULE} titre={`Saisir une distribution de la fiche ${fiche.numero}`} reference={fiche.numero} id={fiche.id}
       description="La sortie de stock n'est écrite qu'à la validation de la fiche, une seule fois (D-089). La cuve est celle de la fiche."
       modifie={modifie} erreurs={Object.values(erreurs)} libelleSoumettre={correction ? 'Corriger la distribution' : 'Enregistrer la distribution'}
+      fonctionHorsLigne="saisir_ligne_carburant"
       onSoumettre={async () => {
         const ligne: Record<string, unknown> = { vehicle_id: valeurs.vehicle_id, litres: nombreSaisi(valeurs.litres), distribue_le: new Date(valeurs.distribue_le).toISOString(),
           destinataire_confirme: valeurs.destinataire_confirme };

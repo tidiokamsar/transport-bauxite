@@ -43,7 +43,7 @@ test.describe('Organisation et administration', () => {
     await simulerApi(page, { sites: SITES, v_affectations_sites: AFFECTATIONS, organisations: [] });
     const envois: { fn: string; corps: Record<string, unknown> }[] = [];
     await ouvrir(page, { mes_delegations: [], comptes_delegables: [], perimetres_comptes: PERIMETRES }, envois);
-    await page.getByRole('button', { name: 'Affectations multisites' }).click();
+    await page.getByRole('link', { name: 'Affectations multisites' }).click();
     const perimetre = page.locator('tr', { hasText: 'Fanta Test' });
     await expect(perimetre.getByText('Tous les sites')).toBeVisible();
     const sansAcces = page.locator('tr', { hasText: 'Ibrahima Test' });
@@ -81,7 +81,7 @@ test.describe('Organisation et administration', () => {
         donne_lecture: true,
       }],
     }, envois);
-    await page.getByRole('button', { name: 'Délégations' }).click();
+    await page.getByRole('link', { name: 'Délégations' }).click();
     const ligne = page.locator('tr', { hasText: 'Absence du valideur' });
     await expect(ligne.getByText('En vigueur')).toBeVisible();
     await expect(ligne.getByText('Écriture · Achats et fournisseurs')).toBeVisible();
@@ -118,12 +118,12 @@ test.describe('Organisation et administration', () => {
         sequence_sql: 'purchase_orders_numero_seq', regle: 'sequence continue', compteur: 12, numeros: 12, dernier_numero: 'BC-2026-00012',
       }],
     }, envois);
-    await page.getByRole('button', { name: 'Journal de connexion' }).click();
+    await page.getByRole('link', { name: 'Journal de connexion' }).click();
     const ligne = page.locator('tr', { hasText: 'mamadou@exemple.invalid' });
     await expect(ligne.getByText('Connexion')).toBeVisible();
     await expect(ligne.getByText('10.0.0.8')).toBeVisible();
     await expect(page.getByText('Aucune session ouverte enregistrée.')).toBeVisible();
-    await page.getByRole('button', { name: 'Référentiels et numérotation' }).click();
+    await page.getByRole('link', { name: 'Référentiels et numérotation' }).click();
     await expect(page.getByText('BC-2026-00012')).toBeVisible();
     await expect(page.locator('tr', { hasText: 'contrats.devise' }).getByText('Hors référentiel')).toBeVisible();
     await expect(page.getByText('Libellé non renseigné')).toBeVisible();

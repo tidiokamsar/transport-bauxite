@@ -117,12 +117,12 @@ export const PeseeFichesKogon = ({ ctx }: { ctx: ContextePesee }) => {
   })), 'fiches-pesee-agent-kogon');
 
   return <div className="space-y-5">
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
     <AvisLimite nombre={fiches?.length} limite={1000} quoi="fiches de pesée" />
-    {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
     {ctx.peutEcrire && <Panneau titre="Imprimer une feuille de relevé de pesée (FCBG)">
-      <p className="mb-2 text-xs text-stone-500">Une feuille par agent KOGON, par site (dépôt) et par poste. L'agent relève chaque pesée CBG : il ne pèse pas.</p>
+      <p className="mb-2 text-xs text-texte-3">Une feuille par agent KOGON, par site (dépôt) et par poste. L'agent relève chaque pesée CBG : il ne pèse pas.</p>
       <div role="form" aria-label="Impression d'une feuille de pesée" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <label className="text-sm">Date<input type="date" value={impression.date} onChange={(e) => setImpression({ ...impression, date: e.target.value })} className={CHAMP} /></label>
         <label className="text-sm">Site (dépôt) *<select value={impression.site} onChange={(e) => setImpression({ ...impression, site: e.target.value })} className={CHAMP}><option value="">Choisir</option>
@@ -132,12 +132,12 @@ export const PeseeFichesKogon = ({ ctx }: { ctx: ContextePesee }) => {
         <label className="text-sm">Agent KOGON *<input value={impression.agent} onChange={(e) => setImpression({ ...impression, agent: e.target.value })} className={CHAMP} /></label>
         <div className="flex items-end gap-2">
           <button disabled={busy || !impression.site || !impression.agent.trim()} onClick={imprimer} className="flex items-center gap-2 rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
-          <a href={routeSaisieFiche('tickets-cbg')} className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"><ScanLine className="h-4 w-4" /> Saisir une fiche</a>
+          <a href={routeSaisieFiche('tickets-cbg')} className="flex items-center gap-2 rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm"><ScanLine className="h-4 w-4" /> Saisir une fiche</a>
         </div>
       </div>
     </Panneau>}
 
-    <Panneau titre="Fiches de l'agent KOGON" action={<button onClick={exporter} disabled={visibles.length === 0} className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>}>
+    <Panneau titre="Fiches de l'agent KOGON" action={<button onClick={exporter} disabled={visibles.length === 0} className="flex items-center gap-2 rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>}>
       <div className="mb-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <label className="text-sm">Recherche<input value={filtre.texte} onChange={(e) => setFiltre({ ...filtre, texte: e.target.value })} placeholder="Numéro ou agent" className={CHAMP} /></label>
         <label className="text-sm">Site<select value={filtre.site} onChange={(e) => setFiltre({ ...filtre, site: e.target.value })} className={CHAMP}><option value="">Tous</option>
@@ -147,45 +147,45 @@ export const PeseeFichesKogon = ({ ctx }: { ctx: ContextePesee }) => {
         <label className="text-sm">Du<input type="date" value={filtre.du} onChange={(e) => setFiltre({ ...filtre, du: e.target.value })} className={CHAMP} /></label>
         <label className="text-sm">Au<input type="date" value={filtre.au} onChange={(e) => setFiltre({ ...filtre, au: e.target.value })} className={CHAMP} /></label>
       </div>
-      {fiches === null ? <p className="text-sm text-stone-500">Chargement des fiches…</p>
+      {fiches === null ? <p className="text-sm text-texte-3">Chargement des fiches…</p>
         : fiches.length === 0 ? <SansDonnees message="Aucune fiche de pesée de l'agent" detail="Imprimez une feuille pour un agent, un site et un poste." />
         : visibles.length === 0 ? <SansDonnees message="Aucune fiche pour ces filtres" />
-        : <div className="overflow-x-auto"><table aria-label="Fiches de l'agent KOGON" className="w-full text-xs"><thead><tr className="border-b text-left text-stone-500">
+        : <div className="overflow-x-auto"><table aria-label="Fiches de l'agent KOGON" className="w-full text-xs"><thead><tr className="border-b text-left text-texte-3">
           {([['numero', 'Numéro'], ['date_fiche', 'Date'], ['agent', 'Agent']] as [Tri, string][]).map(([k, l]) => (
             <th key={k} className="py-2 pr-2"><button onClick={() => trier(k)} className="flex items-center gap-1 font-medium">{l} <ArrowUpDown className="h-3 w-3" /></button></th>))}
           <th className="py-2 pr-2">Site · poste</th><th className="py-2 pr-2">État</th><th className="py-2 pr-2 text-right">Pesées</th>
           <th className="py-2 pr-2 text-right">Net relevé</th><th className="py-2 pr-2 text-right">Relevés (source 2)</th><th className="py-2">Actions</th></tr></thead>
-          <tbody>{visibles.map((f) => <tr key={f.fiche_id} className="border-b border-stone-100 align-top">
+          <tbody>{visibles.map((f) => <tr key={f.fiche_id} className="border-b border-bordure align-top">
             <td className="py-2 pr-2 font-mono">{f.numero}</td><td className="py-2 pr-2">{f.date_fiche}</td><td className="py-2 pr-2">{f.agent ?? '-'}</td>
             <td className="py-2 pr-2">{nomSite.get(f.site_id) ?? '-'}{f.shift_id ? ` · ${nomShift.get(f.shift_id) ?? ''}` : ''}</td>
             <td className="py-2 pr-2"><Puce teinte={ETATS_VISIBLES[f.etat_visible]?.teinte ?? 'gris'}>{ETATS_VISIBLES[f.etat_visible]?.libelle ?? f.etat}</Puce>
-              {f.brouillon_le && f.etat === 'saisie_en_cours' && <span className="ml-1 text-stone-500">brouillon</span>}</td>
+              {f.brouillon_le && f.etat === 'saisie_en_cours' && <span className="ml-1 text-texte-3">brouillon</span>}</td>
             <td className="py-2 pr-2 text-right">{f.nb_pesees}</td><td className="py-2 pr-2 text-right">{nombre(f.total_net)}</td>
             <td className="py-2 pr-2 text-right">{f.nb_releves}</td>
             <td className="py-2"><span className="flex flex-wrap gap-1">
-              <button onClick={() => setOuverte(ouverte === f.fiche_id ? null : f.fiche_id)} className="rounded border border-stone-300 px-2 py-1">{ouverte === f.fiche_id ? 'Fermer' : 'Détail'}</button>
-              <button disabled={busy} onClick={() => reimprimer(f)} className="rounded border border-stone-300 px-2 py-1">Réimprimer (copie)</button>
-              <a href={routeSaisieFiche('tickets-cbg', f.numero)} className="rounded border border-stone-300 px-2 py-1">{f.etat_visible === 'saisie' ? 'Contrôler / valider' : 'Saisir'}</a>
+              <button onClick={() => setOuverte(ouverte === f.fiche_id ? null : f.fiche_id)} className="rounded border border-bordure-forte px-2 py-1">{ouverte === f.fiche_id ? 'Fermer' : 'Détail'}</button>
+              <button disabled={busy} onClick={() => reimprimer(f)} className="rounded border border-bordure-forte px-2 py-1">Réimprimer (copie)</button>
+              <a href={routeSaisieFiche('tickets-cbg', f.numero)} className="rounded border border-bordure-forte px-2 py-1">{f.etat_visible === 'saisie' ? 'Contrôler / valider' : 'Saisir'}</a>
             </span></td></tr>)}</tbody></table></div>}
     </Panneau>
 
     {ouverte && <Panneau titre={`Pesées relevées : fiche ${(fiches ?? []).find((f) => f.fiche_id === ouverte)?.numero ?? ''}`}>
-      {lignes === null ? <p className="text-sm text-stone-500">Chargement des pesées…</p> : lignes.length === 0 ? <SansDonnees message="Aucune pesée saisie" detail="Saisir la feuille depuis son numéro." />
-        : <div className="overflow-x-auto"><table aria-label="Pesées relevées par l'agent" className="w-full text-xs"><thead><tr className="border-b text-left text-stone-500">
+      {lignes === null ? <p className="text-sm text-texte-3">Chargement des pesées…</p> : lignes.length === 0 ? <SansDonnees message="Aucune pesée saisie" detail="Saisir la feuille depuis son numéro." />
+        : <div className="overflow-x-auto"><table aria-label="Pesées relevées par l'agent" className="w-full text-xs"><thead><tr className="border-b text-left text-texte-3">
           <th className="py-2 pr-2">N°</th><th className="py-2 pr-2">Heure</th><th className="py-2 pr-2">Camion</th><th className="py-2 pr-2">Ticket CBG</th>
           <th className="py-2 pr-2 text-right">Brut</th><th className="py-2 pr-2 text-right">Tare</th><th className="py-2 pr-2 text-right">Net</th>
           <th className="py-2 pr-2">Rotation</th><th className="py-2 pr-2">Relevé (source 2)</th><th className="py-2">Observation</th></tr></thead>
-          <tbody>{lignes.map((l) => <tr key={l.ligne_id} className="border-b border-stone-100 align-top">
+          <tbody>{lignes.map((l) => <tr key={l.ligne_id} className="border-b border-bordure align-top">
             <td className="py-2 pr-2">{l.rang}</td><td className="py-2 pr-2">{dateHeure(l.pese_le)}</td><td className="py-2 pr-2">{l.immatriculation ?? '-'}</td>
             <td className="py-2 pr-2 font-mono">{l.ticket ?? '-'}</td><td className="py-2 pr-2 text-right">{nombre(l.brut)}</td>
             <td className="py-2 pr-2 text-right">{nombre(l.tare)}</td><td className="py-2 pr-2 text-right">{nombre(l.net)}</td>
-            <td className="py-2 pr-2">{l.trip_id ? <a className="text-orange-800 underline" href={routeDetail('trips', l.trip_id)}>{refVoyage.get(l.trip_id) ?? 'voyage'}</a> : '-'}
-              {l.rotation_par && <span className="block text-stone-500">par {ROTATION_PAR[l.rotation_par] ?? l.rotation_par}</span>}</td>
+            <td className="py-2 pr-2">{l.trip_id ? <a className="text-attention-texte underline" href={routeDetail('trips', l.trip_id)}>{refVoyage.get(l.trip_id) ?? 'voyage'}</a> : '-'}
+              {l.rotation_par && <span className="block text-texte-3">par {ROTATION_PAR[l.rotation_par] ?? l.rotation_par}</span>}</td>
             <td className="py-2 pr-2">{l.releve_kogon_id ? <>{l.releve_corrige ? 'corrigé' : 'enregistré'}
               {ctx.peutEcrire && l.releve_en_vigueur_id && <button onClick={() => setCorrection({ releve: l.releve_en_vigueur_id as string, ticket: l.ticket ?? '', brut: '', tare: '', net: '', motif: '' })}
-                className="ml-1 inline-flex items-center gap-1 rounded border border-stone-300 px-1"><Pencil className="h-3 w-3" /> Corriger</button>}</> : 'avant validation'}</td>
-            <td className="py-2 text-stone-600">{[l.observation, l.anomalie && `Anomalie : ${l.anomalie}`].filter(Boolean).join(' · ')}</td></tr>)}</tbody></table></div>}
-      {correction && <div role="form" aria-label="Correction d'un relevé de l'agent" className="mt-3 grid gap-3 rounded-lg bg-stone-50 p-3 sm:grid-cols-2 xl:grid-cols-6">
+                className="ml-1 inline-flex items-center gap-1 rounded border border-bordure-forte px-1"><Pencil className="h-3 w-3" /> Corriger</button>}</> : 'avant validation'}</td>
+            <td className="py-2 text-texte-2">{[l.observation, l.anomalie && `Anomalie : ${l.anomalie}`].filter(Boolean).join(' · ')}</td></tr>)}</tbody></table></div>}
+      {correction && <div role="form" aria-label="Correction d'un relevé de l'agent" className="mt-3 grid gap-3 rounded-lg bg-surface-2 p-3 sm:grid-cols-2 xl:grid-cols-6">
         <label className="text-sm">Ticket<input value={correction.ticket} onChange={(e) => setCorrection({ ...correction, ticket: e.target.value })} className={CHAMP} /></label>
         <label className="text-sm">Brut (t)<input inputMode="decimal" value={correction.brut} onChange={(e) => setCorrection({ ...correction, brut: e.target.value })} className={CHAMP} /></label>
         <label className="text-sm">Tare (t)<input inputMode="decimal" value={correction.tare} onChange={(e) => setCorrection({ ...correction, tare: e.target.value })} className={CHAMP} /></label>
@@ -193,9 +193,9 @@ export const PeseeFichesKogon = ({ ctx }: { ctx: ContextePesee }) => {
         <label className="text-sm">Motif *<input value={correction.motif} onChange={(e) => setCorrection({ ...correction, motif: e.target.value })} className={CHAMP} /></label>
         <div className="flex items-end gap-2">
           <button disabled={busy || correction.motif.trim().length < 3} onClick={corriger} className="rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">Corriger</button>
-          <button onClick={() => setCorrection(null)} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm">Annuler</button>
+          <button onClick={() => setCorrection(null)} className="rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm">Annuler</button>
         </div>
-        <p className="text-xs text-stone-500 sm:col-span-2 xl:col-span-6">Valeurs vides : reprises du relevé. Le relevé officiel CBG n'est jamais modifié ; une rotation d'une réconciliation clôturée se corrige par avoir.</p>
+        <p className="text-xs text-texte-3 sm:col-span-2 xl:col-span-6">Valeurs vides : reprises du relevé. Le relevé officiel CBG n'est jamais modifié ; une rotation d'une réconciliation clôturée se corrige par avoir.</p>
       </div>}
     </Panneau>}
 

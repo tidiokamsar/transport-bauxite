@@ -24,7 +24,7 @@ interface Distance { trip_id: string; version: number; validee_charge_km: number
 interface Reference { id: string; site_depart_id: string; site_arrivee_id: string; distance_km: number; source: string }
 interface Lib { id: string; libelle: string }
 
-const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-2 py-1.5 text-sm';
+const CHAMP = 'mt-1 w-full rounded border border-bordure-forte px-2 py-1.5 text-sm';
 const debutMois = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10); };
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const km = (x: number | null | undefined) => (x === null || x === undefined ? '—' : `${formatNombre(Number(x), 0)} km`);
@@ -144,27 +144,27 @@ const KilometrageVoyages = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-stone-900">Kilométrage des voyages</h2>
-        <p className="text-sm text-stone-500">Relevés d'odomètre, distance mesurée, distance de référence et distance validée. Aucune distance n'est estimée.</p></div>
+      <div><h2 className="text-2xl font-black text-texte">Kilométrage des voyages</h2>
+        <p className="text-sm text-texte-3">Relevés d'odomètre, distance mesurée, distance de référence et distance validée. Aucune distance n'est estimée.</p></div>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="text-xs text-stone-600">Du<input type="date" value={du} onChange={(e) => setDu(e.target.value)} className={CHAMP} /></label>
-        <label className="text-xs text-stone-600">Au<input type="date" value={au} onChange={(e) => setAu(e.target.value)} className={CHAMP} /></label>
+        <label className="text-xs text-texte-2">Du<input type="date" value={du} onChange={(e) => setDu(e.target.value)} className={CHAMP} /></label>
+        <label className="text-xs text-texte-2">Au<input type="date" value={au} onChange={(e) => setAu(e.target.value)} className={CHAMP} /></label>
         {peutSaisir && (
-          <a href={routeImpressionFicheFlotte('FKM')} className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900">
+          <a href={routeImpressionFicheFlotte('FKM')} className="flex items-center gap-2 rounded-lg border border-orange-200 bg-attention-doux px-3 py-2 text-sm font-semibold text-orange-900">
             <Printer className="h-4 w-4" /> Imprimer une fiche hors rotation (FKM)
           </a>
         )}
-        <a href={routeSaisieFiche(VUE_KILOMETRAGE)} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700">
+        <a href={routeSaisieFiche(VUE_KILOMETRAGE)} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm font-semibold text-texte-2">
           <ScanLine className="h-4 w-4" /> Saisir une fiche
         </a>
-        <button onClick={exporter} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm">Exporter CSV</button>
-        <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+        <button onClick={exporter} className="rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm">Exporter CSV</button>
+        <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
     <AvisLimite nombre={voyages?.length} limite={300} quoi="voyages de la période" />
-    {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
-    {livres.length > 0 && <p className="text-sm text-stone-600">{livres.length} voyage(s) livré(s) sur la période, dont <b>{aValider}</b> sans distance validée (kilomètres non contrôlables tant qu'ils restent sans validation).</p>}
+    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
+    {livres.length > 0 && <p className="text-sm text-texte-2">{livres.length} voyage(s) livré(s) sur la période, dont <b>{aValider}</b> sans distance validée (kilomètres non contrôlables tant qu'ils restent sans validation).</p>}
 
     {ouvert && v && <Panneau titre={`${ouvert.type === 'releves' ? 'Relevés' : 'Validation de la distance'} · ${v.reference} · ${nomEngin.get(v.vehicle_id ?? '') ?? ''}`}>
       {ouvert.type === 'releves' ? <div className="space-y-3">
@@ -173,21 +173,21 @@ const KilometrageVoyages = () => {
             <option value="fiche">Fiche terrain</option><option value="saisie">Saisie directe</option><option value="photo">Photo du compteur</option></select></label>
           <label className="text-sm">Pièce (n° de fiche, photo)<input value={champs.reference ?? ''} onChange={(e) => setChamps({ ...champs, reference: e.target.value })} className={CHAMP} /></label>
         </div>
-        <ul className="divide-y divide-stone-100">
+        <ul className="divide-y divide-bordure">
           {MOMENTS.map((mo) => { const r = relevesDe(v.id).find((x) => x.moment === mo.id); return <li key={mo.id} className="flex flex-wrap items-end gap-3 py-2 text-sm">
             <span className="w-36 font-semibold">{mo.libelle}</span>
             {r ? <><span>{km(r.valeur_km)} · {new Date(r.releve_le).toLocaleString('fr-FR')}</span>
-              {peutSaisir && <button onClick={() => corriger(r)} className="flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs"><PenLine className="h-3 w-3" /> Corriger</button>}
+              {peutSaisir && <button onClick={() => corriger(r)} className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><PenLine className="h-3 w-3" /> Corriger</button>}
               <BoutonPieces objetType="releve_compteur" objetId={r.id} titre={`relevé ${mo.libelle} ${v.reference}`} peutDeposer={peutSaisir} /></>
               : peutSaisir ? <>
                 <label className="text-xs">Compteur (km)<input aria-label={`${mo.libelle} compteur`} inputMode="decimal" value={champs[mo.id] ?? ''} onChange={(e) => setChamps({ ...champs, [mo.id]: e.target.value })} className={`${CHAMP} w-32`} /></label>
                 <label className="text-xs">Heure<input aria-label={`${mo.libelle} heure`} type="datetime-local" value={champs[`${mo.id}_quand`] ?? champs.quand} onChange={(e) => setChamps({ ...champs, [`${mo.id}_quand`]: e.target.value })} className={CHAMP} /></label>
                 <button disabled={busy || nombre(champs[mo.id] ?? '') === null} onClick={() => saisirReleve(v, mo.id)} className="flex items-center gap-1 rounded bg-orange-700 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"><Plus className="h-3 w-3" /> Enregistrer</button>
-              </> : <span className="text-stone-400">non relevé</span>}
+              </> : <span className="text-texte-3">non relevé</span>}
           </li>; })}
         </ul>
       </div> : <div className="space-y-3">
-        <p className="text-sm text-stone-600">Mesure : chargé {km(mesuresOuvert.charge)}, retour {km(mesuresOuvert.retour)} · référence {km(referenceDe(v)?.distance_km)}</p>
+        <p className="text-sm text-texte-2">Mesure : chargé {km(mesuresOuvert.charge)}, retour {km(mesuresOuvert.retour)} · référence {km(referenceDe(v)?.distance_km)}</p>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label className="text-sm">Trajet chargé validé (km) *<input inputMode="decimal" value={champs.charge ?? ''} onChange={(e) => setChamps({ ...champs, charge: e.target.value })} className={CHAMP} /></label>
           <label className="text-sm">Retour à vide validé (km)<input inputMode="decimal" value={champs.retour ?? ''} onChange={(e) => setChamps({ ...champs, retour: e.target.value })} className={CHAMP} /></label>
@@ -196,25 +196,25 @@ const KilometrageVoyages = () => {
         </div>
         <button disabled={busy || nombre(champs.charge ?? '') === null || (motifObligatoire && !champs.motif?.trim())} onClick={() => valider(v)} className="flex items-center gap-2 rounded-lg bg-green-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><CheckCircle2 className="h-4 w-4" /> Valider la distance</button>
       </div>}
-      <button onClick={() => setOuvert(null)} className="mt-3 rounded-lg border border-stone-300 px-3 py-1.5 text-sm">Fermer</button>
+      <button onClick={() => setOuvert(null)} className="mt-3 rounded-lg border border-bordure-forte px-3 py-1.5 text-sm">Fermer</button>
     </Panneau>}
 
     <Panneau titre={`Voyages (${voyages?.length ?? 0})`}>
       {voyages === null ? <p>Chargement…</p> : voyages.length === 0 ? <SansDonnees message="Aucun voyage sur la période" /> :
-        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-stone-500">
+        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-texte-3">
           <th className="py-2 pr-3">Voyage</th><th className="py-2 pr-3">Engin</th><th className="py-2 pr-3">Trajet</th><th className="py-2 pr-3">Relevés</th>
           <th className="py-2 pr-3 text-right">Mesuré</th><th className="py-2 pr-3 text-right">Référence</th><th className="py-2 pr-3 text-right">Validé</th><th /></tr></thead>
           <tbody>{voyages.map((x) => { const m = mesurer(relevesDe(x.id)); const d = distanceDe(x.id); const livre = x.etat !== null && ETATS_LIVRES.includes(x.etat);
-            return <tr key={x.id} className="border-b border-stone-100">
-              <td className="py-2 pr-3"><span className="font-mono">{x.reference}</span><span className="block text-xs text-stone-500">{x.planned_date} · {x.etat ?? '—'}</span></td>
+            return <tr key={x.id} className="border-b border-bordure">
+              <td className="py-2 pr-3"><span className="font-mono">{x.reference}</span><span className="block text-xs text-texte-3">{x.planned_date} · {x.etat ?? '—'}</span></td>
               <td className="py-2 pr-3">{nomEngin.get(x.vehicle_id ?? '') ?? '—'}</td>
               <td className="py-2 pr-3 text-xs">{nomSite.get(x.departure_site_id ?? '') ?? '?'} → {nomSite.get(x.arrival_site_id ?? '') ?? '?'}</td>
               <td className="py-2 pr-3">{relevesDe(x.id).length}/3</td>
-              <td className="py-2 pr-3 text-right">{km(m.charge)}{m.retour !== null && <span className="block text-xs text-stone-500">retour {km(m.retour)}</span>}</td>
+              <td className="py-2 pr-3 text-right">{km(m.charge)}{m.retour !== null && <span className="block text-xs text-texte-3">retour {km(m.retour)}</span>}</td>
               <td className="py-2 pr-3 text-right">{km(referenceDe(x)?.distance_km)}</td>
-              <td className="py-2 pr-3 text-right" title={d?.motif ?? undefined}>{d ? <><b>{km(d.validee_charge_km)}</b>{d.validee_retour_km !== null && <span className="block text-xs text-stone-500">retour {km(d.validee_retour_km)}</span>}</> : livre ? <Puce teinte="orange">À valider</Puce> : '—'}</td>
+              <td className="py-2 pr-3 text-right" title={d?.motif ?? undefined}>{d ? <><b>{km(d.validee_charge_km)}</b>{d.validee_retour_km !== null && <span className="block text-xs text-texte-3">retour {km(d.validee_retour_km)}</span>}</> : livre ? <Puce teinte="orange">À valider</Puce> : '—'}</td>
               <td className="py-2"><span className="flex gap-1">
-                <button onClick={() => ouvrirReleves(x)} aria-label={`Relevés ${x.reference}`} className="flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs"><Gauge className="h-3 w-3" /> Relevés</button>
+                <button onClick={() => ouvrirReleves(x)} aria-label={`Relevés ${x.reference}`} className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><Gauge className="h-3 w-3" /> Relevés</button>
                 {peutValider && livre && <button onClick={() => ouvrirValidation(x)} aria-label={`Valider la distance ${x.reference}`} className="flex items-center gap-1 rounded bg-stone-800 px-2 py-1 text-xs font-bold text-white"><CheckCircle2 className="h-3 w-3" /> {d ? 'Revalider' : 'Valider'}</button>}
               </span></td>
             </tr>; })}</tbody></table></div>}
@@ -222,9 +222,9 @@ const KilometrageVoyages = () => {
 
     <Panneau titre="Distances de référence (site à site)">
       {references.length === 0 ? <SansDonnees message="Aucune distance de référence" detail="Une distance de référence sert de repère ; elle n'est retenue qu'avec un motif." /> :
-        <ul className="divide-y divide-stone-100 text-sm">{references.map((r) => <li key={r.id} className="flex items-center justify-between py-2">
-          <span>{nomSite.get(r.site_depart_id) ?? '?'} → {nomSite.get(r.site_arrivee_id) ?? '?'} : <b>{km(r.distance_km)}</b> <span className="text-stone-500">({r.source})</span></span>
-          {peutValider && <button onClick={() => desactiverReference(r)} className="rounded border border-stone-300 px-2 py-1 text-xs">Désactiver</button>}</li>)}</ul>}
+        <ul className="divide-y divide-bordure text-sm">{references.map((r) => <li key={r.id} className="flex items-center justify-between py-2">
+          <span>{nomSite.get(r.site_depart_id) ?? '?'} → {nomSite.get(r.site_arrivee_id) ?? '?'} : <b>{km(r.distance_km)}</b> <span className="text-texte-3">({r.source})</span></span>
+          {peutValider && <button onClick={() => desactiverReference(r)} className="rounded border border-bordure-forte px-2 py-1 text-xs">Désactiver</button>}</li>)}</ul>}
       {peutValider && <div className="mt-3 grid gap-2 sm:grid-cols-5">
         <select aria-label="Site de départ" value={nouvelleRef.depart} onChange={(e) => setNouvelleRef({ ...nouvelleRef, depart: e.target.value })} className={CHAMP}><option value="">Départ</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select>
         <select aria-label="Site d'arrivée" value={nouvelleRef.arrivee} onChange={(e) => setNouvelleRef({ ...nouvelleRef, arrivee: e.target.value })} className={CHAMP}><option value="">Arrivée</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select>

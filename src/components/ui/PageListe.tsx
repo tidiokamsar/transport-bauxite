@@ -13,6 +13,8 @@ import {
 import { memoriserRequeteListe, naviguer, routeDetail, useRoute } from './routeur';
 import { Chargement, MessageErreur } from './Etats';
 import { classesBouton } from './classesBouton';
+import { useCopieLecture } from './horsConnexion';
+import { formaterDateCopie } from '../../lib/copiesLecture';
 
 // Liste standard d'un module (D-090, bibliotheque D-077 « DataTable ») :
 // recherche, filtres, tri, pagination, choix des colonnes, export CSV, etats
@@ -138,9 +140,12 @@ const BOUTON_OUTIL = classesBouton('secondaire');
 const INTERACTIF = 'button, a, input, select, textarea, label, summary';
 
 export const PageListe = <T,>({
-  vue, titre, sousTitre, lignes: lignesClient = null, limite = LIMITE_SERVEUR, serveur, erreur: erreurModule, colonnes, filtres: filtresModule = [],
+  vue, titre, sousTitre, lignes: lignesModule = null, limite = LIMITE_SERVEUR, serveur, erreur: erreurModule, colonnes, filtres: filtresModule = [],
   recherche, placeholderRecherche = 'Rechercher', cle, libelleOuverture, ouvrir, actions, actionsGroupees, synthese, nomExport, vide, provenance, onActualiser,
 }: PageListeProps<T>) => {
+  // Hors connexion, liste non lue : derniere copie locale datee (T6-05, referentiels seulement).
+  const copie = useCopieLecture(vue, serveur ? undefined : lignesModule);
+  const lignesClient = copie ? copie.lignes : lignesModule;
   const route = useRoute();
   const etat = etatDepuisRequete(route.vue === vue && route.mode === 'liste' ? route.requete : {});
   const [masquees, setMasquees] = useState<Set<string>>(() => new Set(colonnes.filter((c) => c.masquee).map((c) => c.id)));
@@ -163,7 +168,7 @@ export const PageListe = <T,>({
   const filtres = serveur ? filtresModule.filter((f) => def?.filtres?.some((s) => s.id === f.id)) : filtresModule;
   const triable = (c: ColonneListe<T>) => c.triable !== false && (!serveur || Boolean(def?.tri?.[c.id]));
   const lignes = serveur ? (lecture.donnees?.lignes ?? null) : lignesClient;
-  const erreur = erreurModule || (serveur && lecture.erreur ? `Lecture impossible : ${lecture.erreur.message}` : '');
+  const erreur = copie ? '' : erreurModule || (serveur && lecture.erreur ? `Lecture impossible : ${lecture.erreur.message}` : '');
 
   const visibles = colonnes.filter((c) => !masquees.has(c.id));
   const resultatClient = useMemo(
@@ -231,6 +236,11 @@ export const PageListe = <T,>({
       </div>
 
       {erreur && <MessageErreur>{erreur}</MessageErreur>}
+      {copie && (
+        <p role="status" data-testid="copie-lecture" className="rounded-lg bg-attention-doux p-3 text-sm font-medium text-attention-texte">
+          Hors connexion, données du {formaterDateCopie(copie.copieLe)} : copie locale de cette liste, elle n'est pas actualisée.
+        </p>
+      )}
       {avisLimite && <p role="status" className="rounded-lg bg-attention-doux p-3 text-sm font-medium text-attention-texte">{avisLimite}</p>}
       {avisExport && <p role="status" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{avisExport}</p>}
       {synthese}

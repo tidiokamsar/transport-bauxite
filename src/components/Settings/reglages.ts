@@ -77,19 +77,19 @@ export const REGLAGES: Reglage[] = [
     cle: 'pneu_profondeur_min_mm', libelle: 'Pneus : profondeur minimale', type: 'nombre', unite: 'mm',
     effet: 'Un pneu dont la dernière profondeur mesurée est inférieure apparaît dans les pneus à surveiller.',
     siAbsent: 'Aucune alerte de profondeur.', lecteur: 'seuil_pneus, v_pneus_a_surveiller (D-052)',
-    ecran: { vue: 'settings', libelle: 'Paramètres > Pneus' },
+    ecran: { vue: 'admin-pneus', libelle: 'Administration > Pneus' },
   },
   {
     cle: 'pneu_inspection_max_jours', libelle: 'Pneus : délai maximal entre inspections', type: 'nombre', unite: 'jours',
     effet: 'Un pneu dont la dernière inspection est plus ancienne apparaît dans les pneus à surveiller.',
     siAbsent: 'Aucune alerte d\'inspection.', lecteur: 'seuil_pneus, v_pneus_a_surveiller (D-052)',
-    ecran: { vue: 'settings', libelle: 'Paramètres > Pneus' },
+    ecran: { vue: 'admin-pneus', libelle: 'Administration > Pneus' },
   },
   {
     cle: 'pneu_reforme_precoce_km', libelle: 'Pneus : seuil de réforme précoce', type: 'nombre', unite: 'km',
     effet: 'Un pneu réformé avec moins de km parcourus compte comme réforme précoce dans la performance par marque et modèle.',
     siAbsent: 'Taux de réforme précoce sans données.', lecteur: 'seuil_pneus, v_pneus_performance (D-067)',
-    ecran: { vue: 'settings', libelle: 'Paramètres > Pneus' },
+    ecran: { vue: 'admin-pneus', libelle: 'Administration > Pneus' },
   },
   {
     cle: 'fournisseurs_alerte_documents_jours', libelle: 'Fournisseurs : alerte avant expiration des documents', type: 'entier', unite: 'jours',

@@ -43,6 +43,9 @@ etape "Build de production" npm run build --silent
 if [ "$RAPIDE" -eq 0 ]; then
   # E2E avant le rejeu, pour conserver test-results/rejeu-migrations.txt.
   etape "Tests E2E (Playwright)" npm run test:e2e --silent
+  # Parcours J1 contre une vraie base (T3-13, D-069 reponse 3) ; avant le rejeu
+  # des tests, dont le rapport test-results/rejeu-migrations.txt est conserve.
+  etape "Parcours J1 contre une vraie base" bash scripts/parcours-j1.sh
   etape "Rejeu des migrations et tests RLS" bash scripts/rejeu-migrations.sh --tests
 else
   RESULTATS="$RESULTATS

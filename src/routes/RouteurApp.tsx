@@ -31,6 +31,7 @@ const RecouvrementView = lazy(() => import('../components/Facturation/Recouvreme
 const FacturesNeembaView = lazy(() => import('../components/Contrats/FacturesNeembaView').then(m => ({ default: m.FacturesNeembaView })));
 const TripsView = lazy(() => import('../components/Trips/TripsView').then(m => ({ default: m.TripsView })));
 const SecuriteCompte = lazy(() => import('../components/Auth/SecuriteCompte').then(m => ({ default: m.SecuriteCompte })));
+const SaisiesHorsLigneView = lazy(() => import('../components/Offline/SaisiesHorsLigneView').then(m => ({ default: m.SaisiesHorsLigneView })));
 const PostesView = lazy(() => import('../components/Postes/PostesView').then(m => ({ default: m.PostesView })));
 const InterventionsLoueurView = lazy(() => import('../components/Maintenance/InterventionsLoueurView').then(m => ({ default: m.InterventionsLoueurView })));
 const TicketsCbgView = lazy(() => import('../components/Fiches/TicketsCbgView').then(m => ({ default: m.TicketsCbgView })));
@@ -81,6 +82,7 @@ const SitesView = lazy(() => import('../components/Sites/SitesView').then(m => (
 const ShiftsView = lazy(() => import('../components/Shifts/ShiftsView').then(m => ({ default: m.ShiftsView })));
 const InfrastructuresView = lazy(() => import('../components/Sites/InfrastructuresView').then(m => ({ default: m.InfrastructuresView })));
 const PlansSiteView = lazy(() => import('../components/PlansSite/PlansSiteView').then(m => ({ default: m.PlansSiteView })));
+const DelaisView = lazy(() => import('../components/Delais/DelaisView').then(m => ({ default: m.DelaisView })));
 const PredictiveMaintenanceView = lazy(() => import('../components/Analyses/AnalysesFlotte').then(m => ({ default: m.FiabiliteEnginsView })));
 const DriverBehaviorAnalyticsView = lazy(() => import('../components/Analyses/AnalysesFlotte').then(m => ({ default: m.PerformanceChauffeursView })));
 const TCOAnalysisView = lazy(() => import('../components/Analyses/AnalysesFlotte').then(m => ({ default: m.CoutTonneView })));
@@ -103,6 +105,7 @@ const ECRANS: Record<string, Rendu> = {
   drivers: () => <DriversView />,
   trips: () => <TripsView />,
   'securite-compte': () => <SecuriteCompte />,
+  'saisies-hors-ligne': () => <SaisiesHorsLigneView />,
   postes: () => <PostesView />,
   'tickets-cbg': () => <TicketsCbgView />,
   habilitations: () => <HabilitationsView />,
@@ -160,6 +163,7 @@ const ECRANS: Record<string, Rendu> = {
   sites: () => <SitesView />,
   infrastructures: () => <InfrastructuresView />,
   'plans-site': () => <PlansSiteView />,
+  delais: () => <DelaisView />,
   shifts: () => <ShiftsView />,
   'fleet-health': () => (
     <OngletsVue onglets={[
@@ -180,8 +184,27 @@ const ECRANS: Record<string, Rendu> = {
   notifications: ({ onAllerA }) => <MesValidationsView onAllerA={onAllerA} />,
   'quick-actions': ({ onAllerA }) => <QuickActionsPanel onNavigate={onAllerA} />,
   settings: () => <AdminSettingsView />,
+  // Pages de l'Administration (lot T4 restes) : un meme ecran aiguille par route.vue.
+  'admin-utilisateurs': () => <AdminSettingsView />,
+  'admin-organisations': () => <AdminSettingsView />,
+  'admin-affectations': () => <AdminSettingsView />,
+  'admin-delegations': () => <AdminSettingsView />,
+  'admin-connexions': () => <AdminSettingsView />,
+  'admin-referentiels': () => <AdminSettingsView />,
+  'admin-catalogue-fiches': () => <AdminSettingsView />,
+  'admin-pneus': () => <AdminSettingsView />,
+  'admin-reglages': () => <AdminSettingsView />,
   planification: () => <PlanificationView />,
   dispatch: () => <DispatchView />,
+  // Sous-pages du Dispatch (lot T4 restes) : meme composant a la meme place,
+  // donc date, site et shift choisis sont conserves d'une sous-page a l'autre.
+  'dispatch-recommandations': () => <DispatchView />,
+  'dispatch-ressources': () => <DispatchView />,
+  'dispatch-simulation': () => <DispatchView />,
+  'dispatch-voyages': () => <DispatchView />,
+  'dispatch-supervision': () => <DispatchView />,
+  'dispatch-shift': () => <DispatchView />,
+  'dispatch-journal': () => <DispatchView />,
   'operations-journal': () => <OperationsView />,
   'operations-anomalies': () => <OperationsView />,
   'operations-controles': () => <OperationsView />,

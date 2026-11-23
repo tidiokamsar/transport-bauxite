@@ -6,6 +6,7 @@ import { buildCSV } from '../../lib/exports';
 import { CarteCommune } from '../Carte/CarteCommune';
 import { COULEURS_DEFAUT, formaterDuree, formaterHeure, urlTuiles, LIBELLES_QUALITE } from '../Carte/carte';
 import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
+import { Verite } from '../ui/Verite';
 
 // Historique des trajets (D-158, lot 6) : segments reconstitues par le
 // serveur (trajets_camion, trajet_positions, arrets_camion) sur les seules
@@ -153,7 +154,7 @@ export const RouteHistoryView = () => {
                   <dt className="text-stone-500">Segment</dt><dd>{courant.segment}{courant.arret ? ` · arrêt ${courant.arret}` : ''}</dd>
                 </dl>
               )}
-              <p className="mt-4 text-sm">Distance totale estimée GPS : <b>{km(total)}</b> <span className="text-xs text-stone-500">(non facturable)</span></p>
+              <p className="mt-4 text-sm">Distance totale estimée GPS : <Verite niveau="estime" source="positions_gps"><b>{km(total)}</b></Verite></p>
             </Panneau>
           </div>
 
@@ -168,7 +169,7 @@ export const RouteHistoryView = () => {
                   <td className="py-2 pr-3"><span className="mr-2 inline-block h-2 w-4 rounded" style={{ background: TEINTES_SEGMENTS[(s.segment - 1) % TEINTES_SEGMENTS.length] }} />{s.segment}</td>
                   <td className="py-2 pr-3 text-xs">{formaterHeure(s.debut)}</td><td className="py-2 pr-3 text-xs">{formaterHeure(s.fin)}</td>
                   <td className="py-2 pr-3">{formaterDuree(s.duree_s)}</td><td className="py-2 pr-3">{s.nb_positions}</td>
-                  <td className="py-2 pr-3">{km(Number(s.distance_estimee_m))} <span className="text-xs text-stone-500">estimée, non facturable</span></td>
+                  <td className="py-2 pr-3"><Verite niveau="estime" source="positions_gps">{km(Number(s.distance_estimee_m))}</Verite></td>
                   <td className="py-2 pr-3">{s.vitesse_max_kmh === null ? 'non fournie' : `${s.vitesse_max_kmh} km/h`}</td>
                   <td className="py-2 pr-3">{s.nb_arrets} ({formaterDuree(s.duree_arrets_s)})</td>
                 </tr>))}

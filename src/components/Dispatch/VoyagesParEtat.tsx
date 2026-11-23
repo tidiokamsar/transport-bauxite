@@ -30,10 +30,10 @@ export const VoyagesParEtat = ({
     <Panneau titre="Voyages du shift par état">
       <div role="tablist" aria-label="Vues des voyages" className="mb-3 flex flex-wrap gap-1.5">
         <button role="tab" aria-selected={vue === 'tous'} onClick={() => setVue('tous')}
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${vue === 'tous' ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-700'}`}>Tous ({voyages.length})</button>
+          className={`rounded-full px-3 py-1 text-xs font-semibold ${vue === 'tous' ? 'bg-stone-900 text-white' : 'bg-surface-2 text-texte-2'}`}>Tous ({voyages.length})</button>
         {VUES_VOYAGES.map((x) => (
           <button key={x.cle} role="tab" aria-selected={vue === x.cle} onClick={() => setVue(x.cle)}
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${vue === x.cle ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-700'}`}>
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${vue === x.cle ? 'bg-stone-900 text-white' : 'bg-surface-2 text-texte-2'}`}>
             {x.libelle} ({compte(x.cle)})
           </button>
         ))}
@@ -42,7 +42,7 @@ export const VoyagesParEtat = ({
         <div className="overflow-x-auto">
           <table className="w-full text-sm" aria-label="Voyages par état">
             <thead>
-              <tr className="border-b border-stone-200 text-left text-stone-500">
+              <tr className="border-b border-bordure text-left text-texte-3">
                 <th className="py-2 pr-3 font-medium">Voyage</th>
                 <th className="py-2 pr-3 font-medium">État</th>
                 <th className="py-2 pr-3 font-medium">Camion · chauffeur</th>
@@ -55,20 +55,20 @@ export const VoyagesParEtat = ({
                 const l = libelle(v);
                 const suspendu = suspendus.has(v.id);
                 return (
-                  <tr key={v.id} className="cursor-pointer border-b border-stone-100 last:border-0 hover:bg-stone-50" onClick={() => naviguer(routeDetail('trips', v.id))}>
-                    <td className="py-2 pr-3 font-semibold text-stone-900"><a href={routeDetail('trips', v.id)} className="hover:underline">{v.reference}</a></td>
+                  <tr key={v.id} className="cursor-pointer border-b border-bordure last:border-0 hover:bg-surface-2" onClick={() => naviguer(routeDetail('trips', v.id))}>
+                    <td className="py-2 pr-3 font-semibold text-texte"><a href={routeDetail('trips', v.id)} className="hover:underline">{v.reference}</a></td>
                     <td className="py-2 pr-3">
                       <Puce teinte={PHASES[phaseDe(v.etat)].teinte}>{estEtat(v.etat) ? ETATS[v.etat].libelle : v.etat ?? '—'}</Puce>
                       {suspendu && <span className="ml-1"><Puce teinte="rouge">Suspendu</Puce></span>}
                       {aReaffecter.has(v.id) && <span className="ml-1"><Puce teinte="orange">À réaffecter</Puce></span>}
                     </td>
-                    <td className="py-2 pr-3 text-stone-700">{l.camion} · {l.chauffeur}</td>
-                    <td className="py-2 pr-3 text-stone-700">{l.destination}</td>
+                    <td className="py-2 pr-3 text-texte-2">{l.camion} · {l.chauffeur}</td>
+                    <td className="py-2 pr-3 text-texte-2">{l.destination}</td>
                     {peutEcrire && (
                       <td className="py-2" onClick={(e) => e.stopPropagation()}>
                         {!terminal(v.etat) && (
                           <button type="button" onClick={() => naviguer(routeAction('dispatch', v.id, suspendu ? 'reprendre' : 'suspendre'))}
-                            className="rounded-lg bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-800 hover:bg-orange-100" aria-label={`${suspendu ? 'Reprendre' : 'Suspendre'} ${v.reference}`}>
+                            className="rounded-lg bg-attention-doux px-2.5 py-1 text-xs font-semibold text-attention-texte hover:bg-orange-100" aria-label={`${suspendu ? 'Reprendre' : 'Suspendre'} ${v.reference}`}>
                             {suspendu ? 'Reprendre' : 'Suspendre'}
                           </button>
                         )}

@@ -5,17 +5,14 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
 import { Panneau, Provenance, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
 import { SANS_SITE } from '../ui/referentiels';
-import { formatNombre } from '../Dashboard/indicateurs';
+import { TonnageVerite } from '../ui/Verite';
 import { buildCSV } from '../../lib/exports';
 import { ETATS, PHASES, estEtat, phaseDe, tonnageVoyage, type Phase } from './cycle';
 import { chargerTonnages, type TonnageVoyage } from '../../lib/tonnage';
 import { COLONNES_VOYAGE, type Voyage } from './types';
 import { NouveauVoyage, type Option } from './NouveauVoyage';
 import { RapportsVoyages } from './RapportsVoyages';
-import { adresseCanonique, ecrireRoute, naviguer, routeDetail, routeListe, routeNouveau, useRoute } from '../ui/routeur';
-import { FenetreEnPage } from '../ui/Fenetre';
-import { FilAriane } from '../ui/PageDetail';
-import { arianeModule } from '../ui/pages';
+import { adresseCanonique, ecrireRoute, naviguer, routeDetail, routeNouveau, useRoute } from '../ui/routeur';
 import { STATUTS_ADMIN, estStatutAdmin, motifsStatut, type StatutAdmin, type StatutRotation } from './statutAdministratif';
 import { DetailVoyage } from '../Operations/DetailVoyage';
 import { ActionVoyage } from '../Operations/ActionVoyage';
@@ -143,13 +140,15 @@ const RegistreVoyages = () => {
 
   const parPhase = useMemo(() => {
     const compte: Record<Phase, number> = { prevu: 0, chargement: 0, route: 0, dechargement: 0, livre: 0, exception: 0 };
-    let tonnesLivrees = 0;
+    // Retenu et provisoire jamais additionnes (doc 18 section 2.5).
+    const tonnes = { retenu: 0, provisoire: 0 };
     for (const v of voyages ?? []) {
       const p = phaseDe(v.etat);
       compte[p] += 1;
-      if (p === 'livre') tonnesLivrees += tonnageVoyage(v)?.valeur ?? 0;
+      const t = p === 'livre' ? tonnageVoyage(v) : null;
+      if (t) tonnes[t.nature === 'retenu' ? 'retenu' : 'provisoire'] += t.valeur;
     }
-    return { compte, tonnesLivrees };
+    return { compte, tonnes };
   }, [voyages]);
 
   const visibles = useMemo(() => {
@@ -194,21 +193,14 @@ const RegistreVoyages = () => {
 
   if (creation) {
     return (
-      <div className="space-y-5">
-        <FilAriane elements={arianeModule('trips', 'Voyages et rotations', { libelle: 'Nouveau voyage' })} />
-        <FenetreEnPage>
-          <NouveauVoyage
-            date={date}
-            sites={sites}
-            camions={options(vehicules, ['tipper', 'flatbed', 'tanker'])}
-            chauffeurs={chauffeurs.filter((c) => c.status === 'active').map((c) => ({ id: c.id, libelle: c.name }))}
-            chargeuses={options(vehicules, ['loader', 'excavator'])}
-            shifts={shifts.map((s) => ({ id: s.id, libelle: s.display_name }))}
-            onFermer={() => naviguer(routeListe('trips'))}
-            onCree={(id) => naviguer(routeDetail('trips', id), { remplacer: true, forcer: true })}
-          />
-        </FenetreEnPage>
-      </div>
+      <NouveauVoyage
+        date={date}
+        sites={sites}
+        camions={options(vehicules, ['tipper', 'flatbed', 'tanker'])}
+        chauffeurs={chauffeurs.filter((c) => c.status === 'active').map((c) => ({ id: c.id, libelle: c.name }))}
+        chargeuses={options(vehicules, ['loader', 'excavator'])}
+        shifts={shifts.map((s) => ({ id: s.id, libelle: s.display_name }))}
+      />
     );
   }
 
@@ -275,7 +267,12 @@ const RegistreVoyages = () => {
           >
             <p className="text-sm text-stone-500">{PHASES[p].libelle}</p>
             <p className="text-2xl font-black text-stone-900">{voyages ? parPhase.compte[p] : '—'}</p>
-            {p === 'livre' && voyages && <p className="text-xs text-stone-500">{formatNombre(parPhase.tonnesLivrees)} t</p>}
+            {p === 'livre' && voyages && (
+              <p className="flex flex-wrap gap-1 text-xs">
+                <TonnageVerite valeur={parPhase.tonnes.retenu} nature="retenu" decimales={0} />
+                <TonnageVerite valeur={parPhase.tonnes.provisoire} nature="provisoire" decimales={0} />
+              </p>
+            )}
           </button>
         ))}
       </div>
@@ -336,7 +333,7 @@ const RegistreVoyages = () => {
                       <td className="py-2.5 pr-3 text-stone-700">{nom(noms.vehicule, v.loader_vehicle_id)}</td>
                       <td className="py-2.5 pr-3 text-stone-700">{nom(noms.site, v.departure_site_id)} → {nom(noms.site, v.arrival_site_id)}</td>
                       <td className="py-2.5 pr-3 text-right">
-                        {t ? <><b className="text-stone-900">{formatNombre(t.valeur, 1)} t</b> <span className="text-xs text-stone-400">{t.nature}</span></> : <span className="text-stone-400">—</span>}
+                        {t ? <TonnageVerite valeur={t.valeur} nature={t.nature} /> : phaseDe(v.etat) === 'livre' ? <TonnageVerite valeur={null} nature="sans_poids" /> : <span className="text-texte-3">—</span>}
                       </td>
                       <td className="py-2.5 pr-3"><Puce teinte={p.teinte}>{estEtat(v.etat) ? ETATS[v.etat].libelle : v.etat}</Puce></td>
                       <td className="py-2.5 pr-3">{(() => {

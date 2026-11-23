@@ -94,7 +94,7 @@ const ListeFactures = () => {
       placeholderRecherche="Rechercher une facture, un client..."
       cle={(f) => f.id}
       libelleOuverture={(f) => `Fiche ${libelleFacture(f)}`}
-      synthese={estDG && aSigner > 0 ? <p className="rounded-lg bg-orange-50 p-3 text-sm font-semibold text-orange-900">{aSigner} facture(s) attendent votre signature.</p> : undefined}
+      synthese={estDG && aSigner > 0 ? <p className="rounded-lg bg-attention-doux p-3 text-sm font-semibold text-orange-900">{aSigner} facture(s) attendent votre signature.</p> : undefined}
       nomExport="factures"
       vide={{ message: 'Aucune facture', detail: 'Les factures naissent d\'une réconciliation mensuelle clôturée.' }}
       onActualiser={charger}

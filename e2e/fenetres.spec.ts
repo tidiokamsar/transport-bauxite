@@ -44,7 +44,8 @@ const verifierPage = async (page: Page, principal: string) => {
   const bouton = page.getByRole('button', { name: principal, exact: true });
   await bouton.scrollIntoViewIfNeeded();
   await expect(bouton).toBeInViewport();
-  await expect(page.getByRole('button', { name: 'Retour' })).toBeVisible();
+  // PageFormulaire (lot T4 restes) : Annuler ramene a la liste, garde de sortie.
+  await expect(page.getByRole('button', { name: 'Annuler' })).toBeVisible();
 };
 
 for (const { largeur, hauteur, nom } of ECRANS) {
@@ -63,7 +64,7 @@ for (const { largeur, hauteur, nom } of ECRANS) {
     test('utilisateur en page', async ({ page }) => {
       await aller(page, null, 'Paramètres', largeur, hauteur);
       await page.getByRole('button', { name: 'Ajouter utilisateur' }).click();
-      await expect(page).toHaveURL(/\/admin\/parametres\/nouveau/);
+      await expect(page).toHaveURL(/\/admin\/utilisateurs\/nouveau/);
       await verifierPage(page, 'Créer');
     });
   });

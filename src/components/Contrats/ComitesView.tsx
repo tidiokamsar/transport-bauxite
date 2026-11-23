@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { ErreurFenetre, Fenetre, FenetreEnPage } from '../ui/Fenetre';
-import { FilAriane } from '../ui/PageDetail';
-import { arianeModule } from '../ui/pages';
-import { naviguer, routeListe, routeModifier, routeNouveau, useRoute } from '../ui/routeur';
+import { PageComite, type Comite } from './PageComite';
+import { naviguer, routeModifier, routeNouveau, useRoute } from '../ui/routeur';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
@@ -11,11 +9,9 @@ import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 // Comites de contrat (phase 4, D-031) : date, objet, ordre du jour,
 // participants, proces-verbal, actions avec responsable et echeance.
 
-interface Comite { id: string; contrat_id: string; date_comite: string; objet: string; ordre_du_jour: string | null; participants: string | null; proces_verbal: string | null; statut: 'prevu' | 'tenu' | 'annule' }
 interface Action { id: string; comite_id: string; libelle: string; responsable: string | null; echeance: string | null; statut: 'ouverte' | 'faite' | 'abandonnee' }
 
 const STATUTS = { prevu: { l: 'Prévu', t: 'bleu' as const }, tenu: { l: 'Tenu', t: 'vert' as const }, annule: { l: 'Annulé', t: 'gris' as const } };
-const CHAMP = 'mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm';
 
 export const ComitesView = () => {
   const { hasPermission } = useAuth();
@@ -23,9 +19,7 @@ export const ComitesView = () => {
   const [contrats, setContrats] = useState<{ id: string; reference: string; contrepartie: string }[]>([]);
   const [comites, setComites] = useState<Comite[] | null>(null);
   const [actions, setActions] = useState<Action[]>([]);
-  const [edition, setEdition] = useState<Partial<Comite> | null>(null);
   const [erreur, setErreur] = useState('');
-  const [enCours, setEnCours] = useState(false);
 
   const charger = useCallback(async () => {
     const [c, k, a] = await Promise.all([
@@ -37,43 +31,12 @@ export const ComitesView = () => {
     setComites((k.data ?? []) as Comite[]);
     setActions((a.data ?? []) as Action[]);
   }, []);
-  useEffect(() => { charger(); }, [charger]);
-
   // Creation et modification en page dediee (lot T4) : /finance/comites/nouveau
   // et /finance/comites/<id>/modifier ; la liste reste la page du module.
   const route = useRoute();
   const enPage = route.vue === 'comites' && (route.mode === 'nouveau' || route.mode === 'modifier');
-  useEffect(() => {
-    if (route.vue !== 'comites') return;
-    if (route.mode === 'nouveau') setEdition({ contrat_id: contrats[0]?.id, date_comite: new Date().toISOString().slice(0, 10), statut: 'prevu' });
-    else if (route.mode === 'modifier' && comites) setEdition(comites.find((x) => x.id === route.id) ?? null);
-    else setEdition(null);
-    setErreur('');
-  }, [route.vue, route.mode, route.id, comites, contrats]);
-  const fermer = () => naviguer(routeListe('comites'));
-
-  const enregistrer = async () => {
-    if (!edition) return;
-    const ligne = {
-      contrat_id: edition.contrat_id, date_comite: edition.date_comite, objet: edition.objet?.trim(),
-      ordre_du_jour: edition.ordre_du_jour || null, participants: edition.participants || null,
-      proces_verbal: edition.proces_verbal || null, statut: edition.statut ?? 'prevu',
-    };
-    // Comite deja tenu ou annule : le serveur exige un motif (journal du contrat, D-195 proposee).
-    const origine = edition.id ? comites?.find((x) => x.id === edition.id) : undefined;
-    let motif: string | null = null;
-    if (origine && origine.statut !== 'prevu') {
-      motif = window.prompt('Motif de la modification d\'un comité déjà tenu ou annulé (conservé au journal)')?.trim() || null;
-      if (!motif) return;
-    }
-    setEnCours(true);
-    const { error } = await supabase.rpc('definir_comite', { p_id: edition.id ?? null, p_donnees: ligne, p_motif: motif });
-    setEnCours(false);
-    if (error) { setErreur(error.message); return; }
-    setErreur('');
-    await charger();
-    naviguer(routeListe('comites'), { remplacer: true, forcer: true });
-  };
+  // Relecture a l'arrivee et au retour d'une page de saisie (meme composant monte).
+  useEffect(() => { charger(); }, [charger, enPage]);
   const ajouterAction = async (c: Comite) => {
     const libelle = window.prompt('Action décidée');
     if (!libelle) return;
@@ -103,39 +66,11 @@ export const ComitesView = () => {
   const contrat = (id: string) => contrats.find((c) => c.id === id);
 
   if (enPage) {
-    const titre = route.mode === 'nouveau' ? 'Nouveau comité' : 'Modifier le comité';
+    const edite = route.mode === 'modifier' ? comites?.find((x) => x.id === route.id) : undefined;
     return (
-      <div className="space-y-5">
-        <FilAriane elements={arianeModule('comites', 'Comités de contrat', { libelle: titre })} />
-        {!edition ? (
-          <p role="status" className="text-sm text-stone-500">{comites === null ? 'Chargement…' : 'Comité introuvable ou hors de votre périmètre.'}</p>
-        ) : (
-          <FenetreEnPage>
-            <Fenetre
-              titre={titre}
-              ariaLabel="Comité de contrat"
-              onFermer={fermer}
-              enCours={enCours}
-              onSubmit={(e) => { e.preventDefault(); if (edition.contrat_id && edition.date_comite && edition.objet?.trim()) enregistrer(); }}
-              pied={<>
-                <button type="button" onClick={fermer} disabled={enCours} className="rounded-lg px-4 py-2 text-sm text-stone-600 hover:bg-stone-100 disabled:opacity-50">Annuler</button>
-                <button type="submit" disabled={enCours || !edition.contrat_id || !edition.date_comite || !edition.objet?.trim()} className="rounded-lg bg-action hover:bg-action-survol px-5 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
-              </>}
-            >
-              <ErreurFenetre className="mb-3">{erreur}</ErreurFenetre>
-              <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-                <label>Contrat *<select value={edition.contrat_id ?? ''} onChange={(e) => setEdition({ ...edition, contrat_id: e.target.value })} className={CHAMP}>{contrats.map((c) => <option key={c.id} value={c.id}>{c.reference} · {c.contrepartie}</option>)}</select></label>
-                <label>Date *<input type="date" value={edition.date_comite ?? ''} onChange={(e) => setEdition({ ...edition, date_comite: e.target.value })} className={CHAMP} /></label>
-                <label className="sm:col-span-2">Objet *<input value={edition.objet ?? ''} onChange={(e) => setEdition({ ...edition, objet: e.target.value })} className={CHAMP} /></label>
-                <label>Statut<select value={edition.statut ?? 'prevu'} onChange={(e) => setEdition({ ...edition, statut: e.target.value as Comite['statut'] })} className={CHAMP}><option value="prevu">Prévu</option><option value="tenu">Tenu</option><option value="annule">Annulé</option></select></label>
-                <label>Participants<input value={edition.participants ?? ''} onChange={(e) => setEdition({ ...edition, participants: e.target.value })} className={CHAMP} /></label>
-                <label className="sm:col-span-2">Ordre du jour<textarea rows={3} value={edition.ordre_du_jour ?? ''} onChange={(e) => setEdition({ ...edition, ordre_du_jour: e.target.value })} className={CHAMP} /></label>
-                <label className="sm:col-span-2">Procès-verbal<textarea rows={4} value={edition.proces_verbal ?? ''} onChange={(e) => setEdition({ ...edition, proces_verbal: e.target.value })} className={CHAMP} /></label>
-              </div>
-            </Fenetre>
-          </FenetreEnPage>
-        )}
-      </div>
+      <PageComite key={edite?.id ?? 'nouveau'} comite={edite} contrats={contrats}
+        chargement={comites === null}
+        erreurChargement={route.mode === 'modifier' && comites !== null && !edite ? 'Comité introuvable ou hors de votre périmètre.' : undefined} />
     );
   }
 

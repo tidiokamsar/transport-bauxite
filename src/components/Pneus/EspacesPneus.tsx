@@ -5,7 +5,7 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { PageListe } from '../ui/PageListe';
 import { Relation } from '../ui/PageDetail';
 import { Panneau, Provenance, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
-import { adresseCanonique, naviguer, routeDetail } from '../ui/routeur';
+import { naviguer, routeDetail, routeListe } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { ConfirmerDefaut, Douchette } from './communsPneus';
 import { PerformancePneus } from './PerformancePneus';
@@ -438,7 +438,7 @@ export const EspaceParametrage = ({ droits }: { droits: DroitsPneus }) => {
       <div className="rounded-lg bg-stone-50 p-3 text-sm text-stone-600">
         À fournir par le propriétaire : configurations de positions par modèle d'engin (essieux, côtés, jumelage, secours, dimensions admises) ;
         seuils par dimension, marque, modèle ou application ; nombre de rechapages admis et critères d'acceptation des carcasses ;
-        décision d'activer les blocages (Paramètres, onglet <a href={adresseCanonique('#/settings?onglet=pneus')} className={LIEN}>Pneus</a>).
+        décision d'activer les blocages (Administration, page <a href={routeListe('admin-pneus')} className={LIEN}>Pneus</a>).
         Les valeurs marquées « valeur par défaut à vérifier » sont des valeurs usuelles (D-141) à confirmer avec le fournisseur de pneus et le constructeur.
       </div>
       <Panneau titre="Configurations de positions par modèle d'engin" action={ecrire ? <a href={routeSaisie('configuration')} className={BOUTON_PRINCIPAL}><Plus className="h-4 w-4" /> Nouvelle configuration</a> : undefined}>
