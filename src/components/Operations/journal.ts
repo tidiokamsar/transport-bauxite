@@ -3,7 +3,7 @@
 // navigation. Aucune valeur n'est deduite : une colonne absente reste absente.
 import type { EvenementHistorique } from '../ui/evenements';
 import type { TeintePuce } from '../ui/Panneau';
-import { lireRoute } from '../ui/routeur';
+import { routeCourante } from '../ui/routeur';
 
 export const VUE_OPERATIONS = 'operations';
 
@@ -150,7 +150,7 @@ export const avecContexte = (hash: string, contexte: Contexte): string => {
 
 /** Date du contexte de l'adresse courante (AAAA-MM-JJ), sinon la valeur par defaut. */
 export const dateDuContexte = (defaut: () => string): string => {
-  const d = lireRoute(typeof window === 'undefined' ? '' : window.location.hash).requete.date ?? '';
+  const d = (typeof window === 'undefined' ? '' : routeCourante().requete.date) ?? '';
   return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : defaut();
 };
 

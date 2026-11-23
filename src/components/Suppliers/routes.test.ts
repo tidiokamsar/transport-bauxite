@@ -27,9 +27,9 @@ describe('pages du module Fournisseurs', () => {
     expect(page(routeConsultations({ q: 'pneu' }))).toEqual({ page: 'consultations' });
     expect(page(routeNouvelleConsultation())).toEqual({ page: 'nouvelle-consultation' });
     expect(page(routeConsultation('cs1'))).toEqual({ page: 'consultation', id: 'cs1' });
-    expect(routeActionConsultation('cs1', 'retenir', { offre: 'o1' })).toBe('#/suppliers/consultation-cs1/retenir?offre=o1');
+    expect(routeActionConsultation('cs1', 'retenir', { offre: 'o1' })).toBe('/achats/fournisseurs/consultation-cs1/retenir?offre=o1');
     expect(page(routeReferentiels())).toEqual({ page: 'referentiels' });
-    expect(routeActionReferentiel('basculer-categorie', { categorie: 'k1' })).toBe('#/suppliers/referentiels/basculer-categorie?categorie=k1');
+    expect(routeActionReferentiel('basculer-categorie', { categorie: 'k1' })).toBe('/achats/fournisseurs/referentiels/basculer-categorie?categorie=k1');
   });
 });
 

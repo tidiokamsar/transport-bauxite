@@ -1,4 +1,4 @@
-import { useRoute } from '../ui/routeur';
+import { adresseCourante, useRoute } from '../ui/routeur';
 import { contexteDepuisRequete } from './journal';
 
 // Filtre de contexte camion et chauffeur (D-088 suite) : lu dans l'adresse,
@@ -12,7 +12,7 @@ export const BandeauContexte = ({ nomCamion, nomChauffeur }: { nomCamion: (id: s
     const p = new URLSearchParams(route.requete);
     p.delete('camion'); p.delete('chauffeur');
     const qs = p.toString();
-    const base = window.location.hash.split('?')[0];
+    const base = adresseCourante().split('?')[0];
     return `${base}${qs ? `?${qs}` : ''}`;
   };
   return (

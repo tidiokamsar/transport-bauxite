@@ -23,7 +23,7 @@ const groupeDe = (vue: string) => MENU.find((m) => m.children?.some((c) => c.id 
 export const Sidebar = ({ currentView, onViewChange, ouvert: tiroirOuvert = false, onFermer }: SidebarProps) => {
   const { canAccessModule } = useAuth();
   const { sites, siteId, choisirSite } = useSite();
-  const [ouverts, setOuverts] = useState<Set<string>>(() => new Set([groupeDe(currentView) ?? 'exploitation']));
+  const [ouverts, setOuverts] = useState<Set<string>>(() => new Set([groupeDe(currentView) ?? 'pilier-accueil']));
   const [recherche, setRecherche] = useState(false);
 
   useEffect(() => {

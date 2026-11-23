@@ -47,6 +47,6 @@ describe('saisies', () => {
     expect(erreursExecution({ ...f, reference: 'V', date: '2026-11-18' }, 300, '2026-11-17')).toEqual(['Date d\'exécution dans le futur.']);
   });
   it('route du bon a payer', () => {
-    expect(routeBonAPayer({ source: 'facture_loueur', piece_id: 'f1' })).toBe('#/paiements/nouveau?source=facture_loueur&piece=f1');
+    expect(routeBonAPayer({ source: 'facture_loueur', piece_id: 'f1' })).toBe('/finance/paiements/nouveau?source=facture_loueur&piece=f1');
   });
 });
