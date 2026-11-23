@@ -247,6 +247,7 @@ PR quand la dette diminue ; ne jamais les remonter.
 
 ## Etat connu (2026-11-08, complete le 2026-11-15 : voir le plan maitre pour l'etat a jour)
 
+- Erratum du 2026-11-23 (D-199) : l'exploitation est a la mine de Sangaredi (prefecture de Boke), pas aux monts Nimba ; la ligne suivante garde le texte historique.
 - Contexte d'exploitation (D-011, precise par D-033) : site de Nimba,
   camions semi-remorques loues, 2 chargeuses Caterpillar et 1 pelle ; l'unite
   de facturation (km, heure, tonne, jour, mois, forfait) est choisie engin

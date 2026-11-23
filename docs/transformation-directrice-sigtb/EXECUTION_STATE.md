@@ -4,60 +4,50 @@ A lire en premier a chaque reprise de session.
 
 | Champ | Valeur |
 |---|---|
-| Mandat | Transformation autonome du 2026-11-23 (remplace les instructions precedentes ; seules les operations reelles irreversibles, les depenses, les engagements contractuels et le deploiement en production attendent une autorisation) |
-| Depot de travail | `C:/Users/ELHAMADOUTIDIANEDIAL/Projets/wt-transfo` (worktree git ; le checkout principal est partage avec une autre session) |
-| Branche en cours | `transfo/t2-performance` (depuis `main` apres PR #183) |
-| Lot en cours | T2 (`lots/T2_ECRITURES_SERVEUR_PERFORMANCE.md`) ; restes de T1 : `dossier_financier` et calcul des clauses par version, heures productives exigees a la saisie FP (T1-10), T1-12, T1-15, T1-16 |
-| Decision ouverte | D-192 (consignee dans `docs/SIGTB_2.0_DECISIONS.md`) |
-| Production | Non touchee. Version `cb04383` ; lots T0 et T1 fusionnes ou en cours, non deployes (autorisation requise) |
+| Mandat | Transformation autonome du 2026-11-23 ; seules les operations reelles irreversibles, les depenses, les engagements contractuels et le deploiement en production attendent une autorisation |
+| Methode | Un agent par lot, chacun dans sa copie git (worktree) avec plages de migrations et de tests reservees ; relecture independante par agent avant toute fusion touchant RLS, SECURITY DEFINER, argent ou migration ; rejeu complet seul avant fusion ; fusion par la coordination |
+| Production | Non touchee : version `cb04383`. Tout ce qui suit est FUSIONNE, non DEPLOYE (autorisation du proprietaire requise) |
+| CI GitHub | Ne demarre pas (compte bloque pour facturation, D-015) : seule la CI locale fait foi |
 
-## Lots
+## Livraisons fusionnees (2026-11-23)
 
-| Lot | Etat | Preuve |
-|---|---|---|
-| T0 Fondations | FUSIONNE (PR #181), non deploye | rejeu 132/132, pgTAP 84 fichiers, vitest 403, revue independante |
-| T1 premiere livraison | FUSIONNE apres revue independante, non deploye | voir ci-dessous |
+| PR | Lot | Decision | Preuve |
+|---|---|---|---|
+| #181 | T0 fondations de securite | D-191 | rejeu, pgTAP 88/89/91, revue |
+| #182 | T1 tonnage unique, tarif a la date, controle loueur | D-192 | pgTAP 92/94/95, revue |
+| #183 | Correctif facture CBG, un tarif par voyage | D-192 | pgTAP 96, revue |
+| #184 | T2 chargement differe du tableau de bord | - | bundle initial 614 vers 408 kB |
+| #185 | Restes T1 (clauses, dossier financier, heures productives FP, saisie heritee fermee) | D-193 | pgTAP 97/98, revue |
+| #186 | T2 pagination serveur, code mort | D-194 | 162 e2e, baseline lint 15 |
+| #188 | T2 ecritures serveur des referentiels | D-195 | pgTAP 100-103, revue (fuite du journal corrigee) |
+| #187 | T3 validations, statut de rotation, cloture liee a la facture, delais | D-196 | pgTAP 110-113, revue |
+| #189 | Carte toujours affichee, cadrage Sangaredi | D-199 | e2e |
+| #190 | T6 PWA, file hors ligne IndexedDB par compte, APK de debug | D-198 | vitest 441, e2e hors ligne, 43 tests Android |
 
-## Etat des tickets T1
+Dernier rejeu complet : 150 migrations, 98 fichiers pgTAP verts.
 
-| Ticket | Etat | Preuve |
-|---|---|---|
-| T1-01 tonnage retenu unique | TESTE | migration `20261209090000`, test 92 (10 assertions) |
-| T1-02 vues de realisation | TESTE | meme migration ; tests 10, 41, 46 inchanges et verts |
-| T1-03 lecteurs d'interface | TESTE (tableau de bord, liste des voyages) ; `Operations/EtapeVoyage.tsx` reste sur les colonnes du voyage | `src/lib/tonnage.ts`, vitest 407, e2e verts |
-| T1-04 colonnes heritees declarees non sources | A FAIRE | |
-| T1-05, T1-06 une porte pour le ticket CBG | CLOS SANS CODE | garde unique deja en place, voir `DECISIONS.md` KD-04 revise |
-| T1-07 regrouper les ecrans de pesee | A FAIRE (lot T4, routes) | |
-| Correctif facture CBG : un tarif par voyage | FUSIONNE apres revue independante, non deploye | migration `20261209150000`, test 96 |
-| T1-08 tarif a la date d'operation (facture CBG) | TESTE | migration `20261209130000`, test 94 (9 assertions) |
-| T1-09 meme regle controle loueur | TESTE pour le controle ; `dossier_financier` A FAIRE | migration `20261209140000`, test 95 |
-| T1-10 heures productives exigees a la saisie FP | A FAIRE | le controle rend deja la ligne "a completer" sans elles |
-| T1-11 controle sur heures productives et tolerance | TESTE | test 95 (8 assertions) ; tests 19 et 21 ajustes (heures productives = heures de marche) ; reglage expose dans Parametres |
-| T1-13, T1-14 | CLOS SANS CODE | conserves par D-180 (decision du proprietaire), voir `DECISIONS.md` |
-| T1-12, T1-15, T1-16 | A FAIRE | |
+## En cours
 
-## Lot T2
+| Lot | Etat |
+|---|---|
+| T5 couts et pilotage | Agent en cours (migrations 20261213*, tests 120-129, decision D-197) |
+| T4 routes, pages, charte graphique | A lancer apres T5 (touche tous les ecrans) |
 
-| Ticket | Etat | Preuve |
-|---|---|---|
-| Chargement differe du tableau de bord et de la carte | TESTE, FUSIONNE | bundle initial 408 kB (avant 614 kB) |
-| Pagination serveur dans `PageListe` | A FAIRE | |
-| Fonctions serveur pour les 44 ecritures directes | A FAIRE | doc 07 R-03 |
-| Retrait du code mort (7 fichiers) | A FAIRE | doc 07 R-15 |
+## Restes identifies (a planifier)
 
-## Prochaine action exacte (mise a jour)
+- T2 : 27 ecritures directes restantes (documents d'engin, cuves, ordres de travail et plans preventifs selon KD-09, articles et magasins, controles de depart et reglages, fiche societe et profils, techniques) ; retrait des politiques d'ecriture directe apres bascule (T2-15) ; 6 listes encore chargees en entier.
+- T3 : badge de statut dans la fiche du voyage, ecran de saisie des delais, separation pages Validations et Notifications, T3-11 a T3-14 (binomes, scenario J1, parcours contre vraie base, guide). Signature unique de la facture CBG non codee : D-137 et D-175 l'interdisent, choix au proprietaire (D-196).
+- T6 : copies de lecture par liste et page des saisies hors ligne (apres T4) ; version minimale d'appareil (migration) ; tablette reelle et MDM BLOQUES PAR DEPENDANCE EXTERNE.
+- T7 : sur declencheurs (trois mois de donnees reelles validees, choix de boitier, accord Neemba).
 
-1. T2 : pagination serveur dans `src/components/ui/PageListe` (`.range()`, compte exact, filtres et tri serveur), puis ecritures directes par fonctions serveur, referentiel par referentiel, avec revue independante.
-2. Restes de T1 listes ci-dessus.
+## Prochaine action exacte
 
-## Prochaine action exacte (historique)
-
-1. Lire `test-results/rejeu-t1.log` (rejeu complet) ; corriger toute regression.
-2. Relecture independante (argent) de `20261209130000` et `20261209140000`.
-3. Commit, PR, fusion de la premiere livraison T1 ; puis T1-05 a T1-07 (une porte pour le ticket CBG), T1-13, T1-14, `dossier_financier`, T1-10, T1-03 restant.
+1. A la fin de l'agent T5 : relecture independante, rejeu seul, fusion.
+2. Lancer T4 (routes par pilier, pages, charte graphique, Mon travail) en tranches par pilier.
+3. Puis les restes ci-dessus, dans l'ordre T2, T3, T6.
 
 ## Commande de reprise
 
 ```
-cd C:/Users/ELHAMADOUTIDIANEDIAL/Projets/wt-transfo && git status && git log --oneline -5 && bash scripts/ci-qualite.sh && bash scripts/rejeu-migrations.sh --tests
+cd C:/Users/ELHAMADOUTIDIANEDIAL/Projets/wt-carte && git fetch && git status && git log --oneline -8 origin/main && bash scripts/ci-qualite.sh && bash scripts/rejeu-migrations.sh --tests
 ```
