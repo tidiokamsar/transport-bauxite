@@ -81,5 +81,6 @@ describe('table des routes (lot T4)', () => {
     }
     expect(vues.size).toBeGreaterThan(20);
     for (const v of vues) expect(routeDeVue(v) ?? ANCIENNES_VUES[v], v).toBeDefined();
-  });
+    // Lecture de tout src/ : delai elargi (disque lent, observe 6 a 8 s).
+  }, 30_000);
 });
