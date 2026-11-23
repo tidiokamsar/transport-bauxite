@@ -151,11 +151,11 @@ SELECT is((SELECT en_service FROM public.regles_alertes() WHERE regle = 'control
 SELECT pg_temp.actualiser();
 SELECT is((SELECT count(*)::integer FROM public.alerts WHERE reference_id = '00000000-0000-4000-a680-0000000000d1'), 0,
   'sans seuil saisi, aucune alerte d''immobilisation longue');
-SELECT throws_ok($$INSERT INTO public.settings (key, value, category) VALUES ('alerte_immobilisation_longue_h', '{"value": "-3"}', 'alertes')$$,
+SELECT throws_ok($$SELECT public.definir_reglage('alerte_immobilisation_longue_h', '-3', 'Essai')$$,
   '22023', NULL, 'seuil invalide refuse par valider_reglage');
-SELECT throws_ok($$INSERT INTO public.settings (key, value, category) VALUES ('alerte_immobilisation_longue_h', '{"value": "0"}', 'alertes')$$,
+SELECT throws_ok($$SELECT public.definir_reglage('alerte_immobilisation_longue_h', '0', 'Essai')$$,
   '22023', NULL, 'seuil nul refuse : un seuil d''alerte est strictement positif');
-INSERT INTO public.settings (key, value, category) VALUES ('alerte_immobilisation_longue_h', '{"value": "48"}', 'alertes');
+SELECT public.definir_reglage('alerte_immobilisation_longue_h', '48', 'Seuil d''essai');
 SELECT lives_ok($$SELECT public.actualiser_alertes(true)$$, 'administrateur : actualisation forcee');
 SELECT is((SELECT count(*)::integer FROM public.alerts WHERE regle = 'immobilisation_longue' AND reference_id = '00000000-0000-4000-a680-0000000000d1'), 1,
   'une alerte pour l''immobilisation');
@@ -181,11 +181,11 @@ SELECT is((SELECT count(*)::integer FROM public.alerts WHERE regle = 'voyage_san
 SELECT is((SELECT count(*)::integer FROM public.alerts WHERE regle = 'action_corrective_retard' AND reference_id = '00000000-0000-4000-a680-0000000000f2'), 1,
   'regle action corrective en retard');
 -- Constat 5 : une regle mise hors service leve la condition de ses alertes
-INSERT INTO public.settings (key, value, category) VALUES ('alerte_document_expire_active', '{"value": "false"}', 'alertes');
+SELECT public.definir_reglage('alerte_document_expire_active', 'false', 'Essai');
 SELECT pg_temp.actualiser();
 SELECT is((SELECT count(*)::integer FROM public.alerts WHERE regle = 'document_expire' AND condition_levee_le IS NOT NULL AND status = 'active'), 2,
   'constat 5 : regle hors service, alertes ouvertes marquees condition levee');
-UPDATE public.settings SET value = '{"value": "true"}' WHERE key = 'alerte_document_expire_active';
+SELECT public.definir_reglage('alerte_document_expire_active', 'true', 'Essai');
 SELECT is((SELECT module || ' ' || ecran || ' ' || severity FROM public.alerts WHERE reference_id = '00000000-0000-4000-a680-0000000000d1'),
   'maintenance immobilisations warning', 'alerte rattachee au module, a l''ecran et a la gravite de la regle');
 RESET ROLE;
@@ -265,9 +265,11 @@ RESET ROLE;
 -- 3. Controle avant depart non conforme, condition levee, regle desactivee
 SELECT pg_temp.se_connecter('00000000-0000-4000-a680-000000000001');
 SET LOCAL ROLE authenticated;
+RESET ROLE;  -- mise en place hors API (T2-15 : plus d'ecriture directe)
 UPDATE public.points_controle_depart SET actif = false;
 INSERT INTO public.points_controle_depart (id, libelle, categorie, bloquant, ordre) VALUES
   ('00000000-0000-4000-a680-0000000000e1', 'Freins D-068', 'freinage', true, 1);
+SET LOCAL ROLE authenticated;
 SELECT public.enregistrer_controle_depart('00000000-0000-4000-a680-0000000000b2',
   '[{"point": "00000000-0000-4000-a680-0000000000e1", "resultat": "non_conforme", "observation": "Fuite"}]'::jsonb, p_date => now() - interval '2 hours');
 SELECT pg_temp.actualiser();
@@ -281,7 +283,7 @@ SELECT public.enregistrer_controle_depart('00000000-0000-4000-a680-0000000000b2'
 SELECT pg_temp.actualiser();
 SELECT ok((SELECT condition_levee_le IS NOT NULL AND status = 'active' FROM public.alerts WHERE id = (SELECT id FROM ac)),
   'nouveau controle conforme : condition levee, alerte maintenue jusqu''a resolution');
-INSERT INTO public.settings (key, value, category) VALUES ('alerte_controle_non_conforme_active', '{"value": "false"}', 'alertes');
+SELECT public.definir_reglage('alerte_controle_non_conforme_active', 'false', 'Essai');
 SELECT public.enregistrer_controle_depart('00000000-0000-4000-a680-0000000000b1',
   '[{"point": "00000000-0000-4000-a680-0000000000e1", "resultat": "non_conforme", "observation": "Fuite"}]'::jsonb, p_date => now() - interval '30 minutes');
 SELECT pg_temp.actualiser();

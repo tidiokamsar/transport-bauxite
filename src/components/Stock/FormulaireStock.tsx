@@ -6,6 +6,8 @@ import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulai
 import { ReferentielVide, SansDonnees } from '../ui/Panneau';
 import { lire, trouver } from '../ui/lecture';
 import { useSaisie } from '../ui/pages';
+import { SectionMotif } from '../ui/SectionMotif';
+import { erreurMotif } from '../ui/motifModification';
 import { ecrireRoute, poserAnnonce, routeDetail } from '../ui/routeur';
 import {
   COLONNES_ARTICLE, COLONNES_DEPOT, LIBELLE_SUIVI, MODULE_STOCK, TITRE_SAISIE_STOCK, TYPES_DEPOT, VUE_STOCK,
@@ -17,9 +19,10 @@ import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { FICHES_STOCK, routeImpressionFicheStock, type TypeFicheStock } from './typesFichesStock';
 
 // Saisies du registre des stocks en pleine page (D-044, D-067, D-090) :
-// reservation par sa fonction serveur ; article et depot dans leur table
-// sous RLS, comme l'ecran d'origine (aucune fonction serveur n'existe pour
-// eux : ecart note dans D-090). D-180 : les mouvements et l'inventaire ne se
+// reservation par sa fonction serveur ; article et depot par
+// definir_article_stock et definir_depot (lot T2, D-200 proposee : droit
+// stock, site permis pour un depot, motif obligatoire pour modifier un
+// article, journal). D-180 : les mouvements et l'inventaire ne se
 // saisissent plus ici mais par les fiches du magasin (RenvoiMagasin).
 
 interface Lib { id: string; libelle: string }
@@ -46,6 +49,7 @@ const FormulaireArticle = ({ id }: { id?: string }) => {
   const peutEcrire = useDroitStock();
   const [article, setArticle] = useState<ArticleStock | null>(null);
   const [erreurChargement, setErreurChargement] = useState('');
+  const [motif, setMotif] = useState('');
   const { valeurs: f, poser, modifie, initialiser } = useSaisie({ code: '', nom: '', unite: 'piece', prix: '', seuil: '', suivi: 'aucun' as SuiviArticle });
 
   useEffect(() => {
@@ -65,21 +69,20 @@ const FormulaireArticle = ({ id }: { id?: string }) => {
     ...(!f.nom.trim() ? ['Désignation requise.'] : []),
     ...(f.prix.trim() && entierSaisi(f.prix) === null ? ['Prix de référence : entier en GNF.'] : []),
     ...(f.seuil.trim() && entierSaisi(f.seuil) === null ? ['Seuil : entier positif.'] : []),
+    ...erreurMotif(Boolean(id), motif),
   ];
 
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     const valeurs = { item_code: f.code.trim(), name: f.nom.trim(), unit_of_measure: f.unite.trim() || 'piece',
       unit_price: f.prix.trim() ? entierSaisi(f.prix) : null, minimum_threshold: f.seuil.trim() ? entierSaisi(f.seuil) : 0, suivi: f.suivi || 'aucun' };
+    const { data, error } = await supabase.rpc('definir_article_stock', { p_id: id ?? null, p_donnees: valeurs, p_motif: id ? motif.trim() : null });
+    if (error) return { erreur: error.message };
     if (id) {
-      const { error } = await supabase.from('stock_items').update(valeurs).eq('id', id);
-      if (error) return { erreur: error.message };
       poserAnnonce('Article modifié.');
       return { vers: routeDetail(VUE_STOCK, idRouteStock('article', id)) };
     }
-    const { data, error } = await supabase.from('stock_items').insert(valeurs).select('id');
-    if (error) return { erreur: error.message };
     poserAnnonce('Article créé. Son stock se constitue par une fiche de réception (FRE) ou d\'inventaire (FINV).');
-    const nouveau = ((data ?? []) as { id: string }[])[0]?.id;
+    const nouveau = typeof data === 'string' ? data : null;
     return { vers: nouveau ? routeDetail(VUE_STOCK, idRouteStock('article', nouveau)) : listeOnglet('articles') };
   };
 
@@ -104,6 +107,7 @@ const FormulaireArticle = ({ id }: { id?: string }) => {
           </select>
         </ChampPage>
       </SectionFormulaire>
+      {id && <SectionMotif valeur={motif} onChange={setMotif} />}
     </PageFormulaire>
   );
 };
@@ -125,10 +129,12 @@ const FormulaireDepot = () => {
     ...(!f.nom.trim() ? ['Nom requis.'] : []),
   ];
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
-    const { data, error } = await supabase.from('warehouses').insert({ code: f.code.trim(), name: f.nom.trim(), warehouse_type: f.type || 'main', site_id: f.site || null }).select('id');
+    const { data, error } = await supabase.rpc('definir_depot', {
+      p_id: null, p_donnees: { code: f.code.trim(), name: f.nom.trim(), warehouse_type: f.type || 'main', site_id: f.site || null },
+    });
     if (error) return { erreur: error.message };
     poserAnnonce('Dépôt créé.');
-    const nouveau = ((data ?? []) as { id: string }[])[0]?.id;
+    const nouveau = typeof data === 'string' ? data : null;
     return { vers: nouveau ? routeDetail(VUE_STOCK, idRouteStock('depot', nouveau)) : listeOnglet('depots') };
   };
   return (

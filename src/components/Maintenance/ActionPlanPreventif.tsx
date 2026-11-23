@@ -7,10 +7,9 @@ import { lire, trouver } from '../ui/lecture';
 import { ACTIONS_PLANNING, COLONNES_PLANNING, MODULE_PREVENTIF, VUE_PREVENTIF, actionPlanningInterdite, type ActionPlanning, type Planning } from './preventif';
 
 // Desactivation et reactivation d'un planning preventif en pleine page
-// (D-061, D-090, remplace le window.confirm). Mise a jour de is_active sous
-// RLS comme l'ecran d'origine (aucune fonction serveur) ; aucune colonne ne
-// conserverait un motif : pas de motif demande. Le planning n'est jamais
-// supprime.
+// (D-061, D-090, remplace le window.confirm). Fonction serveur
+// changer_statut_plan_preventif (lot T2, D-200 proposee) : motif obligatoire,
+// conserve au journal des referentiels. Le planning n'est jamais supprime.
 
 export const ActionPlanPreventif = ({ id, action }: { id: string; action: string }) => {
   const { hasPermission } = useAuth();
@@ -44,13 +43,13 @@ export const ActionPlanPreventif = ({ id, action }: { id: string; action: string
       erreurChargement={erreur}
       titre={desactiver ? 'Désactiver le planning' : 'Réactiver le planning'}
       description={desactiver ? 'Le planning reste consultable ; son échéance n\'est plus suivie tant qu\'il est désactivé.' : 'Le planning reprend le suivi de son échéance.'}
-      motif="aucun"
+      motif="obligatoire"
       libelleConfirmer={desactiver ? 'Désactiver' : 'Réactiver'}
       danger={desactiver}
       interdit={planning ? actionPlanningInterdite(a, planning.is_active !== false, peutEcrire) : null}
       messageSucces={desactiver ? 'Planning désactivé.' : 'Planning réactivé.'}
-      onExecuter={async () => {
-        const { error } = await supabase.from('maintenance_schedules').update({ is_active: !desactiver }).eq('id', id);
+      onExecuter={async (motif) => {
+        const { error } = await supabase.rpc('changer_statut_plan_preventif', { p_id: id, p_actif: !desactiver, p_motif: motif });
         return error ? error.message : null;
       }}
     />

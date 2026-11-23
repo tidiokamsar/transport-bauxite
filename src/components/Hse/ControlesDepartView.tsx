@@ -14,6 +14,10 @@ import { CATEGORIES_POINT, RESULTATS_CONTROLE, type PointControle, type Resultat
 // exige, le camion ne part pas au chargement sans controle du jour conforme
 // ou avec reserves. D-180 : le controle se saisit par la fiche FAV
 // (Vehicules et engins) ; cet ecran garde la consultation et le parametrage.
+// Parametrage par fonctions serveur (lot T2, D-200 proposee) :
+// definir_point_controle_depart, changer_statut_point_controle_depart et
+// definir_reglage('controle_depart_exige') ; motif obligatoire pour retirer
+// ou reactiver un point et pour changer l'exigence, conserve au journal.
 
 interface Controle { id: string; vehicle_id: string; driver_id: string | null; effectue_le: string; resultat: string; compteur_km: number | null; note: string | null }
 interface PointRelve { controle_id: string; libelle: string; bloquant: boolean; resultat: ResultatPoint; observation: string | null }
@@ -34,6 +38,7 @@ export const ControlesDepartView = () => {
   const [erreur, setErreur] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [motif, setMotif] = useState('');
 
   const charger = useCallback(async () => {
     const depuis = new Date(Date.now() - 7 * 86_400_000).toISOString();
@@ -70,19 +75,19 @@ export const ControlesDepartView = () => {
     const { error } = await action();
     setBusy(false);
     if (error) { setErreur(error.message); return false; }
-    setMessage(succes); await charger(); return true;
+    setMessage(succes); setMotif(''); await charger(); return true;
   };
-  const ajouterPoint = () => executer(() => supabase.from('points_controle_depart').insert({
-    libelle: nouveauPoint.libelle?.trim(), categorie: nouveauPoint.categorie, bloquant: nouveauPoint.bloquant === 'true',
-    ordre: points.length + 1,
+  const ajouterPoint = () => executer(() => supabase.rpc('definir_point_controle_depart', {
+    p_id: null,
+    p_donnees: { libelle: nouveauPoint.libelle?.trim(), categorie: nouveauPoint.categorie, bloquant: nouveauPoint.bloquant === 'true', ordre: points.length + 1 },
   }), 'Point ajouté.').then((ok) => { if (ok) setNouveauPoint({ categorie: 'freinage', bloquant: 'true' }); });
-  const basculerPoint = (p: PointControle) => executer(() => supabase.from('points_controle_depart').update({ actif: !p.actif }).eq('id', p.id),
+  const basculerPoint = (p: PointControle) => executer(() => supabase.rpc('changer_statut_point_controle_depart', { p_id: p.id, p_actif: !p.actif, p_motif: motif.trim() }),
     p.actif ? 'Point retiré de la liste.' : 'Point réactivé.');
   const basculerExigence = () => {
     const actif = !exige;
     if (!window.confirm(actif ? 'Exiger un contrôle avant départ du jour, conforme ou avec réserves, pour qu\'un camion parte au chargement ?' : 'Lever l\'exigence du contrôle avant départ ?')) return;
-    executer(() => supabase.from('settings').upsert({ key: 'controle_depart_exige', value: { value: String(actif) }, category: 'hse',
-      description: 'Controle avant depart exige au cycle voyage (D-054)' }, { onConflict: 'key' }), actif ? 'Exigence activée.' : 'Exigence levée.');
+    executer(() => supabase.rpc('definir_reglage', { p_cle: 'controle_depart_exige', p_valeur: String(actif), p_motif: motif.trim() }),
+      actif ? 'Exigence activée.' : 'Exigence levée.');
   };
 
   return <div className="space-y-5">
@@ -113,7 +118,7 @@ export const ControlesDepartView = () => {
       {points.length === 0 ? <SansDonnees message="Aucun point défini" /> :
         <ul className="space-y-1 text-sm">{points.map((p) => <li key={p.id} className={`flex items-center justify-between gap-2 ${p.actif ? '' : 'text-stone-400'}`}>
           <span>{p.ordre}. {p.libelle} · {CATEGORIES_POINT[p.categorie] ?? p.categorie} {p.bloquant ? <Puce teinte="rouge">Bloquant</Puce> : <Puce teinte="gris">Non bloquant</Puce>}</span>
-          {estAdmin && <button onClick={() => basculerPoint(p)} className="rounded border border-stone-300 px-2 py-1 text-xs">{p.actif ? 'Retirer' : 'Réactiver'}</button>}
+          {estAdmin && <button onClick={() => basculerPoint(p)} disabled={busy || !motif.trim()} title={motif.trim() ? undefined : 'Saisir d\'abord le motif'} className="rounded border border-stone-300 px-2 py-1 text-xs disabled:opacity-50">{p.actif ? 'Retirer' : 'Réactiver'}</button>}
         </li>)}</ul>}
       {estAdmin && <div className="mt-3 grid gap-2 sm:grid-cols-4">
         <input aria-label="Libellé du point" value={nouveauPoint.libelle ?? ''} onChange={(e) => setNouveauPoint({ ...nouveauPoint, libelle: e.target.value })} placeholder="Freins, pneus, feux…" className="rounded border border-stone-300 px-3 py-2 text-sm" />
@@ -121,9 +126,12 @@ export const ControlesDepartView = () => {
         <select aria-label="Point bloquant" value={nouveauPoint.bloquant} onChange={(e) => setNouveauPoint({ ...nouveauPoint, bloquant: e.target.value })} className="rounded border border-stone-300 px-3 py-2 text-sm"><option value="true">Bloquant</option><option value="false">Non bloquant</option></select>
         <button disabled={busy || !nouveauPoint.libelle?.trim()} onClick={ajouterPoint} className="rounded-lg border border-stone-300 px-3 py-2 text-sm disabled:opacity-50">Ajouter le point</button>
       </div>}
+      {estAdmin && <label className="mt-4 block text-sm">Motif (retrait ou réactivation d'un point, exigence au départ) *
+        <input aria-label="Motif du changement" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Conservé au journal" className="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm" />
+      </label>}
       {estAdmin && <div className="mt-4 flex items-center gap-3 text-sm">
         <span>Contrôle exigé au départ : {exige ? <Puce teinte="vert">Oui</Puce> : <Puce teinte="gris">Non</Puce>}</span>
-        <button onClick={basculerExigence} className="rounded border border-stone-300 px-2 py-1 text-xs">{exige ? 'Lever l\'exigence' : 'Exiger'}</button>
+        <button onClick={basculerExigence} disabled={busy || !motif.trim()} title={motif.trim() ? undefined : 'Saisir d\'abord le motif'} className="rounded border border-stone-300 px-2 py-1 text-xs disabled:opacity-50">{exige ? 'Lever l\'exigence' : 'Exiger'}</button>
       </div>}
     </Panneau>
   </div>;

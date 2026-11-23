@@ -104,15 +104,18 @@ SELECT is((SELECT motif FROM public.journal_comptes WHERE utilisateur = '0000000
   'Charge de contrats, tous sites', 'choix global journalise avec son motif');
 SELECT throws_ok($$SELECT public.definir_site_compte('00000000-0000-4000-e790-000000000005', gen_random_uuid())$$,
   '22023', 'Site inconnu ou inactif', 'site inconnu refuse');
-SELECT throws_ok($$UPDATE public.profiles SET site_id = NULL WHERE id = '00000000-0000-4000-e790-000000000003'$$,
-  '42501', NULL, 'site d''un compte non modifiable par update direct');
-SELECT throws_ok($$UPDATE public.profiles SET status = 'inactive' WHERE id = '00000000-0000-4000-e790-000000000003'$$,
-  '42501', NULL, 'statut non modifiable par update direct');
-SELECT throws_ok($$UPDATE public.profiles SET role = 'driver' WHERE id = '00000000-0000-4000-e790-000000000001'$$,
+-- T2-15 (D-200 proposee) : plus d'ecriture directe des profils ; le profil
+-- passe par modifier_profil_utilisateur (liste blanche), le role par
+-- changer_role_compte (motif, jamais le sien).
+SELECT throws_ok($$SELECT public.modifier_profil_utilisateur('00000000-0000-4000-e790-000000000003', '{"site_id":null}'::jsonb, 'Essai')$$,
+  '42501', NULL, 'site d''un compte non modifiable hors definir_site_compte');
+SELECT throws_ok($$SELECT public.modifier_profil_utilisateur('00000000-0000-4000-e790-000000000003', '{"status":"inactive"}'::jsonb, 'Essai')$$,
+  '42501', NULL, 'statut non modifiable hors desactiver_compte');
+SELECT throws_ok($$SELECT public.changer_role_compte('00000000-0000-4000-e790-000000000001', 'driver', 'Essai')$$,
   '42501', NULL, 'un administrateur ne change pas son propre role');
--- Retrogradation d'un autre administrateur par l'API (UserModal) : la garde
--- INVOKER compte les administrateurs restants sous le role authenticated.
-SELECT lives_ok($$UPDATE public.profiles SET role = 'director' WHERE id = '00000000-0000-4000-e790-000000000002'$$,
+-- Retrogradation d'un autre administrateur (UserModal) : garde_comptes
+-- compte les administrateurs restants.
+SELECT lives_ok($$SELECT public.changer_role_compte('00000000-0000-4000-e790-000000000002', 'director', 'Passage a la direction')$$,
   'A retrograde l''administrateur B (D reste actif)');
 SELECT is((SELECT role::text FROM public.profiles WHERE id = '00000000-0000-4000-e790-000000000002'), 'director',
   'retrogradation enregistree');
@@ -164,8 +167,8 @@ SELECT throws_ok($$UPDATE public.profiles SET role = 'director' WHERE id = '0000
 SELECT is((SELECT count(*)::int FROM public.profiles WHERE role = 'admin' AND status = 'active'), 1, 'un administrateur actif demeure');
 SELECT pg_temp.se_connecter('00000000-0000-4000-e790-000000000001');
 SET LOCAL ROLE authenticated;
-SELECT throws_ok($$UPDATE public.profiles SET role = 'director' WHERE id = '00000000-0000-4000-e790-000000000001'$$,
-  '42501', 'Dernier administrateur actif : il garde son role et son statut',
+SELECT throws_ok($$SELECT public.changer_role_compte('00000000-0000-4000-e790-000000000001', 'director', 'Essai')$$,
+  '42501', 'Votre propre role ne se modifie pas : un autre administrateur le fait',
   'dernier administrateur : retrogradation par l''API refusee avec un message clair');
 RESET ROLE;
 SELECT pg_temp.se_connecter(NULL);

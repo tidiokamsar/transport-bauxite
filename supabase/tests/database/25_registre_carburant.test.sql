@@ -39,9 +39,11 @@ DELETE FROM public.settings WHERE key = 'carburant_validation_separee';
 -- A : referentiel et ouverture
 SELECT pg_temp.se_connecter('00000000-0000-4000-9700-000000000001');
 SET LOCAL ROLE authenticated;
+RESET ROLE;  -- mise en place hors API (T2-15 : plus d'ecriture directe)
 INSERT INTO public.stockages_carburant (id, code, libelle, type, site_id, capacite_litres, cree_par) VALUES
   ('00000000-0000-4000-9700-0000000000c1', 'TEST-CUVE', 'Cuve test', 'cuve_fixe', '00000000-0000-4000-9700-0000000000a1', 30000, '00000000-0000-4000-9700-000000000001'),
   ('00000000-0000-4000-9700-0000000000c2', 'TEST-CIT', 'Citerne test', 'citerne_mobile', '00000000-0000-4000-9700-0000000000a1', 5000, '00000000-0000-4000-9700-000000000001');
+SET LOCAL ROLE authenticated;
 SELECT is((SELECT solde_litres FROM public.v_stocks_carburant WHERE code = 'TEST-CUVE'), NULL::numeric,
   'sans inventaire : solde sans donnees');
 CREATE TEMP TABLE inv1 AS SELECT public.saisir_inventaire_carburant('00000000-0000-4000-9700-0000000000c1', now() - interval '3 hours', 1000, 'jauge') AS id;

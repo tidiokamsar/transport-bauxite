@@ -65,6 +65,7 @@ SELECT throws_ok($$ SELECT public.definir_delai_fiche('FR', 'saisie', 2, NULL) $
 SELECT lives_ok($$ SELECT public.definir_delai_fiche('FR', 'saisie', 2, 'Delai de saisie de la FR') $$, 'delai de saisie FR : 2 h');
 SELECT is((SELECT apres FROM public.journal_delais_fiches WHERE cle = 'delai_fiche_fr_saisie_h' ORDER BY id DESC LIMIT 1), 2,
   'modification journalisee');
+RESET ROLE;  -- controle du declencheur hors API (T2-15 : plus d'ecriture directe)
 SELECT throws_ok($$ UPDATE public.settings SET value = '{"value": "abc"}'::jsonb WHERE key = 'delai_fiche_fr_saisie_h' $$,
   '22023', NULL, 'valeur non entiere refusee par le reglage');
 RESET ROLE;

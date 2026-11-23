@@ -5,6 +5,8 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
 import { ReferentielVide } from '../ui/Panneau';
 import { useSaisie } from '../ui/pages';
+import { SectionMotif } from '../ui/SectionMotif';
+import { erreurMotif } from '../ui/motifModification';
 import { poserAnnonce, routeDetail, routeListe } from '../ui/routeur';
 import {
   ATELIERS_ORDRE, MODULE_ORDRES, PRIORITES_ORDRE, TYPES_ORDRE, VUE_ORDRES, erreursOrdre, modificationOrdreInterdite, saisieDepuisOrdre, valeursOrdre,
@@ -12,10 +14,11 @@ import {
 } from './ordres';
 
 // Creation et modification d'un ordre de travail en pleine page (D-061,
-// D-090). Ecriture dans maintenance_orders sous RLS et droits de colonne,
-// comme l'ecran d'origine (aucune fonction serveur de saisie) : le numero et
-// les gardes d'etat sont tenus par le declencheur garde_ordre_travail. Le
-// statut ne se modifie pas ici : il passe par les actions de la fiche.
+// D-090). Ecriture par la fonction serveur definir_ordre_travail (lot T2,
+// D-200 proposee) : droit maintenance, perimetre de l'engin et du site,
+// motif obligatoire pour modifier un ordre enregistre, journal ; le numero
+// et les gardes d'etat restent tenus par le declencheur garde_ordre_travail.
+// Le statut ne se modifie pas ici : il passe par les actions de la fiche.
 
 interface Engin { id: string; registration: string; brand_model: string }
 interface Lib { id: string; libelle: string }
@@ -26,6 +29,7 @@ export const FormulaireOrdre = ({ ordre, chargement, erreurChargement }: { ordre
   const [engins, setEngins] = useState<Engin[] | null>(null);
   const [sites, setSites] = useState<Lib[]>([]);
   const [erreurRef, setErreurRef] = useState('');
+  const [motif, setMotif] = useState('');
   const { valeurs: f, poser, modifie } = useSaisie(saisieDepuisOrdre(ordre));
 
   useEffect(() => {
@@ -40,22 +44,21 @@ export const FormulaireOrdre = ({ ordre, chargement, erreurChargement }: { ordre
   }, []);
 
   const interdit = ordre ? modificationOrdreInterdite(ordre.status, peutEcrire) : (peutEcrire ? null : 'Droit d\'écriture sur la maintenance requis.');
-  const erreurs = [...(interdit ? [interdit] : []), ...erreursOrdre(f)];
+  const erreurs = [...(interdit ? [interdit] : []), ...erreursOrdre(f), ...erreurMotif(Boolean(ordre), motif)];
   const reference = ordre?.work_order_number ?? ordre?.title ?? undefined;
 
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     const valeurs = valeursOrdre(f);
+    const { data, error } = await supabase.rpc('definir_ordre_travail', {
+      p_id: ordre?.id ?? null, p_donnees: valeurs, p_motif: ordre ? motif.trim() : null,
+    });
+    if (error) return { erreur: error.message };
     if (ordre) {
-      const { error } = await supabase.from('maintenance_orders').update({ ...valeurs, updated_at: new Date().toISOString() }).eq('id', ordre.id);
-      if (error) return { erreur: error.message };
       poserAnnonce('Ordre modifié.');
       return { vers: routeDetail(VUE_ORDRES, ordre.id) };
     }
-    const { data, error } = await supabase.from('maintenance_orders')
-      .insert({ ...valeurs, status: 'open', request_date: new Date().toISOString().slice(0, 10) }).select('id');
-    if (error) return { erreur: error.message };
     poserAnnonce('Ordre créé : son numéro est attribué par le serveur.');
-    const id = ((data ?? []) as { id: string }[])[0]?.id;
+    const id = typeof data === 'string' ? data : null;
     return { vers: id ? routeDetail(VUE_ORDRES, id) : routeListe(VUE_ORDRES) };
   };
 
@@ -136,6 +139,7 @@ export const FormulaireOrdre = ({ ordre, chargement, erreurChargement }: { ordre
           <textarea value={f.notes} onChange={(e) => poser('notes', e.target.value)} rows={3} className={CHAMP_FENETRE} />
         </ChampPage>
       </SectionFormulaire>
+      {ordre && <SectionMotif valeur={motif} onChange={setMotif} />}
     </PageFormulaire>
   );
 };

@@ -16,6 +16,8 @@ import { SANS_SITE } from '../ui/referentiels';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
 import { useSaisie } from '../ui/pages';
+import { SectionMotif } from '../ui/SectionMotif';
+import { erreurMotif } from '../ui/motifModification';
 import { poserAnnonce, routeAction, routeDetail, routeListe, routeModifier } from '../ui/routeur';
 import { exportToCSV } from '../../lib/exports';
 import { LIBELLE_STATUT_DECISION, MODULE_STOCKS, VUE_LIVRAISONS, VUE_STOCKS, erreursStockage, idRoute, lireNombre } from './carburant';
@@ -25,10 +27,11 @@ import { LiensFichesCuve } from './ImpressionFicheCuve';
 import { routeImpressionFicheCuve } from './fichesCuve';
 
 // Fiche, saisie et activation d'un stockage de carburant (D-041, D-090).
-// Le referentiel des stockages s'ecrit sur la table sous RLS
-// (has_module_write('fuel') et site_permis), seule ecriture directe admise
-// par le registre : code, type et site sont figes apres creation ;
-// l'activation ne conserve pas de motif (aucune colonne).
+// Le referentiel des stockages s'ecrit par les fonctions serveur
+// definir_stockage_carburant et changer_statut_stockage_carburant (lot T2,
+// D-200 proposee) : droit carburant et site permis, code, type et site figes
+// apres creation, motif obligatoire pour modifier, desactiver ou reactiver
+// (journal_referentiels), desactivation refusee tant que le solde n'est pas nul.
 
 interface Stockage { id: string; code: string; libelle: string; type: Stock['type']; site_id: string; capacite_litres: number; seuil_alerte_litres: number | null; actif: boolean; cree_par: string | null; cree_le: string }
 const COLONNES_STOCKAGE = 'id, code, libelle, type, site_id, capacite_litres, seuil_alerte_litres, actif, cree_par, cree_le';
@@ -160,7 +163,7 @@ export const FicheStockage = ({ id }: { id: string }) => {
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={mouvements.erreur || inventaires.erreur}
             source="stockages_carburant (déclaration), inventaires_carburant, mouvements_carburant (saisies et décisions)"
-            absent="Les modifications du libellé, de la capacité, du seuil et de l'activation ne sont pas journalisées par le serveur (écart noté)." />
+            absent="Les modifications du libellé, de la capacité, du seuil et de l'activation sont journalisées par le serveur (journal des référentiels, motif conservé)." />
         ) },
         { id: 'pieces', libelle: 'Pièces jointes', contenu: <OngletPieces objetType={null} objetId={id} peutDeposer={false} libelleObjet="un stockage de carburant" /> },
       ]}
@@ -174,6 +177,7 @@ export const FormulaireStockage = ({ id }: { id?: string }) => {
   const [stockage, setStockage] = useState<Stockage | null>(null);
   const [sites, setSites] = useState<{ id: string; name: string }[] | null>(null);
   const [erreurChargement, setErreurChargement] = useState('');
+  const [motif, setMotif] = useState('');
   const { valeurs: f, poser, modifie, initialiser } = useSaisie({ code: '', libelle: '', type: 'cuve_fixe', site: '', capacite: '', seuil: '' });
 
   useEffect(() => {
@@ -190,20 +194,22 @@ export const FormulaireStockage = ({ id }: { id?: string }) => {
     });
   }, [id, initialiser]);
 
-  const erreurs = [...(!peutEcrire ? ['Droit d\'écriture sur le carburant requis.'] : []), ...erreursStockage(f, creation)];
+  const erreurs = [...(!peutEcrire ? ['Droit d\'écriture sur le carburant requis.'] : []), ...erreursStockage(f, creation), ...erreurMotif(!creation, motif)];
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     const seuil = f.seuil.trim() === '' ? null : lireNombre(f.seuil);
     if (creation) {
-      const { data, error } = await supabase.from('stockages_carburant').insert({
-        code: f.code.trim(), libelle: f.libelle.trim(), type: f.type, site_id: f.site, capacite_litres: lireNombre(f.capacite), seuil_alerte_litres: seuil,
-      }).select('id');
+      const { data, error } = await supabase.rpc('definir_stockage_carburant', {
+        p_id: null,
+        p_donnees: { code: f.code.trim(), libelle: f.libelle.trim(), type: f.type, site_id: f.site, capacite_litres: lireNombre(f.capacite), seuil_alerte_litres: seuil },
+      });
       if (error) return { erreur: error.message };
       poserAnnonce('Stockage créé. Saisissez son inventaire d\'ouverture : le stock reste « sans données » jusqu\'à sa validation.');
-      const nouvelId = ((data ?? []) as { id: string }[])[0]?.id;
+      const nouvelId = typeof data === 'string' ? data : null;
       return { vers: nouvelId ? routeDetail(VUE_STOCKS, nouvelId) : routeListe(VUE_STOCKS) };
     }
-    const { error } = await supabase.from('stockages_carburant')
-      .update({ libelle: f.libelle.trim(), capacite_litres: lireNombre(f.capacite), seuil_alerte_litres: seuil }).eq('id', id);
+    const { error } = await supabase.rpc('definir_stockage_carburant', {
+      p_id: id, p_donnees: { libelle: f.libelle.trim(), capacite_litres: lireNombre(f.capacite), seuil_alerte_litres: seuil }, p_motif: motif.trim(),
+    });
     if (error) return { erreur: error.message };
     poserAnnonce('Stockage mis à jour.');
     return { vers: routeDetail(VUE_STOCKS, id) };
@@ -250,6 +256,7 @@ export const FormulaireStockage = ({ id }: { id?: string }) => {
           <input inputMode="decimal" value={f.seuil} onChange={(e) => poser('seuil', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
       </SectionFormulaire>
+      {!creation && <SectionMotif valeur={motif} onChange={setMotif} />}
     </PageFormulaire>
   );
 };
@@ -281,17 +288,17 @@ export const ActionStockage = ({ id, action }: { id: string; action: string }) =
       id={id}
       titre={`${desactiver ? 'Désactiver' : 'Réactiver'} le stockage ${stockage?.code ?? ''}`.trim()}
       description={desactiver
-        ? 'Un stockage inactif ne reçoit plus de réception, de transfert ni de distribution ; son registre reste consultable. Aucun motif n\'est conservé par le serveur (pas de colonne).'
-        : 'Le stockage peut de nouveau recevoir des mouvements.'}
-      motif="aucun"
+        ? 'Un stockage inactif ne reçoit plus de réception, de transfert ni de distribution ; son registre reste consultable. Désactivation refusée tant que le solde calculé n\'est pas nul ; motif conservé au journal.'
+        : 'Le stockage peut de nouveau recevoir des mouvements ; motif conservé au journal.'}
+      motif="obligatoire"
       libelleConfirmer={desactiver ? 'Désactiver' : 'Réactiver'}
       danger={desactiver}
       interdit={interdit}
       chargement={chargement}
       erreurChargement={erreur}
       messageSucces={desactiver ? 'Stockage désactivé.' : 'Stockage réactivé.'}
-      onExecuter={async () => {
-        const { error } = await supabase.from('stockages_carburant').update({ actif: !desactiver }).eq('id', id);
+      onExecuter={async (motif) => {
+        const { error } = await supabase.rpc('changer_statut_stockage_carburant', { p_id: id, p_actif: !desactiver, p_motif: motif });
         return error ? error.message : null;
       }}
     />

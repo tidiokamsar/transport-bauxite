@@ -5,14 +5,17 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
 import { ReferentielVide } from '../ui/Panneau';
 import { useSaisie } from '../ui/pages';
+import { SectionMotif } from '../ui/SectionMotif';
+import { erreurMotif } from '../ui/motifModification';
 import { poserAnnonce, routeDetail, routeListe } from '../ui/routeur';
 import { MODULE_PREVENTIF, TYPES_PLANNING, VUE_PREVENTIF, erreursPlanning, saisieDepuisPlanning, valeursPlanning, type Planning } from './preventif';
 import { chargerLocationsEngins, type LocationEngin } from './locationsEngins';
 
 // Creation et modification d'un planning preventif en pleine page (D-061,
-// D-090). Ecriture dans maintenance_schedules sous RLS (droit maintenance),
-// comme l'ecran d'origine : aucune fonction serveur de saisie n'existe.
-// L'activation se change par les actions de la fiche.
+// D-090). Ecriture par la fonction serveur definir_plan_preventif (lot T2,
+// D-200 proposee) : droit maintenance, engin du perimetre, motif obligatoire
+// pour modifier un planning enregistre, journal. L'activation se change par
+// les actions de la fiche.
 
 interface Engin { id: string; registration: string; brand_model: string }
 
@@ -22,6 +25,7 @@ export const FormulairePlanning = ({ planning, chargement, erreurChargement }: {
   const [engins, setEngins] = useState<Engin[] | null>(null);
   const [locations, setLocations] = useState<Map<string, LocationEngin>>(new Map());
   const [erreurRef, setErreurRef] = useState('');
+  const [motif, setMotif] = useState('');
   const { valeurs: f, poser, modifie } = useSaisie(saisieDepuisPlanning(planning));
 
   useEffect(() => {
@@ -32,22 +36,22 @@ export const FormulairePlanning = ({ planning, chargement, erreurChargement }: {
     });
   }, []);
 
-  const erreurs = [...(peutEcrire ? [] : ['Droit d\'écriture sur la maintenance requis.']), ...erreursPlanning(f)];
+  const erreurs = [...(peutEcrire ? [] : ['Droit d\'écriture sur la maintenance requis.']), ...erreursPlanning(f), ...erreurMotif(Boolean(planning), motif)];
   const location = f.engin ? locations.get(f.engin) : undefined;
   const types = TYPES_PLANNING.includes(f.type) || !f.type ? TYPES_PLANNING : [f.type, ...TYPES_PLANNING];
 
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     const valeurs = valeursPlanning(f);
+    const { data, error } = await supabase.rpc('definir_plan_preventif', {
+      p_id: planning?.id ?? null, p_donnees: valeurs, p_motif: planning ? motif.trim() : null,
+    });
+    if (error) return { erreur: error.message };
     if (planning) {
-      const { error } = await supabase.from('maintenance_schedules').update(valeurs).eq('id', planning.id);
-      if (error) return { erreur: error.message };
       poserAnnonce('Planning modifié.');
       return { vers: routeDetail(VUE_PREVENTIF, planning.id) };
     }
-    const { data, error } = await supabase.from('maintenance_schedules').insert({ ...valeurs, is_active: true }).select('id');
-    if (error) return { erreur: error.message };
     poserAnnonce('Planning créé.');
-    const id = ((data ?? []) as { id: string }[])[0]?.id;
+    const id = typeof data === 'string' ? data : null;
     return { vers: id ? routeDetail(VUE_PREVENTIF, id) : routeListe(VUE_PREVENTIF) };
   };
 
@@ -109,6 +113,7 @@ export const FormulairePlanning = ({ planning, chargement, erreurChargement }: {
           <input type="date" value={f.derniereDate} onChange={(e) => poser('derniereDate', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
       </SectionFormulaire>
+      {planning && <SectionMotif valeur={motif} onChange={setMotif} />}
     </PageFormulaire>
   );
 };

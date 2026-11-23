@@ -93,16 +93,22 @@ test.describe('Corrections des ecrans herites (D-061)', () => {
     await expect(page.getByText('Inconnue', { exact: true })).toBeVisible();
     await expect(page.getByText('Non saisie')).toBeVisible();
 
-    // Fiche et desactivation en pleine page (D-090) : le planning n'est jamais supprime.
-    const ecritures: { methode: string; corps: unknown }[] = [];
-    page.on('request', (r) => { if (r.url().includes('/rest/v1/maintenance_schedules') && r.method() !== 'GET') ecritures.push({ methode: r.method(), corps: r.postDataJSON() }); });
+    // Fiche et desactivation en pleine page (D-090) : le planning n'est jamais
+    // supprime ; fonction serveur motivee (lot T2, D-200 proposee).
+    const ecritures: string[] = [];
+    page.on('request', (r) => { if (r.url().includes('/rest/v1/maintenance_schedules') && r.method() !== 'GET') ecritures.push(r.method()); });
+    const appels = await capturer(page, ['changer_statut_plan_preventif']);
     await page.getByRole('button', { name: 'Fiche Vidange 500 h' }).click();
     const fiche = page.getByRole('article', { name: 'Fiche Vidange 500 h' });
     await expect(fiche.getByRole('link', { name: 'Réactiver' })).toHaveCount(0);
     await fiche.getByRole('link', { name: 'Désactiver' }).click();
-    await page.getByRole('form', { name: 'Désactiver le planning' }).getByRole('button', { name: 'Désactiver' }).click();
-    await expect.poll(() => ecritures.length).toBe(1);
-    expect(ecritures[0]).toMatchObject({ methode: 'PATCH', corps: { is_active: false } });
+    const action = page.getByRole('form', { name: 'Désactiver le planning' });
+    await expect(action.getByRole('button', { name: 'Désactiver' })).toBeDisabled();
+    await action.getByLabel('Motif *').fill('Engin restitué au loueur');
+    await action.getByRole('button', { name: 'Désactiver' }).click();
+    await expect.poll(() => appels.length).toBe(1);
+    expect(appels[0].corps).toMatchObject({ p_id: 's1', p_actif: false, p_motif: 'Engin restitué au loueur' });
+    expect(ecritures).toHaveLength(0);
   });
 
   test('presences : correction par nouvelle saisie et annulation motivee', async ({ page }) => {
@@ -151,9 +157,10 @@ test.describe('Corrections des ecrans herites (D-061)', () => {
   test('parametres : reglages lus par le serveur, plus de cle API fictive', async ({ page }) => {
     await simulerApi(page, { profiles: PROFIL, settings: [{ key: 'achats_validation_separee', value: { value: 'true' } }] });
     const envois: Record<string, unknown>[] = [];
-    await page.route('**/rest/v1/settings*', (route) => {
-      if (route.request().method() === 'POST') { envois.push(route.request().postDataJSON() as Record<string, unknown>); return route.fulfill({ status: 201, body: '' }); }
-      return route.fallback();
+    // Ecriture par definir_reglage (lot T2, D-200 proposee) : motif obligatoire.
+    await page.route('**/rest/v1/rpc/definir_reglage', (route) => {
+      envois.push(route.request().postDataJSON() as Record<string, unknown>);
+      return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
     });
     await aller(page, null, 'Paramètres');
     await page.getByRole('button', { name: 'Général', exact: true }).click();
@@ -168,8 +175,12 @@ test.describe('Corrections des ecrans herites (D-061)', () => {
     await expect(tol).toContainText('Absent : 0 t');
     await tol.getByLabel('Tolérance de poids CBG').fill('0.5');
     await tol.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByRole('alert')).toContainText('Motif du changement obligatoire');
+    expect(envois).toHaveLength(0);
+    await page.getByLabel('Motif du changement de réglage').fill('Tolérance convenue avec CBG');
+    await tol.getByRole('button', { name: 'Enregistrer' }).click();
     await expect.poll(() => envois.length).toBe(1);
-    expect(envois[0]).toMatchObject({ key: 'tolerance_poids_cbg_t', value: { value: '0.5' } });
+    expect(envois[0]).toMatchObject({ p_cle: 'tolerance_poids_cbg_t', p_valeur: '0.5', p_motif: 'Tolérance convenue avec CBG' });
 
     for (const cle of ['Carburant : validation par une autre personne', 'Distances : validation par une autre personne', 'Paiements : approbation par une autre personne']) {
       await expect(page.getByRole('listitem', { name: `Réglage ${cle}` }).getByLabel(cle)).toBeVisible();

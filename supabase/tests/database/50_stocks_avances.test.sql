@@ -172,7 +172,7 @@ SELECT lives_ok($$SELECT public.annuler_mouvement_stock((SELECT id FROM sortie_l
 SELECT is((SELECT string_agg(code || '=' || quantite, ' ' ORDER BY code) FROM public.v_stock_lots
             WHERE stock_item_id = '00000000-0000-4000-d067-0000000000e2' AND warehouse_id = '00000000-0000-4000-d067-0000000000c1'),
   'L1=3 L2=1', 'le contre-mouvement reprend les lots de l''original');
-SELECT throws_ok($$UPDATE public.stock_items SET suivi = 'aucun' WHERE id = '00000000-0000-4000-d067-0000000000e2'$$,
+SELECT throws_ok($$SELECT public.definir_article_stock('00000000-0000-4000-d067-0000000000e2', '{"suivi":"aucun"}'::jsonb, 'Essai')$$,
   '22023', NULL, 'mode de suivi non modifiable tant qu''il reste du stock');
 
 SELECT lives_ok($$SELECT public.mouvement_stock('00000000-0000-4000-d067-0000000000e3', 'entry', 2, NULL, '00000000-0000-4000-d067-0000000000c1',

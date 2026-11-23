@@ -18,7 +18,6 @@ interface AuthContextType {
   permissions: Permission[];
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, fullName: string, role: string) => Promise<void>;
   signOut: () => Promise<void>;
   /** sansDelegation : droit propre seulement (un droit recu ne se redelegue pas, D-064). */
   hasPermission: (module: string, action: 'view' | 'create' | 'edit' | 'delete' | 'approve', sansDelegation?: boolean) => boolean;
@@ -98,7 +97,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       await fetchPermissions(data.role);
       await fetchDroitsSpecifiques(userId);
       await fetchDelegationsRecues(userId);
-      await updateLastLogin(userId);
+      await updateLastLogin();
     }
   };
 
@@ -147,11 +146,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setPermissions(data || []);
   };
 
-  const updateLastLogin = async (userId: string) => {
-    await supabase
-      .from('profiles')
-      .update({ last_login: new Date().toISOString() })
-      .eq('id', userId);
+  // Derniere connexion de l'appelant seulement (marquer_connexion, lot T2,
+  // D-200 proposee) ; l'echec n'empeche pas la connexion.
+  const updateLastLogin = async () => {
+    await supabase.rpc('marquer_connexion');
   };
 
   const rafraichirDelegations = useCallback(async () => {
@@ -300,27 +298,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (error) throw error;
   };
 
-  const signUp = async (email: string, password: string, fullName: string, role: string) => {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-    });
-
-    if (error) throw error;
-
-    if (data.user) {
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .insert({
-          id: data.user.id,
-          full_name: fullName,
-          role: role,
-        });
-
-      if (profileError) throw profileError;
-    }
-  };
-
   const signOut = async () => {
     try {
       await supabase.auth.signOut();
@@ -344,7 +321,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         permissions,
         loading,
         signIn,
-        signUp,
         signOut,
         hasPermission,
         canAccessModule,
