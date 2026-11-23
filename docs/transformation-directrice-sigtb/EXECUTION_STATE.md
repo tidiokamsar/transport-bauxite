@@ -6,8 +6,8 @@ A lire en premier a chaque reprise de session.
 |---|---|
 | Mandat | Transformation autonome du 2026-11-23 (remplace les instructions precedentes ; seules les operations reelles irreversibles, les depenses, les engagements contractuels et le deploiement en production attendent une autorisation) |
 | Depot de travail | `C:/Users/ELHAMADOUTIDIANEDIAL/Projets/wt-transfo` (worktree git ; le checkout principal est partage avec une autre session) |
-| Branche en cours | `transfo/t1-une-porte` (depuis `main` `ed0a068`, apres fusion du lot T0, PR #181) |
-| Lot en cours | T1 Une porte par donnee (`lots/T1_UNE_PORTE_PAR_DONNEE.md`), premiere livraison |
+| Branche en cours | `transfo/t2-performance` (depuis `main` apres PR #183) |
+| Lot en cours | T2 (`lots/T2_ECRITURES_SERVEUR_PERFORMANCE.md`) ; restes de T1 : `dossier_financier` et calcul des clauses par version, heures productives exigees a la saisie FP (T1-10), T1-12, T1-15, T1-16 |
 | Decision ouverte | D-192 (consignee dans `docs/SIGTB_2.0_DECISIONS.md`) |
 | Production | Non touchee. Version `cb04383` ; lots T0 et T1 fusionnes ou en cours, non deployes (autorisation requise) |
 
@@ -36,7 +36,21 @@ A lire en premier a chaque reprise de session.
 | T1-13, T1-14 | CLOS SANS CODE | conserves par D-180 (decision du proprietaire), voir `DECISIONS.md` |
 | T1-12, T1-15, T1-16 | A FAIRE | |
 
-## Prochaine action exacte
+## Lot T2
+
+| Ticket | Etat | Preuve |
+|---|---|---|
+| Chargement differe du tableau de bord et de la carte | TESTE, FUSIONNE | bundle initial 408 kB (avant 614 kB) |
+| Pagination serveur dans `PageListe` | A FAIRE | |
+| Fonctions serveur pour les 44 ecritures directes | A FAIRE | doc 07 R-03 |
+| Retrait du code mort (7 fichiers) | A FAIRE | doc 07 R-15 |
+
+## Prochaine action exacte (mise a jour)
+
+1. T2 : pagination serveur dans `src/components/ui/PageListe` (`.range()`, compte exact, filtres et tri serveur), puis ecritures directes par fonctions serveur, referentiel par referentiel, avec revue independante.
+2. Restes de T1 listes ci-dessus.
+
+## Prochaine action exacte (historique)
 
 1. Lire `test-results/rejeu-t1.log` (rejeu complet) ; corriger toute regression.
 2. Relecture independante (argent) de `20261209130000` et `20261209140000`.

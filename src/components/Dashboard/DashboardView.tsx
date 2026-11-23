@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, CheckCircle2, Download, Fuel, Info, Mountain, Printer, Target, Truck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { exportToCSV, imprimerTableau } from '../../lib/exports';
@@ -10,7 +10,9 @@ import { Embleme, NOM_PRODUIT } from '../Brand/Marque';
 import { Panneau, Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { Anneau, BarresProduction, Donut } from './Graphiques';
 import { chargerTonnages, type TonnageVoyage } from '../../lib/tonnage';
-import { CarteFlotte, type PositionAffichee } from './CarteFlotte';
+import type { PositionAffichee } from './CarteFlotte';
+// La carte (Leaflet) est chargee seulement quand le panneau s'affiche.
+const CarteFlotte = lazy(() => import('./CarteFlotte').then((m) => ({ default: m.CarteFlotte })));
 import {
   bilanVoyages, debutJour, disponibilite, formatNombre, repartitionFlotte, tonnageVoyage,
   tonnesParHeure, variation, type VoyageTermine,
@@ -429,7 +431,9 @@ export const DashboardView = () => {
 
         <Panneau titre="Suivi temps réel de la flotte" className="xl:col-span-5">
           <div className="relative h-64 overflow-hidden rounded-xl">
-            <CarteFlotte positions={calculs.positions} />
+            <Suspense fallback={<div className="h-full w-full animate-pulse rounded-xl bg-stone-100" aria-label="Chargement de la carte" />}>
+              <CarteFlotte positions={calculs.positions} />
+            </Suspense>
             {calculs.positions.length === 0 && (
               <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-white/90 px-3 py-2 text-center text-sm text-stone-600 shadow">
                 Sans données : aucune position visible avec vos droits
