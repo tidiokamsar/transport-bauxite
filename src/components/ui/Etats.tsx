@@ -1,0 +1,49 @@
+import type { ReactNode } from 'react';
+import { AlertOctagon, AlertTriangle, CheckCircle2, Info, Loader2 } from 'lucide-react';
+
+// Etats communs de la charte (lot T4, doc 18 section 6.3) : chargement,
+// erreur, bandeau. Jamais d'ecran blanc ; un message d'erreur est annonce
+// (role="alert"), un chargement ou une annonce aussi (role="status").
+
+/** Chargement d'une zone : texte annonce, spinner discret. */
+export const Chargement = ({ message = 'Chargement…', className = 'py-8' }: { message?: string; className?: string }) => (
+  <p role="status" className={`flex items-center justify-center gap-2 text-center text-sm text-texte-3 ${className}`}>
+    <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+    {message}
+  </p>
+);
+
+export type NiveauBandeau = 'info' | 'succes' | 'attention' | 'danger';
+
+const STYLES: Record<NiveauBandeau, { classes: string; Icone: typeof Info }> = {
+  info: { classes: 'bg-info-doux text-info-texte', Icone: Info },
+  succes: { classes: 'bg-succes-doux text-succes-texte', Icone: CheckCircle2 },
+  attention: { classes: 'bg-attention-doux text-attention-texte', Icone: AlertTriangle },
+  danger: { classes: 'bg-danger-doux text-danger-texte', Icone: AlertOctagon },
+};
+
+/**
+ * Bandeau de message : `danger` est une alerte (role="alert"), les autres
+ * niveaux une annonce (role="status"), sauf `role` explicite.
+ */
+export const Bandeau = ({ niveau, children, action, role, className = '' }: {
+  niveau: NiveauBandeau;
+  children: ReactNode;
+  /** Action qui resout (Reessayer, lien vers le parametrage). */
+  action?: ReactNode;
+  role?: 'alert' | 'status' | 'note';
+  className?: string;
+}) => {
+  const { classes, Icone } = STYLES[niveau];
+  return (
+    <div role={role ?? (niveau === 'danger' ? 'alert' : 'status')} className={`flex items-start gap-2 rounded-lg p-3 text-sm ${classes} ${className}`}>
+      <Icone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <div className="min-w-0 flex-1">{children}</div>
+      {action && <div className="shrink-0">{action}</div>}
+    </div>
+  );
+};
+
+/** Message d'erreur (serveur ou lecture) ; rien si vide. */
+export const MessageErreur = ({ children, className = '' }: { children: ReactNode; className?: string }) =>
+  children ? <Bandeau niveau="danger" className={className}>{children}</Bandeau> : null;

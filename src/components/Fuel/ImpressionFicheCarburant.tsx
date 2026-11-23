@@ -93,7 +93,7 @@ export const ImpressionFicheCarburant = ({ cuveInitiale = '' }: { cuveInitiale?:
           </label>
         </div>
         <p className="mt-3 text-xs text-stone-500">Si une fiche existe déjà pour cette cuve, ce jour et ce poste, la feuille imprimée est une copie du même numéro. Aucun prix sur la fiche.</p>
-        <button onClick={imprimer} disabled={!pret || occupe} className="mt-3 flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+        <button onClick={imprimer} disabled={!pret || occupe} className="mt-3 flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
           <Printer className="h-4 w-4" /> Imprimer la fiche
         </button>
       </Panneau>

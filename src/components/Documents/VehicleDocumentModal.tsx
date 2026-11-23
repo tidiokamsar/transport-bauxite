@@ -76,7 +76,7 @@ export const VehicleDocumentModal = ({ isOpen, onClose, onSuccess, document }: {
       onSubmit={(e) => { e.preventDefault(); if (!busy && pret) enregistrer(); }}
       pied={<>
         <button type="button" onClick={onClose} disabled={busy} className="rounded-lg px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100 disabled:opacity-50">Annuler</button>
-        <button type="submit" disabled={busy || !pret} className="flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-orange-500 to-orange-700 px-5 py-2 text-sm font-bold text-white disabled:opacity-50">
+        <button type="submit" disabled={busy || !pret} className="flex items-center justify-center gap-2 rounded-lg bg-action hover:bg-action-survol px-5 py-2 text-sm font-bold text-white disabled:opacity-50">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Enregistrer</button>
       </>}
     >

@@ -154,7 +154,7 @@ const ListePleins = () => {
         actions={<>
           <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm" />
           {peutEcrire && (
-            <a href={routeImpressionFicheCarburant()} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
+            <a href={routeImpressionFicheCarburant()} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
               <Printer className="h-4 w-4" /> Imprimer une fiche de distribution
             </a>
           )}

@@ -129,7 +129,7 @@ const ListeFournisseurs = () => {
         <a href={routeConsultations()} className={LIENS_RUBRIQUES}><ClipboardList className="h-4 w-4" /> Consultations</a>
         <a href={routeReferentiels()} className={LIENS_RUBRIQUES}><Settings2 className="h-4 w-4" /> Référentiels</a>
         {peutEcrire && (
-          <a href={routeNouveau(VUE_FOURNISSEURS)} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white shadow">
+          <a href={routeNouveau(VUE_FOURNISSEURS)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
             <Plus className="h-4 w-4" /> Nouveau fournisseur
           </a>
         )}

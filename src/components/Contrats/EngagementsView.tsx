@@ -89,7 +89,7 @@ const Engagements = ({ requete }: { requete: Record<string, string> }) => {
             {contrats.map((x) => <option key={x.id} value={x.id}>{x.reference} · {x.contrepartie}</option>)}
           </select>
           <input type="month" value={mois} onChange={(e) => choisir(contrat, moisOuDefaut(e.target.value, mois))} aria-label="Mois" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm" />
-          {peutEcrire && contrat && <button onClick={generer} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white"><FileText className="h-4 w-4" /> Figer le rapport du mois</button>}
+          {peutEcrire && contrat && <button onClick={generer} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white"><FileText className="h-4 w-4" /> Figer le rapport du mois</button>}
         </div>
       </div>
       {message && <p role={message.ok ? 'status' : 'alert'} className={`rounded-lg p-3 text-sm ${message.ok ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>{message.texte}</p>}

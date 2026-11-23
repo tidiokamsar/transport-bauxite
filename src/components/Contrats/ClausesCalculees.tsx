@@ -119,7 +119,7 @@ export const ClausesCalculees = ({ contratId, nature, peutDecider, version }: { 
           )}
           <div className="flex justify-end gap-2 sm:col-span-2">
             <button type="button" onClick={() => setDecision(null)} className="rounded-lg px-4 py-2 text-stone-600 hover:bg-stone-100">Annuler</button>
-            <button type="submit" disabled={!decisionValide} className="rounded-lg bg-gradient-to-r from-orange-500 to-orange-700 px-5 py-2 font-bold text-white disabled:opacity-50">Enregistrer la décision</button>
+            <button type="submit" disabled={!decisionValide} className="rounded-lg bg-action hover:bg-action-survol px-5 py-2 font-bold text-white disabled:opacity-50">Enregistrer la décision</button>
           </div>
         </form>
       )}

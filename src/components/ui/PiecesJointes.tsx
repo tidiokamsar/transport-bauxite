@@ -137,57 +137,57 @@ export const ListePieces = ({
 
   return (
     <div className="space-y-3 text-sm">
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{erreur}</p>}
-      {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-green-800">{message}</p>}
-      {etape && <p role="status" className="text-stone-500">{etape}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-danger-texte">{erreur}</p>}
+      {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-succes-texte">{message}</p>}
+      {etape && <p role="status" className="text-texte-3">{etape}</p>}
 
-      {pieces === null ? <p className="text-stone-500">Chargement des pièces…</p>
+      {pieces === null ? <p className="text-texte-3">Chargement des pièces…</p>
         : erreurLecture ? (
-          <div role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">
+          <div role="alert" className="rounded-lg bg-danger-doux p-3 text-danger-texte">
             Lecture des pièces impossible : {erreurLecture}
             <button onClick={charger} className="ml-2 underline">Réessayer</button>
           </div>
         ) : pieces.length === 0 ? (
           <SansDonnees message="Aucune pièce justificative" detail={peutDeposer ? 'Joignez le ticket, le bon ou la photo du relevé (PDF, JPEG, PNG, WebP ; 10 Mo au plus).' : undefined} />
         ) : (
-          <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200" aria-label="Pièces justificatives">
+          <ul className="divide-y divide-bordure/60 rounded-lg border border-bordure" aria-label="Pièces justificatives">
             {pieces.map((p) => {
               const e = etatPiece(p);
               return (
                 <li key={p.id} className="space-y-1 px-3 py-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Paperclip className="h-4 w-4 text-stone-400" />
-                    <span className={`font-medium ${e === 'annulee' ? 'text-stone-400 line-through' : 'text-stone-800'}`}>{p.nom}</span>
+                    <Paperclip className="h-4 w-4 text-texte-3" />
+                    <span className={`font-medium ${e === 'annulee' ? 'text-texte-3 line-through' : 'text-texte'}`}>{p.nom}</span>
                     <Puce teinte={ETATS[e].teinte}>{ETATS[e].libelle}</Puce>
-                    <span className="text-xs text-stone-500">
+                    <span className="text-xs text-texte-3">
                       {formaterTaille(Number(p.taille))} · {date(p.depose_le)}{p.depose_par === user?.id ? ' · par vous' : ''}
                     </span>
                     <span className="ml-auto flex gap-1">
                       {e !== 'inachevee' && (
                         <button onClick={() => telecharger(p)} disabled={occupe} aria-label={`Télécharger ${p.nom}`}
-                          className="flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs disabled:opacity-50">
+                          className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs disabled:opacity-50">
                           <Download className="h-3 w-3" /> Télécharger
                         </button>
                       )}
                       {peutDeposer && e !== 'annulee' && annulation?.id !== p.id && (
                         <button onClick={() => setAnnulation({ id: p.id, motif: '' })} disabled={occupe} aria-label={`Annuler ${p.nom}`}
-                          className="rounded border border-stone-300 px-2 py-1 text-xs text-red-700 disabled:opacity-50">
+                          className="rounded border border-bordure-forte px-2 py-1 text-xs text-danger-texte disabled:opacity-50">
                           Annuler
                         </button>
                       )}
                     </span>
                   </div>
-                  {p.sha256 && <p className="font-mono text-[11px] text-stone-400" title="Empreinte sha256 calculée par le navigateur au dépôt">sha256 {p.sha256.slice(0, 16)}…</p>}
-                  {e === 'annulee' && <p className="text-xs text-stone-500">Annulée le {date(p.annule_le as string)} : {p.motif_annulation}</p>}
+                  {p.sha256 && <p className="font-mono text-xs text-texte-3" title="Empreinte sha256 calculée par le navigateur au dépôt">sha256 {p.sha256.slice(0, 16)}…</p>}
+                  {e === 'annulee' && <p className="text-xs text-texte-3">Annulée le {date(p.annule_le as string)} : {p.motif_annulation}</p>}
                   {annulation?.id === p.id && (
-                    <div className="flex flex-wrap items-end gap-2 rounded bg-stone-50 p-2">
+                    <div className="flex flex-wrap items-end gap-2 rounded bg-surface-2 p-2">
                       <label className="grow text-xs">Motif de l’annulation *
                         <input value={annulation.motif} onChange={(ev) => setAnnulation({ id: p.id, motif: ev.target.value })}
-                          className="mt-1 w-full rounded border border-stone-300 px-2 py-1.5 text-sm" />
+                          className="mt-1 w-full rounded border border-bordure-forte px-2 py-1.5 text-sm" />
                       </label>
                       <button onClick={annuler} disabled={occupe || annulation.motif.trim().length < MOTIF_MIN}
-                        className="rounded bg-red-700 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Confirmer l’annulation</button>
-                      <button onClick={() => setAnnulation(null)} className="rounded border border-stone-300 px-3 py-1.5 text-xs">Retour</button>
+                        className="rounded bg-danger px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Confirmer l’annulation</button>
+                      <button onClick={() => setAnnulation(null)} className="rounded border border-bordure-forte px-3 py-1.5 text-xs">Retour</button>
                     </div>
                   )}
                 </li>
@@ -198,13 +198,13 @@ export const ListePieces = ({
 
       {peutDeposer && (
         <div className="flex flex-wrap items-end gap-2">
-          <label className="grow text-xs text-stone-600">Fichier à joindre
+          <label className="grow text-xs text-texte-2">Fichier à joindre
             <input ref={champFichier} type="file" accept={accepte(objetType)} disabled={occupe}
               onChange={(ev) => choisir(ev.target.files?.[0] ?? null)}
               className="mt-1 block w-full text-sm" />
           </label>
           <button onClick={deposer} disabled={occupe || !fichier}
-            className="flex items-center gap-1 rounded-lg bg-orange-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
+            className="flex items-center gap-1 rounded-lg bg-action px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
             <Upload className="h-3 w-3" /> Joindre
           </button>
         </div>
@@ -229,13 +229,13 @@ export const AttachmentModal = ({
 }) => (
   <div className="fixed inset-0 z-[950] flex items-center justify-center bg-black/30 p-4" onClick={onFermer}>
     <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={`Pièces justificatives : ${titre}`}
-      className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-      <header className="flex items-center justify-between border-b border-stone-200 px-6 py-4">
+      className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-surface shadow-2xl">
+      <header className="flex items-center justify-between border-b border-bordure px-6 py-4">
         <div>
-          <h2 className="text-lg font-black text-stone-900">Pièces justificatives</h2>
-          <p className="text-sm text-stone-500">{titre}</p>
+          <h2 className="text-lg font-black text-texte">Pièces justificatives</h2>
+          <p className="text-sm text-texte-3">{titre}</p>
         </div>
-        <button onClick={onFermer} className="rounded-lg p-2 text-stone-500 hover:bg-stone-100" aria-label="Fermer les pièces"><X className="h-5 w-5" /></button>
+        <button onClick={onFermer} className="rounded-lg p-2 text-texte-3 hover:bg-surface-2" aria-label="Fermer les pièces"><X className="h-5 w-5" /></button>
       </header>
       <div className="px-6 py-4">
         <ListePieces objetType={objetType} objetId={objetId} peutDeposer={peutDeposer} />
@@ -260,7 +260,7 @@ export const BoutonPieces = ({
   return (
     <>
       <button onClick={() => setOuvert(true)} aria-label={`Pièces ${titre}`}
-        className="flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs">
+        className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs">
         <Paperclip className="h-3 w-3" /> Pièces
       </button>
       {ouvert && <AttachmentModal objetType={objetType} objetId={objetId} titre={titre} peutDeposer={peutDeposer} onFermer={() => setOuvert(false)} />}

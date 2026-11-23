@@ -183,7 +183,7 @@ const LettreNotification = ({ id }: { id: string }) => {
           <div className="flex gap-2">
             <a href={routeDetail(VUE_FACTURES_NEEMBA, id)} className={BOUTON_SECONDAIRE}>Retour à la fiche</a>
             {facture && !interdit && (
-              <button type="button" onClick={() => window.print()} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white"><Printer className="h-4 w-4" /> Imprimer</button>
+              <button type="button" onClick={() => window.print()} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white"><Printer className="h-4 w-4" /> Imprimer</button>
             )}
           </div>
         </div>

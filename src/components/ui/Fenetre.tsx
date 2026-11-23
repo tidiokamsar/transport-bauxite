@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react';
+import { MessageErreur } from './Etats';
 import { ArrowLeft, X } from 'lucide-react';
 
 // Fenetre modale commune (D-077 : bibliotheque CreateModal, EditModal,
@@ -133,7 +134,7 @@ export const Fenetre = ({
         {children}
       </div>
       {pied && (
-        <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-stone-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-6 sm:py-4 [&>*]:w-full sm:[&>*]:w-auto">
+        <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-bordure px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-6 sm:py-4 [&>*]:w-full sm:[&>*]:w-auto">
           {pied}
         </footer>
       )}
@@ -143,16 +144,16 @@ export const Fenetre = ({
   if (enPage) {
     return (
       <article aria-labelledby={ariaLabel ? undefined : idTitre} aria-label={ariaLabel} aria-busy={enCours || undefined}
-        className="flex max-w-3xl flex-col rounded-2xl border border-stone-200/70 bg-white shadow-carte">
-        <header className="flex items-start justify-between gap-3 border-b border-stone-200 px-4 py-3 sm:px-6 sm:py-4">
+        className="flex max-w-3xl flex-col rounded-2xl border border-bordure bg-surface shadow-carte">
+        <header className="flex items-start justify-between gap-3 border-b border-bordure px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex min-w-0 items-center gap-3">
             {icone && <span className="shrink-0">{icone}</span>}
             <div className="min-w-0">
-              <h1 id={idTitre} className="text-xl font-black text-stone-900 sm:text-2xl">{titre}</h1>
-              {sousTitre && <div className="mt-0.5 text-sm text-stone-500">{sousTitre}</div>}
+              <h1 id={idTitre} className="text-xl font-black text-texte sm:text-2xl">{titre}</h1>
+              {sousTitre && <div className="mt-0.5 text-sm text-texte-3">{sousTitre}</div>}
             </div>
           </div>
-          <button type="button" onClick={onFermer} disabled={enCours} className="inline-flex shrink-0 items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100 disabled:opacity-40">
+          <button type="button" onClick={onFermer} disabled={enCours} className="inline-flex shrink-0 items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-texte-2 hover:bg-surface-2 disabled:opacity-40">
             <ArrowLeft className="h-4 w-4" /> Retour
           </button>
         </header>
@@ -178,21 +179,21 @@ export const Fenetre = ({
         aria-label={ariaLabel}
         aria-busy={enCours || undefined}
         tabIndex={-1}
-        className={`flex max-h-[calc(100dvh-2rem)] w-full ${largeur} flex-col overflow-hidden rounded-2xl bg-white shadow-2xl outline-none sm:max-h-[90vh]`}
+        className={`flex max-h-[calc(100dvh-2rem)] w-full ${largeur} flex-col overflow-hidden rounded-2xl bg-surface shadow-2xl outline-none sm:max-h-[90vh]`}
       >
-        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-stone-200 px-4 py-3 sm:px-6 sm:py-4">
+        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-bordure px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex min-w-0 items-center gap-3">
             {icone && <span className="shrink-0">{icone}</span>}
             <div className="min-w-0">
-              <h2 id={idTitre} className="text-lg font-black text-stone-900 sm:text-xl">{titre}</h2>
-              {sousTitre && <div className="mt-0.5 text-sm text-stone-500">{sousTitre}</div>}
+              <h2 id={idTitre} className="text-lg font-black text-texte sm:text-xl">{titre}</h2>
+              {sousTitre && <div className="mt-0.5 text-sm text-texte-3">{sousTitre}</div>}
             </div>
           </div>
           <button
             type="button"
             onClick={onFermer}
             disabled={enCours}
-            className="shrink-0 rounded-lg p-2 text-stone-500 hover:bg-stone-100 disabled:opacity-40"
+            className="shrink-0 rounded-lg p-2 text-texte-3 hover:bg-surface-2 disabled:opacity-40"
             aria-label="Fermer"
           >
             <X className="h-5 w-5" />
@@ -210,7 +211,7 @@ export const Fenetre = ({
 
 /** Message d'erreur (serveur ou saisie) en haut du contenu. */
 export const ErreurFenetre = ({ children, className = '' }: { children: ReactNode; className?: string }) =>
-  children ? <p role="alert" className={`rounded-lg bg-red-50 p-3 text-sm text-red-700 ${className}`}>{children}</p> : null;
+  children ? <MessageErreur className={className}>{children}</MessageErreur> : null;
 
 /** Champ libelle ; `requis` ajoute la marque d'obligation. */
 export const ChampFenetre = ({ libelle, requis, aide, className = '', children }: {
@@ -221,18 +222,17 @@ export const ChampFenetre = ({ libelle, requis, aide, className = '', children }
   children: ReactNode;
 }) => (
   <label className={`block text-sm ${className}`}>
-    <span className="mb-1 block font-medium text-stone-700">
+    <span className="mb-1 block font-medium text-texte-2">
       {libelle}
-      {requis && <span className="ml-0.5 text-red-600" aria-hidden="true">*</span>}
+      {requis && <span className="ml-0.5 text-danger-texte" aria-hidden="true">*</span>}
     </span>
     {children}
-    {aide && <span className="mt-1 block text-xs text-stone-500">{aide}</span>}
+    {aide && <span className="mt-1 block text-xs text-texte-3">{aide}</span>}
   </label>
 );
 
 /** Grille des champs : une colonne sur telephone, deux au-dela. */
 export const GRILLE_FENETRE = 'grid grid-cols-1 gap-4 sm:grid-cols-2';
-export const CHAMP_FENETRE = 'w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20';
-export const BOUTON_SECONDAIRE = 'rounded-lg px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100 disabled:opacity-50';
-export const BOUTON_PRINCIPAL = 'rounded-lg bg-gradient-to-r from-orange-500 to-orange-700 px-5 py-2 text-sm font-bold text-white disabled:opacity-60';
-export const BOUTON_DANGER = 'rounded-lg bg-red-600 px-5 py-2 text-sm font-bold text-white disabled:opacity-50';
+export const CHAMP_FENETRE = 'w-full rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm text-texte placeholder:text-texte-3 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20';
+// Boutons : definis par la charte (ui/Bouton), reexportes pour les ecrans existants.
+export { BOUTON_DANGER, BOUTON_PRINCIPAL, BOUTON_SECONDAIRE } from './Bouton';

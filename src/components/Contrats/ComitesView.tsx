@@ -90,7 +90,7 @@ export const ComitesView = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><h2 className="text-2xl font-black text-stone-900">Comités de contrat</h2><p className="text-stone-500">Préparation, procès-verbal et suivi des actions</p></div>
-        {peutEcrire && <button onClick={() => setEdition({ contrat_id: contrats[0]?.id, date_comite: new Date().toISOString().slice(0, 10), statut: 'prevu' })} disabled={contrats.length === 0} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><Plus className="h-4 w-4" /> Nouveau comité</button>}
+        {peutEcrire && <button onClick={() => setEdition({ contrat_id: contrats[0]?.id, date_comite: new Date().toISOString().slice(0, 10), statut: 'prevu' })} disabled={contrats.length === 0} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><Plus className="h-4 w-4" /> Nouveau comité</button>}
       </div>
       {erreur && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
       {comites === null ? <div className="h-16" /> : comites.length === 0 ? <Panneau><SansDonnees message="Aucun comité" detail="Préparez le prochain comité de contrat." /></Panneau> : comites.map((c) => {
@@ -124,7 +124,7 @@ export const ComitesView = () => {
           onSubmit={(e) => { e.preventDefault(); if (edition.contrat_id && edition.date_comite && edition.objet?.trim()) enregistrer(); }}
           pied={<>
             <button type="button" onClick={() => setEdition(null)} disabled={enCours} className="rounded-lg px-4 py-2 text-sm text-stone-600 hover:bg-stone-100 disabled:opacity-50">Annuler</button>
-            <button type="submit" disabled={enCours || !edition.contrat_id || !edition.date_comite || !edition.objet?.trim()} className="rounded-lg bg-gradient-to-r from-orange-500 to-orange-700 px-5 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
+            <button type="submit" disabled={enCours || !edition.contrat_id || !edition.date_comite || !edition.objet?.trim()} className="rounded-lg bg-action hover:bg-action-survol px-5 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
           </>}
         >
             <ErreurFenetre className="mb-3">{erreur}</ErreurFenetre>

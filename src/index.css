@@ -4,6 +4,110 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Charte SIGTB, tokens (lot T4, doc 18 sections 2 et 8 ; reference courte :
+   docs/SIGTB_CHARTE_GRAPHIQUE.md). Valeurs en triplets RGB, lues par
+   tailwind.config.js sous forme rgb(var(--x) / <alpha-value>). Les
+   composants utilisent un role (bg-action, text-texte-2, bg-succes-doux),
+   jamais une teinte brute. Contrastes verifies par src/lib/charte.test.ts
+   (WCAG AA : 4,5:1 pour le texte normal). */
+@layer base {
+  :root {
+    /* Surfaces et texte */
+    --fond: 246 243 240;            /* #f6f3f0, fond de l'espace de travail */
+    --surface: 255 255 255;         /* cartes, panneaux, tableaux */
+    --surface-2: 245 245 244;       /* en-tetes de tableau, zones secondaires */
+    --bordure: 231 229 228;
+    --bordure-forte: 214 211 209;   /* champs, separateurs */
+    --texte: 28 25 23;              /* #1c1917 */
+    --texte-2: 87 83 78;            /* #57534e, libelles, texte secondaire */
+    --texte-3: 110 103 98;          /* #6e6762, mentions, aide (>= 5:1 sur fond et surface) */
+    --focus: 236 107 27;            /* anneau de focus */
+
+    /* Menu lateral */
+    --menu-haut: 61 31 21;          /* #3d1f15 */
+    --menu-milieu: 51 26 17;        /* #331a11 */
+    --menu-bas: 36 18 11;           /* #24120b */
+    --menu-texte: 231 229 228;
+
+    /* Action (orange reserve aux actions, KD-12) */
+    --action: 173 66 18;            /* #ad4212, texte blanc 5,89:1 */
+    --action-survol: 138 54 22;     /* #8a3616 */
+    --action-texte: 255 255 255;
+    --action-doux: 255 245 237;     /* #fff5ed */
+    --action-doux-texte: 138 54 22; /* #8a3616 sur #fff5ed : 7,46:1 */
+    --lien: 173 66 18;
+
+    /* Teintes semantiques des statuts (doc 18, 2.4) */
+    --neutre-doux: 245 245 244;   --neutre-texte: 68 64 60;     --neutre-point: 168 162 158;
+    --info-doux: 239 246 255;     --info-texte: 29 78 216;      --info-point: 37 99 235;
+    --attention-doux: 255 251 235; --attention-texte: 146 64 14; --attention-point: 245 158 11;
+    --controle-doux: 250 245 255; --controle-texte: 126 34 206; --controle-point: 147 51 234;
+    --succes-doux: 240 253 244;   --succes-texte: 21 128 61;    --succes-point: 22 163 74;
+    --danger-doux: 254 242 242;   --danger-texte: 185 28 28;    --danger-point: 220 38 38;
+    --annule-doux: 245 245 244;   --annule-texte: 110 103 98;   --annule-point: 168 162 158;
+    --danger: 185 28 28;            /* bouton danger, texte blanc 6,47:1 */
+    --danger-survol: 153 27 27;
+
+    /* Niveaux de verite (doc 18, 2.5 ; KD-21 : estime visible, jamais facturable) */
+    --verite-officiel-texte: 30 58 138;   --verite-officiel-doux: 219 234 254;
+    --verite-valide-texte: 21 128 61;     --verite-valide-doux: 240 253 244;
+    --verite-saisi-texte: 126 34 206;     --verite-saisi-doux: 250 245 255;
+    --verite-provisoire-texte: 146 64 14; --verite-provisoire-doux: 255 251 235;
+    --verite-estime-texte: 146 64 14;     --verite-estime-doux: 255 247 237;
+    --verite-calcule-texte: 68 64 60;     --verite-calcule-doux: 245 245 244;
+    --verite-en_file-texte: 146 64 14;    --verite-en_file-doux: 255 251 235;
+    --verite-ancien-texte: 110 103 98;    --verite-ancien-doux: 245 245 244;
+    --verite-simule-texte: 126 34 206;    --verite-simule-doux: 250 245 255;
+    --verite-absent-texte: 110 103 98;    --verite-absent-doux: 245 245 244;
+  }
+
+  /* Mode sombre PREPARE, non active (doc 18, 2.7 ; DS2 : apres la migration
+     J1). Il suffira de poser la classe `sombre` sur <html>. Les ecrans qui
+     gardent des classes brutes (bg-white, text-stone-*) ne suivront pas tant
+     qu'ils ne sont pas migres vers les roles. */
+  .sombre {
+    --fond: 20 17 16;
+    --surface: 31 26 23;
+    --surface-2: 41 36 33;
+    --bordure: 58 51 46;
+    --bordure-forte: 87 83 78;
+    --texte: 245 245 244;
+    --texte-2: 214 211 209;
+    --texte-3: 168 162 158;
+    --focus: 246 133 58;
+    --menu-haut: 26 20 17;
+    --menu-milieu: 26 20 17;
+    --menu-bas: 20 17 16;
+    --action: 246 133 58;
+    --action-survol: 251 165 107;
+    --action-texte: 28 25 23;
+    --action-doux: 61 21 8;
+    --action-doux-texte: 251 165 107;
+    --lien: 251 165 107;
+    --neutre-doux: 41 36 33;      --neutre-texte: 231 229 228;
+    --info-doux: 30 41 79;        --info-texte: 147 197 253;
+    --attention-doux: 69 39 7;    --attention-texte: 252 211 77;
+    --controle-doux: 59 23 87;    --controle-texte: 216 180 254;
+    --succes-doux: 20 54 33;      --succes-texte: 134 239 172;
+    --danger-doux: 76 18 18;      --danger-texte: 252 165 165;
+    --annule-doux: 41 36 33;      --annule-texte: 168 162 158;
+    --danger: 248 113 113;
+    --danger-survol: 252 165 165;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: rgb(var(--fond));
+    color: rgb(var(--texte));
+  }
+
+  /* Focus visible commun (WCAG 2.4.7) : clavier seulement. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--focus));
+    outline-offset: 2px;
+  }
+}
+
 @layer utilities {
   @keyframes fade-in {
     from {
@@ -122,7 +226,7 @@
    minier en filigrane. */
 @layer components {
   .fond-topo {
-    background-color: #f6f3f0;
+    background-color: rgb(var(--fond));
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480' viewBox='0 0 480 480'%3E%3Cg fill='none' stroke='%23b04524' stroke-opacity='0.07' stroke-width='1.2'%3E%3Cpath d='M-20 120 C 80 60 160 180 260 110 S 420 40 500 100'/%3E%3Cpath d='M-20 160 C 90 100 170 220 270 150 S 430 80 500 140'/%3E%3Cpath d='M-20 200 C 100 140 180 260 280 190 S 440 120 500 180'/%3E%3Cpath d='M-20 300 C 70 260 150 360 250 300 S 410 230 500 290'/%3E%3Cpath d='M-20 340 C 80 300 160 400 260 340 S 420 270 500 330'/%3E%3Cpath d='M-20 420 C 90 380 170 470 270 410 S 430 350 500 410'/%3E%3C/g%3E%3C/svg%3E");
   }
 

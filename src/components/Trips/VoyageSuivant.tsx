@@ -102,7 +102,7 @@ export const VoyageSuivant = ({ voyage, onModifie }: { voyage: Voyage; onModifie
                 onChange={(e) => setDate(e.target.value)} className="ml-2 rounded-lg border border-stone-300 px-2 py-1 text-sm" />
             </label>
           )}
-          <button onClick={enchainer} disabled={enCours || !date} className="mt-3 rounded-lg bg-gradient-to-r from-orange-500 to-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
+          <button onClick={enchainer} disabled={enCours || !date} className="mt-3 rounded-lg bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
             {enCours ? 'Enregistrement...' : 'Enchaîner le voyage suivant'}
           </button>
         </>

@@ -143,7 +143,7 @@ export const EvaluationLoueurView = () => {
             })}
             <label className="block">Commentaire<input value={commentaire} onChange={(e) => setCommentaire(e.target.value)} className={CHAMP} /></label>
             {dejaEvalue && <label className="block">Motif de la correction *<input value={motif} onChange={(e) => setMotif(e.target.value)} className={CHAMP} /></label>}
-            {peutEvaluer && <div className="flex justify-end"><button type="submit" disabled={!valide} className="rounded-lg bg-gradient-to-r from-orange-500 to-orange-700 px-5 py-2 font-bold text-white disabled:opacity-50">Enregistrer l'évaluation</button></div>}
+            {peutEvaluer && <div className="flex justify-end"><button type="submit" disabled={!valide} className="rounded-lg bg-action hover:bg-action-survol px-5 py-2 font-bold text-white disabled:opacity-50">Enregistrer l'évaluation</button></div>}
           </form>
         )}
       </Panneau>
