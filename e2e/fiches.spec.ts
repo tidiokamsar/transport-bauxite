@@ -70,11 +70,17 @@ test.describe('Fiches (socle D-138, moteur generique D-170)', () => {
       v_fiches_origine: [{ fiche_id: 'f1', numero: 'FR-261117-001', type: 'rotations', module: 'trips', site: 'Mine Nimba', date_fiche: aujourdhui(),
         etat: 'saisie_terminee', saisie_par: null, saisie_par_nom: 'Ibrahima Agent', saisie_le: new Date().toISOString(), engin: 'RC-1001', voyage: null, cuve: null }],
     });
+    // Lot T3 : la fiche a valider vient de la file serveur mes_validations
+    // (separation des taches appliquee par le serveur), avec son lien.
+    await page.route('**/rest/v1/rpc/mes_validations', (route) => repondre(route, [
+      { categorie: 'Fiches', objet: 'Fiche à valider', reference: 'FR-261117-001', detail: 'FR', depuis: new Date().toISOString(), ecran: 'fiches',
+        objet_id: 'f1', role_attendu: 'Écriture du module trips, autre personne que le saisisseur', lien: '#/fiches/f1', age_heures: 0 },
+    ]));
     await aller(page, '#/fiches');
     await expect(page).toHaveURL(/#\/mes-validations/);
     await expect(page.getByRole('heading', { name: 'Mes validations' })).toBeVisible();
-    await expect(page.getByText('Fiches à valider (1)')).toBeVisible();
-    await page.getByRole('link', { name: 'Ouvrir la fiche FR-261117-001' }).click();
+    await expect(page.getByRole('heading', { name: 'Fiches (1)' })).toBeVisible();
+    await page.getByRole('link', { name: 'Traiter Fiche à valider FR-261117-001' }).click();
     await expect(page).toHaveURL(/#\/fiches\/f1/);
     await expect(page.getByRole('article', { name: 'Fiche FR-261117-001' })).toBeVisible();
   });

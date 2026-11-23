@@ -54,6 +54,27 @@ const voyage = (id: string, reference: string, etat: string, extra: Record<strin
 });
 
 test.describe('Voyages & Rotations', () => {
+  test('statut administratif calcule (lot T3) : colonne, motifs et filtre porte par l\'adresse', async ({ page }) => {
+    await simulerApi(page, {
+      ...REFERENTIEL,
+      trips: [
+        voyage('t1', 'VYG-T3-001', 'DELIVERED'),
+        voyage('t2', 'VYG-T3-002', 'ACCEPTED', { vehicle_id: 'v2', driver_id: 'c2', accepted_tonnage: 40 }),
+      ],
+      v_rotations_statut: [
+        { trip_id: 't1', statut_administratif: 'incomplete', pieces_manquantes: ['FR non validée', 'Ticket CBG absent'], controles_ouverts: [], cloture_possible: false },
+        { trip_id: 't2', statut_administratif: 'validee', pieces_manquantes: [], controles_ouverts: [], cloture_possible: false },
+      ],
+    });
+    await page.setViewportSize({ width: 1600, height: 1200 });
+    await ouvrirVoyages(page);
+    await expect(page.getByRole('cell', { name: /Incomplète/ })).toContainText('FR non validée · Ticket CBG absent');
+    await page.getByLabel('Statut administratif').selectOption('validee');
+    await expect(page).toHaveURL(/statut=validee/);
+    await expect(page.getByText('VYG-T3-002')).toBeVisible();
+    await expect(page.getByText('VYG-T3-001')).toHaveCount(0);
+  });
+
   test('aucun voyage : message explicite, aucun chiffre invente', async ({ page }) => {
     await simulerApi(page, REFERENTIEL);
     await ouvrirVoyages(page);

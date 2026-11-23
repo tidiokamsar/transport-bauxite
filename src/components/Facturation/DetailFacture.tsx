@@ -11,6 +11,7 @@ import { routeAction, routeDetail } from '../ui/routeur';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { DossierFinancier } from './DossierFinancier';
 import { DocumentOfficielObjet } from '../Documents/DocumentOfficielObjet';
+import { ClotureRotations } from './ClotureRotations';
 import {
   ANOMALIES, JOURNAL_FACTURE, NIVEAUX_RELANCE, STATUTS_FACTURE, STATUTS_LIGNE, VUE_FACTURES, VUE_RECONCILIATION, VUE_RECOUVREMENT, actionFactureInterdite,
   libelleFacture, montant, statutLigne, type ActionFacture, type Facture,
@@ -160,6 +161,9 @@ export const DetailFacture = ({ id }: { id: string }) => {
                 { libelle: 'Statut', valeur: (x) => <Puce teinte={STATUTS_FACTURE[x.statut]?.teinte ?? 'gris'}>{STATUTS_FACTURE[x.statut]?.libelle ?? x.statut}</Puce> }]} />
             {f.type === 'facture' && (
               <div className="lg:col-span-2">
+                {f.statut === 'emise' && voyages.lignes && (
+                  <ClotureRotations factureId={id} tripIds={voyages.lignes.map((l) => l.trip_id)} peutEcrire={droits.ecrire} />
+                )}
                 <Relation titre="Voyages facturés (lignes facturables de la réconciliation)" lignes={voyages.lignes} erreur={voyages.erreur} cle={(l) => l.id}
                   vide={f.reconciliation_id ? 'Aucun voyage facturable' : 'Facture sans réconciliation rattachée'}
                   note="Chaque voyage remonte à son ticket CBG (pesée) et à sa fiche terrain ; une décision motivée est affichée quand elle a levé une anomalie."

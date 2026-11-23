@@ -57,6 +57,8 @@ export const TopBar = ({
   const [instance, setInstance] = useState<{ etat: EtatPoste; shift_id: string } | null>(null);
   const [alertes, setAlertes] = useState<number | null>(null);
   const [aTraiter, setATraiter] = useState<number | null>(null);
+  // Detail par categorie de la file (lot T3 : fiches, documents, pesee, kilometrage...).
+  const [parCategorie, setParCategorie] = useState('');
   const [menu, setMenu] = useState<'aide' | 'profil' | null>(null);
   const [deconnexion, setDeconnexion] = useState(false);
   const zoneMenu = useRef<HTMLDivElement>(null);
@@ -100,7 +102,12 @@ export const TopBar = ({
     // Elements en attente de decision (D-056), calcules par le serveur.
     const lireValidations = () =>
       supabase.rpc('mes_validations').then(({ data, error }) => {
-        if (actif) setATraiter(error || !Array.isArray(data) ? null : data.length);
+        if (!actif) return;
+        const lignes = error || !Array.isArray(data) ? null : (data as { categorie: string }[]);
+        setATraiter(lignes ? lignes.length : null);
+        const comptes = new Map<string, number>();
+        for (const l of lignes ?? []) comptes.set(l.categorie, (comptes.get(l.categorie) ?? 0) + 1);
+        setParCategorie([...comptes.entries()].map(([c, n]) => `${c} ${n}`).join(', '));
       });
     lireAlertes();
     lireValidations();
@@ -160,7 +167,7 @@ export const TopBar = ({
           onClick={() => onAllerA('mes-validations')}
           className="relative rounded-xl p-2.5 text-stone-700 transition hover:bg-stone-100"
           aria-label={aTraiter ? `${aTraiter} validations en attente` : 'Validations en attente'}
-          title={aTraiter === null ? 'Validations indisponibles' : `${aTraiter} élément(s) à traiter`}
+          title={aTraiter === null ? 'Validations indisponibles' : `${aTraiter} élément(s) à traiter${parCategorie ? ` : ${parCategorie}` : ''}`}
         >
           <Inbox className="h-6 w-6" />
           {!!aTraiter && (
