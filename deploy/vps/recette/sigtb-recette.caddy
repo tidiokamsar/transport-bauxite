@@ -1,0 +1,69 @@
+# RECETTE SIGTB (D-069 reponse 3) : pile separee sigtb-recette, port 8300,
+# donnees d'exemple uniquement. Adresse sslip.io (aucune entree DNS du domaine).
+recette-sigtb.147-79-114-208.sslip.io {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+		X-Robots-Tag "noindex, nofollow"
+	}
+
+	# API utilisees par l'interface : connexion et donnees.
+	@api path /auth/v1/* /rest/v1/*
+	handle @api {
+		reverse_proxy 127.0.0.1:8300
+	}
+
+	# Pieces justificatives (D-083) : API objets du service storage, jeton
+	# de l'utilisateur verifie par le service, droits par les politiques de
+	# storage.objects. Le protocole S3 (/storage/v1/s3) et le televersement
+	# reprenable (/storage/v1/upload/resumable) ne sont pas exposes ; corps
+	# borne a 11 Mo (fichier de 10 Mio et en-tetes multipart).
+	@stockage_refuse path /storage/v1/s3 /storage/v1/s3/* /storage/v1/upload/*
+	handle @stockage_refuse {
+		respond 404
+	}
+	@stockage path /storage/v1/object/*
+	handle @stockage {
+		request_body {
+			max_size 11MB
+		}
+		reverse_proxy 127.0.0.1:8300
+	}
+
+	# Fonctions publiees : ingestion des boitiers (cle par boitier), gestion
+	# des comptes (jeton d'un administrateur actif, verifie par la fonction)
+	# et PDF des documents (jeton de l'utilisateur, droits verifies par les
+	# fonctions SQL, D-177). geofence-monitor et les autres routes de la passerelle
+	# (/pg, /graphql, le reste de /storage, /realtime, studio) ne sont pas
+	# exposees.
+	@fonctions path /functions/v1/iot-ingestion /functions/v1/iot-ingestion/* /functions/v1/admin-utilisateurs /functions/v1/document-pdf
+	handle @fonctions {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy 127.0.0.1:8300
+	}
+	@autres_api path /functions/* /pg/* /graphql/* /storage/* /realtime/*
+	handle @autres_api {
+		respond 404
+	}
+
+
+	# Interface (build Vite), release courante.
+	handle {
+		root * /opt/sigtb-recette/web/current
+		@cartes path *.map
+		respond @cartes 404
+		try_files {path} /index.html
+		file_server
+		@empreinte path /assets/*
+		header @empreinte Cache-Control "public, max-age=31536000, immutable"
+		@page not path /assets/*
+		header @page Cache-Control "no-cache"
+	}
+}
