@@ -169,12 +169,16 @@ SELECT ok((SELECT extensions.st_y(geom) = latitude FROM public.positions_gps WHE
 -- Transmise en differe : seuil a 1 minute.
 INSERT INTO public.settings (key, value) VALUES ('gps_retard_ancienne_minutes', '{"value": "1"}')
   ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
+INSERT INTO public.settings (key, value) VALUES ('gps_tolerance_futur_secondes', '{"value": "1"}')
+  ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 SELECT pg_temp.tablette('jeton-tablette-d156-0001');
 SET LOCAL ROLE anon;
 SELECT is((public.appareil_envoyer_positions(jsonb_build_array(jsonb_build_object('client_id', gen_random_uuid(), 'latitude', 7.59, 'longitude', -8.40,
             'capture_le', now() - interval '30 minutes', 'precision_m', 5))) -> 'positions' -> 0 ->> 'qualite'), 'ancienne', 'transmise en differe : ancienne');
+-- Tolerance ramenee a 1 s et capture a now() + 3 s : une capture a now() + 1 h
+-- tombait le lendemain entre 23:00 et 24:00 UTC, hors du service du jour.
 SELECT is((public.appareil_envoyer_positions(jsonb_build_array(jsonb_build_object('client_id', gen_random_uuid(), 'latitude', 7.6, 'longitude', -8.4,
-            'capture_le', now() + interval '1 hour', 'precision_m', 5))) -> 'positions' -> 0 -> 'motifs' ->> 0), 'capture_future',
+            'capture_le', now() + interval '3 seconds', 'precision_m', 5))) -> 'positions' -> 0 -> 'motifs' ->> 0), 'capture_future',
   'capture dans le futur : aberrante');
 SELECT is((public.appareil_envoyer_positions(jsonb_build_array(jsonb_build_object('client_id', gen_random_uuid(), 'latitude', 8.6, 'longitude', -8.4,
             'capture_le', now() - interval '1 second', 'precision_m', 5))) -> 'positions' -> 0 -> 'motifs' ->> 0), 'saut_vitesse_impossible',
