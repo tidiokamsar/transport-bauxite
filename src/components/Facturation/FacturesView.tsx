@@ -5,6 +5,8 @@ import { PageListe } from '../ui/PageListe';
 import { Provenance, Puce } from '../ui/Panneau';
 import { useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
+import type { DefinitionServeur } from '../ui/listeServeur';
+import { requetePaginee } from '../ui/requeteListe';
 import { STATUTS_FACTURE, VUE_FACTURES, libelleFacture, montant, type Facture } from './facturation';
 import { DetailFacture } from './DetailFacture';
 import { ActionFactureVue } from './ActionFacture';
@@ -26,21 +28,30 @@ export const FacturesView = () => {
 
 const jour = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR') : null);
 
+// Pagination serveur (T2-17) : recherche, filtres et tri traduits en requete PostgREST.
+const DEFINITION_SERVEUR: DefinitionServeur<Facture> = {
+  recherche: ['numero', 'objet'],
+  tri: { numero: 'numero', type: 'type', objet: 'objet', ttc: 'montant_ttc', devise: 'devise', emission: 'date_emission', echeance: 'date_echeance', statut: 'statut' },
+  triDefaut: { colonne: 'prepare_le', sens: 'desc' },
+  filtres: [{ id: 'statut', champ: 'statut' }, { id: 'type', champ: 'type' }, { id: 'contrat', champ: 'contrat_id' }],
+};
+
 const ListeFactures = () => {
   const { profile } = useAuth();
   const estDG = profile?.role === 'director';
-  const [factures, setFactures] = useState<Facture[] | null>(null);
+  const [aSigner, setASigner] = useState(0);
   const [contrats, setContrats] = useState<Map<string, { reference: string; contrepartie: string }>>(new Map());
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
 
   const charger = useCallback(async () => {
-    const [f, c] = await Promise.all([
-      supabase.from('factures').select('*').order('prepare_le', { ascending: false }),
+    // La liste est lue page par page par PageListe (T2-17) ; ici, les libelles de contrats et le compte a signer.
+    const [s, c] = await Promise.all([
+      supabase.from('factures').select('id', { count: 'exact', head: true }).eq('statut', 'a_signer'),
       supabase.from('contrats').select('id, reference, contrepartie'),
     ]);
-    setErreur(f.error ? `Factures indisponibles : ${f.error.message}` : '');
-    setFactures(f.error ? null : ((f.data ?? []) as Facture[]));
+    setErreur(c.error ? `Contrats indisponibles : ${c.error.message}` : '');
+    setASigner(s.error ? 0 : (s.count ?? 0));
     setContrats(new Map(((c.data ?? []) as { id: string; reference: string; contrepartie: string }[]).map((x) => [x.id, x])));
     setHeure(new Date());
   }, []);
@@ -66,14 +77,17 @@ const ListeFactures = () => {
     { id: 'contrat', libelle: 'Contrat', options: [...contrats].map(([valeur, c]) => ({ valeur, libelle: `${c.reference} · ${c.contrepartie}` })), correspond: (f, v) => f.contrat_id === v },
   ], [contrats]);
 
-  const aSigner = (factures ?? []).filter((x) => x.statut === 'a_signer').length;
+  const serveur = useMemo(() => ({
+    requete: () => requetePaginee<Facture>('factures', '*'),
+    definition: DEFINITION_SERVEUR,
+  }), []);
 
   return (
     <PageListe
       vue={VUE_FACTURES}
       titre="Facturation"
       sousTitre="Factures et avoirs clients : préparés par le chargé de contrats, signés par le Directeur Général"
-      lignes={factures}
+      serveur={serveur}
       erreur={erreur}
       colonnes={colonnes}
       filtres={filtres}

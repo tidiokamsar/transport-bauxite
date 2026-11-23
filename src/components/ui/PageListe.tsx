@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Columns, RefreshCw, Search, Table } from 'lucide-react';
 import { exportToCSV } from '../../lib/exports';
 import { Panneau, SansDonnees } from './Panneau';
@@ -6,6 +6,10 @@ import {
   TAILLES_PAGE, appliquerListe, etatDepuisRequete, lignesExport, paginer, requeteDepuisEtat, triSuivant,
   type ColonneListe, type EtatListe, type FiltreListe,
 } from './liste';
+import {
+  LIMITE_SERVEUR, PLAFOND_EXPORT, appliquerEtatServeur, lireParLots, messageLimite, paginationServeur,
+  type DefinitionServeur, type RequetePaginable,
+} from './listeServeur';
 import { memoriserRequeteListe, naviguer, routeDetail, useRoute } from './routeur';
 
 // Liste standard d'un module (D-090, bibliotheque D-077 « DataTable ») :
@@ -13,6 +17,14 @@ import { memoriserRequeteListe, naviguer, routeDetail, useRoute } from './routeu
 // vide, chargement et erreur ; l'etat est porte par l'adresse (lien
 // partageable, retour avec filtres conserves). Un clic sur une ligne ouvre
 // sa page detail. Aucune ecriture ici : les actions passent par les pages.
+//
+// Deux modes de chargement (T2-17, R-04) :
+// - client (prop `lignes`) : le module charge la liste, filtree et paginee
+//   dans le navigateur ; si la lecture atteint `limite` (1 000 par defaut,
+//   plafond PostgREST), un avertissement est affiche : jamais de troncature
+//   silencieuse ;
+// - serveur (prop `serveur`) : PageListe lit la page demandee (.range) avec
+//   le compte exact, la recherche, les filtres et le tri traduits en requete.
 
 export interface ActionGroupee<T> {
   id: string;
@@ -25,8 +37,12 @@ export interface PageListeProps<T> {
   vue: string;
   titre: ReactNode;
   sousTitre?: ReactNode;
-  /** null = chargement en cours. */
-  lignes: T[] | null;
+  /** Mode client : null = chargement en cours. Ignore en mode serveur. */
+  lignes?: T[] | null;
+  /** Limite de la lecture du module (mode client) : atteinte, elle est annoncee. */
+  limite?: number;
+  /** Mode serveur : PageListe lit elle-meme la page demandee. */
+  serveur?: SourceServeur<T>;
   erreur?: string;
   colonnes: ColonneListe<T>[];
   filtres?: FiltreListe<T>[];
@@ -49,6 +65,59 @@ export interface PageListeProps<T> {
   onActualiser?: () => void;
 }
 
+export interface SourceServeur<T> {
+  /**
+   * Requete de base, construite a chaque lecture :
+   * supabase.from(...).select(colonnes, { count: 'exact' }) et ses filtres fixes.
+   */
+  requete: () => RequetePaginable<T>;
+  definition: DefinitionServeur<T>;
+  /** Changer cette valeur relit la page (ex. apres une ecriture ou un changement de periode). */
+  version?: unknown;
+  /** Recoit les lignes de la page lue (pour charger des libelles lies, par exemple). */
+  surPage?: (lignes: T[], total: number) => void;
+}
+
+interface PageServeur<T> { lignes: T[]; total: number }
+
+/**
+ * Lecture paginee cote serveur : relit la page a chaque changement d'etat
+ * de la liste (recherche differee de 300 ms), ignore les reponses perimees.
+ */
+const usePageServeur = <T,>(source: SourceServeur<T> | undefined, etat: EtatListe, recharge: number) => {
+  const [donnees, setDonnees] = useState<PageServeur<T> | null>(null);
+  const [erreur, setErreur] = useState<{ message: string; code?: string } | null>(null);
+  const sourceRef = useRef(source);
+  sourceRef.current = source;
+  const sequence = useRef(0);
+  const derniereRecherche = useRef(etat.recherche);
+  const cle = JSON.stringify([etat.recherche, etat.filtres, etat.tri, etat.sens, etat.page, etat.taille]);
+  const actif = Boolean(source);
+
+  useEffect(() => {
+    const s = sourceRef.current;
+    if (!s) return undefined;
+    const delai = derniereRecherche.current !== etat.recherche ? 300 : 0;
+    derniereRecherche.current = etat.recherche;
+    const numero = ++sequence.current;
+    const minuterie = setTimeout(async () => {
+      const { data, error, count } = await appliquerEtatServeur(s.requete(), etat, s.definition);
+      if (numero !== sequence.current) return;
+      if (error) { setErreur(error); setDonnees(null); return; }
+      const lignes = data ?? [];
+      const total = typeof count === 'number' ? count : lignes.length;
+      setErreur(null);
+      setDonnees({ lignes, total });
+      sourceRef.current?.surPage?.(lignes, total);
+    }, delai);
+    return () => clearTimeout(minuterie);
+    // etat est relu depuis l'adresse a chaque rendu : la cle porte ses valeurs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actif, cle, source?.version, recharge]);
+
+  return { donnees, erreur };
+};
+
 const ETROIT = '(max-width: 639px)';
 /** Vrai sous 640 px (telephone) : la liste passe en cartes. */
 const useEcranEtroit = () => {
@@ -67,14 +136,19 @@ const BOUTON_OUTIL = 'flex items-center gap-2 rounded-xl border border-stone-200
 const INTERACTIF = 'button, a, input, select, textarea, label, summary';
 
 export const PageListe = <T,>({
-  vue, titre, sousTitre, lignes, erreur, colonnes, filtres = [], recherche, placeholderRecherche = 'Rechercher', cle,
-  libelleOuverture, ouvrir, actions, actionsGroupees, synthese, nomExport, vide, provenance, onActualiser,
+  vue, titre, sousTitre, lignes: lignesClient = null, limite = LIMITE_SERVEUR, serveur, erreur: erreurModule, colonnes, filtres: filtresModule = [],
+  recherche, placeholderRecherche = 'Rechercher', cle, libelleOuverture, ouvrir, actions, actionsGroupees, synthese, nomExport, vide, provenance, onActualiser,
 }: PageListeProps<T>) => {
   const route = useRoute();
   const etat = etatDepuisRequete(route.vue === vue && route.mode === 'liste' ? route.requete : {});
   const [masquees, setMasquees] = useState<Set<string>>(() => new Set(colonnes.filter((c) => c.masquee).map((c) => c.id)));
   const [selection, setSelection] = useState<Set<string>>(new Set());
+  const [recharge, setRecharge] = useState(0);
+  const [exportEnCours, setExportEnCours] = useState(false);
+  const [avisExport, setAvisExport] = useState('');
   const etroit = useEcranEtroit();
+  const lecture = usePageServeur(serveur, etat, recharge);
+  const def = serveur?.definition;
 
   const changer = (modif: Partial<EtatListe>, garderPage = false) => {
     const suivant = { ...etat, ...modif, page: garderPage ? modif.page ?? etat.page : 1 };
@@ -83,16 +157,49 @@ export const PageListe = <T,>({
     naviguer({ vue, mode: 'liste', requete }, { remplacer: true });
   };
 
+  // Mode serveur : seuls les filtres et tris traduits en requete sont proposes.
+  const filtres = serveur ? filtresModule.filter((f) => def?.filtres?.some((s) => s.id === f.id)) : filtresModule;
+  const triable = (c: ColonneListe<T>) => c.triable !== false && (!serveur || Boolean(def?.tri?.[c.id]));
+  const lignes = serveur ? (lecture.donnees?.lignes ?? null) : lignesClient;
+  const erreur = erreurModule || (serveur && lecture.erreur ? `Lecture impossible : ${lecture.erreur.message}` : '');
+
   const visibles = colonnes.filter((c) => !masquees.has(c.id));
-  const resultat = useMemo(
-    () => (lignes ? appliquerListe(lignes, etat, { colonnes, filtres, recherche }) : []),
+  const resultatClient = useMemo(
+    () => (lignesClient && !serveur ? appliquerListe(lignesClient, etat, { colonnes, filtres, recherche }) : []),
     // etat est recalcule a chaque rendu depuis l'adresse : dependances sur ses valeurs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lignes, colonnes, filtres, recherche, etat.recherche, JSON.stringify(etat.filtres), etat.tri, etat.sens],
+    [lignesClient, Boolean(serveur), colonnes, filtres, recherche, etat.recherche, JSON.stringify(etat.filtres), etat.tri, etat.sens],
   );
-  const page = paginer(resultat, etat.page, etat.taille);
+  const resultat = serveur ? (lignes ?? []) : resultatClient;
+  const total = serveur ? (lecture.donnees?.total ?? 0) : resultat.length;
+  const pagination = serveur && lecture.donnees ? paginationServeur(total, etat.page, etat.taille, resultat.length) : null;
+  const page = pagination ? { lignes: resultat, ...pagination } : paginer(resultat, etat.page, etat.taille);
   const selectionnees = (lignes ?? []).filter((l) => selection.has(cle(l)));
   const filtresActifs = Boolean(etat.recherche.trim()) || Object.values(etat.filtres).some(Boolean);
+  const avisLimite = serveur ? null : messageLimite(lignesClient?.length, limite);
+
+  // Page au-dela de la fin (lignes retirees, lien ancien) : retour a la derniere page existante.
+  const retourPage = !serveur ? 0 : lecture.erreur?.code === 'PGRST103' ? 1 : pagination?.horsLimites ? pagination.pages : 0;
+  useEffect(() => {
+    if (retourPage) changer({ page: retourPage }, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [retourPage]);
+
+  const actualiser = () => {
+    if (serveur) setRecharge((n) => n + 1);
+    onActualiser?.();
+  };
+
+  const exporter = async () => {
+    setAvisExport('');
+    if (!serveur || !def) { exportToCSV(lignesExport(resultat, visibles), nomExport); return; }
+    setExportEnCours(true);
+    const r = await lireParLots(serveur.requete, etat, def);
+    setExportEnCours(false);
+    if (r.erreur) { setAvisExport(`Export interrompu : ${r.erreur}`); return; }
+    if (r.plafonne) setAvisExport(`Export limité aux ${PLAFOND_EXPORT.toLocaleString('fr-FR')} premières lignes : restreignez les filtres pour exporter le reste.`);
+    exportToCSV(lignesExport(r.lignes, visibles), nomExport);
+  };
 
   const ouvrirLigne = (l: T) => {
     memoriserRequeteListe(vue, requeteDepuisEtat(etat));
@@ -113,27 +220,31 @@ export const PageListe = <T,>({
           {sousTitre && <p className="text-stone-500">{sousTitre}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => exportToCSV(lignesExport(resultat, visibles), nomExport)} disabled={!resultat.length} className={BOUTON_OUTIL}>
-            <Table className="h-4 w-4" /> Exporter CSV
+          <button type="button" onClick={exporter} disabled={!resultat.length || exportEnCours} className={BOUTON_OUTIL}>
+            <Table className="h-4 w-4" /> {exportEnCours ? 'Export en cours…' : 'Exporter CSV'}
           </button>
-          {onActualiser && <button type="button" onClick={onActualiser} className={BOUTON_OUTIL}><RefreshCw className="h-4 w-4" /> Actualiser</button>}
+          {(onActualiser || serveur) && <button type="button" onClick={actualiser} className={BOUTON_OUTIL}><RefreshCw className="h-4 w-4" /> Actualiser</button>}
           {actions}
         </div>
       </div>
 
       {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {avisLimite && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm font-medium text-amber-900">{avisLimite}</p>}
+      {avisExport && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{avisExport}</p>}
       {synthese}
 
-      <Panneau titre={lignes ? `${resultat.length} résultat${resultat.length > 1 ? 's' : ''}${filtresActifs ? ` sur ${lignes.length}` : ''}` : undefined}>
+      <Panneau titre={lignes ? (serveur
+        ? `${total.toLocaleString('fr-FR')} résultat${total > 1 ? 's' : ''}`
+        : `${resultat.length} résultat${resultat.length > 1 ? 's' : ''}${filtresActifs ? ` sur ${lignes.length}` : ''}`) : undefined}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <div className="relative w-full min-w-0 flex-1 sm:w-auto sm:min-w-[220px]">
+          {(!serveur || Boolean(def?.recherche?.length)) && <div className="relative w-full min-w-0 flex-1 sm:w-auto sm:min-w-[220px]">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
             <input
               type="search" value={etat.recherche} onChange={(e) => changer({ recherche: e.target.value })}
               placeholder={placeholderRecherche} aria-label="Rechercher"
               className="w-full rounded-lg border border-stone-300 py-2 pl-9 pr-3 text-sm"
             />
-          </div>
+          </div>}
           {filtres.map((f) => (
             <select key={f.id} value={etat.filtres[f.id] ?? ''} aria-label={`Filtrer : ${f.libelle}`}
               onChange={(e) => changer({ filtres: { ...etat.filtres, [f.id]: e.target.value } })}
@@ -215,7 +326,7 @@ export const PageListe = <T,>({
                     return (
                       <th key={c.id} className={`py-2 pr-3 font-medium ${c.alignement === 'droite' ? 'text-right' : ''}`}
                         aria-sort={actif ? (etat.sens === 'asc' ? 'ascending' : 'descending') : undefined}>
-                        {c.triable === false ? c.libelle : (
+                        {!triable(c) ? c.libelle : (
                           <button type="button" onClick={() => changer(triSuivant(etat, c.id))} className="inline-flex items-center gap-1 hover:text-stone-900">
                             {c.libelle}
                             {actif ? (etat.sens === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
@@ -256,7 +367,7 @@ export const PageListe = <T,>({
 
         {lignes && resultat.length > 0 && (
           <nav aria-label="Pagination" className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-stone-600">
-            <span>{page.debut} à {page.fin} sur {resultat.length}</span>
+            <span>{page.debut.toLocaleString('fr-FR')} à {page.fin.toLocaleString('fr-FR')} sur {total.toLocaleString('fr-FR')}</span>
             <div className="flex flex-wrap items-center gap-2">
               <select value={etat.taille} aria-label="Lignes par page" onChange={(e) => changer({ taille: Number(e.target.value) })} className="rounded-lg border border-stone-300 px-2 py-1">
                 {TAILLES_PAGE.map((t) => <option key={t} value={t}>{t} par page</option>)}

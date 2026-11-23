@@ -142,7 +142,7 @@ const FicheArticle = ({ id }: { id: string }) => {
             <Relation titre="Réservations" lignes={reservations.lignes} erreur={reservations.erreur} cle={(r) => r.id} vide="Aucune réservation" lien={(r) => fiche('reservation', r.id)}
               colonnes={[{ libelle: 'N°', valeur: (r) => r.numero }, { libelle: 'Dépôt', valeur: (r) => ref.depot(r.warehouse_id) }, { libelle: 'Reste', valeur: (r) => r.quantite_restante },
                 { libelle: 'Statut', valeur: (r) => <Puce teinte={STATUT_RESERVATION[r.statut]?.teinte ?? 'gris'}>{STATUT_RESERVATION[r.statut]?.texte ?? r.statut}</Puce> }]} />
-            <Relation titre="Mouvements" lignes={mouvements.lignes} erreur={mouvements.erreur} cle={(m) => m.id} vide="Aucun mouvement" lien={(m) => fiche('mouvement', m.id)}
+            <Relation titre="Mouvements" lignes={mouvements.lignes} limite={200} erreur={mouvements.erreur} cle={(m) => m.id} vide="Aucun mouvement" lien={(m) => fiche('mouvement', m.id)}
               colonnes={colonnesMouvement(ref.article, ref.depot)} note="200 derniers mouvements de l'article." />
           </div>
         ) },
@@ -198,7 +198,7 @@ const FicheDepot = ({ id }: { id: string }) => {
           <div className="space-y-4">
             <Relation titre="Articles en stock" lignes={dispo.lignes} erreur={dispo.erreur} cle={(x) => x.stock_item_id} vide="Aucun article en stock" lien={(x) => fiche('article', x.stock_item_id)}
               colonnes={[{ libelle: 'Article', valeur: (x) => ref.article(x.stock_item_id) }, { libelle: 'Quantité', valeur: (x) => x.quantite }, { libelle: 'Réservé', valeur: (x) => x.reserve }, { libelle: 'Libre', valeur: (x) => x.libre }]} />
-            <Relation titre="Mouvements" lignes={mouvements.lignes} erreur={mouvements.erreur} cle={(m) => m.id} vide="Aucun mouvement" lien={(m) => fiche('mouvement', m.id)}
+            <Relation titre="Mouvements" lignes={mouvements.lignes} limite={200} erreur={mouvements.erreur} cle={(m) => m.id} vide="Aucun mouvement" lien={(m) => fiche('mouvement', m.id)}
               colonnes={colonnesMouvement(ref.article, ref.depot)} note="200 derniers mouvements au départ ou à l'arrivée du dépôt." />
           </div>
         ) },

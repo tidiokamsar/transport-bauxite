@@ -3,6 +3,7 @@ import { Plus, RefreshCw, ShieldAlert } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
+import { AvisLimite } from '../ui/AvisLimite';
 import { GRAVITES, STATUTS_INCIDENT, TYPES_INCIDENT } from '../Hse/hse';
 import { useRoute } from '../ui/routeur';
 import { BoutonsFichesHse, PageFicheHse } from './FichesHse';
@@ -125,6 +126,7 @@ const RegistreIncidents = () => {
       </div>
     </header>
     {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+    <AvisLimite nombre={incidents?.length} limite={200} quoi="incidents" />
     {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
 
     {saisie && <Panneau titre="Déclaration d'incident">

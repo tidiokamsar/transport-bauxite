@@ -22,8 +22,12 @@ export const aujourdhuiA = (h: number) => {
 
 export type Jeu = Record<string, unknown[]>;
 
+// Content-Range expose au navigateur comme par la passerelle Supabase : les comptes exacts (count) y sont lus (T2-17).
 export const repondre = (route: Route, corps: unknown, plage = '0-0/*') =>
-  route.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': plage }, body: JSON.stringify(corps) });
+  route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify(corps),
+    headers: { 'content-range': plage, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'Content-Range' },
+  });
 
 export const simulerApi = async (page: Page, jeu: Jeu) => {
   await page.route('**/auth/v1/**', (route) =>
