@@ -9,6 +9,8 @@ import { Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { lire, trouver, type Lecture } from '../ui/lecture';
 import { routeDetail, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
+import type { DefinitionServeur } from '../ui/listeServeur';
+import { requetePaginee } from '../ui/requeteListe';
 import type { EvenementHistorique } from '../ui/evenements';
 
 // Evenements terrain (D-159) sous Exploitation : lecture seule des
@@ -91,18 +93,47 @@ export const EvenementsTerrainView = () => {
   return <ListeEvenements />;
 };
 
+// Pagination serveur (T2-17) : la liste n'est plus limitee aux 500 plus recents.
+const CONDITIONS = ['arret_prolonge', 'perte_communication'];
+const DEFINITION_SERVEUR: DefinitionServeur<Evenement> = {
+  recherche: ['type_libelle', 'immatriculation', 'chauffeur_nom', 'description', 'site_nom'],
+  tri: { capture: 'capture_le', type: 'type_libelle', gravite: 'gravite', statut: 'statut', camion: 'immatriculation', chauffeur: 'chauffeur_nom',
+    source: 'source', recu: 'recu_le', site: 'site_nom', pieces: 'nb_pieces', levee: 'condition_levee_le' },
+  triDefaut: { colonne: 'recu_le', sens: 'desc' },
+  filtres: [{ id: 'statut', champ: 'statut' }, { id: 'gravite', champ: 'gravite' }, { id: 'type', champ: 'type' }, { id: 'source', champ: 'source' }],
+};
+
+const requeteCompte = () => supabase.from('v_evenements_operationnels').select('id', { count: 'exact', head: true });
+const compter = async (filtrer: (q: ReturnType<typeof requeteCompte>) => ReturnType<typeof requeteCompte>) => {
+  const { count, error } = await filtrer(requeteCompte());
+  return error ? null : (count ?? 0);
+};
+
 const ListeEvenements = () => {
-  const [lignes, setLignes] = useState<Evenement[] | null>(null);
+  const [comptes, setComptes] = useState<(number | null)[] | null>(null);
+  const [types, setTypes] = useState<{ type: string; libelle: string }[]>([]);
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
 
+  // Synthese : comptes exacts calcules par le serveur sur tout le perimetre (et non sur une page).
   const charger = useCallback(async () => {
-    const { data, error } = await supabase.from('v_evenements_operationnels').select(COLONNES).order('recu_le', { ascending: false }).limit(500);
-    setErreur(error ? `Événements indisponibles : ${error.message}` : '');
-    setLignes(error ? null : ((data ?? []) as Evenement[]));
+    const [total, aQualifier, critiques, conditions, t] = await Promise.all([
+      compter((q) => q),
+      compter((q) => q.eq('statut', 'a_qualifier')),
+      compter((q) => q.eq('statut', 'a_qualifier').eq('gravite', 'critique')),
+      compter((q) => q.in('type', CONDITIONS).is('condition_levee_le', null)),
+      supabase.from('evenements_types').select('type, libelle').order('libelle'),
+    ]);
+    setComptes([total, aQualifier, critiques, conditions]);
+    setTypes((t.data ?? []) as { type: string; libelle: string }[]);
+    setErreur(t.error ? `Types d'événements indisponibles : ${t.error.message}` : '');
     setHeure(new Date());
   }, []);
   useEffect(() => { charger(); }, [charger]);
+  const serveur = useMemo(() => ({
+    requete: () => requetePaginee<Evenement>('v_evenements_operationnels', COLONNES),
+    definition: DEFINITION_SERVEUR,
+  }), []);
 
   const colonnes = useMemo<ColonneListe<Evenement>[]>(() => [
     { id: 'capture', libelle: 'Survenu le', valeur: (e) => e.capture_le, rendu: (e) => (e.capture_le ? formaterHeure(e.capture_le) : 'non fournie') },
@@ -120,31 +151,28 @@ const ListeEvenements = () => {
     { id: 'levee', libelle: 'Condition levée le', valeur: (e) => e.condition_levee_le, rendu: (e) => (e.condition_levee_le ? formaterHeure(e.condition_levee_le) : '—'), masquee: true },
   ], []);
 
-  const liste = useMemo(() => lignes ?? [], [lignes]);
-  const options = (valeurs: string[], libelle: (v: string) => string) =>
-    [...new Set(valeurs)].sort().map((v) => ({ valeur: v, libelle: libelle(v) }));
   const filtres = useMemo<FiltreListe<Evenement>[]>(() => [
     { id: 'statut', libelle: 'Qualification', options: Object.entries(STATUTS).map(([v, s]) => ({ valeur: v, libelle: s.libelle })),
       correspond: (e, v) => e.statut === v },
     { id: 'gravite', libelle: 'Gravité', options: Object.entries(GRAVITES).map(([v, g]) => ({ valeur: v, libelle: g.libelle })),
       correspond: (e, v) => e.gravite === v },
-    { id: 'type', libelle: 'Type', options: options(liste.map((e) => e.type), (v) => liste.find((e) => e.type === v)?.type_libelle ?? v),
+    { id: 'type', libelle: 'Type', options: types.map((t) => ({ valeur: t.type, libelle: t.libelle })),
       correspond: (e, v) => e.type === v },
     { id: 'source', libelle: 'Source', options: Object.entries(SOURCES).map(([v, l]) => ({ valeur: v, libelle: l })),
       correspond: (e, v) => e.source === v },
-  ], [liste]);
+  ], [types]);
 
   const synthese = (
     <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Synthèse des événements">
       {([
-        ['Événements lus', liste.length],
-        ['À qualifier', liste.filter((e) => e.statut === 'a_qualifier').length],
-        ['Critiques à qualifier', liste.filter((e) => e.statut === 'a_qualifier' && e.gravite === 'critique').length],
-        ['Conditions ouvertes', liste.filter((e) => ['arret_prolonge', 'perte_communication'].includes(e.type) && !e.condition_levee_le).length],
-      ] as [string, number][]).map(([l, v]) => (
+        ['Événements', comptes?.[0] ?? null],
+        ['À qualifier', comptes?.[1] ?? null],
+        ['Critiques à qualifier', comptes?.[2] ?? null],
+        ['Conditions ouvertes', comptes?.[3] ?? null],
+      ] as [string, number | null][]).map(([l, v]) => (
         <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte">
           <p className="text-sm text-stone-500">{l}</p>
-          <p className="text-2xl font-black text-stone-900">{lignes ? v : '—'}</p>
+          <p className="text-2xl font-black text-stone-900">{v === null ? '—' : v.toLocaleString('fr-FR')}</p>
         </div>
       ))}
     </section>
@@ -155,20 +183,18 @@ const ListeEvenements = () => {
       vue={VUE_EVENEMENTS}
       titre="Événements terrain"
       sousTitre="Déclarations des tablettes et détections GPS, à qualifier par l'exploitation (traitement au Centre des décisions)"
-      lignes={lignes}
+      serveur={serveur}
       erreur={erreur}
       colonnes={colonnes}
       filtres={filtres}
-      recherche={(e, t) => [e.type_libelle, e.immatriculation, e.chauffeur_nom, e.description, e.site_nom]
-        .some((x) => (x ?? '').toLowerCase().includes(t.toLowerCase()))}
       placeholderRecherche="Rechercher un camion, un chauffeur, une description..."
       cle={(e) => e.id}
       libelleOuverture={(e) => `Fiche ${e.type_libelle} ${e.immatriculation ?? ''}`}
       synthese={synthese}
       nomExport="evenements-terrain"
-      vide={{ message: 'Aucun événement', detail: 'Aucune déclaration de tablette ni détection GPS dans votre périmètre (500 plus récents).' }}
+      vide={{ message: 'Aucun événement', detail: 'Aucune déclaration de tablette ni détection GPS dans votre périmètre.' }}
       onActualiser={charger}
-      provenance={<Provenance source="v_evenements_operationnels (heure de capture fournie par la source, heure de réception du serveur), 500 plus récents" heure={heure} />}
+      provenance={<Provenance source="v_evenements_operationnels (heure de capture fournie par la source, heure de réception du serveur), lecture paginée, comptes exacts du serveur" heure={heure} />}
     />
   );
 };

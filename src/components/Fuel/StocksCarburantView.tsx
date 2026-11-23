@@ -6,6 +6,7 @@ import { useSite } from '../../contexts/SiteContext';
 import { exportToCSV } from '../../lib/exports';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { PageListe } from '../ui/PageListe';
+import { AvisLimite } from '../ui/AvisLimite';
 import { Relation } from '../ui/PageDetail';
 import { Provenance, Puce } from '../ui/Panneau';
 import { routeDetail, routeNouveau, useRoute } from '../ui/routeur';
@@ -170,6 +171,9 @@ const ListeStockages = () => {
         onActualiser={charger}
         provenance={<Provenance source="v_stocks_carburant (somme des mouvements validés)" heure={heure} />}
       />
+      {/* Les elements a valider et l'export portent sur les 300 derniers mouvements et 100 derniers inventaires (T2-17). */}
+      <AvisLimite nombre={mouvements?.length} limite={300} quoi="mouvements" />
+      <AvisLimite nombre={inventaires?.length} limite={100} quoi="inventaires" />
       <Relation
         titre="À valider"
         lignes={aValider}

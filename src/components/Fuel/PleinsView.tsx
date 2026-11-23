@@ -12,6 +12,8 @@ import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
 import { routeImpressionFicheCarburant, routeSaisieFiche } from '../Fiches/socle/socle';
 import { ImpressionFicheCarburant } from './ImpressionFicheCarburant';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
+import { PLAFOND_EXPORT, lireTout } from '../ui/listeServeur';
+import { paginable } from '../ui/requeteListe';
 import { ParcoursCarburant } from './ParcoursCarburant';
 import { VUE_PLEINS } from './carburant';
 import { COLONNES_PLEIN, FichePlein, type Plein } from './PagesPlein';
@@ -72,22 +74,29 @@ const ListePleins = () => {
   const charger = useCallback(async () => {
     if (!/^\d{4}-\d{2}$/.test(mois)) return;
     const [a, m] = mois.split('-').map(Number);
-    let q = supabase.from('fuel_transactions').select(COLONNES_PLEIN)
-      .gte('transaction_date', `${mois}-01`).lte('transaction_date', `${mois}-${String(new Date(a, m, 0).getDate()).padStart(2, '0')}`)
-      .order('transaction_date', { ascending: false });
-    if (siteId) q = q.eq('site_id', siteId);
     const fin = `${mois}-${String(new Date(a, m, 0).getDate()).padStart(2, '0')}`;
+    // Le mois est lu en entier, par lots (T2-17) : les totaux ne portent jamais sur une liste amputee
+    // par la limite de 1 000 lignes du serveur.
+    const pleinsDuMois = () => {
+      let q = supabase.from('fuel_transactions').select(COLONNES_PLEIN)
+        .gte('transaction_date', `${mois}-01`).lte('transaction_date', fin)
+        .order('transaction_date', { ascending: false });
+      if (siteId) q = q.eq('site_id', siteId);
+      return paginable<Plein>(q);
+    };
     const [p, v, d, o] = await Promise.all([
-      q,
+      lireTout(pleinsDuMois),
       supabase.from('vehicles').select('id, registration').order('registration'),
       supabase.from('drivers').select('id, name').order('name'),
       // Origine : ligne de fiche qui porte la transaction (D-140, LienFiche).
-      supabase.from('fiches_carburant_lignes').select('fuel_transaction_id, fiche_id, fiches_terrain(numero, etat)')
-        .not('fuel_transaction_id', 'is', null).gte('distribue_le', `${mois}-01T00:00:00Z`).lte('distribue_le', `${fin}T23:59:59Z`),
+      lireTout(() => paginable<OrigineFiche>(supabase.from('fiches_carburant_lignes').select('fuel_transaction_id, fiche_id, fiches_terrain(numero, etat)')
+        .not('fuel_transaction_id', 'is', null).gte('distribue_le', `${mois}-01T00:00:00Z`).lte('distribue_le', `${fin}T23:59:59Z`))),
     ]);
-    setFiches(new Map(((o.data ?? []) as unknown as OrigineFiche[]).map((x) => [x.fuel_transaction_id, x])));
-    setErreur(p.error ? `Pleins indisponibles : ${p.error.message}` : '');
-    setPleins(p.error ? null : ((p.data ?? []) as Plein[]));
+    setFiches(new Map(o.lignes.map((x) => [x.fuel_transaction_id, x])));
+    setErreur(p.erreur ? `Pleins indisponibles : ${p.erreur}`
+      : p.plafonne ? `Plus de ${PLAFOND_EXPORT.toLocaleString('fr-FR')} mouvements ce mois-ci : liste et totaux incomplets, filtrez par site.`
+        : o.erreur ? `Origine des pleins indisponible : ${o.erreur}` : '');
+    setPleins(p.erreur ? null : p.lignes);
     setEngins(new Map(((v.data ?? []) as { id: string; registration: string }[]).map((x) => [x.id, x.registration])));
     setChauffeurs(new Map(((d.data ?? []) as { id: string; name: string }[]).map((x) => [x.id, x.name])));
     setHeure(new Date());

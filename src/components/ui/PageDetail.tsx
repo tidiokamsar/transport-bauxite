@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronRight } from 'lucide-react';
 import type { ObjetPiece } from '../../lib/piecesJointes';
 import { ListePieces } from './PiecesJointes';
 import { Puce, SansDonnees, type TeintePuce } from './Panneau';
+import { AvisLimite } from './AvisLimite';
 import { effacerAnnonce, lireAnnonce, naviguer, routeListe, useRoute } from './routeur';
 import { arianeModule, type ElementAriane } from './pages';
 
@@ -150,7 +151,7 @@ export const Informations = ({ groupes }: { groupes: { titre: string; champs: [s
 export interface ColonneRelation<T> { libelle: string; valeur: (l: T) => ReactNode }
 
 /** Bloc de l'onglet Relations : lignes liees lues en base, lien vers leur page detail quand elle existe. */
-export const Relation = <T,>({ titre, lignes, erreur, colonnes, vide, lien, cle, note }: {
+export const Relation = <T,>({ titre, lignes, erreur, colonnes, vide, lien, cle, note, limite }: {
   titre: string;
   /** null = chargement. */
   lignes: T[] | null;
@@ -160,6 +161,8 @@ export const Relation = <T,>({ titre, lignes, erreur, colonnes, vide, lien, cle,
   cle: (l: T) => string;
   lien?: (l: T) => string;
   note?: ReactNode;
+  /** Limite de la lecture (.limit) : atteinte, elle est annoncee (T2-17, jamais de troncature silencieuse). */
+  limite?: number;
 }) => (
   <section aria-label={titre} className="rounded-2xl border border-stone-200/70 bg-white p-4 shadow-carte sm:p-5">
     <h2 className="mb-3 font-bold text-stone-900">{titre}{lignes && lignes.length > 0 && <span className="ml-2 text-sm font-normal text-stone-500">({lignes.length})</span>}</h2>
@@ -184,6 +187,7 @@ export const Relation = <T,>({ titre, lignes, erreur, colonnes, vide, lien, cle,
               </table>
             </div>
           )}
+    {limite !== undefined && !erreur && <div className="mt-3"><AvisLimite nombre={lignes?.length} limite={limite} /></div>}
     {note && <p className="mt-3 text-xs text-stone-500">{note}</p>}
   </section>
 );

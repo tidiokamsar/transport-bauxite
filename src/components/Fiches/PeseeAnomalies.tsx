@@ -3,6 +3,7 @@ import { Download } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { exportToCSV } from '../../lib/exports';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
+import { AvisLimite } from '../ui/AvisLimite';
 import { actionsPossibles, CLASSES, LIBELLES_ACTION, MOTIF_EXIGE, STATUTS_ANOMALIE, type ActionAnomalie } from './pesee';
 import { CHAMP, dateHeure, type ContextePesee } from './peseeContexte';
 
@@ -82,6 +83,7 @@ export const PeseeAnomalies = ({ ctx }: { ctx: ContextePesee }) => {
 
   return <div className="space-y-5">
     {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+    <AvisLimite nombre={anomalies?.length} limite={500} quoi="anomalies" />
     {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
     <Panneau titre="Anomalies de pesée" action={<button onClick={exporter} disabled={visibles.length === 0} className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>}>
       <div className="mb-3 grid gap-3 sm:grid-cols-3">

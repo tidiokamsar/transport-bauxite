@@ -98,6 +98,7 @@ const ListeOrdres = () => {
       titre="Ordres de travail"
       sousTitre="Numéro attribué par le serveur ; un ordre s'annule avec un motif, il ne se supprime pas. Les pièces sortent et reviennent par les fiches FST et FRS du magasin (Stocks : Imprimer, puis Saisir une fiche)."
       lignes={ordres}
+      limite={500}
       erreur={erreur}
       colonnes={colonnes}
       filtres={filtres}
