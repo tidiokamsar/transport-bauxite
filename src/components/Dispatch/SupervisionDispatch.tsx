@@ -4,6 +4,7 @@ import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { ETATS, estEtat } from '../Trips/cycle';
 import { FRAICHEUR_POSITION_MINUTES } from '../Dashboard/indicateurs';
 import { fraicheur, libelleAnciennete } from './controle';
+import { usePlansCarte } from '../Carte/usePlansCarte';
 
 // Supervision (D-087) : derniere transmission par voyage non termine, avec
 // son anciennete et sa source (GPS ou evenement declare). Une position
@@ -11,6 +12,9 @@ import { fraicheur, libelleAnciennete } from './controle';
 // montre que les positions de moins de FRAICHEUR_POSITION_MINUTES, et
 // seulement s'il en existe. Aucun materiel GPS nouveau (extension a
 // declencheur) : sans traceur, la source est l'evenement declare.
+// Plans de site valides du site en surimpression (D-209 proposee) : la carte
+// s'affiche aussi sans position recente des qu'un plan valide existe, sans
+// aucun marqueur dans ce cas.
 
 const CarteFlotte = lazy(() => import('../Dashboard/CarteFlotte').then((m) => ({ default: m.CarteFlotte })));
 
@@ -46,6 +50,7 @@ export const SupervisionDispatch = ({
   const [lignes, setLignes] = useState<LigneSupervision[] | null>(null);
   const [perte, setPerte] = useState('');
   const derniereLecture = useRef<Date | null>(null);
+  const plansCarte = usePlansCarte(site, { zones: true });
 
   useEffect(() => {
     let actif = true;
@@ -73,22 +78,25 @@ export const SupervisionDispatch = ({
   return (
     <Panneau titre="Supervision des voyages en cours">
       {perte && <p className="mb-3 rounded-lg bg-attention-doux p-3 text-sm font-medium text-attention-texte" aria-live="polite">{perte}</p>}
+      {lignes !== null && (recentes.length > 0 || plansCarte.plans.length > 0) && (
+        <div className="mb-3 h-72" aria-label="Carte de supervision">
+          <Suspense fallback={null}>
+            <CarteFlotte plans={{ site, donnees: plansCarte }} positions={recentes.map((l) => ({
+              vehiculeId: l.vehicle_id ?? l.trip_id, immatriculation: camion(l.vehicle_id), latitude: Number(l.latitude), longitude: Number(l.longitude),
+              horodatage: l.position_le ?? '', vitesse: null, couleur: '#ea580c',
+            }))} />
+          </Suspense>
+        </div>
+      )}
+      {plansCarte.erreur && recentes.length === 0 && (
+        <p className="mb-3 text-sm text-attention-texte" role="alert">{plansCarte.erreur} La supervision reste disponible.</p>
+      )}
       {lignes === null ? <p className="text-sm text-texte-3">Lecture…</p> : lignes.length === 0 ? (
         <SansDonnees message="Aucun voyage en cours" detail="Les voyages non terminés du shift apparaîtront ici avec leur dernière transmission." />
       ) : (
         <>
-          {recentes.length > 0 && (
-            <div className="mb-3 h-72">
-              <Suspense fallback={null}>
-                <CarteFlotte positions={recentes.map((l) => ({
-                  vehiculeId: l.vehicle_id ?? l.trip_id, immatriculation: camion(l.vehicle_id), latitude: Number(l.latitude), longitude: Number(l.longitude),
-                  horodatage: l.position_le ?? '', vitesse: null, couleur: '#ea580c',
-                }))} />
-              </Suspense>
-            </div>
-          )}
           {avecPosition && recentes.length === 0 && (
-            <p className="mb-3 text-sm text-texte-2">Positions GPS toutes de plus de {FRAICHEUR_POSITION_MINUTES} min : carte non affichée.</p>
+            <p className="mb-3 text-sm text-texte-2">Positions GPS toutes de plus de {FRAICHEUR_POSITION_MINUTES} min : {plansCarte.plans.length > 0 ? 'aucun camion placé sur la carte' : 'carte non affichée'}.</p>
           )}
           <div className="overflow-x-auto">
             <table className="w-full text-sm" aria-label="Supervision">

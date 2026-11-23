@@ -1,7 +1,8 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, TileLayer, Tooltip, useMap } from 'react-leaflet';
-import { ControlePlans } from './CouchePlan';
+import { useSite } from '../../contexts/SiteContext';
+import { ControlePlans } from './ControlePlans';
 import { CENTRE_REFERENCE, TUILES_OSM, attributionTuiles, ZOOM_REFERENCE, formaterAge, type CouleursCarte, type PositionCamion } from './carte';
 
 // Carte commune (D-156, CDC 7.1 et 7.3) : un marqueur de camion par
@@ -11,7 +12,9 @@ import { CENTRE_REFERENCE, TUILES_OSM, attributionTuiles, ZOOM_REFERENCE, format
 // Sites (D-158) : les couches supplementaires (zones, trace) passent en
 // enfants ; `cadrage` remplace les positions pour le cadrage initial.
 // Aucune position n'est interpolee ni deplacee. Un plan de site valide peut
-// etre superpose (D-206, ControlePlans), jamais par defaut.
+// etre superpose (D-206, ControlePlans), jamais par defaut ; seuls les plans
+// du site de travail sont proposes (D-209 proposee), avec en option les
+// zones et pistes en vigueur (`zonesValidees`).
 
 
 const icone = (couleur: string, cap: number | null, selection: boolean, contour: string) => {
@@ -53,12 +56,17 @@ export interface CarteCommuneProps {
   centre?: [number, number] | null;
   /** Choix d'un plan de site valide en surimpression (D-206) ; false pour le masquer (ecran de calage). */
   plans?: boolean;
+  /** Site des plans proposes ; par defaut le site de travail choisi (null : tous les plans lisibles). */
+  sitePlans?: string | null;
+  /** Propose aussi les zones et pistes en vigueur en couche optionnelle (ecrans qui ne les dessinent pas deja). */
+  zonesValidees?: boolean;
   children?: ReactNode;
 }
 
 export const CarteCommune = ({
-  positions, couleurs, tuilesUrl = TUILES_OSM, selection = null, onSelection, className = '', cadrage, centre = null, plans = true, children,
+  positions, couleurs, tuilesUrl = TUILES_OSM, selection = null, onSelection, className = '', cadrage, centre = null, plans = true, sitePlans, zonesValidees = false, children,
 }: CarteCommuneProps) => {
+  const { siteId } = useSite();
   const marqueurs = useMemo(() => positions.map((p) => ({
     p,
     icone: icone(couleurs[p.etat_gps] ?? couleurs.non_qualifiee, p.cap_deg, p.vehicle_id === selection, couleurs.selection),
@@ -70,7 +78,7 @@ export const CarteCommune = ({
   return (
     <MapContainer center={CENTRE_REFERENCE} zoom={ZOOM_REFERENCE} scrollWheelZoom className={`h-full w-full rounded-xl ${className}`} attributionControl>
       <TileLayer attribution={attributionTuiles(tuilesUrl)} url={tuilesUrl} />
-      {plans && <ControlePlans />}
+      {plans && <ControlePlans site={sitePlans === undefined ? siteId : sitePlans} zones={zonesValidees} />}
       {children}
       {marqueurs.map(({ p, icone: i }) => (
         <Marker key={p.vehicle_id} position={[p.latitude, p.longitude]} icon={i} zIndexOffset={p.vehicle_id === selection ? 1000 : 0}
