@@ -3,7 +3,7 @@ import { BOUTON_DANGER, BOUTON_PRINCIPAL, BOUTON_SECONDAIRE, CHAMP_FENETRE } fro
 import { FilAriane } from './PageDetail';
 import { arianeModule, motifValide, type ExigenceMotif } from './pages';
 import { SansDonnees } from './Panneau';
-import { naviguer, poserAnnonce, routeDetail } from './routeur';
+import { naviguer, poserAnnonce, routeDetail, useGardeSortie } from './routeur';
 
 // Action metier en pleine page (D-090, remplace ActionDialog et les
 // window.prompt) : suspendre, desactiver, valider, rejeter... Le motif est
@@ -42,6 +42,8 @@ export const PageAction = ({
   const [enCours, setEnCours] = useState(false);
   const verrou = useRef(false);
   const valide = motifValide(motif, exigence, motifMinimum) && pret;
+  // Motif saisi et non envoye : la garde unique du routeur confirme la sortie.
+  useGardeSortie(motif.trim() !== '' && !enCours);
 
   const executer = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -53,7 +55,7 @@ export const PageAction = ({
       const echec = await onExecuter(motif.trim());
       if (echec) { setErreur(echec); return; }
       poserAnnonce(messageSucces);
-      naviguer(versApres ?? routeDetail(vue, id), { remplacer: true });
+      naviguer(versApres ?? routeDetail(vue, id), { remplacer: true, forcer: true });
     } finally {
       verrou.current = false;
       setEnCours(false);
