@@ -31,3 +31,5 @@ Une ligne par action significative ; dates par `date -u`.
 | 2026-11-23 | T2 (performance) | Tableau de bord et carte Leaflet en chargement differe | bundle initial 613,56 kB vers 407,97 kB (gzip 182,72 vers 120,68 kB, `vite build`) ; 13 e2e verts |
 | 2026-11-23 | T0 a T6 | Livraisons paralleles par agents (worktrees), revues independantes : PR #185, #186, #187, #188, #189, #190 fusionnees ; conflits de fusion resolus (baseline, ecran Mes validations) ; ordre des migrations respecte (#188 avant #187) | rejeu 150 migrations, 98 fichiers pgTAP verts |
 | 2026-11-23 | D-199 | Erratum : site d'exploitation Sangaredi (pas Nimba), signale par le proprietaire | CLAUDE.md et registre des decisions |
+| 2026-11-23 | T5, T2 suite | PR #192 (D-197) et #193 (D-200) fusionnees apres revues independantes (disponibilite masquee sans droit maintenance, nature du contrat dans les couts, levee de mfa_exige en aal2) | rejeu 158 migrations, 105 fichiers pgTAP |
+| 2026-11-23 | Deploiement | `820c13a` en production sur autorisation du proprietaire | pgTAP serveur vert, REST 401, base non redemarree, RESTAURATION IDENTIQUE |
