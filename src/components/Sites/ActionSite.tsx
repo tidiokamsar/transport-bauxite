@@ -46,15 +46,16 @@ export const ActionSite = ({ id, action }: { id: string; action: string }) => {
       description={desactiver
         ? 'Le site n\'est pas supprimé : il reste dans l\'historique des voyages et des fiches, et n\'est plus proposé aux nouvelles saisies.'
         : 'Le site est de nouveau proposé aux saisies (voyages, postes, affectations).'}
-      motif="aucun"
+      motif="obligatoire"
       libelleConfirmer={desactiver ? 'Désactiver' : 'Réactiver'}
       danger={desactiver}
       interdit={interdit}
       chargement={chargement}
       erreurChargement={erreur}
       messageSucces={desactiver ? 'Site désactivé.' : 'Site réactivé.'}
-      onExecuter={async () => {
-        const { error } = await supabase.from('sites').update({ is_active: !desactiver }).eq('id', id);
+      onExecuter={async (motif) => {
+        // Fonction serveur : motif obligatoire, journal commun (lot T2, D-195 proposee).
+        const { error } = await supabase.rpc('changer_statut_site', { p_id: id, p_actif: !desactiver, p_motif: motif });
         return error ? error.message : null;
       }}
     />

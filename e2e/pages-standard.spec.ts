@@ -106,9 +106,9 @@ test.describe('Pages standard (D-090)', () => {
     await simulerApi(page, JEU);
     await page.route('**/rest/v1/rpc/comptes_selectionnables', (route) => repondre(route, []));
     const ecritures: Record<string, unknown>[] = [];
-    await page.route('**/rest/v1/sites*', (route) => {
-      if (route.request().method() === 'PATCH') { ecritures.push(route.request().postDataJSON()); return route.fulfill({ status: 204, body: '' }); }
-      return route.fallback();
+    await page.route(/\/rest\/v1\/rpc\/(definir_site|changer_statut_site)/, (route) => {
+      ecritures.push(route.request().postDataJSON());
+      return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
     });
     await ouvrir(page, '/#/sites/s1/modifier');
     const f = page.getByRole('form', { name: 'Modifier le site' });
@@ -130,9 +130,11 @@ test.describe('Pages standard (D-090)', () => {
     // Desactivation en pleine page : retour a la fiche avec confirmation.
     await page.getByRole('link', { name: 'Désactiver' }).click();
     await expect(page).toHaveURL(/#\/sites\/s1\/desactiver$/);
-    await page.getByRole('form', { name: 'Désactiver le site Mine Nimba' }).getByRole('button', { name: 'Désactiver' }).click();
+    const desactivation = page.getByRole('form', { name: 'Désactiver le site Mine Nimba' });
+    await desactivation.getByLabel('Motif *').fill('Site fermé');
+    await desactivation.getByRole('button', { name: 'Désactiver' }).click();
     await expect.poll(() => ecritures.length).toBe(1);
-    expect(ecritures[0]).toEqual({ is_active: false });
+    expect(ecritures[0]).toEqual({ p_id: 's1', p_actif: false, p_motif: 'Site fermé' });
     await expect(page).toHaveURL(/#\/sites\/s1$/);
     await expect(page.getByRole('status').filter({ hasText: 'Site désactivé.' })).toBeVisible();
   });
@@ -169,9 +171,9 @@ test.describe('Pages standard (D-090)', () => {
   test('chauffeurs : fiche archivee, reactivation en pleine page, action impossible signalee', async ({ page }) => {
     await simulerApi(page, JEU);
     const ecritures: Record<string, unknown>[] = [];
-    await page.route('**/rest/v1/drivers*', (route) => {
-      if (route.request().method() === 'PATCH') { ecritures.push(route.request().postDataJSON()); return route.fulfill({ status: 204, body: '' }); }
-      return route.fallback();
+    await page.route('**/rest/v1/rpc/changer_statut_chauffeur', (route) => {
+      ecritures.push(route.request().postDataJSON());
+      return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
     });
     await ouvrir(page, '/#/drivers/d1');
     const fiche = page.getByRole('article', { name: 'Fiche Alpha Diallo' });
@@ -185,8 +187,9 @@ test.describe('Pages standard (D-090)', () => {
     await expect(page.getByText('Action impossible', { exact: true })).toBeVisible();
     await page.goto('/#/drivers/d1');
     await page.getByRole('link', { name: 'Réactiver' }).click();
+    await page.getByLabel('Motif *').fill('Retour de congé');
     await page.getByRole('button', { name: 'Réactiver' }).click();
     await expect.poll(() => ecritures.length).toBe(1);
-    expect(ecritures[0]).toMatchObject({ status: 'active' });
+    expect(ecritures[0]).toMatchObject({ p_id: 'd1', p_statut: 'active', p_motif: 'Retour de congé' });
   });
 });

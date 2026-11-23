@@ -23,9 +23,9 @@ test.describe('Habilitations des chauffeurs', () => {
   test('alerte d\'expiration, exigence affichee, saisie d\'une habilitation', async ({ page }) => {
     await simulerApi(page, jeu);
     const envois: Record<string, unknown>[] = [];
-    await page.route('**/rest/v1/habilitations_chauffeur*', (route) => {
-      if (route.request().method() === 'POST') { envois.push(route.request().postDataJSON()); return route.fulfill({ status: 201, body: '' }); }
-      return route.fallback();
+    await page.route('**/rest/v1/rpc/definir_habilitation_chauffeur', (route) => {
+      envois.push(route.request().postDataJSON().p_donnees);
+      return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
     });
     await ouvrir(page);
     await expect(page.getByText('Expirée depuis 15 j')).toBeVisible();

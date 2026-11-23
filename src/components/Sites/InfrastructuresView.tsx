@@ -69,14 +69,14 @@ export const InfrastructuresView = () => {
       p_details: { capacite: c('capacite') ? Number(c('capacite').replace(',', '.')) : null, unite_capacite: c('capacite') ? c('unite').trim() : null },
       p_motif: null,
     }), 'Infrastructure enregistrée.')
-    : executer(() => supabase.from('fermetures_site').insert({
+    : executer(() => supabase.rpc('declarer_fermeture_site', { p_donnees: {
       site_id: c('site'), infrastructure_id: c('infrastructure') || null, debut: new Date(c('debut')).toISOString(),
       fin: c('fin') ? new Date(c('fin')).toISOString() : null, motif: c('motif').trim(),
-    }), 'Fermeture déclarée. Le dispatch refusera les affectations vers ou depuis ce site sur la période.');
+    } }), 'Fermeture déclarée. Le dispatch refusera les affectations vers ou depuis ce site sur la période.');
   const lever = (f: Fermeture) => {
     const motif = window.prompt('Motif de la levée de la fermeture');
     if (!motif?.trim()) return;
-    executer(() => supabase.from('fermetures_site').update({ levee_le: new Date().toISOString(), motif_levee: motif }).eq('id', f.id), 'Fermeture levée.');
+    executer(() => supabase.rpc('lever_fermeture_site', { p_id: f.id, p_motif: motif.trim() }), 'Fermeture levée.');
   };
   const archiver = (i: Infrastructure) => {
     const motif = window.prompt(`Archiver ${i.code} (définitif) : motif`);

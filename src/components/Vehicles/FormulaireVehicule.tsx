@@ -5,6 +5,8 @@ import { useSite } from '../../contexts/SiteContext';
 import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
 import { useSaisie } from '../ui/pages';
+import { SectionMotif } from '../ui/SectionMotif';
+import { erreurMotif } from '../ui/motifModification';
 import { lire, trouver } from '../ui/lecture';
 import { routeDetail, routeListe } from '../ui/routeur';
 import type { Vehicle, VehiculeDescriptif } from '../../types/vehicle';
@@ -14,7 +16,9 @@ import { corpsVehicule, erreursVehicule, saisieDepuisVehicule } from './saisieVe
 // Creation et modification des champs descriptifs d'un engin en pleine page
 // (D-062, D-090 ; remplace VehicleModal). Le statut, la propriete et le
 // contrat passent par les actions de la fiche (fonctions serveur, journal) ;
-// le kilometrage par les releves de compteur (D-043).
+// le kilometrage par les releves de compteur (D-043). Creation et
+// modification par la fonction serveur definir_vehicule (perimetre de site,
+// journal_flotte ; lot T2, D-195 proposee).
 
 export const FormulaireVehicule = ({ id }: { id?: string }) => {
   const { sites } = useSite();
@@ -25,6 +29,7 @@ export const FormulaireVehicule = ({ id }: { id?: string }) => {
   const [vehicule, setVehicule] = useState<Vehicle | null>(null);
   const [chargement, setChargement] = useState(Boolean(id));
   const [erreurChargement, setErreurChargement] = useState('');
+  const [motif, setMotif] = useState('');
   const { valeurs: f, poser, modifie, initialiser } = useSaisie(saisieDepuisVehicule(null, siteProfil));
 
   useEffect(() => {
@@ -41,13 +46,10 @@ export const FormulaireVehicule = ({ id }: { id?: string }) => {
   const erreurs = erreursVehicule(f);
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     const corps: VehiculeDescriptif = corpsVehicule(f, siteProfil);
-    if (vehicule) {
-      const { error } = await supabase.from('vehicles').update(corps).eq('id', vehicule.id);
-      return error ? { erreur: error.message } : { vers: routeDetail(VUE_VEHICULES, vehicule.id) };
-    }
-    const { data, error } = await supabase.from('vehicles').insert(corps).select('id');
+    const { data, error } = await supabase.rpc('definir_vehicule', { p_id: vehicule?.id ?? null, p_donnees: corps, p_motif: vehicule ? motif.trim() : null });
     if (error) return { erreur: error.message };
-    const nouveau = (data as { id: string }[] | null)?.[0]?.id;
+    if (vehicule) return { vers: routeDetail(VUE_VEHICULES, vehicule.id) };
+    const nouveau = typeof data === 'string' ? data : null;
     return { vers: nouveau ? routeDetail(VUE_VEHICULES, nouveau) : routeListe(VUE_VEHICULES) };
   };
 
@@ -67,7 +69,7 @@ export const FormulaireVehicule = ({ id }: { id?: string }) => {
       id={id}
       description="Propriété, contrat et statut se renseignent depuis la fiche de l'engin (actions journalisées) ; le kilométrage par les relevés de compteur."
       modifie={modifie}
-      erreurs={erreurs}
+      erreurs={[...erreurs, ...erreurMotif(Boolean(vehicule), motif)]}
       onSoumettre={soumettre}
       libelleSoumettre="Enregistrer"
       chargement={chargement}
@@ -103,6 +105,7 @@ export const FormulaireVehicule = ({ id }: { id?: string }) => {
           <a href={routeDetail(VUE_VEHICULES, id, 'tare')} className="ml-1 font-semibold underline">Ouvrir la tare de référence</a>
         </p>
       )}
+      {vehicule && <SectionMotif valeur={motif} onChange={setMotif} />}
     </PageFormulaire>
   );
 };

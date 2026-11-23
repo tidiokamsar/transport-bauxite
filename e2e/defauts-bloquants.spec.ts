@@ -67,9 +67,9 @@ test.describe('Défauts bloquants J1 (D-078)', () => {
   test('création d\'un chauffeur sans dates facultatives', async ({ page }) => {
     await simulerApi(page, { profiles: PROFIL, sites: [{ id: SITE_MINE, name: 'Mine de Nimba', type: 'mine' }], drivers: [] });
     const ecritures: unknown[] = [];
-    await page.route('**/rest/v1/drivers*', (route) => {
-      if (route.request().method() === 'POST') { ecritures.push(route.request().postDataJSON()); return route.fulfill({ status: 201, body: '' }); }
-      return route.fallback();
+    await page.route('**/rest/v1/rpc/definir_chauffeur', (route) => {
+      ecritures.push(route.request().postDataJSON());
+      return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
     });
     await aller(page, 'Flotte', 'Chauffeurs');
     await page.getByRole('link', { name: 'Ajouter un chauffeur' }).click();
@@ -82,7 +82,7 @@ test.describe('Défauts bloquants J1 (D-078)', () => {
     await page.getByLabel("Site d'affectation").selectOption(SITE_MINE);
     await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await expect.poll(() => ecritures.length).toBe(1);
-    const corps = (ecritures[0] as Record<string, unknown>[])[0];
+    const corps = (ecritures[0] as { p_donnees: Record<string, unknown> }).p_donnees;
     expect(corps).toMatchObject({ name: 'Ibrahima Sow', birth_date: null, health_certificate_expiry: null, base_salary: null, site_id: SITE_MINE });
   });
 });

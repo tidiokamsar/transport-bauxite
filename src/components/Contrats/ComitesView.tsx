@@ -43,8 +43,15 @@ export const ComitesView = () => {
       ordre_du_jour: edition.ordre_du_jour || null, participants: edition.participants || null,
       proces_verbal: edition.proces_verbal || null, statut: edition.statut ?? 'prevu',
     };
+    // Comite deja tenu ou annule : le serveur exige un motif (journal du contrat, D-195 proposee).
+    const origine = edition.id ? comites?.find((x) => x.id === edition.id) : undefined;
+    let motif: string | null = null;
+    if (origine && origine.statut !== 'prevu') {
+      motif = window.prompt('Motif de la modification d\'un comité déjà tenu ou annulé (conservé au journal)')?.trim() || null;
+      if (!motif) return;
+    }
     setEnCours(true);
-    const { error } = edition.id ? await supabase.from('comites_contrat').update(ligne).eq('id', edition.id) : await supabase.from('comites_contrat').insert(ligne);
+    const { error } = await supabase.rpc('definir_comite', { p_id: edition.id ?? null, p_donnees: ligne, p_motif: motif });
     setEnCours(false);
     if (error) { setErreur(error.message); return; }
     setEdition(null);
@@ -56,12 +63,24 @@ export const ComitesView = () => {
     if (!libelle) return;
     const responsable = window.prompt('Responsable') || null;
     const echeance = window.prompt('Échéance (AAAA-MM-JJ, facultatif)') || null;
-    const { error } = await supabase.from('comite_actions').insert({ comite_id: c.id, libelle, responsable, echeance });
+    // Comite tenu ou annule : motif exige par le serveur.
+    let motif: string | null = null;
+    if (c.statut !== 'prevu') {
+      motif = window.prompt('Motif de l\'ajout à un comité déjà tenu ou annulé (conservé au journal)')?.trim() || null;
+      if (!motif) return;
+    }
+    const { error } = await supabase.rpc('definir_action_comite', { p_comite: c.id, p_donnees: { libelle, responsable, echeance }, p_motif: motif });
     if (error) setErreur(error.message);
     charger();
   };
   const changerAction = async (a: Action, statut: Action['statut']) => {
-    const { error } = await supabase.from('comite_actions').update({ statut }).eq('id', a.id);
+    // Abandon ou reouverture : motif exige par le serveur.
+    let motif: string | null = null;
+    if (statut === 'abandonnee' || a.statut !== 'ouverte') {
+      motif = window.prompt('Motif (conservé au journal du contrat)')?.trim() || null;
+      if (!motif) return;
+    }
+    const { error } = await supabase.rpc('changer_statut_action_comite', { p_id: a.id, p_statut: statut, p_motif: motif });
     if (error) setErreur(error.message);
     charger();
   };
