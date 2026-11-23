@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from 'react-leaflet';
-import { ATTRIBUTION_OSM, CENTRE_REFERENCE, ZOOM_REFERENCE, urlTuiles } from '../Carte/carte';
+import { CENTRE_REFERENCE, ZOOM_REFERENCE, attributionTuiles, urlTuiles } from '../Carte/carte';
 
 // Carte de la flotte : positions de v_dernieres_positions (D-156). Une position
 // ancienne est grisee et annoncee comme telle, jamais presentee comme en
@@ -33,7 +33,7 @@ const Cadrer = ({ positions }: { positions: PositionAffichee[] }) => {
 export const CarteFlotte = ({ positions }: { positions: PositionAffichee[] }) => (
   <MapContainer center={CENTRE_REFERENCE} zoom={ZOOM_REFERENCE} scrollWheelZoom={false} className="h-full w-full rounded-xl" attributionControl>
     <TileLayer
-      attribution={ATTRIBUTION_OSM}
+      attribution={attributionTuiles(urlTuiles(null, import.meta.env.VITE_CARTE_TUILES_URL as string | undefined))}
       url={urlTuiles(null, import.meta.env.VITE_CARTE_TUILES_URL as string | undefined)}
     />
     {positions.map((p) => (

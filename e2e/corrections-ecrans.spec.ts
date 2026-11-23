@@ -213,12 +213,18 @@ test.describe('Corrections des ecrans herites (D-061)', () => {
       if (route.request().method() !== 'GET') { ecritures.push({ methode: route.request().method(), corps: route.request().postDataJSON() }); return route.fulfill({ status: 204, body: '' }); }
       return route.fallback();
     });
+    // Statut par fonction serveur, motif obligatoire (lot T2).
+    await page.route('**/rest/v1/rpc/changer_statut_chauffeur', (route) => {
+      ecritures.push({ methode: 'RPC', corps: route.request().postDataJSON() });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
+    });
     await aller(page, 'Flotte', 'Chauffeurs');
     await page.getByText('Alpha Diallo').click();
     // Action en pleine page (D-090), jamais de suppression.
     await page.getByRole('link', { name: 'Archiver le dossier' }).click();
+    await page.getByLabel('Motif *').fill('Fin de contrat');
     await page.getByRole('button', { name: 'Archiver le dossier' }).click();
     await expect.poll(() => ecritures.length).toBe(1);
-    expect(ecritures[0]).toMatchObject({ methode: 'PATCH', corps: { status: 'terminated' } });
+    expect(ecritures[0]).toMatchObject({ methode: 'RPC', corps: { p_id: 'dr1', p_statut: 'terminated', p_motif: 'Fin de contrat' } });
   });
 });

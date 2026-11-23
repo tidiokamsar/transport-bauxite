@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Wifi, WifiOff, RefreshCw, AlertCircle, Clock, Send, X, Ban } from 'lucide-react';
-import { offlineManager, OfflineTransaction, StatutFile } from '../../lib/offline';
+import { offlineManager, type OfflineTransaction, type StatutFile } from '../../lib/offline';
+import { appliquerMiseAJour, motifReportMiseAJour, onMiseAJour } from '../../lib/miseAJour';
 
 // Libelles des etats de la file (D-154). Aucun etat ne dit « synchronise » :
 // une operation confirmee par le serveur quitte la file.
@@ -28,18 +29,33 @@ const depuis = (timestamp: number) => {
   return `il y a ${Math.floor(minutes / 1440)} j`;
 };
 
+/** JJ/MM HH:MM, heure locale du poste. */
+const formaterCopie = (ms: number) => new Date(ms).toLocaleString('fr-FR', {
+  day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+});
+
+const LIBELLES_STOCKAGE: Record<string, string> = {
+  indexeddb: 'IndexedDB',
+  localstorage: 'stockage local de secours',
+  memoire: 'mémoire seulement (perdue à la fermeture)',
+  chargement: 'chargement',
+};
+
 export default function OfflineIndicator() {
   const [connexion, setConnexion] = useState({ enLigne: navigator.onLine, fileActive: false });
   const [queue, setQueue] = useState<OfflineTransaction[]>([]);
   const [showDetails, setShowDetails] = useState(false);
+  const [miseAJour, setMiseAJour] = useState(false);
 
   useEffect(() => {
     const unsubscribeConnection = offlineManager.onConnectionChange(setConnexion);
     const unsubscribeSync = offlineManager.onSyncUpdate(setQueue);
+    const unsubscribeMaj = onMiseAJour(setMiseAJour);
     void offlineManager.chargerListeBlanche();
     return () => {
       unsubscribeConnection();
       unsubscribeSync();
+      unsubscribeMaj();
     };
   }, []);
 
@@ -53,13 +69,45 @@ export default function OfflineIndicator() {
   const couleur = toutConfirme ? 'bg-green-600 hover:bg-green-700' : aTraiter > 0 ? 'bg-red-600 hover:bg-red-700' : 'bg-orange-600 hover:bg-orange-700';
   const libelle = !connexion.enLigne ? 'Hors ligne' : toutConfirme ? 'En ligne' : aTraiter > 0 ? 'Saisies à traiter' : 'Saisies non confirmées';
 
+  const diag = offlineManager.diagnostic();
+  const motifReport = motifReportMiseAJour({ envoye: status.envoye, enEnvoi: status.isSyncing });
   const retirer = (t: OfflineTransaction) => {
     if (window.confirm(`Retirer cette saisie de la file ? Elle n'a pas été acceptée par le serveur (${LIBELLES[t.status]}).`)) {
-      offlineManager.retirer(t.id);
+      void offlineManager.retirer(t.id);
     }
   };
 
   return (
+    <>
+    {(!connexion.enLigne || miseAJour) && (
+      <div className="fixed left-1/2 top-2 z-50 flex w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-2">
+        {!connexion.enLigne && (
+          <div role="status" data-testid="bandeau-hors-ligne" className="rounded-lg border border-orange-300 bg-orange-50 px-4 py-2 text-sm text-orange-900 shadow">
+            <strong>Hors connexion.</strong>{' '}
+            {diag.dernierContact
+              ? <>Données du {formaterCopie(diag.dernierContact)} au plus tard (dernier contact avec le serveur) : elles ne sont pas actualisées.</>
+              : <>Aucune donnée reçue du serveur depuis l'ouverture de cette page.</>}
+            {' '}Seules les saisies de fiches et les déclarations terrain sont mises en file ; les décisions exigent une connexion.
+          </div>
+        )}
+        {miseAJour && (
+          <div role="status" data-testid="bandeau-mise-a-jour" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-300 bg-blue-50 px-4 py-2 text-sm text-blue-900 shadow">
+            <span>
+              Nouvelle version disponible.{' '}
+              {motifReport ?? 'Rechargez après avoir enregistré vos saisies en cours.'}
+            </span>
+            <button
+              type="button"
+              onClick={appliquerMiseAJour}
+              disabled={motifReport !== null}
+              className="rounded bg-blue-600 px-3 py-1 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Recharger
+            </button>
+          </div>
+        )}
+      </div>
+    )}
     <div className="fixed bottom-4 right-4 z-50">
       <button
         type="button"
@@ -88,6 +136,7 @@ export default function OfflineIndicator() {
             <p className="text-sm opacity-90 mt-1">
               Une saisie n'est enregistrée qu'après l'accusé « accepté » du serveur ; elle quitte alors cette liste.
               {aTraiter > 0 && ' Les refus et les conflits à arbitrer restent affichés avec leur motif : aucune correction automatique.'}
+              {' '}À la déconnexion, les saisies non envoyées restent sur ce poste et partiront à votre prochaine connexion.
             </p>
           </div>
 
@@ -98,6 +147,17 @@ export default function OfflineIndicator() {
               <div><div className="text-xl font-bold text-red-600">{status.refuse}</div><div className="text-gray-600">Refusées</div></div>
               <div><div className="text-xl font-bold text-red-700">{status.aArbitrer}</div><div className="text-gray-600">À arbitrer</div></div>
             </div>
+            <dl className="mt-2 grid grid-cols-2 gap-x-2 text-xs text-gray-600" data-testid="diagnostic-file">
+              <dt>Dernière synchronisation</dt>
+              <dd className="text-right">{diag.derniereSynchro ? formaterCopie(diag.derniereSynchro) : 'aucune sur ce poste'}</dd>
+              <dt>Stockage de la file</dt>
+              <dd className="text-right">{LIBELLES_STOCKAGE[diag.stockage] ?? diag.stockage}</dd>
+            </dl>
+            {diag.autresComptes > 0 && (
+              <p className="text-xs text-gray-600 mt-2">
+                {diag.autresComptes} saisie(s) non envoyée(s) d'un autre compte restent sur ce poste ; elles partiront à la reconnexion de ce compte.
+              </p>
+            )}
             {status.confirmeesSession > 0 && (
               <p className="text-xs text-gray-600 mt-2 text-center">
                 {status.confirmeesSession} saisie(s) acceptée(s) par le serveur depuis l'ouverture de la page.
@@ -152,5 +212,6 @@ export default function OfflineIndicator() {
         </div>
       )}
     </div>
+    </>
   );
 }

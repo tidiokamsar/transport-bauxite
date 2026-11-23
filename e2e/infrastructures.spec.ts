@@ -28,12 +28,11 @@ const ouvrir = async (page: Page) => {
 test.describe('Infrastructures et fermetures', () => {
   test('fermeture en cours signalee, levee motivee, nouvelle fermeture', async ({ page }) => {
     await simulerApi(page, jeu);
-    const ecritures: { methode: string; corps: Record<string, unknown> }[] = [];
-    await page.route('**/rest/v1/fermetures_site*', (route) => {
-      const methode = route.request().method();
-      if (methode === 'GET' || methode === 'HEAD') return route.fallback();
-      ecritures.push({ methode, corps: route.request().postDataJSON() });
-      return route.fulfill({ status: 201, body: '' });
+    const ecritures: { fonction: string; corps: Record<string, unknown> }[] = [];
+    // Fermetures par fonctions serveur (lot T2).
+    await page.route(/\/rest\/v1\/rpc\/(declarer|lever)_fermeture_site/, (route) => {
+      ecritures.push({ fonction: new URL(route.request().url()).pathname.split('/').pop() ?? '', corps: route.request().postDataJSON() });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
     });
     page.on('dialog', (d) => d.accept('Pont-bascule réparé'));
     await ouvrir(page);
@@ -42,7 +41,7 @@ test.describe('Infrastructures et fermetures', () => {
 
     await page.getByRole('button', { name: 'Lever la fermeture Pont-bascule en panne' }).click();
     await expect.poll(() => ecritures.length).toBe(1);
-    expect(ecritures[0]).toMatchObject({ methode: 'PATCH', corps: { motif_levee: 'Pont-bascule réparé' } });
+    expect(ecritures[0]).toMatchObject({ fonction: 'lever_fermeture_site', corps: { p_motif: 'Pont-bascule réparé' } });
 
     await page.getByRole('button', { name: 'Déclarer une fermeture' }).click();
     const f = page.getByRole('form', { name: 'Saisie infrastructure' });
@@ -50,6 +49,6 @@ test.describe('Infrastructures et fermetures', () => {
     await f.getByLabel('Motif *').fill('Piste impraticable');
     await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await expect.poll(() => ecritures.length).toBe(2);
-    expect(ecritures[1]).toMatchObject({ methode: 'POST', corps: { site_id: SITE_MINE, infrastructure_id: null, motif: 'Piste impraticable' } });
+    expect(ecritures[1]).toMatchObject({ fonction: 'declarer_fermeture_site', corps: { p_donnees: { site_id: SITE_MINE, infrastructure_id: null, motif: 'Piste impraticable' } } });
   });
 });

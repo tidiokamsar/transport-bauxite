@@ -2,24 +2,21 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { rechargerApresEchecModule } from './lib/rechargementModule';
+import { enregistrerServiceWorker } from './lib/miseAJour';
 import './index.css';
 
 // Un onglet ouvert avant un deploiement peut demander un fichier de l'ancienne
 // version : la page est rechargee une fois pour prendre la version servie.
+// Hors connexion, pas de rechargement : il viderait la page sans la recharger (T6).
 window.addEventListener('vite:preloadError', (evenement) => {
-  if (rechargerApresEchecModule(window.sessionStorage, Date.now(), () => window.location.reload())) {
+  if (navigator.onLine && rechargerApresEchecModule(window.sessionStorage, Date.now(), () => window.location.reload())) {
     evenement.preventDefault();
   }
 });
 
-// Coquille hors ligne (D-154) : en production seulement, jamais de donnees en cache.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      // Sans service worker, l'application fonctionne en ligne comme avant.
-    });
-  });
-}
+// Coquille hors ligne (D-154, T6-02) : en production seulement, jamais de
+// donnees en cache ; mise a jour proposee, jamais imposee (T6-03).
+if (import.meta.env.PROD) enregistrerServiceWorker();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

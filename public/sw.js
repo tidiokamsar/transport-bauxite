@@ -1,46 +1,88 @@
 /*
- * Service worker SIGTB (D-154) : coquille hors ligne seulement.
+ * Service worker SIGTB (D-154, etendu par T6-02 et T6-03, TD-06 : maison,
+ * sans dependance).
  *
- * - Mis en cache : la page d'accueil (reseau d'abord, copie en secours pour
- *   ouvrir l'application sans reseau) et les fichiers statiques empreintes
- *   de /assets/ (immuables).
- * - JAMAIS mis en cache : /rest/, /auth/, /storage/, /functions/, /realtime/
- *   et toute requete autre que GET ou d'une autre origine. Les donnees ne
- *   sont jamais servies depuis le cache comme actuelles ; les saisies hors
- *   ligne passent par la file de l'application (src/lib/offline.ts).
+ * - Precache versionne : `vite build` remplace VERSION et PRECACHE ci-dessous
+ *   par la liste des fichiers du build et leur empreinte (plugin
+ *   `precacheServiceWorker` de vite.config.ts, src/lib/precacheSw.ts). Une
+ *   navigation hors ligne vers une page jamais ouverte est servie par la
+ *   coquille precachee, avec tous ses morceaux charges en differe.
+ * - Navigation : reseau d'abord (4 s), coquille precachee en secours. La
+ *   coquille en cache n'est jamais remplacee par une version plus recente
+ *   que ses fichiers : elle reste coherente avec son precache.
+ * - /assets/ (empreintes, immuables) : cache d'abord.
+ * - /aide/ : copie servie, mise a jour en arriere-plan.
+ * - JAMAIS mis en cache : /rest/, /auth/, /storage/, /functions/,
+ *   /realtime/, /pg/, /graphql/, toute requete autre que GET et toute autre
+ *   origine (dont les tuiles de carte, politique OSMF). Les donnees ne sont
+ *   jamais servies depuis le cache ; les saisies hors ligne passent par la
+ *   file de l'application (src/lib/offline.ts, IndexedDB).
+ * - Mise a jour : la nouvelle version s'installe et ATTEND. L'application
+ *   propose « Recharger » ; seul le message SKIP_WAITING de l'utilisateur la
+ *   fait passer active. Jamais de rechargement force pendant une saisie.
  */
-const CACHE = 'sigtb-coquille-v1';
-const COQUILLE = ['/', '/favicon.svg', '/manifest.webmanifest'];
-const EXCLUS = /^\/(rest|auth|storage|functions|realtime|graphql)\//;
+const VERSION = 'dev'; // remplace au build
+const PRECACHE = []; // remplace au build
+
+const PREFIXE = 'sigtb-coquille-';
+const CACHE = PREFIXE + VERSION;
+const CACHE_AIDE = 'sigtb-aide';
+const CACHE_VERSIONS = 'sigtb-versions';
+const EXCLUS = /^\/(rest|auth|storage|functions|realtime|pg|graphql)\//;
+const DELAI_NAVIGATION_MS = 4000;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(COQUILLE)).then(() => self.skipWaiting()));
+  // Pas de skipWaiting : la mise a jour est proposee, jamais imposee (T6-03).
+  const fichiers = PRECACHE.length > 0 ? PRECACHE : ['/', '/favicon.svg', '/manifest.webmanifest'];
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(fichiers)));
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((cles) => Promise.all(cles.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  );
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data && event.data.type === 'VERSION' && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ version: VERSION, fichiers: PRECACHE.length });
+  }
 });
+
+// Conserve la version courante et la precedente : un onglet encore ouvert
+// sur l'ancienne version trouve ses morceaux charges en differe.
+async function nettoyer() {
+  const registre = await caches.open(CACHE_VERSIONS);
+  const lu = await registre.match('/__versions');
+  const anciennes = lu ? await lu.json().catch(() => []) : [];
+  const precedente = Array.isArray(anciennes) ? anciennes.find((v) => v !== CACHE) : undefined;
+  const garder = [CACHE, precedente].filter(Boolean);
+  await registre.put('/__versions', new Response(JSON.stringify(garder), { headers: { 'content-type': 'application/json' } }));
+  const cles = await caches.keys();
+  await Promise.all(cles.filter((k) => k.startsWith(PREFIXE) && !garder.includes(k)).map((k) => caches.delete(k)));
+}
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(nettoyer().then(() => self.clients.claim()));
+});
+
+function reseauAvecDelai(req, delaiMs) {
+  return new Promise((ok, ko) => {
+    const minuteur = setTimeout(() => ko(new Error('delai')), delaiMs);
+    fetch(req).then((rep) => { clearTimeout(minuteur); ok(rep); }, (e) => { clearTimeout(minuteur); ko(e); });
+  });
+}
+
+async function coquille() {
+  const cache = await caches.open(CACHE);
+  return (await cache.match('/')) || (await cache.match('/index.html')) || (await caches.match('/')) || Response.error();
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || EXCLUS.test(url.pathname)) return;
+  if (url.pathname === '/sw.js') return;
 
   if (req.mode === 'navigate') {
-    // Reseau d'abord : la version deployee prime ; la copie ne sert qu'hors ligne.
-    event.respondWith(
-      fetch(req)
-        .then((rep) => {
-          if (rep.ok) { const copie = rep.clone(); void caches.open(CACHE).then((c) => c.put('/', copie)); }
-          return rep;
-        })
-        .catch(() => caches.match('/').then((r) => r || Response.error())),
-    );
+    // Reseau d'abord : la version deployee prime ; la coquille ne sert qu'hors ligne ou serveur muet.
+    event.respondWith(reseauAvecDelai(req, DELAI_NAVIGATION_MS).catch(() => coquille()));
     return;
   }
 
@@ -51,5 +93,20 @@ self.addEventListener('fetch', (event) => {
         return rep;
       })),
     );
+    return;
+  }
+
+  if (url.pathname.startsWith('/aide/')) {
+    event.respondWith(caches.open(CACHE_AIDE).then(async (cache) => {
+      const trouve = await cache.match(req);
+      const reseau = fetch(req).then((rep) => { if (rep.ok) void cache.put(req, rep.clone()); return rep; });
+      if (trouve) { reseau.catch(() => undefined); return trouve; }
+      return reseau;
+    }));
+    return;
+  }
+
+  if (PRECACHE.includes(url.pathname)) {
+    event.respondWith(caches.match(req).then((trouve) => trouve || fetch(req)));
   }
 });

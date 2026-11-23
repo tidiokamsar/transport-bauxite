@@ -29,3 +29,5 @@ Une ligne par action significative ; dates par `date -u`.
 | 2026-11-23 | T1-05, T1-06, T1-13, T1-14 | Clos sans code : garde unique du ticket deja en place (KD-04 revise) ; cloture du shift au Dispatch et releves par rotation conserves par D-180 | consigne dans `DECISIONS.md` |
 | 2026-11-23 | Correctif facture | PR #183 fusionnee, non deployee | - |
 | 2026-11-23 | T2 (performance) | Tableau de bord et carte Leaflet en chargement differe | bundle initial 613,56 kB vers 407,97 kB (gzip 182,72 vers 120,68 kB, `vite build`) ; 13 e2e verts |
+| 2026-11-23 | T0 a T6 | Livraisons paralleles par agents (worktrees), revues independantes : PR #185, #186, #187, #188, #189, #190 fusionnees ; conflits de fusion resolus (baseline, ecran Mes validations) ; ordre des migrations respecte (#188 avant #187) | rejeu 150 migrations, 98 fichiers pgTAP verts |
+| 2026-11-23 | D-199 | Erratum : site d'exploitation Sangaredi (pas Nimba), signale par le proprietaire | CLAUDE.md et registre des decisions |

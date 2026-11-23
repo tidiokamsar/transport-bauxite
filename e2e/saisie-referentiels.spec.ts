@@ -35,9 +35,12 @@ test.describe('Saisie des sites (D-079)', () => {
     await simulerApi(page, { profiles: PROFIL, sites: [SITE], organisations: ORGS });
     await page.route('**/rest/v1/rpc/comptes_selectionnables', (route) => repondre(route, COMPTES));
     const envois: Record<string, unknown>[] = [];
-    await page.route('**/rest/v1/sites*', (route) => {
-      if (route.request().method() === 'PATCH') { envois.push(corps(route)); return route.fulfill({ status: 204, body: '' }); }
-      return route.fallback();
+    const motifs: string[] = [];
+    // Ecriture par la fonction serveur definir_site (lot T2).
+    await page.route('**/rest/v1/rpc/definir_site', (route) => {
+      envois.push(corps(route).p_donnees as Record<string, unknown>);
+      motifs.push(corps(route).p_motif as string);
+      return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
     });
     await ouvrirSites(page);
     // Recherche : ville vide, aucune erreur.
@@ -51,25 +54,28 @@ test.describe('Saisie des sites (D-079)', () => {
     await expect(f.getByLabel('Organisation (D-038)')).toHaveValue('o1');
     await expect(f.getByLabel('Responsable du site (compte actif)')).toHaveValue('u2');
     await f.getByLabel('Ville *').fill('Lola');
+    // Motif exige pour modifier un site enregistre (lot T2).
+    await f.getByRole('button', { name: 'Mettre à jour' }).click();
+    await expect(f.getByRole('alert')).toContainText('Motif de la modification obligatoire');
+    expect(envois).toHaveLength(0);
+    await f.getByLabel('Motif *').fill('Ville corrigée');
     await f.getByRole('button', { name: 'Mettre à jour' }).click();
     await expect.poll(() => envois.length).toBe(1);
     expect(envois[0]).toMatchObject({ organisation_id: 'o1', latitude: 7.65, longitude: -8.4, capacity: 12000, responsable_id: 'u2', city: 'Lola' });
     expect(envois[0]).not.toHaveProperty('current_stock');
     expect(envois[0]).not.toHaveProperty('manager_id');
+    expect(motifs[0]).toBe('Ville corrigée');
   });
 
   test('creation : coordonnees ensemble, capacite en tonnes, erreur du serveur affichee', async ({ page }) => {
     await simulerApi(page, { profiles: PROFIL, sites: [], organisations: ORGS });
     await page.route('**/rest/v1/rpc/comptes_selectionnables', (route) => repondre(route, COMPTES));
     const envois: Record<string, unknown>[] = [];
-    await page.route('**/rest/v1/sites*', (route) => {
-      if (route.request().method() === 'POST') {
-        envois.push((corps(route) as unknown as Record<string, unknown>[])[0]);
-        return envois.length === 1
-          ? route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: '42501', message: 'new row violates row-level security policy for table "sites"' }) })
-          : route.fulfill({ status: 201, body: '' });
-      }
-      return route.fallback();
+    await page.route('**/rest/v1/rpc/definir_site', (route) => {
+      envois.push(corps(route).p_donnees as Record<string, unknown>);
+      return envois.length === 1
+        ? route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: '42501', message: 'Ecriture reservee au referentiel des sites (module parametres)' }) })
+        : route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
     });
     await ouvrirSites(page);
     await page.getByRole('link', { name: 'Nouveau site' }).click();
@@ -86,7 +92,7 @@ test.describe('Saisie des sites (D-079)', () => {
     await f.getByLabel('Capacité de stockage (tonnes)').fill('250 000');
     await expect(f.getByText('Stock actuel')).toHaveCount(0);
     await f.getByRole('button', { name: 'Créer le site' }).click();
-    await expect(f.getByRole('alert')).toContainText('row-level security');
+    await expect(f.getByRole('alert')).toContainText('Ecriture reservee au referentiel des sites');
     await f.getByRole('button', { name: 'Créer le site' }).click();
     await expect.poll(() => envois.length).toBe(2);
     expect(envois[1]).toMatchObject({ name: 'Port de Kamsar', type: 'port', latitude: 10.65, longitude: -14.61, capacity: 250000, organisation_id: null });
