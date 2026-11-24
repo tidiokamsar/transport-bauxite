@@ -11,6 +11,7 @@ pourra la remplacer quand l'enregistrement A existera).
 |---|---|
 | `installer-recette.sh <depot>` | Cree la pile (idempotent, ne regenere jamais le `.env`) |
 | `comptes-recette.sh` | Donne un mot de passe aux 8 comptes `*.j1test@exemple.invalid`, teste la connexion ; liste dans `/opt/sigtb-recette/comptes-recette.txt` (600), jamais dans git |
+| `mettre-a-niveau.sh` | Depuis un poste, checkout propre du commit voulu : migrations et pgTAP sur `sigtb-recette-db`, interface construite avec l'adresse et la cle de la recette, depot dans `web/releases/<sha>` et lien `current`, controle HTTP. A lancer avant chaque deploiement de lot. |
 | `caddy-recette.sh` | Ajoute `sigtb-recette.caddy` au Caddy partage : copie, validation, rechargement, controle des autres sites, retour arriere automatique |
 
 Migrations : copie de `appliquer-migrations.sh` avec `CONTENEUR=sigtb-recette-db`,
