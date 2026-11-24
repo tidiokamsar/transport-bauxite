@@ -53,6 +53,8 @@ import gn.sigtb.terrain.coeur.Codes
 import gn.sigtb.terrain.coeur.EtapesVoyage
 import gn.sigtb.terrain.coeur.Mission
 import gn.sigtb.terrain.coeur.Profil
+import gn.sigtb.terrain.coeur.PneusPosition
+import gn.sigtb.terrain.coeur.Releve
 import gn.sigtb.terrain.coeur.TypeSaisie
 import gn.sigtb.terrain.coeur.Diagnostic
 import gn.sigtb.terrain.coeur.MiseAJour
@@ -68,6 +70,7 @@ import java.util.Locale
 enum class Ecran {
     ACCUEIL, DECLARER, DIAGNOSTIC, PARAMETRES, CONNEXION, REENREGISTRER,
     SAISIE, IMMOBILISATION, MES_SAISIES, MISE_A_JOUR, ASSISTANCE, CONTROLE_DEPART,
+    ARRET, RELEVE, MESSAGES,
 }
 
 // Contrastes sur fond blanc (texte normal, WCAG AA 4,5:1) : vert 5,6:1, orange 5,9:1, rouge 6,5:1, gris 6,0:1.
@@ -148,7 +151,7 @@ fun ApplicationTerrain(vm: TerrainViewModel, actions: ActionsSysteme) {
                     ecran == Ecran.DECLARER -> EcranDeclarer(vm, actions, origineId) { aller(if (origineId != null) Ecran.MES_SAISIES else Ecran.ACCUEIL) }
                     ecran == Ecran.DIAGNOSTIC -> EcranDiagnostic(vm, aller) { aller(Ecran.ACCUEIL) }
                     ecran == Ecran.PARAMETRES -> EcranParametres(vm, actions) { aller(Ecran.ACCUEIL) }
-                    ecran == Ecran.CONNEXION -> EcranConnexion(vm) { aller(Ecran.ACCUEIL) }
+                    ecran == Ecran.CONNEXION -> EcranConnexion(vm, faireReleve = { aller(Ecran.RELEVE) }) { aller(Ecran.ACCUEIL) }
                     ecran == Ecran.SAISIE && TypeSaisie.depuisCode(saisieCode.orEmpty()) != null ->
                         EcranSaisie(vm, actions, TypeSaisie.depuisCode(saisieCode.orEmpty())!!, origineId) {
                             aller(if (origineId != null) Ecran.MES_SAISIES else Ecran.ACCUEIL)
@@ -158,6 +161,9 @@ fun ApplicationTerrain(vm: TerrainViewModel, actions: ActionsSysteme) {
                     ecran == Ecran.MISE_A_JOUR -> EcranMiseAJour(vm, actions) { aller(Ecran.ACCUEIL) }
                     ecran == Ecran.ASSISTANCE -> EcranAssistance(vm, actions) { aller(Ecran.ACCUEIL) }
                     ecran == Ecran.CONTROLE_DEPART -> EcranControleDepart(vm, actions) { aller(Ecran.ACCUEIL) }
+                    ecran == Ecran.ARRET -> EcranArret(vm) { aller(Ecran.ACCUEIL) }
+                    ecran == Ecran.RELEVE -> EcranReleve(vm) { aller(Ecran.ACCUEIL) }
+                    ecran == Ecran.MESSAGES -> EcranMessages(vm) { aller(Ecran.ACCUEIL) }
                     else -> EcranAccueil(vm, actions, ouvrirSaisie, aller)
                 }
             }
@@ -346,6 +352,10 @@ fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, ouvrirSaisie: (T
             Text("Profil : ${profil.libelle}", Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
             TextButton(onClick = { vm.choisirProfil(null) }) { Text("Changer de profil", fontSize = 16.sp) }
         }
+        // Defauts ouverts du camion (D-232) : liste courte, lecture seule.
+        Releve.defautsOuverts(etat.controlePoints, etat.listes, etat.lectureReleve)?.takeIf { it.defauts.isNotEmpty() }?.let {
+            CarteDefautsOuverts(it, max = 3)
+        }
         profil.actions.forEach { a ->
             when (a) {
                 ActionAccueil.SERVICE -> if (!etat.serviceOuvert) {
@@ -355,6 +365,9 @@ fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, ouvrirSaisie: (T
                 }
                 ActionAccueil.CONTROLE -> BoutonControleAccueil(vm) { aller(Ecran.CONTROLE_DEPART) }
                 ActionAccueil.ETAPE -> CarteEtapeVoyage(vm)
+                ActionAccueil.ARRET -> BoutonArretAccueil(vm) { aller(Ecran.ARRET) }
+                ActionAccueil.MESSAGES -> GrosBouton(a.libelle) { aller(Ecran.MESSAGES) }
+                ActionAccueil.RELEVE -> BoutonSecondaire(a.libelle) { aller(Ecran.RELEVE) }
                 ActionAccueil.CONSIGNES -> CarteConsignes(vm)
                 ActionAccueil.AIDE -> GrosBouton(a.libelle, couleur = ROUGE) { aller(Ecran.ASSISTANCE) }
                 ActionAccueil.IMMOBILISATION -> GrosBouton(a.libelle) { aller(Ecran.IMMOBILISATION) }
@@ -509,7 +522,7 @@ fun CartePermissions(inst: Instantane, actions: ActionsSysteme) {
  * Ni e-mail ni mot de passe ; le code n'est jamais conserve sur la tablette.
  */
 @Composable
-fun EcranConnexion(vm: TerrainViewModel, retour: () -> Unit) {
+fun EcranConnexion(vm: TerrainViewModel, faireReleve: () -> Unit = {}, retour: () -> Unit) {
     val occupe by vm.occupe.collectAsStateWithLifecycle()
     val etat by vm.etat.collectAsStateWithLifecycle()
     val chauffeurs by vm.chauffeurs.collectAsStateWithLifecycle()
@@ -520,21 +533,35 @@ fun EcranConnexion(vm: TerrainViewModel, retour: () -> Unit) {
     if (etat.serviceOuvert) {
         Text("Service ouvert : ${etat.chauffeurServeur ?: "chauffeur"}", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         etat.posteLibelle?.let { Text("Shift : $it", fontSize = 18.sp) }
+        CarteDerniereReleve(vm)
+        // Releve de fin de service proposee avant la fermeture (D-232).
+        GrosBouton(Releve.LIBELLE, actif = !occupe, onClick = faireReleve)
         GrosBouton("Fermer mon service", couleur = ROUGE, actif = !occupe) { confirmerFermeture = true }
         BoutonSecondaire("Retour", retour)
         if (confirmerFermeture) {
             AlertDialog(
                 onDismissRequest = { confirmerFermeture = false },
                 title = { Text("Fermer le service ?") },
-                text = { Text("La collecte de position s'arrete jusqu'a l'ouverture d'un nouveau service.") },
-                confirmButton = { TextButton(onClick = { confirmerFermeture = false; vm.fermerService() }) { Text("Fermer") } },
-                dismissButton = { TextButton(onClick = { confirmerFermeture = false }) { Text("Annuler") } },
+                text = {
+                    Text("Avez-vous fait la releve de fin de service (compteur, carburant, defauts) pour le chauffeur suivant ? " +
+                        "La collecte de position s'arrete jusqu'a l'ouverture d'un nouveau service.")
+                },
+                confirmButton = { TextButton(onClick = { confirmerFermeture = false; vm.fermerService() }) { Text("Fermer le service") } },
+                dismissButton = {
+                    Row {
+                        TextButton(onClick = { confirmerFermeture = false; faireReleve() }) { Text("Faire la releve") }
+                        TextButton(onClick = { confirmerFermeture = false }) { Text("Annuler") }
+                    }
+                },
             )
         }
         return
     }
 
     Text("Ouvrir mon service", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    // Chauffeur entrant : releve du chauffeur precedent et defauts ouverts (D-232).
+    CarteDerniereReleve(vm)
+    CarteDefautsOuverts(Releve.defautsOuverts(etat.controlePoints, etat.listes, etat.lectureReleve), max = 3)
     val selection = choisi
     if (selection == null) {
         Text("Choisir son nom :", fontSize = 18.sp)
@@ -574,6 +601,7 @@ fun EcranDeclarer(vm: TerrainViewModel, actions: ActionsSysteme, origineId: Stri
     val origine = origineId?.let { id -> recentes.firstOrNull { it.clientId == id } }
     var type by rememberSaveable(origineId) { mutableStateOf(origine?.let { TypeDeclaration.depuisCode(it.type) }) }
     var observation by rememberSaveable(origineId, origine?.clientId) { mutableStateOf(origine?.observation.orEmpty()) }
+    var positionPneu by rememberSaveable(origineId, origine?.clientId) { mutableStateOf(PneusPosition.positionDe(origine?.valeurs)) }
     val photos = remember { mutableStateListOf<PhotoPrete>() }
 
     if (origineId != null) {
@@ -593,9 +621,10 @@ fun EcranDeclarer(vm: TerrainViewModel, actions: ActionsSysteme, origineId: Stri
             label = { Text("Observation") }, modifier = Modifier.fillMaxWidth().height(140.dp),
             textStyle = MaterialTheme.typography.bodyLarge,
         )
+        if (t == TypeDeclaration.PROBLEME_PNEUMATIQUE) ChoixPositionPneu(etat.listes?.positionsPneus, positionPneu) { positionPneu = it }
         ZonePhotos(photos, actions)
         GrosBouton("Enregistrer la correction", couleur = VERT) {
-            vm.corrigerDeclaration(t, observation, photos.toList(), origineId) { ok -> if (ok) { photos.clear(); retour() } }
+            vm.corrigerDeclaration(t, observation, photos.toList(), origineId, positionPneu) { ok -> if (ok) { photos.clear(); retour() } }
         }
         BoutonSecondaire("Annuler") { photos.forEach { it.fichier.delete() }; photos.clear(); retour() }
         return
@@ -621,15 +650,17 @@ fun EcranDeclarer(vm: TerrainViewModel, actions: ActionsSysteme, origineId: Stri
             modifier = Modifier.fillMaxWidth().height(140.dp),
             textStyle = MaterialTheme.typography.bodyLarge,
         )
+        if (choisi == TypeDeclaration.PROBLEME_PNEUMATIQUE) ChoixPositionPneu(etat.listes?.positionsPneus, positionPneu) { positionPneu = it }
         ZonePhotos(photos, actions)
         val erreur = TypeDeclaration.valider(choisi, observation)
+            ?: if (choisi == TypeDeclaration.PROBLEME_PNEUMATIQUE) PneusPosition.valider(positionPneu, etat.listes?.positionsPneus) else null
         GrosBouton("Enregistrer la declaration", actif = erreur == null, couleur = VERT) {
-            vm.declarer(choisi, observation, photos.toList()) { ok -> if (ok) { type = null; observation = ""; photos.clear() } }
+            vm.declarer(choisi, observation, photos.toList(), positionPneu) { ok -> if (ok) { type = null; observation = ""; positionPneu = null; photos.clear() } }
         }
         erreur?.let { Text(it, fontSize = 16.sp, color = ORANGE) }
         BoutonSecondaire("Annuler") {
             photos.forEach { it.fichier.delete() }
-            type = null; observation = ""; photos.clear()
+            type = null; observation = ""; positionPneu = null; photos.clear()
         }
     }
 

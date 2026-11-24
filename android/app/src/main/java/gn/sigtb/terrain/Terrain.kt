@@ -17,6 +17,13 @@ import gn.sigtb.terrain.coeur.DecisionCollecte
 import gn.sigtb.terrain.coeur.Drapeau
 import gn.sigtb.terrain.coeur.AccuseLocal
 import gn.sigtb.terrain.coeur.Assistance
+import gn.sigtb.terrain.coeur.ArretLocal
+import gn.sigtb.terrain.coeur.Arrets
+import gn.sigtb.terrain.coeur.Choix
+import gn.sigtb.terrain.coeur.MessagesCourts
+import gn.sigtb.terrain.coeur.PhaseArret
+import gn.sigtb.terrain.coeur.PneusPosition
+import gn.sigtb.terrain.coeur.Releve
 import gn.sigtb.terrain.coeur.Consignes
 import gn.sigtb.terrain.coeur.ControleDepart
 import gn.sigtb.terrain.coeur.ControleDuJour
@@ -171,6 +178,8 @@ class Terrain(
         if (etat.courant.etatAppareil == "actif") {
             actualiserListes(id)
             actualiserControleDepart(id)
+            actualiserCodesArret(id)
+            actualiserReleve(id)
         }
         lireParametresGps(id)
         renouvelerJetonSiBesoin(id)
@@ -204,6 +213,32 @@ class Terrain(
             is ResultatApi.Succes -> { etat.maj { it.copy(controlePoints = r.valeur, controlePointsErreur = null) }; true }
             is ResultatApi.Echec -> {
                 etat.maj { it.copy(controlePointsErreur = if (r.http == null) "Pas de reseau" else r.message) }
+                if (r.http != null && r.http != 404) traiterEchec(r)
+                false
+            }
+        }
+    }
+
+    /** Codes d'arret et arret en cours (D-231). Un echec laisse la copie precedente (affichee avec son heure). */
+    suspend fun actualiserCodesArret(id: IdentiteAppareil? = identite()): Boolean {
+        if (id == null) return false
+        return when (val r = api.codesArret(id)) {
+            is ResultatApi.Succes -> { etat.maj { it.copy(codesArret = r.valeur, codesArretErreur = null) }; true }
+            is ResultatApi.Echec -> {
+                etat.maj { it.copy(codesArretErreur = if (r.http == null) "Pas de reseau" else r.message) }
+                if (r.http != null && r.http != 404) traiterEchec(r)
+                false
+            }
+        }
+    }
+
+    /** Derniere releve de passation et defauts ouverts (D-232). Un echec laisse la lecture precedente. */
+    suspend fun actualiserReleve(id: IdentiteAppareil? = identite()): Boolean {
+        if (id == null) return false
+        return when (val r = api.derniereReleve(id)) {
+            is ResultatApi.Succes -> { etat.maj { it.copy(lectureReleve = r.valeur, lectureReleveErreur = null) }; true }
+            is ResultatApi.Echec -> {
+                etat.maj { it.copy(lectureReleveErreur = if (r.http == null) "Pas de reseau" else r.message) }
                 if (r.http != null && r.http != 404) traiterEchec(r)
                 false
             }
@@ -583,11 +618,64 @@ class Terrain(
         return null
     }
 
-    /** Declaration simple (panne, pause...) ; `corrige` : saisie refusee que celle-ci corrige. */
-    suspend fun creerDeclaration(type: TypeDeclaration, observation: String?, photos: List<PhotoPrete>, corrige: String? = null): String? {
+    /**
+     * Declaration simple (panne, pause...) ; `corrige` : saisie refusee que celle-ci corrige.
+     * Pneu (D-234) : la position choisie part avec la declaration (`appareil_declarer_probleme_pneu`).
+     */
+    suspend fun creerDeclaration(
+        type: TypeDeclaration, observation: String?, photos: List<PhotoPrete>, corrige: String? = null, positionPneu: String? = null,
+    ): String? {
         TypeDeclaration.valider(type, observation)?.let { return it }
-        val decl = nouvelleLigne(type.code, observation, null, corrige) ?: return "Tablette non enregistree"
+        val position = if (type == TypeDeclaration.PROBLEME_PNEUMATIQUE) PneusPosition.normaliser(positionPneu) else null
+        PneusPosition.valider(position, etat.courant.listes?.positionsPneus)?.let { return it }
+        val decl = nouvelleLigne(type.code, observation, PneusPosition.encoderValeurs(position), corrige) ?: return "Tablette non enregistree"
         return mettreEnFile(decl, photos)
+    }
+
+    /** Arrets de la file locale (D-231), pour l'etat de l'arret en cours. */
+    fun arretsLocaux(locales: List<DeclarationLocale>): List<ArretLocal> = locales.mapNotNull { d ->
+        val v = Arrets.decoderValeurs(d.type, d.valeurs) ?: return@mapNotNull null
+        ArretLocal(d.clientId, v.phase, v.code, v.libelle, d.captureLe, d.statut)
+    }
+
+    /**
+     * Debut ou fin d'arret (D-231) : mis en file avec l'heure et la position recente. Un arret a la
+     * fois ; la fin reprend le code de l'arret en cours. Service ouvert exige (refus serveur sinon).
+     */
+    suspend fun creerArret(phase: PhaseArret, code: String?, description: String?, locales: List<DeclarationLocale>): String? {
+        val e = etat.courant
+        if (!e.serviceOuvert) return "Ouvrir d'abord le service du chauffeur"
+        val enCours = Arrets.enCours(e.codesArret, arretsLocaux(locales))
+        val codes = e.codesArret?.codes.orEmpty()
+        val valeurs = when (phase) {
+            PhaseArret.DEBUT -> {
+                Arrets.validerDebut(code, codes, enCours, description)?.let { return it }
+                Arrets.encoderValeurs(phase, code, codes.first { it.code == code }.libelle)
+            }
+            PhaseArret.FIN -> {
+                Arrets.validerFin(enCours)?.let { return it }
+                Arrets.encoderValeurs(phase, enCours!!.code, enCours.libelle)
+            }
+        }
+        val decl = nouvelleLigne(phase.type, description, valeurs, null) ?: return "Tablette non enregistree"
+        return mettreEnFile(decl, emptyList())
+    }
+
+    /** Releve de fin de service (D-232) : declarative, mise en file ; service ouvert exige. */
+    suspend fun creerReleve(compteur: String?, unite: String?, niveau: String?, defauts: List<String>, remarque: String?): String? {
+        if (!etat.courant.serviceOuvert) return "Ouvrir d'abord le service du chauffeur"
+        Releve.valider(compteur, unite, niveau, defauts, remarque)?.let { return it }
+        val v = Releve.Valeurs(Releve.compteur(compteur)!!, unite!!, niveau, defauts.distinct())
+        val decl = nouvelleLigne(Releve.TYPE, remarque, Releve.encoderValeurs(v), null) ?: return "Tablette non enregistree"
+        return mettreEnFile(decl, emptyList())
+    }
+
+    /** Message court (D-234) : un appui = un message en file ; possible sans service (sans chauffeur). */
+    suspend fun creerMessageCourt(message: Choix): String? {
+        val catalogue = etat.courant.listes?.messagesCourts.orEmpty()
+        if (catalogue.none { it.code == message.code }) return "Message inconnu : actualiser les listes"
+        val decl = nouvelleLigne(MessagesCourts.TYPE, null, MessagesCourts.encoderValeurs(message), null) ?: return "Tablette non enregistree"
+        return mettreEnFile(decl, emptyList())
     }
 
     /**
@@ -687,6 +775,26 @@ class Terrain(
     private fun operation(d: DeclarationLocale): OperationTerrain? {
         val capture = ApiTerrainHttp.iso(d.captureLe)
         val positionLe = d.positionCaptureLe?.let { ApiTerrainHttp.iso(it) }
+        val contexte = ContexteSaisie(d.latitude, d.longitude, positionLe, d.tripId, d.driverId)
+        Arrets.decoderValeurs(d.type, d.valeurs)?.let { v ->
+            return OperationTerrain(d.clientId, Arrets.FONCTION, capture,
+                Arrets.parametres(v, d.clientId, capture, d.observation, contexte), d.corrigeClientId)
+        }
+        if (d.type == Releve.TYPE) {
+            val v = Releve.decoderValeurs(d.valeurs) ?: return null
+            return OperationTerrain(d.clientId, Releve.FONCTION, capture, Releve.parametres(v, d.clientId, capture, d.observation), d.corrigeClientId)
+        }
+        if (d.type == MessagesCourts.TYPE) {
+            val m = MessagesCourts.decoder(d.valeurs) ?: return null
+            return OperationTerrain(d.clientId, MessagesCourts.FONCTION, capture,
+                MessagesCourts.parametres(m.code, d.clientId, capture, d.tripId, d.driverId), d.corrigeClientId)
+        }
+        if (d.type == TypeDeclaration.PROBLEME_PNEUMATIQUE.code) {
+            PneusPosition.positionDe(d.valeurs)?.let { pos ->
+                return OperationTerrain(d.clientId, PneusPosition.FONCTION, capture,
+                    PneusPosition.parametres(pos, d.clientId, capture, d.observation, contexte), d.corrigeClientId)
+            }
+        }
         if (d.type == ControleDepart.TYPE) {
             val v = ControleDepart.decoderValeurs(d.valeurs) ?: return null
             return OperationTerrain(d.clientId, ControleDepart.FONCTION, capture,

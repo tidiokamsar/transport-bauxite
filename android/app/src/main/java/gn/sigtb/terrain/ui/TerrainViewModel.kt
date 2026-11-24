@@ -6,6 +6,10 @@ import androidx.lifecycle.viewModelScope
 import gn.sigtb.terrain.PhotoPrete
 import gn.sigtb.terrain.SigtbTerrainApp
 import gn.sigtb.terrain.coeur.AccuseLocal
+import gn.sigtb.terrain.coeur.ArretEnCours
+import gn.sigtb.terrain.coeur.Arrets
+import gn.sigtb.terrain.coeur.Choix
+import gn.sigtb.terrain.coeur.PhaseArret
 import gn.sigtb.terrain.coeur.ControleDuJour
 import gn.sigtb.terrain.coeur.PointControle
 import gn.sigtb.terrain.coeur.ReponsePoint
@@ -99,6 +103,11 @@ class TerrainViewModel(app: Application) : AndroidViewModel(app) {
         .map { terrain.controlesLocaux(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Arret en cours (D-231) : lecture du serveur et file locale. */
+    val arretEnCours: StateFlow<ArretEnCours?> = combine(etat, terrain.base.declarations().recentes()) { e, l ->
+        Arrets.enCours(e.codesArret, terrain.arretsLocaux(l))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val instantane: StateFlow<Instantane> = flow {
         while (true) {
             val c = getApplication<Application>()
@@ -168,8 +177,8 @@ class TerrainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Declaration libre (D-216) ; `fait(vrai)` si elle est dans la file (le formulaire se vide alors). */
-    fun declarer(type: TypeDeclaration, observation: String, photos: List<PhotoPrete>, fait: (Boolean) -> Unit) = lancer {
-        val erreur = terrain.creerDeclaration(type, observation, photos)
+    fun declarer(type: TypeDeclaration, observation: String, photos: List<PhotoPrete>, positionPneu: String? = null, fait: (Boolean) -> Unit) = lancer {
+        val erreur = terrain.creerDeclaration(type, observation, photos, positionPneu = positionPneu)
         fait(erreur == null)
         erreur ?: "« ${type.libelle} » enregistre sur la tablette avec l'heure et la position. Envoi des que le reseau le permet."
     }
@@ -192,6 +201,54 @@ class TerrainViewModel(app: Application) : AndroidViewModel(app) {
         val erreur = terrain.creerControleDepart(points, reponses, compteurKm, note, photos)
         fait(erreur == null)
         erreur ?: "Controle avant depart enregistre sur la tablette. Le resultat sera calcule par le serveur a l'envoi."
+    }
+
+    // ------------------------------------------------------------------ arrets, releve, messages (0.6.0)
+
+    /** Codes d'arret et arret en cours lus du serveur (D-231). */
+    fun actualiserArrets(silencieux: Boolean = false) = lancer {
+        val ok = terrain.actualiserCodesArret()
+        when {
+            silencieux -> null
+            ok -> "Liste des arrets recue du serveur"
+            else -> "Liste des arrets non recue : ${terrain.etat.courant.codesArretErreur ?: "voir le diagnostic"}"
+        }
+    }
+
+    /** Debut d'arret (D-231) ; `fait(vrai)` s'il est dans la file. */
+    fun debuterArret(code: String?, description: String, fait: (Boolean) -> Unit) = lancer {
+        val erreur = terrain.creerArret(PhaseArret.DEBUT, code, description, terrain.base.declarations().recentes().first())
+        fait(erreur == null)
+        erreur ?: "Debut d'arret enregistre avec l'heure. Appuyer sur « Fin de l'arret » a la reprise."
+    }
+
+    /** Fin de l'arret en cours (D-231). */
+    fun finirArret(description: String, fait: (Boolean) -> Unit) = lancer {
+        val erreur = terrain.creerArret(PhaseArret.FIN, null, description, terrain.base.declarations().recentes().first())
+        fait(erreur == null)
+        erreur ?: "Fin de l'arret enregistree. Envoi des que le reseau le permet."
+    }
+
+    /** Derniere releve et defauts ouverts du camion (D-232). */
+    fun actualiserReleve(silencieux: Boolean = false) = lancer {
+        val ok = terrain.actualiserReleve()
+        when {
+            silencieux -> null
+            ok -> "Derniere releve recue du serveur"
+            else -> "Releve non recue : ${terrain.etat.courant.lectureReleveErreur ?: "voir le diagnostic"}"
+        }
+    }
+
+    /** Releve de fin de service (D-232) ; `fait(vrai)` si elle est dans la file. */
+    fun enregistrerReleve(compteur: String, unite: String?, niveau: String?, defauts: List<String>, remarque: String, fait: (Boolean) -> Unit) = lancer {
+        val erreur = terrain.creerReleve(compteur, unite, niveau, defauts, remarque)
+        fait(erreur == null)
+        erreur ?: "Releve enregistree sur la tablette. Elle sera montree au chauffeur suivant apres l'envoi."
+    }
+
+    /** Message court (D-234) : un appui = un envoi (mis en file). */
+    fun envoyerMessageCourt(message: Choix) = lancer {
+        terrain.creerMessageCourt(message) ?: "« ${message.libelle} » enregistre. Envoi au bureau des que le reseau le permet."
     }
 
     /** Declare l'etape suivante du voyage engage (D-213) : en file, a confirmer par le pointeur. */
@@ -232,8 +289,10 @@ class TerrainViewModel(app: Application) : AndroidViewModel(app) {
         else "${type.libelle} enregistre sur la tablette. Envoi des que le reseau le permet."
     }
 
-    fun corrigerDeclaration(type: TypeDeclaration, observation: String, photos: List<PhotoPrete>, corrige: String, fait: (Boolean) -> Unit) = lancer {
-        val erreur = terrain.creerDeclaration(type, observation, photos, corrige)
+    fun corrigerDeclaration(
+        type: TypeDeclaration, observation: String, photos: List<PhotoPrete>, corrige: String, positionPneu: String? = null, fait: (Boolean) -> Unit,
+    ) = lancer {
+        val erreur = terrain.creerDeclaration(type, observation, photos, corrige, positionPneu)
         fait(erreur == null)
         erreur ?: "Correction enregistree sur la tablette : elle part des que le reseau le permet."
     }

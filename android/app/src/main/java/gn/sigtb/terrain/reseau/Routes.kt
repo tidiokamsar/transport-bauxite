@@ -34,6 +34,9 @@ object Routes {
     const val LISTES_TERRAIN = "$RPC/appareil_listes_terrain"
     // Controle avant depart (D-217, contrat 7.3)
     const val POINTS_CONTROLE_DEPART = "$RPC/appareil_points_controle_depart"
+    // Arrets declares (D-231) et releve de passation (D-232)
+    const val CODES_ARRET = "$RPC/appareil_codes_arret"
+    const val DERNIERE_RELEVE = "$RPC/appareil_derniere_releve"
     const val STOCKAGE_OBJET = "/storage/v1/object"
 
     /** Code SQL du refus d'un jeton (inconnu, expire, appareil suspendu, revoque ou remplace). */

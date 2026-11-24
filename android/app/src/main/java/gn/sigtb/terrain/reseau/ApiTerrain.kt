@@ -41,6 +41,12 @@ interface ApiTerrain {
     /** Points du controle avant depart et dernier controle du jour (`appareil_points_controle_depart`, D-217). */
     suspend fun pointsControleDepart(identite: IdentiteAppareil): ResultatApi<gn.sigtb.terrain.coeur.LecturePointsControle>
 
+    /** Codes d'arret declarables et arret en cours du camion (`appareil_codes_arret`, D-231). */
+    suspend fun codesArret(identite: IdentiteAppareil): ResultatApi<gn.sigtb.terrain.coeur.LectureCodesArret>
+
+    /** Derniere releve de passation et defauts ouverts du camion (`appareil_derniere_releve`, D-232). */
+    suspend fun derniereReleve(identite: IdentiteAppareil): ResultatApi<gn.sigtb.terrain.coeur.LectureReleve>
+
     /** Fiche de la version publiee (`/telechargements/sigtb-terrain.json`, D-207) : texte brut, sans jeton. */
     suspend fun ficheMiseAJour(): ResultatApi<String>
 }
