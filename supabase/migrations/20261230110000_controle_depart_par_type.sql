@@ -247,11 +247,11 @@ REVOKE EXECUTE ON FUNCTION public.enregistrer_controle_depart(uuid, jsonb, uuid,
 GRANT EXECUTE ON FUNCTION public.enregistrer_controle_depart(uuid, jsonb, uuid, uuid, timestamptz, numeric, text) TO authenticated;
 
 -- 5. Tablette ---------------------------------------------------------------------------------------
-INSERT INTO public.evenements_types (type, libelle, sources, module, gravite_defaut, qualification_requise, declarable_terrain, decision) VALUES
-  ('controle_depart', 'Controle avant depart saisi sur la tablette', ARRAY['chauffeur'], 'trips', 'information', false, true, 'D-217')
+INSERT INTO public.evenements_types (type, libelle, sources, module, gravite_defaut, qualification_requise, declarable_terrain, decision, declaration_libre) VALUES
+  ('controle_depart', 'Controle avant depart saisi sur la tablette', ARRAY['chauffeur'], 'trips', 'information', false, true, 'D-217', false)
 ON CONFLICT (type) DO UPDATE SET libelle = EXCLUDED.libelle, sources = EXCLUDED.sources, module = EXCLUDED.module,
   gravite_defaut = EXCLUDED.gravite_defaut, qualification_requise = EXCLUDED.qualification_requise,
-  declarable_terrain = EXCLUDED.declarable_terrain, decision = EXCLUDED.decision;
+  declarable_terrain = EXCLUDED.declarable_terrain, decision = EXCLUDED.decision, declaration_libre = EXCLUDED.declaration_libre;
 
 -- Points applicables au camion (objets lus par la tablette), dans l'ordre de la liste.
 CREATE OR REPLACE FUNCTION public.terrain_points_controle_depart(p_camion uuid)

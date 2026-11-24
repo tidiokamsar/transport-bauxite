@@ -49,6 +49,7 @@ import gn.sigtb.terrain.PhotoPrete
 import gn.sigtb.terrain.coeur.ActionAccueil
 import gn.sigtb.terrain.coeur.Codes
 import gn.sigtb.terrain.coeur.EtapesVoyage
+import gn.sigtb.terrain.coeur.Mission
 import gn.sigtb.terrain.coeur.Profil
 import gn.sigtb.terrain.coeur.TypeSaisie
 import gn.sigtb.terrain.coeur.Diagnostic
@@ -64,7 +65,7 @@ import java.util.Locale
 
 enum class Ecran {
     ACCUEIL, DECLARER, DIAGNOSTIC, PARAMETRES, CONNEXION, REENREGISTRER,
-    SAISIE, IMMOBILISATION, MES_SAISIES, MISE_A_JOUR,
+    SAISIE, IMMOBILISATION, MES_SAISIES, MISE_A_JOUR, ASSISTANCE,
 }
 
 // Contrastes sur fond blanc (texte normal, WCAG AA 4,5:1) : vert 5,6:1, orange 5,9:1, rouge 6,5:1, gris 6,0:1.
@@ -153,6 +154,7 @@ fun ApplicationTerrain(vm: TerrainViewModel, actions: ActionsSysteme) {
                     ecran == Ecran.IMMOBILISATION -> EcranImmobilisation(ouvrirSaisie) { aller(Ecran.ACCUEIL) }
                     ecran == Ecran.MES_SAISIES -> EcranMesSaisies(vm, ouvrirSaisie, corrigerDeclaration) { aller(Ecran.ACCUEIL) }
                     ecran == Ecran.MISE_A_JOUR -> EcranMiseAJour(vm, actions) { aller(Ecran.ACCUEIL) }
+                    ecran == Ecran.ASSISTANCE -> EcranAssistance(vm, actions) { aller(Ecran.ACCUEIL) }
                     else -> EcranAccueil(vm, actions, ouvrirSaisie, aller)
                 }
             }
@@ -348,7 +350,9 @@ fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, ouvrirSaisie: (T
                 } else {
                     BoutonSecondaire("Fermer le service de ${etat.chauffeurServeur ?: "ce chauffeur"}") { aller(Ecran.CONNEXION) }
                 }
-                ActionAccueil.ETAPE -> if (etat.serviceOuvert) CarteEtapeVoyage(vm)
+                ActionAccueil.ETAPE -> CarteEtapeVoyage(vm)
+                ActionAccueil.CONSIGNES -> CarteConsignes(vm)
+                ActionAccueil.AIDE -> GrosBouton(a.libelle, couleur = ROUGE) { aller(Ecran.ASSISTANCE) }
                 ActionAccueil.IMMOBILISATION -> GrosBouton(a.libelle) { aller(Ecran.IMMOBILISATION) }
                 ActionAccueil.DECLARER -> GrosBouton(a.libelle) { aller(Ecran.DECLARER) }
                 ActionAccueil.MES_SAISIES -> BoutonSecondaire(a.libelle) { aller(Ecran.MES_SAISIES) }
@@ -367,9 +371,11 @@ fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, ouvrirSaisie: (T
 }
 
 /**
- * Etape suivante du voyage engage (D-213) : un gros bouton au libelle clair. La declaration part
- * dans la file (hors ligne possible) avec l'heure et la position ; le voyage n'avance que lorsque
- * le pointeur la confirme. Les etapes en attente et le dernier rejet (avec son motif) sont affiches.
+ * Ma mission (D-213, etendue par D-215) : voyage engage detaille (reference, camion, chargement,
+ * destination, poste, chargeuse ; « non renseigne » si le serveur ne l'a pas), etat confirme et
+ * etape suivante, puis les voyages suivants du poste. Etape suivante : un gros bouton au libelle
+ * clair, seulement service ouvert ; la declaration part dans la file (hors ligne possible) avec
+ * l'heure et la position ; le voyage n'avance que lorsque le pointeur la confirme.
  */
 @Composable
 fun CarteEtapeVoyage(vm: TerrainViewModel) {
@@ -379,13 +385,24 @@ fun CarteEtapeVoyage(vm: TerrainViewModel) {
     val s = sit
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF6EF))) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Mon voyage", fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+            Text("Ma mission", fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
             if (s?.tripId == null) {
                 Text("Aucun voyage affecte a ce camion pour le moment.", fontSize = 18.sp, color = GRIS)
                 Text("Etat lu ${age(etat.serviceRecuMs, System.currentTimeMillis())}", fontSize = 15.sp, color = GRIS)
+                VoyagesSuivants(etat.voyagesSuivants)
                 return@Column
             }
-            Ligne("Voyage", etat.tripReference ?: "en cours")
+            // Mission lue avec l'objet service ; absente d'un serveur anterieur : seules les lignes connues.
+            val m = etat.mission?.takeIf { it.tripId == s.tripId }
+            Ligne("Voyage", m?.reference ?: etat.tripReference ?: "en cours")
+            if (m != null) {
+                Ligne("Camion", Mission.texte(m.immatriculation ?: etat.immatriculation))
+                Ligne("Chargement", Mission.texte(m.siteChargement))
+                Ligne("Destination", Mission.texte(m.destination))
+                Ligne("Poste", Mission.texte(m.posteLibelle) + (m.ordre?.let { " (voyage n° $it)" } ?: ""))
+                Ligne("Chargeuse", Mission.texte(m.chargeuse))
+                Ligne("Distance", Mission.distance(m.distancePrevueKm))
+            }
             Ligne("Etat confirme", EtapesVoyage.libelleEtat(s.etatConfirme))
             Text("Etat lu ${age(etat.serviceRecuMs, System.currentTimeMillis())}", fontSize = 15.sp, color = GRIS)
             if (s.enAttente.isNotEmpty()) {
@@ -402,7 +419,9 @@ fun CarteEtapeVoyage(vm: TerrainViewModel) {
                 )
             }
             val suivante = s.suivante
-            if (suivante != null) {
+            if (suivante != null && !etat.serviceOuvert) {
+                Text("Ouvrir le service pour declarer les etapes du voyage.", fontSize = 17.sp, color = GRIS)
+            } else if (suivante != null) {
                 GrosBouton(suivante.bouton, actif = !occupe, couleur = VERT) { vm.declarerEtape(suivante) }
             } else {
                 Text(
@@ -413,6 +432,7 @@ fun CarteEtapeVoyage(vm: TerrainViewModel) {
                     fontSize = 17.sp, color = GRIS,
                 )
             }
+            VoyagesSuivants(etat.voyagesSuivants)
         }
     }
 }

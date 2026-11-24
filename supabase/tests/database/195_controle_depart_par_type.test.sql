@@ -1,5 +1,5 @@
 -- Tests (D-217) : points de controle avant depart par type d'engin, controle saisi
--- depuis la tablette (migration 20261229120000_controle_depart_par_type). Regle D-054
+-- depuis la tablette (migration 20261230110000_controle_depart_par_type). Regle D-054
 -- commune au bureau et a la tablette ; porte appareil_synchroniser seule ; idempotence ;
 -- depart refuse sans controle quand le reglage est actif. Tout est annule en fin.
 BEGIN;
