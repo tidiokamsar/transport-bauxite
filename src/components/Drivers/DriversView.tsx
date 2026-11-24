@@ -10,7 +10,7 @@ import { CONTRATS_CHAUFFEUR, STATUTS_CHAUFFEUR, VUE_CHAUFFEURS, joursAvant, type
 import { DetailChauffeur } from './DetailChauffeur';
 import { FormulaireChauffeur } from './FormulaireChauffeur';
 import { ActionChauffeurPage } from './ActionChauffeur';
-import { COLONNES_NOTE, LIBELLES_NOTE, etatNote, lireVersionEnVigueur, noteActive, type EtatNote, type NoteGeoloc } from './noteGeoloc';
+import { COLONNES_NOTE, LIBELLES_NOTE, etatNote, lireNoteExigee, lireVersionEnVigueur, noteActive, type EtatNote, type NoteGeoloc } from './noteGeoloc';
 
 // Registre des chauffeurs au standard des pages (D-090) : liste, fiche
 // (informations, voyages, habilitations, infractions, historique),
@@ -34,6 +34,8 @@ const ListeChauffeurs = () => {
   // Notes D-151 : null = non lues (erreur affichee a part, jamais « absente » par defaut).
   const [notes, setNotes] = useState<NoteGeoloc[] | null>(null);
   const [versionNote, setVersionNote] = useState<string | null>(null);
+  // D-212 : note facultative si le serveur ne l'exige plus (null = inconnu, regle D-151 affichee).
+  const [noteExigee, setNoteExigee] = useState<boolean | null>(null);
   const [erreurNotes, setErreurNotes] = useState('');
   const aujourdhui = useMemo(() => new Date(), []);
 
@@ -43,10 +45,12 @@ const ListeChauffeurs = () => {
     setErreur(error ? `Chauffeurs indisponibles : ${error.message}` : '');
     setChauffeurs(error ? null : (data ?? []) as Chauffeur[]);
     setHeure(new Date());
-    const [n, v] = await Promise.all([
+    const [n, v, x] = await Promise.all([
       supabase.from('notes_information_geoloc').select(COLONNES_NOTE).is('annulee_le', null),
       lireVersionEnVigueur(),
+      lireNoteExigee(),
     ]);
+    setNoteExigee(x);
     setErreurNotes(n.error ? `Notes de géolocalisation indisponibles : ${n.error.message}` : '');
     setNotes(n.error ? null : (n.data ?? []) as NoteGeoloc[]);
     setVersionNote(v);
@@ -70,10 +74,11 @@ const ListeChauffeurs = () => {
     { id: 'embauche', libelle: 'Embauche', valeur: (d) => d.hire_date, masquee: true },
     { id: 'statut', libelle: 'Statut', valeur: (d) => STATUTS_CHAUFFEUR[d.status]?.libelle ?? d.status,
       rendu: (d) => { const s = STATUTS_CHAUFFEUR[d.status]; return s ? <Puce teinte={s.teinte}>{s.libelle}</Puce> : d.status; } },
-    { id: 'note', libelle: 'Note géoloc. (tablette)', valeur: (d) => { const e = etatNoteDe(d); return e ? LIBELLES_NOTE[e] : 'Non lue'; },
+    { id: 'note', libelle: noteExigee === false ? 'Note géoloc. (facultative)' : 'Note géoloc. (tablette)', masquee: noteExigee === false, valeur: (d) => { const e = etatNoteDe(d); return e ? LIBELLES_NOTE[e] : 'Non lue'; },
       rendu: (d) => { const e = etatNoteDe(d); return e === null ? <span className="text-stone-400">—</span>
-        : e === 'signee' ? <Puce teinte="vert">Signée</Puce> : <Puce teinte="orange">{LIBELLES_NOTE[e]} : tablette impossible</Puce>; } },
-  ], [aujourdhui, etatNoteDe]);
+        : e === 'signee' ? <Puce teinte="vert">Signée</Puce> : noteExigee === false ? <Puce teinte="gris">{LIBELLES_NOTE[e]}</Puce>
+          : <Puce teinte="orange">{LIBELLES_NOTE[e]} : tablette impossible</Puce>; } },
+  ], [aujourdhui, etatNoteDe, noteExigee]);
 
   const filtres = useMemo<FiltreListe<Chauffeur>[]>(() => [
     { id: 'statut', libelle: 'Statut', options: Object.entries(STATUTS_CHAUFFEUR).map(([k, v]) => ({ valeur: k, libelle: v.libelle })), correspond: (d, s) => d.status === s },
@@ -95,7 +100,7 @@ const ListeChauffeurs = () => {
         <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte"><p className="text-sm text-stone-500">{l}</p><p className="text-2xl font-black text-stone-900">{chauffeurs ? n : '—'}</p></div>
       ))}
       {erreurNotes && <p className="col-span-2 rounded-lg bg-red-50 p-2 text-sm text-red-700 lg:col-span-4">{erreurNotes}</p>}
-      {notes && chauffeurs && (() => {
+      {notes && chauffeurs && noteExigee !== false && (() => {
         const sans = liste.filter((d) => d.status === 'active' && etatNoteDe(d) !== 'signee').length;
         return sans > 0 && <p className="col-span-2 rounded-lg bg-orange-50 p-2 text-sm text-orange-800 lg:col-span-4">{sans} chauffeur(s) actif(s) sans note de géolocalisation valide : ouverture de service sur tablette impossible (D-151). Filtre « Note géolocalisation ».</p>;
       })()}

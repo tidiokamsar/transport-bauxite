@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Puce } from '../ui/Panneau';
-import { COLONNES_NOTE, lireVersionEnVigueur, noteActive, type NoteGeoloc } from './noteGeoloc';
+import { COLONNES_NOTE, lireNoteExigee, lireVersionEnVigueur, noteActive, type NoteGeoloc } from './noteGeoloc';
 
 // Note d'information de geolocalisation du chauffeur (D-151), exigee par
 // appareil_ouvrir_service avant toute ouverture de service sur la tablette.
@@ -24,13 +24,16 @@ export const NoteGeolocalisation = ({ chauffeurId, peutModifier }: { chauffeurId
   const [message, setMessage] = useState('');
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
+  const [exigee, setExigee] = useState<boolean | null>(null);
 
   const charger = useCallback(async () => {
-    const [n, v, vv] = await Promise.all([
+    const [n, v, vv, x] = await Promise.all([
       supabase.from('notes_information_geoloc').select(COLONNES_NOTE).eq('driver_id', chauffeurId).order('enregistree_le', { ascending: false }),
       supabase.rpc('chauffeur_note_geoloc_valide', { p_driver: chauffeurId }),
       lireVersionEnVigueur(),
+      lireNoteExigee(),
     ]);
+    setExigee(x);
     if (n.error) { setErreur(`Notes indisponibles : ${n.error.message}`); setNotes([]); }
     else setNotes((n.data ?? []) as NoteGeoloc[]);
     setValide(v.error ? null : Boolean(v.data));
@@ -71,6 +74,7 @@ export const NoteGeolocalisation = ({ chauffeurId, peutModifier }: { chauffeurId
     <div className="space-y-4 text-sm">
       <div className="flex flex-wrap gap-2">
         {notes === null ? <span className="text-stone-500">Chargement…</span>
+          : !active && exigee === false ? <Puce teinte="gris">Aucune note enregistrée (facultative : la tablette ne l'exige pas, D-212)</Puce>
           : !active ? <Puce teinte="orange">Aucune note signée : ouverture de service sur tablette impossible</Puce>
             : valide === false ? <Puce teinte="orange">Note périmée (version {active.version_note}{version ? `, en vigueur : ${version}` : ''}) : ouverture de service impossible</Puce>
               : <Puce teinte="vert">Note signée le {jour(active.signee_le)}, version {active.version_note}</Puce>}

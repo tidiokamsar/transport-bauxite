@@ -8,6 +8,10 @@ SET LOCAL search_path = public, extensions;
 
 SELECT plan(48);
 
+-- Regle D-151 testee note exigee (D-212 la rend facultative en production).
+INSERT INTO public.settings (key, value) VALUES ('geoloc_note_exigee', '{"value": "true"}')
+  ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
+
 CREATE FUNCTION pg_temp.se_connecter(p_id uuid) RETURNS void
 LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claim.sub', coalesce(p_id::text, ''), true),
