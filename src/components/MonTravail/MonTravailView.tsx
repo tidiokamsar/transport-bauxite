@@ -7,6 +7,7 @@ import { routeListe, routeNouveau } from '../ui/routeur';
 import { libelleAge, lienAction, teinteAge, type ElementValidation } from '../Notifications/validations';
 import { routeDeVue } from '../../routes/catalogue';
 import { MonPosteView } from '../Contrats/MonPosteView';
+import { EspacesMetier } from './EspacesMetier';
 
 // Espace « Mon travail » (lot T4, T4-08, doc 16) : page d'arrivee de chaque
 // profil. Le travail vient a la personne : la file serveur mes_validations
@@ -14,6 +15,8 @@ import { MonPosteView } from '../Contrats/MonPosteView';
 // serveur, etendue par D-196), les alertes et echeances actives, les actions
 // rapides permises par les droits, et pour le droit contracts le poste du
 // charge de contrats (ancien onglet « Mon poste », D-139). Lecture seule.
+// D-230 (lot M5) : en tete, l'espace du metier (telephone d'abord), deduit des
+// droits du compte (EspacesMetier).
 
 /** Actions rapides : creation en pleine page, affichee seulement avec le droit d'ecriture du module. */
 const ACTIONS_RAPIDES: { vue: string; module: string; libelle: string }[] = [
@@ -76,6 +79,8 @@ export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }
           Ce qui attend votre décision, les alertes et les échéances{profile?.role ? ` (profil ${profile.role})` : ''}.
         </p>
       </div>
+
+      <EspacesMetier validations={validations === null || erreurValidations ? null : validations.length} />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Panneau titre={`À traiter (${validations?.length ?? 0})`} action={canAccessModule('mes-validations') && <Lien vers={routeListe('mes-validations')}>Tout voir <ArrowRight className="h-3 w-3" /></Lien>}>

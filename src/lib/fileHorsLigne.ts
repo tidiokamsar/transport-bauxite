@@ -96,6 +96,12 @@ export const LISTE_BLANCHE_INITIALE: readonly string[] = [
   'declarer_pause',
   'declarer_arrivee',
   'declarer_evenement_compte',
+  // D-230 (espaces par metier) : saisies terrain des espaces « Mon travail ».
+  'saisir_fiche_rotation',
+  'saisir_fiche_generique',
+  'saisir_fiche_pesee_agent',
+  'saisir_releve_compteur',
+  'inspecter_pneu_detail',
 ];
 
 export const TAILLE_LOT = 50;

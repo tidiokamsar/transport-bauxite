@@ -4,7 +4,7 @@ import { argsDeclaration, erreursDeclaration, heureLocale, TYPES_DECLARABLES } f
 
 describe('Declaration terrain par un compte (D-216)', () => {
   it('les types proposes egalent les types declaration_libre de la migration', () => {
-    const sql = readFileSync(new URL('../../../supabase/migrations/20261228150000_declarations_techniques.sql', import.meta.url), 'utf8');
+    const sql = readFileSync(new URL('../../../supabase/migrations/20261230100000_declarations_techniques.sql', import.meta.url), 'utf8');
     const bloc = /INSERT INTO public\.evenements_types[^;]*?VALUES([\s\S]*?)ON CONFLICT/.exec(sql);
     expect(bloc).not.toBeNull();
     const libres = [...(bloc?.[1] ?? '').matchAll(/^\s*\('([a-z_]+)'.*, (true|false)\),?$/gm)].filter((m) => m[2] === 'true').map((m) => m[1]);
