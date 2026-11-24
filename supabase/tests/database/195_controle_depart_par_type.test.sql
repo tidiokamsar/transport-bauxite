@@ -1,5 +1,5 @@
 -- Tests (D-217) : points de controle avant depart par type d'engin, controle saisi
--- depuis la tablette (migration 20261228120000_controle_depart_par_type). Regle D-054
+-- depuis la tablette (migration 20261229120000_controle_depart_par_type). Regle D-054
 -- commune au bureau et a la tablette ; porte appareil_synchroniser seule ; idempotence ;
 -- depart refuse sans controle quand le reglage est actif. Tout est annule en fin.
 BEGIN;
@@ -219,6 +219,7 @@ SELECT throws_ok($$SELECT public.avancer_voyage('00000000-0000-4000-d217-0000000
 RESET ROLE;
 
 -- Apres reparation : nouveau controle de la tablette, avec reserves, le depart passe.
+SELECT pg_temp.tablette('jeton-tablette-d217-0001');
 SET LOCAL ROLE anon;
 SELECT set_config('t.sync3', public.appareil_synchroniser(jsonb_build_array(
   jsonb_build_object('client_id', 'd217-sync-3', 'fonction', 'appareil_enregistrer_controle_depart',

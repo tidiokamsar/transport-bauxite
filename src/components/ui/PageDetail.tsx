@@ -192,6 +192,6 @@ export const OngletPieces = ({ objetType, objetId, peutDeposer, libelleObjet }: 
   : (
     <SansDonnees
       message={`Pièces jointes non prises en charge pour ${libelleObjet}`}
-      detail="Le stockage des pièces (D-083) couvre les voyages, tickets CBG, relevés de compteur, relevés CBG et livraisons carburant. L'étendre à cet objet demande une évolution serveur (lot suivant)."
+      detail="Le stockage des pièces (D-083) couvre notamment les voyages, tickets CBG, relevés, livraisons carburant, fiches, pneus, factures CBG et du loueur, paiements fournisseur et ordres de travail. L'étendre à cet objet demande une évolution serveur (lot suivant)."
     />
   );
