@@ -51,7 +51,7 @@ Les tests financiers existants (15, 18, 19, 21, 38, 48, 61, 70, 95, 97, 111, ...
 | `bash scripts/ci-qualite.sh` | 0 erreur lint, 12 avertissements (baseline 12), ordre des migrations conforme, 0 ecriture directe |
 | `npx vitest run` | 93 fichiers, 625 tests verts (2 todo) sur la fusion ; aucun changement front dans ce lot |
 | E2E ecrans financiers (`E2E_PORT=5481`) | 29 verts sur la fusion (perimetre-finance, facturation, factures-neemba, suivi-recouvrement, centre-pilotage, contrats-finance, paiements, tableau-de-bord, perimetre-site) |
-| `bash scripts/rejeu-migrations.sh --tests`, seul, sur une fusion locale de #223 et #224 au-dessus de `origin/main` | 168 migrations, 0 echec ; 115 fichiers pgTAP, 3 574 assertions, 0 echec (voir compte rendu de controle a jour) ; code de sortie 0. Branche seule (passe precedente) : 166 migrations, 3 488 assertions |
+| `bash scripts/rejeu-migrations.sh --tests`, seul, sur une fusion locale de #223 et #224 au-dessus de `origin/main` | 168 migrations, 0 echec ; 115 fichiers pgTAP, 3 585 assertions, 0 echec (230 : 83, 231 : 45, 215 : 34, 121 : 28) ; code de sortie 0. Un rejeu d'une autre session a demarre pendant ce rejeu, dans son propre conteneur (aucun partage) ; aucun rejeu n'etait en cours au lancement |
 
 ## 5. Points a relire
 
