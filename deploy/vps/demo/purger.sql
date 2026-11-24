@@ -69,7 +69,11 @@ SELECT to_regclass('public.' || x) FROM unnest(ARRAY[
   'dossiers_controle', 'dossiers_controle_journal', 'dossiers_controle_objets',
   -- Journaux a identifiant entier des incidents HSE et des interventions
   -- loueur (jeu d'exemple Sangaredi, 2026-11-24) : traces des seuls objets purges.
-  'incidents_journal', 'interventions_journal']) x
+  'incidents_journal', 'interventions_journal',
+  -- Positions GPS simulees des boitiers d'exemple (identifiant entier).
+  'positions_gps',
+  -- Versions des zones des sites d'exemple (identifiant entier).
+  'infrastructures_site_versions']) x
 WHERE to_regclass('public.' || x) IS NOT NULL;
 
 DO $$
