@@ -36,3 +36,5 @@ Une ligne par action significative ; dates par `date -u`.
 | 2026-11-23 | T4 | PR #195 (charte) et #196 (routes, pages, Mon travail) fusionnees ; deploiement `7dc90b2` | pgTAP serveur vert, REST 401, nouvelles adresses 200 |
 | 2026-11-23 | T3, T4, T6 restes, plans de site, APK | PR #198 a #202 fusionnees ; deploiement `0932023` | rejeu 160 migrations et 108 fichiers pgTAP ; e2e 191/192 (echec instable, 3/3 en isole) ; restauration IDENTIQUE |
 | 2026-11-23 | Tests pgTAP | 65 et 87 rendus independants des donnees reelles (premier engin reel KG001) | verts sur le serveur et en rejeu |
+| 2026-11-24 | Ecrans, plans Dispatch, tablette | PR #207, #210, #212 fusionnees (#212 apres revue et contre-revue independantes) ; deploiement `d8ca379` | rejeu 161 migrations et 109 fichiers pgTAP ; e2e combines 30/30 ; restauration IDENTIQUE |
+| 2026-11-24 | Correctifs de tests | pgTAP 65, 87 (donnees reelles), 81 (heure), 162 (perimetre) rendus independants de l'etat de la base | verts sur le serveur |
