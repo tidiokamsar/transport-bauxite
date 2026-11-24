@@ -22,7 +22,7 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(76);
+SELECT plan(83);
 
 -- Sites, comptes, droits.
 INSERT INTO public.sites (id, name, type) VALUES
@@ -50,7 +50,9 @@ INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
   ('00000000-0000-4000-b230-000000000003', 'contracts', 'aucun'),
   ('00000000-0000-4000-b230-000000000005', 'invoices', 'ecriture'),
   ('00000000-0000-4000-b230-000000000001', 'maintenance', 'lecture'),
-  ('00000000-0000-4000-b230-000000000002', 'maintenance', 'lecture')
+  ('00000000-0000-4000-b230-000000000002', 'maintenance', 'ecriture'),
+  ('00000000-0000-4000-b230-000000000002', 'vehicles', 'lecture'),
+  ('00000000-0000-4000-b230-000000000001', 'vehicles', 'lecture')
 ON CONFLICT (utilisateur, module) DO UPDATE SET niveau = EXCLUDED.niveau;
 
 -- Factures CBG : fA (site A), fB (site B), f0 (sans reconciliation),
@@ -283,7 +285,33 @@ SELECT is((SELECT o_site FROM public.ordre_paiement_donnees((SELECT id FROM t230
 SELECT is((SELECT o_site FROM public.ordre_paiement_donnees((SELECT id FROM t230_pay WHERE numero = 'PF-T230-M'), (SELECT sections FROM t230_sections))),
   NULL::uuid, 'I-b : facture Neemba d''engins de deux sites, bon a payer sans site');
 
--- 7. Structure : politiques restrictives sur les dix tables.
+-- 7. Deuxieme contre-revue : etat Neemba (N1) et couts par engin (N2).
+UPDATE public.vehicles SET propriete = 'loue', contrat_id = '00000000-0000-4000-b230-0000000000c2'
+ WHERE id = '00000000-0000-4000-b230-0000000000b1';
+CREATE TEMP TABLE t230_etat_a AS
+SELECT ((public.document_emettre(m.code, m.version, jsonb_build_object('t230', 'etat-neemba-a'), '00000000-0000-4000-b230-0000000000a1'::uuid, NULL::uuid,
+         NULL::text, NULL::uuid, '2001-08-01'::date, '2001-08-31'::date, 'T230 etat site A')) ->> 'id')::uuid AS id
+  FROM public.documents_modeles m WHERE m.code = 'ETAT-NEEMBA' AND m.actif ORDER BY m.version DESC LIMIT 1;
+GRANT SELECT ON t230_etat_a TO authenticated;
+SELECT pg_temp.se_connecter('00000000-0000-4000-b230-000000000002');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$SELECT public.generer_document_periode('ETAT-NEEMBA', '00000000-0000-4000-b230-0000000000a1', '2001-09-01', '2001-09-30')$$, '42501',
+  'Etat Neemba reserve aux comptes sans site (factures Neemba communes a tous les sites)', 'N1 site A : etat Neemba de son site refuse (factures communes)');
+SELECT is((SELECT count(*)::integer FROM public.documents WHERE id = (SELECT id FROM t230_etat_a)), 0, 'N1 site A : etat Neemba deja genere au site A invisible');
+SELECT is(public.document_permis((SELECT id FROM t230_etat_a)), false, 'N1 site A : document_permis faux pour l''etat Neemba du site A');
+CREATE TEMP TABLE t230_couts_a AS SELECT * FROM public.couts_engin('2001-09-01', '2001-09-30') WHERE vehicle_id = '00000000-0000-4000-b230-0000000000b1';
+SELECT ok((SELECT count(*) > 0 FROM t230_couts_a WHERE raison LIKE '%reservees aux comptes sans site%'), 'N2 site A : motif « reservees aux comptes sans site »');
+SELECT is((SELECT count(*)::integer FROM t230_couts_a WHERE raison LIKE '%reservees aux comptes sans site%' AND (montant IS NOT NULL OR statut <> 'non_calculable')), 0,
+  'N2 site A : jamais 0 ni sans_objet, toujours non calculable');
+RESET ROLE;
+SELECT pg_temp.se_connecter('00000000-0000-4000-b230-000000000001');
+SET LOCAL ROLE authenticated;
+SELECT is((SELECT count(*)::integer FROM public.documents WHERE id = (SELECT id FROM t230_etat_a)), 1, 'N1 global : etat Neemba du site A visible');
+SELECT is((SELECT count(*)::integer FROM public.couts_engin('2001-09-01', '2001-09-30') WHERE vehicle_id = '00000000-0000-4000-b230-0000000000b1'
+             AND raison LIKE '%reservees aux comptes sans site%'), 0, 'N2 global : couts calcules sans ce motif');
+RESET ROLE;
+
+-- 8. Structure : politiques restrictives sur les dix tables.
 SELECT is((SELECT count(*)::integer FROM pg_policies WHERE schemaname = 'public' AND policyname = 'perimetre_site' AND permissive = 'RESTRICTIVE' AND cmd = 'SELECT'
             AND tablename IN ('reconciliations', 'factures', 'facture_lignes', 'factures_journal', 'encaissements', 'relances',
                               'factures_fournisseur', 'factures_fournisseur_lignes', 'regularisations_fournisseur', 'paiements_fournisseur')), 10,
