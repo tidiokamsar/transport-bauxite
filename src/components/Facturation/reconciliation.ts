@@ -76,11 +76,19 @@ export const clotureInterdite = (rec: Pick<Reconciliation, 'statut'>, aExaminer:
 
 export const FILTRES_LIGNES: (StatutLigne | 'toutes')[] = ['a_examiner', 'facturable', 'exclue', 'toutes'];
 
-/** Saisie d'ouverture incomplete (jamais d'identifiant vide envoye). */
-export const erreursOuvertureReconciliation = (f: { contrat: string; mois: string; base: string; tolerance: string }) => [
+/**
+ * Saisie d'ouverture incomplete (jamais d'identifiant vide envoye). Un compte
+ * rattache a un site (D-225) indique au moins un site : une reconciliation
+ * sans site n'est lisible que des comptes globaux, et le serveur la refuse.
+ */
+export const erreursOuvertureReconciliation = (
+  f: { contrat: string; mois: string; base: string; tolerance: string; depart?: string; arrivee?: string },
+  perimetreBorne = false,
+) => [
   ...(!f.contrat ? ['Choisissez le contrat client.'] : []),
   ...(!/^\d{4}-\d{2}$/.test(f.mois) ? ['Mois de la période obligatoire.'] : []),
   ...(!f.base ? ['Choisissez la base de tonnage facturé (selon le contrat).'] : []),
   ...(f.tolerance.trim() === '' || Number.isNaN(Number(f.tolerance.replace(',', '.'))) || Number(f.tolerance.replace(',', '.')) < 0
     ? ['Tolérance d\'écart en pourcentage (0 ou plus).'] : []),
+  ...(perimetreBorne && !f.depart && !f.arrivee ? ['Votre compte est rattaché à un site : indiquez le site de départ ou d\'arrivée.'] : []),
 ];

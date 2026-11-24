@@ -4,7 +4,9 @@
 -- creances du site B, ni des pieces sans rattachement (table, v_creances,
 -- etat_creances, command_center, tracabilite_indicateur) ; lecteur sans
 -- droit : rien ; ecritures (encaissement, avoir, signature par le director,
--- emission) inchangees pour un role habilite de son site.
+-- emission) inchangees pour un role habilite de son site ; documents de
+-- facture et d'avoir bornes (migration 20261225091000) ; generer_document
+-- et ouvrir_reconciliation refusent hors perimetre ; est_facture_client.
 -- Jeu isole (octobre 2001), tout est annule.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
@@ -18,7 +20,7 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(47);
+SELECT plan(61);
 
 -- Sites, comptes, droits.
 INSERT INTO public.sites (id, name, type) VALUES
@@ -28,12 +30,14 @@ INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-b230-000000000001', 'global.t230@exemple.invalid'),
   ('00000000-0000-4000-b230-000000000002', 'site-a.t230@exemple.invalid'),
   ('00000000-0000-4000-b230-000000000003', 'sans-droit.t230@exemple.invalid'),
-  ('00000000-0000-4000-b230-000000000004', 'dg-a.t230@exemple.invalid');
+  ('00000000-0000-4000-b230-000000000004', 'dg-a.t230@exemple.invalid'),
+  ('00000000-0000-4000-b230-000000000005', 'global-ecriture.t230@exemple.invalid');
 INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
   ('00000000-0000-4000-b230-000000000001', 'accountant', 'Global T230', 'active', NULL),
   ('00000000-0000-4000-b230-000000000002', 'accountant', 'Site A T230', 'active', '00000000-0000-4000-b230-0000000000a1'),
   ('00000000-0000-4000-b230-000000000003', 'accountant', 'Sans droit T230', 'active', '00000000-0000-4000-b230-0000000000a1'),
-  ('00000000-0000-4000-b230-000000000004', 'director', 'DG site A T230', 'active', '00000000-0000-4000-b230-0000000000a1')
+  ('00000000-0000-4000-b230-000000000004', 'director', 'DG site A T230', 'active', '00000000-0000-4000-b230-0000000000a1'),
+  ('00000000-0000-4000-b230-000000000005', 'accountant', 'Global ecriture T230', 'active', NULL)
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id;
 INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
   ('00000000-0000-4000-b230-000000000001', 'invoices', 'lecture'),
@@ -41,7 +45,8 @@ INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
   ('00000000-0000-4000-b230-000000000002', 'invoices', 'ecriture'),
   ('00000000-0000-4000-b230-000000000002', 'contracts', 'lecture'),
   ('00000000-0000-4000-b230-000000000003', 'invoices', 'aucun'),
-  ('00000000-0000-4000-b230-000000000003', 'contracts', 'aucun')
+  ('00000000-0000-4000-b230-000000000003', 'contracts', 'aucun'),
+  ('00000000-0000-4000-b230-000000000005', 'invoices', 'ecriture')
 ON CONFLICT (utilisateur, module) DO UPDATE SET niveau = EXCLUDED.niveau;
 
 -- Factures CBG : fA (site A), fB (site B), f0 (sans reconciliation),
@@ -177,11 +182,56 @@ SELECT is((SELECT count(*)::integer FROM public.etat_creances('2001-10-01', '200
 SELECT is((SELECT count(*)::integer FROM public.factures_journal WHERE facture_id = '00000000-0000-4000-b230-0000000000f5'), 2, 'site A : journal de signature et d''emission lisible');
 RESET ROLE;
 
--- 5. Structure : politiques restrictives sur les dix tables.
+-- 5. Documents de facture et d'avoir (I1), ouverture de reconciliation (I2),
+-- oracle est_facture_client (M1).
+SELECT pg_temp.se_connecter('00000000-0000-4000-b230-000000000005');
+SET LOCAL ROLE authenticated;
+CREATE TEMP TABLE t230_doc AS
+SELECT public.generer_document('FACT-CBG', NULL, 'facture', '00000000-0000-4000-b230-0000000000e2') AS j;
+RESET ROLE;
+SELECT is((SELECT site_id FROM public.documents WHERE reference_type = 'facture' AND reference_id = '00000000-0000-4000-b230-0000000000e2'),
+  '00000000-0000-4000-b230-0000000000a2'::uuid, 'document de l''avoir B : site de la reconciliation de la facture d''origine');
+-- Document d'avoir sans site (comme avant la correction) : la restrictive le borne quand meme.
+CREATE TEMP TABLE t230_doc_ancien AS
+SELECT public.document_emettre(d.modele_code, d.modele_version, d.donnees || jsonb_build_object('t230', 'ancien'), NULL::uuid, NULL::uuid,
+         'facture', '00000000-0000-4000-b230-0000000000e1'::uuid, NULL::date, NULL::date, 'T230 document ancien sans site') AS j
+  FROM public.documents d WHERE d.reference_id = '00000000-0000-4000-b230-0000000000e2';
+SELECT is((SELECT site_id FROM public.documents WHERE reference_id = '00000000-0000-4000-b230-0000000000e1' AND reference_type = 'facture'), NULL::uuid,
+  'jeu : document de l''avoir A sans site (situation d''avant la correction)');
+SELECT pg_temp.se_connecter('00000000-0000-4000-b230-000000000002');
+SET LOCAL ROLE authenticated;
+SELECT is((SELECT count(*)::integer FROM public.documents WHERE reference_type = 'facture' AND reference_id = '00000000-0000-4000-b230-0000000000e2'), 0,
+  'site A : document de l''avoir du site B invisible');
+SELECT is((SELECT count(*)::integer FROM public.documents WHERE reference_type = 'facture' AND reference_id = '00000000-0000-4000-b230-0000000000e1'), 1,
+  'site A : document (sans site) de son propre avoir visible');
+SELECT throws_ok($$SELECT public.generer_document('FACT-CBG', NULL, 'facture', '00000000-0000-4000-b230-0000000000f2')$$, '42501', 'Source hors de votre perimetre de site',
+  'site A : generer_document refuse la facture du site B');
+SELECT throws_ok($$SELECT public.generer_document('FACT-CBG', NULL, 'facture', '00000000-0000-4000-b230-0000000000f3')$$, '42501', 'Source hors de votre perimetre de site',
+  'site A : generer_document refuse une facture sans site (meme message, existence non revelee)');
+SELECT throws_ok($$SELECT public.ouvrir_reconciliation('00000000-0000-4000-b230-0000000000c1', '2001-05-01', '2001-05-31', 'recu', 2)$$, '42501', NULL,
+  'site A : ouverture sans site refusee');
+SELECT throws_ok($$SELECT public.ouvrir_reconciliation('00000000-0000-4000-b230-0000000000c1', '2001-05-01', '2001-05-31', 'recu', 2, '00000000-0000-4000-b230-0000000000a2')$$,
+  '42501', 'Site hors de votre perimetre', 'site A : ouverture sur le site B refusee');
+SELECT lives_ok($$SELECT public.ouvrir_reconciliation('00000000-0000-4000-b230-0000000000c1', '2001-05-01', '2001-05-31', 'recu', 2, '00000000-0000-4000-b230-0000000000a1')$$,
+  'site A : ouverture sur son site acceptee');
+SELECT is((SELECT count(*)::integer FROM public.reconciliations WHERE contrat_id = '00000000-0000-4000-b230-0000000000c1' AND periode_debut = '2001-05-01'), 1,
+  'site A : la reconciliation ouverte reste lisible');
+SELECT is(public.est_facture_client('00000000-0000-4000-b230-0000000000f2'), NULL::boolean, 'site A : est_facture_client muet sur la facture B');
+SELECT is(public.est_facture_client('00000000-0000-4000-b230-0000000000f1'), true, 'site A : est_facture_client sur sa facture');
+RESET ROLE;
+SELECT pg_temp.se_connecter('00000000-0000-4000-b230-000000000005');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$SELECT public.ouvrir_reconciliation('00000000-0000-4000-b230-0000000000c1', '2001-04-01', '2001-04-30', 'recu', 2)$$,
+  'global : ouverture sans site toujours permise');
+RESET ROLE;
+
+-- 6. Structure : politiques restrictives sur les dix tables.
 SELECT is((SELECT count(*)::integer FROM pg_policies WHERE schemaname = 'public' AND policyname = 'perimetre_site' AND permissive = 'RESTRICTIVE' AND cmd = 'SELECT'
             AND tablename IN ('reconciliations', 'factures', 'facture_lignes', 'factures_journal', 'encaissements', 'relances',
                               'factures_fournisseur', 'factures_fournisseur_lignes', 'regularisations_fournisseur', 'paiements_fournisseur')), 10,
   'politique restrictive perimetre_site sur les dix tables financieres');
+SELECT is((SELECT count(*)::integer FROM pg_policies WHERE schemaname = 'public' AND tablename = 'documents' AND policyname = 'perimetre_site_facture'
+            AND permissive = 'RESTRICTIVE' AND cmd = 'SELECT'), 1, 'politique restrictive perimetre_site_facture sur documents');
 SELECT is((SELECT count(*)::integer FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
             WHERE p.proname IN ('reconciliation_site_permise', 'facture_site_permise', 'engin_site_permis', 'facture_fournisseur_site_permise', 'paiement_fournisseur_site_permis')
               AND p.prosecdef AND p.provolatile = 's' AND p.proconfig @> ARRAY['search_path=""']), 5,

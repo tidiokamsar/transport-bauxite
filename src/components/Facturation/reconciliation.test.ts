@@ -27,5 +27,9 @@ describe('reconciliation (D-029, D-082, D-090)', () => {
     expect(erreursOuvertureReconciliation({ contrat: '', mois: '2026-10', base: 'accepte', tolerance: '2' })).toHaveLength(1);
     expect(erreursOuvertureReconciliation({ contrat: 'c1', mois: '2026-10', base: 'accepte', tolerance: '2,5' })).toEqual([]);
     expect(erreursOuvertureReconciliation({ contrat: 'c1', mois: '2026-10', base: '', tolerance: '' })).toHaveLength(2);
+    // D-225 : compte rattache a un site, au moins un site requis.
+    expect(erreursOuvertureReconciliation({ contrat: 'c1', mois: '2026-10', base: 'recu', tolerance: '2', depart: '', arrivee: '' }, true)).toHaveLength(1);
+    expect(erreursOuvertureReconciliation({ contrat: 'c1', mois: '2026-10', base: 'recu', tolerance: '2', depart: 's1', arrivee: '' }, true)).toEqual([]);
+    expect(erreursOuvertureReconciliation({ contrat: 'c1', mois: '2026-10', base: 'recu', tolerance: '2', depart: '', arrivee: '' })).toEqual([]);
   });
 });
