@@ -64,7 +64,9 @@ export const DerniersVoyages = ({ debut, fin, site, engin, page, onPage, nomSite
     <Panneau titre={`Voyages de la période${lu?.total ? ` (${lu.total})` : ''}`} className={className}>
       {lu?.erreur && <p role="alert" className="mb-2 text-sm text-danger-texte">{lu.erreur}</p>}
       {!lu ? <div className="h-40 animate-pulse rounded-xl bg-surface-2" aria-label="Chargement des voyages" />
-        : !lu.voyages || lu.voyages.length === 0 ? (
+        : !lu.voyages ? (
+          <SansDonnees message="Voyages indisponibles" detail="La lecture des voyages a échoué : la liste ne peut pas être affichée." />
+        ) : lu.voyages.length === 0 ? (
           <SansDonnees message="Aucun voyage enregistré." detail="Aucun voyage prévu sur la période et le périmètre choisis."
             action={<a href={routeListe('dispatch')} className="font-semibold text-lien underline">Créer un voyage au Dispatch</a>} />
         ) : (

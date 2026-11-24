@@ -23,7 +23,8 @@ const COURANTS = (debut: string, fin: string) => [
   ligne({ code: 'temps_cycle', domaine: 'Opérations', libelle: 'Temps de cycle moyen', valeur: null, unite: 'min', fiabilite: 'sans_donnees', verite: 'absent', detail: 'Aucune rotation au cycle mesurable sur la période' }),
   ligne({ code: 'livres_sans_ticket', domaine: 'Tickets CBG', libelle: 'Voyages livrés sans ticket CBG', valeur: 3, unite: 'voyages' }),
   ligne({ code: 'ecarts_releve_ouverts', domaine: 'Tickets CBG', libelle: 'Écarts du relevé CBG non décidés', valeur: null, fiabilite: 'sans_donnees', verite: 'absent', detail: 'Aucun relevé CBG importé pour la période' }),
-  ligne({ code: 'factures_emises_usd', domaine: 'Facturation', libelle: 'Factures CBG émises (TTC, USD)', valeur: 48000, unite: 'USD', verite: 'officiel', detail: '1 facture(s) émise(s)' }),
+  ligne({ code: 'factures_emises_usd', domaine: 'Facturation', libelle: 'Factures CBG émises (TTC, USD)', valeur: 48000, unite: 'USD', verite: 'officiel', detail: '1 facture(s) émise(s), montant brut avant avoirs' }),
+  ligne({ code: 'facturation_nette_usd', domaine: 'Facturation', libelle: 'Facturation CBG nette (TTC, USD, après avoirs)', valeur: 47500, unite: 'USD', verite: 'officiel', detail: 'dont avoirs émis : -500.00 USD (1 avoir(s))' }),
   ligne({ code: 'encaissements', domaine: 'Facturation', libelle: 'Encaissements', valeur: null, fiabilite: 'sans_donnees', verite: 'absent', detail: 'Aucun encaissement saisi sur la période' }),
   ligne({ code: 'factures_en_retard', domaine: 'Facturation', libelle: 'Factures CBG en retard de paiement', valeur: 1, unite: 'factures', nature: 'instantane' }),
   ligne({ code: 'creances_ouvertes_usd', domaine: 'Facturation', libelle: 'Créances clients ouvertes (USD)', valeur: 48000, unite: 'USD', nature: 'instantane' }),
@@ -74,6 +75,7 @@ test.describe('Tableaux de bord par role', () => {
     await expect(ret).toContainText('Source : v_tonnage_voyages');
     await expect(ret).toContainText('Période : 01/11/2026 au 24/11/2026');
     await expect(page.getByTestId('carte-factures_emises_usd')).toContainText('Officiel');
+    await expect(page.getByTestId('carte-facturation_nette_usd')).toContainText('dont avoirs émis : -500.00 USD');
     // Carte vide : dit quoi saisir et ouvre l'ecran de saisie.
     const enc = page.getByTestId('carte-encaissements');
     await expect(enc).toContainText('Sans données');
@@ -114,6 +116,20 @@ test.describe('Tableaux de bord par role', () => {
     await expect(page.getByText('Aucune alerte sur la période')).toBeVisible();
     await expect(page.getByText('Aucun voyage enregistré.')).toBeVisible();
     await page.screenshot({ path: `${CAPTURES}/tdb-exploitation-vide.png`, fullPage: true });
+  });
+
+  test('lecture en echec : ni « aucune alerte » ni carte vide trompeuse', async ({ page }) => {
+    await simuler(page, true);
+    await page.route('**/rest/v1/rpc/tableau_de_bord_indicateurs', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'panne simulee' }), headers: { 'access-control-allow-origin': '*' } }));
+    await page.route('**/rest/v1/trips**', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'panne simulee' }), headers: { 'access-control-allow-origin': '*' } }));
+    await page.goto('/tableau-de-bord?vue=dg&du=2026-11-01&au=2026-11-24');
+    await expect(page.getByText('Indicateurs indisponibles', { exact: true })).toBeVisible();
+    await expect(page.getByText('Alertes indisponibles', { exact: true })).toBeVisible();
+    await expect(page.getByText('Aucune alerte sur la période')).toHaveCount(0);
+    await expect(page.getByText('Voyages indisponibles', { exact: true })).toBeVisible();
+    await expect(page.getByText('Aucun voyage enregistré.')).toHaveCount(0);
   });
 
   test('chef de parc : vue choisie par l\'adresse', async ({ page }) => {

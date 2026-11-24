@@ -27,7 +27,7 @@ const TendanceTonnage = lazy(() => import('./TendanceTonnage'));
 const jourFr = (j: string) => j.split('-').reverse().join('/');
 const heureFr = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-interface Lu { courants: IndicateurTdb[] | null; precedents: IndicateurTdb[] | null; erreur: string; cle: string }
+interface Lu { courants: IndicateurTdb[] | null; precedents: IndicateurTdb[] | null; erreur: string; cle: string; echec: boolean }
 
 const CarteKpi = ({ carte, periode }: { carte: Carte; periode: string }) => {
   const i = carte.indicateur;
@@ -85,7 +85,7 @@ const CarteKpi = ({ carte, periode }: { carte: Carte; periode: string }) => {
 export const TableauParRole = () => {
   const { f, changer, aujourdhui } = useFiltresTdb();
   const { sites } = useSite();
-  const [lu, setLu] = useState<Lu>({ courants: null, precedents: null, erreur: '', cle: '' });
+  const [lu, setLu] = useState<Lu>({ courants: null, precedents: null, erreur: '', cle: '', echec: false });
   const [engins, setEngins] = useState<{ id: string; registration: string }[] | null>(null);
 
   const prec = periodePrecedente(f.debut, f.fin);
@@ -103,6 +103,7 @@ export const TableauParRole = () => {
       precedents: b.error ? null : ((b.data ?? []) as IndicateurTdb[]),
       erreur: [a.error && `Indicateurs indisponibles : ${a.error.message}`, b.error && `Période précédente indisponible : ${b.error.message}`].filter(Boolean).join(' ; '),
       cle: `${debut}|${fin}|${site}|${engin}`,
+      echec: !!a.error,
     });
   }, [debut, fin, site, engin]);
   useEffect(() => { charger(); }, [charger]);
@@ -113,8 +114,8 @@ export const TableauParRole = () => {
 
   const role = ROLES_TDB.find((r) => r.id === f.role) ?? ROLES_TDB[0];
   const chargement = lu.cle !== cle;
-  const cartes = lu.courants ? cartesDuRole(f.role, lu.courants, lu.precedents) : [];
-  const alertes = lu.courants ? alertesActionnables(lu.courants) : [];
+  const cartes = lu.courants && !lu.echec ? cartesDuRole(f.role, lu.courants, lu.precedents) : [];
+  const alertes = lu.courants && !lu.echec ? alertesActionnables(lu.courants) : [];
   const heure = lu.courants ? heureCalcul(lu.courants) : null;
   const periode = f.debut === f.fin ? jourFr(f.debut) : `${jourFr(f.debut)} au ${jourFr(f.fin)}`;
   const objectif = lu.courants?.find((i) => i.code === 'objectif')?.valeur ?? null;
@@ -177,11 +178,18 @@ export const TableauParRole = () => {
       ) : (
         <div className="grid gap-4 2xl:grid-cols-[1fr_320px]">
           <div className={`grid content-start gap-3 sm:grid-cols-2 xl:grid-cols-3 ${chargement ? 'opacity-60' : ''}`} aria-busy={chargement}>
+            {lu.echec && (
+              <div className="sm:col-span-2 xl:col-span-3">
+                <SansDonnees message="Indicateurs indisponibles" detail="La lecture a échoué : aucun chiffre n'est affiché plutôt qu'un chiffre faux. Actualiser, ou voir le message ci-dessus." />
+              </div>
+            )}
             {cartes.map((c) => <CarteKpi key={`${c.def.code}-${c.code}`} carte={c} periode={periode} />)}
           </div>
           <section aria-label="Alertes à traiter" className="rounded-xl border border-bordure bg-surface-2/50 p-3">
             <h3 className="mb-2 text-sm font-bold text-texte">À traiter ({alertes.length})</h3>
-            {alertes.length === 0 ? (
+            {lu.echec ? (
+              <SansDonnees message="Alertes indisponibles" detail="La lecture des indicateurs a échoué : aucune alerte ne peut être affirmée ni exclue. Voir le message en tête du tableau." />
+            ) : alertes.length === 0 ? (
               <SansDonnees message="Aucune alerte sur la période" detail="Les alertes naissent des compteurs non nuls : voyages sans ticket, écarts CBG, factures en retard, contrôles Neemba, immobilisations." />
             ) : (
               <ul className="space-y-2">

@@ -33,14 +33,16 @@
 
   Additive et idempotente (CREATE OR REPLACE), aucune table, aucune donnee
   ecrite. Retour arriere : DROP FUNCTION public.tableau_de_bord_indicateurs(date, date, uuid, uuid)
-  et public.tdb_creances_ouvertes(date, uuid).
+  et public.tdb_creances_ouvertes(uuid).
 */
 
--- Creances ouvertes du perimetre (interne au tableau de bord) : solde =
--- TTC - encaissements - avoirs emis, facture emise jusqu'a la date donnee.
+-- Creances ouvertes du perimetre a l'heure du calcul (interne au tableau de
+-- bord), meme regle que v_creances : reste = TTC + avoirs EMIS (montants
+-- negatifs, creer_avoir) - encaissements ; en retard si echeance < current_date.
+-- Une facture dont la reconciliation couvre deux sites compte pour chacun.
 -- SECURITY INVOKER : RLS du lecteur ; perimetre global relu ici (jamais
 -- passe par l'appelant).
-CREATE OR REPLACE FUNCTION public.tdb_creances_ouvertes(p_fin date, p_site uuid)
+CREATE OR REPLACE FUNCTION public.tdb_creances_ouvertes(p_site uuid)
 RETURNS TABLE (devise text, solde numeric, en_retard boolean)
 LANGUAGE sql
 STABLE
@@ -48,21 +50,21 @@ SECURITY INVOKER
 SET search_path = ''
 AS $fn$
 SELECT x.devise, x.solde, x.en_retard FROM (
-  SELECT f.devise, f.montant_ttc - coalesce(enc.m, 0) - coalesce(av.m, 0) AS solde,
+  SELECT f.devise, f.montant_ttc + coalesce(av.m, 0) - coalesce(enc.m, 0) AS solde,
          (f.date_echeance IS NOT NULL AND f.date_echeance < current_date) AS en_retard
     FROM public.factures f
     LEFT JOIN public.reconciliations rc ON rc.id = f.reconciliation_id
     LEFT JOIN LATERAL (SELECT sum(e.montant) AS m FROM public.encaissements e WHERE e.facture_id = f.id) enc ON true
     LEFT JOIN LATERAL (SELECT sum(a.montant_ttc) AS m FROM public.factures a
                         WHERE a.facture_origine_id = f.id AND a.type = 'avoir' AND a.statut = 'emise') av ON true
-   WHERE f.type = 'facture' AND f.statut = 'emise' AND f.date_emission <= p_fin
+   WHERE f.type = 'facture' AND f.statut = 'emise' AND f.date_emission <= current_date
      AND CASE WHEN p_site IS NOT NULL THEN (rc.site_depart_id = p_site OR rc.site_arrivee_id = p_site) AND coalesce(public.site_permis(p_site), false)
               ELSE coalesce(public.site_permis(NULL), false) OR coalesce(public.site_permis(rc.site_depart_id), false) OR coalesce(public.site_permis(rc.site_arrivee_id), false) END
 ) x
 WHERE x.solde > 0;
 $fn$;
-REVOKE EXECUTE ON FUNCTION public.tdb_creances_ouvertes(date, uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.tdb_creances_ouvertes(date, uuid) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.tdb_creances_ouvertes(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.tdb_creances_ouvertes(uuid) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.tableau_de_bord_indicateurs(
   p_debut date, p_fin date, p_site uuid DEFAULT NULL, p_vehicule uuid DEFAULT NULL
@@ -84,7 +86,7 @@ DECLARE
   v_site_ok boolean;
   v_trips boolean; v_fact boolean; v_contrats boolean; v_couts boolean;
   v_n integer; v_ret integer; v_prov integer; v_exclus integer; v_sans integer; v_k integer;
-  v_t_ret numeric; v_t_prov numeric;
+  v_t_ret numeric; v_t_prov numeric; v_lisible boolean; v_sans_cout integer;
   c_masque constant text := 'Non visible avec vos droits de lecture';
   c_engin constant text := 'Filtre engin sans objet pour cet indicateur';
   c_hors constant text := 'Site hors de votre périmètre de lecture';
@@ -119,15 +121,21 @@ BEGIN
          count(*) FILTER (WHERE v.tonnes_retenues IS NULL AND v.tonnes_provisoires IS NOT NULL)::integer,
          count(*) FILTER (WHERE v.statut_ligne = 'exclue')::integer,
          count(*) FILTER (WHERE v.source_tonnage = 'sans poids')::integer,
-         sum(v.tonnes_retenues), sum(v.tonnes_provisoires) FILTER (WHERE v.tonnes_retenues IS NULL)
-    INTO v_n, v_ret, v_prov, v_exclus, v_sans, v_t_ret, v_t_prov
+         sum(v.tonnes_retenues), sum(v.tonnes_provisoires) FILTER (WHERE v.tonnes_retenues IS NULL),
+         bool_and(v.retenu_lisible)
+    INTO v_n, v_ret, v_prov, v_exclus, v_sans, v_t_ret, v_t_prov, v_lisible
     FROM public.v_tonnage_voyages v
    WHERE v.jour BETWEEN p_debut AND p_fin AND (p_site IS NULL OR v.departure_site_id = p_site)
      AND (p_vehicule IS NULL OR v.vehicle_id = p_vehicule);
+  -- Rapprochement lisible : colonne retenu_lisible de la vue (RLS des
+  -- reconciliations) ; sans ligne, droit du lecteur.
+  v_lisible := v_fact AND coalesce(v_lisible, true);
 
   code := 'tonnes_retenues'; libelle := 'Tonnes retenues (rapprochement)'; unite := 't';
   source := 'v_tonnage_voyages : lignes de réconciliation facturables (D-192)';
-  IF NOT v_trips OR NOT v_fact THEN
+  IF NOT v_site_ok THEN
+    valeur := NULL; fiabilite := 'sans_donnees'; detail := c_hors; verite := 'absent';
+  ELSIF NOT v_trips OR NOT v_lisible THEN
     valeur := NULL; fiabilite := 'sans_donnees'; detail := c_masque; verite := 'absent';
   ELSIF v_ret = 0 THEN
     valeur := NULL; fiabilite := 'sans_donnees'; verite := 'absent';
@@ -146,20 +154,30 @@ BEGIN
 
   code := 'tonnes_provisoires'; libelle := 'Tonnes provisoires (non rapprochées)'; unite := 't';
   source := 'v_tonnage_voyages : relevé CBG rapproché, ticket CBG, pesée d''arrivée ou relevé KOGON, non encore retenus (D-192)';
-  IF NOT v_trips THEN
+  IF NOT v_lisible THEN
+    -- Sans lecture du rapprochement, rien ne peut etre dit provisoire ou
+    -- retenu : tonnage livre, nomme comme tel.
+    libelle := 'Tonnage livré (réconciliation non lisible avec vos droits)';
+  END IF;
+  IF NOT v_site_ok THEN
+    valeur := NULL; fiabilite := 'sans_donnees'; detail := c_hors; verite := 'absent';
+  ELSIF NOT v_trips THEN
     valeur := NULL; fiabilite := 'sans_donnees'; detail := c_masque; verite := 'absent';
   ELSIF v_prov = 0 THEN
     valeur := NULL; fiabilite := 'sans_donnees'; verite := 'absent';
     detail := CASE WHEN v_n = 0 THEN 'Aucun voyage livré sur la période' ELSE 'Aucun voyage au tonnage provisoire' END;
   ELSE
     valeur := round(v_t_prov, 2); verite := 'provisoire'; fiabilite := 'mesure';
-    detail := v_prov || ' voyage(s) ; jamais additionné au retenu';
+    detail := CASE WHEN v_lisible THEN v_prov || ' voyage(s) ; jamais additionné au retenu'
+                   ELSE v_prov || ' voyage(s) ; part retenue non lisible avec vos droits' END;
   END IF;
   RETURN NEXT;
 
   code := 'part_retenue'; libelle := 'Part des voyages livrés retenus'; unite := '%';
   source := 'voyages retenus / voyages livrés non exclus (v_tonnage_voyages)';
-  IF NOT v_trips OR NOT v_fact THEN
+  IF NOT v_site_ok THEN
+    valeur := NULL; fiabilite := 'sans_donnees'; detail := c_hors; verite := 'absent';
+  ELSIF NOT v_trips OR NOT v_lisible THEN
     valeur := NULL; fiabilite := 'sans_donnees'; detail := c_masque; verite := 'absent';
   ELSIF v_n - v_exclus <= 0 THEN
     valeur := NULL; fiabilite := 'sans_donnees'; detail := 'Aucun voyage livré sur la période'; verite := 'absent';
@@ -171,7 +189,9 @@ BEGIN
 
   domaine := 'Opérations'; code := 'rotations_terminees'; libelle := 'Rotations terminées'; unite := 'rotations';
   source := 'trips.etat (livré, accepté, clôturé) et date prévue';
-  IF NOT v_trips THEN
+  IF NOT v_site_ok THEN
+    valeur := NULL; fiabilite := 'sans_donnees'; detail := c_hors; verite := 'absent';
+  ELSIF NOT v_trips THEN
     valeur := NULL; fiabilite := 'sans_donnees'; detail := c_masque; verite := 'absent';
   ELSE
     SELECT count(*)::numeric INTO valeur FROM public.trips t
@@ -185,7 +205,9 @@ BEGIN
 
   code := 'temps_cycle'; libelle := 'Temps de cycle moyen'; unite := 'min';
   source := 'indicateurs_cycles (temps_cycle, dimension globale ; D-162)';
-  IF NOT v_trips THEN
+  IF NOT v_site_ok THEN
+    valeur := NULL; fiabilite := 'sans_donnees'; detail := c_hors; verite := 'absent';
+  ELSIF NOT v_trips THEN
     valeur := NULL; fiabilite := 'sans_donnees'; detail := c_masque; verite := 'absent';
   ELSIF p_vehicule IS NOT NULL THEN
     valeur := NULL; fiabilite := 'sans_donnees'; detail := c_engin; verite := 'absent';
@@ -205,7 +227,9 @@ BEGIN
 
   domaine := 'Tickets CBG'; code := 'ecarts_releve_ouverts'; libelle := 'Écarts du relevé CBG non décidés'; unite := 'écarts';
   source := 'ecarts_releve_cbg (relevés non annulés chevauchant la période, hors concordants)';
-  IF NOT v_trips THEN
+  IF NOT v_site_ok THEN
+    valeur := NULL; fiabilite := 'sans_donnees'; detail := c_hors; verite := 'absent';
+  ELSIF NOT v_trips THEN
     valeur := NULL; fiabilite := 'sans_donnees'; detail := c_masque; verite := 'absent';
   ELSIF p_vehicule IS NOT NULL THEN
     valeur := NULL; fiabilite := 'sans_donnees'; detail := c_engin; verite := 'absent';
@@ -221,37 +245,51 @@ BEGIN
   RETURN NEXT;
 
   -- Facturation CBG et encaissements : par devise, jamais additionnes.
+  -- Brut (factures emises), avoirs emis (montants negatifs, creer_avoir) et
+  -- net = brut + avoirs, par date d'emission.
   domaine := 'Facturation';
-  source := 'factures émises (type facture), date d''émission ; site par la réconciliation';
+  source := 'factures et avoirs émis, date d''émission ; site par la réconciliation (celle de la facture d''origine pour un avoir) ; une facture dont la réconciliation couvre deux sites compte pour chacun';
   IF NOT v_fact OR NOT v_site_ok OR p_vehicule IS NOT NULL THEN
-    code := 'factures_emises'; libelle := 'Factures CBG émises (TTC)'; valeur := NULL; unite := NULL; fiabilite := 'sans_donnees'; verite := 'absent';
+    valeur := NULL; unite := NULL; fiabilite := 'sans_donnees'; verite := 'absent';
     detail := CASE WHEN NOT v_fact THEN c_masque WHEN NOT v_site_ok THEN c_hors ELSE c_engin END;
-    RETURN NEXT;
+    code := 'factures_emises'; libelle := 'Factures CBG émises (TTC)'; RETURN NEXT;
+    code := 'facturation_nette'; libelle := 'Facturation CBG nette (TTC, après avoirs)'; RETURN NEXT;
   ELSE
     v_k := 0;
     FOR r IN
-      SELECT f.devise, sum(f.montant_ttc) AS ttc, count(*)::integer AS n
+      SELECT f.devise,
+             sum(f.montant_ttc) FILTER (WHERE f.type = 'facture') AS brut,
+             count(*) FILTER (WHERE f.type = 'facture')::integer AS n,
+             sum(f.montant_ttc) FILTER (WHERE f.type = 'avoir') AS avoirs,
+             count(*) FILTER (WHERE f.type = 'avoir')::integer AS na
         FROM public.factures f
-        LEFT JOIN public.reconciliations rc ON rc.id = f.reconciliation_id
-       WHERE f.type = 'facture' AND f.statut = 'emise' AND f.date_emission BETWEEN p_debut AND p_fin
+        LEFT JOIN public.factures o ON o.id = f.facture_origine_id
+        LEFT JOIN public.reconciliations rc ON rc.id = coalesce(f.reconciliation_id, o.reconciliation_id)
+       WHERE f.type IN ('facture', 'avoir') AND f.statut = 'emise' AND f.date_emission BETWEEN p_debut AND p_fin
          AND CASE WHEN p_site IS NOT NULL THEN rc.site_depart_id = p_site OR rc.site_arrivee_id = p_site
                   ELSE v_global OR coalesce(public.site_permis(rc.site_depart_id), false) OR coalesce(public.site_permis(rc.site_arrivee_id), false) END
        GROUP BY f.devise ORDER BY f.devise
     LOOP
       v_k := v_k + 1;
+      unite := r.devise; fiabilite := 'mesure'; verite := 'officiel';
       code := 'factures_emises_' || lower(r.devise); libelle := 'Factures CBG émises (TTC, ' || r.devise || ')';
-      valeur := round(r.ttc, 2); unite := r.devise; fiabilite := 'mesure'; verite := 'officiel';
-      detail := r.n || ' facture(s) émise(s)';
+      valeur := round(coalesce(r.brut, 0), 2);
+      detail := r.n || ' facture(s) émise(s), montant brut avant avoirs';
+      RETURN NEXT;
+      code := 'facturation_nette_' || lower(r.devise); libelle := 'Facturation CBG nette (TTC, ' || r.devise || ', après avoirs)';
+      valeur := round(coalesce(r.brut, 0) + coalesce(r.avoirs, 0), 2);
+      detail := 'dont avoirs émis : ' || to_char(round(coalesce(r.avoirs, 0), 2), 'FM999999999999990.00') || ' ' || r.devise || ' (' || r.na || ' avoir(s))';
       RETURN NEXT;
     END LOOP;
     IF v_k = 0 THEN
-      code := 'factures_emises'; libelle := 'Factures CBG émises (TTC)'; valeur := NULL; unite := NULL;
-      fiabilite := 'sans_donnees'; verite := 'absent'; detail := 'Aucune facture émise sur la période';
-      RETURN NEXT;
+      valeur := NULL; unite := NULL; fiabilite := 'sans_donnees'; verite := 'absent';
+      detail := 'Aucune facture ni aucun avoir émis sur la période';
+      code := 'factures_emises'; libelle := 'Factures CBG émises (TTC)'; RETURN NEXT;
+      code := 'facturation_nette'; libelle := 'Facturation CBG nette (TTC, après avoirs)'; RETURN NEXT;
     END IF;
   END IF;
 
-  source := 'encaissements (date d''encaissement) des factures émises ; site par la réconciliation';
+  source := 'encaissements (date d''encaissement) des factures émises ; site par la réconciliation ; une facture dont la réconciliation couvre deux sites compte pour chacun';
   IF NOT v_fact OR NOT v_site_ok OR p_vehicule IS NOT NULL THEN
     code := 'encaissements'; libelle := 'Encaissements'; valeur := NULL; unite := NULL; fiabilite := 'sans_donnees'; verite := 'absent';
     detail := CASE WHEN NOT v_fact THEN c_masque WHEN NOT v_site_ok THEN c_hors ELSE c_engin END;
@@ -283,7 +321,7 @@ BEGIN
 
   -- Creances a l'heure du calcul (toutes dates d'emission du perimetre).
   nature := 'instantane';
-  source := 'factures émises : TTC - encaissements - avoirs émis ; échéance dépassée (à l''heure du calcul)';
+  source := 'factures émises : TTC + avoirs émis (négatifs) - encaissements, comme v_creances ; échéance dépassée à la date du jour ; une facture dont la réconciliation couvre deux sites compte pour chacun';
   IF NOT v_fact OR NOT v_site_ok OR p_vehicule IS NOT NULL THEN
     code := 'factures_en_retard'; libelle := 'Factures CBG en retard de paiement'; valeur := NULL; unite := 'factures';
     fiabilite := 'sans_donnees'; verite := 'absent';
@@ -292,12 +330,12 @@ BEGIN
     code := 'creances_ouvertes'; libelle := 'Créances clients ouvertes'; unite := NULL; RETURN NEXT;
   ELSE
     code := 'factures_en_retard'; libelle := 'Factures CBG en retard de paiement'; unite := 'factures';
-    SELECT count(*) FILTER (WHERE c.en_retard)::numeric INTO valeur FROM public.tdb_creances_ouvertes(p_fin, p_site) c;
+    SELECT count(*) FILTER (WHERE c.en_retard)::numeric INTO valeur FROM public.tdb_creances_ouvertes(p_site) c;
     fiabilite := 'mesure'; verite := 'calcule'; detail := 'Une facture sans échéance saisie n''est jamais comptée en retard';
     RETURN NEXT;
 
     v_k := 0;
-    FOR r IN SELECT c.devise, sum(c.solde) AS solde, count(*)::integer AS n FROM public.tdb_creances_ouvertes(p_fin, p_site) c GROUP BY c.devise ORDER BY c.devise LOOP
+    FOR r IN SELECT c.devise, sum(c.solde) AS solde, count(*)::integer AS n FROM public.tdb_creances_ouvertes(p_site) c GROUP BY c.devise ORDER BY c.devise LOOP
       v_k := v_k + 1;
       code := 'creances_ouvertes_' || lower(r.devise); libelle := 'Créances clients ouvertes (' || r.devise || ')';
       valeur := round(r.solde, 2); unite := r.devise; fiabilite := 'mesure'; verite := 'calcule';
@@ -370,12 +408,17 @@ BEGIN
   -- Cout par tonne (D-197) : sur les engins dont le total reel et le tonnage
   -- retenu sont mesures ; les autres sont comptes, jamais estimes.
   domaine := 'Coûts';
-  source := 'ratios_couts_engin : total réel / tonnes retenues, engins chiffrés seulement (D-197)';
+  source := 'ratios_couts_engin : total réel / tonnes retenues, engins chiffrés seulement (D-197) ; engins sans coût mesuré comptés non chiffrés';
   IF NOT v_couts OR NOT v_site_ok THEN
     code := 'cout_par_tonne'; libelle := 'Coût par tonne'; valeur := NULL; unite := NULL;
     fiabilite := 'sans_donnees'; verite := 'absent'; detail := CASE WHEN NOT v_couts THEN c_masque ELSE c_hors END;
     RETURN NEXT;
   ELSE
+    -- Engins sans aucun cout mesure (aucune ligne portant une devise) : non chiffres.
+    SELECT count(*)::integer INTO v_sans_cout FROM (
+      SELECT x.vehicle_id FROM public.ratios_couts_engin(p_debut, p_fin, p_site) x
+       WHERE (p_vehicule IS NULL OR x.vehicle_id = p_vehicule)
+       GROUP BY x.vehicle_id HAVING count(x.devise) = 0) z;
     v_k := 0;
     FOR r IN
       SELECT x.devise,
@@ -391,18 +434,20 @@ BEGIN
       code := 'cout_par_tonne_' || lower(r.devise); libelle := 'Coût par tonne (' || r.devise || ')'; unite := r.devise || '/t';
       IF r.chiffres = 0 THEN
         valeur := NULL; fiabilite := 'sans_donnees'; verite := 'absent';
-        detail := r.non_chiffres || ' engin(s) sans total réel ou sans tonnage retenu';
+        detail := (r.non_chiffres + v_sans_cout) || ' engin(s) non chiffré(s) (sans total réel, sans tonnage retenu ou sans aucun coût mesuré)';
       ELSE
         valeur := round(r.total / r.tonnes, 2); verite := 'calcule';
-        fiabilite := CASE WHEN r.non_chiffres > 0 THEN 'partielle' ELSE 'mesure' END;
+        fiabilite := CASE WHEN r.non_chiffres + v_sans_cout > 0 THEN 'partielle' ELSE 'mesure' END;
         detail := concat_ws(' ; ', r.chiffres || ' engin(s) chiffré(s)',
-          CASE WHEN r.non_chiffres > 0 THEN r.non_chiffres || ' engin(s) non chiffré(s), exclu(s)' END);
+          CASE WHEN r.non_chiffres + v_sans_cout > 0 THEN (r.non_chiffres + v_sans_cout) || ' engin(s) non chiffré(s), exclu(s), dont '
+            || v_sans_cout || ' sans aucun coût mesuré' END);
       END IF;
       RETURN NEXT;
     END LOOP;
     IF v_k = 0 THEN
       code := 'cout_par_tonne'; libelle := 'Coût par tonne'; valeur := NULL; unite := NULL;
-      fiabilite := 'sans_donnees'; verite := 'absent'; detail := 'Aucun coût mesuré par engin sur la période';
+      fiabilite := 'sans_donnees'; verite := 'absent';
+      detail := 'Aucun coût mesuré par engin sur la période' || CASE WHEN v_sans_cout > 0 THEN ' (' || v_sans_cout || ' engin(s) sans aucun coût mesuré)' ELSE '' END;
       RETURN NEXT;
     END IF;
   END IF;

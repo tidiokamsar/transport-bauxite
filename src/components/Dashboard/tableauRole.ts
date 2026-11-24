@@ -59,6 +59,8 @@ const K = {
     'Un objectif de production et des voyages livrés pesés', 'planification'),
   facturesEmises: c('factures_emises', 'Factures CBG émises (TTC)', 'hausse', 'invoices',
     'Facture préparée depuis une réconciliation clôturée, signée puis émise', 'invoices', { parDevise: true }),
+  facturationNette: c('facturation_nette', 'Facturation CBG nette (après avoirs)', 'hausse', 'invoices',
+    'Factures émises et avoirs émis sur la période (Contrats et finance > Facturation)', 'invoices', { parDevise: true }),
   encaissements: c('encaissements', 'Encaissements', 'hausse', 'recouvrement',
     'Encaissements saisis sur les factures émises (Contrats et finance > Recouvrement)', 'recouvrement', { parDevise: true }),
   retard: c('factures_en_retard', 'Factures CBG en retard', 'baisse', 'recouvrement',
@@ -90,14 +92,14 @@ const K = {
 
 export const ROLES_TDB: { id: RoleTdb; libelle: string; cartes: DefCarte[] }[] = [
   { id: 'dg', libelle: 'Direction générale', cartes: [
-    K.tonnesRetenues, K.tonnesProvisoires, K.realisation, K.rotations, K.facturesEmises, K.encaissements,
+    K.tonnesRetenues, K.tonnesProvisoires, K.realisation, K.rotations, K.facturesEmises, K.facturationNette, K.encaissements,
     K.creances, K.coutTonne, K.ecartNeemba, K.litresTonne] },
   { id: 'exploitation', libelle: 'Exploitation', cartes: [
     K.tonnesProvisoires, K.tonnesRetenues, K.objectif, K.realisation, K.rotations, K.cycle, K.sansTicket, K.ecartsReleve, K.partRetenue] },
   { id: 'parc', libelle: 'Chef de parc', cartes: [
     K.enginsActifs, K.immobilisations, K.heuresImmo, K.interventions, K.litres, K.litresTonne, K.coutTonne, K.incidents] },
   { id: 'finances', libelle: 'Finances', cartes: [
-    K.facturesEmises, K.encaissements, K.creances, K.retard, K.partRetenue, K.ecartNeemba, K.neembaAControler, K.resteAPayer, K.coutTonne] },
+    K.facturesEmises, K.facturationNette, K.encaissements, K.creances, K.retard, K.partRetenue, K.ecartNeemba, K.neembaAControler, K.resteAPayer, K.coutTonne] },
 ];
 
 /** Vue par defaut selon le role du compte (enum UserRole, D-012). */
@@ -258,10 +260,11 @@ export const alertesActionnables = (indicateurs: IndicateurTdb[]): Alerte[] => {
     const i = indicateurs.find((x) => x.code === r.code);
     if (i && i.valeur !== null && i.valeur > 0) alertes.push({ code: r.code, message: r.message(i.valeur), gravite: r.gravite, vue: r.vue, action: r.action });
   }
-  // Tonnage livre non retenu : la reconciliation reste a faire.
+  // Tonnage livre non retenu : la reconciliation reste a faire. Seulement si
+  // la part retenue est lisible (sinon tout parait provisoire : revue I1).
   const prov = indicateurs.find((x) => x.code === 'tonnes_provisoires');
   const part = indicateurs.find((x) => x.code === 'part_retenue');
-  if (prov?.valeur && (part?.valeur === null || part?.valeur === undefined || part.valeur < 100)) {
+  if (prov?.valeur && part?.valeur !== null && part?.valeur !== undefined && part.valeur < 100) {
     alertes.push({ code: 'tonnes_provisoires', gravite: 'attention', vue: 'reconciliation', action: 'Réconcilier',
       message: `${prov.valeur.toLocaleString('fr-FR')} t livrées encore provisoires (non retenues par une réconciliation)` });
   }

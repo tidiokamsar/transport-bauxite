@@ -73,7 +73,7 @@ describe('roles', () => {
 
   it('J1 et J2 couverts : DG voit tonnage retenu, facturation, encaissements, cout par tonne, ecart Neemba', () => {
     const dg = ROLES_TDB.find((r) => r.id === 'dg')!.cartes.map((c) => c.code);
-    expect(dg).toEqual(expect.arrayContaining(['tonnes_retenues', 'factures_emises', 'encaissements', 'cout_par_tonne', 'ecart_neemba']));
+    expect(dg).toEqual(expect.arrayContaining(['tonnes_retenues', 'factures_emises', 'facturation_nette', 'encaissements', 'cout_par_tonne', 'ecart_neemba']));
   });
 });
 
@@ -121,6 +121,9 @@ describe('alertes actionnables', () => {
     const a = alertesActionnables([ind({ code: 'tonnes_provisoires', valeur: 38 }), ind({ code: 'part_retenue', valeur: 50 })]);
     expect(a[0]).toMatchObject({ vue: 'reconciliation', gravite: 'attention' });
     expect(alertesActionnables([ind({ code: 'tonnes_provisoires', valeur: null })])).toEqual([]);
+    // Part retenue non lisible (role sans droit de facturation) : aucune alerte.
+    expect(alertesActionnables([ind({ code: 'tonnes_provisoires', valeur: 38 }), ind({ code: 'part_retenue', valeur: null })])).toEqual([]);
+    expect(alertesActionnables([ind({ code: 'tonnes_provisoires', valeur: 38 })])).toEqual([]);
   });
 
   it('toutes les alertes visent un ecran existant', () => {
