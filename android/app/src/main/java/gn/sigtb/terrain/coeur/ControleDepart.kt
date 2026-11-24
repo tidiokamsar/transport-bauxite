@@ -46,6 +46,8 @@ data class LecturePointsControle(
     val exige: Boolean = false,
     val points: List<PointControle> = emptyList(),
     val dernierDuJour: DernierControle? = null,
+    /** Defauts ouverts du camion (D-232) ; null : serveur anterieur. */
+    val defautsOuverts: List<DefautOuvert>? = null,
 )
 
 /** Reponse du chauffeur a un point (codes de `controles_depart_points.resultat`). */

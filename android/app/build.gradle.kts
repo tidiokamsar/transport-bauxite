@@ -31,8 +31,8 @@ android {
         minSdk = 29 // Android 10 : permission de localisation en arriere-plan distincte (spec section 3)
         targetSdk = 35
         // Incrementer a chaque APK diffusee (mise a jour integree D-221 : code strictement croissant).
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.6.0"
 
         buildConfigField("String", "SIGTB_URL", "\"${valeurBuild("SIGTB_URL", "https://sigtb.infranetgn.com")}\"")
         buildConfigField("String", "SIGTB_ANON_KEY", "\"${valeurBuild("SIGTB_ANON_KEY")}\"")

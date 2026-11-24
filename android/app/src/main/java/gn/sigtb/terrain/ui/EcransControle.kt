@@ -190,6 +190,8 @@ fun EcranControleDepart(vm: TerrainViewModel, actions: ActionsSysteme, retour: (
         else -> null
     }
     LigneDernierControle(ControleDepart.dernierDuJour(lecture?.dernierDuJour, lecture?.recueLeMs, locaux, inst.maintenantMs))
+    // Defauts ouverts du camion (D-232) : rappel en lecture seule avant de controler.
+    CarteDefautsOuverts(gn.sigtb.terrain.coeur.Releve.defautsOuverts(lecture, e.listes, e.lectureReleve))
     if (ControleDepart.exige(lecture, e.listes)) {
         Text("Controle exige avant le depart au chargement.", fontSize = 17.sp, color = ORANGE, fontWeight = FontWeight.SemiBold)
     }

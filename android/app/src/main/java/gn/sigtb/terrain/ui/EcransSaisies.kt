@@ -1,5 +1,12 @@
 package gn.sigtb.terrain.ui
 
+import gn.sigtb.terrain.coeur.Arrets
+import gn.sigtb.terrain.coeur.MessagesCourts
+import gn.sigtb.terrain.coeur.MotifsServeur
+import gn.sigtb.terrain.coeur.PhaseArret
+import gn.sigtb.terrain.coeur.PneusPosition
+import gn.sigtb.terrain.coeur.Releve
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -103,7 +110,9 @@ fun ZonePhotos(photos: MutableList<PhotoPrete>, actions: ActionsSysteme, conseil
 }
 
 // Un controle avant depart refuse se refait depuis l'accueil (nouveau controle complet, D-217).
-private val NON_CORRIGEABLES = setOf(EtapesVoyage.TYPE, Consignes.TYPE_LECTURE, Assistance.TYPE, ControleDepart.TYPE)
+// Arret, releve et message refuses se refont depuis l'accueil (0.6.0).
+private val NON_CORRIGEABLES = setOf(EtapesVoyage.TYPE, Consignes.TYPE_LECTURE, Assistance.TYPE, ControleDepart.TYPE,
+    PhaseArret.DEBUT.type, PhaseArret.FIN.type, Releve.TYPE, MessagesCourts.TYPE)
 
 fun libelleType(code: String): String = TypeSaisie.depuisCode(code)?.libelle ?: TypeDeclaration.depuisCode(code)?.libelle
     ?: when (code) {
@@ -111,6 +120,10 @@ fun libelleType(code: String): String = TypeSaisie.depuisCode(code)?.libelle ?: 
         Consignes.TYPE_LECTURE -> Consignes.LIBELLE_LECTURE
         Assistance.TYPE -> Assistance.LIBELLE
         ControleDepart.TYPE -> ControleDepart.LIBELLE
+        PhaseArret.DEBUT.type -> "Debut d'arret"
+        PhaseArret.FIN.type -> "Fin d'arret"
+        Releve.TYPE -> Releve.LIBELLE
+        MessagesCourts.TYPE -> MessagesCourts.LIBELLE
         else -> code
     }
 
@@ -129,7 +142,7 @@ fun CarteOrigine(o: DeclarationLocale) {
             Text("Saisie refusee du ${heure(o.captureLe)}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             TypeSaisie.depuisCode(o.type)?.let { t -> Text(SaisiesTerrain.resume(t, SaisiesTerrain.decoderChamps(o.valeurs)), fontSize = 17.sp) }
             o.observation?.let { Text("Observation : $it", fontSize = 16.sp) }
-            Text("Motif du serveur : ${o.motif ?: "non transmis"}", fontSize = 17.sp, color = ROUGE)
+            Text("Motif du serveur : ${MotifsServeur.lisible(o.motif) ?: "non transmis"}", fontSize = 17.sp, color = ROUGE)
             Text("La correction part comme une nouvelle saisie liee a celle-ci ; la saisie refusee reste conservee.", fontSize = 15.sp, color = GRIS)
         }
     }
@@ -145,8 +158,12 @@ fun CarteLigne(d: DeclarationLocale, corriger: (() -> Unit)?) {
             if (d.type == EtapesVoyage.TYPE) Text(EtapesVoyage.resume(d.valeurs), fontSize = 17.sp)
             if (d.type == Assistance.TYPE) Text(Assistance.resume(d.valeurs), fontSize = 17.sp)
             if (d.type == ControleDepart.TYPE) Text(ControleDepart.resume(d.valeurs), fontSize = 17.sp)
+            if (PhaseArret.depuisType(d.type) != null) Text(Arrets.resume(d.type, d.valeurs), fontSize = 17.sp)
+            if (d.type == Releve.TYPE) Text(Releve.resume(d.valeurs), fontSize = 17.sp)
+            if (d.type == MessagesCourts.TYPE) Text(MessagesCourts.resume(d.valeurs), fontSize = 17.sp)
+            PneusPosition.positionDe(d.valeurs)?.let { if (d.type == TypeDeclaration.PROBLEME_PNEUMATIQUE.code) Text("Position du pneu : $it", fontSize = 17.sp) }
             Text(StatutDeclaration.libelle(d.statut), color = couleurStatut(d.statut), fontSize = 17.sp, fontWeight = FontWeight.Medium)
-            d.motif?.let { Text("Motif : $it", fontSize = 16.sp, color = GRIS) }
+            d.motif?.let { Text("Motif : ${MotifsServeur.lisible(it)}", fontSize = 16.sp, color = GRIS) }
             d.corrigeClientId?.let { Text("Corrige une saisie refusee", fontSize = 15.sp, color = GRIS) }
             if (d.statut == StatutDeclaration.REMPLACEE) Text("Conservee pour la tracabilite ; elle n'est plus envoyee.", fontSize = 15.sp, color = GRIS)
             if (corriger != null) {

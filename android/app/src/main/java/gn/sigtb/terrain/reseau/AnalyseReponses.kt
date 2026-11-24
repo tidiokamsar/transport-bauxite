@@ -12,6 +12,14 @@ import gn.sigtb.terrain.coeur.EtapeEnAttente
 import gn.sigtb.terrain.coeur.EtapeRejetee
 import gn.sigtb.terrain.coeur.ListesTerrain
 import gn.sigtb.terrain.coeur.VoyageChoix
+import gn.sigtb.terrain.coeur.ArretServeur
+import gn.sigtb.terrain.coeur.CodeArret
+import gn.sigtb.terrain.coeur.DefautOuvert
+import gn.sigtb.terrain.coeur.LectureCodesArret
+import gn.sigtb.terrain.coeur.LectureReleve
+import gn.sigtb.terrain.coeur.PositionPneu
+import gn.sigtb.terrain.coeur.PositionsPneus
+import gn.sigtb.terrain.coeur.ReleveServeur
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -200,6 +208,78 @@ object AnalyseReponses {
             // Champ absent (serveur anterieur a D-217) : null, jamais une liste vide inventee.
             pointsControleDepart = (o["points_controle_depart"] as? JsonArray)?.let(::pointsControle),
             controleDepartExige = o.booleen("controle_depart_exige") ?: false,
+            // D-232, D-234 : champs absents d'un serveur anterieur -> null, jamais inventes.
+            defautsOuverts = (o["defauts_ouverts"] as? JsonArray)?.let(::defauts),
+            derniereReleve = (o["derniere_releve"] as? JsonObject)?.let(::releve),
+            derniereReleveFournie = o.containsKey("derniere_releve"),
+            niveauxCarburant = choix("niveaux_carburant"),
+            messagesCourts = (o["messages_courts"] as? JsonArray)?.let { choix("messages_courts") },
+            positionsPneus = (o["positions_pneus"] as? JsonObject)?.let(::positionsPneus),
+        )
+    }
+
+    /** Defauts ouverts du camion (`terrain_defauts_ouverts`, D-232). */
+    fun defauts(a: JsonArray): List<DefautOuvert> = a.mapNotNull { e ->
+        val d = e as? JsonObject ?: return@mapNotNull null
+        val id = d.texte("id") ?: return@mapNotNull null
+        DefautOuvert(id, d.texte("libelle") ?: "Defaut", d.booleen("bloquant") ?: false, d.texte("observation"),
+            d.instant("constate_le"), d.texte("derniere_observation"), d.instant("dernier_constat_le"), d.entier("nb_constats"))
+    }
+
+    /** Releve de passation (`terrain_derniere_releve`, D-232). */
+    fun releve(o: JsonObject): ReleveServeur {
+        val c = o["compteur"] as? JsonObject
+        return ReleveServeur(
+            id = o.texte("id"),
+            captureLeMs = o.instant("capture_le"),
+            chauffeurNom = (o["chauffeur"] as? JsonObject)?.texte("nom"),
+            compteur = c?.decimal("valeur"),
+            uniteCompteur = c?.texte("unite"),
+            niveauCarburant = o.texte("niveau_carburant"),
+            defautsConstates = (o["defauts_constates"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+            remarque = o.texte("remarque"),
+            incoherences = (o["incoherences"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+        )
+    }
+
+    /** Lecture `appareil_derniere_releve` (D-232). */
+    fun lectureReleve(e: JsonElement?, recueLeMs: Long): LectureReleve? {
+        val o = e as? JsonObject ?: return null
+        if (!o.containsKey("derniere_releve")) return null
+        return LectureReleve(
+            serveurLeMs = o.instant("serveur_le"),
+            recueLeMs = recueLeMs,
+            derniere = (o["derniere_releve"] as? JsonObject)?.let(::releve),
+            defautsOuverts = (o["defauts_ouverts"] as? JsonArray)?.let(::defauts).orEmpty(),
+        )
+    }
+
+    /** Plan d'essieux du camion (`terrain_positions_pneus`, D-234). */
+    fun positionsPneus(o: JsonObject): PositionsPneus = PositionsPneus(
+        configuration = o.texte("configuration"),
+        positions = (o["positions"] as? JsonArray).orEmpty().mapNotNull { e ->
+            val p = e as? JsonObject ?: return@mapNotNull null
+            val code = p.texte("code") ?: return@mapNotNull null
+            PositionPneu(code, p.texte("libelle") ?: code, p.entier("essieu"), p.texte("cote"), p.texte("rang"), p.booleen("secours") ?: false)
+        },
+        note = o.texte("note"),
+    )
+
+    /** Lecture `appareil_codes_arret` (D-231) : codes declarables et arret en cours du camion. */
+    fun codesArret(e: JsonElement?, recueLeMs: Long): LectureCodesArret? {
+        val o = e as? JsonObject ?: return null
+        val codes = o["codes"] as? JsonArray ?: return null
+        return LectureCodesArret(
+            serveurLeMs = o.instant("serveur_le"),
+            recueLeMs = recueLeMs,
+            codes = codes.mapNotNull { c ->
+                val co = c as? JsonObject ?: return@mapNotNull null
+                val code = co.texte("code") ?: return@mapNotNull null
+                CodeArret(code, co.texte("libelle") ?: code, co.texte("classe"))
+            },
+            arretOuvert = (o["arret_ouvert"] as? JsonObject)?.let { a ->
+                ArretServeur(a.texte("evenement_id"), a.texte("code"), a.texte("libelle"), a.instant("debut_le"), a.texte("client_id"))
+            },
         )
     }
 
@@ -224,6 +304,7 @@ object AnalyseReponses {
             exige = o.booleen("controle_depart_exige") ?: false,
             points = pointsControle(points),
             dernierDuJour = dernier,
+            defautsOuverts = (o["defauts_ouverts"] as? JsonArray)?.let(::defauts),
         )
     }
 

@@ -94,6 +94,12 @@ data class EtatLocal(
     /** Derniere lecture en ligne des points du controle avant depart (D-217), avec son heure. */
     val controlePoints: gn.sigtb.terrain.coeur.LecturePointsControle? = null,
     val controlePointsErreur: String? = null,
+    /** Codes d'arret et arret en cours lus du serveur (D-231), avec leur heure. */
+    val codesArret: gn.sigtb.terrain.coeur.LectureCodesArret? = null,
+    val codesArretErreur: String? = null,
+    /** Derniere releve de passation et defauts ouverts lus du serveur (D-232), avec leur heure. */
+    val lectureReleve: gn.sigtb.terrain.coeur.LectureReleve? = null,
+    val lectureReleveErreur: String? = null,
     // Mise a jour integree (D-221)
     val majFiche: MiseAJourIntegree.Fiche? = null,
     val majAdresse: String? = null,

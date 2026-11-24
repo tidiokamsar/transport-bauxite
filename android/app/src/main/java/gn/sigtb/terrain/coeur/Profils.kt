@@ -9,6 +9,12 @@ enum class ActionAccueil(val libelle: String, val saisie: TypeSaisie? = null) {
     ETAPE("Ma mission"),
     /** Consignes du dispatch, bouton « J'ai lu » (D-215). */
     CONSIGNES("Consignes du bureau"),
+    /** Debut et fin d'un arret, motif du catalogue (D-231). */
+    ARRET("J'ai un arret"),
+    /** Messages courts au bureau, un appui = un envoi (D-234). */
+    MESSAGES("Message au bureau"),
+    /** Releve de fin de service : compteur, carburant estime, defauts (D-232). */
+    RELEVE("Releve de fin de service"),
     /** Demande d'aide au bureau (D-215). */
     AIDE("Demander de l'aide"),
     TICKET("Ticket de pesee", TypeSaisie.TICKET_PESEE),
@@ -26,9 +32,10 @@ enum class ActionAccueil(val libelle: String, val saisie: TypeSaisie? = null) {
  */
 enum class Profil(val code: String, val libelle: String, val description: String, val actions: List<ActionAccueil>) {
     CHAUFFEUR(
-        "chauffeur", "Chauffeur", "Service, controle avant depart, ma mission, consignes, aide, ticket de pesee, kilometres, carburant, incidents",
-        listOf(ActionAccueil.SERVICE, ActionAccueil.CONTROLE, ActionAccueil.ETAPE, ActionAccueil.CONSIGNES, ActionAccueil.AIDE, ActionAccueil.TICKET, ActionAccueil.COMPTEUR, ActionAccueil.CARBURANT,
-            ActionAccueil.DECLARER, ActionAccueil.IMMOBILISATION, ActionAccueil.MES_SAISIES),
+        "chauffeur", "Chauffeur", "Service, controle avant depart, ma mission, arrets, messages, consignes, aide, ticket de pesee, kilometres, carburant, incidents, releve",
+        listOf(ActionAccueil.SERVICE, ActionAccueil.CONTROLE, ActionAccueil.ETAPE, ActionAccueil.ARRET, ActionAccueil.MESSAGES,
+            ActionAccueil.CONSIGNES, ActionAccueil.AIDE, ActionAccueil.TICKET, ActionAccueil.COMPTEUR, ActionAccueil.CARBURANT,
+            ActionAccueil.DECLARER, ActionAccueil.IMMOBILISATION, ActionAccueil.RELEVE, ActionAccueil.MES_SAISIES),
     ),
     POINTEUR(
         "pointeur", "Pointeur", "Compteur d'heures, immobilisation, carburant de l'engin",

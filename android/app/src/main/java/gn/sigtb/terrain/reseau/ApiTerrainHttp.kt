@@ -180,6 +180,16 @@ class ApiTerrainHttp(
         return rpc(Routes.POINTS_CONTROLE_DEPART, buildJsonObject { }, identite) { AnalyseReponses.lecturePointsControle(it, recue) }
     }
 
+    override suspend fun codesArret(identite: IdentiteAppareil): ResultatApi<gn.sigtb.terrain.coeur.LectureCodesArret> {
+        val recue = System.currentTimeMillis()
+        return rpc(Routes.CODES_ARRET, buildJsonObject { }, identite) { AnalyseReponses.codesArret(it, recue) }
+    }
+
+    override suspend fun derniereReleve(identite: IdentiteAppareil): ResultatApi<gn.sigtb.terrain.coeur.LectureReleve> {
+        val recue = System.currentTimeMillis()
+        return rpc(Routes.DERNIERE_RELEVE, buildJsonObject { }, identite) { AnalyseReponses.lectureReleve(it, recue) }
+    }
+
     /** Fiche publique servie par Caddy (D-207) : ni cle ni jeton envoyes, cache refuse. */
     override suspend fun ficheMiseAJour(): ResultatApi<String> = withContext(Dispatchers.IO) {
         val req = Request.Builder()

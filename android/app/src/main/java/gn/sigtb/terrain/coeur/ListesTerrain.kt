@@ -31,6 +31,16 @@ data class ListesTerrain(
     /** Points du controle avant depart applicables au camion (D-217) ; null : serveur anterieur. */
     val pointsControleDepart: List<PointControle>? = null,
     val controleDepartExige: Boolean = false,
+    /** Defauts ouverts du camion (D-232) ; null : serveur anterieur. */
+    val defautsOuverts: List<DefautOuvert>? = null,
+    /** Derniere releve de passation (D-232) ; `derniereReleveFournie` distingue « aucune » d'un serveur anterieur. */
+    val derniereReleve: ReleveServeur? = null,
+    val derniereReleveFournie: Boolean = false,
+    val niveauxCarburant: List<Choix> = emptyList(),
+    /** Messages courts du catalogue (D-234) ; null : serveur anterieur. */
+    val messagesCourts: List<Choix>? = null,
+    /** Plan d'essieux du camion (D-234) ; null : serveur anterieur. */
+    val positionsPneus: PositionsPneus? = null,
 ) {
     /** Liste necessaire au champ, ou null si le champ n'est pas une liste. */
     fun pour(champ: String): List<Choix>? = when (champ) {
