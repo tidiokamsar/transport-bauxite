@@ -1,15 +1,20 @@
 import { supabase } from '../../lib/supabase';
-import { choisirCorrespondance, messageIntrouvable, type ObjetScan, type PlanScan } from './codesScan';
+import { LIBELLE_OBJET, choisirCorrespondance, messageIntrouvable, motifExact, type ObjetScan, type PlanScan } from './codesScan';
 
 // Recherche d'un code lu (D-219) dans le perimetre de l'utilisateur (RLS) :
 // pneus par code SIGTB, numero de serie ou numero saisi ; articles par
-// item_code. Le resultat du serveur est verifie ligne a ligne
-// (choisirCorrespondance) : une fiche ne s'ouvre que sur un code identique.
+// item_code ; engins par immatriculation exacte (D-233). Le resultat du
+// serveur est verifie ligne a ligne (choisirCorrespondance) : une fiche ne
+// s'ouvre que sur un code identique.
 
-export type ResultatRecherche = { id: string } | { message: string };
+/** `engin` : immatriculation et type de l'engin trouve (D-233, preselection de la distribution). */
+export type ResultatRecherche = { id: string; engin?: { registration: string; vehicle_type: string | null } } | { message: string };
 
 interface LignePneu { id: string; code_sigtb: string | null; numero_serie: string | null; tire_number: string | null }
 interface LigneArticle { id: string; item_code: string | null }
+export interface LigneEngin { id: string; registration: string | null; vehicle_type: string | null }
+
+const COLONNES_ENGIN = 'id, registration, vehicle_type';
 
 const COLONNES_PNEU = 'id, code_sigtb, numero_serie, tire_number';
 
@@ -34,14 +39,22 @@ const rechercherArticle = async (code: string): Promise<ResultatRecherche> => {
   return a ? { id: a.id } : { message: messageIntrouvable('article', code.trim()) };
 };
 
+const rechercherEngin = async (code: string): Promise<ResultatRecherche> => {
+  const r = await supabase.from('vehicles').select(COLONNES_ENGIN).ilike('registration', motifExact(code)).limit(5);
+  if (r.error) return { message: `Recherche impossible : ${r.error.message}` };
+  const e = choisirCorrespondance((r.data ?? []) as LigneEngin[], code, ['registration']);
+  return e ? { id: e.id, engin: { registration: e.registration ?? '', vehicle_type: e.vehicle_type } } : { message: messageIntrouvable('engin', code.trim()) };
+};
+
+const TABLE: Record<ObjetScan, string> = { pneu: 'tires', article: 'stock_items', engin: 'vehicles' };
+
 /** Fiche d'une adresse scannee : verifie qu'elle existe dans le perimetre avant de l'ouvrir. */
 const verifierFiche = async (objet: ObjetScan, id: string): Promise<ResultatRecherche> => {
-  const r = objet === 'pneu'
-    ? await supabase.from('tires').select('id').eq('id', id).limit(1)
-    : await supabase.from('stock_items').select('id').eq('id', id).limit(1);
+  const r = await supabase.from(TABLE[objet]).select(objet === 'engin' ? COLONNES_ENGIN : 'id').eq('id', id).limit(1);
   if (r.error) return { message: `Recherche impossible : ${r.error.message}` };
-  const trouve = ((r.data ?? []) as { id: string }[]).some((l) => l.id === id);
-  return trouve ? { id } : { message: `Aucun ${objet === 'pneu' ? 'pneu' : 'article'} pour cette étiquette dans votre périmètre.` };
+  const trouve = ((r.data ?? []) as unknown as LigneEngin[]).find((l) => l.id === id);
+  if (!trouve) return { message: `Aucun ${LIBELLE_OBJET[objet]} pour cette étiquette dans votre périmètre.` };
+  return objet === 'engin' ? { id, engin: { registration: trouve.registration ?? '', vehicle_type: trouve.vehicle_type } } : { id };
 };
 
 /** Execute le plan : identifiant de la fiche a ouvrir, ou message a afficher. */
@@ -49,6 +62,6 @@ export const executerPlan = async (plan: PlanScan): Promise<ResultatRecherche & 
   if (plan.action === 'message') return { message: plan.message };
   const r = plan.action === 'ouvrir'
     ? await verifierFiche(plan.objet, plan.id)
-    : plan.objet === 'pneu' ? await rechercherPneu(plan.code) : await rechercherArticle(plan.code);
+    : plan.objet === 'pneu' ? await rechercherPneu(plan.code) : plan.objet === 'engin' ? await rechercherEngin(plan.code) : await rechercherArticle(plan.code);
   return { ...r, objet: plan.objet };
 };

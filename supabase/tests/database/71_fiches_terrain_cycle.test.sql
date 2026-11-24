@@ -296,13 +296,14 @@ SELECT lives_ok($$SELECT public.enregistrer_impression_fiches(ARRAY[(SELECT id F
   'FC imprimee, remise, retournee');
 CREATE TEMP TABLE lc AS SELECT public.saisir_ligne_carburant((SELECT id FROM fc), 1, jsonb_build_object(
   'vehicle_id', '00000000-0000-4000-8f71-0000000000b1', 'litres', 300, 'distribue_le', now() - interval '30 minutes',
-  'index_pompe_debut', 1000, 'index_pompe_fin', 1300, 'destinataire_confirme', true, 'destinataire_nom', 'Chauffeur cycle 1')) AS id;
+  'index_pompe_debut', 1000, 'index_pompe_fin', 1300, 'compteur_km', 84000, 'destinataire_confirme', true, 'destinataire_nom', 'Chauffeur cycle 1')) AS id;
 SELECT is(public.saisir_ligne_carburant((SELECT id FROM fc), 1, jsonb_build_object(
   'vehicle_id', '00000000-0000-4000-8f71-0000000000b1', 'litres', 300, 'distribue_le', (SELECT distribue_le FROM public.fiches_carburant_lignes WHERE id = (SELECT id FROM lc)),
-  'index_pompe_debut', 1000, 'index_pompe_fin', 1300, 'destinataire_confirme', true, 'destinataire_nom', 'Chauffeur cycle 1')), (SELECT id FROM lc),
+  'index_pompe_debut', 1000, 'index_pompe_fin', 1300, 'compteur_km', 84000, 'destinataire_confirme', true, 'destinataire_nom', 'Chauffeur cycle 1')), (SELECT id FROM lc),
   'ligne FC ressoumise sans doublon');
 SELECT lives_ok($$SELECT public.saisir_ligne_carburant((SELECT id FROM fc), 2, jsonb_build_object(
-  'vehicle_id', '00000000-0000-4000-8f71-0000000000e1', 'litres', 150, 'distribue_le', now() - interval '20 minutes'))$$, 'seconde ligne FC');
+  'vehicle_id', '00000000-0000-4000-8f71-0000000000e1', 'litres', 150, 'distribue_le', now() - interval '20 minutes',
+  'horametre', 1012))$$, 'seconde ligne FC (compteur exige depuis D-233)');
 SELECT is((SELECT count(*)::int FROM public.mouvements_carburant WHERE stockage_id = '00000000-0000-4000-8f71-0000000000d1'), 0,
   'aucune sortie de stock avant validation');
 SELECT is((SELECT public.terminer_saisie_fiche((SELECT id FROM fc))::text || public.soumettre_fiche_controle((SELECT id FROM fc))), 'a_controler',
