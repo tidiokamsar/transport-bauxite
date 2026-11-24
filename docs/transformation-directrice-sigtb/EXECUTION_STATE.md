@@ -6,7 +6,7 @@ A lire en premier a chaque reprise de session.
 |---|---|
 | Mandat | Transformation autonome du 2026-11-23 ; seules les operations reelles irreversibles, les depenses, les engagements contractuels et le deploiement en production attendent une autorisation |
 | Methode | Un agent par lot, chacun dans sa copie git (worktree) avec plages de migrations et de tests reservees ; relecture independante par agent avant toute fusion touchant RLS, SECURITY DEFINER, argent ou migration ; rejeu complet seul avant fusion ; fusion par la coordination |
-| Production | DEPLOYEE : derniere version `317ef60` le 2026-11-24 03:22 UTC (164 migrations, restauration IDENTIQUE), APK 0.2.0 publiee. Donnees reelles depuis le 2026-11-23 21:58 UTC : tout deploiement attend l'accord du proprietaire |
+| Production | DEPLOYEE : derniere version `919d70a` le 2026-11-24 03:56 UTC (166 migrations, restauration IDENTIQUE), APK 0.2.0 publiee. Donnees reelles depuis le 2026-11-23 21:58 UTC : tout deploiement attend l'accord du proprietaire |
 | CI GitHub | Ne demarre pas (compte bloque pour facturation, D-015) : seule la CI locale fait foi |
 
 ## Livraisons fusionnees (2026-11-23)
@@ -24,7 +24,7 @@ A lire en premier a chaque reprise de session.
 | #189 | Carte toujours affichee, cadrage Sangaredi | D-199 | e2e |
 | #190 | T6 PWA, file hors ligne IndexedDB par compte, APK de debug | D-198 | vitest 441, e2e hors ligne, 43 tests Android |
 
-Dernier rejeu complet : 161 migrations, 109 fichiers pgTAP verts.
+Dernier rejeu complet : 165 migrations, 113 fichiers pgTAP verts.
 
 ## En cours
 
@@ -35,7 +35,8 @@ Dernier rejeu complet : 161 migrations, 109 fichiers pgTAP verts.
 | T3, T6 restes ; plans de site ; lien APK | FUSIONNE et DEPLOYE (PR #198, #200, #201, #202 ; D-204 a D-207) |
 | Plans dans le Dispatch, ecrans Dispatch/Voyages, tablette | FUSIONNE et DEPLOYE (PR #207, #210, #212 ; D-209 a D-211) |
 | Reenregistrement d'appareil, application Android, refonte visuelle | FUSIONNE et DEPLOYE (PR #216, #218, #219 ; D-220 a D-222) |
-| Tableaux de bord ; correctif etat_creances (signe des avoirs) | EN CORRECTION apres revue independante (D-223, D-224) |
+| Tableaux de bord ; correctif etat_creances (signe des avoirs) | FUSIONNE et DEPLOYE (PR #217, #221 ; D-223, D-224) |
+| Bornage par site des factures et des creances | A FAIRE (constat de revue : un lecteur de site voit les factures et creances de tous les sites) |
 
 ## Restes identifies (a planifier)
 
