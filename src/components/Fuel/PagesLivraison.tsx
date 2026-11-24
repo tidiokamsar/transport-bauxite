@@ -36,9 +36,9 @@ export const COLONNES_LIVRAISON = 'id, reference, date_livraison, site_id, volum
 
 export interface FactureCbg {
   id: string; reference: string; date_facture: string; montant_facture: number; montant_attendu: number | null;
-  ecart: number | null; statut: StatutFactureCbg; cree_par: string | null; cree_le: string | null; controle_par: string | null; controle_le: string | null;
+  ecart: number | null; devise: string; motif_controle: string | null; statut: StatutFactureCbg; cree_par: string | null; cree_le: string | null; controle_par: string | null; controle_le: string | null;
 }
-export const COLONNES_FACTURE_CBG = 'id, reference, date_facture, montant_facture, montant_attendu, ecart, statut, cree_par, cree_le, controle_par, controle_le';
+export const COLONNES_FACTURE_CBG = 'id, reference, date_facture, montant_facture, montant_attendu, ecart, devise, motif_controle, statut, cree_par, cree_le, controle_par, controle_le';
 
 interface Rattachement { facture_id: string; livraison_id: string }
 interface Reception {
@@ -122,8 +122,8 @@ export const FicheLivraison = ({ id }: { id: string }) => {
           <Informations groupes={[
             { titre: 'Livraison', champs: [['Référence', <span className="font-mono">{l.reference}</span>], ['Date', jour(l.date_livraison)], ['Site', l.site?.name ?? null],
               ['Bon / justificatif', l.document_ref], ['Note', l.note]] },
-            { titre: 'Quantité et prix (bon CBG)', champs: [['Quantité livrée', `${formatNombre(Number(l.volume_litres), 2)} L`],
-              ['Prix facturé par litre', monnaie(l.prix_litre, l.devise)], ['Devise', l.devise ?? 'Inconnue (livraison antérieure à D-237 : ne valorise aucune distribution)'],
+            { titre: 'Quantité et prix TTC (bon CBG, D-238)', champs: [['Quantité livrée', `${formatNombre(Number(l.volume_litres), 2)} L`],
+              ['Prix facturé par litre (TTC)', monnaie(l.prix_litre, l.devise)], ['Devise', l.devise ?? 'Inconnue (livraison antérieure à D-237 : ne valorise aucune distribution)'],
               ['Montant calculé', monnaie(l.montant, l.devise)]] },
           ]} />
         ) },
@@ -215,7 +215,7 @@ export const FormulaireLivraison = () => {
         <ChampPage libelle="Quantité livrée (L) *">
           <input inputMode="decimal" value={f.litres} onChange={(e) => poser('litres', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
-        <ChampPage libelle="Prix facturé par litre *">
+        <ChampPage libelle="Prix facturé par litre, TTC *">
           <input inputMode="decimal" value={f.prix} onChange={(e) => poser('prix', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
         <ChampPage libelle="Devise du prix *">
@@ -269,7 +269,7 @@ export const FicheFactureCbg = ({ id }: { id: string }) => {
       module={MODULE_LIVRAISONS}
       reference={f ? `Facture ${f.reference}` : 'Facture CBG'}
       statut={f ? LIBELLE_STATUT_FACTURE_CBG[f.statut] : null}
-      resume={f && <>{jour(f.date_facture)} · facturé {monnaie(f.montant_facture)}{f.ecart !== null ? ` · écart ${monnaie(f.ecart)}` : ''}</>}
+      resume={f && <>{jour(f.date_facture)} · facturé {monnaie(f.montant_facture, f.devise)}{f.ecart !== null ? ` · écart ${monnaie(f.ecart, f.devise)}` : ''}</>}
       chargement={facture.lignes === null && !facture.erreur}
       erreur={facture.erreur}
       introuvable={facture.lignes !== null && !f}
@@ -282,8 +282,9 @@ export const FicheFactureCbg = ({ id }: { id: string }) => {
           <Informations groupes={[
             { titre: 'Facture', champs: [['Référence', <span className="font-mono">{f.reference}</span>], ['Date', jour(f.date_facture)], ['État', LIBELLE_STATUT_FACTURE_CBG[f.statut].libelle],
               ['Contrôlée le', f.controle_le ? new Date(f.controle_le).toLocaleString('fr-FR') : null]] },
-            { titre: 'Rapprochement', champs: [['Montant facturé', monnaie(f.montant_facture)], ['Montant attendu (livraisons)', f.montant_attendu === null ? null : monnaie(f.montant_attendu)],
-              ['Écart', f.ecart === null ? null : monnaie(f.ecart)]] },
+            { titre: 'Rapprochement', champs: [['Devise', f.devise], ['Montant facturé', monnaie(f.montant_facture, f.devise)],
+              [`Montant attendu (livraisons en ${f.devise})`, f.montant_attendu === null ? null : monnaie(f.montant_attendu, f.devise)],
+              ['Écart', f.ecart === null ? null : monnaie(f.ecart, f.devise)], ['Livraisons d’une autre devise (D-238)', f.motif_controle]] },
           ]} />
         ) },
         { id: 'relations', libelle: 'Livraisons', compte: livraisons.lignes?.length ?? null, contenu: (

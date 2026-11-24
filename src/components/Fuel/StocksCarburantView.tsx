@@ -70,6 +70,12 @@ export const StocksCarburantView = () => {
   return <FicheStockage id={id} />;
 };
 
+/** Etat du CMUP d'une cuve (cmup_carburant_cuves, D-237, D-238). */
+interface CmupCuve {
+  stockage_id: string; cmup: number | null; devise: string | null; motif: string | null;
+  hypothese_stock_initial: boolean; litres_hypothese: number; hypothese: string | null;
+}
+
 interface AValider { cle: string; vers: string; libelle: string; stockage: string; quantite: string; date: string; detail: string }
 
 const BOUTON = 'flex items-center gap-2 rounded-xl border border-bordure-forte bg-surface px-3 py-2 text-sm font-semibold text-texte-2 shadow-sm';
@@ -81,16 +87,19 @@ const ListeStockages = () => {
   const [stocks, setStocks] = useState<Stock[] | null>(null);
   const [mouvements, setMouvements] = useState<Mouvement[] | null>(null);
   const [inventaires, setInventaires] = useState<Inventaire[] | null>(null);
+  const [cmup, setCmup] = useState<Map<string, CmupCuve> | null>(null);
   const [erreur, setErreur] = useState('');
   const [erreurRegistre, setErreurRegistre] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
 
   const charger = useCallback(async () => {
-    const [s, m, i] = await Promise.all([
+    const [s, m, i, c] = await Promise.all([
       supabase.from('v_stocks_carburant').select('*').order('code'),
       supabase.from('mouvements_carburant').select(COLONNES_MOUVEMENT).order('numero', { ascending: false }).limit(300),
       supabase.from('inventaires_carburant').select(COLONNES_INVENTAIRE).order('date_mesure', { ascending: false }).limit(100),
+      supabase.rpc('cmup_carburant_cuves'),
     ]);
+    setCmup(c.error ? null : new Map(((c.data ?? []) as CmupCuve[]).map((x) => [x.stockage_id, x])));
     setErreur(s.error ? `Stockages indisponibles : ${s.error.message}` : '');
     setStocks(s.error ? null : ((s.data ?? []) as Stock[]));
     setErreurRegistre(m.error ? `Registre indisponible : ${m.error.message}` : i.error ? `Inventaires indisponibles : ${i.error.message}` : '');
@@ -126,11 +135,19 @@ const ListeStockages = () => {
     { id: 'attente', libelle: 'En attente', valeur: (s) => Number(s.en_attente_litres), alignement: 'droite',
       rendu: (s) => (s.mouvements_en_attente ? `${formatNombre(Number(s.en_attente_litres), 0)} L (${s.mouvements_en_attente})` : '—') },
     { id: 'capacite', libelle: 'Capacité', valeur: (s) => Number(s.capacite_litres), rendu: (s) => litres(s.capacite_litres), alignement: 'droite' },
+    { id: 'cmup', libelle: 'CMUP (TTC / L)', valeur: (s) => cmup?.get(s.id)?.cmup ?? null, alignement: 'droite',
+      rendu: (s) => {
+        const c = cmup?.get(s.id);
+        if (!c) return <span className="text-texte-3">sans données</span>;
+        if (c.cmup === null) return <span className="text-texte-3" title={c.motif ?? undefined}>inconnu</span>;
+        return <>{formatNombre(Number(c.cmup), 2)} {c.devise}{c.hypothese_stock_initial && (
+          <span className="block" title={c.hypothese ?? undefined}><Puce teinte="orange">Stock initial valorisé par hypothèse (1re livraison) : {formatNombre(Number(c.litres_hypothese), 0)} L</Puce></span>)}</>;
+      } },
     { id: 'inventaire', libelle: 'Dernier inventaire', valeur: (s) => s.dernier_inventaire,
       rendu: (s) => (s.dernier_inventaire ? `${new Date(s.dernier_inventaire).toLocaleDateString('fr-FR')} (écart ${litres(s.dernier_ecart_inventaire)})` : '—') },
     { id: 'alerte', libelle: 'Alerte', valeur: (s) => alerteStockage(s)?.texte ?? null,
       rendu: (s) => { const a = alerteStockage(s); return a && <Puce teinte={a.teinte}>{a.texte}</Puce>; } },
-  ], [nomSite]);
+  ], [nomSite, cmup]);
   const filtres = useMemo<FiltreListe<Stock>[]>(() => [
     { id: 'type', libelle: 'Type', options: Object.entries(LIBELLE_TYPE_STOCKAGE).map(([valeur, libelle]) => ({ valeur, libelle })), correspond: (s, v) => s.type === v },
     { id: 'actif', libelle: 'État', options: [{ valeur: 'oui', libelle: 'Actifs' }, { valeur: 'non', libelle: 'Inactifs' }], correspond: (s, v) => s.actif === (v === 'oui') },
@@ -169,7 +186,7 @@ const ListeStockages = () => {
         nomExport="stockages-carburant"
         vide={{ message: 'Aucun stockage déclaré', detail: 'Déclarez chaque cuve fixe ou citerne mobile, puis son inventaire d\'ouverture (fiche FJC).' }}
         onActualiser={charger}
-        provenance={<Provenance source="v_stocks_carburant (somme des mouvements validés)" heure={heure} />}
+        provenance={<Provenance source="v_stocks_carburant (somme des mouvements validés) ; cmup_carburant_cuves (coût moyen pondéré TTC par cuve et par devise, D-237, D-238)" heure={heure} />}
       />
       {/* Les elements a valider et l'export portent sur les 300 derniers mouvements et 100 derniers inventaires (T2-17). */}
       <AvisLimite nombre={mouvements?.length} limite={300} quoi="mouvements" />

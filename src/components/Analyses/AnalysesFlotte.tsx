@@ -402,7 +402,7 @@ export const CoutTonneView = () => {
                 <td className={`${CELLULE} font-semibold`}>{x.registration}</td>
                 <td className={`${CELLULE} text-right`}>{x.total_reel === null
                   ? <><BadgeVerite niveau="absent" libelle="Non publié" /><span className="block max-w-xs text-xs text-texte-3">{x.raison_total}</span></>
-                  : <Verite niveau="calcule" source="v_cout_engin_ratios">{n(x.total_reel)} {x.devise}</Verite>}</td>
+                  : <><Verite niveau="calcule" source="v_cout_engin_ratios">{n(x.total_reel)} {x.devise}</Verite>{x.raison_total && <span className="block max-w-xs text-xs text-texte-3">{x.raison_total}</span>}</>}</td>
                 <td className={`${CELLULE} text-right`}><Ratio v={x.cout_km} devise={x.devise} unite="km" raison={x.raison_km} /></td>
                 <td className={`${CELLULE} text-right`}><Ratio v={x.cout_heure_productive} devise={x.devise} unite="h" raison={x.raison_heure} /></td>
                 <td className={`${CELLULE} text-right`}><Ratio v={x.cout_rotation} devise={x.devise} unite="rotation" raison={null} /></td>
