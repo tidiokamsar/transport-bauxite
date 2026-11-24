@@ -2,6 +2,9 @@ package gn.sigtb.terrain.reseau
 
 import gn.sigtb.terrain.coeur.AccuseLot
 import gn.sigtb.terrain.coeur.Choix
+import gn.sigtb.terrain.coeur.ConsigneChauffeur
+import gn.sigtb.terrain.coeur.MissionVoyage
+import gn.sigtb.terrain.coeur.VoyageSuivant
 import gn.sigtb.terrain.coeur.EtapeEnAttente
 import gn.sigtb.terrain.coeur.EtapeRejetee
 import gn.sigtb.terrain.coeur.ListesTerrain
@@ -117,8 +120,38 @@ object AnalyseReponses {
             derniereEtapeRejetee = (s["derniere_etape_rejetee"] as? JsonObject)?.let { r ->
                 EtapeRejetee(r.texte("etape"), r.texte("motif"), r.instant("rejete_le"))
             },
+            mission = (s["mission"] as? JsonObject)?.let(::mission),
+            voyagesSuivants = (s["voyages_suivants"] as? JsonArray).orEmpty().mapNotNull { v ->
+                val vo = v as? JsonObject ?: return@mapNotNull null
+                val id = vo.texte("trip_id") ?: return@mapNotNull null
+                VoyageSuivant(id, vo.texte("reference"), vo.texte("etat"), vo.texte("date_prevue"), vo.entier("ordre"),
+                    vo.texte("site_chargement"), vo.texte("destination"))
+            },
+            consignes = (s["consignes"] as? JsonArray).orEmpty().mapNotNull { c ->
+                val co = c as? JsonObject ?: return@mapNotNull null
+                val id = co.texte("id") ?: return@mapNotNull null
+                val texte = co.texte("texte") ?: return@mapNotNull null
+                ConsigneChauffeur(id, co.texte("categorie"), texte, co.texte("cible"), co.texte("trip_reference"),
+                    co.instant("emise_le"), co.instant("expire_le"), co.instant("lu_le"))
+            },
         )
     }
+
+    /** Mission du voyage engage (D-215) : valeurs du serveur telles quelles, null si absentes. */
+    fun mission(o: JsonObject): MissionVoyage = MissionVoyage(
+        tripId = o.texte("trip_id"),
+        reference = o.texte("reference"),
+        etat = o.texte("etat"),
+        datePrevue = o.texte("date_prevue"),
+        ordre = o.entier("ordre"),
+        posteLibelle = o.texte("poste_libelle"),
+        siteChargement = o.texte("site_chargement"),
+        destination = o.texte("destination"),
+        chargeuse = o.texte("chargeuse"),
+        immatriculation = o.texte("immatriculation"),
+        chauffeurNom = o.texte("chauffeur_nom"),
+        distancePrevueKm = o.decimal("distance_prevue_km"),
+    )
 
     /** Accuses de `appareil_synchroniser` (sync_traiter_lot). */
     fun operations(e: JsonElement?): List<ReponseOperation>? = (e as? JsonArray)?.mapNotNull { r ->

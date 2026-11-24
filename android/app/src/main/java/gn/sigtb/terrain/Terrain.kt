@@ -15,7 +15,12 @@ import gn.sigtb.terrain.coeur.SaisiesTerrain
 import gn.sigtb.terrain.coeur.TypeSaisie
 import gn.sigtb.terrain.coeur.DecisionCollecte
 import gn.sigtb.terrain.coeur.Drapeau
+import gn.sigtb.terrain.coeur.AccuseLocal
+import gn.sigtb.terrain.coeur.Assistance
+import gn.sigtb.terrain.coeur.Consignes
 import gn.sigtb.terrain.coeur.EtapeLocale
+import gn.sigtb.terrain.coeur.EtatLecture
+import gn.sigtb.terrain.coeur.MotifAssistance
 import gn.sigtb.terrain.coeur.EtapeVoyage
 import gn.sigtb.terrain.coeur.EtapesVoyage
 import gn.sigtb.terrain.coeur.SituationEtapes
@@ -387,6 +392,9 @@ class Terrain(
                 tripEtat = s.tripEtat,
                 etapesEnAttente = s.etapesEnAttente,
                 derniereEtapeRejetee = s.derniereEtapeRejetee,
+                mission = s.mission,
+                voyagesSuivants = s.voyagesSuivants,
+                consignes = s.consignes,
                 vehicleId = s.vehicleId ?: it.vehicleId,
                 immatriculation = s.immatriculation ?: it.immatriculation,
                 serviceRecuMs = maintenant(),
@@ -400,6 +408,7 @@ class Terrain(
                 driverId = null, chauffeurServeur = null, sessionServiceId = null, collecteAutorisee = null, enService = null,
                 posteLibelle = null, noteInformationSignee = null, finPrevueMs = null, tripIdEnCours = null,
                 tripReference = null, tripEtat = null, etapesEnAttente = emptyList(), derniereEtapeRejetee = null,
+                mission = null, voyagesSuivants = emptyList(), consignes = emptyList(),
                 serviceRecuMs = null,
             )
         }
@@ -601,10 +610,50 @@ class Terrain(
         rejet = e.derniereEtapeRejetee,
     )
 
+    /**
+     * Accuse de lecture d'une consigne du dispatch (D-215) : mis en file avec l'heure de lecture,
+     * envoye des que le reseau le permet. Un seul accuse par consigne sur la tablette ; le serveur
+     * n'en garde qu'un et verifie que la consigne vise le camion associe.
+     */
+    suspend fun creerLectureConsigne(consigneId: String, locales: List<DeclarationLocale>): String? {
+        val e = etat.courant
+        if (e.consignes.none { it.id == consigneId }) return "Consigne inconnue : actualiser l'ecran"
+        if (Consignes.etat(e.consignes.first { it.id == consigneId }, accusesLocaux(locales)) != EtatLecture.NON_LUE) {
+            return null
+        }
+        val decl = nouvelleLigne(Consignes.TYPE_LECTURE, null, Consignes.encoderValeurs(consigneId), null) ?: return "Tablette non enregistree"
+        return mettreEnFile(decl, emptyList())
+    }
+
+    /** Accuses de lecture de la file locale. */
+    fun accusesLocaux(locales: List<DeclarationLocale>): List<AccuseLocal> = locales.filter { it.type == Consignes.TYPE_LECTURE }
+        .mapNotNull { d -> Consignes.consigneDe(d.valeurs)?.let { AccuseLocal(it, d.statut) } }
+
+    /**
+     * Demande d'assistance (D-215) : evenement a traiter par le bureau, mis en file avec l'heure et
+     * la position recente. Possible sans service ouvert (le serveur la garde sans chauffeur).
+     */
+    suspend fun creerDemandeAssistance(motif: MotifAssistance?, description: String?, photos: List<PhotoPrete>): String? {
+        Assistance.valider(motif, description)?.let { return it }
+        val decl = nouvelleLigne(Assistance.TYPE, description, Assistance.encoderValeurs(motif!!), null) ?: return "Tablette non enregistree"
+        return mettreEnFile(decl, photos)
+    }
+
     /** Operation de la porte pour une ligne de la file ; null si le type est inconnu de cette version. */
     private fun operation(d: DeclarationLocale): OperationTerrain? {
         val capture = ApiTerrainHttp.iso(d.captureLe)
         val positionLe = d.positionCaptureLe?.let { ApiTerrainHttp.iso(it) }
+        if (d.type == Consignes.TYPE_LECTURE) {
+            val consigne = Consignes.consigneDe(d.valeurs) ?: return null
+            return OperationTerrain(d.clientId, Consignes.FONCTION_LECTURE, capture,
+                Consignes.parametres(consigne, d.clientId, capture, d.driverId), d.corrigeClientId)
+        }
+        if (d.type == Assistance.TYPE) {
+            val motif = Assistance.motifDe(d.valeurs) ?: return null
+            val params = Assistance.parametres(motif, d.clientId, capture, d.observation,
+                ContexteSaisie(d.latitude, d.longitude, positionLe, d.tripId, d.driverId))
+            return OperationTerrain(d.clientId, Assistance.FONCTION, capture, params, d.corrigeClientId)
+        }
         if (d.type == EtapesVoyage.TYPE) {
             val etape = EtapesVoyage.etapeDe(d.valeurs) ?: return null
             val params = EtapesVoyage.parametres(etape, d.clientId, capture, d.observation,

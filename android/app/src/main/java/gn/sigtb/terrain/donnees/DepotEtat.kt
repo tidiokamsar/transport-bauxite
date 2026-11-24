@@ -4,6 +4,9 @@ import android.content.Context
 import android.util.Log
 import gn.sigtb.terrain.coeur.EtapeEnAttente
 import gn.sigtb.terrain.coeur.EtapeRejetee
+import gn.sigtb.terrain.coeur.ConsigneChauffeur
+import gn.sigtb.terrain.coeur.MissionVoyage
+import gn.sigtb.terrain.coeur.VoyageSuivant
 import gn.sigtb.terrain.coeur.EtatService
 import gn.sigtb.terrain.coeur.ListesTerrain
 import gn.sigtb.terrain.coeur.MiseAJourIntegree
@@ -57,6 +60,10 @@ data class EtatLocal(
     val tripEtat: String? = null,
     val etapesEnAttente: List<EtapeEnAttente> = emptyList(),
     val derniereEtapeRejetee: EtapeRejetee? = null,
+    // Mission, voyages suivants et consignes du dispatch (D-215), tels que lus dans l'objet service.
+    val mission: MissionVoyage? = null,
+    val voyagesSuivants: List<VoyageSuivant> = emptyList(),
+    val consignes: List<ConsigneChauffeur> = emptyList(),
     // Service et collecte
     val serviceDemande: Boolean = false,
     val serviceActif: Boolean = false,

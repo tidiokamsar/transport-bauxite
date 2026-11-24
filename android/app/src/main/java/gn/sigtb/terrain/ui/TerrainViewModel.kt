@@ -5,7 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import gn.sigtb.terrain.PhotoPrete
 import gn.sigtb.terrain.SigtbTerrainApp
+import gn.sigtb.terrain.coeur.AccuseLocal
 import gn.sigtb.terrain.coeur.EtapeVoyage
+import gn.sigtb.terrain.coeur.MotifAssistance
 import gn.sigtb.terrain.coeur.MiseAJourIntegree
 import gn.sigtb.terrain.coeur.SituationEtapes
 import gn.sigtb.terrain.coeur.Profil
@@ -84,6 +86,11 @@ class TerrainViewModel(app: Application) : AndroidViewModel(app) {
         terrain.situationEtapes(e, l)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Accuses de lecture des consignes encore dans la file locale (D-215). */
+    val accusesLocaux: StateFlow<List<AccuseLocal>> = terrain.base.declarations().recentes()
+        .map { terrain.accusesLocaux(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val instantane: StateFlow<Instantane> = flow {
         while (true) {
             val c = getApplication<Application>()
@@ -161,6 +168,19 @@ class TerrainViewModel(app: Application) : AndroidViewModel(app) {
     fun declarerEtape(etape: EtapeVoyage) = lancer {
         terrain.creerEtapeVoyage(etape, terrain.base.declarations().recentes().first())
             ?: "« ${etape.libelleEtat} » enregistre sur la tablette. En attente de confirmation par le pointeur."
+    }
+
+    /** « J'ai lu » une consigne du dispatch (D-215) : accuse en file, envoye des que possible. */
+    fun accuserLecture(consigneId: String) = lancer {
+        terrain.creerLectureConsigne(consigneId, terrain.base.declarations().recentes().first())
+            ?: "Consigne marquee lue. Le bureau le verra a l'envoi."
+    }
+
+    /** Demande d'aide (D-215) ; `fait(vrai)` si la demande est dans la file. */
+    fun demanderAssistance(motif: MotifAssistance?, description: String, photos: List<PhotoPrete>, fait: (Boolean) -> Unit) = lancer {
+        val erreur = terrain.creerDemandeAssistance(motif, description, photos)
+        fait(erreur == null)
+        erreur ?: "Demande d'aide enregistree. Elle part vers le bureau des que le reseau le permet."
     }
 
     fun actualiser() = lancer {
