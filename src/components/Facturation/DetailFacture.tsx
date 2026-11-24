@@ -191,7 +191,7 @@ export const DetailFacture = ({ id }: { id: string }) => {
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={journal.erreur || encaissements.erreur || relances.erreur} source="factures_journal (circuit de signature), encaissements, relances" />
         ) },
-        { id: 'pieces', libelle: 'Pièces jointes', contenu: <OngletPieces objetType={null} objetId={id} peutDeposer={false} libelleObjet="une facture" /> },
+        { id: 'pieces', libelle: 'Pièces jointes', contenu: <OngletPieces objetType="facture" objetId={id} peutDeposer={droits.ecrire} libelleObjet="cette facture" /> },
       ]}
     />
   );

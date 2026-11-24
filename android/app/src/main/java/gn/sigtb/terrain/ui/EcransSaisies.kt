@@ -43,6 +43,8 @@ import gn.sigtb.terrain.PhotoPrete
 import gn.sigtb.terrain.coeur.Champs
 import gn.sigtb.terrain.coeur.Choix
 import gn.sigtb.terrain.coeur.Corrections
+import gn.sigtb.terrain.coeur.Assistance
+import gn.sigtb.terrain.coeur.Consignes
 import gn.sigtb.terrain.coeur.EtapesVoyage
 import gn.sigtb.terrain.coeur.ListesTerrain
 import gn.sigtb.terrain.coeur.MiseAJour
@@ -99,8 +101,15 @@ fun ZonePhotos(photos: MutableList<PhotoPrete>, actions: ActionsSysteme, conseil
     }
 }
 
+private val NON_CORRIGEABLES = setOf(EtapesVoyage.TYPE, Consignes.TYPE_LECTURE, Assistance.TYPE)
+
 fun libelleType(code: String): String = TypeSaisie.depuisCode(code)?.libelle ?: TypeDeclaration.depuisCode(code)?.libelle
-    ?: if (code == EtapesVoyage.TYPE) EtapesVoyage.LIBELLE else code
+    ?: when (code) {
+        EtapesVoyage.TYPE -> EtapesVoyage.LIBELLE
+        Consignes.TYPE_LECTURE -> Consignes.LIBELLE_LECTURE
+        Assistance.TYPE -> Assistance.LIBELLE
+        else -> code
+    }
 
 private fun couleurStatut(statut: String): Color = when (statut) {
     StatutDeclaration.SYNCHRONISEE -> VERT
@@ -131,6 +140,7 @@ fun CarteLigne(d: DeclarationLocale, corriger: (() -> Unit)?) {
             Text("${libelleType(d.type)} - ${heure(d.captureLe)}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             TypeSaisie.depuisCode(d.type)?.let { t -> Text(SaisiesTerrain.resume(t, SaisiesTerrain.decoderChamps(d.valeurs)), fontSize = 17.sp) }
             if (d.type == EtapesVoyage.TYPE) Text(EtapesVoyage.resume(d.valeurs), fontSize = 17.sp)
+            if (d.type == Assistance.TYPE) Text(Assistance.resume(d.valeurs), fontSize = 17.sp)
             Text(StatutDeclaration.libelle(d.statut), color = couleurStatut(d.statut), fontSize = 17.sp, fontWeight = FontWeight.Medium)
             d.motif?.let { Text("Motif : $it", fontSize = 16.sp, color = GRIS) }
             d.corrigeClientId?.let { Text("Corrige une saisie refusee", fontSize = 15.sp, color = GRIS) }
@@ -276,9 +286,10 @@ fun EcranMesSaisies(
         BoutonSecondaire("Retour", retour)
         return
     }
-    // Une etape refusee ne se corrige pas : le chauffeur declare de nouveau depuis l'accueil (D-213).
+    // Une etape, un accuse de lecture ou une demande d'aide refuses ne se corrigent pas : le chauffeur
+    // recommence depuis l'accueil (D-213, D-215).
     val (aCorriger, autres) = recentes.partition {
-        it.type != EtapesVoyage.TYPE && Corrections.peutCorriger(it.statut, it.objetServeurId, it.remplaceePar, it.codeRefus)
+        it.type !in NON_CORRIGEABLES && Corrections.peutCorriger(it.statut, it.objetServeurId, it.remplaceePar, it.codeRefus)
     }
     if (aCorriger.isNotEmpty()) {
         Text("A corriger (${aCorriger.size})", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = ROUGE,

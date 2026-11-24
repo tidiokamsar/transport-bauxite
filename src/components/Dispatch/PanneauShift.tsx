@@ -4,6 +4,7 @@ import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { ETATS_POSTE, actionsPoste, type EtatPoste } from './controle';
 import { FenetreClotureShift, FenetreEtatShift, FenetrePreparationShift, type InstanceShift } from './FenetresShift';
 import { naviguer, routeDetail, routeListe, useRoute } from '../ui/routeur';
+import { ConsignesChauffeur } from '../Trips/ConsignesChauffeur';
 
 // Instance du shift (D-087) : etat, transitions, plan versionne, journal.
 // Le filtre date / site / shift de l'ecran n'est jamais un shift actif : seul
@@ -94,6 +95,7 @@ export const PanneauShift = ({
   }
 
   return (
+    <>
     <Panneau
       titre="Shift : instance du jour"
       action={peutEcrire && actions.length > 0 && (
@@ -154,5 +156,10 @@ export const PanneauShift = ({
       </div>
 
     </Panneau>
+    {/* D-215 : consigne a tous les camions du poste, historique lu / non lu. */}
+    {instance && ['planifie', 'ouvert', 'en_cours'].includes(instance.statut) && (
+      <ConsignesChauffeur posteId={instance.id} peutEcrire={peutEcrire} />
+    )}
+    </>
   );
 };

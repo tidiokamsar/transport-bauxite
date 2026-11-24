@@ -1,5 +1,5 @@
 -- Tests (D-216) : declarations techniques detaillees et leur routage
--- (migration 20261228150000_declarations_techniques). Catalogue, compatibilite
+-- (migration 20261230100000_declarations_techniques). Catalogue, compatibilite
 -- des types existants, declaration par la tablette et par un compte,
 -- liste blanche hors ligne, routage vers les roles decides par le proprietaire
 -- (dossier et notifications), aucune ecriture metier automatique, droits et
