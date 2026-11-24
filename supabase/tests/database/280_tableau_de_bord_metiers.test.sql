@@ -90,8 +90,12 @@ SELECT is((SELECT valeur FROM a WHERE code = 'disp_voyages_crees'), 2::numeric, 
 SELECT is((SELECT valeur FROM a WHERE code = 'disp_voyages_annules'), 1::numeric, 'dispatch : voyages annules');
 SELECT ok((SELECT valeur = 0 AND fiabilite = 'mesure' AND verite = 'calcule' FROM a WHERE code = 'disp_taux_affectation'),
   'dispatch : 0 % affecte est une mesure (population non vide)');
-SELECT is((SELECT row(valeur, verite)::text FROM a WHERE code = 'prod_tonnes_par_voyage'), row(40.00::numeric, 'provisoire')::text,
-  'production : charge moyenne, tonnage provisoire nomme comme tel');
+-- D-256 : la charge moyenne ne compte que le tonnage retenu (jamais additionne
+-- au provisoire, D-223) ; le provisoire a son propre indicateur.
+SELECT is((SELECT row(valeur, verite)::text || '/' || (SELECT row(valeur, verite)::text FROM a WHERE code = 'prod_tonnes_par_voyage_provisoire')
+             FROM a WHERE code = 'prod_tonnes_par_voyage'),
+  row(NULL::numeric, 'absent')::text || '/' || row(40.00::numeric, 'provisoire')::text,
+  'production : charge moyenne sur le retenu seul, tonnage provisoire nomme comme tel');
 SELECT is((SELECT valeur FROM a WHERE code = 'maint_ot_en_retard'), 1::numeric, 'maintenance : ordre de travail en retard du site A');
 SELECT is((SELECT valeur FROM a WHERE code = 'maint_ot_ouverts'), 1::numeric, 'maintenance : site de l''ordre, l''ordre du site B exclu');
 SELECT is((SELECT valeur FROM a WHERE code = 'carb_stock_cuves'), 3000::numeric, 'carburant : stock de la cuve inventoriee');
