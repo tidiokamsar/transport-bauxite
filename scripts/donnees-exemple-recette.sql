@@ -127,7 +127,7 @@ INSERT INTO public.work_shifts (id, name, display_name, start_time, end_time, sh
 INSERT INTO public.contrats (id, reference, intitule, nature, contrepartie, devise, date_debut, date_fin, statut,
                              delai_paiement_jours, description, preavis_jours, renouvellement) VALUES
   (pg_temp.demo_id(262, 1), 'DEMO-CBG-2026-01', 'Transport de bauxite Sangaredi - stock N''Dangara (exemple)', 'client', 'CBG (exemple)', 'USD',
-   date_trunc('year', current_date)::date, (date_trunc('year', current_date) + interval '1 year - 1 day')::date, 'actif',
+   date_trunc('year', current_date)::date, (date_trunc('year', current_date) + interval '1 year - 1 day')::date, 'brouillon',
    30, 'Contrat fictif : 4,80 USD HT par tonne nette recue au stock (ticket CBG)', 90, 'expres'),
   (pg_temp.demo_id(262, 2), 'DEMO-NEEMBA-2026-01', 'Location de 12 camions, 2 chargeuses et 1 pelle (exemple)', 'location', 'Neemba (exemple)', 'GNF',
    date_trunc('year', current_date)::date, (date_trunc('year', current_date) + interval '1 year - 1 day')::date, 'actif',
@@ -170,6 +170,20 @@ SELECT pg_temp.demo_id(264, 40 + x.n), pg_temp.demo_id(263, 2), x.lib, 'heure', 
   FROM (VALUES (1, 'Chargeuse DEMO-RC-CHG1 a l''heure (exemple)', 1350000, 'Chargeuse'),
                (2, 'Chargeuse DEMO-RC-CHG2 a l''heure (exemple)', 1350000, 'Chargeuse'),
                (3, 'Pelle DEMO-RC-PEL1 a l''heure (exemple)', 1650000, 'Pelle')) x(n, lib, prix, cat);
+
+-- Engagements et clause du contrat CBG, saisis avant sa mise en vigueur
+-- (la version en vigueur d'un contrat actif ne se modifie pas sur place, D-033).
+SELECT pg_temp.agir(pg_temp.a(3));
+SELECT pg_temp.garder('eng1', public.definir_engagement_contrat(NULL, pg_temp.demo_id(263, 1), jsonb_build_object(
+  'indicateur', 'rotations', 'libelle', 'Rotations livrees par jour (exemple)', 'seuil', 18, 'unite', 'rotations', 'sens', 'minimum',
+  'periodicite', 'jour', 'consequence', 'Penalite par jour non tenu (exemple)', 'ordre', 1), 'Engagement de l''annexe 2 (exemple)'));
+SELECT public.definir_engagement_contrat(NULL, pg_temp.demo_id(263, 1), jsonb_build_object(
+  'indicateur', 'disponibilite', 'libelle', 'Disponibilite de la flotte (exemple)', 'seuil', 90, 'unite', '%', 'sens', 'minimum',
+  'periodicite', 'semaine', 'consequence', 'Revue en comite (exemple)', 'ordre', 2), 'Engagement de l''annexe 2 (exemple)');
+SELECT public.definir_clause(pg_temp.demo_id(263, 1), 'penalite', 'Penalite si moins de 18 rotations (exemple)', pg_temp.v('eng1'),
+  'non_tenu', 'montant', 500, 5000, 'Article 12 (exemple)', 1);
+SELECT public.changer_statut_contrat(pg_temp.demo_id(262, 1), 'actif', 'Contrat signe par les deux parties (exemple)');
+SELECT pg_temp.agir(NULL);
 
 INSERT INTO public.drivers (id, name, phone, license_number, license_category, license_expiry, hire_date, contract_type, status, site_id, employee_id, notes)
 SELECT pg_temp.c(n), x.nom || ' (exemple)', '+224 620 00 01 ' || lpad(n::text, 2, '0'), 'DEMO-PC-' || to_char(100 + n, 'FM0000'), 'C+E',
@@ -405,8 +419,15 @@ DECLARE l record; v uuid;
 BEGIN
   FOR l IN SELECT * FROM livraisons_demo ORDER BY n LOOP
     PERFORM pg_temp.agir(pg_temp.a(6));
-    v := public.enregistrer_livraison_cbg('DEMO-BL-GO-S00' || l.n, current_date - l.jours, pg_temp.s(1), l.litres, 11500,
-      'Bon de livraison CBG DEMO-BL-GO-S00' || l.n || ' (exemple)', 'Livraison gasoil (exemple)', p_devise => 'GNF');
+    -- D-237 : devise renseignee si la base porte deja le parametre p_devise.
+    IF EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'enregistrer_livraison_cbg' AND 'p_devise' = ANY (proargnames)) THEN
+      EXECUTE 'SELECT public.enregistrer_livraison_cbg($1, $2, $3, $4, 11500, $5, $6, p_devise => ''GNF'')'
+        INTO v USING 'DEMO-BL-GO-S00' || l.n, current_date - l.jours, pg_temp.s(1), l.litres,
+                     'Bon de livraison CBG DEMO-BL-GO-S00' || l.n || ' (exemple)', 'Livraison gasoil (exemple)';
+    ELSE
+      v := public.enregistrer_livraison_cbg('DEMO-BL-GO-S00' || l.n, current_date - l.jours, pg_temp.s(1), l.litres, 11500,
+        'Bon de livraison CBG DEMO-BL-GO-S00' || l.n || ' (exemple)', 'Livraison gasoil (exemple)');
+    END IF;
     UPDATE livraisons_demo SET liv = v WHERE n = l.n;
     PERFORM public.receptionner_livraison_cbg(v, pg_temp.demo_id(268, 1), pg_temp.j(l.jours, '05:30'), l.litres, l.accepte, 'jauge',
       CASE WHEN l.accepte <> l.litres THEN 'Ecart de ' || (l.litres - l.accepte) || ' L constate a la jauge (exemple)' END);
@@ -424,6 +445,8 @@ SELECT d, x.engin, round(26 * CASE x.engin WHEN 41 THEN 10.5 + (d % 3) * 0.5 WHE
   FROM generate_series(1, 14) d, (VALUES (41), (42), (43)) x(engin);
 -- Anomalie volontaire : plein de DEMO-RC-0106 a J-5 gonfle de 80 % (ecran Anomalies carburant).
 UPDATE carburant_demo SET litres = round(litres * 1.8) WHERE i = 10 AND engin = 6;
+-- Plein de DEMO-RC-0111 a J-2 alors qu'il est immobilise (plein sans activite).
+INSERT INTO carburant_demo VALUES (13, 11, 120, NULL);
 DO $$
 DECLARE d int; v_fiche uuid;
 BEGIN
@@ -732,36 +755,31 @@ END $$;
 
 -- 12.1 Contrat CBG : engagements, clause, rapport de performance ; comite.
 SELECT pg_temp.agir(pg_temp.a(3));
-SELECT pg_temp.garder('eng1', public.definir_engagement_contrat(NULL, pg_temp.demo_id(263, 1), jsonb_build_object(
-  'indicateur', 'rotations', 'libelle', 'Rotations livrees par jour (exemple)', 'seuil', 18, 'unite', 'rotations', 'sens', 'minimum',
-  'periodicite', 'jour', 'consequence', 'Penalite par jour non tenu (exemple)', 'ordre', 1), NULL));
-SELECT public.definir_engagement_contrat(NULL, pg_temp.demo_id(263, 1), jsonb_build_object(
-  'indicateur', 'disponibilite', 'libelle', 'Disponibilite de la flotte (exemple)', 'seuil', 90, 'unite', '%', 'sens', 'minimum',
-  'periodicite', 'semaine', 'consequence', 'Revue en comite (exemple)', 'ordre', 2), NULL);
-SELECT public.definir_clause(pg_temp.demo_id(263, 1), 'penalite', 'Penalite si moins de 18 rotations (exemple)', pg_temp.v('eng1'),
-  'non_tenu', 'montant', 500, 5000, 'Article 12 (exemple)', 1);
 SELECT pg_temp.garder('rapport_perf', public.generer_rapport_performance(pg_temp.demo_id(262, 1), current_date - 14, current_date - 8));
 SELECT pg_temp.garder('comite', public.definir_comite(NULL, jsonb_build_object('contrat_id', pg_temp.demo_id(262, 1), 'date_comite', current_date - 7,
   'objet', 'Comite hebdomadaire CBG - KOGON (exemple)', 'ordre_du_jour', 'Rotations, disponibilite, ecarts de pesee, facturation (exemple)',
   'participants', 'Mamadou Diallo, Fatoumata Bah, representant CBG (exemple)',
-  'proces_verbal', 'Semaine A conforme ; ecart de 1,4 t a regulariser par avoir (exemple)', 'statut', 'tenu'), NULL));
+  'statut', 'prevu'), NULL));
+SELECT public.definir_comite(pg_temp.v('comite'), jsonb_build_object('contrat_id', pg_temp.demo_id(262, 1), 'date_comite', current_date - 7,
+  'objet', 'Comite hebdomadaire CBG - KOGON (exemple)', 'ordre_du_jour', 'Rotations, disponibilite, ecarts de pesee, facturation (exemple)',
+  'participants', 'Mamadou Diallo, Fatoumata Bah, representant CBG (exemple)',
+  'proces_verbal', 'Semaine A conforme ; ecart de 1,4 t a regulariser par avoir (exemple)', 'statut', 'tenu'), 'Comite tenu, proces-verbal signe (exemple)');
 SELECT public.definir_action_comite(pg_temp.v('comite'), jsonb_build_object('libelle', 'Emettre l''avoir sur le ticket de J-12 (exemple)',
-  'responsable', 'Fatoumata Bah (exemple)', 'echeance', current_date - 3, 'note', 'Fait (exemple)'), NULL);
+  'responsable', 'Fatoumata Bah (exemple)', 'echeance', current_date - 3, 'note', 'Fait (exemple)'), 'Action decidee en comite (exemple)');
 SELECT public.definir_action_comite(pg_temp.v('comite'), jsonb_build_object('libelle', 'Elargir le virage du km 3 (exemple)',
-  'responsable', 'Ibrahima Barry (exemple)', 'echeance', current_date + 7, 'note', NULL), NULL);
+  'responsable', 'Ibrahima Barry (exemple)', 'echeance', current_date + 7, 'note', NULL), 'Action decidee en comite (exemple)');
 
 -- 12.2 Recouvrement, paiement Neemba au montant controle, regularisation.
-SELECT public.relancer(pg_temp.v('facture'), 'email', 'Relance du solde de 50 % (exemple)');
 SELECT pg_temp.garder('paiement', public.proposer_paiement(round(283030000 * 1.18),
   'Facture Neemba DEMO-NB-2026-S001 au montant controle (exemple)', pg_temp.v('facture_neemba'), NULL));
 SELECT pg_temp.agir(pg_temp.a(2));
 SELECT public.decider_paiement(pg_temp.v('paiement'), true, 'Montant controle : ecart de 4 050 000 GNF HT reclame (exemple)');
 SELECT pg_temp.agir(pg_temp.a(3));
-SELECT public.enregistrer_execution_paiement(pg_temp.v('paiement'), current_date - 1, 'virement', round(283030000 * 1.18), 'DEMO-VIR-NB-S001');
+SELECT public.enregistrer_execution_paiement(pg_temp.v('paiement'), current_date, 'virement', round(283030000 * 1.18), 'DEMO-VIR-NB-S001');
 SELECT pg_temp.agir(pg_temp.a(1));
 SELECT public.controler_paiement(pg_temp.v('paiement'), true, NULL);
 SELECT pg_temp.agir(pg_temp.a(3));
-SELECT public.enregistrer_regularisation(pg_temp.v('facture_neemba'), current_date - 1, 4050000, 'avoir', 'DEMO-AV-NB-S001',
+SELECT public.enregistrer_regularisation(pg_temp.v('facture_neemba'), current_date, 4050000, 'avoir', 'DEMO-AV-NB-S001',
   'Avoir Neemba sur 3 h de chargeuse non pointees (exemple)');
 
 -- 12.3 Couts et budgets du mois (GNF).
@@ -771,6 +789,7 @@ SELECT public.enregistrer_cout(current_date - x.j, x.lib, x.montant, 'GNF', NULL
                (10, 'Restauration des equipes de nuit (exemple)', 2800000, 'DEMO-RECU-S003', 'especes'),
                (4, 'Location d''un groupe electrogene pour la base vie (exemple)', 6500000, 'DEMO-FAC-GE-S001', 'virement'),
                (2, 'Frais bancaires des virements CBG (exemple)', 450000, 'DEMO-BQ-S001', 'virement')) x(j, lib, montant, ref, mode);
+SELECT pg_temp.agir(pg_temp.a(1));
 SELECT pg_temp.garder('nature_carb', public.definir_nature_depense('DEMO-CARB', 'Carburant des engins (exemple)', true, NULL));
 SELECT pg_temp.garder('nature_loc', public.definir_nature_depense('DEMO-LOC', 'Location des engins Neemba (exemple)', true, NULL));
 SELECT public.definir_budget(date_trunc('month', current_date)::date, (date_trunc('month', current_date) + interval '1 month - 1 day')::date,
@@ -778,12 +797,8 @@ SELECT public.definir_budget(date_trunc('month', current_date)::date, (date_trun
 SELECT public.definir_budget(date_trunc('month', current_date)::date, (date_trunc('month', current_date) + interval '1 month - 1 day')::date,
   pg_temp.v('nature_loc'), 'GNF', 1200000000, pg_temp.s(1), 'Budget location Neemba du mois (exemple)', NULL, NULL);
 
--- 12.4 Carburant : facture CBG des livraisons, controlee.
-SELECT pg_temp.agir(pg_temp.a(6));
-SELECT pg_temp.garder('facture_carb', public.enregistrer_facture_carburant_cbg('DEMO-FCB-S001', current_date - 2,
-  (SELECT sum(l.montant) FROM public.livraisons_carburant_cbg l JOIN livraisons_demo d ON d.liv = l.id),
-  (SELECT array_agg(liv ORDER BY n) FROM livraisons_demo)));
-SELECT public.controler_facture_carburant_cbg(pg_temp.v('facture_carb'));
+-- 12.4 (Facture carburant CBG non chargee : sa table de liens n'a pas d'identifiant,
+--      la purge D-074 ne saurait pas la retirer.)
 
 -- 12.5 Rapports figes (pieces datees et immuables).
 SELECT pg_temp.agir(pg_temp.a(3));
@@ -801,10 +816,14 @@ SELECT public.definir_document_vehicule(NULL, jsonb_build_object('vehicle_id', p
   'provider', x.prov, 'cost', x.cout, 'notes', 'Document fictif (exemple)'), NULL)
   FROM generate_series(1, 12) t,
        (VALUES ('insurance', 'Assurance', 'ASS', 165, 'Assureur (exemple)', 9500000), ('technical_inspection', 'Visite technique', 'VT', 75, 'Centre de controle (exemple)', 850000)) x(typ, nom, pre, duree, prov, cout);
+-- Charge cible par camion (ecran Charge par rotation) : 38 t, depuis J-20.
+SELECT public.definir_charge_cible(pg_temp.e(t), 38, 'Charge cible contractuelle de la benne de 40 t (exemple)', current_date - 20)
+  FROM generate_series(1, 12) t;
 SELECT public.definir_plan_preventif(NULL, jsonb_build_object('vehicle_id', pg_temp.e(t), 'title', 'Vidange et filtres (exemple)', 'maintenance_type', 'preventive',
   'description', 'Vidange moteur, filtres huile et gasoil tous les 10 000 km (exemple)', 'interval_km', 10000, 'interval_days', 90,
   'last_maintenance_km', 60000 + t * 7311, 'last_maintenance_date', (current_date - 30)::text, 'estimated_cost', 1500000), NULL)
   FROM generate_series(1, 12) t;
+SELECT pg_temp.agir(pg_temp.a(6));
 SELECT public.enregistrer_demande_approvisionnement(pg_temp.s(1), 'Filtres a air tracteur (exemple)', 12, 'Entretien preventif des 12 tracteurs (exemple)',
   NULL, 'piece', NULL, 'Atelier', 'Ousmane Soumah (exemple)', 'Sous 7 jours');
 SELECT public.enregistrer_demande_approvisionnement(pg_temp.s(1), 'Garnitures de frein arriere (exemple)', 2, 'Reparation de DEMO-RC-0111 (exemple)',
@@ -818,8 +837,8 @@ SELECT pg_temp.garder('bien' || x.n, public.enregistrer_bien('DEMO-BIEN-S00' || 
                (2, 'equipement', 'Groupe electrogene 60 kVA de la base vie (exemple)', 'Caterpillar', 145000000),
                (3, 'mobilier', 'Bureau et armoire du poste de pesee (exemple)', NULL, 6500000),
                (4, 'equipement', 'Tablette de saisie terrain (exemple)', 'Samsung', 3500000)) x(n, cat, des, marque, valeur);
-SELECT public.affecter_bien(pg_temp.v('bien1'), 'personne', 'Ibrahima Barry (exemple)', pg_temp.j(250, '09:00'), 'DEMO-AFF-S001', NULL);
-SELECT public.affecter_bien(pg_temp.v('bien4'), 'service', 'Poste de pesee DEMO-PB-P1 (exemple)', pg_temp.j(200, '09:00'), 'DEMO-AFF-S002', NULL);
+SELECT public.affecter_bien(pg_temp.v('bien1'), 'personne', 'Ibrahima Barry (exemple)', clock_timestamp(), 'DEMO-AFF-S001', NULL);
+SELECT public.affecter_bien(pg_temp.v('bien4'), 'service', 'Poste de pesee DEMO-PB-P1 (exemple)', clock_timestamp(), 'DEMO-AFF-S002', NULL);
 
 -- 12.8 HSE : EPI, risques, plan de prevention, programme d'inspection,
 --      actions correctives, infraction et sanction.
@@ -853,8 +872,10 @@ SELECT public.consigner_evenement_poste(p.id, x.cat, x.txt, now(), NULL)
   FROM public.postes p, (VALUES ('information', 'Arrosage de la piste effectue (exemple)'), ('retard', 'File d''attente de 20 min au pont-bascule CBG (exemple)')) x(cat, txt)
  WHERE p.date_poste = current_date AND p.site_id IN (pg_temp.s(1), pg_temp.s(2)) AND p.shift_id = pg_temp.sh(1) AND p.id IN
        (SELECT id FROM public.postes WHERE date_poste = current_date AND shift_id = pg_temp.sh(1)) AND p.site_id = pg_temp.s(1);
+SELECT pg_temp.agir(pg_temp.a(1));
 SELECT public.declarer_fermeture_site(jsonb_build_object('site_id', pg_temp.s(3), 'debut', (current_date + 2)::text || ' 10:00+00',
   'fin', (current_date + 2)::text || ' 12:00+00', 'motif', 'Etalonnage du pont-bascule CBG DEMO-PB-ND (exemple)'));
+SELECT pg_temp.agir(pg_temp.a(4));
 
 -- 12.10 Dispatch : decision humaine sur un voyage du jour a affecter.
 SELECT public.decider_affectation(t.id, 'modifiee', pg_temp.e(12), pg_temp.c(12), pg_temp.e(41),
