@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { offlineManager, CORRECTION_PERMISE, type OfflineTransaction } from '../../lib/offline';
+import { offlineManager, CORRECTION_PERMISE, peutCorriger, type OfflineTransaction } from '../../lib/offline';
 import { copiesLecture, formaterDateCopie } from '../../lib/copiesLecture';
 import {
   argsCorriges, champsDepuisArgs, correctionModifiee, valeursInitiales, type ChampCorrection, type ValeursCorrection,
@@ -170,12 +170,14 @@ export const CorrectionSaisieView = ({ id }: { id: string }) => {
   if (t === null) {
     return <SansDonnees message="Saisie introuvable" detail="Cette saisie n'est pas dans la file de votre compte sur ce poste." />;
   }
-  if (!CORRECTION_PERMISE.includes(t.status)) {
+  if (!peutCorriger(t)) {
     return (
       <SansDonnees message="Correction impossible"
         detail={t.status === 'remplacee'
           ? `Saisie déjà corrigée par la saisie ${t.remplaceePar ?? ''} : corriger celle-ci si elle est refusée à son tour.`
-          : 'Seule une saisie refusée ou à arbitrer par le serveur se corrige.'} />
+          : CORRECTION_PERMISE.includes(t.status)
+            ? 'Saisie mal formée (identifiant client ou fonction absent) : elle ne se corrige pas, l\'abandonner depuis la liste.'
+            : 'Seule une saisie refusée ou à arbitrer par le serveur se corrige.'} />
     );
   }
   if (t.fonction === 'saisir_pointage_fiche') return <CorrectionPointage t={t} />;

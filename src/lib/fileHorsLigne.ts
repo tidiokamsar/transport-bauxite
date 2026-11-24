@@ -43,6 +43,13 @@ export type ResultatAbandon = { ok: true } | { ok: false; motif: string };
 /** Etats dont la correction est permise : le serveur a repondu par un refus (D-210). */
 export const CORRECTION_PERMISE: readonly StatutFile[] = ['refuse', 'a_arbitrer'];
 
+/** Codes d'accuse pour lesquels une correction n'a pas de sens : l'operation elle-meme est mal formee. */
+export const CODES_SANS_CORRECTION: readonly string[] = ['operation_invalide'];
+
+/** Vrai si la saisie peut etre corrigee (D-210) : refus ou arbitrage du serveur, hors operation mal formee. */
+export const peutCorriger = (t: Pick<OfflineTransaction, 'status' | 'codeRefus'>): boolean =>
+  CORRECTION_PERMISE.includes(t.status) && !(t.codeRefus && CODES_SANS_CORRECTION.includes(t.codeRefus));
+
 export type ResultatCorrection = { ok: true; correction: OfflineTransaction } | { ok: false; motif: string };
 
 export interface OfflineTransaction {
@@ -61,6 +68,8 @@ export interface OfflineTransaction {
   statutAvantAbandon?: StatutFile;
   /** Compte (auth.uid) qui a saisi l'operation (TD-13). Absent : reprise d'une file anterieure, rattachee au premier compte connecte. */
   compte?: string;
+  /** Code de l'accuse de refus (D-210), ex. operation_invalide, correction_invalide, SQLSTATE. */
+  codeRefus?: string;
   /** Correction (D-210) : identifiant client de l'operation corrigee. */
   corrigeDe?: string;
   /** Operation corrigee (D-210) : identifiant client de sa correction, heure et etat au moment de la correction. */
@@ -339,6 +348,8 @@ export class FileHorsLigne {
         } else if (decision.action === 'garder') {
           t.status = decision.status;
           t.error = decision.motif;
+          const code = parClient.get(t.clientId)?.code;
+          if (code) t.codeRefus = code; else delete t.codeRefus;
           gardees.push(t);
         } else {
           t.status = 'en_attente';
@@ -437,10 +448,12 @@ export class FileHorsLigne {
     await this.pret;
     const t = this.miennes().find((x) => x.id === id);
     if (!t) return { ok: false, motif: 'Saisie introuvable dans la file de ce compte.' };
-    if (!CORRECTION_PERMISE.includes(t.status)) {
+    if (!peutCorriger(t)) {
       return { ok: false, motif: t.status === 'remplacee'
         ? 'Saisie déjà corrigée : corriger la saisie qui la remplace.'
-        : 'Seule une saisie refusée ou à arbitrer par le serveur se corrige.' };
+        : CORRECTION_PERMISE.includes(t.status)
+          ? 'Saisie mal formée (identifiant client ou fonction absent) : elle ne se corrige pas, l\'abandonner.'
+          : 'Seule une saisie refusée ou à arbitrer par le serveur se corrige.' };
     }
     if (!this.listeBlanche.has(t.fonction)) return { ok: false, motif: `Saisie hors ligne non autorisee : ${t.fonction}` };
     if (this.enEnvoi) return { ok: false, motif: "Envoi en cours : reessayez a la fin de l'envoi." };

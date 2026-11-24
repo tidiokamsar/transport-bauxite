@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AccuseSync } from './accusesSync';
-import { FileHorsLigne, type DependancesFile, type OperationEnvoyee } from './fileHorsLigne';
+import { FileHorsLigne, peutCorriger, type DependancesFile, type OperationEnvoyee } from './fileHorsLigne';
 import { magasinMemoire, type MagasinFile } from './stockageHorsLigne';
-import { CopiesLecture, magasinCopiesMemoire } from './copiesLecture';
+import { CopiesLecture, MAX_CONTEXTES_COPIES, magasinCopiesMemoire } from './copiesLecture';
 import { argsCorriges, champsDepuisArgs, correctionModifiee, valeursInitiales } from './correctionSaisie';
 import { documentAssistance, etatAffiche, trierJournal } from './saisiesHorsLigne';
 import {
@@ -193,5 +193,46 @@ describe('Version minimale d\'application (D-210)', () => {
     signalerRefusVersion(null);
     fin();
     expect(vu).toEqual([null, { motif: 'm', versionMinimale: '9', version: VERSION_PWA }, null]);
+  });
+});
+
+describe('Revue independante de D-210', () => {
+  it('M-3 : une operation mal formee (operation_invalide) ne se corrige pas ; le code d\'accuse est garde', async () => {
+    const envoyerLot = vi.fn(async (ops: OperationEnvoyee[]) =>
+      ops.map((o): AccuseSync => ({ client_id: o.client_id, accuse: 'refuse', code: 'operation_invalide', motif: 'client_id et fonction requis' })));
+    const { file } = fabriquer({ envoyerLot });
+    await file.definirCompte(A);
+    const t = await file.fileRpc('declarer_pause', {});
+    file.definirEnLigne(true);
+    await file.syncQueue();
+    const stockee = file.trouver(t.id)!;
+    expect(stockee).toMatchObject({ status: 'refuse', codeRefus: 'operation_invalide' });
+    expect(peutCorriger(stockee)).toBe(false);
+    expect(await file.corriger(t.id, {})).toMatchObject({ ok: false, motif: expect.stringContaining('mal formée') });
+    expect(peutCorriger({ status: 'refuse', codeRefus: 'P0001' })).toBe(true);
+    expect(peutCorriger({ status: 'a_arbitrer' })).toBe(true);
+  });
+
+  it('M-2 : copies de fiches bornees aux plus recentes par compte et par liste', async () => {
+    let t = 0;
+    const c = new CopiesLecture(async () => magasinCopiesMemoire(), () => ++t);
+    for (let i = 0; i < MAX_CONTEXTES_COPIES + 5; i++) {
+      await c.enregistrer('a', 'fiches', [{ i }], { perimetre: 's1', contexte: `jour-${i}` });
+    }
+    await c.enregistrer('b', 'fiches', [{ i: 0 }], { perimetre: 's1', contexte: 'jour-0' });
+    expect(await c.lire('a', 'fiches', { perimetre: 's1', contexte: 'jour-0' })).toBeNull();
+    expect(await c.lire('a', 'fiches', { perimetre: 's1', contexte: 'jour-4' })).toBeNull();
+    expect(await c.lire('a', 'fiches', { perimetre: 's1', contexte: 'jour-5' })).not.toBeNull();
+    expect(await c.lire('a', 'fiches', { perimetre: 's1', contexte: `jour-${MAX_CONTEXTES_COPIES + 4}` })).not.toBeNull();
+    expect(await c.lire('b', 'fiches', { perimetre: 's1', contexte: 'jour-0' })).not.toBeNull();
+  });
+
+  it('M-1 : dernier perimetre du profil memorise par compte, efface a la deconnexion', async () => {
+    const c = new CopiesLecture(async () => magasinCopiesMemoire(), () => 1);
+    await c.memoriserPerimetre('a', 's1');
+    expect(await c.perimetreMemorise('a')).toBe('s1');
+    expect(await c.perimetreMemorise('b')).toBeNull();
+    await c.effacerTout();
+    expect(await c.perimetreMemorise('a')).toBeNull();
   });
 });

@@ -40,7 +40,17 @@ export function useCopieLecture<T>(vue: string, lignes: T[] | null | undefined, 
   const { profile } = useAuth();
   const [copie, setCopie] = useState<CopieLecture<T> | null>(null);
   const copiable = estCopiable(vue);
-  const perimetre = profile ? (profile.site_id ?? 'global') : null;
+  // Perimetre du profil lu ; sans profil (demarrage hors ligne), dernier perimetre memorise du compte (M-1).
+  const perimetreProfil = profile ? (profile.site_id ?? 'global') : null;
+  const [perimetreMemorise, setPerimetreMemorise] = useState<string | null>(null);
+  useEffect(() => {
+    const compte = offlineManager.diagnostic().compte;
+    if (perimetreProfil) { void copiesLecture.memoriserPerimetre(compte, perimetreProfil); return undefined; }
+    let actif = true;
+    void copiesLecture.perimetreMemorise(compte).then((p) => { if (actif) setPerimetreMemorise(p); });
+    return () => { actif = false; };
+  }, [perimetreProfil]);
+  const perimetre = perimetreProfil ?? perimetreMemorise;
   const cleContexte = contexte?.cle;
   const libelleContexte = contexte?.libelle;
   const borne = useMemo<BorneCopie | null>(
@@ -49,9 +59,10 @@ export function useCopieLecture<T>(vue: string, lignes: T[] | null | undefined, 
   );
 
   useEffect(() => {
-    if (!copiable || !enLigne || !lignes || !borne) return;
+    // Ecriture seulement avec le profil lu : une copie n'est jamais rangee sous un perimetre memorise.
+    if (!copiable || !enLigne || !lignes || !borne || !perimetreProfil) return;
     void copiesLecture.enregistrer(offlineManager.diagnostic().compte, vue, lignes, borne);
-  }, [copiable, enLigne, lignes, vue, borne]);
+  }, [copiable, enLigne, lignes, vue, borne, perimetreProfil]);
 
   const besoin = copiable && !enLigne && !lignes && !!borne;
   useEffect(() => {

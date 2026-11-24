@@ -23,6 +23,10 @@
 export const VUES_COPIABLES: readonly string[] = ['vehicles', 'drivers', 'sites', 'shifts', 'fiches', 'postes'];
 /** Listes qui dependent d'un contexte (date, site choisi) : copiees et relues pour ce contexte seulement. */
 export const VUES_A_CONTEXTE: readonly string[] = ['fiches'];
+/** Copies gardees au plus par compte et par liste a contexte (les plus recentes) : D-210, revue M-2. */
+export const MAX_CONTEXTES_COPIES = 20;
+/** Vue technique : dernier perimetre site lu pour le compte (affichage hors ligne sans profil). */
+const VUE_PERIMETRE = '__perimetre__';
 /** Au-dela, la liste n'est pas copiee (le stockage du poste n'est pas un entrepot). */
 export const MAX_LIGNES_COPIE = 2000;
 export const NOM_BASE_COPIES = 'sigtb-copies-lecture';
@@ -52,6 +56,8 @@ export interface MagasinCopies {
   lire(cle: string): Promise<CopieLecture | undefined>;
   ecrire(cle: string, copie: CopieLecture): Promise<void>;
   vider(): Promise<void>;
+  cles(): Promise<string[]>;
+  retirer(cle: string): Promise<void>;
 }
 
 export const estCopiable = (vue: string): boolean => VUES_COPIABLES.includes(vue);
@@ -76,6 +82,8 @@ export function magasinCopiesMemoire(): MagasinCopies {
     },
     ecrire: async (cle, copie) => { m.set(cle, JSON.parse(JSON.stringify(copie)) as CopieLecture); },
     vider: async () => { m.clear(); },
+    cles: async () => [...m.keys()],
+    retirer: async (cle) => { m.delete(cle); },
   };
 }
 
@@ -95,6 +103,8 @@ export async function ouvrirMagasinCopiesIndexedDb(fabrique: IDBFactory = indexe
     lire: async (cle) => (await requete(store('readonly').get(cle))) as CopieLecture | undefined,
     ecrire: async (cle, copie) => { await requete(store('readwrite').put(copie, cle)); },
     vider: async () => { await requete(store('readwrite').clear()); },
+    cles: async () => ((await requete(store('readonly').getAllKeys())) as IDBValidKey[]).map(String),
+    retirer: async (cle) => { await requete(store('readwrite').delete(cle)); },
   };
 }
 
@@ -127,7 +137,9 @@ export class CopiesLecture {
         if (borne.contexte) copie.contexte = borne.contexte;
         if (borne.libelleContexte) copie.libelleContexte = borne.libelleContexte;
       }
-      await (await this.acces()).ecrire(cleCopie(compte, vue, borne), copie);
+      const magasin = await this.acces();
+      await magasin.ecrire(cleCopie(compte, vue, borne), copie);
+      if (borne && VUES_A_CONTEXTE.includes(vue)) await this.borner(magasin, compte, vue);
       return true;
     } catch {
       return false;
@@ -143,6 +155,40 @@ export class CopiesLecture {
       // Copie d'un autre perimetre ou d'un autre contexte : jamais presentee.
       if (borne && (c.perimetre !== borne.perimetre || (c.contexte ?? undefined) !== (borne.contexte ?? undefined))) return null;
       return c as CopieLecture<T>;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Garde les MAX_CONTEXTES_COPIES copies les plus recentes du compte pour une liste a contexte. */
+  private async borner(magasin: MagasinCopies, compte: string, vue: string): Promise<void> {
+    const prefixe = `${compte}:`;
+    const lues: { cle: string; copieLe: number }[] = [];
+    for (const cle of await magasin.cles()) {
+      if (!cle.startsWith(prefixe)) continue;
+      const c = await magasin.lire(cle);
+      if (c && c.compte === compte && c.vue === vue) lues.push({ cle, copieLe: c.copieLe });
+    }
+    lues.sort((a, b) => b.copieLe - a.copieLe);
+    for (const { cle } of lues.slice(MAX_CONTEXTES_COPIES)) await magasin.retirer(cle);
+  }
+
+  /** Memorise le perimetre site du profil lu en ligne (M-1) ; efface avec les copies a la deconnexion. */
+  async memoriserPerimetre(compte: string | null, perimetre: string): Promise<void> {
+    if (!compte) return;
+    try {
+      await (await this.acces()).ecrire(`perimetre:${compte}`, { compte, vue: VUE_PERIMETRE, perimetre, copieLe: this.maintenant(), lignes: [] });
+    } catch {
+      // Stockage indisponible : aucune copie ne sera relue hors ligne sans profil.
+    }
+  }
+
+  /** Dernier perimetre memorise pour ce compte, ou null. */
+  async perimetreMemorise(compte: string | null): Promise<string | null> {
+    if (!compte) return null;
+    try {
+      const c = await (await this.acces()).lire(`perimetre:${compte}`);
+      return c && c.compte === compte && c.vue === VUE_PERIMETRE && typeof c.perimetre === 'string' ? c.perimetre : null;
     } catch {
       return null;
     }

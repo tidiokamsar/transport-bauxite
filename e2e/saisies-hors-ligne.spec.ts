@@ -73,13 +73,13 @@ test.describe('Saisies hors connexion (T6 restes)', () => {
     await page.getByRole('button', { name: 'Véhicules et engins', exact: true }).click();
     await expect(page.getByText('CAM-01').first()).toBeVisible();
     await expect(page.getByTestId('copie-lecture')).toHaveCount(0);
-    // Laisse a l'effet le temps d'ecrire la copie.
+    // Laisse a l'effet le temps d'ecrire la copie (le perimetre memorise du compte, D-210, n'est pas une copie).
     await expect.poll(() => page.evaluate(() => new Promise<number>((ok) => {
       const o = indexedDB.open('sigtb-copies-lecture', 1);
       o.onsuccess = () => {
         if (!o.result.objectStoreNames.contains('copies')) { ok(0); return; }
-        const r = o.result.transaction('copies', 'readonly').objectStore('copies').count();
-        r.onsuccess = () => { ok(r.result); o.result.close(); };
+        const r = o.result.transaction('copies', 'readonly').objectStore('copies').getAllKeys();
+        r.onsuccess = () => { ok((r.result as IDBValidKey[]).filter((k) => !String(k).startsWith('perimetre:')).length); o.result.close(); };
       };
       o.onerror = () => ok(0);
     }))).toBe(1);

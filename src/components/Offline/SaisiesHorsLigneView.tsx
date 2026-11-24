@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
-import { offlineManager, ABANDON_PERMIS, CORRECTION_PERMISE, type OfflineTransaction } from '../../lib/offline';
+import { offlineManager, ABANDON_PERMIS, peutCorriger, type OfflineTransaction } from '../../lib/offline';
 import {
   LIBELLES_ETAT, documentAssistance, etatAffiche, nomFichierAssistance, trierJournal, type EtatAffiche,
 } from '../../lib/saisiesHorsLigne';
@@ -189,7 +189,7 @@ const JournalSaisies = () => {
                     {t.error && <p className="text-sm text-danger-texte">Motif du serveur : {t.error}</p>}
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2">
-                    {CORRECTION_PERMISE.includes(t.status) && (
+                    {peutCorriger(t) && (
                       <a href={routeDetail('saisies-hors-ligne', t.id)} className={BOUTON} aria-label={`Corriger la saisie ${t.clientId}`}>
                         Corriger
                       </a>

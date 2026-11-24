@@ -26,7 +26,7 @@ import {
 
 export { interpreterAccuse, type AccuseSync, type DecisionAccuse } from './accusesSync';
 export {
-  ABANDON_PERMIS, CORRECTION_PERMISE, LISTE_BLANCHE_INITIALE, type OfflineTransaction, type StatutFile, type DiagnosticFile,
+  ABANDON_PERMIS, CORRECTION_PERMISE, LISTE_BLANCHE_INITIALE, peutCorriger, type OfflineTransaction, type StatutFile, type DiagnosticFile,
   type ResultatAbandon, type ResultatCorrection,
 } from './fileHorsLigne';
 

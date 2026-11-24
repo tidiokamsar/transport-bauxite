@@ -162,9 +162,9 @@ test.describe('T6 tablette (D-210)', () => {
     // Controle periodique sans reponse (serveur injoignable pour cette fonction) : seul le refus de la porte compte ici.
     await page.route('**/rest/v1/rpc/verifier_version_application', (route) => route.abort('failed'));
     await page.route('**/rest/v1/rpc/synchroniser_saisies_mobile', (route) => route.fulfill({
-      status: 400, contentType: 'application/json',
+      status: 426, contentType: 'application/json',
       headers: { 'access-control-allow-origin': '*' },
-      body: JSON.stringify({ code: 'P0001', message: 'version_application_refusee : Application sans numero de version lisible : la version 9.0.0 au moins est exigee.', hint: 'version_minimale=9.0.0', details: null }),
+      body: JSON.stringify({ code: 'PT426', message: 'version_application_refusee : Application sans numero de version lisible : la version 9.0.0 au moins est exigee.', hint: 'version_minimale=9.0.0', details: null }),
     }));
     await page.addInitScript((file) => {
       if (sessionStorage.getItem('e2e-file-posee')) return;
@@ -176,6 +176,19 @@ test.describe('T6 tablette (D-210)', () => {
     await expect(garde).toBeVisible({ timeout: 30_000 });
     await expect(garde).toContainText('la version 9.0.0 au moins est exigee');
     await expect.poll(async () => (await lireFile(page)).map((t) => t.id)).toEqual([ID_PAUSE]);
+  });
+
+  test('version refusee : l\'administrateur n\'est pas bloque sur l\'ecran des versions minimales', async ({ page }) => {
+    await simulerApi(page, { profiles: PROFIL, versions_application_minimales: [], versions_application_minimales_journal: [] });
+    await page.route('**/rest/v1/rpc/verifier_version_application', (route) => repondre(route, {
+      plateforme: 'pwa', version: '2.0.0', version_minimale: '9.0.0', accepte: false, motif: 'Version 2.0.0 inferieure a la version minimale 9.0.0.' }));
+    await page.setViewportSize({ width: 1600, height: 1200 });
+    await page.goto('/admin/versions-application');
+    await expect(page.getByRole('heading', { name: 'Versions minimales d\'application', exact: true, level: 2 })).toBeVisible();
+    await expect(page.getByText(/Seule la synchronisation des saisies hors connexion est bloquée/)).toBeVisible();
+    await expect(page.getByTestId('garde-version')).toHaveCount(0);
+    await page.goto('/');
+    await expect(page.getByTestId('garde-version')).toBeVisible({ timeout: 30_000 });
   });
 
   test('administration : versions minimales, aucune valeur par defaut', async ({ page }) => {

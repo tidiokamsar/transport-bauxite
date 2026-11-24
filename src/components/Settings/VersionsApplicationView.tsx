@@ -76,12 +76,12 @@ export const VersionsApplicationView = () => {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-black text-texte">Versions minimales d'application</h2>
-          <p className="text-sm text-texte-3">Une application plus ancienne que le minimum ne peut plus envoyer ses saisies hors connexion et affiche « Mettre à jour ». Ses saisies restent sur l'appareil.</p>
+          <p className="text-sm text-texte-3">Seule la synchronisation des saisies hors connexion est bloquée pour une application plus ancienne que le minimum : elle affiche « Mettre à jour » et garde ses saisies sur l'appareil. Les positions GPS, l'inventaire de l'appareil et les pièces jointes restent acceptés.</p>
         </div>
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </header>
       {!estAdmin && <Bandeau niveau="info">Lecture seule : seul l'administrateur fixe une version minimale.</Bandeau>}
-      <Bandeau niveau="attention" role="note">Aucune valeur par défaut : sans version saisie, aucune application n'est bloquée. Une application sans numéro de version (antérieure à D-210) est refusée dès qu'un minimum est fixé pour sa plateforme.</Bandeau>
+      <Bandeau niveau="attention" role="note">Aucune valeur par défaut : sans version saisie, aucune application n'est bloquée. Une application sans numéro de version (antérieure à D-210) est refusée dès qu'un minimum est fixé pour sa plateforme. Un minimum web supérieur à la version de votre propre application est refusé par le serveur.</Bandeau>
       <MessageErreur>{erreur}</MessageErreur>
       {message && <Bandeau niveau="succes">{message}</Bandeau>}
 

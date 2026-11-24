@@ -5,6 +5,8 @@ import { appliquerMiseAJour, onMiseAJour } from '../../lib/miseAJour';
 import { VERSION_PWA, onRefusVersion, type RefusVersion } from '../../lib/versionApplication';
 import { TelechargementAndroid } from '../Auth/TelechargementAndroid';
 import { classesBouton } from '../ui/classesBouton';
+import { useAuth } from '../../contexts/AuthContext';
+import { useRoute } from '../ui/routeur';
 
 // Ecran bloquant « Mettre a jour » (D-210, doc 22 section 6.4). Affiche quand
 // le serveur refuse la version de l'application : au controle periodique
@@ -12,10 +14,15 @@ import { classesBouton } from '../ui/classesBouton';
 // (`version_application_refusee`). Rien n'est perdu : les saisies non
 // envoyees restent sur le poste et partiront apres la mise a jour. Sans
 // version minimale fixee par l'administrateur, cet ecran n'apparait jamais.
+// L'administrateur n'est pas bloque sur l'ecran des versions minimales : il
+// doit pouvoir corriger un minimum (le serveur refuse deja un minimum web
+// superieur a sa propre version).
 
 const INTERVALLE_CONTROLE_MS = 30 * 60_000;
 
 export const GardeVersion = () => {
+  const { profile } = useAuth();
+  const route = useRoute();
   const [refus, setRefus] = useState<RefusVersion | null>(null);
   const [nouvelleVersion, setNouvelleVersion] = useState(false);
   const [verification, setVerification] = useState(false);
@@ -31,6 +38,7 @@ export const GardeVersion = () => {
   }, []);
 
   if (!refus) return null;
+  if (profile?.role === 'admin' && route.vue === 'versions-application') return null;
   const file = etatHorsLigne();
 
   const verifier = async () => {

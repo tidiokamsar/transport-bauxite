@@ -21,9 +21,14 @@ CREATE FUNCTION pg_temp.accuse(p_sorties jsonb, p_client text) RETURNS jsonb
 LANGUAGE sql AS $$
   SELECT e FROM jsonb_array_elements(p_sorties) e WHERE e ->> 'client_id' = p_client LIMIT 1;
 $$;
-GRANT EXECUTE ON FUNCTION pg_temp.accuse(jsonb, text) TO authenticated;
+CREATE FUNCTION pg_temp.tablette(p_jeton text, p_version text) RETURNS void
+LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claims', '{}', true),
+         set_config('request.headers', jsonb_strip_nulls(jsonb_build_object('x-sigtb-jeton', p_jeton, 'x-sigtb-app-version', p_version))::text, true);
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.accuse(jsonb, text) TO authenticated, anon;
 
-SELECT plan(39);
+SELECT plan(46);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8180-000000000001', 'agent.t6t@exemple.invalid'),
@@ -34,6 +39,14 @@ INSERT INTO public.profiles (id, role, full_name, status) VALUES
   ('00000000-0000-4000-8180-000000000002', 'accountant', 'Autre T6', 'active'),
   ('00000000-0000-4000-8180-000000000003', 'admin', 'Admin T6', 'active')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status;
+-- Tablette (jeton d'appareil, D-152) associee a un camion.
+INSERT INTO public.sites (id, name, type) VALUES ('00000000-0000-4000-8180-0000000000a1', 'Mine T6 tablette', 'mine');
+INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status, site_id) VALUES
+  ('00000000-0000-4000-8180-0000000000b1', 'TEST-T6T-C1', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-8180-0000000000a1');
+INSERT INTO public.iot_devices (id, device_id, device_type, type_appareil, api_key, status, site_id) VALUES
+  ('00000000-0000-4000-8180-0000000000e1', 'TEST-T6T-TAB1', 'telematic_unit', 'tablette', 'jeton-tablette-t6t-0001', 'active', '00000000-0000-4000-8180-0000000000a1');
+INSERT INTO public.appareils_associations (appareil_id, vehicle_id, type_appareil, debut, motif) VALUES
+  ('00000000-0000-4000-8180-0000000000e1', '00000000-0000-4000-8180-0000000000b1', 'tablette', now() - interval '1 day', 'Test T6');
 
 -- Etat initial : aucune version minimale inventee.
 SELECT is((SELECT count(*)::int FROM public.versions_application_minimales WHERE version_minimale IS NOT NULL), 0,
@@ -101,6 +114,35 @@ SELECT is(pg_temp.accuse(public.synchroniser_saisies_mobile(jsonb_build_array(
   'correction_invalide', 'origine acceptee : correction refusee');
 RESET ROLE;
 
+-- Origine a arbitrer : la correction est permise.
+INSERT INTO public.sync_mobile_operations (client_id, fonction, auteur, statut, resultat, motif)
+VALUES ('t6t-arb', 'declarer_pause', '00000000-0000-4000-8180-000000000001', 'a_arbitrer', '{}'::jsonb, 'Conflit a arbitrer par une personne : test');
+SET LOCAL ROLE authenticated;
+SELECT is(pg_temp.accuse(public.synchroniser_saisies_mobile(jsonb_build_array(
+  jsonb_build_object('client_id', 't6t-c8', 'fonction', 'declarer_pause', 'corrige_client_id', 't6t-arb', 'args', jsonb_build_object('p_inconnu', 4)))), 't6t-c8') ->> 'corrige_client_id',
+  't6t-arb', 'origine a arbitrer : correction liee');
+RESET ROLE;
+
+-- Lien de correction cote appareil (emetteur appareil:).
+SELECT pg_temp.tablette('jeton-tablette-t6t-0001', NULL);
+SET LOCAL ROLE anon;
+SELECT is(pg_temp.accuse(public.appareil_synchroniser(jsonb_build_array(
+  jsonb_build_object('client_id', 't6t-a1', 'fonction', 'declarer_pause', 'args', jsonb_build_object('p_inconnu', 1)))), 't6t-a1') ->> 'statut',
+  'refuse', 'appareil : origine refusee');
+SELECT is(pg_temp.accuse(public.appareil_synchroniser(jsonb_build_array(
+  jsonb_build_object('client_id', 't6t-a2', 'fonction', 'declarer_pause', 'corrige_client_id', 't6t-a1', 'args', jsonb_build_object('p_inconnu', 2)))), 't6t-a2') ->> 'corrige_client_id',
+  't6t-a1', 'appareil : correction liee a son origine');
+RESET ROLE;
+SELECT ok((SELECT emetteur LIKE 'appareil:%' AND corrige_client_id = 't6t-a1' FROM public.sync_mobile_operations WHERE client_id = 't6t-a2'),
+  'appareil : lien archive sous l emetteur appareil');
+SELECT pg_temp.se_connecter('00000000-0000-4000-8180-000000000001');
+SELECT pg_temp.version(NULL);
+SET LOCAL ROLE authenticated;
+SELECT is(pg_temp.accuse(public.synchroniser_saisies_mobile(jsonb_build_array(
+  jsonb_build_object('client_id', 't6t-c9', 'fonction', 'declarer_pause', 'corrige_client_id', 't6t-a1', 'args', '{}'::jsonb))), 't6t-c9') ->> 'code',
+  'correction_invalide', 'un compte ne corrige pas une saisie de l appareil');
+RESET ROLE;
+
 -- Un autre compte ne corrige pas la saisie d'un autre emetteur.
 SELECT pg_temp.se_connecter('00000000-0000-4000-8180-000000000002');
 SET LOCAL ROLE authenticated;
@@ -124,8 +166,14 @@ SELECT throws_ok($$INSERT INTO public.versions_application_minimales (plateforme
 RESET ROLE;
 
 SELECT pg_temp.se_connecter('00000000-0000-4000-8180-000000000003');
+SELECT pg_temp.version('1.1.0');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$SELECT public.definir_version_minimale('pwa', '1.x', 'format faux')$$, '22023', NULL, 'version mal formee refusee');
+SELECT throws_like($$SELECT public.definir_version_minimale('pwa', '1.2.0', 'Protocole modifie')$$, '%superieure a la version de votre application (1.1.0)%',
+  'minimum pwa superieur a la version de l administrateur : refuse (il se bloquerait)');
+RESET ROLE;
+SELECT pg_temp.version('1.2.0');
+SET LOCAL ROLE authenticated;
 SELECT lives_ok($$SELECT public.definir_version_minimale('pwa', '1.2.0', 'Protocole de synchronisation modifie')$$,
   'l administrateur fixe la version minimale pwa');
 SELECT lives_ok($$SELECT public.definir_version_minimale('android', '0.2.0', 'APK 0.2.0 diffusee')$$,
@@ -137,6 +185,8 @@ SELECT pg_temp.version(NULL);
 SET LOCAL ROLE authenticated;
 SELECT throws_like($$SELECT public.synchroniser_saisies_mobile('[]'::jsonb)$$, 'version_application_refusee%',
   'minimum fixe : application sans numero refusee par la porte');
+SELECT throws_ok($$SELECT public.synchroniser_saisies_mobile('[]'::jsonb)$$, 'PT426', NULL,
+  'refus de version : SQLSTATE PT426 (HTTP 426 par PostgREST)');
 RESET ROLE;
 SELECT pg_temp.version('1.1.9');
 SET LOCAL ROLE authenticated;
@@ -155,12 +205,16 @@ SELECT ok(NOT (public.verifier_version_application('pwa', '1.1') ->> 'accepte'):
   'controle pour l ecran bloquant : 1.1 refusee, 1.2 acceptee (1.2 = 1.2.0)');
 RESET ROLE;
 
--- Porte de l'appareil : controle android (appele en interne).
-SELECT pg_temp.version('0.1.0');
-SELECT throws_like($$SELECT public.sync_controler_version('android')$$, 'version_application_refusee%',
-  'android 0.1.0 refusee quand le minimum android est 0.2.0');
-SELECT pg_temp.version('0.2.0');
-SELECT lives_ok($$SELECT public.sync_controler_version('android')$$, 'android 0.2.0 acceptee');
+-- Porte de l'appareil, chemin complet : jeton et version de l'APK en en-tete.
+SELECT pg_temp.tablette('jeton-tablette-t6t-0001', '0.1.0');
+SET LOCAL ROLE anon;
+SELECT throws_ok($$SELECT public.appareil_synchroniser('[]'::jsonb)$$, 'PT426', NULL,
+  'appareil_synchroniser : APK 0.1.0 refusee (HTTP 426) quand le minimum android est 0.2.0');
+RESET ROLE;
+SELECT pg_temp.tablette('jeton-tablette-t6t-0001', '0.2.0');
+SET LOCAL ROLE anon;
+SELECT lives_ok($$SELECT public.appareil_synchroniser('[]'::jsonb)$$, 'appareil_synchroniser : APK 0.2.0 acceptee');
+RESET ROLE;
 
 -- Retrait du minimum : plus aucun blocage.
 SELECT pg_temp.se_connecter('00000000-0000-4000-8180-000000000003');

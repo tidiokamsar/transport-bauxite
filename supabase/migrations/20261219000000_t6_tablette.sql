@@ -35,6 +35,9 @@
      traitement du lot : une version inferieure leve
      `version_application_refusee` et rien n'est traite ni archive (le lot
      repartira apres la mise a jour, avec les memes identifiants client).
+     SQLSTATE PT426 (HTTP 426 par PostgREST) : l'APK le classe en
+     VERSION_REFUSEE. Un administrateur ne peut pas fixer un minimum `pwa`
+     superieur a la version de sa propre application.
      Comportement explicite d'une application sans numero de version (en-tete
      absent ou illisible) : acceptee tant qu'aucun minimum n'est fixe pour sa
      plateforme ; refusee des qu'un minimum est fixe (elle est anterieure a
@@ -95,9 +98,16 @@ GRANT ALL ON public.versions_application_minimales_journal TO service_role;
 DROP POLICY IF EXISTS lecture_admin ON public.versions_application_minimales_journal;
 CREATE POLICY lecture_admin ON public.versions_application_minimales_journal
   FOR SELECT TO authenticated USING (public.is_admin());
+CREATE OR REPLACE FUNCTION public.versions_application_journal_immuable()
+RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  RAISE EXCEPTION 'Journal des versions minimales d''application immuable : aucune modification ni suppression' USING ERRCODE = '42501';
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.versions_application_journal_immuable() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS versions_application_minimales_journal_immuable ON public.versions_application_minimales_journal;
 CREATE TRIGGER versions_application_minimales_journal_immuable BEFORE UPDATE OR DELETE ON public.versions_application_minimales_journal
-  FOR EACH ROW EXECUTE FUNCTION public.centre_journal_immuable();
+  FOR EACH ROW EXECUTE FUNCTION public.versions_application_journal_immuable();
 
 -- Rang comparable d'une version : partie numerique de tete (1 a 4 nombres
 -- separes par des points), completee par des zeros. NULL si illisible.
@@ -172,6 +182,9 @@ REVOKE EXECUTE ON FUNCTION public.sync_version_declaree() FROM PUBLIC, anon, aut
 GRANT EXECUTE ON FUNCTION public.sync_version_declaree() TO service_role;
 
 -- Garde des portes de synchronisation : refuse tout le lot, rien n'est traite.
+-- SQLSTATE PT426 : PostgREST (v14, deploy/vps/docker-compose.yml) le rend en
+-- HTTP 426, que l'application Android classe en VERSION_REFUSEE
+-- (`Reprise.classer`) ; la PWA lit le prefixe du message.
 CREATE OR REPLACE FUNCTION public.sync_controler_version(p_plateforme text)
 RETURNS void
 LANGUAGE plpgsql
@@ -183,7 +196,7 @@ BEGIN
   v_controle := public.verifier_version_application(p_plateforme, public.sync_version_declaree());
   IF NOT (v_controle ->> 'accepte')::boolean THEN
     RAISE EXCEPTION 'version_application_refusee : %', v_controle ->> 'motif'
-      USING ERRCODE = 'P0001', HINT = 'version_minimale=' || (v_controle ->> 'version_minimale');
+      USING ERRCODE = 'PT426', HINT = 'version_minimale=' || (v_controle ->> 'version_minimale');
   END IF;
 END;
 $$;
@@ -192,6 +205,9 @@ GRANT EXECUTE ON FUNCTION public.sync_controler_version(text) TO service_role;
 
 -- Ecriture : administrateur, motif obligatoire, journal. p_version vide ou
 -- NULL retire le minimum (la ligne reste, valeur vide : jamais de suppression).
+-- Garde-fou PWA : un minimum `pwa` superieur a la version declaree par
+-- l'application de l'administrateur qui le saisit (en-tete
+-- X-SIGTB-App-Version) est refuse : il se bloquerait lui-meme.
 CREATE OR REPLACE FUNCTION public.definir_version_minimale(p_plateforme text, p_version text, p_motif text)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -215,6 +231,11 @@ BEGIN
   END IF;
   IF v_motif IS NULL OR char_length(v_motif) < 3 THEN
     RAISE EXCEPTION 'Motif requis (3 caracteres au moins)' USING ERRCODE = '22023';
+  END IF;
+  IF v_plateforme = 'pwa' AND v_version IS NOT NULL
+     AND coalesce(public.version_application_rang(public.sync_version_declaree()) < public.version_application_rang(v_version), true) THEN
+    RAISE EXCEPTION 'Version minimale pwa % superieure a la version de votre application (%) : elle bloquerait votre propre poste. Mettre a jour l''application avant de fixer ce minimum.',
+      v_version, coalesce(public.sync_version_declaree(), 'sans numero') USING ERRCODE = '22023';
   END IF;
   SELECT m.version_minimale INTO v_avant FROM public.versions_application_minimales m
    WHERE m.plateforme = v_plateforme FOR UPDATE;
