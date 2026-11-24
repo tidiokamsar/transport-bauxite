@@ -884,6 +884,10 @@ SELECT public.decider_affectation(t.id, 'modifiee', pg_temp.e(12), pg_temp.c(12)
   FROM (SELECT id FROM public.trips WHERE planned_date = current_date AND departure_site_id = pg_temp.s(1) AND vehicle_id IS NULL
          ORDER BY reference LIMIT 1) t;
 
+-- 12.10 bis Documents officiels : non generes. Leur numerotation (documents_numerotation)
+--       et leurs etapes n'ont pas d'identifiant uuid : la purge ne les retirerait pas et
+--       la serie officielle garderait un trou. A generer en direct sur la recette.
+
 -- 12.11 Alertes : candidates du moteur de regles limitees aux elements
 --       d'exemple, et alertes saisies sur les memes faits.
 SELECT pg_temp.agir(NULL);

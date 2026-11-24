@@ -41,6 +41,24 @@ Le chargement s'annule de lui-meme dans deux cas :
 | HSE | 3 incidents : presque-accident, pneu coupe (clos), fuite hydraulique. 1 inspection realisee avec 2 constats, 1 inspection planifiee |
 | Facturation | Semaine A : releve CBG rapproche, reconciliation cloturee, facture de 23 676 USD HT signee et emise, avoir de 6,72 USD HT, encaissement de 50 %. Semaine B : reconciliation ouverte. Facture Neemba : ecart de 4 050 000 GNF, notifie |
 
+### Complement du 2026-11-24 : tous les ecrans du menu
+
+Le parcours de presentation est dans `docs/guides/demonstration-client.md`, ainsi que les ecrans laisses vides et leurs raisons.
+
+| Domaine | Ajouts |
+|---|---|
+| Contrat CBG | Engagements et clause de penalite, rapport de performance de la semaine A, comite tenu avec 2 actions |
+| Neemba | Paiement au montant controle (propose, approuve, execute, controle), regularisation par avoir de 4 050 000 GNF |
+| Finance | 5 couts, 2 natures de depense et 2 budgets du mois |
+| Rapports | 6 rapports figes |
+| Flotte | Documents (assurance, visite technique) et plans preventifs des 12 tracteurs, charge cible de 38 t |
+| Achats | 2 demandes d'achat, 4 biens de moyens generaux |
+| HSE | EPI pour les 20 employes, 2 risques, plan de prevention signe, programme d'inspection, 2 actions correctives, infraction et sanction |
+| Postes et Dispatch | 2 evenements du poste du jour, fermeture planifiee du stock a J+2, une decision de dispatch motivee |
+| Pesee et carburant | Releve CBG de la semaine B avec une anomalie de 0,6 t ; anomalies carburant (plein gonfle a J-5, plein d'un camion immobilise a J-2) ; 5 alertes |
+
+Recette au 2026-11-24 : 10 586 lignes etiquetees et 8 lignes de journal rattachees, aucun blocage a la purge.
+
 ### Anomalies volontaires
 
 - **J-12, camion 0104** : ticket CBG inferieur de 1,4 t au net de depart. La ligne est facturable sur decision motivee, et un avoir est emis.
