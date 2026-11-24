@@ -204,7 +204,7 @@ SELECT is(EXISTS (SELECT 1 FROM public.v_alertes_candidates a WHERE a.regle = 'c
 SET LOCAL ROLE anon;
 SELECT set_config('t.sync2', public.appareil_synchroniser(jsonb_build_array(
   jsonb_build_object('client_id', 'd217-sync-2', 'fonction', 'appareil_enregistrer_controle_depart',
-    'params', jsonb_build_object('client_id', '00000000-0000-4000-d217-000000000c01', 'capture_le', now(), 'points', '[]'::jsonb)))))::text, true);
+    'params', jsonb_build_object('client_id', '00000000-0000-4000-d217-000000000c01', 'capture_le', now(), 'points', '[]'::jsonb))))::text, true);
 RESET ROLE;
 SELECT ok((current_setting('t.sync2')::jsonb -> 0 -> 'resultat' -> 'valeur' ->> 'controle_id') = current_setting('t.c1')
           AND (current_setting('t.sync2')::jsonb -> 0 -> 'resultat' -> 'valeur' ->> 'deja_recu')::boolean,
