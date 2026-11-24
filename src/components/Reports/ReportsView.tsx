@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Archive, Download, Lock, Printer, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
-import { exportToCSV, exportToPDF } from '../../lib/exports';
+import { exportToCSV, exportToPDF, imprimerTableau } from '../../lib/exports';
 import {
-  RAPPORTS, argumentsRapport, bornesMois, grouperParSection, lignesExport, nomFichier, rapportFigeable, rapportSurPeriode, rapportVide,
-  texteValeur, titreRapport,
-  type LigneRapport, type TypeRapport,
+  RAPPORTS, argumentsRapport, bornesMois, grouperParSection, lignesExport, nomFichier, periodeRapport, periodeValide, rapportFigeable, rapportSurPeriode, rapportVide,
+  semaineDe, texteValeur, titreRapport,
+  type LigneRapport, type PorteeRapport, type TypeRapport,
 } from '../../lib/rapports';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { TonnageProvisoireRetenu } from '../Pilotage/TonnageProvisoireRetenu';
@@ -32,6 +32,14 @@ const moisCourant = () => new Date().toISOString().slice(0, 7);
 const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 const cellule = (v: number | null) => (v === null || v === undefined ? '—' : nombre.format(Number(v)));
 const STATUT_POSTE: Record<string, string> = { ouvert: 'ouvert', cloture: 'clos', valide: 'validé' };
+// Documents officiels du moteur (D-137, D-175) qui correspondent au rapport :
+// generes depuis leurs onglets, jamais recopies ici.
+const OFFICIEL: Partial<Record<TypeRapport, string>> = {
+  journalier: 'onglet « Rapport journalier » (RAPPORT-JOUR, un site, données validées)',
+  mensuel: 'onglet « État mensuel de production » (ETAT-MENS-PROD)',
+  direction: 'onglet « État mensuel de production » (ETAT-MENS-PROD) ; état contradictoire Neemba depuis les immobilisations (ETAT-NEEMBA)',
+  loueur: 'état contradictoire Neemba depuis les immobilisations (ETAT-NEEMBA)',
+};
 
 export const ReportsView = () => {
   const { hasPermission } = useAuth();
@@ -41,6 +49,8 @@ export const ReportsView = () => {
   const [mois, setMois] = useState(moisCourant);
   const [debut, setDebut] = useState(() => bornesMois(moisCourant())?.debut ?? '');
   const [fin, setFin] = useState(aujourdhui);
+  const [semaine, setSemaine] = useState(() => semaineDe(aujourdhui()));
+  const [portee, setPortee] = useState<PorteeRapport>('exploitation');
   const [site, setSite] = useState('');
   const [poste, setPoste] = useState('');
   const [sites, setSites] = useState<Lib[]>([]);
@@ -85,7 +95,8 @@ export const ReportsView = () => {
     })();
   }, [type, jour, site]);
 
-  const args = useMemo(() => argumentsRapport(type, { jour, mois, debut, fin, site, poste }), [type, jour, mois, debut, fin, site, poste]);
+  const args = useMemo(() => argumentsRapport(type, { jour, mois, debut, fin, site, poste, semaine, portee }),
+    [type, jour, mois, debut, fin, site, poste, semaine, portee]);
 
   const charger = useCallback(async () => {
     setErreur(''); setMessage('');
@@ -105,16 +116,24 @@ export const ReportsView = () => {
   const nomSite = (id: string | null) => sites.find((s) => s.id === id)?.libelle ?? null;
   const libellePoste = (p: Poste) => `${shifts.find((s) => s.id === p.shift_id)?.libelle ?? 'Shift'} · ${nomSite(p.site_id) ?? 'site'} · ${STATUT_POSTE[p.statut] ?? p.statut}`;
   const posteChoisi = postes.find((p) => p.id === poste) ?? null;
-  const titre = titreRapport(type, { jour, mois, debut, fin, site: nomSite(site || null),
+  const titre = titreRapport(type, { jour, mois, debut, fin, semaine, portee, site: nomSite(site || null),
     poste: posteChoisi ? `${libellePoste(posteChoisi)} · ${posteChoisi.date_poste.split('-').reverse().join('/')}` : null });
   const vide = rapportVide(lignes);
   // Periode du tonnage provisoire / retenu (D-149) ; le rapport de poste n'a pas de total par shift, il n'en affiche pas.
-  const periodeTonnage = !args ? null : type === 'journalier' ? { debut: jour, fin: jour }
-    : type === 'mensuel' ? bornesMois(mois) : type === 'shift' ? null : { debut, fin };
+  const periodeTonnage = !args ? null : periodeRapport(type, { jour, mois, debut, fin, semaine });
   const sections = useMemo(() => grouperParSection(lignes ?? []), [lignes]);
 
   const exporter = () => exportToCSV(lignesExport(lignes ?? []), nomFichier(titre));
-  const imprimer = () => exportToPDF(titre, lignesExport(lignes ?? []), nomFichier(titre));
+  // Impression A4 (D-251) : periode, perimetre, source et heure de calcul en tete.
+  const imprimer = () => {
+    const p = periodeTonnage;
+    imprimerTableau(titre, [
+      p ? `Période : du ${p.debut.split('-').reverse().join('/')} au ${p.fin.split('-').reverse().join('/')}` : 'Période : poste choisi',
+      `Périmètre : ${type === 'shift' ? 'site du poste' : nomSite(site || null) ?? 'tous les sites du périmètre du lecteur'}`,
+      'Source : fonctions serveur de rapport sur les données enregistrées (droits et périmètre du lecteur) ; une valeur absente reste vide, jamais estimée.',
+      `Calculé le ${heure ? heure.toLocaleString('fr-FR') : '—'} ; imprimé le ${new Date().toLocaleString('fr-FR')}`,
+    ], lignesExport(lignes ?? []));
+  };
   const exporterJours = () => exportToCSV((jours ?? []).map((x) => ({
     Jour: x.jour, Voyages: x.voyages ?? '', 'Voyages livrés': x.voyages_livres ?? '', 'Tonnes livrées': x.tonnes_livrees ?? '',
     'Tonnes acceptées': x.tonnes_acceptees ?? '', 'Gasoil (L)': x.litres ?? '', Incidents: x.incidents ?? '',
@@ -156,11 +175,14 @@ export const ReportsView = () => {
         <label className="text-sm">Rapport<select value={type} onChange={(e) => setType(e.target.value as TypeRapport)} className={CHAMP}>
           {(Object.keys(RAPPORTS) as TypeRapport[]).map((k) => <option key={k} value={k}>{RAPPORTS[k].libelle}</option>)}</select></label>
         {(type === 'journalier' || type === 'shift') && <label className="text-sm">Jour<input type="date" value={jour} onChange={(e) => setJour(e.target.value)} className={CHAMP} /></label>}
-        {type === 'mensuel' && <label className="text-sm">Mois<input type="month" value={mois} onChange={(e) => setMois(e.target.value)} className={CHAMP} /></label>}
+        {type === 'hebdomadaire' && <label className="text-sm">Semaine<input type="week" value={semaine} onChange={(e) => setSemaine(e.target.value)} className={CHAMP} /></label>}
+        {(type === 'mensuel' || type === 'direction') && <label className="text-sm">Mois<input type="month" value={mois} onChange={(e) => setMois(e.target.value)} className={CHAMP} /></label>}
         {rapportSurPeriode(type) && <>
           <label className="text-sm">Du<input type="date" value={debut} onChange={(e) => setDebut(e.target.value)} className={CHAMP} /></label>
           <label className="text-sm">Au<input type="date" value={fin} onChange={(e) => setFin(e.target.value)} className={CHAMP} /></label>
         </>}
+        {type === 'periode' && <label className="text-sm">Contenu<select value={portee} onChange={(e) => setPortee(e.target.value as PorteeRapport)} className={CHAMP}>
+          <option value="exploitation">Exploitation</option><option value="direction">Direction (J1 et J2)</option></select></label>}
         <label className="text-sm">Site<select value={site} onChange={(e) => setSite(e.target.value)} className={CHAMP}>
           <option value="">Tous les sites du périmètre</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
         {type === 'shift' && <label className="text-sm">Poste<select value={poste} onChange={(e) => setPoste(e.target.value)} className={CHAMP}>
@@ -168,13 +190,16 @@ export const ReportsView = () => {
           {postes.map((p) => <option key={p.id} value={p.id}>{libellePoste(p)}</option>)}</select></label>}
       </div>
       <p className="mt-2 text-xs text-stone-500">{RAPPORTS[type].description}.</p>
+      {OFFICIEL[type] && <p className="mt-1 text-xs text-stone-500">Document officiel numéroté et signé : {OFFICIEL[type]}.</p>}
+      {type === 'periode' && !args && periodeValide(debut, fin) && <p role="alert" className="mt-1 text-xs text-red-700">Période limitée à un an.</p>}
     </Panneau>
 
     <Panneau titre={titre} action={<div className="flex flex-wrap gap-2">
       <button disabled={vide} onClick={exporter} className="flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-1.5 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Export CSV</button>
       <button disabled={vide} onClick={imprimer} className="flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-1.5 text-sm disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
       {peutFiger && rapportFigeable(type) && <button disabled={busy || vide || !args || (type === 'shift' && posteChoisi?.statut === 'ouvert')} onClick={figer}
-        title={type === 'shift' && posteChoisi?.statut === 'ouvert' ? 'Un rapport de shift se fige après la clôture du poste' : undefined}
+        title={type === 'shift' && posteChoisi?.statut === 'ouvert' ? 'Un rapport de shift se fige après la clôture du poste'
+          : type === 'journalier' ? 'Le rapport figé conserve les indicateurs d\'exploitation (D-058) ; les compléments tonnage retenu et provisoire, cycle et écarts CBG restent calculés à la demande' : undefined}
         className="flex items-center gap-1 rounded-lg bg-orange-700 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50"><Lock className="h-4 w-4" /> Figer</button>}
     </div>}>
       {!args ? <SansDonnees message={type === 'shift' ? 'Aucun poste ce jour' : 'Paramètres incomplets'} detail={type === 'shift' ? 'Choisissez un jour où un poste a été ouvert (Postes de travail).' : 'Vérifiez la période.'} />

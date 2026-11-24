@@ -55,7 +55,7 @@ const echapper = (v: unknown) => String(v ?? '')
 export const documentImpression = (titre: string, mentions: string[], lignes: Record<string, unknown>[]): string => {
   const entetes = lignes.length > 0 ? Object.keys(lignes[0]) : [];
   return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${echapper(titre)}</title>
-<style>body{font-family:Arial,sans-serif;padding:16px;color:#1c1917}h1{font-size:18px;margin:0 0 6px}p{margin:2px 0;font-size:11px;color:#57534e}
+<style>@page{size:A4;margin:12mm}body{font-family:Arial,sans-serif;padding:16px;color:#1c1917}h1{font-size:18px;margin:0 0 6px}p{margin:2px 0;font-size:11px;color:#57534e}
 table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #d6d3d1;padding:4px 6px;font-size:10px;text-align:left;vertical-align:top}
 th{background:#f5f5f4}</style></head><body><h1>${echapper(titre)}</h1>
 ${mentions.map((m) => `<p>${echapper(m)}</p>`).join('')}
