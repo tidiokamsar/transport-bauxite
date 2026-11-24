@@ -13,7 +13,7 @@
 
   Etiquetage et purge (D-074, D-084) : meme mecanique que
   deploy/vps/demo/charger.sql. Toute ligne creee est re-identifiee
-  `dec0de00-` a la fin, tout numero genere recoit le prefixe `DEMO-`, les
+  `dec0de00-` a la fin, tout numero genere recoit le prefixe `DEMO-S-` (S : jeu Sangaredi, distinct des numeros `DEMO-` de charger.sql), les
   sequences de numerotation sont remises a leur valeur d'avant, les acteurs
   sont des comptes sans mot de passe et bannis. Le chargement s'annule si une
   ligne preexistante est modifiee. Purge : deploy/vps/demo/demo.sh apercu
@@ -119,8 +119,8 @@ INSERT INTO public.profiles (id, role, full_name, status, site_id, email, depart
   (pg_temp.a(6), 'logistician', 'Kadiatou Keita (exemple, magasin et carburant)', 'active', NULL, 'exemple-sgd-6@sigtb-demo.invalid', 'Logistique');
 
 INSERT INTO public.work_shifts (id, name, display_name, start_time, end_time, shift_order, color, is_active) VALUES
-  (pg_temp.sh(1), 'exemple_sgd_jour', 'Jour (exemple)', '06:00', '18:00', 9911, '#f59e0b', true),
-  (pg_temp.sh(2), 'exemple_sgd_nuit', 'Nuit (exemple)', '18:00', '06:00', 9912, '#6366f1', true);
+  (pg_temp.sh(1), 'exemple_sgd_jour', 'Jour 06h-18h (exemple)', '06:00', '18:00', 9911, '#f59e0b', true),
+  (pg_temp.sh(2), 'exemple_sgd_nuit', 'Nuit 18h-06h (exemple)', '18:00', '06:00', 9912, '#6366f1', true);
 
 -- Contrats : CBG client (USD, a la tonne recue, 30 j) ; Neemba loueur (GNF,
 -- tarif par engin, D-033 : camions au km en charge, chargeuses et pelle a l'heure).
@@ -144,7 +144,7 @@ INSERT INTO public.vehicles (id, registration, brand_model, year, capacity_tonne
                              propriete, proprietaire, exploitant, contrat_id, insurance_expiry, technical_inspection_expiry)
 SELECT pg_temp.e(t), 'DEMO-RC-' || to_char(100 + t, 'FM0000'),
        CASE WHEN t <= 6 THEN 'Mercedes Actros 3341 tracteur (exemple)' ELSE 'Renault Kerax 440 tracteur (exemple)' END,
-       CASE WHEN t <= 6 THEN 2022 ELSE 2021 END, 40, 'tipper', 60000 + t * 7311, 'active', pg_temp.s(1),
+       CASE WHEN t <= 6 THEN 2022 ELSE 2021 END, 40, 'tipper', 60000 + t * 7311, 'active'::public.vehicle_status, pg_temp.s(1),
        'loue', 'Neemba (exemple)', 'KOGON MINING SARL (exemple)', pg_temp.demo_id(262, 2), current_date + 150 + t * 10, current_date + 60 + t * 9
   FROM generate_series(1, 12) t
 UNION ALL
@@ -290,8 +290,6 @@ BEGIN
       PERFORM public.definir_objectif(current_date - (15 - d), pg_temp.s(p.site), pg_temp.sh(p.shift), round(v_n * 38.0), v_n,
         (SELECT count(DISTINCT t)::int FROM plan WHERE i = d AND shift = p.shift AND site = p.site), 1, NULL,
         'Objectif du poste (exemple) : ' || v_n || ' rotations de 38 t');
-      PERFORM public.planifier_poste(current_date - (15 - d), pg_temp.sh(p.shift), pg_temp.s(p.site), pg_temp.a(4),
-        'Consignes (exemple) : vitesse 40 km/h en charge, arrosage de la piste a 10 h et 15 h');
       v_poste := public.ouvrir_poste(current_date - (15 - d), pg_temp.sh(p.shift), pg_temp.s(p.site), pg_temp.a(4),
         'Consignes (exemple) : vitesse 40 km/h en charge, arrosage de la piste a 10 h et 15 h');
       INSERT INTO postes_demo VALUES (d, p.shift, p.site, v_poste);
@@ -329,13 +327,25 @@ BEGIN
         PERFORM public.suivre_fiche(r.fiche, 'retournee', NULL, r.dernier + interval '3 hours');
         PERFORM public.terminer_saisie_fiche(r.fiche, 'Fiche saisie, tickets CBG reportes (exemple)');
       END LOOP;
-      PERFORM public.cloturer_poste(v_poste, 'RAS (exemple) : piste praticable',
-        v_n || ' rotations, ' || (SELECT sum(net_tk) FROM plan WHERE i = d AND shift = p.shift AND site = p.site AND complet) || ' t recues au stock (exemple)');
+      PERFORM public.cloturer_shift(v_poste, 'RAS (exemple) : piste praticable',
+        v_n || ' rotations, ' || (SELECT sum(net_tk) FROM plan WHERE i = d AND shift = p.shift AND site = p.site AND complet) || ' t recues au stock (exemple)',
+        CASE WHEN EXISTS (SELECT 1 FROM plan WHERE i = d AND shift = p.shift AND site = p.site AND NOT complet)
+             THEN 'Rotation arretee au dechargement : ticket CBG non remis par le stock (exemple)' END, NULL);
       PERFORM pg_temp.agir(pg_temp.a(2));
       PERFORM public.valider_cloture_poste(v_poste);
     END LOOP;
   END LOOP;
 END $$;
+
+-- 4.0 Plans de poste du jour et du lendemain (planification : date du jour
+--     ou future seulement), objectifs associes.
+SELECT pg_temp.agir(pg_temp.a(4));
+SELECT public.planifier_poste(current_date + x.n, pg_temp.sh(x.sh), pg_temp.s(x.site), pg_temp.a(4),
+         'Plan de poste (exemple) : ' || x.cam || ' camions, vitesse 40 km/h en charge')
+  FROM (VALUES (0, 1, 1, 6), (0, 1, 2, 4), (0, 2, 1, 3), (1, 1, 1, 6), (1, 1, 2, 4), (1, 2, 1, 4)) x(n, sh, site, cam);
+SELECT public.definir_objectif(current_date + x.n, pg_temp.s(x.site), pg_temp.sh(x.sh), x.cam * 2 * 38, x.cam * 2, x.cam, 1, NULL,
+         'Objectif planifie (exemple)')
+  FROM (VALUES (0, 1, 1, 6), (0, 1, 2, 4), (0, 2, 1, 3), (1, 1, 1, 6), (1, 1, 2, 4), (1, 2, 1, 4)) x(n, sh, site, cam);
 
 -- 4.1 Distances des voyages livres validees par la chargee de contrats
 --     (l'auteur des releves est le chef d'exploitation).
@@ -357,9 +367,12 @@ BEGIN
       v_fiche := public.preparer_fiche('pointage_engins', current_date - (15 - d), pg_temp.s(x.site), pg_temp.sh(x.shift),
         NULL, NULL, 'Pointeur du plateau (exemple)', '{}'::jsonb, '[]'::jsonb);
       PERFORM public.suivre_fiche(v_fiche, 'remise', NULL, pg_temp.j(15 - d, CASE x.shift WHEN 1 THEN '05:50' ELSE '17:50' END));
-      PERFORM public.saisir_pointage(v_fiche, pg_temp.e(x.engin), v_index, v_index + v_h, 'Conducteur d''engin (exemple)',
-        'Chargement des rotations du poste (exemple)', '[]'::jsonb);
       PERFORM public.suivre_fiche(v_fiche, 'retournee', NULL, pg_temp.j(15 - d, CASE x.shift WHEN 1 THEN '18:10' ELSE '23:50' END));
+      -- Heures productives = heures d'horametre (aucun arret), periode = le poste.
+      PERFORM public.saisir_pointage_fiche(v_fiche, pg_temp.e(x.engin), v_index, v_index + v_h, v_h,
+        pg_temp.j(15 - d, CASE x.shift WHEN 1 THEN '06:00' ELSE '18:00' END),
+        pg_temp.j(15 - d, CASE x.shift WHEN 1 THEN '06:00' ELSE '18:00' END) + interval '12 hours', '[]'::jsonb,
+        'Conducteur d''engin (exemple)', 'Pointeur du plateau (exemple)', 'Chargement des rotations du poste (exemple)', NULL);
       PERFORM public.terminer_saisie_fiche(v_fiche, 'Pointage signe par le conducteur (exemple)');
       PERFORM public.soumettre_fiche_controle(v_fiche, NULL);
       PERFORM pg_temp.agir(pg_temp.a(2));
@@ -549,7 +562,7 @@ BEGIN
   FOR r IN SELECT DISTINCT d.t FROM demo_creees d LOOP
     FOR c IN SELECT a.attname FROM pg_attribute a WHERE a.attrelid = r.t AND a.attnum > 0 AND NOT a.attisdropped
                 AND a.atttypid = 'text'::regtype LOOP
-      EXECUTE format('INSERT INTO demo_numeros SELECT DISTINCT x.%I, ''DEMO-'' || x.%I FROM %s x
+      EXECUTE format('INSERT INTO demo_numeros SELECT DISTINCT x.%I, ''DEMO-S-'' || x.%I FROM %s x
                         WHERE x.id IN (SELECT ancien FROM demo_creees WHERE t = %L::regclass) AND x.%I ~ %L
                         ON CONFLICT DO NOTHING', c.attname, c.attname, r.t, r.t, c.attname, v_regex);
     END LOOP;
