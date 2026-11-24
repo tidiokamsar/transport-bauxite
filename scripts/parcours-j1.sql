@@ -269,7 +269,7 @@ RESET ROLE;
 SELECT pg_temp.qui('contrats'); SET ROLE authenticated;
 DO $$ DECLARE t0 timestamptz := clock_timestamp(); r jsonb; BEGIN
   r := public.importer_releve_cbg_v2('J1TEST-RELEVE', date_trunc('month', current_date)::date, current_date, pg_temp.c('site_port'),
-    'j1test-releve.csv', repeat('a', 64),
+    'j1test-releve.csv', encode(sha256('j1test-releve'::bytea), 'hex'),
     jsonb_build_array(
       jsonb_build_object('ticket', 'J1TEST-K1', 'date', current_date::text, 'immatriculation', 'J1TEST-001', 'net', '41'),
       jsonb_build_object('ticket', 'J1TEST-K2', 'date', current_date::text, 'immatriculation', 'J1TEST-001', 'net', '42')));
