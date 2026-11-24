@@ -102,7 +102,8 @@ export const ActionPosteVue = ({ id, action }: { id: string; action: string; req
           <ChampPage libelle="Camion" aide="Camion conduit pendant ce poste. Laisser vide pour un chauffeur de réserve.">
             <select value={champs.camion} onChange={(e) => poser('camion', e.target.value)} className={CHAMP_FENETRE}>
               <option value="">Sans camion (réserve)</option>
-              {engins.filter((v) => !poste?.site_id || !v.site_id || v.site_id === poste.site_id)
+              {/* Un camion sert sur tous les sites, a des postes differents (proprietaire, 2026-11-24) ; ceux du site du poste d'abord. */}
+              {[...engins].sort((x, y) => Number(y.site_id === poste?.site_id) - Number(x.site_id === poste?.site_id))
                 .filter((v) => !membres.some((m) => m.vehicle_id === v.id && m.driver_id === null))
                 .map((v) => <option key={v.id} value={v.id}>{v.registration}{membres.some((m) => m.vehicle_id === v.id) ? ' (relève)' : ''}</option>)}
             </select>
