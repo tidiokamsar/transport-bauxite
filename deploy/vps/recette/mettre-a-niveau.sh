@@ -20,7 +20,8 @@ ssh "${O[@]}" $H "set -e; D=/opt/sigtb-recette/depot/$SHA; mkdir -p \$D && tar -
   grep -q '^CONTENEUR=sigtb-recette-db\$' \$D/deploy/vps/appliquer-migrations-recette.sh
   bash \$D/deploy/vps/appliquer-migrations-recette.sh --tests > /opt/sigtb-recette/migr-$SHA.log 2>&1 || true
   grep -E '^(Migrations|ECHEC)|not ok' /opt/sigtb-recette/migr-$SHA.log || true
-  echo \"fichiers pgTAP OK : \$(grep -cE '^OK ' /opt/sigtb-recette/migr-$SHA.log)\""
+  echo \"fichiers pgTAP OK : \$(grep -cE '^OK ' /opt/sigtb-recette/migr-$SHA.log)\"
+  ! grep -qE '^ECHEC|not ok|^psql:.*ERROR' /opt/sigtb-recette/migr-$SHA.log || { echo 'ARRET : migration ou pgTAP en echec sur la recette'; exit 3; }"
 echo "== interface"
 ANON=$(ssh "${O[@]}" $H "grep '^ANON_KEY=' /opt/sigtb-recette/pile/.env | cut -d= -f2-")
 [ -n "$ANON" ]
