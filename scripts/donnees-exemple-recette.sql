@@ -213,7 +213,7 @@ SELECT public.definir_distance_reference(jsonb_build_object('site_depart_id', pg
 
 -- 2.2 Tares de reference : tracteur + remorque, proposees par le chef de parc,
 --     validees par l'administratrice (separation des taches, D-191). Pesees a
---     vide fictives a J-20 : horodatages ramenes a J-20 pour que les voyages
+--     vide fictives a J-60 : horodatages ramenes a J-60 pour que les voyages
 --     de la periode figent la tare (tare_applicable compare la date de validation).
 SELECT pg_temp.agir(pg_temp.a(5));
 SELECT pg_temp.garder('tare' || t, public.proposer_tare(pg_temp.e(t), 16.8 + (t % 5) * 0.2, NULL, pg_temp.e(20 + t),
@@ -223,9 +223,9 @@ SELECT pg_temp.garder('tare' || t, public.proposer_tare(pg_temp.e(t), 16.8 + (t 
 SELECT pg_temp.agir(pg_temp.a(1));
 SELECT public.valider_tare(pg_temp.v('tare' || t), 'Ticket de pesee a vide controle (exemple)') FROM generate_series(1, 12) t;
 SELECT pg_temp.agir(NULL);
-UPDATE public.tare_references SET propose_le = pg_temp.j(20, '08:00'), valide_le = pg_temp.j(20, '10:00')
+UPDATE public.tare_references SET propose_le = pg_temp.j(60, '08:00'), valide_le = pg_temp.j(60, '10:00')
  WHERE id IN (SELECT id FROM demo_val WHERE cle LIKE 'tare%');
-UPDATE public.journal_tare SET le = CASE action WHEN 'proposition' THEN pg_temp.j(20, '08:00') ELSE pg_temp.j(20, '10:00') END
+UPDATE public.journal_tare SET le = CASE action WHEN 'proposition' THEN pg_temp.j(60, '08:00') ELSE pg_temp.j(60, '10:00') END
  WHERE reference_id IN (SELECT id FROM demo_val WHERE cle LIKE 'tare%');
 
 -- 2.3 Tolerance de pesee du stock (administratrice).
@@ -356,10 +356,10 @@ END $$;
 SELECT pg_temp.agir(pg_temp.a(4));
 SELECT public.planifier_poste(current_date + x.n, pg_temp.sh(x.sh), pg_temp.s(x.site), pg_temp.a(4),
          'Plan de poste (exemple) : ' || x.cam || ' camions, vitesse 40 km/h en charge')
-  FROM generate_series(0, 7) j, LATERAL (VALUES (j, 1, 1, 6), (j, 1, 2, 4), (j, 2, 1, 4)) x(n, sh, site, cam);
+  FROM generate_series(0, 7) j, LATERAL (VALUES (j, 1, 1, 6), (j, 1, 2, 4), (j, 2, 1, 4), (j, 2, 2, 2)) x(n, sh, site, cam);
 SELECT public.definir_objectif(current_date + x.n, pg_temp.s(x.site), pg_temp.sh(x.sh), x.cam * 2 * 38, x.cam * 2, x.cam, 1, NULL,
          'Objectif planifie (exemple)')
-  FROM generate_series(0, 7) j, LATERAL (VALUES (j, 1, 1, 6), (j, 1, 2, 4), (j, 2, 1, 4)) x(n, sh, site, cam);
+  FROM generate_series(0, 7) j, LATERAL (VALUES (j, 1, 1, 6), (j, 1, 2, 4), (j, 2, 1, 4), (j, 2, 2, 2)) x(n, sh, site, cam);
 
 -- 4.1 Distances des voyages livres validees par la chargee de contrats
 --     (l'auteur des releves est le chef d'exploitation).
@@ -720,34 +720,55 @@ SELECT public.planifier_inspection(pg_temp.s(2), 'Inspection du front de taille 
 
 -- 11.6 Activite du jour : postes de jour ouverts (plans du 4.0), equipes,
 --      rotations en cours et voyages a affecter (Dispatch, site DEMO-P1 ou P2).
+-- Equipes du jour : jour P1 (camions 1-6), jour P2 (7-9), nuit P1 (4 et 10,
+-- chauffeurs 11 et 13, pelle), nuit P2 (9, chauffeur 14 ; 4 et 9 ont fini leur rotation de jour). Etat vise : termine
+-- (camions 4 et 9, rotation saisie sur fiche), en cours, ou affecte.
+CREATE TEMP TABLE equipe_jour (shift int, site int, loader int, t int, driver int, etat text);
+INSERT INTO equipe_jour VALUES
+  (1, 1, 41, 1, 1, 'charge'), (1, 1, 41, 2, 2, 'charge'), (1, 1, 41, 3, 3, 'chargement'), (1, 1, 41, 4, 4, 'termine'),
+  (1, 1, 41, 5, 5, 'affecte'), (1, 1, 41, 6, 6, 'affecte'),
+  (1, 2, 42, 7, 7, 'charge'), (1, 2, 42, 8, 8, 'chargement'), (1, 2, 42, 9, 9, 'termine'),
+  (2, 1, 43, 4, 11, 'chargement'), (2, 1, 43, 10, 13, 'affecte'),
+  (2, 2, 42, 9, 14, 'affecte');
 DO $$
-DECLARE x record; v_poste uuid; v_m uuid; v uuid; t int;
+DECLARE x record; r record; v_poste uuid; v_m uuid; v uuid; v_fiche uuid; v_tare numeric;
 BEGIN
   PERFORM pg_temp.agir(pg_temp.a(4));
-  FOR x IN SELECT * FROM (VALUES (1, 41), (2, 42)) y(site, loader) LOOP
-    v_poste := public.ouvrir_poste(current_date, pg_temp.sh(1), pg_temp.s(x.site), pg_temp.a(4),
+  FOR x IN SELECT DISTINCT shift, site, loader FROM equipe_jour ORDER BY shift, site LOOP
+    v_poste := public.ouvrir_poste(current_date, pg_temp.sh(x.shift), pg_temp.s(x.site), pg_temp.a(4),
       'Consignes (exemple) : vitesse 40 km/h en charge, arrosage de la piste a 10 h et 15 h');
-    FOR t IN 1..10 LOOP
-      CONTINUE WHEN (t <= 6) <> (x.site = 1);
-      v_m := public.affecter_au_poste(v_poste, pg_temp.c(t), pg_temp.e(t));
+    FOR r IN SELECT * FROM equipe_jour WHERE shift = x.shift AND site = x.site ORDER BY t LOOP
+      v_m := public.affecter_au_poste(v_poste, pg_temp.c(r.driver), pg_temp.e(r.t));
       PERFORM public.pointer_presence(v_m, true, NULL, NULL);
-      v := public.creer_voyage(current_date, pg_temp.s(x.site), pg_temp.s(3), pg_temp.e(t), pg_temp.c(t), pg_temp.e(x.loader), NULL,
-        pg_temp.sh(1), 'Rotation du jour (exemple)');
-      IF t IN (1, 2, 3, 7, 8) THEN
+      v := public.creer_voyage(current_date, pg_temp.s(x.site), pg_temp.s(3), pg_temp.e(r.t), pg_temp.c(r.driver), pg_temp.e(x.loader), NULL,
+        pg_temp.sh(x.shift), 'Rotation du jour (exemple)');
+      IF r.etat = 'termine' THEN
+        v_fiche := public.preparer_fiche('rotations', current_date, pg_temp.s(x.site), pg_temp.sh(x.shift), pg_temp.e(r.t), pg_temp.c(r.driver),
+          'Pointeur du plateau (exemple)', '{"pesee":"arrivee"}'::jsonb, '[]'::jsonb);
+        PERFORM public.suivre_fiche(v_fiche, 'remise', NULL, now() - interval '4 hours');
+        v_tare := 16.8 + (r.t % 5) * 0.2;
+        PERFORM public.saisir_rotation(v_fiche, v, pg_temp.etapes(now() - interval '3 hours 30 minutes', CASE x.site WHEN 1 THEN 22 ELSE 26 END,
+          v_tare + 38.4, v_tare + 38.2, v_tare, 'DEMO-TK-J0-' || r.t, true));
+      ELSIF r.etat IN ('chargement', 'charge') THEN
         PERFORM public.avancer_voyage(v, 'AT_LOADING', clock_timestamp(), NULL, '{}'::jsonb);
         PERFORM public.avancer_voyage(v, 'LOADING', clock_timestamp(), NULL, '{}'::jsonb);
-      END IF;
-      IF t IN (1, 2, 7) THEN
-        PERFORM public.avancer_voyage(v, 'LOADED', clock_timestamp(), NULL, '{}'::jsonb);
+        IF r.etat = 'charge' THEN
+          PERFORM public.avancer_voyage(v, 'LOADED', clock_timestamp(), NULL, '{}'::jsonb);
+        END IF;
       END IF;
     END LOOP;
     v_m := public.affecter_au_poste(v_poste, NULL, pg_temp.e(x.loader));
     PERFORM public.pointer_presence(v_m, true, NULL, NULL);
     -- Deux voyages planifies sans ressources : a affecter dans Dispatch.
-    PERFORM public.creer_voyage(current_date, pg_temp.s(x.site), pg_temp.s(3), NULL, NULL, NULL, NULL, pg_temp.sh(1),
-      'Deuxieme rotation a affecter (exemple)') FROM generate_series(1, 2);
+    PERFORM public.creer_voyage(current_date, pg_temp.s(x.site), pg_temp.s(3), NULL, NULL, NULL, NULL, pg_temp.sh(x.shift),
+      'Rotation a affecter (exemple)') FROM generate_series(1, 2);
   END LOOP;
 END $$;
+-- Plans de shift confirmes pour les 7 jours a venir (jour et nuit, P1 et P2) :
+-- chaque plan cree ses voyages planifies, a affecter le jour venu.
+SELECT public.confirmer_plan_shift(current_date + j, pg_temp.s(x.site), pg_temp.sh(x.sh), pg_temp.s(3), NULL, x.nb,
+         'Plan de shift (exemple)', 0)
+  FROM generate_series(1, 7) j, (VALUES (1, 1, 6), (1, 2, 4), (2, 1, 3), (2, 2, 2)) x(sh, site, nb) ORDER BY j, x.sh, x.site;
 
 /* 12. Ecrans restants du menu (demonstration au DG, 2026-11-24) : contrats,
    comites, recouvrement, paiements, couts, budgets, rapports, alertes,
@@ -908,9 +929,146 @@ VALUES
   ('document_expiry', 'warning', 'Visite technique de DEMO-RC-0104 a renouveler (exemple)', 'Expire dans 20 jours',
    'vehicle', pg_temp.e(4), pg_temp.e(4), NULL, pg_temp.s(1), 'vehicles', 'documents', now(), 'active');
 
+/* 13. Modules restants (demande du proprietaire, 2026-11-24). */
+
+-- 13.1 Relances : periode anterieure J-52 a J-50 (4 camions, 12 rotations),
+--      reconciliee, facturee, emise a J-45, impayee donc echue a J-15 ; deux relances.
+DO $$
+DECLARE d int; t int; v_fiche uuid; v_trip uuid; v_net numeric; v_tare numeric;
+BEGIN
+  FOR d IN 50..52 LOOP
+    FOR t IN 1..4 LOOP
+      PERFORM pg_temp.agir(pg_temp.a(4));
+      v_trip := public.creer_voyage(current_date - d, pg_temp.s(1), pg_temp.s(3), pg_temp.e(t), pg_temp.c(t), pg_temp.e(41), NULL,
+        pg_temp.sh(1), 'Rotation du mois precedent (exemple)');
+      v_fiche := public.preparer_fiche('rotations', current_date - d, pg_temp.s(1), pg_temp.sh(1), pg_temp.e(t), pg_temp.c(t),
+        'Pointeur du plateau (exemple)', '{"pesee":"arrivee"}'::jsonb, '[]'::jsonb);
+      PERFORM public.suivre_fiche(v_fiche, 'remise', NULL, pg_temp.j(d, '06:00'));
+      v_tare := 16.8 + (t % 5) * 0.2;
+      v_net := 36.5 + (abs(hashtext('m' || d || '-' || t)) % 30) / 10.0;
+      PERFORM public.saisir_rotation(v_fiche, v_trip, pg_temp.etapes(pg_temp.j(d, '06:30') + t * interval '7 minutes', 22,
+        v_tare + v_net, v_tare + v_net - 0.1, v_tare, 'DEMO-TK-M' || d || '-' || t, true));
+      PERFORM public.suivre_fiche(v_fiche, 'retournee', NULL, pg_temp.j(d, '18:00'));
+      PERFORM public.terminer_saisie_fiche(v_fiche, 'Fiche saisie (exemple)');
+      PERFORM pg_temp.agir(pg_temp.a(3));
+      PERFORM public.valider_distance_voyage(v_trip, 22, 22, NULL, 'Releves non repris de la periode precedente : distance de reference (exemple)');
+    END LOOP;
+  END LOOP;
+END $$;
+SELECT pg_temp.agir(pg_temp.a(3));
+SELECT pg_temp.garder('releve_cbg_m', (public.importer_releve_cbg_v2('DEMO-RCBG-S000', current_date - 52, current_date - 50, pg_temp.s(3),
+  'releve-cbg-ndangara-mois-precedent-exemple.csv', encode(sha256(convert_to('DEMO-RCBG-S000 ' || current_date::text, 'UTF8')), 'hex'),
+  (SELECT jsonb_agg(jsonb_build_object('ticket', tk.ticket, 'date', tk.mesure_le::date::text, 'immatriculation', ve.registration,
+                                       'brut', tk.brut::text, 'tare', tk.tare::text) ORDER BY tk.ticket)
+     FROM public.tickets_pesee_cbg tk JOIN public.trips t ON t.id = tk.trip_id JOIN public.vehicles ve ON ve.id = t.vehicle_id
+    WHERE tk.ticket LIKE 'DEMO-TK-M%'),
+  '[]'::jsonb) ->> 'releve_id')::uuid);
+SELECT public.rapprocher_pesees(pg_temp.v('releve_cbg_m'));
+SELECT pg_temp.garder('rec_m', public.ouvrir_reconciliation(pg_temp.demo_id(262, 1), current_date - 52, current_date - 50, 'recu', 2, NULL, pg_temp.s(3)));
+SELECT public.cloturer_reconciliation(pg_temp.v('rec_m'));
+SELECT pg_temp.garder('facture_m', public.generer_facture(pg_temp.v('rec_m'), 18, 'Transport de bauxite du ' || (current_date - 52) || ' au ' || (current_date - 50) || ' (exemple)'));
+SELECT public.avancer_facture(pg_temp.v('facture_m'), 'soumettre', NULL, NULL);
+SELECT pg_temp.agir(pg_temp.a(2));
+SELECT public.avancer_facture(pg_temp.v('facture_m'), 'signer', NULL, NULL);
+SELECT pg_temp.agir(pg_temp.a(3));
+SELECT public.avancer_facture(pg_temp.v('facture_m'), 'emettre', NULL, current_date - 45);
+SELECT public.relancer(pg_temp.v('facture_m'), 'email', 'Premiere relance : facture echue depuis le ' || (current_date - 15) || ' (exemple)');
+SELECT public.relancer(pg_temp.v('facture_m'), 'courrier', 'Seconde relance par courrier DEMO-COURRIER-S020 (exemple)');
+
+-- 13.2 Georeperage : zones des sites d'exemple (polygones fictifs autour des
+--      coordonnees d'exemple) ; aucune position GPS.
+CREATE FUNCTION pg_temp.carre(lat numeric, lon numeric, r numeric) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
+  SELECT jsonb_build_object('type', 'Polygon', 'coordinates', jsonb_build_array(jsonb_build_array(
+    jsonb_build_array(lon - r, lat - r), jsonb_build_array(lon + r, lat - r), jsonb_build_array(lon + r, lat + r),
+    jsonb_build_array(lon - r, lat + r), jsonb_build_array(lon - r, lat - r)))) $$;
+SELECT pg_temp.agir(pg_temp.a(1));
+SELECT public.enregistrer_zone_site(NULL, pg_temp.s(x.site), x.typ, x.code, x.lib, pg_temp.carre(x.lat, x.lon, x.r), '{}'::jsonb, NULL)
+  FROM (VALUES (1, 'point_chargement', 'DEMO-ZC-P1', 'Zone de chargement plateau DEMO-P1 (exemple)', 11.095, -13.815, 0.002),
+               (2, 'point_chargement', 'DEMO-ZC-P2', 'Zone de chargement plateau DEMO-P2 (exemple)', 11.062, -13.790, 0.002),
+               (3, 'depot_reception', 'DEMO-ZD-ND', 'Stock CBG DEMO-N''Dangara (exemple)', 11.080, -13.700, 0.003),
+               (3, 'pont_bascule', 'DEMO-PB-ND', 'Pont-bascule CBG DEMO-PB-ND (exemple)', 11.0815, -13.7015, 0.0003),
+               (1, 'pont_bascule', 'DEMO-PB-P1', 'Pont-bascule de depart DEMO-PB-P1 (exemple)', 11.0935, -13.8135, 0.0003)) x(site, typ, code, lib, lat, lon, r);
+
+-- 13.3 Evenements terrain et messages courts des chauffeurs : saisis comme
+--      s'ils venaient de la tablette, sans appareil ni jeton (insertion directe
+--      etiquetee : les fonctions appareil_* exigent un jeton d'appareil).
+INSERT INTO public.evenements_operationnels (type, source, gravite, module, vehicle_id, driver_id, trip_id, site_id, description, donnees,
+                                             capture_le, emetteur, statut)
+SELECT x.typ, 'chauffeur', x.grav, x.module, pg_temp.e(p.t), pg_temp.c(p.driver), p.trip, pg_temp.s(p.site), x.descr, x.donnees,
+       p.depart + x.decalage, 'exemple:saisie-sans-appareil', x.statut
+  FROM plan p
+  JOIN (VALUES
+    (13, 3, 1, 'pause_debut', 'information', 'trips', 'Pause repas (exemple)', '{}'::jsonb, interval '3 hours', 'non_requise'),
+    (13, 3, 1, 'pause_fin', 'information', 'trips', 'Fin de pause (exemple)', '{}'::jsonb, interval '3 hours 30 minutes', 'non_requise'),
+    (12, 7, 1, 'arrivee_declaree', 'information', 'trips', 'Arrivee au stock declaree par le chauffeur (exemple)', '{}'::jsonb, interval '1 hour 30 minutes', 'non_requise'),
+    (11, 8, 1, 'demande_assistance', 'elevee', 'trips', 'Pneu arriere degonfle sur la piste, km 9 (exemple)', '{}'::jsonb, interval '50 minutes', 'a_qualifier'),
+    (10, 2, 1, 'message_chauffeur', 'information', 'trips', NULL, '{"code": "file_pesee", "libelle": "File d''attente a la pesee (exemple)"}'::jsonb, interval '1 hour 35 minutes', 'non_requise'),
+    (10, 9, 1, 'message_chauffeur', 'information', 'trips', NULL, '{"code": "attente_chargement", "libelle": "Attente au chargement (exemple)"}'::jsonb, interval '5 minutes', 'non_requise'),
+    (12, 1, 1, 'message_chauffeur', 'information', 'trips', NULL, '{"code": "retard_route", "libelle": "Retard sur la route (exemple)"}'::jsonb, interval '1 hour', 'non_requise'),
+    (13, 6, 1, 'message_chauffeur', 'information', 'trips', NULL, '{"code": "charge_en_route", "libelle": "Charge, en route (exemple)"}'::jsonb, interval '40 minutes', 'non_requise')
+  ) x(i, t, rang, typ, grav, module, descr, donnees, decalage, statut) ON p.i = x.i AND p.t = x.t AND p.rang = x.rang AND p.shift = 1;
+
+-- 13.4 Appareils : une tablette d'exemple en attente, sans jeton, sans engin.
+INSERT INTO public.iot_devices (id, device_id, type_appareil, manufacturer, model, numero_serie, site_id, statut, motif_statut, jeton_hash, vehicle_id)
+VALUES (pg_temp.demo_id(271, 1), 'DEMO-TAB-S001', 'tablette', 'Samsung', 'Galaxy Tab Active (exemple)', 'DEMO-SN-S001', pg_temp.s(1),
+        'en_attente', 'Tablette d''exemple : aucune association, aucun jeton', NULL, NULL);
+
+-- 13.5 GPS SIMULE : trois boitiers d'exemple (actifs, sans jeton : aucune
+--      connexion possible), associes aux camions 0101, 0102 et 0107, avec un
+--      service par jour. Les positions passent par gps_recevoir avec
+--      « simulee » : la qualification les marque aberrantes, motif
+--      position_simulee (jamais presentees comme reelles, CDC 26).
+INSERT INTO public.iot_devices (id, device_id, type_appareil, device_type, manufacturer, model, numero_serie, site_id, statut, motif_statut, jeton_hash, vehicle_id)
+SELECT pg_temp.demo_id(271, 1 + k), 'DEMO-GPS-S00' || k, 'boitier_gps', 'gps_tracker', 'Boitier d''exemple', 'Traceur simule (exemple)',
+       'DEMO-SN-G00' || k, pg_temp.s(1), 'actif', 'Boitier d''exemple : positions simulees, aucun jeton', NULL, pg_temp.e(x.t)
+  FROM (VALUES (1, 1), (2, 2), (3, 7)) x(k, t);
+INSERT INTO public.appareils_associations (appareil_id, vehicle_id, type_appareil, debut, motif)
+SELECT pg_temp.demo_id(271, 1 + k), pg_temp.e(x.t), 'boitier_gps', pg_temp.j(60, '00:00'), 'Association d''exemple (positions simulees)'
+  FROM (VALUES (1, 1), (2, 2), (3, 7)) x(k, t);
+CREATE TEMP TABLE gps_demo (k int, t int, jours int, depart timestamptz, site int, dist int);
+INSERT INTO gps_demo
+SELECT x.k, x.t, 15 - p.i, p.depart, p.site, p.dist FROM plan p JOIN (VALUES (1, 1), (2, 2), (3, 7)) x(k, t) ON x.t = p.t
+ WHERE p.i >= 12 AND p.shift = 1 AND p.complet;
+INSERT INTO public.services_appareil (appareil_id, vehicle_id, driver_id, ouvert_le, fin_prevue_le, ferme_le, motif_fermeture)
+SELECT pg_temp.demo_id(271, 1 + g.k), pg_temp.e(g.t), pg_temp.c(g.t), pg_temp.j(g.jours, '06:00'), pg_temp.j(g.jours, '18:00'),
+       pg_temp.j(g.jours, '18:00'), 'Fin de service (exemple)'
+  FROM (SELECT DISTINCT k, t, jours FROM gps_demo) g;
+-- Trajet : attente au chargement, transit vers le stock, dechargement, retour ;
+-- un point toutes les 3 minutes, coordonnees d'exemple des sites.
+CREATE FUNCTION pg_temp.point(site int) RETURNS numeric[] LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE site WHEN 1 THEN ARRAY[11.095, -13.815] WHEN 2 THEN ARRAY[11.062, -13.790] ELSE ARRAY[11.080, -13.700] END $$;
+DO $$
+DECLARE g record; v_pos jsonb; v_seq bigint := 0;
+BEGIN
+  FOR g IN SELECT DISTINCT k FROM gps_demo ORDER BY k LOOP
+    SELECT jsonb_agg(jsonb_build_object('client_id', gen_random_uuid(), 'sequence', q.seq,
+             'latitude', q.lat, 'longitude', q.lon, 'capture_le', q.quand, 'precision_m', 8, 'vitesse_kmh', q.vit, 'simulee', true) ORDER BY q.quand)
+      INTO v_pos
+      FROM (SELECT row_number() OVER (ORDER BY d.depart, m) AS seq, d.depart + m * interval '1 minute' AS quand,
+                   CASE WHEN m < 36 THEN a[1] WHEN m < 36 + 2 * d.dist THEN a[1] + (b[1] - a[1]) * (m - 36) / (2.0 * d.dist)
+                        WHEN m < 60 + 2 * d.dist THEN b[1] ELSE b[1] + (a[1] - b[1]) * least(1, (m - 60 - 2 * d.dist) / (2.0 * d.dist)) END AS lat,
+                   CASE WHEN m < 36 THEN a[2] WHEN m < 36 + 2 * d.dist THEN a[2] + (b[2] - a[2]) * (m - 36) / (2.0 * d.dist)
+                        WHEN m < 60 + 2 * d.dist THEN b[2] ELSE b[2] + (a[2] - b[2]) * least(1, (m - 60 - 2 * d.dist) / (2.0 * d.dist)) END AS lon,
+                   CASE WHEN m < 36 OR (m >= 36 + 2 * d.dist AND m < 60 + 2 * d.dist) THEN 0 ELSE 30 END AS vit
+              FROM gps_demo d, pg_temp.point(d.site) a, pg_temp.point(3) b, generate_series(0, 60 + 4 * d.dist, 3) m
+             WHERE d.k = g.k) q;
+    PERFORM public.gps_recevoir(pg_temp.demo_id(271, 1 + g.k), v_pos, NULL, now());
+  END LOOP;
+END $$;
+
 /* 10. Finalisation : mecanique de charger.sql (7.x), sans plafond de lignes. */
 SET CONSTRAINTS ALL IMMEDIATE;
 SELECT pg_temp.agir(NULL);
+-- File de sortie des notifications (canaux externes) : retiree avec elles.
+DO $$
+BEGIN
+  IF to_regclass('public.notifications_sortie') IS NOT NULL THEN
+    DELETE FROM public.notifications_sortie s
+     USING public.notifications n
+     WHERE s.notification_id = n.id AND n.user_id::text NOT LIKE 'dec0de00-%'
+       AND NOT EXISTS (SELECT 1 FROM demo_avant a WHERE a.t = 'public.notifications'::regclass AND a.id = n.id::text);
+  END IF;
+END $$;
 DELETE FROM public.notifications n
  WHERE n.user_id::text NOT LIKE 'dec0de00-%'
    AND NOT EXISTS (SELECT 1 FROM demo_avant a WHERE a.t = 'public.notifications'::regclass AND a.id = n.id::text);
@@ -945,7 +1103,7 @@ BEGIN
     ELSE
       EXECUTE format('SELECT count(*) FROM %s x WHERE NOT EXISTS (SELECT 1 FROM demo_avant a WHERE a.t = %L::regclass AND a.h = md5(x::text))',
                      r.t, r.t) INTO n;
-      IF n > 0 AND NOT (r.t::text = ANY (ARRAY['sigtb_demonstration', 'public.sigtb_demonstration', 'incidents_journal', 'public.incidents_journal', 'interventions_journal', 'public.interventions_journal', 'alertes_actualisation', 'public.alertes_actualisation'])) THEN
+      IF n > 0 AND NOT (r.t::text = ANY (ARRAY['sigtb_demonstration', 'public.sigtb_demonstration', 'incidents_journal', 'public.incidents_journal', 'interventions_journal', 'public.interventions_journal', 'alertes_actualisation', 'public.alertes_actualisation', 'positions_gps', 'public.positions_gps', 'infrastructures_site_versions', 'public.infrastructures_site_versions'])) THEN
         v_erreurs := v_erreurs || format('%s : %s ligne(s) creee(s) sans identifiant uuid (purge impossible) ; ', r.t, n);
       END IF;
     END IF;

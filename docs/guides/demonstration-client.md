@@ -58,11 +58,28 @@ Ce parcours presente SIGTB a partir du jeu d'exemple Sangaredi (`docs/guides/don
 | 23 | Documents et signatures | DG | Aucun | Le jeu ne contient aucun document (voir les limites). Sur la recette, generer en direct la facture CBG en document depuis l'ecran Facturation, puis la signer |
 | 24 | Application mobile | Aucun | Aucun | A presenter sur une tablette associee : rotations, arrets, releve de fin de service. Le jeu n'en associe aucune (voir les limites) |
 
+## Complements du 2026-11-24 (modules restants)
+
+- **Relances.** Une facture d'une periode anterieure (J-52 a J-50) a ete emise a J-45 et est echue a J-15. Elle porte deux relances, par email et par courrier.
+- **Georeperage.** 5 zones : chargement DEMO-P1 et DEMO-P2, stock DEMO-N'Dangara, ponts-bascules DEMO-PB-P1 et DEMO-PB-ND.
+- **Evenements terrain et messages.** Pause, arrivee declaree, demande d'assistance et 4 messages courts. Ils sont saisis sans appareil, emetteur « exemple:saisie-sans-appareil ».
+- **Appareils.**
+  - Une tablette DEMO-TAB-S001 en attente, sans jeton et sans engin.
+  - 3 boitiers GPS d'exemple, actifs mais sans jeton (aucune connexion possible), associes aux camions 0101, 0102 et 0107.
+- **GPS simule.** 765 positions recues par `gps_recevoir` avec le drapeau « simulee » : qualite « aberrante », motif `position_simulee`.
+  - Intelligence flotte les liste parmi les positions aberrantes, avec ce motif.
+  - Suivi GPS (dernieres positions) et Historique des trajets ecartent les positions aberrantes : ils restent vides. Une position simulee n'est jamais montree comme reelle.
+- **Dispatch, jour et nuit.** Aujourd'hui, sur P1 et P2, les deux shifts ont un poste ouvert. On y trouve des voyages termines, en cours, affectes et a affecter. Les 7 jours a venir ont leurs plans de poste, objectifs et plans de shift confirmes, avec 105 voyages planifies.
+- **Documents (recette seulement).** `bash scripts/documents-exemple-recette.sh` genere RAPPORT-JOUR, ETAT-CBG et un ordre de paiement. Avant une purge du jeu sur la recette, lancer `... retirer`.
+  - ETAT-MENS-PROD demande un mois civil complet de fiches validees : le jeu n'en a pas.
+
 ## Ecrans sans donnees d'exemple, et pourquoi
 
-- **Suivi GPS, Intelligence flotte, Historique des trajets, Georeperage** : une position n'est acceptee que d'un appareil reel (tablette, boitier, traceur) ou d'une reprise. Le schema n'a pas de source « simulation » : aucune position n'est fabriquee (CDC 26).
-- **Appareils, Messages des chauffeurs, Evenements terrain** : ces donnees naissent de l'application mobile d'une tablette associee. L'association cree un jeton reel.
+- **Suivi GPS, Historique des trajets** : seules des positions simulees existent (voir les complements). Elles sont qualifiees aberrantes, donc ecartees de ces ecrans.
+
 - **Controles avant depart, Habilitations requises, Evaluation Neemba (criteres), Centre des decisions (regles), Versions minimales d'application** : ce sont des parametres globaux. Ils s'appliqueraient aussi aux engins, chauffeurs et appareils reels : c'est au proprietaire de les definir.
+  - Il n'existe pas de referentiel de types d'engin : `vehicle_type` est une liste fermee, partagee avec les camions reels. Les points de controle et les habilitations requises se reglent par type, et les criteres d'evaluation du loueur sont communs a tous les loueurs.
+  - Aucun reglage ne peut donc etre limite aux camions DEMO.
 - **Plans de site et zones** : il faut la cartographie reelle (import de plans ou de zones).
 - **Documents officiels et facture carburant CBG** : leur numerotation officielle et leurs tables de liens n'ont pas d'identifiant purgeable. Les generer laisserait un trou dans la serie officielle apres la purge. A generer en direct sur la recette.
-- **Relances** : la facture d'exemple n'est echue qu'a J+24, et une relance n'est possible qu'apres l'echeance.
+
