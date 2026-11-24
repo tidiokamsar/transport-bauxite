@@ -2,7 +2,7 @@
 -- provisoire separe, aucune valeur par defaut), messages courts du chauffeur
 -- (catalogue administrateur, porte appareil_synchroniser, idempotence, voyage
 -- derive), position du pneu dans la declaration pneumatique (plan d'essieux),
--- listes de la tablette (migration 20261231120000_charge_messages). Tout est annule.
+-- listes de la tablette (migration 20261231130000_charge_messages). Tout est annule.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
