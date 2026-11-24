@@ -3,6 +3,7 @@ import { demanderConfirmation } from '../ui/confirmation';
 import { Wifi, WifiOff, RefreshCw, AlertCircle, Clock, Send, X, Ban } from 'lucide-react';
 import { offlineManager, ABANDON_PERMIS, type OfflineTransaction, type StatutFile } from '../../lib/offline';
 import { routeListe } from '../ui/routeur';
+import { VoyantReseau } from '../Layout/EtatReseau';
 
 // Libelles des etats de la file (D-154). Aucun etat ne dit « synchronise » :
 // une operation confirmee par le serveur quitte la file.
@@ -45,7 +46,14 @@ const LIBELLES_STOCKAGE: Record<string, string> = {
   chargement: 'chargement',
 };
 
-export default function OfflineIndicator() {
+/**
+ * `entete` (shell, refonte visuelle) : le bouton de la file est pose dans
+ * l'en-tete et son detail s'ouvre en dessous ; sans rien a signaler, le
+ * voyant reseau prend sa place. `flottant` : bouton en bas a droite (ancien
+ * rendu, conserve pour un usage hors shell).
+ */
+export default function OfflineIndicator({ variante = 'flottant' }: { variante?: 'flottant' | 'entete' }) {
+  const enTete = variante === 'entete';
   const [connexion, setConnexion] = useState({ enLigne: navigator.onLine, fileActive: false });
   const [queue, setQueue] = useState<OfflineTransaction[]>([]);
   const [showDetails, setShowDetails] = useState(false);
@@ -96,26 +104,27 @@ export default function OfflineIndicator() {
         )}
       </div>
     )}
-    {/* Bouton flottant : seulement quand il y a quelque chose a dire (hors
-        connexion, saisies en file) ; en ligne sans file, le voyant de
-        l'en-tete suffit (refonte visuelle). */}
+    {/* Bouton de la file : seulement quand il y a quelque chose a dire (hors
+        connexion, saisies en file) ; sinon, dans l'en-tete, le voyant reseau. */}
+    {enTete && toutConfirme && status.total === 0 && !showDetails && <VoyantReseau />}
     {(!toutConfirme || status.total > 0 || showDetails) && (
-    <div className="fixed bottom-4 right-4 z-50">
+    <div className={enTete ? 'relative' : 'fixed bottom-4 right-4 z-50'}>
       <button
         type="button"
         onClick={() => setShowDetails(!showDetails)}
         aria-expanded={showDetails}
-        className={`flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-white shadow-flottant transition-colors ${couleur}`}
+        className={`flex items-center gap-2 text-white transition-colors ${enTete ? 'min-h-10 rounded-md px-2.5 py-1.5 text-sm' : 'min-h-11 rounded-lg px-4 py-2 shadow-flottant'} ${couleur}`}
       >
         {connexion.enLigne ? <Wifi className="w-5 h-5" /> : <WifiOff className="w-5 h-5" />}
-        <span className="font-medium">{libelle}</span>
+        <span className={`font-medium ${enTete ? 'hidden lg:inline' : ''}`}>{libelle}</span>
+        {enTete && <span className="sr-only lg:hidden">{libelle}</span>}
         {status.total > 0 && (
-          <span className="px-2 py-1 bg-white bg-opacity-20 rounded text-sm font-bold">{status.total}</span>
+          <span className="rounded bg-white/20 px-1.5 py-0.5 text-sm font-bold tabular-nums">{status.total}</span>
         )}
       </button>
 
       {showDetails && (
-        <div className="absolute bottom-full right-0 mb-2 w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-bordure bg-surface text-texte shadow-flottant">
+        <div className={`absolute right-0 z-50 w-96 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-bordure bg-surface text-texte shadow-flottant ${enTete ? 'top-full mt-2' : 'bottom-full mb-2'}`}>
           <div className={`px-4 py-3 text-white ${couleur.split(' ')[0]}`}>
             <div className="flex items-center justify-between">
               <span className="font-semibold">

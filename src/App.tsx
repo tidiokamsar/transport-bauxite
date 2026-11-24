@@ -14,7 +14,6 @@ import { GlobalSearchModal } from './components/Search/GlobalSearchModal';
 import { Chargement } from './components/ui/Etats';
 import { BandeauDemonstration } from './components/Layout/BandeauDemonstration';
 import { SiteProvider } from './contexts/SiteContext';
-import OfflineIndicator from './components/Offline/OfflineIndicator';
 import { GardeVersion } from './components/Offline/GardeVersion';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
 import { Embleme } from './components/Brand/Marque';
@@ -145,7 +144,6 @@ const MainApp = () => {
           </main>
         </div>
         <GlobalSearchModal isOpen={recherche} onClose={() => setRecherche(false)} onAllerA={setCurrentView} />
-        <OfflineIndicator />
         <GardeVersion />
         <HoteConfirmation />
       </div>

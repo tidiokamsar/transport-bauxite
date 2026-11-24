@@ -10,7 +10,7 @@ import { useRoute } from '../ui/routeur';
 import { useSite } from '../../contexts/SiteContext';
 import { versionAffichee } from '../../lib/versionAffichee';
 import { onMiseAJour } from '../../lib/miseAJour';
-import { VoyantReseau } from './EtatReseau';
+import OfflineIndicator from '../Offline/OfflineIndicator';
 
 // Barre superieure (refonte visuelle, D-222 proposee : salutation, recherche,
 // site courant, etat du reseau, shift, version, validations, alertes, aide,
@@ -163,7 +163,7 @@ export const TopBar = ({
           <Menu className="h-6 w-6" />
         </button>
       )}
-      <div className="min-w-0 flex-1 px-1">
+      <div className="min-w-[7rem] flex-1 px-1">
         <h1 className="truncate text-base font-bold tracking-tight text-texte sm:text-lg">Bonjour, {prenom}</h1>
         <p className="hidden truncate text-xs text-texte-3 sm:block">
           {sousTitre}<span className="hidden lg:inline"> · <span className="capitalize">{date}</span></span>
@@ -173,10 +173,10 @@ export const TopBar = ({
       <div ref={zoneMenu} className="relative flex items-center gap-1 sm:gap-1.5">
         {onRecherche && (
           <button type="button" onClick={onRecherche}
-            className="hidden min-h-10 items-center gap-2 rounded-md border border-bordure bg-surface-2 px-3 text-sm text-texte-3 transition hover:border-bordure-forte hover:text-texte md:flex xl:w-64">
+            className="hidden min-h-10 items-center gap-2 rounded-md border border-bordure bg-surface-2 px-3 text-sm text-texte-3 transition hover:border-bordure-forte hover:text-texte md:flex 2xl:w-64">
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="sr-only xl:not-sr-only xl:flex-1 xl:text-left">Rechercher...</span>
-            <kbd className="hidden rounded border border-bordure bg-surface px-1.5 py-0.5 font-sans text-xs text-texte-3 xl:inline">Ctrl K</kbd>
+            <span className="sr-only 2xl:not-sr-only 2xl:flex-1 2xl:text-left">Rechercher...</span>
+            <kbd className="hidden rounded border border-bordure bg-surface px-1.5 py-0.5 font-sans text-xs text-texte-3 2xl:inline">Ctrl K</kbd>
           </button>
         )}
 
@@ -186,7 +186,7 @@ export const TopBar = ({
             aria-label="Site courant"
             value={siteId ?? ''}
             onChange={(e) => choisirSite(e.target.value || null)}
-            className="max-w-[9rem] cursor-pointer appearance-none truncate bg-transparent py-2 pr-1 font-semibold text-texte focus:outline-none lg:max-w-[12rem]"
+            className="max-w-[7rem] cursor-pointer appearance-none truncate bg-transparent py-2 pr-1 font-semibold text-texte focus:outline-none lg:max-w-[12rem]"
           >
             <option value="">Tous les sites</option>
             {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -194,14 +194,14 @@ export const TopBar = ({
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-texte-3" aria-hidden="true" />
         </label>
 
-        <VoyantReseau />
+        <OfflineIndicator variante="entete" />
 
-        <span className="hidden min-h-10 items-center gap-2 rounded-md border border-bordure px-3 2xl:flex">
+        <span className="hidden min-h-10 items-center gap-2 rounded-md border border-bordure px-2.5 lg:flex">
           <IconeShift className={`h-5 w-5 ${puce.actif ? 'text-attention-point' : 'text-texte-3'}`} aria-hidden="true" />
           {shifts && shifts.length > 0 ? (
             <button type="button" onClick={() => onAllerA('dispatch')} className="text-left text-sm leading-tight" title="Le shift n'est en cours que s'il est ouvert (Dispatch, onglet Shift)">
               <span className="block font-semibold text-texte">{puce.titre}</span>
-              <span className="block text-xs text-texte-3">{puce.detail}</span>
+              <span className="hidden text-xs text-texte-3 xl:block">{puce.detail}</span>
             </button>
           ) : (
             <button type="button" onClick={() => onAllerA('shifts')} className="text-sm text-texte-2 underline underline-offset-2 hover:text-texte">{puce.titre}</button>
@@ -211,9 +211,9 @@ export const TopBar = ({
         <span
           data-testid="version-entete"
           title={nouvelleVersion ? `${version.detail}. Une nouvelle version est prête : voir le bandeau.` : version.detail}
-          className="relative hidden min-h-10 items-center rounded-md px-2 font-mono text-xs text-texte-3 md:inline-flex"
+          className="relative hidden min-h-10 items-center whitespace-nowrap rounded-md px-2 font-mono text-xs text-texte-3 md:inline-flex"
         >
-          v{version.court}
+          v{version.numero}<span className="hidden xl:inline">{version.commit ? ` · ${version.commit}` : ''}</span>
           {nouvelleVersion && <span className="absolute right-0.5 top-1.5 h-2 w-2 rounded-full bg-action" aria-hidden="true" />}
           {nouvelleVersion && <span className="sr-only"> (nouvelle version disponible)</span>}
         </span>
@@ -257,10 +257,6 @@ export const TopBar = ({
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-md bg-menu-haut text-sm font-bold text-white">
             {(profile?.full_name?.trim().charAt(0) || '?').toUpperCase()}
-          </span>
-          <span className="hidden max-w-[8rem] text-left leading-tight xl:block">
-            <span className="block truncate text-sm font-semibold text-texte">{profile?.full_name}</span>
-            <span className="block truncate text-xs text-texte-3">{LIBELLES_ROLE[profile?.role ?? ''] ?? profile?.role}</span>
           </span>
           <ChevronDown className="hidden h-4 w-4 text-texte-3 sm:block" />
         </button>

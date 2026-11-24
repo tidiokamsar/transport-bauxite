@@ -44,14 +44,14 @@ export const VoyantReseau = () => {
       aria-label={`État du réseau : ${etat.libelle}`}
       data-testid="voyant-reseau"
       data-niveau={etat.niveau}
-      className={`inline-flex min-h-10 items-center gap-2 rounded-md px-2 text-sm font-semibold hover:bg-surface-2 sm:border sm:border-bordure sm:px-3 ${classes}`}
+      className={`inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-md px-2 text-sm font-semibold hover:bg-surface-2 sm:border sm:border-bordure lg:px-3 ${classes}`}
     >
       <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
         {etat.niveau !== 'en_ligne' && <span className={`absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping ${point}`} />}
         <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${point}`} />
       </span>
       <Icone className="hidden h-4 w-4 xl:block" aria-hidden="true" />
-      <span className="hidden whitespace-nowrap sm:inline">{etat.libelle}</span>
+      <span className="hidden whitespace-nowrap lg:inline">{etat.libelle}</span>
     </a>
   );
 };
