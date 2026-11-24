@@ -76,6 +76,8 @@ export interface Profile {
   full_name: string;
   phone: string | null;
   site_id: string | null;
+  /** Perimetre borne par des affectations datees (20261121140000). */
+  perimetre_affecte?: boolean | null;
   created_at: string;
   updated_at: string;
 }

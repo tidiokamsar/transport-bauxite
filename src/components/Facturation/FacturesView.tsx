@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
+import { detailVidePerimetre } from '../../lib/perimetreFinance';
+import { usePerimetreBorne } from '../../lib/usePerimetreBorne';
 import { Provenance, Puce } from '../ui/Panneau';
 import { useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
@@ -37,6 +39,7 @@ const DEFINITION_SERVEUR: DefinitionServeur<Facture> = {
 };
 
 const ListeFactures = () => {
+  const borne = usePerimetreBorne();
   const { profile } = useAuth();
   const estDG = profile?.role === 'director';
   const [aSigner, setASigner] = useState(0);
@@ -96,7 +99,7 @@ const ListeFactures = () => {
       libelleOuverture={(f) => `Fiche ${libelleFacture(f)}`}
       synthese={estDG && aSigner > 0 ? <p className="rounded-lg bg-attention-doux p-3 text-sm font-semibold text-orange-900">{aSigner} facture(s) attendent votre signature.</p> : undefined}
       nomExport="factures"
-      vide={{ message: 'Aucune facture', detail: 'Les factures naissent d\'une réconciliation mensuelle clôturée.' }}
+      vide={{ message: 'Aucune facture', detail: detailVidePerimetre('Les factures naissent d\'une réconciliation mensuelle clôturée.', borne) }}
       onActualiser={charger}
       provenance={<Provenance source="factures générées depuis les réconciliations clôturées, au tarif du contrat en vigueur ; circuit de signature tracé" heure={heure} />}
     />

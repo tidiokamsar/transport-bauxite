@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { PageListe } from '../ui/PageListe';
+import { detailVidePerimetre } from '../../lib/perimetreFinance';
+import { usePerimetreBorne } from '../../lib/usePerimetreBorne';
 import { Provenance, Puce } from '../ui/Panneau';
 import { useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
@@ -24,6 +26,7 @@ export const RecouvrementView = () => {
 const jour = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR') : '—');
 
 const ListeCreances = () => {
+  const borne = usePerimetreBorne();
   const [creances, setCreances] = useState<Creance[] | null>(null);
   const [clients, setClients] = useState<Map<string, string>>(new Map());
   const [erreur, setErreur] = useState('');
@@ -95,7 +98,7 @@ const ListeCreances = () => {
       libelleOuverture={(x) => `Créance ${x.numero}`}
       synthese={synthese}
       nomExport="creances"
-      vide={{ message: 'Aucune créance', detail: 'Les créances naissent des factures émises.' }}
+      vide={{ message: 'Aucune créance', detail: detailVidePerimetre('Les créances naissent des factures émises.', borne) }}
       onActualiser={charger}
       provenance={<Provenance source="factures émises, avoirs émis, encaissements saisis, relances ; retard = jours depuis l'échéance tant qu'un reste est dû" heure={heure} />}
     />
