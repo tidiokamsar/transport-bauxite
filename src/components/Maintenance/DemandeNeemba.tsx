@@ -67,28 +67,28 @@ export const ImpressionFicheDemandeNeemba = ({ immobilisationId }: { immobilisat
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-stone-900">Demande d'intervention à Neemba (FM)</h1>
-        <p className="text-stone-500">Remplie par le chef de maintenance au moment de la demande (heure, canal, panne, référence Neemba), saisie dans « Interventions Neemba », validée par une autre personne. La demande n'est enregistrée qu'à cette validation.</p>
-        <a href={routeDetail(VUE_IMMOBILISATIONS, immobilisationId)} className="text-sm font-medium text-stone-600 hover:underline">Retour à l'immobilisation</a>
+        <h1 className="text-2xl font-black text-texte">Demande d'intervention à Neemba (FM)</h1>
+        <p className="text-texte-3">Remplie par le chef de maintenance au moment de la demande (heure, canal, panne, référence Neemba), saisie dans « Interventions Neemba », validée par une autre personne. La demande n'est enregistrée qu'à cette validation.</p>
+        <a href={routeDetail(VUE_IMMOBILISATIONS, immobilisationId)} className="text-sm font-medium text-texte-2 hover:underline">Retour à l'immobilisation</a>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-      {!peutEcrire && <p role="status" className="rounded-lg bg-stone-100 p-3 text-sm text-stone-600">Droit d'écriture sur la maintenance requis pour imprimer une fiche.</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {!peutEcrire && <p role="status" className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">Droit d'écriture sur la maintenance requis pour imprimer une fiche.</p>}
       {immo && (
         <Panneau titre="Immobilisation d'origine">
-          <p className="text-sm text-stone-700">
+          <p className="text-sm text-texte-2">
             {engin || 'Engin'} · {CAUSES[immo.cause as keyof typeof CAUSES] ?? immo.cause} depuis le {new Date(immo.debut).toLocaleString('fr-FR')} · {immo.description}
             {' '}· imputation {IMPUTATIONS[immo.imputation]?.libelle ?? immo.imputation}
           </p>
           {active && (
-            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-stone-700">
+            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-texte-2">
               Fiche active : <LienFiche ficheId={active.id} numero={active.numero} peutEcrire={peutEcrire} /> <EtatFiche etat={active.etat} />
-              <span className="text-stone-500">(une seule par immobilisation : imprimer donne une copie du même numéro)</span>
+              <span className="text-texte-3">(une seule par immobilisation : imprimer donne une copie du même numéro)</span>
             </p>
           )}
-          {!active && immo.statut !== 'ouverte' && <p className="mt-2 text-sm text-stone-600">Immobilisation {immo.statut === 'cloturee' ? 'clôturée' : 'annulée'} : aucune demande à imprimer.</p>}
-          {!active && immo.statut === 'ouverte' && immo.imputation === 'exploitant' && <p className="mt-2 text-sm text-stone-600">Immobilisation imputée à l'exploitant : pas d'intervention Neemba.</p>}
-          {!active && intervention && <p className="mt-2 text-sm text-stone-600">Intervention {intervention} déjà demandée pour cette immobilisation.</p>}
-          <label className="mt-3 flex max-w-sm flex-col text-sm font-medium text-stone-700">Destinataire de la feuille
+          {!active && immo.statut !== 'ouverte' && <p className="mt-2 text-sm text-texte-2">Immobilisation {immo.statut === 'cloturee' ? 'clôturée' : 'annulée'} : aucune demande à imprimer.</p>}
+          {!active && immo.statut === 'ouverte' && immo.imputation === 'exploitant' && <p className="mt-2 text-sm text-texte-2">Immobilisation imputée à l'exploitant : pas d'intervention Neemba.</p>}
+          {!active && intervention && <p className="mt-2 text-sm text-texte-2">Intervention {intervention} déjà demandée pour cette immobilisation.</p>}
+          <label className="mt-3 flex max-w-sm flex-col text-sm font-medium text-texte-2">Destinataire de la feuille
             <input value={agent} onChange={(e) => setAgent(e.target.value)} placeholder="Chef de maintenance (facultatif)" className={CHAMP_FENETRE} />
           </label>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -96,7 +96,7 @@ export const ImpressionFicheDemandeNeemba = ({ immobilisationId }: { immobilisat
               className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
               <Printer className="h-4 w-4" /> {active ? 'Réimprimer (copie)' : 'Imprimer la fiche'}
             </button>
-            <a href={routeSaisieDemandeNeemba(active?.numero)} className="flex items-center gap-2 rounded-xl border border-stone-200 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">
+            <a href={routeSaisieDemandeNeemba(active?.numero)} className="flex items-center gap-2 rounded-xl border border-bordure px-4 py-2 text-sm font-semibold text-texte-2 hover:bg-surface-2">
               <ScanLine className="h-4 w-4" /> Saisir la fiche
             </a>
           </div>

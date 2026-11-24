@@ -53,7 +53,7 @@ const ListeCreances = () => {
     { id: 'reste', libelle: 'Reste', valeur: (x) => Number(x.reste), alignement: 'droite',
       rendu: (x) => (Number(x.reste) <= 0 ? <Puce teinte="vert">Soldée</Puce> : <b>{montant(x.reste, x.devise)}</b>) },
     { id: 'echeance', libelle: 'Échéance', valeur: (x) => x.date_echeance,
-      rendu: (x) => <>{jour(x.date_echeance)}{(x.jours_retard ?? 0) > 0 && <span className="ml-1 font-semibold text-red-700">({x.jours_retard} j de retard)</span>}</> },
+      rendu: (x) => <>{jour(x.date_echeance)}{(x.jours_retard ?? 0) > 0 && <span className="ml-1 font-semibold text-danger-texte">({x.jours_retard} j de retard)</span>}</> },
     { id: 'relance', libelle: 'Dernière relance', valeur: (x) => (x.derniere_relance_niveau ? `${NIVEAUX_RELANCE[x.derniere_relance_niveau]} le ${jour(x.derniere_relance_le)}` : null) },
   ], [clients]);
 
@@ -78,9 +78,9 @@ const ListeCreances = () => {
 
   const synthese = (
     <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Synthèse des créances">
-      <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte"><p className="text-sm text-stone-500">Factures non soldées</p><p className="text-2xl font-black">{creances ? totaux.nombre : '—'}</p></div>
-      <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte"><p className="text-sm text-stone-500">Reste dû</p><p className="text-lg font-black">{[...totaux.parDevise].map(([d, t]) => montant(t.reste, d)).join(' · ') || '—'}</p></div>
-      <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte"><p className="text-sm text-stone-500">En retard ({totaux.enRetard})</p><p className="text-lg font-black text-red-700">{[...totaux.parDevise].filter(([, t]) => t.retard > 0).map(([d, t]) => montant(t.retard, d)).join(' · ') || '—'}</p></div>
+      <div className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte"><p className="text-sm text-texte-3">Factures non soldées</p><p className="text-2xl font-black">{creances ? totaux.nombre : '—'}</p></div>
+      <div className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte"><p className="text-sm text-texte-3">Reste dû</p><p className="text-lg font-black">{[...totaux.parDevise].map(([d, t]) => montant(t.reste, d)).join(' · ') || '—'}</p></div>
+      <div className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte"><p className="text-sm text-texte-3">En retard ({totaux.enRetard})</p><p className="text-lg font-black text-danger-texte">{[...totaux.parDevise].filter(([, t]) => t.retard > 0).map(([d, t]) => montant(t.retard, d)).join(' · ') || '—'}</p></div>
     </section>
   );
 

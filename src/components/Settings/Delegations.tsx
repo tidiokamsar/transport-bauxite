@@ -6,6 +6,7 @@ import {
   LIBELLES_MODULES, LIBELLES_NIVEAU_DELEGATION, LIBELLES_STATUT_DELEGATION, MODULES_NON_DELEGABLES,
   delegationRevocable, erreurDelegation, libelleModule, type StatutDelegation,
 } from './organisation';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Delegations temporaires (D-064, D-082) : un utilisateur delegue son droit
 // d'ecriture ou d'approbation sur un module, pour une periode
@@ -22,7 +23,7 @@ interface Delegation {
 interface Compte { id: string; full_name: string; role: string }
 
 const TEINTES: Record<StatutDelegation, TeintePuce> = { active: 'vert', a_venir: 'bleu', expiree: 'gris', revoquee: 'rouge', sans_effet: 'orange' };
-const CHAMP = 'rounded border border-stone-300 px-3 py-2 text-sm';
+const CHAMP = 'rounded border border-bordure-forte px-3 py-2 text-sm';
 const VIDE = { delegue: '', module: '', niveau: 'ecriture', debut: '', fin: '', motif: '' };
 const dateHeure = (x: string) => new Date(x).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -89,14 +90,14 @@ export const Delegations = ({ administration = false }: { administration?: boole
   return (
     <div className="space-y-6">
       <Panneau titre="Déléguer un droit">
-        <p className="mb-4 text-sm text-stone-500">
+        <p className="mb-4 text-sm text-texte-3">
           Vous déléguez le droit d'écriture ou d'approbation que vous détenez en propre sur un module, pour une période datée qui commence au plus tôt maintenant. Le délégué agit en son nom,
           reste soumis à la séparation des tâches et à son propre périmètre de sites, qui doit être compris dans le vôtre : il n'approuve ni ses actes ni les vôtres, et vous n'approuvez pas ce qu'il a fait pendant la délégation.
           L'approbation déléguée ne donne pas l'écriture ; la signature des factures reste au Directeur Général. La lecture du module n'est déléguée que si vous la détenez. L'administration ne se délègue pas.
         </p>
-        {erreurDelegations && <p role="alert" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Les délégations reçues n'ont pas pu être chargées ({erreurDelegations}) : les menus peuvent ne pas refléter vos droits. Le serveur reste seul juge.</p>}
-        {erreur && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-        {message && <p role="status" className="mb-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+        {erreurDelegations && <p role="alert" className="mb-3 rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">Les délégations reçues n'ont pas pu être chargées ({erreurDelegations}) : les menus peuvent ne pas refléter vos droits. Le serveur reste seul juge.</p>}
+        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        {message && <p role="status" className="mb-3 rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
         <div className="grid gap-3 md:grid-cols-3">
           <label className="text-sm">Délégué
             <select aria-label="Compte délégué" value={f.delegue} onChange={(e) => setF({ ...f, delegue: e.target.value })} className={`mt-1 w-full ${CHAMP}`}>
@@ -126,41 +127,41 @@ export const Delegations = ({ administration = false }: { administration?: boole
             <input aria-label="Motif de la délégation" value={f.motif} onChange={(e) => setF({ ...f, motif: e.target.value })} className={`mt-1 w-full ${CHAMP}`} />
           </label>
         </div>
-        <button disabled={busy} onClick={deleguer} className="mt-3 rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Déléguer</button>
+        <button disabled={busy} onClick={deleguer} className="mt-3 rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Déléguer</button>
       </Panneau>
 
       <Panneau titre={titre}>
         {lignes === null ? <p className="text-sm">Chargement…</p> : lignes.length === 0 ? <SansDonnees message="Aucune délégation" /> : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b text-left text-stone-500">
-                <th className="py-2 pr-3">Délégant</th><th className="py-2 pr-3">Délégué</th><th className="py-2 pr-3">Droit</th>
-                <th className="py-2 pr-3">Période</th><th className="py-2 pr-3">Statut</th><th className="py-2 pr-3">Motif</th><th className="py-2">Action</th>
+            <table className={TABLEAU}>
+              <thead><tr className="border-b text-left text-texte-3">
+                <th className={ENTETE_COLONNE}>Délégant</th><th className={ENTETE_COLONNE}>Délégué</th><th className={ENTETE_COLONNE}>Droit</th>
+                <th className={ENTETE_COLONNE}>Période</th><th className={ENTETE_COLONNE}>Statut</th><th className={ENTETE_COLONNE}>Motif</th><th className={ENTETE_COLONNE}>Action</th>
               </tr></thead>
               <tbody>
                 {lignes.map((d) => {
                   const peutRevoquer = delegationRevocable(d.statut) && (estAdmin || d.delegant === profile?.id);
                   return (
-                    <tr key={d.id} className="border-b border-stone-100 align-top">
-                      <td className="py-2 pr-3">{d.delegant_nom ?? d.delegant}</td>
-                      <td className="py-2 pr-3">{d.delegue_nom ?? d.delegue}</td>
-                      <td className="py-2 pr-3">{LIBELLES_NIVEAU_DELEGATION[d.niveau] ?? d.niveau} · {libelleModule(d.module)}</td>
-                      <td className="py-2 pr-3">{dateHeure(d.debut)} au {dateHeure(d.fin)}</td>
-                      <td className="py-2 pr-3"><Puce teinte={TEINTES[d.statut]}>{LIBELLES_STATUT_DELEGATION[d.statut]}</Puce></td>
-                      <td className="py-2 pr-3">
+                    <tr key={d.id} className={`${LIGNE_TABLEAU} align-top`}>
+                      <td className={CELLULE}>{d.delegant_nom ?? d.delegant}</td>
+                      <td className={CELLULE}>{d.delegue_nom ?? d.delegue}</td>
+                      <td className={CELLULE}>{LIBELLES_NIVEAU_DELEGATION[d.niveau] ?? d.niveau} · {libelleModule(d.module)}</td>
+                      <td className={CELLULE}>{dateHeure(d.debut)} au {dateHeure(d.fin)}</td>
+                      <td className={CELLULE}><Puce teinte={TEINTES[d.statut]}>{LIBELLES_STATUT_DELEGATION[d.statut]}</Puce></td>
+                      <td className={CELLULE}>
                         {d.motif}
-                        {d.revoquee_le && <p className="text-xs text-stone-500">Révoquée le {dateHeure(d.revoquee_le)} par {d.revoquee_par_nom ?? '-'} : {d.motif_revocation}</p>}
+                        {d.revoquee_le && <p className="text-xs text-texte-3">Révoquée le {dateHeure(d.revoquee_le)} par {d.revoquee_par_nom ?? '-'} : {d.motif_revocation}</p>}
                       </td>
-                      <td className="py-2">
+                      <td className={CELLULE}>
                         {peutRevoquer && (revocation?.id === d.id ? (
                           <div className="flex flex-wrap gap-2">
                             <input aria-label="Motif de la révocation" placeholder="Motif" value={revocation.motif}
                               onChange={(e) => setRevocation({ ...revocation, motif: e.target.value })} className={CHAMP} />
-                            <button disabled={busy} onClick={revoquer} className="rounded-lg bg-red-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Révoquer</button>
-                            <button onClick={() => setRevocation(null)} className="rounded-lg border border-stone-300 px-3 py-2 text-xs">Retour</button>
+                            <button disabled={busy} onClick={revoquer} className="rounded-lg bg-danger px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Révoquer</button>
+                            <button onClick={() => setRevocation(null)} className="rounded-lg border border-bordure-forte px-3 py-2 text-xs">Retour</button>
                           </div>
                         ) : (
-                          <button onClick={() => setRevocation({ id: d.id, motif: '' })} className="rounded-lg border border-red-300 px-3 py-1 text-xs text-red-700">Révoquer</button>
+                          <button onClick={() => setRevocation({ id: d.id, motif: '' })} className="rounded-lg border border-danger-point/50 px-3 py-1 text-xs text-danger-texte">Révoquer</button>
                         ))}
                       </td>
                     </tr>
@@ -170,7 +171,7 @@ export const Delegations = ({ administration = false }: { administration?: boole
             </table>
           </div>
         )}
-        <p className="mt-3 text-xs text-stone-500">« Sans effet » : période en cours, mais le délégant ne détient plus le droit, le délégué est inactif ou restreint par l'administrateur, ou son périmètre de sites dépasse celui du délégant.</p>
+        <p className="mt-3 text-xs text-texte-3">« Sans effet » : période en cours, mais le délégant ne détient plus le droit, le délégué est inactif ou restreint par l'administrateur, ou son périmètre de sites dépasse celui du délégant.</p>
       </Panneau>
     </div>
   );

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Dossier financier (D-125) : chaine contrat -> versions appliquees (D-193) ->
 // decompte -> lignes et regles -> pieces -> facture -> avoirs -> encaissements
@@ -43,37 +44,37 @@ export const DossierFinancier = ({ factureId }: { factureId: string }) => {
     });
   }, [factureId]);
 
-  if (erreur) return <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>;
-  if (!dossier) return <p role="status" className="text-sm text-stone-500">Chargement du dossier financier…</p>;
+  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>;
+  if (!dossier) return <p role="status" className="text-sm text-texte-3">Chargement du dossier financier…</p>;
   if (!dossier.lisible) return <SansDonnees message="Dossier non lisible" detail="Vos droits ne permettent pas de lire cette facture." />;
 
   const s = dossier.solde;
   return (
     <div className="space-y-4">
       <Panneau titre="Solde">
-        <p className="text-2xl font-black text-stone-900">{montant(s.solde, s.devise)}</p>
-        <p className="text-sm text-stone-600">TTC {montant(s.montant_ttc, s.devise)} · encaissé {montant(s.encaisse, s.devise)} · avoirs {montant(s.avoirs, s.devise)}</p>
-        <p className="mt-1 text-xs text-stone-500">{s.regle}. Source : {s.source}.</p>
+        <p className="text-2xl font-black text-texte">{montant(s.solde, s.devise)}</p>
+        <p className="text-sm text-texte-2">TTC {montant(s.montant_ttc, s.devise)} · encaissé {montant(s.encaisse, s.devise)} · avoirs {montant(s.avoirs, s.devise)}</p>
+        <p className="mt-1 text-xs text-texte-3">{s.regle}. Source : {s.source}.</p>
       </Panneau>
 
       <Panneau titre="Contrat et versions appliquées">
         {dossier.contrat ? (
           <div className="text-sm">
             <p className="font-semibold">{dossier.contrat.reference} · {dossier.contrat.intitule}</p>
-            <p className="text-stone-600">Contrepartie : {dossier.contrat.contrepartie}</p>
+            <p className="text-texte-2">Contrepartie : {dossier.contrat.contrepartie}</p>
             {(dossier.contrat.versions_appliquees ?? []).length > 0 ? (
-              <ul className="mt-1 space-y-0.5 text-stone-600" aria-label="Versions du contrat appliquées">
+              <ul className="mt-1 space-y-0.5 text-texte-2" aria-label="Versions du contrat appliquées">
                 {(dossier.contrat.versions_appliquees ?? []).map((v) => (
                   <li key={`${v.numero}-${v.date_effet}`}>
                     Version {v.numero} en vigueur au {date(v.date_effet)}{v.resume ? ` · ${v.resume}` : ''}
                     {v.lignes > 0 ? ` · ${v.lignes} ligne(s), ${montant(v.montant_ht, dossier.facture.devise)} HT` : ''}
-                    <span className="block text-xs text-stone-500">Base : {v.base}</span>
+                    <span className="block text-xs text-texte-3">Base : {v.base}</span>
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-orange-800">Aucune version contractuelle portée par les lignes ni applicable à la date d’émission.</p>}
+            ) : <p className="text-action-doux-texte">Aucune version contractuelle portée par les lignes ni applicable à la date d’émission.</p>}
             {(dossier.contrat.lignes_sans_version ?? 0) > 0 && (
-              <p className="text-xs text-orange-800">{dossier.contrat.lignes_sans_version} ligne(s) sans version du contrat.</p>
+              <p className="text-xs text-action-doux-texte">{dossier.contrat.lignes_sans_version} ligne(s) sans version du contrat.</p>
             )}
           </div>
         ) : <SansDonnees message="Aucun contrat rattaché" />}
@@ -91,18 +92,18 @@ export const DossierFinancier = ({ factureId }: { factureId: string }) => {
       <Panneau titre="Lignes et règles contractuelles">
         {dossier.lignes.length === 0 ? <SansDonnees message="Aucune ligne" /> : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm" aria-label="Lignes de la facture">
-              <thead><tr className="border-b border-stone-200 text-left text-stone-500">
-                <th className="py-2">Désignation</th><th>Quantité</th><th>Prix unitaire</th><th>Montant</th><th>Version</th><th>Règle</th>
+            <table className={TABLEAU} aria-label="Lignes de la facture">
+              <thead><tr className="border-b border-bordure text-left text-texte-3">
+                <th className={ENTETE_COLONNE}>Désignation</th><th className={ENTETE_COLONNE}>Quantité</th><th className={ENTETE_COLONNE}>Prix unitaire</th><th className={ENTETE_COLONNE}>Montant</th><th className={ENTETE_COLONNE}>Version</th><th className={ENTETE_COLONNE}>Règle</th>
               </tr></thead>
               <tbody>{dossier.lignes.map((l) => (
-                <tr key={l.id} className="border-b border-stone-100">
-                  <td className="py-1.5">{l.libelle}</td>
-                  <td>{formatNombre(Number(l.quantite))} {l.unite}</td>
-                  <td>{montant(l.prix_unitaire, s.devise)}</td>
-                  <td>{montant(l.montant, s.devise)}</td>
-                  <td className="text-xs">{l.contrat_version ? `v${l.contrat_version.numero} (${date(l.contrat_version.date_effet)})` : '—'}</td>
-                  <td className="text-xs">{l.clause ? `${l.clause.libelle}${l.clause.article ? ` (art. ${l.clause.article})` : ''}` : '—'}</td>
+                <tr key={l.id} className={LIGNE_TABLEAU}>
+                  <td className={CELLULE}>{l.libelle}</td>
+                  <td className={CELLULE}>{formatNombre(Number(l.quantite))} {l.unite}</td>
+                  <td className={CELLULE}>{montant(l.prix_unitaire, s.devise)}</td>
+                  <td className={CELLULE}>{montant(l.montant, s.devise)}</td>
+                  <td className={`${CELLULE} text-xs`}>{l.contrat_version ? `v${l.contrat_version.numero} (${date(l.contrat_version.date_effet)})` : '—'}</td>
+                  <td className={`${CELLULE} text-xs`}>{l.clause ? `${l.clause.libelle}${l.clause.article ? ` (art. ${l.clause.article})` : ''}` : '—'}</td>
                 </tr>
               ))}</tbody>
             </table>
@@ -111,7 +112,7 @@ export const DossierFinancier = ({ factureId }: { factureId: string }) => {
         {dossier.regles_calculees.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm">
             {dossier.regles_calculees.map((r) => (
-              <li key={r.id} className="rounded-lg border border-stone-200 p-2">
+              <li key={r.id} className="rounded-lg border border-bordure p-2">
                 <b>{r.libelle}</b> · {r.type_clause} · calculé {montant(r.montant_calcule_ht, s.devise)} · proposé {montant(r.montant_propose_ht, s.devise)}
                 {r.raison ? ` · ${r.raison}` : ''}
               </li>

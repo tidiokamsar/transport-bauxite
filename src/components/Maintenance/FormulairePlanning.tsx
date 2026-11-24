@@ -94,7 +94,7 @@ export const FormulairePlanning = ({ planning, chargement, erreurChargement }: {
           <input value={f.description} onChange={(e) => poser('description', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
         {location && (
-          <p className="text-sm text-amber-800 sm:col-span-2">
+          <p className="text-sm text-attention-texte sm:col-span-2">
             Cet engin figure au contrat de location {location.reference} ({location.contrepartie}) : sa maintenance relève du loueur.
           </p>
         )}

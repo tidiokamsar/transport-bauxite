@@ -68,20 +68,20 @@ export const DocumentsFiche = ({ ficheId, typeFiche, etatFiche, peutEcrire }: { 
       <Panneau titre="Documents de la fiche">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {peutEcrire && modele && (
-            <button onClick={generer} disabled={enCours} className="flex items-center gap-2 rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            <button onClick={generer} disabled={enCours} className="flex items-center gap-2 rounded-lg bg-action-survol px-3 py-2 text-sm font-semibold text-action-texte disabled:opacity-50">
               <FilePlus2 className="h-4 w-4" /> Générer {modele}
             </button>
           )}
           {peutEcrire && modele && (
-            <button onClick={gabaritVierge} disabled={enCours} className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm">Gabarit vierge (sans numéro)</button>
+            <button onClick={gabaritVierge} disabled={enCours} className="rounded-lg border border-bordure bg-surface px-3 py-2 text-sm">Gabarit vierge (sans numéro)</button>
           )}
-          <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+          <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
         </div>
-        <p className="mb-2 text-xs text-stone-500">Le document est une photographie des données autorisées ; il ne remplace pas la fiche. La signature manuscrite sur papier reste valable : déposer le document signé puis le rattacher.</p>
-        {erreur && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-        {message && <p role="status" className="mb-2 rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+        <p className="mb-2 text-xs text-texte-3">Le document est une photographie des données autorisées ; il ne remplace pas la fiche. La signature manuscrite sur papier reste valable : déposer le document signé puis le rattacher.</p>
+        {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        {message && <p role="status" className="mb-2 rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
-        {docs === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
+        {docs === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
           : docs.length === 0 ? <SansDonnees message="Aucun document" detail="Générer un document à partir de cette fiche." />
             : (
               <ul className="space-y-2">
@@ -89,16 +89,16 @@ export const DocumentsFiche = ({ ficheId, typeFiche, etatFiche, peutEcrire }: { 
                   const st = STATUTS_DOCUMENT[doc.statut] ?? { texte: doc.statut, teinte: 'gris' as const };
                   const ouvertIci = ouvert === doc.id;
                   return (
-                    <li key={doc.id} className="rounded-lg border border-stone-200 p-3">
+                    <li key={doc.id} className="rounded-lg border border-bordure p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <p className="font-semibold">{doc.document_number} · {doc.title}</p>
-                          <p className="text-xs text-stone-500">{doc.modele_code} · généré le {new Date(doc.genere_le).toLocaleString('fr-FR')}</p>
+                          <p className="text-xs text-texte-3">{doc.modele_code} · généré le {new Date(doc.genere_le).toLocaleString('fr-FR')}</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <Puce teinte={st.teinte}>{st.texte}</Puce>
-                          <button onClick={() => { setCopie(null); setApercu(doc.id); }} className="flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs"><Printer className="h-3 w-3" /> Aperçu / imprimer</button>
-                          <button onClick={() => setOuvert(ouvertIci ? null : doc.id)} className="rounded border border-stone-300 px-2 py-1 text-xs">{ouvertIci ? 'Fermer' : 'Actions'}</button>
+                          <button onClick={() => { setCopie(null); setApercu(doc.id); }} className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><Printer className="h-3 w-3" /> Aperçu / imprimer</button>
+                          <button onClick={() => setOuvert(ouvertIci ? null : doc.id)} className="rounded border border-bordure-forte px-2 py-1 text-xs">{ouvertIci ? 'Fermer' : 'Actions'}</button>
                         </div>
                       </div>
                       {ouvertIci && (

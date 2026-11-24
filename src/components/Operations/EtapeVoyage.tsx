@@ -124,7 +124,7 @@ export const EtapeVoyage = ({ id, vers }: { id: string; vers: string }) => {
         </div>
       )}
       {cible === 'DELIVERED' && etat === 'UNLOADING' && (
-        <p role="note" className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800">
+        <p role="note" className="rounded-lg bg-attention-doux p-2 text-sm text-attention-texte">
           Le numéro du ticket CBG se note sur la fiche FR ; le voyage compte pour la facture quand la fiche est validée et que le relevé CBG porte ce ticket.
         </p>
       )}

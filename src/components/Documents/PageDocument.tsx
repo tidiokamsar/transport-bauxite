@@ -74,7 +74,7 @@ export const PageDocument = ({ id, vue = 'reports', module = 'Rapports' }: { id:
         titre={payload?.modele.nom} statut={st ? { libelle: st.texte, teinte: st.teinte } : null}
         chargement={chargement} erreur={erreur} introuvable={!chargement && !ligne && !erreur}
         resume={ligne && (
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-texte-2">
             {FAMILLES[payload?.famille ?? ''] ?? payload?.famille} · site {ligne.site ?? 'tous'} · période du {jour(ligne.periode_du)} au {jour(ligne.periode_au)}
             {payload ? ` · modèle ${payload.modele.code} v${payload.modele.version}` : ''}{(payload?.version ?? 1) > 1 ? ` · version ${payload?.version}` : ''}
           </p>
@@ -82,27 +82,27 @@ export const PageDocument = ({ id, vue = 'reports', module = 'Rapports' }: { id:
         onglets={[
           { id: 'circuit', libelle: 'Circuit et actions', contenu: (
             <div className="space-y-4">
-              {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+              {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
               <Panneau titre="Circuit de validation" action={
-                <button onClick={() => { setCopie(null); setApercu(true); }} className="flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-1.5 text-sm"><Printer className="h-4 w-4" /> Aperçu / imprimer</button>
+                <button onClick={() => { setCopie(null); setApercu(true); }} className="flex items-center gap-1 rounded-lg border border-bordure-forte px-3 py-1.5 text-sm"><Printer className="h-4 w-4" /> Aperçu / imprimer</button>
               }>
                 {ligne?.etape_en_attente
-                  ? <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">En attente : <b>{ligne.etape_en_attente}</b> ({ligne.etape_type === 'visa' ? 'visa' : 'signature'}), rôle attendu : <b>{libelleRole(ligne.role_attendu)}</b>{ligne.cachet_attendu && ligne.cachet_attendu !== 'aucun' ? `, cachet ${ligne.cachet_attendu === 'physique' ? 'physique' : 'électronique interne'} exigé` : ''}.</p>
-                  : ligne?.statut === 'attente_retour' ? <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Signé : déposer le scan du papier signé et cacheté, puis le rattacher. L'archivage exige ce retour et son contrôle conforme.</p>
+                  ? <p className="mb-3 rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">En attente : <b>{ligne.etape_en_attente}</b> ({ligne.etape_type === 'visa' ? 'visa' : 'signature'}), rôle attendu : <b>{libelleRole(ligne.role_attendu)}</b>{ligne.cachet_attendu && ligne.cachet_attendu !== 'aucun' ? `, cachet ${ligne.cachet_attendu === 'physique' ? 'physique' : 'électronique interne'} exigé` : ''}.</p>
+                  : ligne?.statut === 'attente_retour' ? <p className="mb-3 rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">Signé : déposer le scan du papier signé et cacheté, puis le rattacher. L'archivage exige ce retour et son contrôle conforme.</p>
                     : null}
                 {circuit.length === 0 ? <SansDonnees message="Aucune étape" /> : (
                   <ol className="space-y-1 text-sm">
                     {circuit.map((e) => (
                       <li key={e.ordre} className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold">{e.ordre}. {e.libelle}</span>
-                        <span className="text-stone-500">{libelleRole(e.role)} · {e.type === 'visa' ? 'visa' : 'signature'}{e.cachet && e.cachet !== 'aucun' ? ` · cachet ${e.cachet === 'physique' ? 'physique' : 'électronique interne'}` : ''}</span>
+                        <span className="text-texte-3">{libelleRole(e.role)} · {e.type === 'visa' ? 'visa' : 'signature'}{e.cachet && e.cachet !== 'aucun' ? ` · cachet ${e.cachet === 'physique' ? 'physique' : 'électronique interne'}` : ''}</span>
                         <Puce teinte={e.etat === 'signe' ? 'vert' : e.etat === 'en_attente' ? 'gris' : 'rouge'}>{e.etat === 'signe' ? 'fait' : e.etat === 'en_attente' ? 'en attente' : e.etat === 'refuse' ? 'refusé' : 'renvoyé'}</Puce>
                       </li>
                     ))}
                   </ol>
                 )}
-                {ligne?.original_id && <p className="mt-2 text-xs"><a className="text-orange-800 hover:underline" href={routeDetail(vue, ligne.original_id)}>Version précédente</a></p>}
-                {ligne?.remplace_par && <p className="mt-2 text-xs"><a className="text-orange-800 hover:underline" href={routeDetail(vue, ligne.remplace_par)}>Nouvelle version</a></p>}
+                {ligne?.original_id && <p className="mt-2 text-xs"><a className="text-action-doux-texte hover:underline" href={routeDetail(vue, ligne.original_id)}>Version précédente</a></p>}
+                {ligne?.remplace_par && <p className="mt-2 text-xs"><a className="text-action-doux-texte hover:underline" href={routeDetail(vue, ligne.remplace_par)}>Nouvelle version</a></p>}
               </Panneau>
               {ligne && (
                 <Panneau titre="Actions">

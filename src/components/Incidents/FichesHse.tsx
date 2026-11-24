@@ -36,13 +36,13 @@ export const PageFicheHse = ({ action, requete }: { action: string; requete: Rec
 /** Boutons du module : imprimer une FEV ou une FACC, saisir une fiche. */
 export const BoutonsFichesHse = () => (
   <div className="flex flex-wrap gap-2">
-    <a href={routeImpressionFicheHse('fev')} className="flex items-center gap-2 rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white">
+    <a href={routeImpressionFicheHse('fev')} className="flex items-center gap-2 rounded-lg bg-action-survol px-3 py-2 text-sm font-semibold text-action-texte">
       <Printer className="h-4 w-4" /> Imprimer une fiche de constat (FEV)
     </a>
-    <a href={routeImpressionFicheHse('facc')} className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900">
+    <a href={routeImpressionFicheHse('facc')} className="flex items-center gap-2 rounded-lg border border-action/30 bg-action-doux px-3 py-2 text-sm font-semibold text-action-doux-texte">
       <Printer className="h-4 w-4" /> Imprimer un rapport d'accident (FACC)
     </a>
-    <a href={routeSaisieFiche(VUE_INCIDENTS)} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700">
+    <a href={routeSaisieFiche(VUE_INCIDENTS)} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm font-semibold text-texte-2">
       <ScanLine className="h-4 w-4" /> Saisir une fiche
     </a>
   </div>

@@ -19,6 +19,7 @@ import {
 } from './reconciliation';
 import { BadgeVerite } from '../ui/Verite';
 import type { NiveauVerite } from '../ui/niveauxVerite';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Fiche d'une reconciliation (D-029, D-090) : parametres et comptes,
 // lignes (voyages, pesees, tickets, fiches, anomalies, decisions motivees),
@@ -140,7 +141,7 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
                 </div>
               ))}
             </section>
-            {comptes.a_examiner > 0 && ouverte && <p className="rounded-lg bg-attention-doux p-3 text-sm text-orange-900">Clôture impossible : {comptes.a_examiner} ligne(s) à examiner (onglet Lignes).</p>}
+            {comptes.a_examiner > 0 && ouverte && <p className="rounded-lg bg-attention-doux p-3 text-sm text-action-doux-texte">Clôture impossible : {comptes.a_examiner} ligne(s) à examiner (onglet Lignes).</p>}
             <Informations groupes={[
               { titre: 'Paramètres', champs: [['Contrat', contrat ? `${contrat.reference} · ${contrat.contrepartie}` : null], ['Base de tonnage', BASES[r.base_tonnage] ?? r.base_tonnage],
                 ['Tolérance d\'écart', `${formatNombre(Number(r.tolerance_ecart_pct), 1)} %`],
@@ -157,7 +158,7 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
               <div className="flex flex-wrap gap-1 text-sm">
                 {FILTRES_LIGNES.map((s) => (
                   <button key={s} type="button" onClick={() => naviguer({ vue: VUE_RECONCILIATION, mode: 'detail', id, requete: { onglet: 'lignes', statut: s } }, { remplacer: true })}
-                    aria-pressed={filtre === s} className={`rounded-lg px-2.5 py-1 ${filtre === s ? 'bg-orange-100 font-semibold text-attention-texte' : 'text-texte-2 hover:bg-surface-2'}`}>
+                    aria-pressed={filtre === s} className={`rounded-lg px-2.5 py-1 ${filtre === s ? 'bg-action-doux font-semibold text-attention-texte' : 'text-texte-2 hover:bg-surface-2'}`}>
                     {s === 'toutes' ? 'Toutes' : STATUTS_LIGNE[s].libelle} ({s === 'toutes' ? lignes.lignes?.length ?? 0 : comptes[s]})
                   </button>
                 ))}
@@ -169,30 +170,30 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
               : lignes.lignes === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
                 : visibles.length === 0 ? <SansDonnees message="Aucune ligne" /> : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className={TABLEAU}>
                       <thead><tr className="border-b border-bordure text-left text-texte-3">
-                        <th className="py-2 pr-2 font-medium">Voyage</th><th className="py-2 pr-2 text-right font-medium">Chargé</th><th className="py-2 pr-2 text-right font-medium">Reçu</th>
-                        <th className="py-2 pr-2 text-right font-medium">Kogon</th><th className="py-2 pr-2 text-right font-medium">CBG</th><th className="py-2 pr-2 text-right font-medium">Net SIGTB · écart</th>
-                        <th className="py-2 pr-2 text-right font-medium">Accepté</th><th className="py-2 pr-2 font-medium">Ticket · fiche</th><th className="py-2 pr-2 font-medium">Anomalies</th>
-                        <th className="py-2 pr-2 font-medium">Statut</th>{droits.ecrire && ouverte && <th className="py-2 font-medium">Décision</th>}
+                        <th className={ENTETE_COLONNE}>Voyage</th><th className={`${ENTETE_COLONNE} text-right`}>Chargé</th><th className={`${ENTETE_COLONNE} text-right`}>Reçu</th>
+                        <th className={`${ENTETE_COLONNE} text-right`}>Kogon</th><th className={`${ENTETE_COLONNE} text-right`}>CBG</th><th className={`${ENTETE_COLONNE} text-right`}>Net SIGTB · écart</th>
+                        <th className={`${ENTETE_COLONNE} text-right`}>Accepté</th><th className={ENTETE_COLONNE}>Ticket · fiche</th><th className={ENTETE_COLONNE}>Anomalies</th>
+                        <th className={ENTETE_COLONNE}>Statut</th>{droits.ecrire && ouverte && <th className={ENTETE_COLONNE}>Décision</th>}
                       </tr></thead>
                       <tbody>{visibles.map((l) => {
                         const s = statutLigne(l.decision, l.anomalies);
                         const rectifie = l.anomalies.includes('ticket_rectifie');
                         return (
-                          <tr key={l.id} className="border-b border-bordure align-top last:border-0">
-                            <td className="py-2 pr-2"><p className="font-semibold text-texte">{l.reference}</p><p className="text-xs text-texte-3">{jour(l.date_voyage)}</p></td>
-                            <td className="py-2 pr-2 text-right">{t(l.tonnage_charge)}</td>
-                            <td className="py-2 pr-2 text-right">{t(l.tonnage_recu)}</td>
-                            <td className="py-2 pr-2 text-right">{t(l.tonnage_kogon)}</td>
-                            <td className="py-2 pr-2 text-right">{t(l.tonnage_cbg)}</td>
-                            <td className="py-2 pr-2 text-right">{t(l.net_sigtb ?? null)}{l.ecart_net_sigtb_t != null && <p className="text-xs text-texte-3">{l.ecart_net_sigtb_t > 0 ? '+' : ''}{t(l.ecart_net_sigtb_t)}{l.ecart_net_sigtb_pct != null ? ` (${l.ecart_net_sigtb_pct} %)` : ''}</p>}{l.statut_net_sigtb && <p className={`text-xs ${l.statut_net_sigtb === 'hors_seuil' ? 'text-danger-texte' : 'text-texte-3'}`}>{STATUTS_NET_SIGTB[l.statut_net_sigtb]}</p>}</td>
-                            <td className="py-2 pr-2 text-right">{t(l.tonnage_accepte)}</td>
-                            <td className="py-2 pr-2 text-xs text-texte-2">{l.ticket ?? '—'}<br />{l.fiche ?? '—'}{l.ticket_document_ref && <><br />Doc: {l.ticket_document_ref}</>}</td>
-                            <td className="py-2 pr-2 text-xs">{l.anomalies.map((a) => <span key={a} className={`mr-1 inline-block rounded px-1.5 py-0.5 ${ANOMALIES[a]?.bloquante ? 'bg-orange-100 text-attention-texte' : 'bg-surface-2 text-texte-2'}`}>{ANOMALIES[a]?.libelle ?? a}</span>)}</td>
-                            <td className="py-2 pr-2"><Puce teinte={STATUTS_LIGNE[s].teinte}>{STATUTS_LIGNE[s].libelle}</Puce>{l.motif_decision && <p className="mt-1 text-xs text-texte-3">{l.motif_decision}</p>}</td>
+                          <tr key={l.id} className={`${LIGNE_TABLEAU} align-top`}>
+                            <td className={CELLULE}><p className="font-semibold text-texte">{l.reference}</p><p className="text-xs text-texte-3">{jour(l.date_voyage)}</p></td>
+                            <td className={`${CELLULE} text-right`}>{t(l.tonnage_charge)}</td>
+                            <td className={`${CELLULE} text-right`}>{t(l.tonnage_recu)}</td>
+                            <td className={`${CELLULE} text-right`}>{t(l.tonnage_kogon)}</td>
+                            <td className={`${CELLULE} text-right`}>{t(l.tonnage_cbg)}</td>
+                            <td className={`${CELLULE} text-right`}>{t(l.net_sigtb ?? null)}{l.ecart_net_sigtb_t != null && <p className="text-xs text-texte-3">{l.ecart_net_sigtb_t > 0 ? '+' : ''}{t(l.ecart_net_sigtb_t)}{l.ecart_net_sigtb_pct != null ? ` (${l.ecart_net_sigtb_pct} %)` : ''}</p>}{l.statut_net_sigtb && <p className={`text-xs ${l.statut_net_sigtb === 'hors_seuil' ? 'text-danger-texte' : 'text-texte-3'}`}>{STATUTS_NET_SIGTB[l.statut_net_sigtb]}</p>}</td>
+                            <td className={`${CELLULE} text-right`}>{t(l.tonnage_accepte)}</td>
+                            <td className={`${CELLULE} text-xs text-texte-2`}>{l.ticket ?? '—'}<br />{l.fiche ?? '—'}{l.ticket_document_ref && <><br />Doc: {l.ticket_document_ref}</>}</td>
+                            <td className={`${CELLULE} text-xs`}>{l.anomalies.map((a) => <span key={a} className={`mr-1 inline-block rounded px-1.5 py-0.5 ${ANOMALIES[a]?.bloquante ? 'bg-action-doux text-attention-texte' : 'bg-surface-2 text-texte-2'}`}>{ANOMALIES[a]?.libelle ?? a}</span>)}</td>
+                            <td className={CELLULE}><Puce teinte={STATUTS_LIGNE[s].teinte}>{STATUTS_LIGNE[s].libelle}</Puce>{l.motif_decision && <p className="mt-1 text-xs text-texte-3">{l.motif_decision}</p>}</td>
                             {droits.ecrire && ouverte && (
-                              <td className="whitespace-nowrap py-2 text-xs">
+                              <td className={`${CELLULE} whitespace-nowrap text-xs`}>
                                 {possible(l, 'facturable')
                                   ? <a href={decider(l, 'facturable')} className="mr-1 inline-block rounded bg-succes-doux px-2 py-1 font-semibold text-succes-texte"
                                     aria-label={rectifie ? `Approuver la facturation ${l.reference}` : `Facturer ${l.reference}`}>{rectifie ? 'Approuver la facturation' : 'Facturer'}</a>

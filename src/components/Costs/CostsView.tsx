@@ -65,7 +65,7 @@ const ListeCouts = () => {
     { id: 'engin', libelle: 'Engin', valeur: (c) => c.vehicles?.registration ?? null, masquee: true },
     { id: 'reference', libelle: 'Référence', valeur: (c) => c.reference, masquee: true },
     { id: 'montant', libelle: 'Montant TTC', valeur: (c) => c.amount, alignement: 'droite',
-      rendu: (c) => <span className={`font-semibold ${c.statut === 'annule' ? 'text-stone-400 line-through' : ''}`}>{nombre.format(c.amount)} {c.devise ?? '(devise non renseignée)'}</span> },
+      rendu: (c) => <span className={`font-semibold ${c.statut === 'annule' ? 'text-texte-3 line-through' : ''}`}>{nombre.format(c.amount)} {c.devise ?? '(devise non renseignée)'}</span> },
     { id: 'devise', libelle: 'Devise', valeur: (c) => c.devise, masquee: true },
     { id: 'statut', libelle: 'Statut', valeur: (c) => (c.statut === 'annule' ? 'Annulée' : 'Enregistrée'),
       rendu: (c) => <Puce teinte={c.statut === 'annule' ? 'gris' : 'vert'}>{c.statut === 'annule' ? 'Annulée' : 'Enregistrée'}</Puce> },
@@ -79,13 +79,13 @@ const ListeCouts = () => {
     <div className="grid gap-5 lg:grid-cols-3">
       <Panneau titre="Mois">
         <label className="block text-sm">Mois des dépenses
-          <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} className="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm" />
+          <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} className="mt-1 w-full rounded border border-bordure-forte px-3 py-2 text-sm" />
         </label>
       </Panneau>
       <Panneau titre="Total par devise" className="lg:col-span-2">
         {totaux.length === 0 ? <SansDonnees message="Aucune dépense enregistrée" /> :
           <ul className="space-y-2 text-sm">{totaux.map((t) => <li key={t.devise} className="flex justify-between"><span>{t.devise} · {t.nombre} dépense(s)</span><b>{nombre.format(t.montant)} {t.devise}</b></li>)}</ul>}
-        {repartition.length > 0 && <><h3 className="mt-4 text-sm font-bold text-stone-700">Par catégorie</h3>
+        {repartition.length > 0 && <><h3 className="mt-4 text-sm font-bold text-texte-2">Par catégorie</h3>
           <ul className="mt-1 space-y-1 text-sm">{repartition.map((r) => <li key={`${r.categorie}-${r.devise}`} className="flex justify-between"><span>{r.categorie}</span><span>{nombre.format(r.montant)} {r.devise}</span></li>)}</ul></>}
         <Provenance source="costs (dépenses non annulées du mois)" heure={heure} />
       </Panneau>

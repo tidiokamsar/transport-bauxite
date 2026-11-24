@@ -18,7 +18,7 @@ import { ID_REFERENTIELS, MODULE_FOURNISSEURS, VUE_FOURNISSEURS, routeActionRefe
 // suppression : une categorie ou un critere se desactive.
 
 const attente = <T,>(): Lecture<T> => ({ lignes: null, erreur: '' });
-const LIEN_LIGNE = 'rounded border border-stone-300 px-2 py-1 text-xs font-semibold';
+const LIEN_LIGNE = 'rounded border border-bordure-forte px-2 py-1 text-xs font-semibold';
 const ACTIONS = ['categorie', 'basculer-categorie', 'critere'] as const;
 
 const lireReferentiels = () => Promise.all([
@@ -61,12 +61,12 @@ export const ReferentielsFournisseurs = () => {
         ) },
         { id: 'grille', libelle: 'Grille d\'évaluation', compte: criteres.lignes?.length ?? null, contenu: (
           <div className="space-y-3">
-            <p className="text-sm text-stone-600">Notes de 1 à 5 par critère ; note globale = moyenne pondérée par les poids, calculée par le serveur. Les évaluations passées gardent les libellés et poids de leur date.</p>
+            <p className="text-sm text-texte-2">Notes de 1 à 5 par critère ; note globale = moyenne pondérée par les poids, calculée par le serveur. Les évaluations passées gardent les libellés et poids de leur date.</p>
             {criteres.lignes?.length === 0 && <SansDonnees message="Grille non définie" detail="Aucune évaluation possible tant que l'administrateur n'a pas défini de critère." />}
             <Relation titre="Critères" lignes={criteres.lignes} erreur={criteres.erreur} cle={(c) => c.id} vide="Aucun critère"
               colonnes={[
-                { libelle: 'Critère', valeur: (c) => <>{c.libelle}{c.description && <span className="block text-xs text-stone-500">{c.description}</span>}</> },
-                { libelle: 'Poids', valeur: (c) => <>{c.poids}{c.actif && totalPoids > 0 && <span className="text-xs text-stone-500"> ({Math.round((c.poids / totalPoids) * 100)} %)</span>}</> },
+                { libelle: 'Critère', valeur: (c) => <>{c.libelle}{c.description && <span className="block text-xs text-texte-3">{c.description}</span>}</> },
+                { libelle: 'Poids', valeur: (c) => <>{c.poids}{c.actif && totalPoids > 0 && <span className="text-xs text-texte-3"> ({Math.round((c.poids / totalPoids) * 100)} %)</span>}</> },
                 { libelle: 'Ordre', valeur: (c) => c.ordre },
                 { libelle: 'État', valeur: (c) => <Puce teinte={c.actif ? 'vert' : 'gris'}>{c.actif ? 'Actif' : 'Inactif'}</Puce> },
                 ...(estAdmin ? [{ libelle: 'Gestion', valeur: (c: Critere) => (

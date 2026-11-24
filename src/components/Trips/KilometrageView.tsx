@@ -15,6 +15,7 @@ import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { FICHES_FLOTTE, VUE_KILOMETRAGE, routeImpressionFicheFlotte } from '../Vehicles/fichesFlotte';
 import { ValeurVerite } from '../ui/Verite';
 import { veriteKilometrage } from '../ui/niveauxVerite';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Kilometrage des voyages (D-043) : releves d'odometre saisis depuis les
 // fiches, distance mesuree, distance de reference, distance validee par une
@@ -152,7 +153,7 @@ const KilometrageVoyages = () => {
         <label className="text-xs text-texte-2">Du<input type="date" value={du} onChange={(e) => setDu(e.target.value)} className={CHAMP} /></label>
         <label className="text-xs text-texte-2">Au<input type="date" value={au} onChange={(e) => setAu(e.target.value)} className={CHAMP} /></label>
         {peutSaisir && (
-          <a href={routeImpressionFicheFlotte('FKM')} className="flex items-center gap-2 rounded-lg border border-orange-200 bg-attention-doux px-3 py-2 text-sm font-semibold text-orange-900">
+          <a href={routeImpressionFicheFlotte('FKM')} className="flex items-center gap-2 rounded-lg border border-action/30 bg-attention-doux px-3 py-2 text-sm font-semibold text-action-doux-texte">
             <Printer className="h-4 w-4" /> Imprimer une fiche hors rotation (FKM)
           </a>
         )}
@@ -184,7 +185,7 @@ const KilometrageVoyages = () => {
               : peutSaisir ? <>
                 <label className="text-xs">Compteur (km)<input aria-label={`${mo.libelle} compteur`} inputMode="decimal" value={champs[mo.id] ?? ''} onChange={(e) => setChamps({ ...champs, [mo.id]: e.target.value })} className={`${CHAMP} w-32`} /></label>
                 <label className="text-xs">Heure<input aria-label={`${mo.libelle} heure`} type="datetime-local" value={champs[`${mo.id}_quand`] ?? champs.quand} onChange={(e) => setChamps({ ...champs, [`${mo.id}_quand`]: e.target.value })} className={CHAMP} /></label>
-                <button disabled={busy || nombre(champs[mo.id] ?? '') === null} onClick={() => saisirReleve(v, mo.id)} className="flex items-center gap-1 rounded bg-orange-700 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"><Plus className="h-3 w-3" /> Enregistrer</button>
+                <button disabled={busy || nombre(champs[mo.id] ?? '') === null} onClick={() => saisirReleve(v, mo.id)} className="flex items-center gap-1 rounded bg-action px-3 py-1.5 text-xs font-bold text-action-texte disabled:opacity-50"><Plus className="h-3 w-3" /> Enregistrer</button>
               </> : <span className="text-texte-3">non relevé</span>}
           </li>; })}
         </ul>
@@ -203,20 +204,20 @@ const KilometrageVoyages = () => {
 
     <Panneau titre={`Voyages (${voyages?.length ?? 0})`}>
       {voyages === null ? <p>Chargement…</p> : voyages.length === 0 ? <SansDonnees message="Aucun voyage sur la période" /> :
-        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-texte-3">
-          <th className="py-2 pr-3">Voyage</th><th className="py-2 pr-3">Engin</th><th className="py-2 pr-3">Trajet</th><th className="py-2 pr-3">Relevés</th>
-          <th className="py-2 pr-3 text-right">Mesuré</th><th className="py-2 pr-3 text-right">Référence</th><th className="py-2 pr-3 text-right">Validé</th><th /></tr></thead>
+        <div className="overflow-x-auto"><table className={TABLEAU}><thead><tr className="border-b text-left text-texte-3">
+          <th className={ENTETE_COLONNE}>Voyage</th><th className={ENTETE_COLONNE}>Engin</th><th className={ENTETE_COLONNE}>Trajet</th><th className={ENTETE_COLONNE}>Relevés</th>
+          <th className={`${ENTETE_COLONNE} text-right`}>Mesuré</th><th className={`${ENTETE_COLONNE} text-right`}>Référence</th><th className={`${ENTETE_COLONNE} text-right`}>Validé</th><th className={ENTETE_COLONNE} /></tr></thead>
           <tbody>{voyages.map((x) => { const m = mesurer(relevesDe(x.id)); const d = distanceDe(x.id); const livre = x.etat !== null && ETATS_LIVRES.includes(x.etat);
-            return <tr key={x.id} className="border-b border-bordure">
-              <td className="py-2 pr-3"><span className="font-mono">{x.reference}</span><span className="block text-xs text-texte-3">{x.planned_date} · {x.etat ?? '—'}</span></td>
-              <td className="py-2 pr-3">{nomEngin.get(x.vehicle_id ?? '') ?? '—'}</td>
-              <td className="py-2 pr-3 text-xs">{nomSite.get(x.departure_site_id ?? '') ?? '?'} → {nomSite.get(x.arrival_site_id ?? '') ?? '?'}</td>
-              <td className="py-2 pr-3">{relevesDe(x.id).length}/3</td>
+            return <tr key={x.id} className={LIGNE_TABLEAU}>
+              <td className={CELLULE}><span className="font-mono">{x.reference}</span><span className="block text-xs text-texte-3">{x.planned_date} · {x.etat ?? '—'}</span></td>
+              <td className={CELLULE}>{nomEngin.get(x.vehicle_id ?? '') ?? '—'}</td>
+              <td className={`${CELLULE} text-xs`}>{nomSite.get(x.departure_site_id ?? '') ?? '?'} → {nomSite.get(x.arrival_site_id ?? '') ?? '?'}</td>
+              <td className={CELLULE}>{relevesDe(x.id).length}/3</td>
               {/* Lot T4 (D-211 proposee) : chaque distance porte son niveau ; absente = « Sans données ». */}
-              <td className="py-2 pr-3 text-right"><ValeurVerite valeur={m.charge} unite="km" verite={veriteKilometrage(m.charge === null ? null : 'releves')} source="v_releves_compteur (arrivée dépôt - départ chargé)" gras={false} />{m.retour !== null && <span className="block text-xs text-texte-3">retour {km(m.retour)}</span>}</td>
-              <td className="py-2 pr-3 text-right"><ValeurVerite valeur={referenceDe(x)?.distance_km} unite="km" verite={veriteKilometrage(referenceDe(x) ? 'reference' : null)} source="distances_reference" gras={false} /></td>
-              <td className="py-2 pr-3 text-right" title={d?.motif ?? undefined}>{d ? <><ValeurVerite valeur={d.validee_charge_km} unite="km" verite={veriteKilometrage('valide')} source="v_distances_voyage" />{d.validee_retour_km !== null && <span className="block text-xs text-texte-3">retour {km(d.validee_retour_km)}</span>}</> : livre ? <Puce teinte="orange">À valider</Puce> : '—'}</td>
-              <td className="py-2"><span className="flex gap-1">
+              <td className={`${CELLULE} text-right`}><ValeurVerite valeur={m.charge} unite="km" verite={veriteKilometrage(m.charge === null ? null : 'releves')} source="v_releves_compteur (arrivée dépôt - départ chargé)" gras={false} />{m.retour !== null && <span className="block text-xs text-texte-3">retour {km(m.retour)}</span>}</td>
+              <td className={`${CELLULE} text-right`}><ValeurVerite valeur={referenceDe(x)?.distance_km} unite="km" verite={veriteKilometrage(referenceDe(x) ? 'reference' : null)} source="distances_reference" gras={false} /></td>
+              <td className={`${CELLULE} text-right`} title={d?.motif ?? undefined}>{d ? <><ValeurVerite valeur={d.validee_charge_km} unite="km" verite={veriteKilometrage('valide')} source="v_distances_voyage" />{d.validee_retour_km !== null && <span className="block text-xs text-texte-3">retour {km(d.validee_retour_km)}</span>}</> : livre ? <Puce teinte="orange">À valider</Puce> : '—'}</td>
+              <td className={CELLULE}><span className="flex gap-1">
                 <button onClick={() => ouvrirReleves(x)} aria-label={`Relevés ${x.reference}`} className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><Gauge className="h-3 w-3" /> Relevés</button>
                 {peutValider && livre && <button onClick={() => ouvrirValidation(x)} aria-label={`Valider la distance ${x.reference}`} className="flex items-center gap-1 rounded bg-texte px-2 py-1 text-xs font-bold text-surface"><CheckCircle2 className="h-3 w-3" /> {d ? 'Revalider' : 'Valider'}</button>}
               </span></td>
@@ -233,7 +234,7 @@ const KilometrageVoyages = () => {
         <select aria-label="Site d'arrivée" value={nouvelleRef.arrivee} onChange={(e) => setNouvelleRef({ ...nouvelleRef, arrivee: e.target.value })} className={CHAMP}><option value="">Arrivée</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select>
         <input aria-label="Distance de référence (km)" inputMode="decimal" placeholder="km" value={nouvelleRef.distance} onChange={(e) => setNouvelleRef({ ...nouvelleRef, distance: e.target.value })} className={CHAMP} />
         <input aria-label="Source de la distance" placeholder="Source (relevé de piste, contrat...)" value={nouvelleRef.source} onChange={(e) => setNouvelleRef({ ...nouvelleRef, source: e.target.value })} className={CHAMP} />
-        <button disabled={busy || !nouvelleRef.depart || !nouvelleRef.arrivee || !(Number(nombre(nouvelleRef.distance)) > 0) || !nouvelleRef.source.trim()} onClick={ajouterReference} className="rounded-lg bg-orange-700 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50">Ajouter</button>
+        <button disabled={busy || !nouvelleRef.depart || !nouvelleRef.arrivee || !(Number(nombre(nouvelleRef.distance)) > 0) || !nouvelleRef.source.trim()} onClick={ajouterReference} className="rounded-lg bg-action px-3 py-1.5 text-sm font-bold text-action-texte disabled:opacity-50">Ajouter</button>
       </div>}
     </Panneau>
   </div>;

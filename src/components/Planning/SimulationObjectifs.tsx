@@ -53,16 +53,16 @@ export const SimulationObjectifs = ({ date, objectifs, libelle, peutEcrire, onRe
 
   return (
     <div className="space-y-4">
-      <Panneau titre={<span className="flex items-center gap-2"><Calculator className="h-5 w-5 text-orange-600" /> Simulation de capacité</span>}>
+      <Panneau titre={<span className="flex items-center gap-2"><Calculator className="h-5 w-5 text-lien" /> Simulation de capacité</span>}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="block text-sm">
-            <span className="mb-1 block font-medium text-stone-700">Objectif</span>
+            <span className="mb-1 block font-medium text-texte-2">Objectif</span>
             <select value={objectif?.id ?? ''} onChange={(e) => setChoix(e.target.value)} className={CHAMP} aria-label="Objectif simulé">
               {objectifs.map((o) => <option key={o.id} value={o.id}>{libelle(o)}</option>)}
             </select>
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block font-medium text-stone-700">Instant</span>
+            <span className="mb-1 block font-medium text-texte-2">Instant</span>
             <select value={instant} onChange={(e) => setInstant(e.target.value as Instant)} className={CHAMP} aria-label="Instant de la simulation">
               <option value="maintenant">Maintenant (rattrapage)</option>
               <option value="debut">Début de la période (besoin initial)</option>
@@ -71,25 +71,25 @@ export const SimulationObjectifs = ({ date, objectifs, libelle, peutEcrire, onRe
           </label>
           {instant === 'choisi' && (
             <label className="block text-sm">
-              <span className="mb-1 block font-medium text-stone-700">Heure (Conakry, UTC+0)</span>
+              <span className="mb-1 block font-medium text-texte-2">Heure (Conakry, UTC+0)</span>
               <input type="time" value={heureChoisie} onChange={(e) => setHeureChoisie(e.target.value)} className={CHAMP} aria-label="Heure de la simulation" />
             </label>
           )}
         </div>
-        {erreur && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+        {erreur && <p className="mt-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
         {lignes === null ? (
-          <p className="mt-4 text-sm text-stone-400">Calcul...</p>
+          <p className="mt-4 text-sm text-texte-3">Calcul...</p>
         ) : (
           <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
             {grouperSimulation(lignes).map((g) => (
               <section key={g.groupe} aria-label={`Simulation : ${g.groupe}`}>
-                <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-stone-500">{g.groupe}</h3>
-                <dl className="divide-y divide-stone-100 rounded-xl border border-stone-200">
+                <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-texte-3">{g.groupe}</h3>
+                <dl className="divide-y divide-bordure rounded-xl border border-bordure">
                   {g.lignes.map((l) => (
                     <div key={l.code} className="grid grid-cols-[1fr_auto] gap-x-3 px-3 py-2 text-sm">
-                      <dt className="text-stone-700">{l.libelle}</dt>
-                      <dd className={`text-right font-bold ${l.valeur === null ? 'text-stone-400' : 'text-stone-900'}`}>{texteValeur(l)}</dd>
-                      <dd className="col-span-2 text-[11px] leading-tight text-stone-400">
+                      <dt className="text-texte-2">{l.libelle}</dt>
+                      <dd className={`text-right font-bold ${l.valeur === null ? 'text-texte-3' : 'text-texte'}`}>{texteValeur(l)}</dd>
+                      <dd className="col-span-2 text-[11px] leading-tight text-texte-3">
                         {l.source}{l.remarque && !(l.valeur === null && l.remarque === 'Données insuffisantes') ? ` · ${l.remarque}` : ''}
                       </dd>
                     </div>
@@ -108,19 +108,19 @@ export const SimulationObjectifs = ({ date, objectifs, libelle, peutEcrire, onRe
       {lignes && lignes.length > 0 && (
         <Panneau titre="Scénarios de rattrapage">
           {proposes.length === 0 ? (
-            <p className="text-sm text-stone-500">
+            <p className="text-sm text-texte-3">
               Aucun scénario à proposer : objectif tenable avec les moyens disponibles, période terminée, ou données insuffisantes.
             </p>
           ) : (
             <ul className="space-y-3">
               {proposes.map((s) => (
-                <li key={s.cle} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 p-3">
+                <li key={s.cle} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-bordure p-3">
                   <div>
-                    <p className="font-semibold text-stone-900">{s.titre}</p>
-                    <p className="text-xs text-stone-500">{s.explication}</p>
+                    <p className="font-semibold text-texte">{s.titre}</p>
+                    <p className="text-xs text-texte-3">{s.explication}</p>
                   </div>
                   {peutEcrire && objectif && (
-                    <button onClick={() => onRetenir(objectif, s)} className="flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-2 text-sm font-bold text-white">
+                    <button onClick={() => onRetenir(objectif, s)} className="flex items-center gap-1.5 rounded-lg bg-texte px-3 py-2 text-sm font-bold text-surface">
                       <CheckCircle2 className="h-4 w-4" /> Retenir ce scénario
                     </button>
                   )}
@@ -128,7 +128,7 @@ export const SimulationObjectifs = ({ date, objectifs, libelle, peutEcrire, onRe
               ))}
             </ul>
           )}
-          <p className="mt-3 text-xs text-stone-500">Rien n'est modifié automatiquement : retenir un scénario ouvre la révision de l'objectif, avec un motif obligatoire.</p>
+          <p className="mt-3 text-xs text-texte-3">Rien n'est modifié automatiquement : retenir un scénario ouvre la révision de l'objectif, avec un motif obligatoire.</p>
         </Panneau>
       )}
     </div>

@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Puce } from '../ui/Panneau';
 import { CachetsAdmin } from '../Documents/CachetsAdmin';
 import { DocumentImprimable, type Payload } from '../Documents/DocumentImprimable';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Catalogue versionne des fiches (D-104, T2 ; catalogue de reference D-144) :
 // source documentaire unique, lisible par le web et le mobile. Les fonctions
@@ -89,51 +90,51 @@ export const CatalogueFichesView = () => {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-2xl font-black text-stone-900">Catalogue des fiches</h2>
-        <p className="text-stone-500">Catalogue de référence (D-144) : champs, règles, profils et rattachements aux modules. L’état affiché est l’intégration réelle dans l’application ; les fonctions serveur font autorité.</p>
+        <h2 className="text-2xl font-black text-texte">Catalogue des fiches</h2>
+        <p className="text-texte-3">Catalogue de référence (D-144) : champs, règles, profils et rattachements aux modules. L’état affiché est l’intégration réelle dans l’application ; les fonctions serveur font autorité.</p>
       </div>
-      {erreur && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       {fiches === null ? <div className="h-16" /> : fiches.length === 0 ? (
-        <p className="rounded-lg bg-stone-50 p-3 text-sm text-stone-600">Aucune fiche au catalogue.</p>
+        <p className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">Aucune fiche au catalogue.</p>
       ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           <nav className="space-y-2 xl:col-span-4" aria-label="Familles de fiches">
             {fiches.map((f) => (
               <button key={f.code} onClick={() => setChoisie(f.code)}
-                className={`w-full rounded-2xl border p-3 text-left shadow-carte ${choisie === f.code ? 'border-orange-400 bg-orange-50' : 'border-stone-200 bg-white'}`}>
+                className={`w-full rounded-2xl border p-3 text-left shadow-carte ${choisie === f.code ? 'border-orange-400 bg-action-doux' : 'border-bordure bg-surface'}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono font-bold">{f.code}</span>
                   <Puce teinte={ETATS[f.etat_integration]?.t ?? 'gris'}>{ETATS[f.etat_integration]?.l ?? f.etat_integration}</Puce>
                 </div>
-                <p className="text-sm text-stone-700">{f.nom}</p>
-                <p className="text-xs text-stone-500">v{f.version} · {f.module_proprietaire}{f.niveau ? ` · ${NIVEAUX[f.niveau]}` : ''}{f.domaine ? ` · ${f.domaine}` : ''}</p>
+                <p className="text-sm text-texte-2">{f.nom}</p>
+                <p className="text-xs text-texte-3">v{f.version} · {f.module_proprietaire}{f.niveau ? ` · ${NIVEAUX[f.niveau]}` : ''}{f.domaine ? ` · ${f.domaine}` : ''}</p>
               </button>
             ))}
           </nav>
           {fiche && (
             <div className="space-y-4 xl:col-span-8">
               <Panneau titre={`${fiche.code} · ${fiche.nom} (v${fiche.version})`}>
-                <p className="text-sm text-stone-700">{fiche.objectif}</p>
+                <p className="text-sm text-texte-2">{fiche.objectif}</p>
                 <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-                  <div><dt className="text-stone-500">Module propriétaire</dt><dd className="font-semibold">{fiche.module_proprietaire}</dd></div>
-                  <div><dt className="text-stone-500">Modules consommateurs</dt><dd className="font-semibold">{fiche.modules_consommateurs.join(', ') || '—'}</dd></div>
-                  <div><dt className="text-stone-500">Profils autorisés</dt><dd>{fiche.profils.join(', ') || '—'}</dd></div>
-                  <div><dt className="text-stone-500">Pièces justificatives</dt><dd>{fiche.pieces.join(' ; ') || '—'}</dd></div>
-                  <div><dt className="text-stone-500">Niveau</dt><dd>{fiche.niveau ? NIVEAUX[fiche.niveau] : '—'}</dd></div>
-                  <div><dt className="text-stone-500">État d’intégration réel</dt><dd className="font-semibold">{ETATS[fiche.etat_integration]?.l ?? fiche.etat_integration}</dd></div>
+                  <div><dt className="text-texte-3">Module propriétaire</dt><dd className="font-semibold">{fiche.module_proprietaire}</dd></div>
+                  <div><dt className="text-texte-3">Modules consommateurs</dt><dd className="font-semibold">{fiche.modules_consommateurs.join(', ') || '—'}</dd></div>
+                  <div><dt className="text-texte-3">Profils autorisés</dt><dd>{fiche.profils.join(', ') || '—'}</dd></div>
+                  <div><dt className="text-texte-3">Pièces justificatives</dt><dd>{fiche.pieces.join(' ; ') || '—'}</dd></div>
+                  <div><dt className="text-texte-3">Niveau</dt><dd>{fiche.niveau ? NIVEAUX[fiche.niveau] : '—'}</dd></div>
+                  <div><dt className="text-texte-3">État d’intégration réel</dt><dd className="font-semibold">{ETATS[fiche.etat_integration]?.l ?? fiche.etat_integration}</dd></div>
                 </dl>
-                {fiche.note && <p className="mt-3 rounded-lg bg-stone-50 p-2 text-sm text-stone-600">{fiche.note}</p>}
+                {fiche.note && <p className="mt-3 rounded-lg bg-surface-2 p-2 text-sm text-texte-2">{fiche.note}</p>}
                 {fiche.champs?.length > 0 && (
                   <div className="mt-4 overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead><tr className="border-b border-stone-200 text-left text-stone-500">
-                        <th className="py-2 pr-2 font-medium">Champ</th><th className="py-2 pr-2 font-medium">Obligatoire</th><th className="py-2 font-medium">Règle</th>
+                    <table className={TABLEAU}>
+                      <thead><tr className="border-b border-bordure text-left text-texte-3">
+                        <th className={ENTETE_COLONNE}>Champ</th><th className={ENTETE_COLONNE}>Obligatoire</th><th className={ENTETE_COLONNE}>Règle</th>
                       </tr></thead>
                       <tbody>{fiche.champs.map((c) => (
-                        <tr key={c.champ} className="border-b border-stone-100">
-                          <td className="py-2 pr-2">{c.champ}</td>
-                          <td className="py-2 pr-2">{c.obligatoire ? 'Oui' : 'Facultatif'}</td>
-                          <td className="py-2 text-stone-600">{c.regle ?? '—'}</td>
+                        <tr key={c.champ} className={LIGNE_TABLEAU}>
+                          <td className={CELLULE}>{c.champ}</td>
+                          <td className={CELLULE}>{c.obligatoire ? 'Oui' : 'Facultatif'}</td>
+                          <td className={`${CELLULE} text-texte-2`}>{c.regle ?? '—'}</td>
                         </tr>
                       ))}</tbody>
                     </table>
@@ -141,13 +142,13 @@ export const CatalogueFichesView = () => {
                 )}
                 {fiche.regles_validation?.length > 0 && (
                   <div className="mt-4">
-                    <p className="text-sm font-semibold text-stone-700">Règles de validation</p>
-                    <ul className="mt-1 list-inside list-disc text-sm text-stone-600">
+                    <p className="text-sm font-semibold text-texte-2">Règles de validation</p>
+                    <ul className="mt-1 list-inside list-disc text-sm text-texte-2">
                       {fiche.regles_validation.map((r) => <li key={r}>{r}</li>)}
                     </ul>
                   </div>
                 )}
-                <p className="mt-4 border-t border-dashed border-stone-200 pt-2 text-xs text-stone-400">
+                <p className="mt-4 border-t border-dashed border-bordure pt-2 text-xs text-texte-3">
                   Synchronisation : lot idempotent par client_id (D-103) · Audit : journal append-only du cycle (D-089)
                 </p>
               </Panneau>
@@ -156,35 +157,35 @@ export const CatalogueFichesView = () => {
         </div>
       )}
       {historique.length > 0 && (
-        <details className="rounded-2xl border border-stone-200 bg-white p-3 shadow-carte">
-          <summary className="cursor-pointer text-sm font-semibold text-stone-700">Historique : fiches désactivées ({historique.length})</summary>
-          <p className="mt-2 text-xs text-stone-500">Jamais supprimées : leurs fiches déjà créées restent consultables ; aucune nouvelle création.</p>
+        <details className="rounded-2xl border border-bordure bg-surface p-3 shadow-carte">
+          <summary className="cursor-pointer text-sm font-semibold text-texte-2">Historique : fiches désactivées ({historique.length})</summary>
+          <p className="mt-2 text-xs text-texte-3">Jamais supprimées : leurs fiches déjà créées restent consultables ; aucune nouvelle création.</p>
           <ul className="mt-2 space-y-2 text-sm">
             {historique.map((f) => (
-              <li key={f.code} className="border-b border-stone-100 pb-2">
+              <li key={f.code} className="border-b border-bordure pb-2">
                 <span className="font-mono font-bold">{f.code}</span> · {f.nom} (v{f.version})
-                {f.remplace_par && <span className="text-stone-500"> · remplacée par <span className="font-mono">{f.remplace_par}</span></span>}
-                {f.note && <p className="text-xs text-stone-500">{f.note}</p>}
+                {f.remplace_par && <span className="text-texte-3"> · remplacée par <span className="font-mono">{f.remplace_par}</span></span>}
+                {f.note && <p className="text-xs text-texte-3">{f.note}</p>}
               </li>
             ))}
           </ul>
         </details>
       )}
       <Panneau titre="Modèles documentaires (toutes les fiches)">
-        <p className="mb-2 text-xs text-stone-500">La fiche vierge remise à l’agent est la fiche numérotée du cycle, imprimée depuis son module. Le gabarit ci-dessous est un secours sans numéro, journalisé, non signable. Les documents renseignés se génèrent depuis la fiche, l’objet du module ou la période.</p>
-        {erreurDoc && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurDoc}</p>}
+        <p className="mb-2 text-xs text-texte-3">La fiche vierge remise à l’agent est la fiche numérotée du cycle, imprimée depuis son module. Le gabarit ci-dessous est un secours sans numéro, journalisé, non signable. Les documents renseignés se génèrent depuis la fiche, l’objet du module ou la période.</p>
+        {erreurDoc && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurDoc}</p>}
         <div className="overflow-x-auto">
-          <table className="w-full text-sm" aria-label="Modèles documentaires">
-            <thead><tr className="border-b border-stone-200 text-left text-stone-500">
-              <th className="py-2">Code</th><th>Document</th><th>Famille</th><th>Module</th><th>Action</th>
+          <table className={TABLEAU} aria-label="Modèles documentaires">
+            <thead><tr className="border-b border-bordure text-left text-texte-3">
+              <th className={ENTETE_COLONNE}>Code</th><th className={ENTETE_COLONNE}>Document</th><th className={ENTETE_COLONNE}>Famille</th><th className={ENTETE_COLONNE}>Module</th><th className={ENTETE_COLONNE}>Action</th>
             </tr></thead>
             <tbody>{modelesDoc.map((m) => (
-              <tr key={m.code} className="border-b border-stone-100">
-                <td className="py-1.5 font-mono font-bold">{m.code}</td>
-                <td>{m.nom}</td>
-                <td>{m.famille === 'officiel' ? 'Document officiel' : m.famille === 'controle' ? 'Contrôle' : 'Collecte terrain'}</td>
-                <td>{m.module}</td>
-                <td><button onClick={() => genererVierge(m.code)} className="rounded border border-stone-300 px-2 py-1 text-xs font-semibold text-orange-800">Gabarit vierge</button></td>
+              <tr key={m.code} className={LIGNE_TABLEAU}>
+                <td className={`${CELLULE} font-mono font-bold`}>{m.code}</td>
+                <td className={CELLULE}>{m.nom}</td>
+                <td className={CELLULE}>{m.famille === 'officiel' ? 'Document officiel' : m.famille === 'controle' ? 'Contrôle' : 'Collecte terrain'}</td>
+                <td className={CELLULE}>{m.module}</td>
+                <td className={CELLULE}><button onClick={() => genererVierge(m.code)} className="rounded border border-bordure-forte px-2 py-1 text-xs font-semibold text-action-doux-texte">Gabarit vierge</button></td>
               </tr>
             ))}</tbody>
           </table>

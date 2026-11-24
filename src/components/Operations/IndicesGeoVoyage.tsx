@@ -27,18 +27,18 @@ export const IndicesGeoVoyage = ({ tripId }: { tripId: string }) => {
       setLuLe(new Date());
     })();
   }, [tripId]);
-  if (erreur) return <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>;
-  if (indices === null) return <p role="status" className="text-sm text-stone-500">Chargement…</p>;
+  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>;
+  if (indices === null) return <p role="status" className="text-sm text-texte-3">Chargement…</p>;
   return (
     <section aria-label="Indices GPS du voyage" className="space-y-2">
-      <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Indices GPS, pas des preuves : un chargement ou un déchargement se déclare et se vérifie (fiches, tickets, pesées).</p>
+      <p className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">Indices GPS, pas des preuves : un chargement ou un déchargement se déclare et se vérifie (fiches, tickets, pesées).</p>
       {indices.length === 0 ? <SansDonnees message="Sans données" detail="Aucune entrée ni sortie de zone calculée pendant ce voyage, ou positions non visibles pour votre rôle (D-151)." /> : (
-        <ul className="divide-y divide-stone-100 rounded-2xl border border-stone-200/70 bg-white shadow-carte">
+        <ul className="divide-y divide-bordure rounded-2xl border border-bordure/70 bg-surface shadow-carte">
           {indices.map((i) => (
             <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
               <span><Puce teinte={i.type === 'entree' ? 'bleu' : 'violet'}>{i.type === 'entree' ? 'Entrée' : 'Sortie'}</Puce> {i.zone_code} · {i.zone_libelle}
                 {i.sous_alerte && <> <Puce teinte="rouge">Alerte</Puce></>}</span>
-              <span className="text-xs text-stone-500">capture {formaterHeure(i.survenu_le)}{i.incertitude_s !== null ? ` (à ${formaterDuree(i.incertitude_s)} près)` : ''}
+              <span className="text-xs text-texte-3">capture {formaterHeure(i.survenu_le)}{i.incertitude_s !== null ? ` (à ${formaterDuree(i.incertitude_s)} près)` : ''}
                 {i.type === 'sortie' ? ` · présence ${i.entree_le ? formaterDuree(i.duree_presence_s) : 'inconnue (entrée non observée)'}` : ''}</span>
             </li>
           ))}

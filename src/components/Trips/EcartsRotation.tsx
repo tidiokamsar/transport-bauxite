@@ -6,6 +6,7 @@ import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { routeDetail } from '../ui/routeur';
 import { ApercuFeuilles } from '../Fiches/socle/ApercuFeuilles';
 import { LienFiche } from '../Fiches/socle/LienFiche';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Fiche FER, ecart de rotation (D-179, catalogue D-144, socle D-138) :
 // impression preremplie depuis un voyage, ecarts traces apres validation de
@@ -117,24 +118,24 @@ const TableEcarts = ({ ecarts, numeros, peutEcrire, avecVoyage, references, onTr
   ecarts: EcartRotation[]; numeros: Map<string, string>; peutEcrire: boolean; avecVoyage?: boolean; references?: Map<string, string>; onTraite: () => void;
 }) => (
   <div className="overflow-x-auto">
-    <table className="w-full text-sm" aria-label="Écarts de rotation">
+    <table className={TABLEAU} aria-label="Écarts de rotation">
       <thead><tr className="border-b border-bordure text-left text-texte-3">
-        <th className="py-2 pr-3 font-medium">Écart</th>
-        {avecVoyage && <th className="py-2 pr-3 font-medium">Voyage</th>}
-        <th className="py-2 pr-3 font-medium">Type</th><th className="py-2 pr-3 font-medium">Prévu ou déclaré</th>
-        <th className="py-2 pr-3 font-medium">Constaté</th><th className="py-2 pr-3 font-medium">Constat</th>
-        <th className="py-2 pr-3 font-medium">Fiche</th><th className="py-2 font-medium">Statut</th>
+        <th className={ENTETE_COLONNE}>Écart</th>
+        {avecVoyage && <th className={ENTETE_COLONNE}>Voyage</th>}
+        <th className={ENTETE_COLONNE}>Type</th><th className={ENTETE_COLONNE}>Prévu ou déclaré</th>
+        <th className={ENTETE_COLONNE}>Constaté</th><th className={ENTETE_COLONNE}>Constat</th>
+        <th className={ENTETE_COLONNE}>Fiche</th><th className={ENTETE_COLONNE}>Statut</th>
       </tr></thead>
       <tbody>{ecarts.map((e) => (
-        <tr key={e.id} className="border-b border-bordure align-top last:border-0">
-          <td className="py-2 pr-3 font-mono font-semibold text-texte">{e.numero}</td>
-          {avecVoyage && <td className="py-2 pr-3"><a href={routeDetail('trips', e.trip_id, 'dossier')} className="font-semibold text-lien hover:underline">{references?.get(e.trip_id) ?? 'Voyage'}</a></td>}
-          <td className="py-2 pr-3">{TYPES_ECART[e.type_ecart] ?? e.type_ecart}</td>
-          <td className="py-2 pr-3 text-texte-2">{e.attendu ?? '—'}</td>
-          <td className="py-2 pr-3">{e.constate}{e.observation && <span className="block text-xs text-texte-3">{e.observation}</span>}{e.piece && <span className="block text-xs text-texte-3">Pièce : {e.piece}</span>}</td>
-          <td className="py-2 pr-3 text-xs text-texte-3">{dt(e.constate_le)}</td>
-          <td className="py-2 pr-3"><LienFiche ficheId={e.fiche_id} numero={e.fiche_id ? numeros.get(e.fiche_id) : null} peutEcrire={peutEcrire} />{e.fiche_rang && <span className="text-xs text-texte-3"> ligne {e.fiche_rang}</span>}</td>
-          <td className="py-2">
+        <tr key={e.id} className={`${LIGNE_TABLEAU} align-top`}>
+          <td className={`${CELLULE} font-mono font-semibold text-texte`}>{e.numero}</td>
+          {avecVoyage && <td className={CELLULE}><a href={routeDetail('trips', e.trip_id, 'dossier')} className="font-semibold text-lien hover:underline">{references?.get(e.trip_id) ?? 'Voyage'}</a></td>}
+          <td className={CELLULE}>{TYPES_ECART[e.type_ecart] ?? e.type_ecart}</td>
+          <td className={`${CELLULE} text-texte-2`}>{e.attendu ?? '—'}</td>
+          <td className={CELLULE}>{e.constate}{e.observation && <span className="block text-xs text-texte-3">{e.observation}</span>}{e.piece && <span className="block text-xs text-texte-3">Pièce : {e.piece}</span>}</td>
+          <td className={`${CELLULE} text-xs text-texte-3`}>{dt(e.constate_le)}</td>
+          <td className={CELLULE}><LienFiche ficheId={e.fiche_id} numero={e.fiche_id ? numeros.get(e.fiche_id) : null} peutEcrire={peutEcrire} />{e.fiche_rang && <span className="text-xs text-texte-3"> ligne {e.fiche_rang}</span>}</td>
+          <td className={CELLULE}>
             {e.statut === 'traite'
               ? <span className="flex flex-col gap-1"><Puce teinte={e.decision === 'confirme' ? 'rouge' : 'gris'}>{DECISIONS[e.decision ?? ''] ?? e.decision}</Puce><span className="text-xs text-texte-3">{e.motif_decision} · {dt(e.decide_le)}</span></span>
               : peutEcrire ? <span className="flex flex-col gap-1"><Puce teinte="orange">À traiter</Puce><Traitement ecart={e} onTraite={onTraite} /></span>

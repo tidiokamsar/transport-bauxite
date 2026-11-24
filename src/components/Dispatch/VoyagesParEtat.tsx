@@ -3,6 +3,7 @@ import { ETATS, PHASES, estEtat, phaseDe } from '../Trips/cycle';
 import { naviguer, routeAction, routeDetail } from '../ui/routeur';
 import type { Voyage } from '../Trips/types';
 import { VUES_VOYAGES, dansVue, type VueVoyages } from './controle';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Voyages du shift par etat (D-087) : vues sur le cycle trips.etat existant
 // (trips_garde_cycle inchangee), plus suspendus (suspensions_voyage) et a
@@ -30,24 +31,24 @@ export const VoyagesParEtat = ({
     <Panneau titre="Voyages du shift par état">
       <div role="tablist" aria-label="Vues des voyages" className="mb-3 flex flex-wrap gap-1.5">
         <button role="tab" aria-selected={vue === 'tous'} onClick={() => setVue('tous')}
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${vue === 'tous' ? 'bg-stone-900 text-white' : 'bg-surface-2 text-texte-2'}`}>Tous ({voyages.length})</button>
+          className={`rounded-full px-3 py-1 text-xs font-semibold ${vue === 'tous' ? 'bg-texte text-surface' : 'bg-surface-2 text-texte-2'}`}>Tous ({voyages.length})</button>
         {VUES_VOYAGES.map((x) => (
           <button key={x.cle} role="tab" aria-selected={vue === x.cle} onClick={() => setVue(x.cle)}
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${vue === x.cle ? 'bg-stone-900 text-white' : 'bg-surface-2 text-texte-2'}`}>
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${vue === x.cle ? 'bg-texte text-surface' : 'bg-surface-2 text-texte-2'}`}>
             {x.libelle} ({compte(x.cle)})
           </button>
         ))}
       </div>
       {liste.length === 0 ? <SansDonnees message="Aucun voyage dans cette vue" /> : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm" aria-label="Voyages par état">
+          <table className={TABLEAU} aria-label="Voyages par état">
             <thead>
               <tr className="border-b border-bordure text-left text-texte-3">
-                <th className="py-2 pr-3 font-medium">Voyage</th>
-                <th className="py-2 pr-3 font-medium">État</th>
-                <th className="py-2 pr-3 font-medium">Camion · chauffeur</th>
-                <th className="py-2 pr-3 font-medium">Destination</th>
-                {peutEcrire && <th className="py-2 font-medium">Action</th>}
+                <th className={ENTETE_COLONNE}>Voyage</th>
+                <th className={ENTETE_COLONNE}>État</th>
+                <th className={ENTETE_COLONNE}>Camion · chauffeur</th>
+                <th className={ENTETE_COLONNE}>Destination</th>
+                {peutEcrire && <th className={ENTETE_COLONNE}>Action</th>}
               </tr>
             </thead>
             <tbody>
@@ -55,20 +56,20 @@ export const VoyagesParEtat = ({
                 const l = libelle(v);
                 const suspendu = suspendus.has(v.id);
                 return (
-                  <tr key={v.id} className="cursor-pointer border-b border-bordure last:border-0 hover:bg-surface-2" onClick={() => naviguer(routeDetail('trips', v.id))}>
-                    <td className="py-2 pr-3 font-semibold text-texte"><a href={routeDetail('trips', v.id)} className="hover:underline">{v.reference}</a></td>
-                    <td className="py-2 pr-3">
+                  <tr key={v.id} className={`${LIGNE_TABLEAU} cursor-pointer`} onClick={() => naviguer(routeDetail('trips', v.id))}>
+                    <td className={`${CELLULE} font-semibold text-texte`}><a href={routeDetail('trips', v.id)} className="hover:underline">{v.reference}</a></td>
+                    <td className={CELLULE}>
                       <Puce teinte={PHASES[phaseDe(v.etat)].teinte}>{estEtat(v.etat) ? ETATS[v.etat].libelle : v.etat ?? '—'}</Puce>
                       {suspendu && <span className="ml-1"><Puce teinte="rouge">Suspendu</Puce></span>}
                       {aReaffecter.has(v.id) && <span className="ml-1"><Puce teinte="orange">À réaffecter</Puce></span>}
                     </td>
-                    <td className="py-2 pr-3 text-texte-2">{l.camion} · {l.chauffeur}</td>
-                    <td className="py-2 pr-3 text-texte-2">{l.destination}</td>
+                    <td className={`${CELLULE} text-texte-2`}>{l.camion} · {l.chauffeur}</td>
+                    <td className={`${CELLULE} text-texte-2`}>{l.destination}</td>
                     {peutEcrire && (
-                      <td className="py-2" onClick={(e) => e.stopPropagation()}>
+                      <td className={CELLULE} onClick={(e) => e.stopPropagation()}>
                         {!terminal(v.etat) && (
                           <button type="button" onClick={() => naviguer(routeAction('dispatch', v.id, suspendu ? 'reprendre' : 'suspendre'))}
-                            className="rounded-lg bg-attention-doux px-2.5 py-1 text-xs font-semibold text-attention-texte hover:bg-orange-100" aria-label={`${suspendu ? 'Reprendre' : 'Suspendre'} ${v.reference}`}>
+                            className="rounded-lg bg-attention-doux px-2.5 py-1 text-xs font-semibold text-attention-texte hover:bg-action-doux" aria-label={`${suspendu ? 'Reprendre' : 'Suspendre'} ${v.reference}`}>
                             {suspendu ? 'Reprendre' : 'Suspendre'}
                           </button>
                         )}

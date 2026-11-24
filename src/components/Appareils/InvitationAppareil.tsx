@@ -106,10 +106,10 @@ export const InvitationAppareil = ({ appareilId }: { appareilId?: string } = {})
     }
     if (resultat) {
       return (
-        <section aria-label="Code d'invitation" className="space-y-4 rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte">
-          <p className="text-sm text-stone-600">Saisissez ce code dans l'application de l'appareil. Il ne sera plus jamais affiché : seul son hachage est conservé.</p>
-          <p className="select-all text-center font-mono text-3xl font-black tracking-widest text-stone-900">{resultat.code}</p>
-          <p className="text-center text-sm text-stone-600">Usage unique, valable jusqu'au {new Date(resultat.expire_le).toLocaleString('fr-FR')}.</p>
+        <section aria-label="Code d'invitation" className="space-y-4 rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
+          <p className="text-sm text-texte-2">Saisissez ce code dans l'application de l'appareil. Il ne sera plus jamais affiché : seul son hachage est conservé.</p>
+          <p className="select-all text-center font-mono text-3xl font-black tracking-widest text-texte">{resultat.code}</p>
+          <p className="text-center text-sm text-texte-2">Usage unique, valable jusqu'au {new Date(resultat.expire_le).toLocaleString('fr-FR')}.</p>
           {reenr && (
             <Bandeau niveau="info" role="note">
               Sur le téléphone : bouton « Reenregistrer avec un nouveau code » de l'application, puis saisie de ce code. Si
@@ -125,8 +125,8 @@ export const InvitationAppareil = ({ appareilId }: { appareilId?: string } = {})
       );
     }
     return (
-      <form aria-label={titre} onSubmit={creer} aria-busy={enCours || undefined} className="space-y-4 rounded-2xl border border-stone-200/70 bg-white p-4 shadow-carte sm:p-5">
-        {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Invitation refusée par le serveur : {erreur}</p>}
+      <form aria-label={titre} onSubmit={creer} aria-busy={enCours || undefined} className="space-y-4 rounded-2xl border border-bordure/70 bg-surface p-4 shadow-carte sm:p-5">
+        {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">Invitation refusée par le serveur : {erreur}</p>}
         {reenr && appareil && (
           <Bandeau niveau="info" role="note">
             Invitation de réenregistrement de l'appareil {appareil.identifiant_materiel} ({libelleType(appareil.type_appareil)}, statut
@@ -175,7 +175,7 @@ export const InvitationAppareil = ({ appareilId }: { appareilId?: string } = {})
   return (
     <div className="max-w-3xl space-y-5">
       <FilAriane elements={ariane} />
-      <h1 className="text-2xl font-black text-stone-900">{titre}</h1>
+      <h1 className="text-2xl font-black text-texte">{titre}</h1>
       {contenu()}
     </div>
   );

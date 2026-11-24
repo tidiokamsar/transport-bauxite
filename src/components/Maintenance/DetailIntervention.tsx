@@ -95,12 +95,12 @@ export const DetailIntervention = ({ id }: { id: string }) => {
         { id: 'informations', libelle: 'Informations', contenu: (
           <div className="space-y-3">
             {i.statut === 'terminee' && i.fin_saisie_par && i.fin_saisie_par === user?.id && (
-              <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Vous avez saisi la fin de cette intervention : la remise en service est décidée par une autre personne.</p>
+              <p className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">Vous avez saisi la fin de cette intervention : la remise en service est décidée par une autre personne.</p>
             )}
             <Informations groupes={[
               { titre: 'Demande', champs: [
-                ['Engin', engin ? <a href={routeDetail('vehicles', i.vehicle_id)} className="text-orange-800 hover:underline">{engin}</a> : null],
-                ['Immobilisation', <a key="immo" href={routeDetail('immobilisations', i.immobilisation_id)} className="text-orange-800 hover:underline">Voir la fiche de l'immobilisation</a>],
+                ['Engin', engin ? <a href={routeDetail('vehicles', i.vehicle_id)} className="text-action-doux-texte hover:underline">{engin}</a> : null],
+                ['Immobilisation', <a key="immo" href={routeDetail('immobilisations', i.immobilisation_id)} className="text-action-doux-texte hover:underline">Voir la fiche de l'immobilisation</a>],
                 ['Demandée le', dateHeure(i.demande_le)], ['Canal', CANAUX[i.canal as keyof typeof CANAUX] ?? i.canal],
                 ['Référence', i.reference_demande], ['Description', i.description],
               ] },

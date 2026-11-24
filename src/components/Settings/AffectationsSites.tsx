@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { LIBELLES_STATUT_AFFECTATION, perimetreCompte, type AffectationSite, type PerimetreServeur } from './organisation';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Affectations multisites (D-064) : l'administrateur affecte un compte a
 // plusieurs sites, chacun pour une periode datee. site_permis applique le
@@ -15,7 +16,7 @@ interface Site { id: string; name: string }
 interface Ligne extends AffectationSite { utilisateur_nom: string | null; motif: string | null; motif_annulation: string | null }
 
 const TEINTES: Record<AffectationSite['statut'], TeintePuce> = { en_cours: 'vert', a_venir: 'bleu', terminee: 'gris', annulee: 'rouge' };
-const CHAMP = 'rounded border border-stone-300 px-3 py-2 text-sm';
+const CHAMP = 'rounded border border-bordure-forte px-3 py-2 text-sm';
 
 export const AffectationsSites = () => {
   const [comptes, setComptes] = useState<Compte[]>([]);
@@ -96,12 +97,12 @@ export const AffectationsSites = () => {
   return (
     <div className="space-y-6">
       <Panneau titre="Affecter un compte à un site">
-        <p className="mb-4 text-sm text-stone-500">
+        <p className="mb-4 text-sm text-texte-3">
           Un compte sans site au profil ni affectation voit tous les sites. Dès qu'il a une affectation, il ne voit que le site de son profil et ses affectations en cours.
           Ni l'expiration ni l'annulation de toutes ses affectations ne le rendent global : il n'a alors accès à aucun site, jusqu'à un retour explicite et motivé au périmètre global.
         </p>
-        {erreur && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-        {message && <p role="status" className="mb-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        {message && <p role="status" className="mb-3 rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
         <div className="grid gap-3 md:grid-cols-5">
           <label className="text-sm">Compte
             <select aria-label="Compte à affecter" value={f.utilisateur} onChange={(e) => setF({ ...f, utilisateur: e.target.value })} className={`mt-1 w-full ${CHAMP}`}>
@@ -125,29 +126,29 @@ export const AffectationsSites = () => {
             <input aria-label="Motif de l'affectation" value={f.motif} onChange={(e) => setF({ ...f, motif: e.target.value })} className={`mt-1 w-full ${CHAMP}`} />
           </label>
         </div>
-        <button disabled={busy} onClick={affecter} className="mt-3 rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Affecter</button>
+        <button disabled={busy} onClick={affecter} className="mt-3 rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Affecter</button>
       </Panneau>
 
       <Panneau titre="Périmètre des comptes actifs">
         {actifs.length === 0 ? <SansDonnees message="Aucun compte actif" /> : (
-          <table className="w-full text-sm">
-            <thead><tr className="border-b text-left text-stone-500"><th className="py-2 pr-3">Compte</th><th className="py-2 pr-3">Site du profil</th><th className="py-2 pr-3">Sites permis aujourd'hui</th><th className="py-2">Actions</th></tr></thead>
+          <table className={TABLEAU}>
+            <thead><tr className="border-b text-left text-texte-3"><th className={ENTETE_COLONNE}>Compte</th><th className={ENTETE_COLONNE}>Site du profil</th><th className={ENTETE_COLONNE}>Sites permis aujourd'hui</th><th className={ENTETE_COLONNE}>Actions</th></tr></thead>
             <tbody>
               {actifs.map((c) => (
-                <tr key={c.id} className="border-b border-stone-100">
-                  <td className="py-2 pr-3 font-medium">{c.full_name}</td>
-                  <td className="py-2 pr-3">{c.site_id ? nomSite.get(c.site_id) ?? c.site_id : '-'}</td>
-                  <td className="py-2 pr-3">{libellePerimetre(c)}</td>
-                  <td className="py-2">
+                <tr key={c.id} className={LIGNE_TABLEAU}>
+                  <td className={`${CELLULE} font-medium`}>{c.full_name}</td>
+                  <td className={CELLULE}>{c.site_id ? nomSite.get(c.site_id) ?? c.site_id : '-'}</td>
+                  <td className={CELLULE}>{libellePerimetre(c)}</td>
+                  <td className={CELLULE}>
                     {perimetres.get(c.id)?.retour_possible && (retour?.utilisateur === c.id ? (
                       <div className="flex flex-wrap items-end gap-2">
                         <input aria-label="Motif du retour au périmètre global" placeholder="Motif" value={retour.motif}
                           onChange={(e) => setRetour({ ...retour, motif: e.target.value })} className={CHAMP} />
-                        <button disabled={busy} onClick={retablir} className="rounded-lg bg-orange-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Valider</button>
-                        <button onClick={() => setRetour(null)} className="rounded-lg border border-stone-300 px-3 py-2 text-xs">Retour</button>
+                        <button disabled={busy} onClick={retablir} className="rounded-lg bg-action px-3 py-2 text-xs font-bold text-action-texte disabled:opacity-50">Valider</button>
+                        <button onClick={() => setRetour(null)} className="rounded-lg border border-bordure-forte px-3 py-2 text-xs">Retour</button>
                       </div>
                     ) : (
-                      <button onClick={() => setRetour({ utilisateur: c.id, motif: '' })} className="rounded-lg border border-stone-300 px-3 py-1 text-xs">Rétablir le périmètre global</button>
+                      <button onClick={() => setRetour({ utilisateur: c.id, motif: '' })} className="rounded-lg border border-bordure-forte px-3 py-1 text-xs">Rétablir le périmètre global</button>
                     ))}
                   </td>
                 </tr>
@@ -160,21 +161,21 @@ export const AffectationsSites = () => {
       <Panneau titre="Affectations">
         {lignes === null ? <p className="text-sm">Chargement…</p> : lignes.length === 0 ? <SansDonnees message="Aucune affectation" /> : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b text-left text-stone-500">
-                <th className="py-2 pr-3">Compte</th><th className="py-2 pr-3">Site</th><th className="py-2 pr-3">Du</th><th className="py-2 pr-3">Au</th>
-                <th className="py-2 pr-3">Statut</th><th className="py-2 pr-3">Motif</th><th className="py-2">Actions</th>
+            <table className={TABLEAU}>
+              <thead><tr className="border-b text-left text-texte-3">
+                <th className={ENTETE_COLONNE}>Compte</th><th className={ENTETE_COLONNE}>Site</th><th className={ENTETE_COLONNE}>Du</th><th className={ENTETE_COLONNE}>Au</th>
+                <th className={ENTETE_COLONNE}>Statut</th><th className={ENTETE_COLONNE}>Motif</th><th className={ENTETE_COLONNE}>Actions</th>
               </tr></thead>
               <tbody>
                 {lignes.map((l) => (
-                  <tr key={l.id} className="border-b border-stone-100 align-top">
-                    <td className="py-2 pr-3">{l.utilisateur_nom ?? l.utilisateur}</td>
-                    <td className="py-2 pr-3">{l.site_nom ?? l.site_id}</td>
-                    <td className="py-2 pr-3">{new Date(`${l.debut}T00:00:00`).toLocaleDateString('fr-FR')}</td>
-                    <td className="py-2 pr-3">{l.fin ? new Date(`${l.fin}T00:00:00`).toLocaleDateString('fr-FR') : 'Sans terme'}</td>
-                    <td className="py-2 pr-3"><Puce teinte={TEINTES[l.statut]}>{LIBELLES_STATUT_AFFECTATION[l.statut]}</Puce></td>
-                    <td className="py-2 pr-3">{l.statut === 'annulee' ? l.motif_annulation : l.motif ?? '-'}</td>
-                    <td className="py-2">
+                  <tr key={l.id} className={`${LIGNE_TABLEAU} align-top`}>
+                    <td className={CELLULE}>{l.utilisateur_nom ?? l.utilisateur}</td>
+                    <td className={CELLULE}>{l.site_nom ?? l.site_id}</td>
+                    <td className={CELLULE}>{new Date(`${l.debut}T00:00:00`).toLocaleDateString('fr-FR')}</td>
+                    <td className={CELLULE}>{l.fin ? new Date(`${l.fin}T00:00:00`).toLocaleDateString('fr-FR') : 'Sans terme'}</td>
+                    <td className={CELLULE}><Puce teinte={TEINTES[l.statut]}>{LIBELLES_STATUT_AFFECTATION[l.statut]}</Puce></td>
+                    <td className={CELLULE}>{l.statut === 'annulee' ? l.motif_annulation : l.motif ?? '-'}</td>
+                    <td className={CELLULE}>
                       {l.statut !== 'annulee' && (action?.id === l.id ? (
                         <div className="flex flex-wrap items-end gap-2">
                           {action.mode === 'cloture' && (
@@ -182,13 +183,13 @@ export const AffectationsSites = () => {
                           )}
                           <input aria-label={action.mode === 'cloture' ? 'Motif de la clôture' : 'Motif de l\'annulation'} placeholder="Motif" value={action.motif}
                             onChange={(e) => setAction({ ...action, motif: e.target.value })} className={CHAMP} />
-                          <button disabled={busy} onClick={valider} className="rounded-lg bg-orange-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Valider</button>
-                          <button onClick={() => setAction(null)} className="rounded-lg border border-stone-300 px-3 py-2 text-xs">Retour</button>
+                          <button disabled={busy} onClick={valider} className="rounded-lg bg-action px-3 py-2 text-xs font-bold text-action-texte disabled:opacity-50">Valider</button>
+                          <button onClick={() => setAction(null)} className="rounded-lg border border-bordure-forte px-3 py-2 text-xs">Retour</button>
                         </div>
                       ) : (
                         <div className="flex gap-2">
-                          <button onClick={() => setAction({ id: l.id, mode: 'cloture', date: l.fin ?? '', motif: '' })} className="rounded-lg border border-stone-300 px-3 py-1 text-xs">Clore</button>
-                          <button onClick={() => setAction({ id: l.id, mode: 'annulation', date: '', motif: '' })} className="rounded-lg border border-red-300 px-3 py-1 text-xs text-red-700">Annuler</button>
+                          <button onClick={() => setAction({ id: l.id, mode: 'cloture', date: l.fin ?? '', motif: '' })} className="rounded-lg border border-bordure-forte px-3 py-1 text-xs">Clore</button>
+                          <button onClick={() => setAction({ id: l.id, mode: 'annulation', date: '', motif: '' })} className="rounded-lg border border-danger-point/50 px-3 py-1 text-xs text-danger-texte">Annuler</button>
                         </div>
                       ))}
                     </td>

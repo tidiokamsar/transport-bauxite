@@ -94,7 +94,7 @@ export const DetailBudget = ({ id }: { id: string }) => {
               { titre: 'Suivi', champs: s ? [
                 ['Engagé', `${nombre.format(s.engage)} ${s.devise}`], ['dont bons de commande', nombre.format(s.engage_bons)], ['dont pièces à payer', nombre.format(s.engage_a_payer)],
                 ['Réalisé', `${nombre.format(s.realise)} ${s.devise}`], ['dont coûts', nombre.format(s.realise_couts)], ['dont paiements', nombre.format(s.realise_paiements)],
-                ['Disponible', <span key="d" className={s.disponible < 0 ? 'text-red-700' : ''}>{nombre.format(s.disponible)} {s.devise}</span>],
+                ['Disponible', <span key="d" className={s.disponible < 0 ? 'text-danger-texte' : ''}>{nombre.format(s.disponible)} {s.devise}</span>],
                 ['Consommation', s.depassement ? <Puce key="c" teinte="rouge">Dépassé ({s.consommation_pct} %)</Puce> : `${s.consommation_pct} %`],
                 ['Sources non visibles avec vos droits', s.sources_non_visibles],
               ] : [['Suivi', suivi.erreur || 'Calculé pour le budget courant seulement (annulé ou révisé : voir la version courante).']] },

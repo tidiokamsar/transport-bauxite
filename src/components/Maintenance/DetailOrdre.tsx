@@ -150,7 +150,7 @@ export const DetailOrdre = ({ id }: { id: string }) => {
             <Relation titre="Pièces imputées (registre des stocks)" lignes={pieces.lignes} erreur={pieces.erreur} cle={(p) => p.mouvement_id}
               vide="Aucune pièce imputée : les sorties de pièces se saisissent par la fiche FST du magasin (numéro de l'ordre sur la ligne) : Imprimer, puis Saisir une fiche dans Stocks."
               colonnes={[
-                { libelle: 'Mouvement', valeur: (p) => <span className={`font-mono text-xs ${p.annule ? 'line-through text-stone-400' : ''}`}>{p.numero}</span> },
+                { libelle: 'Mouvement', valeur: (p) => <span className={`font-mono text-xs ${p.annule ? 'line-through text-texte-3' : ''}`}>{p.numero}</span> },
                 { libelle: 'Date', valeur: (p) => new Date(p.date_mouvement).toLocaleString('fr-FR') },
                 { libelle: 'Type', valeur: (p) => `${p.type_mouvement === 'exit' ? 'Sortie' : 'Retour'}${p.annule ? ' (annulé)' : ''}` },
                 { libelle: 'Article', valeur: (p) => `${p.article_code} · ${p.article_nom}` },
@@ -158,7 +158,7 @@ export const DetailOrdre = ({ id }: { id: string }) => {
                 { libelle: 'Dépôt', valeur: (p) => p.depot_code ?? 'Non renseigné' },
                 { libelle: 'Valeur', valeur: (p) => (p.valeur !== null ? formatNombre(Number(p.valeur), 0) : 'Sans prix') },
                 ...(possible('annuler-mouvement') ? [{ libelle: 'Correction', valeur: (p: PieceOrdre) => (p.annule ? null
-                  : <a href={annulerMouvement(p)} aria-label={`Annuler ${p.numero}`} className="rounded border border-stone-300 px-2 py-1 text-xs font-semibold">Annuler</a>) }] : []),
+                  : <a href={annulerMouvement(p)} aria-label={`Annuler ${p.numero}`} className="rounded border border-bordure-forte px-2 py-1 text-xs font-semibold">Annuler</a>) }] : []),
               ]}
               note={cout && <>Coût net des pièces : <strong>{formatNombre(cout.valeur, 0)} GNF</strong>{cout.incomplet && ' (incomplet : au moins un mouvement sans prix)'} · source : registre des stocks.</>} />
             <Relation titre="Réservations de stock de l'ordre" lignes={reservations.lignes} erreur={reservations.erreur} cle={(r) => r.id} vide="Aucune réservation rattachée à l'ordre"
@@ -169,7 +169,7 @@ export const DetailOrdre = ({ id }: { id: string }) => {
                 { libelle: 'Reste', valeur: (r) => `${r.quantite_restante} / ${r.quantite}` },
                 { libelle: 'Statut', valeur: (r) => <Puce teinte={r.statut === 'active' ? 'bleu' : 'gris'}>{STATUT_RESERVATION[r.statut] ?? r.statut}</Puce> },
               ]} />
-            {!droits.stock && <p className="text-xs text-stone-500">La sortie de pièces demande le droit d'écriture sur les stocks (magasin).</p>}
+            {!droits.stock && <p className="text-xs text-texte-3">La sortie de pièces demande le droit d'écriture sur les stocks (magasin).</p>}
           </div>
         ) },
         { id: 'historique', libelle: 'Historique', contenu: (

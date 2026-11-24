@@ -75,7 +75,7 @@ const RemettreRapport = ({ id }: { id: string }) => {
           <input value={f.destinataire} onChange={(e) => setF({ ...f, destinataire: e.target.value })} className={CHAMP_FENETRE} />
         </ChampPage>
       </div>
-      {erreurs.length > 0 && <ul className="list-disc pl-5 text-xs text-stone-500">{erreurs.map((m) => <li key={m}>{m}</li>)}</ul>}
+      {erreurs.length > 0 && <ul className="list-disc pl-5 text-xs text-texte-3">{erreurs.map((m) => <li key={m}>{m}</li>)}</ul>}
     </PageAction>
   );
 };

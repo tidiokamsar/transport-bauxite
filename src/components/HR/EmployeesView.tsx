@@ -45,7 +45,7 @@ const ListeEmployes = () => {
 
   const colonnes = useMemo<ColonneListe<Employe>[]>(() => [
     { id: 'nom', libelle: 'Employé', valeur: (e) => nomEmploye(e),
-      rendu: (e) => <span>{nomEmploye(e)}<span className="block text-xs font-normal text-stone-500">{e.employee_number}</span></span> },
+      rendu: (e) => <span>{nomEmploye(e)}<span className="block text-xs font-normal text-texte-3">{e.employee_number}</span></span> },
     { id: 'matricule', libelle: 'Matricule', valeur: (e) => e.employee_number, masquee: true },
     { id: 'poste', libelle: 'Poste', valeur: (e) => e.position },
     { id: 'departement', libelle: 'Département', valeur: (e) => e.department },
@@ -78,7 +78,7 @@ const ListeEmployes = () => {
         ['Suspendus ou en congé', liste.filter((e) => e.status === 'suspended' || e.status === 'on_leave').length],
         ['Désactivés', liste.filter((e) => e.status === 'terminated').length],
       ] as [string, number][]).map(([l, n]) => (
-        <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte"><p className="text-sm text-stone-500">{l}</p><p className="text-2xl font-black text-stone-900">{employes ? n : '—'}</p></div>
+        <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte"><p className="text-sm text-texte-3">{l}</p><p className="text-2xl font-black text-texte">{employes ? n : '—'}</p></div>
       ))}
     </section>
   );

@@ -58,38 +58,38 @@ export const DossierPeseeVoyage = ({ voyages }: { voyages: VoyageRef[] }) => {
     <div className="space-y-4">
       <Panneau titre="Choisir un voyage">
         <input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher une référence"
-          className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" aria-label="Rechercher un voyage" />
-        <div className="mt-2 max-h-48 overflow-y-auto rounded-lg border border-stone-200">
-          {filtres.length === 0 ? <p className="p-3 text-sm text-stone-500">Aucun voyage ne correspond.</p>
+          className="w-full rounded-lg border border-bordure-forte px-3 py-2 text-sm" aria-label="Rechercher un voyage" />
+        <div className="mt-2 max-h-48 overflow-y-auto rounded-lg border border-bordure">
+          {filtres.length === 0 ? <p className="p-3 text-sm text-texte-3">Aucun voyage ne correspond.</p>
             : filtres.map((v) => (
               <button key={v.id} onClick={() => setChoisi(v.id)}
-                className={`block w-full px-3 py-2 text-left text-sm ${choisi === v.id ? 'bg-orange-50 font-semibold text-orange-900' : 'hover:bg-stone-50'}`}>
+                className={`block w-full px-3 py-2 text-left text-sm ${choisi === v.id ? 'bg-action-doux font-semibold text-action-doux-texte' : 'hover:bg-surface-2'}`}>
                 {v.reference} · {v.planned_date ?? 'date non renseignée'}
               </button>
             ))}
         </div>
       </Panneau>
 
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       {!choisi ? <SansDonnees message="Aucun voyage sélectionné" detail="Choisir une référence pour ouvrir son dossier de pesée." />
-        : !dossier ? <p role="status" className="text-sm text-stone-500">Chargement du dossier…</p>
+        : !dossier ? <p role="status" className="text-sm text-texte-3">Chargement du dossier…</p>
           : (
             <div className="space-y-4">
               <Panneau titre="Contrôle du net">
                 {!c || !statut ? <SansDonnees message="Aucun contrôle" /> : (
                   <div className="space-y-2 text-sm">
-                    <div className="flex flex-wrap items-center gap-2"><Puce teinte={statut.teinte}>{statut.texte}</Puce><span className="text-stone-600">{c.detail}</span></div>
+                    <div className="flex flex-wrap items-center gap-2"><Puce teinte={statut.teinte}>{statut.texte}</Puce><span className="text-texte-2">{c.detail}</span></div>
                     <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                      <div><dt className="text-xs text-stone-500">Brut CBG</dt><dd className="font-semibold">{valeur(c.brut_cbg, 't')}</dd></div>
-                      <div><dt className="text-xs text-stone-500">Tare applicable</dt><dd className="font-semibold">{valeur(c.tare_applicable, 't')}</dd></div>
-                      <div><dt className="text-xs text-stone-500">Net communiqué par CBG</dt><dd className="font-semibold">{valeur(c.net_cbg, 't')}</dd></div>
-                      <div><dt className="text-xs text-stone-500">Net calculé par SIGTB</dt><dd className="font-semibold">{valeur(c.net_sigtb, 't')}</dd></div>
-                      <div><dt className="text-xs text-stone-500">Écart</dt><dd className="font-semibold">{valeur(c.ecart_t, 't')}{c.ecart_pct === null ? '' : ` (${formatNombre(c.ecart_pct)} %)`}</dd></div>
-                      <div><dt className="text-xs text-stone-500">Tolérance</dt><dd className="font-semibold">{valeur(c.tolerance_t, 't')}{c.tolerance_pct === null ? '' : ` / ${formatNombre(c.tolerance_pct)} %`}</dd></div>
-                      <div><dt className="text-xs text-stone-500">Source de la tolérance</dt><dd className="font-semibold">{c.source_tolerance ?? 'non paramétrée'}</dd></div>
-                      <div><dt className="text-xs text-stone-500">Ticket</dt><dd className="font-semibold">{dossier.ticket?.ticket ?? '—'}</dd></div>
+                      <div><dt className="text-xs text-texte-3">Brut CBG</dt><dd className="font-semibold">{valeur(c.brut_cbg, 't')}</dd></div>
+                      <div><dt className="text-xs text-texte-3">Tare applicable</dt><dd className="font-semibold">{valeur(c.tare_applicable, 't')}</dd></div>
+                      <div><dt className="text-xs text-texte-3">Net communiqué par CBG</dt><dd className="font-semibold">{valeur(c.net_cbg, 't')}</dd></div>
+                      <div><dt className="text-xs text-texte-3">Net calculé par SIGTB</dt><dd className="font-semibold">{valeur(c.net_sigtb, 't')}</dd></div>
+                      <div><dt className="text-xs text-texte-3">Écart</dt><dd className="font-semibold">{valeur(c.ecart_t, 't')}{c.ecart_pct === null ? '' : ` (${formatNombre(c.ecart_pct)} %)`}</dd></div>
+                      <div><dt className="text-xs text-texte-3">Tolérance</dt><dd className="font-semibold">{valeur(c.tolerance_t, 't')}{c.tolerance_pct === null ? '' : ` / ${formatNombre(c.tolerance_pct)} %`}</dd></div>
+                      <div><dt className="text-xs text-texte-3">Source de la tolérance</dt><dd className="font-semibold">{c.source_tolerance ?? 'non paramétrée'}</dd></div>
+                      <div><dt className="text-xs text-texte-3">Ticket</dt><dd className="font-semibold">{dossier.ticket?.ticket ?? '—'}</dd></div>
                     </dl>
-                    <p className="text-xs text-stone-500">{c.regle}. Le net CBG fait foi ; le net SIGTB reste un contrôle (D-096).</p>
+                    <p className="text-xs text-texte-3">{c.regle}. Le net CBG fait foi ; le net SIGTB reste un contrôle (D-096).</p>
                   </div>
                 )}
               </Panneau>

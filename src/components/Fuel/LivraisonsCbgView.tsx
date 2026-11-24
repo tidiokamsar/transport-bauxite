@@ -97,7 +97,7 @@ const ListeLivraisons = () => {
           <a href={routeNouveau(VUE_LIVRAISONS)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
             <Plus className="h-4 w-4" /> Nouvelle livraison
           </a>
-          <a href={ecrireRoute({ vue: VUE_LIVRAISONS, mode: 'nouveau', requete: { objet: 'facture' } })} className="flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm">
+          <a href={ecrireRoute({ vue: VUE_LIVRAISONS, mode: 'nouveau', requete: { objet: 'facture' } })} className="flex items-center gap-2 rounded-xl border border-bordure-forte bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm">
             <FilePlus className="h-4 w-4" /> Nouvelle facture CBG
           </a>
         </>}
@@ -123,7 +123,7 @@ const ListeLivraisons = () => {
         ]}
         note="Le contrôle compare le montant facturé à la somme des quantités × prix saisis à la livraison ; il s'ouvre depuis la fiche de la facture."
       />
-      <p className="flex items-center gap-2 text-xs text-stone-500"><Fuel className="h-4 w-4" /> Le coût des distributions est calculé à partir du prix moyen pondéré des livraisons saisies dans la période analysée. Sans livraison, il reste « sans données ».</p>
+      <p className="flex items-center gap-2 text-xs text-texte-3"><Fuel className="h-4 w-4" /> Le coût des distributions est calculé à partir du prix moyen pondéré des livraisons saisies dans la période analysée. Sans livraison, il reste « sans données ».</p>
     </div>
   );
 };

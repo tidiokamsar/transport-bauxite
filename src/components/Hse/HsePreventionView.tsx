@@ -36,9 +36,9 @@ const ONGLETS: { id: Onglet; libelle: string }[] = [
   { id: 'epi', libelle: 'EPI' }, { id: 'risques', libelle: 'Registre des risques' },
   { id: 'plans', libelle: 'Plans de prévention' }, { id: 'inspections', libelle: 'Inspections' },
 ];
-const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm';
-const BOUTON = 'rounded-lg border border-stone-300 px-3 py-1.5 text-sm disabled:opacity-50';
-const PRINCIPAL = 'rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50';
+const CHAMP = 'mt-1 w-full rounded border border-bordure-forte px-3 py-2 text-sm';
+const BOUTON = 'rounded-lg border border-bordure-forte px-3 py-1.5 text-sm disabled:opacity-50';
+const PRINCIPAL = 'rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50';
 const d = (v: string | null) => (v ? new Date(v.length === 10 ? `${v}T00:00:00` : v).toLocaleDateString('fr-FR') : '—');
 const entier = (v: string | undefined) => (v && /^\d+$/.test(v.trim()) ? Number(v) : null);
 
@@ -154,9 +154,9 @@ export const HsePreventionView = () => {
     </Panneau>}
     <Panneau titre="Dotations">
       {dotations === null ? <p>Chargement…</p> : dotations.length === 0 ? <SansDonnees message="Aucune dotation enregistrée" /> :
-        <ul className="divide-y divide-stone-100 text-sm">{dotations.map((x) => { const ech = x.statut === 'remis' ? etatEcheanceEpi(x.echeance_renouvellement, aujourdhui) : null; return <li key={x.id} className="flex flex-wrap items-center gap-2 py-2">
+        <ul className="divide-y divide-bordure text-sm">{dotations.map((x) => { const ech = x.statut === 'remis' ? etatEcheanceEpi(x.echeance_renouvellement, aujourdhui) : null; return <li key={x.id} className="flex flex-wrap items-center gap-2 py-2">
           <span className="min-w-64 flex-1"><b>{x.numero}</b> · {x.beneficiaire} · {TYPES_EPI[x.type_epi] ?? x.type_epi}{x.designation ? ` (${x.designation})` : ''} × {x.quantite}
-            <span className="block text-xs text-stone-500">{nomSite.get(x.site_id) ?? '?'} · remis le {d(x.remis_le)} · échéance {x.echeance_renouvellement ? d(x.echeance_renouvellement) : 'non saisie'}
+            <span className="block text-xs text-texte-3">{nomSite.get(x.site_id) ?? '?'} · remis le {d(x.remis_le)} · échéance {x.echeance_renouvellement ? d(x.echeance_renouvellement) : 'non saisie'}
               {x.restitue_le ? ` · restitué le ${d(x.restitue_le)} (${ETATS_RESTITUTION[x.etat_restitution ?? ''] ?? ''})` : ''}{x.motif_annulation ? ` · ${x.motif_annulation}` : ''}</span></span>
           <Puce teinte={STATUTS_DOTATION[x.statut]?.teinte ?? 'gris'}>{STATUTS_DOTATION[x.statut]?.texte ?? x.statut}</Puce>
           {ech === 'echue' && <Puce teinte="rouge">À renouveler</Puce>}
@@ -186,7 +186,7 @@ export const HsePreventionView = () => {
         <label className="text-sm">Statut<select aria-label="Statut" value={f.statut ?? 'actif'} onChange={(e) => maj('statut', e.target.value)} className={CHAMP}><option value="actif">Actif</option><option value="clos">Clos</option></select></label>
         {cible && champ('motif', 'Motif de la révision *')}
       </div>
-      <p className="mt-2 text-xs text-stone-500">Criticité affichée : gravité × probabilité saisies (échelle de 1 à 5). {criticite(entier(f.gravite), entier(f.probabilite)) ?? ''}</p>
+      <p className="mt-2 text-xs text-texte-3">Criticité affichée : gravité × probabilité saisies (échelle de 1 à 5). {criticite(entier(f.gravite), entier(f.probabilite)) ?? ''}</p>
       <div className="mt-3 flex gap-2">
         <button disabled={busy || (!cible && !f.site) || !f.danger?.trim() || !f.zone?.trim() || !f.gravite || !f.probabilite || !f.mesures?.trim() || !f.responsable?.trim() || !f.revue_le || (!!cible && !f.motif?.trim())}
           onClick={enregistrerRisque} className={PRINCIPAL}>Enregistrer le risque</button>
@@ -195,9 +195,9 @@ export const HsePreventionView = () => {
     </Panneau>}
     <Panneau titre="Registre des risques (version courante)">
       {risques === null ? <p>Chargement…</p> : risques.length === 0 ? <SansDonnees message="Aucun risque enregistré" /> :
-        <ul className="divide-y divide-stone-100 text-sm">{risques.map((x) => <li key={x.id} className="flex flex-wrap items-center gap-2 py-2">
+        <ul className="divide-y divide-bordure text-sm">{risques.map((x) => <li key={x.id} className="flex flex-wrap items-center gap-2 py-2">
           <span className="min-w-64 flex-1"><b>{x.numero}</b> v{x.version} · {x.danger} · {x.zone_activite}
-            <span className="block text-xs text-stone-500">{nomSite.get(x.site_id) ?? '?'} · G{x.gravite} × P{x.probabilite} = {criticite(x.gravite, x.probabilite)} · {x.mesures} · {x.responsable} · revue du {d(x.revue_le)}{x.prochaine_revue ? `, prochaine le ${d(x.prochaine_revue)}` : ''}</span></span>
+            <span className="block text-xs text-texte-3">{nomSite.get(x.site_id) ?? '?'} · G{x.gravite} × P{x.probabilite} = {criticite(x.gravite, x.probabilite)} · {x.mesures} · {x.responsable} · revue du {d(x.revue_le)}{x.prochaine_revue ? `, prochaine le ${d(x.prochaine_revue)}` : ''}</span></span>
           <Puce teinte={x.statut === 'actif' ? 'bleu' : 'gris'}>{x.statut === 'actif' ? 'Actif' : 'Clos'}</Puce>
           {x.revue_echue && <Puce teinte="rouge">Revue échue</Puce>}
           {peutEcrire && <button className={BOUTON} aria-label={`Réviser ${x.numero}`} onClick={() => { setCible({ type: 'reviser', id: x.id }); setF({ danger: x.danger, zone: x.zone_activite, gravite: String(x.gravite), probabilite: String(x.probabilite), mesures: x.mesures, responsable: x.responsable, revue_le: aujourdhui, statut: x.statut }); }}>Réviser</button>}
@@ -226,9 +226,9 @@ export const HsePreventionView = () => {
     </Panneau>}
     <Panneau titre="Plans de prévention">
       {plans === null ? <p>Chargement…</p> : plans.length === 0 ? <SansDonnees message="Aucun plan de prévention" /> :
-        <ul className="divide-y divide-stone-100 text-sm">{plans.map((x) => <li key={x.id} className="flex flex-wrap items-center gap-2 py-2">
+        <ul className="divide-y divide-bordure text-sm">{plans.map((x) => <li key={x.id} className="flex flex-wrap items-center gap-2 py-2">
           <span className="min-w-64 flex-1"><b>{x.numero}</b> v{x.version} · {x.intervenant} · {x.perimetre}
-            <span className="block text-xs text-stone-500">{nomSite.get(x.site_id) ?? '?'} · du {d(x.valide_du)} au {d(x.valide_au)} · risques : {x.risques} · mesures : {x.mesures}
+            <span className="block text-xs text-texte-3">{nomSite.get(x.site_id) ?? '?'} · du {d(x.valide_du)} au {d(x.valide_au)} · risques : {x.risques} · mesures : {x.mesures}
               {x.signataire ? ` · signé par ${x.signataire} le ${d(x.signe_le)}` : ''}{x.motif_annulation ? ` · ${x.motif_annulation}` : ''}</span></span>
           <Puce teinte={ETATS_PLAN[x.etat]?.teinte ?? 'gris'}>{ETATS_PLAN[x.etat]?.texte ?? x.etat}</Puce>
           {x.statut === 'brouillon' && peutSigner && <button className={PRINCIPAL} aria-label={`Signer ${x.numero} v${x.version}`}
@@ -237,7 +237,7 @@ export const HsePreventionView = () => {
           {x.statut === 'signe' && peutEcrire && <button className={BOUTON} aria-label={`Nouvelle version ${x.numero}`} onClick={() => { setCible({ type: 'version', id: x.id }); setF({ intervenant: x.intervenant, responsable_intervenant: x.responsable_intervenant ?? '', perimetre: x.perimetre, risques: x.risques, mesures: x.mesures, valide_du: x.valide_du, valide_au: x.valide_au }); }}>Nouvelle version</button>}
           {['brouillon', 'signe'].includes(x.statut) && peutEcrire && <button className={BOUTON} onClick={() => avecMotif('annuler_plan_prevention', { p_plan: x.id }, 'Motif de l\'annulation ?', 'Plan annulé.')}>Annuler</button>}
         </li>)}</ul>}
-      {!peutSigner && <p className="mt-2 text-xs text-stone-500">La signature est réservée aux titulaires du droit d'approbation de l'exploitation.</p>}
+      {!peutSigner && <p className="mt-2 text-xs text-texte-3">La signature est réservée aux titulaires du droit d'approbation de l'exploitation.</p>}
     </Panneau>
   </>;
 
@@ -265,7 +265,7 @@ export const HsePreventionView = () => {
       </Panneau>
     </div>}
     {programmes.length > 0 && <Panneau titre="Programmes">
-      <ul className="divide-y divide-stone-100 text-sm">{programmes.map((p) => <li key={p.id} className="flex flex-wrap items-center gap-2 py-2">
+      <ul className="divide-y divide-bordure text-sm">{programmes.map((p) => <li key={p.id} className="flex flex-wrap items-center gap-2 py-2">
         <span className="flex-1"><b>{p.libelle}</b> · tous les {p.frequence_jours} j · {p.responsable} · {nomSite.get(p.site_id) ?? '?'}</span>
         <Puce teinte={p.actif ? 'vert' : 'gris'}>{p.actif ? 'Actif' : 'Arrêté'}</Puce>
         {p.actif && peutEcrire && <button className={BOUTON} onClick={() => avecMotif('arreter_programme_inspection', { p_programme: p.id }, 'Motif de l\'arrêt du programme ?', 'Programme arrêté.')}>Arrêter</button>}
@@ -273,10 +273,10 @@ export const HsePreventionView = () => {
     </Panneau>}
     <Panneau titre="Inspections">
       {inspections === null ? <p>Chargement…</p> : inspections.length === 0 ? <SansDonnees message="Aucune inspection planifiée" /> :
-        <ul className="divide-y divide-stone-100 text-sm">{inspections.map((i) => { const retard = i.statut === 'planifiee' && i.prevue_le < aujourdhui; return <li key={i.id} className="py-2">
+        <ul className="divide-y divide-bordure text-sm">{inspections.map((i) => { const retard = i.statut === 'planifiee' && i.prevue_le < aujourdhui; return <li key={i.id} className="py-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="min-w-64 flex-1"><b>{i.numero}</b> · {i.objet}{i.zone ? ` · ${i.zone}` : ''}
-              <span className="block text-xs text-stone-500">{nomSite.get(i.site_id) ?? '?'} · prévue le {d(i.prevue_le)} · {i.responsable}{i.realisee_le ? ` · réalisée le ${d(i.realisee_le)} : ${i.conclusion}` : ''}{i.motif_annulation ? ` · ${i.motif_annulation}` : ''}</span></span>
+              <span className="block text-xs text-texte-3">{nomSite.get(i.site_id) ?? '?'} · prévue le {d(i.prevue_le)} · {i.responsable}{i.realisee_le ? ` · réalisée le ${d(i.realisee_le)} : ${i.conclusion}` : ''}{i.motif_annulation ? ` · ${i.motif_annulation}` : ''}</span></span>
             <Puce teinte={STATUTS_INSPECTION[i.statut]?.teinte ?? 'gris'}>{STATUTS_INSPECTION[i.statut]?.texte ?? i.statut}</Puce>
             {retard && <Puce teinte="rouge">En retard</Puce>}
             {i.statut === 'planifiee' && peutEcrire && <>
@@ -285,12 +285,12 @@ export const HsePreventionView = () => {
             </>}
             {i.statut === 'realisee' && peutEcrire && <button className={BOUTON} aria-label={`Action corrective ${i.numero}`} onClick={() => { setCible({ type: 'action', id: i.id }); setF({}); }}>Action corrective</button>}
           </div>
-          {cible?.id === i.id && cible.type === 'realiser' && <div role="form" aria-label={`Réalisation ${i.numero}`} className="mt-2 space-y-2 rounded-lg border border-stone-200 p-3">
+          {cible?.id === i.id && cible.type === 'realiser' && <div role="form" aria-label={`Réalisation ${i.numero}`} className="mt-2 space-y-2 rounded-lg border border-bordure p-3">
             <div className="grid gap-3 sm:grid-cols-2">{champ('realisee_le', 'Réalisée le *', 'datetime-local')}{champ('conclusion', 'Conclusion *')}</div>
             {constatsSaisis.map((c, n) => <div key={n} className="flex gap-2">
-              <select aria-label={`Gravité du constat ${n + 1}`} value={c.gravite} onChange={(e) => setConstatsSaisis(constatsSaisis.map((x, m) => (m === n ? { ...x, gravite: e.target.value } : x)))} className="rounded border border-stone-300 px-2 py-1">
+              <select aria-label={`Gravité du constat ${n + 1}`} value={c.gravite} onChange={(e) => setConstatsSaisis(constatsSaisis.map((x, m) => (m === n ? { ...x, gravite: e.target.value } : x)))} className="rounded border border-bordure-forte px-2 py-1">
                 {Object.entries(GRAVITES_CONSTAT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-              <input aria-label={`Constat ${n + 1}`} value={c.description} onChange={(e) => setConstatsSaisis(constatsSaisis.map((x, m) => (m === n ? { ...x, description: e.target.value } : x)))} className="flex-1 rounded border border-stone-300 px-2 py-1" placeholder="Description du constat" />
+              <input aria-label={`Constat ${n + 1}`} value={c.description} onChange={(e) => setConstatsSaisis(constatsSaisis.map((x, m) => (m === n ? { ...x, description: e.target.value } : x)))} className="flex-1 rounded border border-bordure-forte px-2 py-1" placeholder="Description du constat" />
             </div>)}
             <div className="flex gap-2">
               <button className={BOUTON} onClick={() => setConstatsSaisis([...constatsSaisis, { gravite: 'mineur', description: '' }])}>Ajouter un constat</button>
@@ -298,7 +298,7 @@ export const HsePreventionView = () => {
               <button className={BOUTON} onClick={vider}>Annuler</button>
             </div>
           </div>}
-          {cible?.id === i.id && cible.type === 'action' && <div role="form" aria-label={`Action ${i.numero}`} className="mt-2 grid gap-3 rounded-lg border border-stone-200 p-3 sm:grid-cols-4">
+          {cible?.id === i.id && cible.type === 'action' && <div role="form" aria-label={`Action ${i.numero}`} className="mt-2 grid gap-3 rounded-lg border border-bordure p-3 sm:grid-cols-4">
             {champ('libelle_a', 'Action *')}{champ('responsable_a', 'Responsable de l\'action *')}{champ('echeance_a', 'Échéance *', 'date')}
             <label className="text-sm">Constat<select aria-label="Constat" value={f.constat ?? ''} onChange={(e) => maj('constat', e.target.value)} className={CHAMP}>
               <option value="">Aucun</option>{constats.filter((c) => c.inspection_id === i.id).map((c) => <option key={c.id} value={c.id}>{c.description}</option>)}</select></label>
@@ -306,10 +306,10 @@ export const HsePreventionView = () => {
               onClick={() => executer('ajouter_action_inspection', { p_inspection: i.id, p_libelle: f.libelle_a, p_responsable: f.responsable_a, p_echeance: f.echeance_a, p_constat: f.constat || null }, 'Action corrective ajoutée.')}>Ajouter l'action</button>
               <button className={BOUTON} onClick={vider}>Annuler</button></div>
           </div>}
-          {constats.filter((c) => c.inspection_id === i.id).map((c) => <p key={c.id} className="ml-4 text-xs text-stone-600">Constat {GRAVITES_CONSTAT[c.gravite] ?? c.gravite} : {c.description}</p>)}
+          {constats.filter((c) => c.inspection_id === i.id).map((c) => <p key={c.id} className="ml-4 text-xs text-texte-2">Constat {GRAVITES_CONSTAT[c.gravite] ?? c.gravite} : {c.description}</p>)}
           {actions.filter((a) => a.inspection_id === i.id).map((a) => <p key={a.id} className="ml-4 flex flex-wrap items-center gap-2 text-xs">
             Action : {a.libelle} · {a.responsable} · échéance {d(a.echeance)} · {a.statut === 'ouverte' ? (a.echeance < aujourdhui ? 'en retard' : 'ouverte') : a.statut}{a.preuve ? ` · ${a.preuve}` : ''}
-            {a.statut === 'ouverte' && peutEcrire && <button className="rounded border border-stone-300 px-2 py-0.5" aria-label={`Réaliser l'action ${a.libelle}`} onClick={() => {
+            {a.statut === 'ouverte' && peutEcrire && <button className="rounded border border-bordure-forte px-2 py-0.5" aria-label={`Réaliser l'action ${a.libelle}`} onClick={() => {
               const preuve = window.prompt('Preuve de réalisation (référence, photo, OT) ?');
               if (preuve?.trim()) executer('solder_action_corrective', { p_action: a.id, p_realisee: true, p_texte: preuve.trim() }, 'Action réalisée.');
             }}>Réaliser</button>}
@@ -320,16 +320,16 @@ export const HsePreventionView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-stone-900">Prévention HSE</h2>
-        <p className="text-sm text-stone-500">Équipements de protection, registre des risques, plans de prévention des entreprises extérieures et inspections planifiées.</p></div>
-      <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+      <div><h2 className="text-2xl font-black text-texte">Prévention HSE</h2>
+        <p className="text-sm text-texte-3">Équipements de protection, registre des risques, plans de prévention des entreprises extérieures et inspections planifiées.</p></div>
+      <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     <nav className="flex flex-wrap gap-2" aria-label="Rubriques HSE">{ONGLETS.map((o) => <button key={o.id} onClick={() => { setOnglet(o.id); vider(); }}
-      aria-pressed={onglet === o.id} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${onglet === o.id ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white'}`}>{o.libelle}</button>)}</nav>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      aria-pressed={onglet === o.id} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${onglet === o.id ? 'bg-texte text-surface' : 'border border-bordure bg-surface'}`}>{o.libelle}</button>)}</nav>
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
     <AvisLimite nombre={dotations?.length} limite={300} quoi="dotations d'EPI" />
     <AvisLimite nombre={plans?.length} limite={200} quoi="plans de prévention" />
-    {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
     {onglet === 'epi' && ongletEpi()}
     {onglet === 'risques' && ongletRisques()}
     {onglet === 'plans' && ongletPlans()}

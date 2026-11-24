@@ -37,7 +37,7 @@ const dt = (v: string | null) => (v ? new Date(v).toLocaleString('fr-FR') : null
 /** Lien vers une page si le lecteur peut lire le module, sinon texte simple. */
 export const LienModule = ({ vue, href, children }: { vue: string; href: string; children: ReactNode }) => {
   const { canAccessModule } = useAuth();
-  return canAccessModule(vue) ? <a href={href} className="font-semibold text-orange-800 hover:underline">{children}</a> : <span>{children}</span>;
+  return canAccessModule(vue) ? <a href={href} className="font-semibold text-action-doux-texte hover:underline">{children}</a> : <span>{children}</span>;
 };
 
 export const DossierTransversal = ({ tripId, contexteDispatch, peutEcrire }: { tripId: string; contexteDispatch: string; peutEcrire: boolean }) => {
@@ -58,32 +58,32 @@ export const DossierTransversal = ({ tripId, contexteDispatch, peutEcrire }: { t
     r.vue === 'dispatch' ? contexteDispatch : def.liste ? routeListe(r.vue) : routeDetail(r.vue, r.objet_id);
 
   return (
-    <section aria-label="Dossier transversal" className="rounded-2xl border border-stone-200/70 bg-white p-4 shadow-carte sm:p-5">
-      <h2 className="mb-3 text-sm font-semibold text-stone-700">Dossier transversal</h2>
-      {erreur ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>
-        : lignes === null ? <p role="status" className="text-sm text-stone-500">Chargement des relations…</p>
+    <section aria-label="Dossier transversal" className="rounded-2xl border border-bordure/70 bg-surface p-4 shadow-carte sm:p-5">
+      <h2 className="mb-3 text-sm font-semibold text-texte-2">Dossier transversal</h2>
+      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>
+        : lignes === null ? <p role="status" className="text-sm text-texte-3">Chargement des relations…</p>
           : (
-            <dl className="divide-y divide-stone-100 text-sm">
+            <dl className="divide-y divide-bordure text-sm">
               {RELATIONS.map((def) => {
                 const lisible = canAccessModule(def.vue);
                 const rs = lignes.filter((l) => l.relation === def.id).sort((a, b) => (a.survenu_le ?? '').localeCompare(b.survenu_le ?? ''));
                 return (
                   <div key={def.id} className="grid gap-1 py-2 sm:grid-cols-[14rem_1fr]">
-                    <dt className="text-stone-500">{def.libelle}</dt>
+                    <dt className="text-texte-3">{def.libelle}</dt>
                     <dd>
-                      {!lisible ? <span className="text-stone-400">Non visible avec vos droits de lecture</span>
-                        : rs.length === 0 ? <span className="text-stone-500">{def.vide}</span>
+                      {!lisible ? <span className="text-texte-3">Non visible avec vos droits de lecture</span>
+                        : rs.length === 0 ? <span className="text-texte-3">{def.vide}</span>
                           : (
                             <ul className="space-y-1">
                               {rs.map((r) => (
                                 <li key={`${r.relation}-${r.objet_id}`} className="flex flex-wrap items-center gap-2">
                                   {r.relation === 'releve_agent'
                                     ? <LienFiche ficheId={r.objet_id} numero={r.reference ?? undefined} etat={r.etat} peutEcrire={peutEcrire} />
-                                    : <a href={lien(r, def)} className="font-semibold text-orange-800 hover:underline">{r.reference ?? def.libelle}</a>}
+                                    : <a href={lien(r, def)} className="font-semibold text-action-doux-texte hover:underline">{r.reference ?? def.libelle}</a>}
                                   {r.etat && r.relation !== 'releve_agent' && <Puce teinte="gris">{r.etat}</Puce>}
                                   {r.quantite !== null && <span>{nombre.format(Number(r.quantite))}{r.unite ? ` ${r.unite}` : ''}</span>}
-                                  {r.detail && <span className="text-stone-600">{r.detail}</span>}
-                                  {(r.survenu_le || r.auteur) && <span className="text-xs text-stone-500">{[dt(r.survenu_le), r.auteur].filter(Boolean).join(' · ')}</span>}
+                                  {r.detail && <span className="text-texte-2">{r.detail}</span>}
+                                  {(r.survenu_le || r.auteur) && <span className="text-xs text-texte-3">{[dt(r.survenu_le), r.auteur].filter(Boolean).join(' · ')}</span>}
                                 </li>
                               ))}
                             </ul>

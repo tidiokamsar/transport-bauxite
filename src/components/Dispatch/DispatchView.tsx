@@ -31,6 +31,7 @@ import { ONGLETS_DISPATCH, adresseOnglet, ongletDeRoute, redirectionOnglet, type
 import { JournalDispatch, type DecisionDispatch, type SuspensionDispatch } from './JournalDispatch';
 import { ImpressionFichesPoste } from './ImpressionFichesPoste';
 import { SANCTIONS_CONDUITE, SELECTION_SANCTIONS_CONDUITE, sanctionsConduiteParChauffeur, type SanctionConduite } from '../Drivers/infractions';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Dispatch Control Center (D-087, etend D-024 et D-066). Le systeme
 // recommande selon des regles fixes et affichees ; le dispatcher accepte,
@@ -471,14 +472,14 @@ export const DispatchView = () => {
               <SansDonnees message="Aucun voyage à affecter" detail="Tous les voyages du shift ont un camion, ou aucun voyage n'est préparé (onglet Shift et préparation)." />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className={TABLEAU}>
                   <thead>
                     <tr className="border-b border-bordure text-left text-texte-3">
-                      {peutEcrire && <th className="w-8 py-2 pr-2 font-medium"><span className="sr-only">Sélection</span></th>}
-                      <th className="py-2 pr-3 font-medium">Voyage</th>
-                      <th className="py-2 pr-3 font-medium">Destination</th>
-                      <th className="py-2 pr-3 font-medium">Recommandation et raisons</th>
-                      {peutEcrire && <th className="py-2 font-medium">Décision</th>}
+                      {peutEcrire && <th className={`${ENTETE_COLONNE} w-8`}><span className="sr-only">Sélection</span></th>}
+                      <th className={ENTETE_COLONNE}>Voyage</th>
+                      <th className={ENTETE_COLONNE}>Destination</th>
+                      <th className={ENTETE_COLONNE}>Recommandation et raisons</th>
+                      {peutEcrire && <th className={ENTETE_COLONNE}>Décision</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -486,9 +487,9 @@ export const DispatchView = () => {
                       const r = recommandations.get(v.id);
                       const suspendu = suspendus.has(v.id);
                       return (
-                        <tr key={v.id} className="border-b border-bordure align-top last:border-0">
+                        <tr key={v.id} className={`${LIGNE_TABLEAU} align-top`}>
                           {peutEcrire && (
-                            <td className="py-2.5 pr-2">
+                            <td className={CELLULE}>
                               {r && !r.impossible && r.camion && r.chauffeur && !suspendu && (
                                 <input type="checkbox" aria-label={`Sélectionner ${v.reference}`} checked={selection.has(v.id)}
                                   onChange={(e) => {
@@ -499,11 +500,11 @@ export const DispatchView = () => {
                               )}
                             </td>
                           )}
-                          <td className="py-2.5 pr-3 font-semibold text-texte"><a href={avecContexte(routeDetail('trips', v.id), { date })} className="hover:underline">{v.reference}</a>{suspendu && <span className="ml-2"><Puce teinte="rouge">Suspendu</Puce></span>}</td>
-                          <td className="py-2.5 pr-3 text-texte-2">{nomSite.get(v.arrival_site_id ?? '') ?? '—'}</td>
-                          <td className="py-2.5 pr-3">{ligneRecommandation(r)}</td>
+                          <td className={`${CELLULE} font-semibold text-texte`}><a href={avecContexte(routeDetail('trips', v.id), { date })} className="hover:underline">{v.reference}</a>{suspendu && <span className="ml-2"><Puce teinte="rouge">Suspendu</Puce></span>}</td>
+                          <td className={`${CELLULE} text-texte-2`}>{nomSite.get(v.arrival_site_id ?? '') ?? '—'}</td>
+                          <td className={CELLULE}>{ligneRecommandation(r)}</td>
                           {peutEcrire && r && (
-                            <td className="whitespace-nowrap py-2.5">
+                            <td className={`${CELLULE} whitespace-nowrap`}>
                               {!r.impossible && !suspendu && (
                                 <button onClick={() => accepter([v.id])} disabled={enCours} className="mr-1 rounded-lg bg-succes-doux px-2.5 py-1.5 text-xs font-semibold text-succes-texte hover:bg-succes-doux/70" aria-label={`Accepter ${v.reference}`}>
                                   <Check className="inline h-3.5 w-3.5" /> Accepter

@@ -34,7 +34,7 @@ const PLAFOND = 8;
 const quand = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'date inconnue');
 
 const Lien = ({ vers, children, libelle }: { vers: string; children: ReactNode; libelle?: string }) => (
-  <a href={vers} aria-label={libelle} className="inline-flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50">{children}</a>
+  <a href={vers} aria-label={libelle} className="inline-flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs font-medium text-texte-2 hover:bg-surface-2">{children}</a>
 );
 
 export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }) => {
@@ -71,17 +71,17 @@ export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-stone-900">Mon travail</h1>
-        <p className="mt-1 text-sm text-stone-500">
+        <h1 className="text-2xl font-black text-texte">Mon travail</h1>
+        <p className="mt-1 text-sm text-texte-3">
           Ce qui attend votre décision, les alertes et les échéances{profile?.role ? ` (profil ${profile.role})` : ''}.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Panneau titre={`À traiter (${validations?.length ?? 0})`} action={canAccessModule('mes-validations') && <Lien vers={routeListe('mes-validations')}>Tout voir <ArrowRight className="h-3 w-3" /></Lien>}>
-          {erreurValidations && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurValidations}</p>}
+          {erreurValidations && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurValidations}</p>}
           {validations === null ? <p role="status">Chargement…</p> : plusAnciens.length === 0 ? <SansDonnees message="Rien n'attend votre décision" /> : (
-            <ul className="divide-y divide-stone-100 text-sm">
+            <ul className="divide-y divide-bordure text-sm">
               {plusAnciens.map((e, i) => {
                 const lien = lienAction(e);
                 const libelle = `Traiter ${e.objet} ${e.reference ?? ''}`.trim();
@@ -89,10 +89,10 @@ export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }
                   <li key={`${e.objet}-${e.objet_id ?? e.reference}-${i}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <span className="min-w-0">
                       <Inbox className="mr-1 inline h-4 w-4" aria-hidden="true" /><b>{e.objet}</b>{e.reference && ` · ${e.reference}`}
-                      <span className="block text-xs text-stone-500">{e.categorie} · depuis le {quand(e.depuis)} <Puce teinte={teinteAge(e.age_heures)}>{libelleAge(e.age_heures)}</Puce></span>
+                      <span className="block text-xs text-texte-3">{e.categorie} · depuis le {quand(e.depuis)} <Puce teinte={teinteAge(e.age_heures)}>{libelleAge(e.age_heures)}</Puce></span>
                     </span>
                     {lien ? <Lien vers={lien} libelle={libelle}>Ouvrir</Lien>
-                      : <button type="button" onClick={() => onAllerA(e.ecran)} aria-label={libelle} className="rounded border border-stone-300 px-2 py-1 text-xs">Ouvrir l'écran</button>}
+                      : <button type="button" onClick={() => onAllerA(e.ecran)} aria-label={libelle} className="rounded border border-bordure-forte px-2 py-1 text-xs">Ouvrir l'écran</button>}
                   </li>
                 );
               })}
@@ -103,14 +103,14 @@ export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }
 
         {voitAlertes && (
           <Panneau titre="Alertes et échéances" action={<Lien vers={routeListe('alerts')}>Centre des décisions <ArrowRight className="h-3 w-3" /></Lien>}>
-            {erreurAlertes && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurAlertes}</p>}
+            {erreurAlertes && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurAlertes}</p>}
             {alertes === null ? <p role="status">Chargement…</p> : alertes.length === 0 ? <SansDonnees message="Aucune alerte active" /> : (
-              <ul className="divide-y divide-stone-100 text-sm">
+              <ul className="divide-y divide-bordure text-sm">
                 {alertes.map((a) => (
                   <li key={a.id} className="py-2">
-                    <AlertTriangle className="mr-1 inline h-4 w-4 text-amber-600" aria-hidden="true" /><b>{a.title}</b>
+                    <AlertTriangle className="mr-1 inline h-4 w-4 text-attention-texte" aria-hidden="true" /><b>{a.title}</b>
                     {a.severity && <> <Puce teinte={a.severity === 'critical' || a.severity === 'high' ? 'rouge' : 'orange'}>{a.severity}</Puce></>}
-                    <span className="block text-xs text-stone-500">{a.message ? `${a.message} · ` : ''}{quand(a.created_at)}</span>
+                    <span className="block text-xs text-texte-3">{a.message ? `${a.message} · ` : ''}{quand(a.created_at)}</span>
                   </li>
                 ))}
               </ul>
@@ -124,7 +124,7 @@ export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }
         <Panneau titre="Actions rapides">
           <div className="flex flex-wrap gap-2">
             {actions.map((a) => (
-              <a key={a.vue} href={routeNouveau(a.vue)} className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium text-stone-700 shadow-sm hover:bg-stone-50">
+              <a key={a.vue} href={routeNouveau(a.vue)} className="inline-flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium text-texte-2 shadow-sm hover:bg-surface-2">
                 <Plus className="h-4 w-4" aria-hidden="true" />{a.libelle}
               </a>
             ))}
@@ -134,7 +134,7 @@ export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }
 
       {canAccessModule('mon-poste') && (
         <section aria-label="Mon poste (contrats)" className="space-y-3">
-          <h2 className="text-lg font-bold text-stone-900">Mon poste (contrats)</h2>
+          <h2 className="text-lg font-bold text-texte">Mon poste (contrats)</h2>
           <MonPosteView />
         </section>
       )}

@@ -73,9 +73,9 @@ const ListeAppareils = () => {
         ['En attente', String(liste.filter((a) => a.statut === 'en_attente').length)],
         ['Suspendus ou révoqués', String(liste.filter((a) => a.statut === 'suspendu' || a.statut === 'revoque').length)],
       ] as [string, string][]).map(([l, v]) => (
-        <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte">
-          <p className="text-sm text-stone-500">{l}</p>
-          <p className="text-2xl font-black text-stone-900">{appareils ? v : '—'}</p>
+        <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
+          <p className="text-sm text-texte-3">{l}</p>
+          <p className="text-2xl font-black text-texte">{appareils ? v : '—'}</p>
         </div>
       ))}
     </section>

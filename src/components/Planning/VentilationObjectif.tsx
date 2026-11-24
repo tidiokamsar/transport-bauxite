@@ -8,6 +8,7 @@ import { lire, trouver } from '../ui/lecture';
 import { poserAnnonce, routeDetail } from '../ui/routeur';
 import { erreurVentilation, lignesVentilationServeur, type LigneVentilation } from './planAvance';
 import { COLONNES_OBJECTIF, MODULE_PLANIFICATION, VUE_PLANIFICATION, type ObjectifVersion } from './objectifs';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Ventilation d'un objectif par destination et par contrat client (D-063).
 // Ecrite une fois par ventiler_objectif ; pour la changer, l'objectif se
@@ -43,39 +44,39 @@ export const BlocVentilation = ({ lignes, erreur, nomSite, tonnesObjectif, peutV
 }) => {
   const total = lignes.reduce((s, l) => s + Number(l.tonnes_cible), 0);
   return (
-    <section className="mt-4 rounded-xl border border-stone-200 p-3 text-sm" aria-label="Ventilation de l'objectif">
+    <section className="mt-4 rounded-xl border border-bordure p-3 text-sm" aria-label="Ventilation de l'objectif">
       <header className="mb-2 flex items-center justify-between">
-        <h4 className="flex items-center gap-1.5 font-semibold text-stone-700"><Split className="h-4 w-4" /> Destinations et contrats</h4>
+        <h4 className="flex items-center gap-1.5 font-semibold text-texte-2"><Split className="h-4 w-4" /> Destinations et contrats</h4>
         {peutVentiler && !erreur && lignes.length === 0 && (
-          <a href={lienVentiler} className="rounded-lg px-2 py-1 text-xs font-semibold text-orange-700 hover:bg-orange-50">Ventiler</a>
+          <a href={lienVentiler} className="rounded-lg px-2 py-1 text-xs font-semibold text-action-doux-texte hover:bg-action-doux">Ventiler</a>
         )}
       </header>
       {erreur ? (
-        <p className="rounded-lg bg-red-50 p-2 text-xs text-red-700" role="alert">{erreur}</p>
+        <p className="rounded-lg bg-danger-doux p-2 text-xs text-danger-texte" role="alert">{erreur}</p>
       ) : lignes.length === 0 ? (
-        <p className="text-xs text-stone-500">Non ventilé : l'objectif vaut pour toutes les destinations et tous les contrats.</p>
+        <p className="text-xs text-texte-3">Non ventilé : l'objectif vaut pour toutes les destinations et tous les contrats.</p>
       ) : (
         <>
-          <table className="w-full text-xs">
-            <thead className="text-left text-stone-500">
-              <tr><th className="py-1 pr-2">Destination</th><th className="py-1 pr-2">Contrat</th><th className="py-1 pr-2 text-right">Objectif</th><th className="py-1 text-right">Livré</th></tr>
+          <table className={TABLEAU}>
+            <thead className="text-left text-texte-3">
+              <tr><th className={ENTETE_COLONNE}>Destination</th><th className={ENTETE_COLONNE}>Contrat</th><th className={`${ENTETE_COLONNE} text-right`}>Objectif</th><th className={`${ENTETE_COLONNE} text-right`}>Livré</th></tr>
             </thead>
             <tbody>
               {lignes.map((l) => (
-                <tr key={l.id} className="border-t border-stone-100">
-                  <td className="py-1 pr-2">{l.destination_id ? nomSite(l.destination_id) : 'Toutes'}</td>
-                  <td className="py-1 pr-2">{l.contrat_id ? (l.contrat_reference ?? 'Contrat non visible') : 'Tous'}</td>
-                  <td className="py-1 pr-2 text-right font-semibold">{formatNombre(Number(l.tonnes_cible))} t</td>
-                  <td className="py-1 text-right">
+                <tr key={l.id} className={LIGNE_TABLEAU}>
+                  <td className={CELLULE}>{l.destination_id ? nomSite(l.destination_id) : 'Toutes'}</td>
+                  <td className={CELLULE}>{l.contrat_id ? (l.contrat_reference ?? 'Contrat non visible') : 'Tous'}</td>
+                  <td className={`${CELLULE} text-right font-semibold`}>{formatNombre(Number(l.tonnes_cible))} t</td>
+                  <td className={`${CELLULE} text-right`}>
                     {l.mesurable && l.tonnes_livrees !== null
                       ? <>{formatNombre(Number(l.tonnes_livrees))} t{l.realise_partage ? ' *' : ''}</>
-                      : <span className="text-stone-400" title="Un voyage ne porte pas de contrat">Non mesurable</span>}
+                      : <span className="text-texte-3" title="Un voyage ne porte pas de contrat">Non mesurable</span>}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="mt-1 text-[11px] text-stone-400">
+          <p className="mt-1 text-[11px] text-texte-3">
             {total < tonnesObjectif ? `${formatNombre(tonnesObjectif - total)} t non ventilées. ` : ''}
             Livré par destination : voyages livrés du site vers ce dépôt.
             {lignes.some((l) => l.realise_partage) ? ' * Réalisé commun à plusieurs contrats de la même destination.' : ''}
@@ -143,39 +144,39 @@ export const FormulaireVentilation = ({ id }: { id: string }) => {
         return { vers: routeDetail(VUE_PLANIFICATION, id, 'relations') };
       }}
     >
-      {erreurContrats && <p className="rounded-lg bg-red-50 p-2 text-xs text-red-700" role="alert">{erreurContrats}</p>}
+      {erreurContrats && <p className="rounded-lg bg-danger-doux p-2 text-xs text-danger-texte" role="alert">{erreurContrats}</p>}
       {!erreurContrats && contrats.length === 0 && (
-        <p className="rounded-lg bg-stone-50 p-2 text-xs text-stone-500">Aucun contrat client actif visible avec vos droits : ventilation par destination seulement.</p>
+        <p className="rounded-lg bg-surface-2 p-2 text-xs text-texte-3">Aucun contrat client actif visible avec vos droits : ventilation par destination seulement.</p>
       )}
       <SectionFormulaire titre="Lignes de ventilation">
         <div className="space-y-3 sm:col-span-2">
           {lignes.map((l, i) => (
-            <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-stone-200 p-2 sm:grid-cols-[1fr_1fr_8rem_auto]">
+            <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-bordure p-2 sm:grid-cols-[1fr_1fr_8rem_auto]">
               <label className="block text-sm">
-                <span className="mb-1 block text-xs font-medium text-stone-600">Destination {i + 1}</span>
+                <span className="mb-1 block text-xs font-medium text-texte-2">Destination {i + 1}</span>
                 <select value={l.destination_id} onChange={(e) => maj(i, 'destination_id', e.target.value)} className={CHAMP}>
                   <option value="">Toutes</option>
                   {destinations.filter((d) => d.id !== objectif?.site_id).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </select>
               </label>
               <label className="block text-sm">
-                <span className="mb-1 block text-xs font-medium text-stone-600">Contrat {i + 1}</span>
+                <span className="mb-1 block text-xs font-medium text-texte-2">Contrat {i + 1}</span>
                 <select value={l.contrat_id} onChange={(e) => maj(i, 'contrat_id', e.target.value)} className={CHAMP}>
                   <option value="">Tous</option>
                   {contrats.map((c) => <option key={c.id} value={c.id}>{c.reference} · {c.intitule}</option>)}
                 </select>
               </label>
               <label className="block text-sm">
-                <span className="mb-1 block text-xs font-medium text-stone-600">Tonnes {i + 1}</span>
+                <span className="mb-1 block text-xs font-medium text-texte-2">Tonnes {i + 1}</span>
                 <input inputMode="decimal" value={l.tonnes} onChange={(e) => maj(i, 'tonnes', e.target.value)} className={CHAMP} />
               </label>
               <button type="button" onClick={() => setLignes(lignes.filter((_, j) => j !== i))} disabled={lignes.length === 1}
-                className="self-end rounded-lg p-2 text-stone-500 hover:bg-stone-100 disabled:opacity-30" aria-label={`Retirer la ligne ${i + 1}`}>
+                className="self-end rounded-lg p-2 text-texte-3 hover:bg-surface-2 disabled:opacity-30" aria-label={`Retirer la ligne ${i + 1}`}>
                 <Trash2 className="h-4 w-4" />
               </button>
             </div>
           ))}
-          <button type="button" onClick={() => setLignes([...lignes, { ...LIGNE_VIDE }])} className="flex items-center gap-1 text-sm font-semibold text-orange-700">
+          <button type="button" onClick={() => setLignes([...lignes, { ...LIGNE_VIDE }])} className="flex items-center gap-1 text-sm font-semibold text-action-doux-texte">
             <Plus className="h-4 w-4" /> Ajouter une ligne
           </button>
         </div>

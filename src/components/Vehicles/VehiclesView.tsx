@@ -76,7 +76,7 @@ const ListeVehicules = () => {
     { id: 'site', libelle: 'Site', valeur: (v) => (v.site_id ? nomSite.get(v.site_id) ?? '' : 'Global') },
     { id: 'propriete', libelle: 'Propriété', valeur: (v) => libellePropriete(v.propriete),
       rendu: (v) => (v.propriete === null ? <Puce teinte="gris">Non renseignée</Puce> : <>{libellePropriete(v.propriete)}
-        {v.proprietaire && <span className="block text-xs text-stone-500">{v.proprietaire}{v.contrat_reference ? ` · ${v.contrat_reference}` : ''}</span>}</>) },
+        {v.proprietaire && <span className="block text-xs text-texte-3">{v.proprietaire}{v.contrat_reference ? ` · ${v.contrat_reference}` : ''}</span>}</>) },
     { id: 'contrat', libelle: 'Contrat', valeur: (v) => v.contrat_reference, masquee: true },
     { id: 'tare', libelle: 'Tare', valeur: (v) => tares?.get(v.id) ?? null,
       rendu: (v) => (tares === null ? '—' : tares.has(v.id)
@@ -108,7 +108,7 @@ const ListeVehicules = () => {
         ['Propriété non renseignée', (vehicules ?? []).filter((v) => v.propriete === null && v.statut_operationnel !== 'reforme').length],
         ['Sans tare validée', tares === null ? null : (vehicules ?? []).filter((v) => v.statut_operationnel !== 'reforme' && !tares.has(v.id)).length],
       ] as [string, number | null][]).map(([l, n]) => (
-        <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte"><p className="text-sm text-stone-500">{l}</p><p className={`text-2xl font-black ${n ? 'text-orange-800' : 'text-stone-900'}`}>{vehicules ? (n ?? '—') : '—'}</p></div>
+        <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte"><p className="text-sm text-texte-3">{l}</p><p className={`text-2xl font-black ${n ? 'text-action-doux-texte' : 'text-texte'}`}>{vehicules ? (n ?? '—') : '—'}</p></div>
       ))}
     </section>
   );
@@ -129,16 +129,16 @@ const ListeVehicules = () => {
       actions={(
         <div className="flex flex-wrap gap-2">
           {(hasPermission('maintenance', 'create') || hasPermission('maintenance', 'edit')) && (
-            <a href={routeImpressionFicheFlotte('FP')} className="flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-900">
+            <a href={routeImpressionFicheFlotte('FP')} className="flex items-center gap-2 rounded-xl border border-action/30 bg-action-doux px-4 py-2 text-sm font-semibold text-action-doux-texte">
               <Printer className="h-4 w-4" /> Imprimer une fiche de pointage (FP)
             </a>
           )}
           {(hasPermission('vehicles', 'create') || hasPermission('vehicles', 'edit')) && (
-            <a href={routeImpressionFicheFlotte('FAV')} className="flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-900">
+            <a href={routeImpressionFicheFlotte('FAV')} className="flex items-center gap-2 rounded-xl border border-action/30 bg-action-doux px-4 py-2 text-sm font-semibold text-action-doux-texte">
               <Printer className="h-4 w-4" /> Imprimer une fiche de contrôle (FAV)
             </a>
           )}
-          <a href={routeSaisieFiche(VUE_VEHICULES)} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700">
+          <a href={routeSaisieFiche(VUE_VEHICULES)} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2">
             <ScanLine className="h-4 w-4" /> Saisir une fiche
           </a>
           {hasPermission('vehicles', 'create') && (

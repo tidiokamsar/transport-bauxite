@@ -23,6 +23,7 @@ import { ImpressionFiche } from '../Fiches/socle/ImpressionFiche';
 import { EcartsATraiter, ImpressionFicheEcartVoyage } from './EcartsRotation';
 import { LienFiche } from '../Fiches/socle/LienFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Voyages & Rotations (etape 2 de la reprise, CDC 12). Les voyages du jour
 // choisi, par phase du cycle ; chaque changement d'etat passe par la fiche
@@ -306,19 +307,19 @@ const RegistreVoyages = () => {
           <SansDonnees message="Aucun voyage" detail={voyages.length === 0 ? 'Aucun voyage prévu à cette date pour ce périmètre.' : 'Aucun voyage ne correspond au filtre.'} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className={TABLEAU}>
               <thead>
                 <tr className="border-b border-bordure text-left text-texte-3">
-                  <th className="py-2 pr-3 font-medium">Voyage</th>
-                  <th className="py-2 pr-3 font-medium">Camion</th>
-                  <th className="py-2 pr-3 font-medium">Chauffeur</th>
-                  <th className="py-2 pr-3 font-medium">Chargeuse</th>
-                  <th className="py-2 pr-3 font-medium">Origine → Destination</th>
-                  <th className="py-2 pr-3 text-right font-medium">Tonnage</th>
-                  <th className="py-2 pr-3 font-medium">État</th>
-                  <th className="py-2 pr-3 font-medium">Statut administratif</th>
-                  <th className="py-2 pr-3 font-medium">Fiche</th>
-                  <th className="py-2 font-medium">Mis à jour</th>
+                  <th className={ENTETE_COLONNE}>Voyage</th>
+                  <th className={ENTETE_COLONNE}>Camion</th>
+                  <th className={ENTETE_COLONNE}>Chauffeur</th>
+                  <th className={ENTETE_COLONNE}>Chargeuse</th>
+                  <th className={ENTETE_COLONNE}>Origine → Destination</th>
+                  <th className={`${ENTETE_COLONNE} text-right`}>Tonnage</th>
+                  <th className={ENTETE_COLONNE}>État</th>
+                  <th className={ENTETE_COLONNE}>Statut administratif</th>
+                  <th className={ENTETE_COLONNE}>Fiche</th>
+                  <th className={ENTETE_COLONNE}>Mis à jour</th>
                 </tr>
               </thead>
               <tbody>
@@ -326,25 +327,25 @@ const RegistreVoyages = () => {
                   const p = PHASES[phaseDe(v.etat)];
                   const t = tonnageVoyage(v);
                   return (
-                    <tr key={v.id} onClick={() => naviguer(avecContexte(routeDetail('trips', v.id), { ...contexte, date }))} className="cursor-pointer border-b border-bordure last:border-0 hover:bg-action-doux/60">
-                      <td className="py-2.5 pr-3 font-semibold text-texte">{v.reference}</td>
-                      <td className="py-2.5 pr-3 text-texte-2">{nom(noms.vehicule, v.vehicle_id)}</td>
-                      <td className="py-2.5 pr-3 text-texte-2">{nom(noms.chauffeur, v.driver_id)}</td>
-                      <td className="py-2.5 pr-3 text-texte-2">{nom(noms.vehicule, v.loader_vehicle_id)}</td>
-                      <td className="py-2.5 pr-3 text-texte-2">{nom(noms.site, v.departure_site_id)} → {nom(noms.site, v.arrival_site_id)}</td>
-                      <td className="py-2.5 pr-3 text-right">
+                    <tr key={v.id} onClick={() => naviguer(avecContexte(routeDetail('trips', v.id), { ...contexte, date }))} className={`${LIGNE_TABLEAU} cursor-pointer`}>
+                      <td className={`${CELLULE} font-semibold text-texte`}>{v.reference}</td>
+                      <td className={`${CELLULE} text-texte-2`}>{nom(noms.vehicule, v.vehicle_id)}</td>
+                      <td className={`${CELLULE} text-texte-2`}>{nom(noms.chauffeur, v.driver_id)}</td>
+                      <td className={`${CELLULE} text-texte-2`}>{nom(noms.vehicule, v.loader_vehicle_id)}</td>
+                      <td className={`${CELLULE} text-texte-2`}>{nom(noms.site, v.departure_site_id)} → {nom(noms.site, v.arrival_site_id)}</td>
+                      <td className={`${CELLULE} text-right`}>
                         {t ? <TonnageVerite valeur={t.valeur} nature={t.nature} /> : phaseDe(v.etat) === 'livre' ? <TonnageVerite valeur={null} nature="sans_poids" /> : <span className="text-texte-3">—</span>}
                       </td>
-                      <td className="py-2.5 pr-3"><Puce teinte={p.teinte}>{estEtat(v.etat) ? ETATS[v.etat].libelle : v.etat}</Puce></td>
-                      <td className="py-2.5 pr-3">{(() => {
+                      <td className={CELLULE}><Puce teinte={p.teinte}>{estEtat(v.etat) ? ETATS[v.etat].libelle : v.etat}</Puce></td>
+                      <td className={CELLULE}>{(() => {
                         const st = statuts.get(v.id);
                         if (!st || !estStatutAdmin(st.statut_administratif)) return <span className="text-texte-3">—</span>;
                         const motifs = motifsStatut(st);
                         return <span title={motifs || undefined}><Puce teinte={STATUTS_ADMIN[st.statut_administratif].teinte}>{STATUTS_ADMIN[st.statut_administratif].libelle}</Puce>
                           {motifs && <span className="block max-w-[16rem] truncate text-xs text-texte-3">{motifs}</span>}</span>;
                       })()}</td>
-                      <td className="py-2.5 pr-3"><LienFiche ficheId={fiches.get(v.id)?.fiche_id} numero={fiches.get(v.id)?.numero} etat={fiches.get(v.id)?.etat ?? null} peutEcrire={peutEcrire} /></td>
-                      <td className="py-2.5 text-texte-3">
+                      <td className={CELLULE}><LienFiche ficheId={fiches.get(v.id)?.fiche_id} numero={fiches.get(v.id)?.numero} etat={fiches.get(v.id)?.etat ?? null} peutEcrire={peutEcrire} /></td>
+                      <td className={`${CELLULE} text-texte-3`}>
                         {v.etat_modifie_le ? new Date(v.etat_modifie_le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}
                       </td>
                     </tr>

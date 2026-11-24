@@ -38,23 +38,23 @@ export const DocumentsVoyage = ({ tripId, peutEcrire }: { tripId: string; peutEc
   return (
     <Panneau titre="Documents du voyage">
       {peutEcrire && (
-        <button onClick={generer} disabled={enCours} className="mb-3 flex items-center gap-2 rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button onClick={generer} disabled={enCours} className="mb-3 flex items-center gap-2 rounded-lg bg-action-survol px-3 py-2 text-sm font-semibold text-action-texte disabled:opacity-50">
           <FilePlus2 className="h-4 w-4" /> Générer la fiche de rotation (FR)
         </button>
       )}
-      {erreur && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-      {docs === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
+      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {docs === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
         : docs.length === 0 ? <SansDonnees message="Aucun document" detail="Générer la fiche de rotation depuis ce voyage." />
           : (
             <ul className="space-y-2 text-sm">
               {docs.map((d) => {
                 const st = STATUTS_DOCUMENT[d.statut] ?? { texte: d.statut, teinte: 'gris' as const };
                 return (
-                  <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stone-200 p-2">
+                  <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-bordure p-2">
                     <span><b>{d.document_number}</b> · {d.title} · {new Date(d.genere_le).toLocaleString('fr-FR')}</span>
                     <span className="flex items-center gap-2">
                       <Puce teinte={st.teinte}>{st.texte}</Puce>
-                      <button onClick={() => setApercu(d.id)} className="flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs"><Printer className="h-3 w-3" /> Aperçu</button>
+                      <button onClick={() => setApercu(d.id)} className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><Printer className="h-3 w-3" /> Aperçu</button>
                     </span>
                   </li>
                 );

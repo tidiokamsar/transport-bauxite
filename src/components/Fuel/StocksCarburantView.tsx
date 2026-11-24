@@ -72,7 +72,7 @@ export const StocksCarburantView = () => {
 
 interface AValider { cle: string; vers: string; libelle: string; stockage: string; quantite: string; date: string; detail: string }
 
-const BOUTON = 'flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-700 shadow-sm';
+const BOUTON = 'flex items-center gap-2 rounded-xl border border-bordure-forte bg-surface px-3 py-2 text-sm font-semibold text-texte-2 shadow-sm';
 
 const ListeStockages = () => {
   const { hasPermission } = useAuth();
@@ -117,12 +117,12 @@ const ListeStockages = () => {
   ] : null;
 
   const colonnes = useMemo<ColonneListe<Stock>[]>(() => [
-    { id: 'code', libelle: 'Code', valeur: (s) => s.code, rendu: (s) => <><span className="font-mono font-semibold">{s.code}</span> <span className="text-stone-500">{s.libelle}</span></> },
+    { id: 'code', libelle: 'Code', valeur: (s) => s.code, rendu: (s) => <><span className="font-mono font-semibold">{s.code}</span> <span className="text-texte-3">{s.libelle}</span></> },
     { id: 'libelle', libelle: 'Libellé', valeur: (s) => s.libelle, masquee: true },
     { id: 'type', libelle: 'Type', valeur: (s) => LIBELLE_TYPE_STOCKAGE[s.type] },
     { id: 'site', libelle: 'Site', valeur: (s) => nomSite.get(s.site_id) ?? null },
     { id: 'solde', libelle: 'Stock validé', valeur: (s) => s.solde_litres, alignement: 'droite',
-      rendu: (s) => (s.solde_litres === null ? <span className="text-stone-400">sans données</span> : <b>{litres(s.solde_litres)}</b>) },
+      rendu: (s) => (s.solde_litres === null ? <span className="text-texte-3">sans données</span> : <b>{litres(s.solde_litres)}</b>) },
     { id: 'attente', libelle: 'En attente', valeur: (s) => Number(s.en_attente_litres), alignement: 'droite',
       rendu: (s) => (s.mouvements_en_attente ? `${formatNombre(Number(s.en_attente_litres), 0)} L (${s.mouvements_en_attente})` : '—') },
     { id: 'capacite', libelle: 'Capacité', valeur: (s) => Number(s.capacite_litres), rendu: (s) => litres(s.capacite_litres), alignement: 'droite' },
@@ -202,7 +202,7 @@ const ListeStockages = () => {
           { libelle: 'Date', valeur: (m) => new Date(m.date_mouvement).toLocaleString('fr-FR') },
           { libelle: 'Stockage', valeur: (m) => code.get(m.stockage_id) ?? '—' },
           { libelle: 'Type', valeur: (m) => LIBELLE_MOUVEMENT[m.type] },
-          { libelle: 'Variation', valeur: (m) => <span className={`font-semibold ${Number(m.variation) < 0 ? 'text-red-700' : 'text-green-700'}`}>{Number(m.variation) > 0 ? '+' : ''}{formatNombre(Number(m.variation), 0)} L</span> },
+          { libelle: 'Variation', valeur: (m) => <span className={`font-semibold ${Number(m.variation) < 0 ? 'text-danger-texte' : 'text-succes-texte'}`}>{Number(m.variation) > 0 ? '+' : ''}{formatNombre(Number(m.variation), 0)} L</span> },
           { libelle: 'Pièce', valeur: (m) => m.reference_piece ?? '—' },
           { libelle: 'État', valeur: (m) => <Puce teinte={LIBELLE_STATUT_DECISION[m.statut].teinte}>{LIBELLE_STATUT_DECISION[m.statut].libelle}</Puce> },
         ]}

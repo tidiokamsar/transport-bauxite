@@ -352,8 +352,8 @@ export const FormulaireFactureCbg = ({ livraison }: { livraison?: string }) => {
           <input inputMode="decimal" value={f.montant} onChange={(e) => poser('montant', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
       </SectionFormulaire>
-      <fieldset className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte">
-        <legend className="px-1 font-bold text-stone-900">Livraisons portées sur la facture *</legend>
+      <fieldset className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
+        <legend className="px-1 font-bold text-texte">Livraisons portées sur la facture *</legend>
         {livraisons && livraisons.length === 0 ? <SansDonnees message="Aucune livraison à facturer" detail="Toutes les livraisons saisies sont déjà rattachées à une facture." /> : (
           <div className="max-h-72 space-y-1 overflow-auto">
             {(livraisons ?? []).map((l) => (

@@ -32,7 +32,7 @@ const TABLES: Record<string, string> = {
 };
 const ACTIONS_JOURNAL: Record<string, string> = { INSERT: 'création', UPDATE: 'modification', DELETE: 'suppression' };
 
-const BOUTON_LIEN = 'rounded p-1 text-stone-400 hover:text-stone-700';
+const BOUTON_LIEN = 'rounded p-1 text-texte-3 hover:text-texte-2';
 
 export const DetailContrat = ({ id }: { id: string }) => {
   const { hasPermission } = useAuth();
@@ -112,9 +112,9 @@ export const DetailContrat = ({ id }: { id: string }) => {
         ) },
         { id: 'grille', libelle: 'Versions et grille', compte: d.versions.length, contenu: (
           <div className="space-y-4">
-            <p className="text-sm text-stone-600">Version en vigueur : <b>{enVigueur ? libelleVersion(enVigueur) : 'aucune (saisir le contrat initial)'}</b></p>
-            {d.erreurGrille && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{d.erreurGrille}</p>}
-            {!d.pret ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
+            <p className="text-sm text-texte-2">Version en vigueur : <b>{enVigueur ? libelleVersion(enVigueur) : 'aucune (saisir le contrat initial)'}</b></p>
+            {d.erreurGrille && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{d.erreurGrille}</p>}
+            {!d.pret ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
               : d.versions.length === 0 ? <SansDonnees message="Aucune version" detail="Saisissez le contrat initial (version 0), puis les avenants." /> : (
                 [...d.versions].reverse().map((v) => {
                   const tv = d.tarifs.filter((t) => t.version_id === v.id);
@@ -122,20 +122,20 @@ export const DetailContrat = ({ id }: { id: string }) => {
                   const kv = d.clauses.filter((k) => k.version_id === v.id);
                   const verrouillee = verrou(v);
                   return (
-                    <section key={v.id} className={`rounded-2xl border bg-white p-4 shadow-carte ${enVigueur?.id === v.id ? 'border-green-300' : 'border-stone-200'}`} aria-label={libelleVersion(v)}>
+                    <section key={v.id} className={`rounded-2xl border bg-surface p-4 shadow-carte ${enVigueur?.id === v.id ? 'border-succes-point/50' : 'border-bordure'}`} aria-label={libelleVersion(v)}>
                       <header className="flex flex-wrap items-start justify-between gap-2">
                         <div>
-                          <h2 className="font-bold text-stone-900">{libelleVersion(v)}</h2>
-                          <p className="text-xs text-stone-500">
+                          <h2 className="font-bold text-texte">{libelleVersion(v)}</h2>
+                          <p className="text-xs text-texte-3">
                             Effet le {jour(v.date_effet)}{v.date_signature ? ` · signé le ${jour(v.date_signature)}` : ''}{v.document_ref ? ` · document : ${v.document_ref}` : ''}
-                            {enVigueur?.id === v.id && <b className="ml-1 text-green-700">· en vigueur</b>}
+                            {enVigueur?.id === v.id && <b className="ml-1 text-succes-texte">· en vigueur</b>}
                           </p>
-                          {v.resume && <p className="mt-1 text-sm text-stone-600">{v.resume}</p>}
+                          {v.resume && <p className="mt-1 text-sm text-texte-2">{v.resume}</p>}
                         </div>
                         {peutEcrire && (
                           <div className="flex gap-1">
-                            <a href={element('version', { version: v.id })} className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100" aria-label={`Modifier ${libelleVersion(v)}`}><PenLine className="h-4 w-4" /></a>
-                            {brouillon && <a href={supprimer('contrat_versions', v.id)} className="rounded-lg p-1.5 text-red-500 hover:bg-red-50" aria-label={`Supprimer ${libelleVersion(v)}`}><Trash2 className="h-4 w-4" /></a>}
+                            <a href={element('version', { version: v.id })} className="rounded-lg p-1.5 text-texte-3 hover:bg-surface-2" aria-label={`Modifier ${libelleVersion(v)}`}><PenLine className="h-4 w-4" /></a>
+                            {brouillon && <a href={supprimer('contrat_versions', v.id)} className="rounded-lg p-1.5 text-danger-point hover:bg-danger-doux" aria-label={`Supprimer ${libelleVersion(v)}`}><Trash2 className="h-4 w-4" /></a>}
                           </div>
                         )}
                       </header>
@@ -143,19 +143,19 @@ export const DetailContrat = ({ id }: { id: string }) => {
                       <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
                         <div>
                           <div className="mb-1 flex items-center justify-between">
-                            <h3 className="text-sm font-semibold text-stone-700">Tarifs</h3>
-                            {peutEcrire && !verrouillee && <a href={element('tarif', { version: v.id })} className="text-xs font-semibold text-orange-700 hover:underline">+ Ajouter un tarif</a>}
+                            <h3 className="text-sm font-semibold text-texte-2">Tarifs</h3>
+                            {peutEcrire && !verrouillee && <a href={element('tarif', { version: v.id })} className="text-xs font-semibold text-action-doux-texte hover:underline">+ Ajouter un tarif</a>}
                           </div>
-                          {tv.length === 0 ? <p className="text-xs text-stone-400">Aucun tarif dans cette version.</p> : (
+                          {tv.length === 0 ? <p className="text-xs text-texte-3">Aucun tarif dans cette version.</p> : (
                             <ul className="space-y-1 text-sm">
                               {tv.map((t) => (
-                                <li key={t.id} className="flex items-center justify-between gap-2 rounded-lg bg-stone-50 px-2 py-1">
-                                  <span>{t.libelle}{t.engin ? ` · ${engins.get(t.engin) ?? 'engin retiré'}` : t.categorie_materiel ? ` (${t.categorie_materiel})` : ''}{t.unite === 'km' && <span className="ml-1 text-xs text-stone-500">{t.km_retour_vide_facturable == null ? '· retour à vide : à confirmer' : t.km_retour_vide_facturable ? '· retour à vide facturé' : '· trajet chargé seulement'}</span>}</span>
-                                  <span className="flex items-center gap-1 font-semibold text-stone-900">
+                                <li key={t.id} className="flex items-center justify-between gap-2 rounded-lg bg-surface-2 px-2 py-1">
+                                  <span>{t.libelle}{t.engin ? ` · ${engins.get(t.engin) ?? 'engin retiré'}` : t.categorie_materiel ? ` (${t.categorie_materiel})` : ''}{t.unite === 'km' && <span className="ml-1 text-xs text-texte-3">{t.km_retour_vide_facturable == null ? '· retour à vide : à confirmer' : t.km_retour_vide_facturable ? '· retour à vide facturé' : '· trajet chargé seulement'}</span>}</span>
+                                  <span className="flex items-center gap-1 font-semibold text-texte">
                                     {formatNombre(Number(t.prix), 2)} {c.devise} {UNITES_TARIF[t.unite] ?? t.unite}
                                     {peutEcrire && <a href={element('tarif', { version: v.id, tarif: t.id })} className={BOUTON_LIEN}
                                       aria-label={verrouillee ? `Modifier le tarif ${t.libelle} par avenant` : `Modifier le tarif ${t.libelle}`} title={verrouillee ? 'Tarif en vigueur : modification par avenant' : 'Modifier'}><PenLine className="h-3.5 w-3.5" /></a>}
-                                    {peutEcrire && brouillon && <a href={supprimer('contrat_tarifs', t.id)} className="rounded p-1 text-stone-400 hover:text-red-600" aria-label={`Supprimer le tarif ${t.libelle}`}><Trash2 className="h-3.5 w-3.5" /></a>}
+                                    {peutEcrire && brouillon && <a href={supprimer('contrat_tarifs', t.id)} className="rounded p-1 text-texte-3 hover:text-danger-texte" aria-label={`Supprimer le tarif ${t.libelle}`}><Trash2 className="h-3.5 w-3.5" /></a>}
                                   </span>
                                 </li>
                               ))}
@@ -164,22 +164,22 @@ export const DetailContrat = ({ id }: { id: string }) => {
                         </div>
                         <div>
                           <div className="mb-1 flex items-center justify-between">
-                            <h3 className="text-sm font-semibold text-stone-700">Engagements</h3>
-                            {peutEcrire && !verrouillee && <a href={element('engagement', { version: v.id })} className="text-xs font-semibold text-orange-700 hover:underline">+ Ajouter un engagement</a>}
+                            <h3 className="text-sm font-semibold text-texte-2">Engagements</h3>
+                            {peutEcrire && !verrouillee && <a href={element('engagement', { version: v.id })} className="text-xs font-semibold text-action-doux-texte hover:underline">+ Ajouter un engagement</a>}
                           </div>
-                          {ev.length === 0 ? <p className="text-xs text-stone-400">Aucun engagement dans cette version.</p> : (
+                          {ev.length === 0 ? <p className="text-xs text-texte-3">Aucun engagement dans cette version.</p> : (
                             <ul className="space-y-1 text-sm">
                               {ev.map((e) => (
-                                <li key={e.id} className="rounded-lg bg-stone-50 px-2 py-1">
+                                <li key={e.id} className="rounded-lg bg-surface-2 px-2 py-1">
                                   <div className="flex items-center justify-between gap-2">
                                     <span title={INDICATEURS[e.indicateur]}>{e.libelle}</span>
-                                    <span className="flex items-center gap-1 font-semibold text-stone-900">
+                                    <span className="flex items-center gap-1 font-semibold text-texte">
                                       {e.sens === 'minimum' ? '≥' : '≤'} {formatNombre(Number(e.seuil), 2)} {e.unite} {PERIODICITES[e.periodicite] ?? ''}
                                       {peutEcrire && !verrouillee && <a href={element('engagement', { version: v.id, engagement: e.id })} className={BOUTON_LIEN} aria-label={`Modifier l'engagement ${e.libelle}`}><PenLine className="h-3.5 w-3.5" /></a>}
-                                      {peutEcrire && brouillon && <a href={supprimer('contrat_engagements', e.id)} className="rounded p-1 text-stone-400 hover:text-red-600" aria-label={`Supprimer l'engagement ${e.libelle}`}><Trash2 className="h-3.5 w-3.5" /></a>}
+                                      {peutEcrire && brouillon && <a href={supprimer('contrat_engagements', e.id)} className="rounded p-1 text-texte-3 hover:text-danger-texte" aria-label={`Supprimer l'engagement ${e.libelle}`}><Trash2 className="h-3.5 w-3.5" /></a>}
                                     </span>
                                   </div>
-                                  {e.consequence && <p className="text-xs text-stone-500">{e.consequence}</p>}
+                                  {e.consequence && <p className="text-xs text-texte-3">{e.consequence}</p>}
                                 </li>
                               ))}
                             </ul>
@@ -188,18 +188,18 @@ export const DetailContrat = ({ id }: { id: string }) => {
                       </div>
                       <div className="mt-3">
                         <div className="mb-1 flex items-center justify-between">
-                          <h3 className="text-sm font-semibold text-stone-700">Clauses chiffrées (pénalités, bonus, retenues)</h3>
-                          {peutEcrire && !verrouillee && <a href={element('clause', { version: v.id })} className="text-xs font-semibold text-orange-700 hover:underline">+ Ajouter une clause</a>}
+                          <h3 className="text-sm font-semibold text-texte-2">Clauses chiffrées (pénalités, bonus, retenues)</h3>
+                          {peutEcrire && !verrouillee && <a href={element('clause', { version: v.id })} className="text-xs font-semibold text-action-doux-texte hover:underline">+ Ajouter une clause</a>}
                         </div>
-                        {kv.length === 0 ? <p className="text-xs text-stone-400">Aucune clause chiffrée : la conséquence d'un engagement reste en texte libre.</p> : (
+                        {kv.length === 0 ? <p className="text-xs text-texte-3">Aucune clause chiffrée : la conséquence d'un engagement reste en texte libre.</p> : (
                           <ul className="space-y-1 text-sm" aria-label={`Clauses ${libelleVersion(v)}`}>
                             {kv.map((k) => (
-                              <li key={k.id} className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1 ${k.actif ? 'bg-stone-50' : 'bg-stone-50/40 text-stone-400 line-through'}`}>
+                              <li key={k.id} className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1 ${k.actif ? 'bg-surface-2' : 'bg-surface-2/40 text-texte-3 line-through'}`}>
                                 <span><b>{TYPES_CLAUSE[k.type_clause]}</b> · {k.libelle} · {decrireClause(k, c.devise, ev.find((e) => e.id === k.engagement_id)?.libelle)}{k.article ? ` · art. ${k.article}` : ''}</span>
                                 {peutEcrire && k.actif && !verrouillee && (
                                   <span className="flex items-center gap-1">
                                     <a href={element('clause', { version: v.id, clause: k.id })} className={BOUTON_LIEN} aria-label={`Modifier la clause ${k.libelle}`}><PenLine className="h-3.5 w-3.5" /></a>
-                                    <a href={element('desactiver-clause', { clause: k.id })} className="rounded p-1 text-stone-400 hover:text-red-600" aria-label={`Désactiver la clause ${k.libelle}`}><Ban className="h-3.5 w-3.5" /></a>
+                                    <a href={element('desactiver-clause', { clause: k.id })} className="rounded p-1 text-texte-3 hover:text-danger-texte" aria-label={`Désactiver la clause ${k.libelle}`}><Ban className="h-3.5 w-3.5" /></a>
                                   </span>
                                 )}
                               </li>

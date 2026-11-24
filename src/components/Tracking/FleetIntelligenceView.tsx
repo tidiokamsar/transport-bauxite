@@ -8,6 +8,7 @@ import {
 } from '../Carte/carte';
 import { Panneau, Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { routeDetail } from '../ui/routeur';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Intelligence flotte (D-158, CDC 5.3) : disponibilite et anomalies lues
 // dans v_etats_flotte (calcul serveur sur positions QUALIFIEES ; etat
@@ -80,24 +81,24 @@ export const FleetIntelligenceView = () => {
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-stone-900"><Activity className="h-6 w-6" /> Intelligence flotte</h1>
-          <p className="text-sm text-stone-500">
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-texte"><Activity className="h-6 w-6" /> Intelligence flotte</h1>
+          <p className="text-sm text-texte-3">
             Déplacement et GPS calculés par le serveur sur les positions qualifiées ; état opérationnel repris des déclarations
             (immobilisations, voyages, postes), jamais déduit du GPS. Immobilisation prolongée au-delà de {parametres?.immobilisation_prolongee_min ?? '…'} min.
           </p>
         </div>
-        <button type="button" onClick={charger} className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-50">
+        <button type="button" onClick={charger} className="inline-flex items-center gap-1 rounded-lg border border-bordure-forte px-3 py-1.5 text-sm hover:bg-surface-2">
           <RefreshCw className="h-4 w-4" /> Relire
         </button>
       </header>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       {etats !== null && !visibles && liste.length > 0 && (
-        <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+        <p role="status" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">
           Les positions sont réservées à l’exploitation, à la direction et à l’administrateur (D-151) : seul l’état opérationnel est affiché.
         </p>
       )}
 
-      {etats === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p> : liste.length === 0 ? <SansDonnees message="Aucun camion dans votre périmètre" /> : (
+      {etats === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p> : liste.length === 0 ? <SansDonnees message="Aucun camion dans votre périmètre" /> : (
         <>
           <section aria-label="Synthese" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Panneau titre="Déplacement">
@@ -128,33 +129,33 @@ export const FleetIntelligenceView = () => {
 
           <Panneau titre={`Écarts entre état opérationnel et déplacement (${ecarts.length})`}>
             {ecarts.length === 0 ? <SansDonnees message="Aucun écart constaté" detail="Un écart n'est calculé que sur une position qualifiée récente." /> : (
-              <ul className="divide-y divide-stone-100 text-sm">{ecarts.map((x) => (
+              <ul className="divide-y divide-bordure text-sm">{ecarts.map((x) => (
                 <li key={x.vehicle_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span><b>{x.immatriculation}</b> · {LIBELLES_ECART[x.ecart ?? ''] ?? x.ecart}</span>
-                  <span className="text-xs text-stone-500">capture {formaterAge(x.age_s)}{x.trip_id ? <> · <a className="text-blue-700 underline" href={routeDetail('trips', x.trip_id)}>voyage {x.trip_reference ?? ''}</a></> : null}</span>
+                  <span className="text-xs text-texte-3">capture {formaterAge(x.age_s)}{x.trip_id ? <> · <a className="text-info-texte underline" href={routeDetail('trips', x.trip_id)}>voyage {x.trip_reference ?? ''}</a></> : null}</span>
                 </li>))}
               </ul>
             )}
           </Panneau>
 
           <Panneau titre="Disponibilité par camion">
-            <div className="overflow-x-auto"><table className="w-full text-sm">
-              <thead><tr className="border-b text-left text-stone-500">
-                <th className="py-2 pr-3">Camion</th><th className="py-2 pr-3">État opérationnel</th><th className="py-2 pr-3">Déplacement</th>
-                <th className="py-2 pr-3">GPS et communication</th><th className="py-2 pr-3">Dernière capture qualifiée</th><th className="py-2 pr-3">Terminal</th>
+            <div className="overflow-x-auto"><table className={TABLEAU}>
+              <thead><tr className="border-b text-left text-texte-3">
+                <th className={ENTETE_COLONNE}>Camion</th><th className={ENTETE_COLONNE}>État opérationnel</th><th className={ENTETE_COLONNE}>Déplacement</th>
+                <th className={ENTETE_COLONNE}>GPS et communication</th><th className={ENTETE_COLONNE}>Dernière capture qualifiée</th><th className={ENTETE_COLONNE}>Terminal</th>
               </tr></thead>
               <tbody>{liste.map((x) => (
-                <tr key={x.vehicle_id} className="border-b border-stone-100 align-top">
-                  <td className="py-2 pr-3 font-semibold">{x.immatriculation}<span className="block text-xs font-normal text-stone-500">{x.site_nom ?? 'sans site'}</span></td>
-                  <td className="py-2 pr-3">{LIBELLES_ETAT_OPERATIONNEL[x.etat_operationnel] ?? x.etat_operationnel}
-                    {x.immobilisation_cause && <span className="block text-xs text-stone-500">cause : {x.immobilisation_cause}</span>}
-                    {x.trip_reference && <span className="block text-xs text-stone-500">{x.trip_reference} ({x.trip_etat})</span>}</td>
-                  <td className="py-2 pr-3"><Puce teinte={TEINTE_DEPLACEMENT[x.deplacement] ?? 'gris'}>{LIBELLES_DEPLACEMENT[x.deplacement] ?? x.deplacement}</Puce>
-                    {x.arret_depuis && x.deplacement !== 'mouvement' && x.deplacement !== 'inconnu' && <span className="block text-xs text-stone-500">immobile depuis {formaterDuree(Math.round((Date.now() - new Date(x.arret_depuis).getTime()) / 1000))}</span>}</td>
-                  <td className="py-2 pr-3"><Puce teinte={TEINTE_GPS[x.gps_communication] ?? 'gris'}>{LIBELLES_GPS_COMMUNICATION[x.gps_communication] ?? x.gps_communication}</Puce></td>
-                  <td className="py-2 pr-3 text-xs">{x.capture_le ? <>{formaterHeure(x.capture_le)}<span className="block text-stone-500">{formaterAge(x.age_s)} · {LIBELLES_QUALITE[x.qualite ?? ''] ?? x.qualite}</span></> : <span className="text-stone-400">aucune</span>}</td>
-                  <td className="py-2 pr-3 text-xs">{x.appareil_identifiant ?? <span className="text-stone-400">aucun associé</span>}
-                    {x.derniere_communication && <span className="block text-stone-500">communication {formaterHeure(x.derniere_communication)}</span>}</td>
+                <tr key={x.vehicle_id} className={`${LIGNE_TABLEAU} align-top`}>
+                  <td className={`${CELLULE} font-semibold`}>{x.immatriculation}<span className="block text-xs font-normal text-texte-3">{x.site_nom ?? 'sans site'}</span></td>
+                  <td className={CELLULE}>{LIBELLES_ETAT_OPERATIONNEL[x.etat_operationnel] ?? x.etat_operationnel}
+                    {x.immobilisation_cause && <span className="block text-xs text-texte-3">cause : {x.immobilisation_cause}</span>}
+                    {x.trip_reference && <span className="block text-xs text-texte-3">{x.trip_reference} ({x.trip_etat})</span>}</td>
+                  <td className={CELLULE}><Puce teinte={TEINTE_DEPLACEMENT[x.deplacement] ?? 'gris'}>{LIBELLES_DEPLACEMENT[x.deplacement] ?? x.deplacement}</Puce>
+                    {x.arret_depuis && x.deplacement !== 'mouvement' && x.deplacement !== 'inconnu' && <span className="block text-xs text-texte-3">immobile depuis {formaterDuree(Math.round((Date.now() - new Date(x.arret_depuis).getTime()) / 1000))}</span>}</td>
+                  <td className={CELLULE}><Puce teinte={TEINTE_GPS[x.gps_communication] ?? 'gris'}>{LIBELLES_GPS_COMMUNICATION[x.gps_communication] ?? x.gps_communication}</Puce></td>
+                  <td className={`${CELLULE} text-xs`}>{x.capture_le ? <>{formaterHeure(x.capture_le)}<span className="block text-texte-3">{formaterAge(x.age_s)} · {LIBELLES_QUALITE[x.qualite ?? ''] ?? x.qualite}</span></> : <span className="text-texte-3">aucune</span>}</td>
+                  <td className={`${CELLULE} text-xs`}>{x.appareil_identifiant ?? <span className="text-texte-3">aucun associé</span>}
+                    {x.derniere_communication && <span className="block text-texte-3">communication {formaterHeure(x.derniere_communication)}</span>}</td>
                 </tr>))}
               </tbody>
             </table></div>
@@ -164,13 +165,13 @@ export const FleetIntelligenceView = () => {
           {visibles && (
             <Panneau titre={`Positions aberrantes reçues (24 h) : ${aberrantes.length}`}>
               {aberrantes.length === 0 ? <SansDonnees message="Aucune position aberrante" /> : (
-                <div className="overflow-x-auto"><table className="w-full text-sm">
-                  <thead><tr className="border-b text-left text-stone-500"><th className="py-2 pr-3">Camion</th><th className="py-2 pr-3">Capture</th><th className="py-2 pr-3">Réception</th><th className="py-2 pr-3">Motifs</th></tr></thead>
+                <div className="overflow-x-auto"><table className={TABLEAU}>
+                  <thead><tr className="border-b text-left text-texte-3"><th className={ENTETE_COLONNE}>Camion</th><th className={ENTETE_COLONNE}>Capture</th><th className={ENTETE_COLONNE}>Réception</th><th className={ENTETE_COLONNE}>Motifs</th></tr></thead>
                   <tbody>{aberrantes.map((a) => (
-                    <tr key={a.id} className="border-b border-stone-100">
-                      <td className="py-2 pr-3">{(a.vehicle_id && immat.get(a.vehicle_id)) ?? 'non résolu'}</td>
-                      <td className="py-2 pr-3 text-xs">{formaterHeure(a.capture_le)}</td><td className="py-2 pr-3 text-xs">{formaterHeure(a.recu_le)}</td>
-                      <td className="py-2 pr-3 text-xs">{a.motifs_qualite.join(', ') || '—'}</td>
+                    <tr key={a.id} className={LIGNE_TABLEAU}>
+                      <td className={CELLULE}>{(a.vehicle_id && immat.get(a.vehicle_id)) ?? 'non résolu'}</td>
+                      <td className={`${CELLULE} text-xs`}>{formaterHeure(a.capture_le)}</td><td className={`${CELLULE} text-xs`}>{formaterHeure(a.recu_le)}</td>
+                      <td className={`${CELLULE} text-xs`}>{a.motifs_qualite.join(', ') || '—'}</td>
                     </tr>))}
                   </tbody>
                 </table></div>

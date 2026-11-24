@@ -7,6 +7,7 @@ import { CarteCommune } from '../Carte/CarteCommune';
 import { COULEURS_DEFAUT, formaterDuree, formaterHeure, urlTuiles, LIBELLES_QUALITE } from '../Carte/carte';
 import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { Verite } from '../ui/Verite';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Historique des trajets (D-158, lot 6) : segments reconstitues par le
 // serveur (trajets_camion, trajet_positions, arrets_camion) sur les seules
@@ -26,7 +27,7 @@ interface Segment {
 }
 interface Arret { arret: number; segment: number; debut: string; fin: string; duree_s: number; latitude: number; longitude: number; nb_positions: number }
 
-const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-3 py-2';
+const CHAMP = 'mt-1 w-full rounded border border-bordure-forte px-3 py-2';
 const TEINTES_SEGMENTS = ['#2563eb', '#16a34a', '#9333ea', '#ea580c', '#0891b2', '#be123c'];
 const versLocal = (d: Date) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
 const km = (m: number) => `${(m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`;
@@ -100,8 +101,8 @@ export const RouteHistoryView = () => {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-stone-900"><History className="h-6 w-6" /> Historique des trajets</h1>
-        <p className="text-sm text-stone-500">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-texte"><History className="h-6 w-6" /> Historique des trajets</h1>
+        <p className="text-sm text-texte-3">
           Trajets reconstitués par le serveur sur les positions qualifiées. Un trou de transmission coupe le trajet : rien n’est interpolé.
           La distance est une estimation GPS, jamais une base de facturation.
         </p>
@@ -114,14 +115,14 @@ export const RouteHistoryView = () => {
           <label className="text-sm">Du *<input type="datetime-local" value={debut} onChange={(e) => setDebut(e.target.value)} className={CHAMP} /></label>
           <label className="text-sm">Au *<input type="datetime-local" value={fin} onChange={(e) => setFin(e.target.value)} className={CHAMP} /></label>
           <div className="flex items-end gap-2">
-            <button type="button" disabled={busy || !camion} onClick={charger} className="inline-flex items-center gap-1 rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+            <button type="button" disabled={busy || !camion} onClick={charger} className="inline-flex items-center gap-1 rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50">
               <Search className="h-4 w-4" /> Afficher</button>
-            <button type="button" disabled={!points?.length} onClick={exporter} className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-2 text-sm disabled:opacity-50">
+            <button type="button" disabled={!points?.length} onClick={exporter} className="inline-flex items-center gap-1 rounded-lg border border-bordure-forte px-3 py-2 text-sm disabled:opacity-50">
               <Download className="h-4 w-4" /> CSV</button>
           </div>
         </div>
       </Panneau>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
 
       {points === null ? <SansDonnees message="Choisissez un camion et une période" /> : points.length === 0 ? (
         <SansDonnees message="Sans données" detail="Aucune position qualifiée sur la période, ou positions non visibles pour votre rôle (D-151)." />
@@ -146,12 +147,12 @@ export const RouteHistoryView = () => {
               </label>
               {courant && (
                 <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-                  <dt className="text-stone-500">Capture</dt><dd>{formaterHeure(courant.capture_le)}</dd>
-                  <dt className="text-stone-500">Réception</dt><dd>{formaterHeure(courant.recu_le)}</dd>
-                  <dt className="text-stone-500">Vitesse</dt><dd>{courant.vitesse_kmh === null ? 'non fournie' : `${courant.vitesse_kmh} km/h`}</dd>
-                  <dt className="text-stone-500">Précision</dt><dd>{courant.precision_m === null ? 'non fournie' : `${courant.precision_m} m`}</dd>
-                  <dt className="text-stone-500">Qualité</dt><dd>{LIBELLES_QUALITE[courant.qualite] ?? courant.qualite}</dd>
-                  <dt className="text-stone-500">Segment</dt><dd>{courant.segment}{courant.arret ? ` · arrêt ${courant.arret}` : ''}</dd>
+                  <dt className="text-texte-3">Capture</dt><dd>{formaterHeure(courant.capture_le)}</dd>
+                  <dt className="text-texte-3">Réception</dt><dd>{formaterHeure(courant.recu_le)}</dd>
+                  <dt className="text-texte-3">Vitesse</dt><dd>{courant.vitesse_kmh === null ? 'non fournie' : `${courant.vitesse_kmh} km/h`}</dd>
+                  <dt className="text-texte-3">Précision</dt><dd>{courant.precision_m === null ? 'non fournie' : `${courant.precision_m} m`}</dd>
+                  <dt className="text-texte-3">Qualité</dt><dd>{LIBELLES_QUALITE[courant.qualite] ?? courant.qualite}</dd>
+                  <dt className="text-texte-3">Segment</dt><dd>{courant.segment}{courant.arret ? ` · arrêt ${courant.arret}` : ''}</dd>
                 </dl>
               )}
               <p className="mt-4 text-sm">Distance totale estimée GPS : <Verite niveau="estime" source="positions_gps"><b>{km(total)}</b></Verite></p>
@@ -159,19 +160,19 @@ export const RouteHistoryView = () => {
           </div>
 
           <Panneau titre={`Segments (${segments.length})`}>
-            <div className="overflow-x-auto"><table className="w-full text-sm">
-              <thead><tr className="border-b text-left text-stone-500">
-                <th className="py-2 pr-3">Segment</th><th className="py-2 pr-3">Début</th><th className="py-2 pr-3">Fin</th><th className="py-2 pr-3">Durée</th>
-                <th className="py-2 pr-3">Positions</th><th className="py-2 pr-3">Distance estimée GPS</th><th className="py-2 pr-3">Vitesse max fournie</th><th className="py-2 pr-3">Arrêts</th>
+            <div className="overflow-x-auto"><table className={TABLEAU}>
+              <thead><tr className="border-b text-left text-texte-3">
+                <th className={ENTETE_COLONNE}>Segment</th><th className={ENTETE_COLONNE}>Début</th><th className={ENTETE_COLONNE}>Fin</th><th className={ENTETE_COLONNE}>Durée</th>
+                <th className={ENTETE_COLONNE}>Positions</th><th className={ENTETE_COLONNE}>Distance estimée GPS</th><th className={ENTETE_COLONNE}>Vitesse max fournie</th><th className={ENTETE_COLONNE}>Arrêts</th>
               </tr></thead>
               <tbody>{segments.map((s) => (
-                <tr key={s.segment} className="border-b border-stone-100">
-                  <td className="py-2 pr-3"><span className="mr-2 inline-block h-2 w-4 rounded" style={{ background: TEINTES_SEGMENTS[(s.segment - 1) % TEINTES_SEGMENTS.length] }} />{s.segment}</td>
-                  <td className="py-2 pr-3 text-xs">{formaterHeure(s.debut)}</td><td className="py-2 pr-3 text-xs">{formaterHeure(s.fin)}</td>
-                  <td className="py-2 pr-3">{formaterDuree(s.duree_s)}</td><td className="py-2 pr-3">{s.nb_positions}</td>
-                  <td className="py-2 pr-3"><Verite niveau="estime" source="positions_gps">{km(Number(s.distance_estimee_m))}</Verite></td>
-                  <td className="py-2 pr-3">{s.vitesse_max_kmh === null ? 'non fournie' : `${s.vitesse_max_kmh} km/h`}</td>
-                  <td className="py-2 pr-3">{s.nb_arrets} ({formaterDuree(s.duree_arrets_s)})</td>
+                <tr key={s.segment} className={LIGNE_TABLEAU}>
+                  <td className={CELLULE}><span className="mr-2 inline-block h-2 w-4 rounded" style={{ background: TEINTES_SEGMENTS[(s.segment - 1) % TEINTES_SEGMENTS.length] }} />{s.segment}</td>
+                  <td className={`${CELLULE} text-xs`}>{formaterHeure(s.debut)}</td><td className={`${CELLULE} text-xs`}>{formaterHeure(s.fin)}</td>
+                  <td className={CELLULE}>{formaterDuree(s.duree_s)}</td><td className={CELLULE}>{s.nb_positions}</td>
+                  <td className={CELLULE}><Verite niveau="estime" source="positions_gps">{km(Number(s.distance_estimee_m))}</Verite></td>
+                  <td className={CELLULE}>{s.vitesse_max_kmh === null ? 'non fournie' : `${s.vitesse_max_kmh} km/h`}</td>
+                  <td className={CELLULE}>{s.nb_arrets} ({formaterDuree(s.duree_arrets_s)})</td>
                 </tr>))}
               </tbody>
             </table></div>

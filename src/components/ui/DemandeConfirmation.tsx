@@ -35,7 +35,7 @@ export const HoteConfirmation = () => {
         </>
       )}
     >
-      <p className="text-sm text-stone-700">{courante.message}</p>
+      <p className="text-sm text-texte-2">{courante.message}</p>
     </Fenetre>
   );
 };

@@ -12,6 +12,7 @@ import { VUE_BUDGETS, type SuiviBudget } from './budgets';
 import { DetailBudget } from './DetailBudget';
 import { FormulaireBudget } from './FormulaireBudget';
 import { ActionBudget } from './ActionBudget';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Budgets, engagements budgetaires, dettes et export comptable (D-065).
 // Budget TTC. Engage = bons approuves ou recus en partie (commande HT + taxes)
@@ -33,7 +34,7 @@ type Onglet = 'budgets' | 'imputer' | 'dettes' | 'export' | 'referentiels';
 const ONGLETS: Record<Onglet, string> = {
   budgets: 'Suivi budgétaire', imputer: 'Dépenses à imputer', dettes: 'Dettes fournisseurs', export: 'Export comptable', referentiels: 'Référentiels',
 };
-const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm';
+const CHAMP = 'mt-1 w-full rounded border border-bordure-forte px-3 py-2 text-sm';
 const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 const jour = (d: string | null) => (d ? new Date(d + 'T00:00:00').toLocaleDateString('fr-FR') : '—');
 const moisCourant = () => new Date().toISOString().slice(0, 7);
@@ -126,7 +127,7 @@ const Finance = () => {
     { id: 'engage', libelle: 'Engagé', valeur: (b) => b.engage, rendu: (b) => nombre.format(b.engage), alignement: 'droite' },
     { id: 'realise', libelle: 'Réalisé', valeur: (b) => b.realise, rendu: (b) => nombre.format(b.realise), alignement: 'droite' },
     { id: 'disponible', libelle: 'Disponible', valeur: (b) => b.disponible, alignement: 'droite',
-      rendu: (b) => <span className={`font-semibold ${b.disponible < 0 ? 'text-red-700' : ''}`}>{nombre.format(b.disponible)}</span> },
+      rendu: (b) => <span className={`font-semibold ${b.disponible < 0 ? 'text-danger-texte' : ''}`}>{nombre.format(b.disponible)}</span> },
     { id: 'etat', libelle: 'État', valeur: (b) => b.consommation_pct,
       rendu: (b) => (b.depassement ? <Puce teinte="rouge">Dépassé ({b.consommation_pct} %)</Puce> : <Puce teinte="vert">{b.consommation_pct} % consommé</Puce>) },
     { id: 'non_visibles', libelle: 'Sources non visibles', valeur: (b) => b.sources_non_visibles, masquee: true },
@@ -169,16 +170,16 @@ const Finance = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-black text-stone-900">Budgets et comptabilité</h2>
-        <p className="text-stone-500">Budget, engagé, réalisé et disponible ; dettes fournisseurs ; export des écritures de gestion</p>
+        <h2 className="text-2xl font-black text-texte">Budgets et comptabilité</h2>
+        <p className="text-texte-3">Budget, engagé, réalisé et disponible ; dettes fournisseurs ; export des écritures de gestion</p>
       </div>
       <nav className="flex flex-wrap gap-2" aria-label="Onglets finance">
         {ongletsVisibles.map((o) => (
           <button key={o} onClick={() => setOnglet(o)} aria-pressed={onglet === o}
-            className={`rounded-xl px-3 py-1.5 text-sm font-semibold ${onglet === o ? 'bg-orange-600 text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>{ONGLETS[o]}</button>
+            className={`rounded-xl px-3 py-1.5 text-sm font-semibold ${onglet === o ? 'bg-action text-action-texte' : 'border border-bordure bg-surface text-texte-2'}`}>{ONGLETS[o]}</button>
         ))}
       </nav>
-      {message && <p role={message.ok ? 'status' : 'alert'} className={`rounded-lg p-3 text-sm ${message.ok ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>{message.texte}</p>}
+      {message && <p role={message.ok ? 'status' : 'alert'} className={`rounded-lg p-3 text-sm ${message.ok ? 'bg-succes-doux text-succes-texte' : 'bg-danger-doux text-danger-texte'}`}>{message.texte}</p>}
 
       {onglet === 'budgets' && (
         <PageListe
@@ -207,11 +208,11 @@ const Finance = () => {
       {onglet === 'imputer' && (
         <Panneau titre="Dépenses sans nature de dépense">
           {nonImputees.length === 0 ? <SansDonnees message="Aucune dépense à imputer" detail="Un coût suit la nature de sa catégorie ; un bon de commande ou une facture du loueur s'impute ici." /> : (
-            <ul className="divide-y divide-stone-100 text-sm" aria-label="Dépenses à imputer">
+            <ul className="divide-y divide-bordure text-sm" aria-label="Dépenses à imputer">
               {nonImputees.map((d) => (
                 <li key={`${d.source_imputation}-${d.piece_imputee}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span>{ORIGINES[d.origine]} <b>{d.piece ?? 'sans numéro'}</b>{d.origine === 'paiement' || d.origine === 'a_payer' ? ` (impute la ${SOURCES[d.source_imputation]})` : ''} · {jour(d.date_operation)} · {nombre.format(d.montant)} {d.devise ?? 'devise non saisie'} ({d.base_montant}){d.tiers ? ` · ${d.tiers}` : ''}</span>
-                  <select defaultValue="" onChange={(e) => imputer(d, e.target.value)} aria-label={`Imputer ${d.piece ?? d.piece_id}`} className="rounded border border-stone-300 px-2 py-1 text-xs">
+                  <select defaultValue="" onChange={(e) => imputer(d, e.target.value)} aria-label={`Imputer ${d.piece ?? d.piece_id}`} className="rounded border border-bordure-forte px-2 py-1 text-xs">
                     <option value="">Imputer à...</option>
                     {natures.filter((n) => n.actif).map((n) => <option key={n.id} value={n.id}>{n.code} · {n.libelle}</option>)}
                   </select>
@@ -225,23 +226,23 @@ const Finance = () => {
 
       {onglet === 'dettes' && (
         <Panneau titre="Dettes fournisseurs">
-          {dettes === null ? <p className="text-sm text-stone-500">Dettes non lues (voir le message ci-dessus).</p> : dettes.length === 0 ? <SansDonnees message="Aucune dette" detail="Factures du loueur contrôlées et bons de commande reçus non payés." /> : (
+          {dettes === null ? <p className="text-sm text-texte-3">Dettes non lues (voir le message ci-dessus).</p> : dettes.length === 0 ? <SansDonnees message="Aucune dette" detail="Factures du loueur contrôlées et bons de commande reçus non payés." /> : (
             <>
               <ul className="mb-4 flex flex-wrap gap-2 text-sm" aria-label="Totaux des dettes">
-                {totauxDettes(dettes).map((t) => <li key={`${t.beneficiaire}-${t.devise}`} className="rounded-xl bg-stone-50 px-3 py-2"><b>{t.beneficiaire}</b> · {nombre.format(t.du)} {t.devise} ({t.pieces} pièce(s))</li>)}
+                {totauxDettes(dettes).map((t) => <li key={`${t.beneficiaire}-${t.devise}`} className="rounded-xl bg-surface-2 px-3 py-2"><b>{t.beneficiaire}</b> · {nombre.format(t.du)} {t.devise} ({t.pieces} pièce(s))</li>)}
               </ul>
-              <table className="w-full text-sm">
-                <thead><tr className="border-b border-stone-300 text-left text-stone-500">
-                  <th className="py-2 pr-3 font-medium">Pièce</th><th className="py-2 pr-3 font-medium">Bénéficiaire</th>
-                  <th className="py-2 pr-3 text-right font-medium">Dû</th><th className="py-2 pr-3 text-right font-medium">Paiements en cours</th><th className="py-2 text-right font-medium">Ancienneté</th>
+              <table className={TABLEAU}>
+                <thead><tr className="border-b border-bordure-forte text-left text-texte-3">
+                  <th className={ENTETE_COLONNE}>Pièce</th><th className={ENTETE_COLONNE}>Bénéficiaire</th>
+                  <th className={`${ENTETE_COLONNE} text-right`}>Dû</th><th className={`${ENTETE_COLONNE} text-right`}>Paiements en cours</th><th className={`${ENTETE_COLONNE} text-right`}>Ancienneté</th>
                 </tr></thead>
                 <tbody>{dettes.map((d) => (
-                  <tr key={`${d.source}-${d.piece_id}`} className="border-b border-stone-100 last:border-0">
-                    <td className="py-2 pr-3">{d.source === 'facture_loueur' ? 'Facture du loueur' : 'Bon de commande'} {d.piece} · {jour(d.date_piece)}</td>
-                    <td className="py-2 pr-3">{d.beneficiaire ?? 'Non renseigné'}</td>
-                    <td className="py-2 pr-3 text-right font-semibold">{nombre.format(d.du)} {d.devise}</td>
-                    <td className="py-2 pr-3 text-right">{nombre.format(d.paiements_en_cours)}</td>
-                    <td className="py-2 text-right">{d.anciennete_jours ?? '—'} j</td>
+                  <tr key={`${d.source}-${d.piece_id}`} className={LIGNE_TABLEAU}>
+                    <td className={CELLULE}>{d.source === 'facture_loueur' ? 'Facture du loueur' : 'Bon de commande'} {d.piece} · {jour(d.date_piece)}</td>
+                    <td className={CELLULE}>{d.beneficiaire ?? 'Non renseigné'}</td>
+                    <td className={`${CELLULE} text-right font-semibold`}>{nombre.format(d.du)} {d.devise}</td>
+                    <td className={`${CELLULE} text-right`}>{nombre.format(d.paiements_en_cours)}</td>
+                    <td className={`${CELLULE} text-right`}>{d.anciennete_jours ?? '—'} j</td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -256,22 +257,22 @@ const Finance = () => {
           <div className="mb-4 flex flex-wrap items-end gap-2 text-sm">
             <label>Du mois<input type="month" value={mois.du} onChange={(e) => setMois({ ...mois, du: e.target.value })} className={CHAMP} /></label>
             <label>Au mois<input type="month" value={mois.au} onChange={(e) => setMois({ ...mois, au: e.target.value })} className={CHAMP} /></label>
-            <button onClick={chargerEcritures} disabled={!mois.du || !mois.au || mois.au < mois.du} className="rounded-xl border border-stone-200 px-3 py-2 font-semibold disabled:opacity-50">Afficher</button>
+            <button onClick={chargerEcritures} disabled={!mois.du || !mois.au || mois.au < mois.du} className="rounded-xl border border-bordure px-3 py-2 font-semibold disabled:opacity-50">Afficher</button>
             <button onClick={exporter} disabled={!ecritures?.length} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-3 py-2 font-bold text-white disabled:opacity-50"><Download className="h-4 w-4" /> Exporter en CSV</button>
           </div>
           {ecritures === null ? <SansDonnees message="Choisissez une période" /> : ecritures.length === 0 ? <SansDonnees message="Aucune écriture sur la période" /> : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm" aria-label="Écritures">
-                <thead><tr className="border-b border-stone-300 text-left text-stone-500">
-                  <th className="py-2 pr-3 font-medium">Date</th><th className="py-2 pr-3 font-medium">Type</th><th className="py-2 pr-3 font-medium">Pièce</th>
-                  <th className="py-2 pr-3 font-medium">Tiers</th><th className="py-2 pr-3 font-medium">Compte de tiers</th><th className="py-2 text-right font-medium">Montant</th>
+              <table className={TABLEAU} aria-label="Écritures">
+                <thead><tr className="border-b border-bordure-forte text-left text-texte-3">
+                  <th className={ENTETE_COLONNE}>Date</th><th className={ENTETE_COLONNE}>Type</th><th className={ENTETE_COLONNE}>Pièce</th>
+                  <th className={ENTETE_COLONNE}>Tiers</th><th className={ENTETE_COLONNE}>Compte de tiers</th><th className={`${ENTETE_COLONNE} text-right`}>Montant</th>
                 </tr></thead>
                 <tbody>{ecritures.map((e, i) => (
-                  <tr key={i} className="border-b border-stone-100 last:border-0">
-                    <td className="py-2 pr-3">{jour(e.date_ecriture)}</td><td className="py-2 pr-3">{TYPES_ECRITURE[e.type_ecriture]}</td>
-                    <td className="py-2 pr-3">{e.piece ?? '—'}{e.piece_liee ? ` (${e.piece_liee})` : ''}</td><td className="py-2 pr-3">{e.tiers ?? '—'}</td>
-                    <td className="py-2 pr-3">{e.compte_tiers ?? <span className="text-stone-400">non paramétré</span>}</td>
-                    <td className="py-2 text-right">{nombre.format(e.montant)} {e.devise ?? ''}</td>
+                  <tr key={i} className={LIGNE_TABLEAU}>
+                    <td className={CELLULE}>{jour(e.date_ecriture)}</td><td className={CELLULE}>{TYPES_ECRITURE[e.type_ecriture]}</td>
+                    <td className={CELLULE}>{e.piece ?? '—'}{e.piece_liee ? ` (${e.piece_liee})` : ''}</td><td className={CELLULE}>{e.tiers ?? '—'}</td>
+                    <td className={CELLULE}>{e.compte_tiers ?? <span className="text-texte-3">non paramétré</span>}</td>
+                    <td className={`${CELLULE} text-right`}>{nombre.format(e.montant)} {e.devise ?? ''}</td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -289,10 +290,10 @@ const Finance = () => {
             libelleCode="Numéro de compte" onEnregistrer={(code, libelle, actif, id) => executer('definir_compte_comptable', { p_numero: code, p_libelle: libelle, p_actif: actif, p_id: id ?? null }, 'Compte enregistré.')} />
           <Panneau titre="Catégories de coût et natures">
             {categories.length === 0 ? <SansDonnees message="Aucune catégorie de coût" /> : (
-              <ul className="divide-y divide-stone-100 text-sm">{categories.map((c) => (
+              <ul className="divide-y divide-bordure text-sm">{categories.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-2 py-1.5"><span>{c.name}</span>
                   <select value={c.nature_depense_id ?? ''} disabled={!estAdmin} aria-label={`Nature de ${c.name}`}
-                    onChange={(e) => executer('associer_categorie_cout', { p_categorie: c.id, p_nature: e.target.value || null }, 'Catégorie rattachée.')} className="rounded border border-stone-300 px-2 py-1 text-xs">
+                    onChange={(e) => executer('associer_categorie_cout', { p_categorie: c.id, p_nature: e.target.value || null }, 'Catégorie rattachée.')} className="rounded border border-bordure-forte px-2 py-1 text-xs">
                     <option value="">Aucune nature</option>
                     {natures.filter((n) => n.actif).map((n) => <option key={n.id} value={n.id}>{n.code}</option>)}
                   </select>
@@ -301,13 +302,13 @@ const Finance = () => {
             )}
           </Panneau>
           <Panneau titre="Comptes de tiers">
-            <ul className="divide-y divide-stone-100 text-sm" aria-label="Comptes de tiers">
+            <ul className="divide-y divide-bordure text-sm" aria-label="Comptes de tiers">
               {[...contrats.map((c) => ({ cle: `c-${c.id}`, libelle: `${c.reference} · ${c.contrepartie}`, contrat: c.id, fournisseur: null as string | null })),
                 ...fournisseurs.map((f) => ({ cle: `f-${f.id}`, libelle: f.company_name, contrat: null as string | null, fournisseur: f.id }))].map((t) => (
                 <li key={t.cle} className="flex items-center justify-between gap-2 py-1.5"><span>{t.libelle}</span>
                   <select value={compteDe(t.contrat, t.fournisseur)} disabled={!estAdmin} aria-label={`Compte de ${t.libelle}`}
                     onChange={(e) => executer('definir_compte_tiers', { p_compte: e.target.value || null, p_contrat: t.contrat, p_fournisseur: t.fournisseur }, 'Compte de tiers enregistré.')}
-                    className="rounded border border-stone-300 px-2 py-1 text-xs">
+                    className="rounded border border-bordure-forte px-2 py-1 text-xs">
                     <option value="">Non paramétré</option>
                     {comptes.filter((c) => c.actif).map((c) => <option key={c.id} value={c.id}>{c.numero} · {c.libelle}</option>)}
                   </select>
@@ -329,10 +330,10 @@ const Referentiel = ({ titre, lignes, estAdmin, libelleCode, onEnregistrer }: {
   return (
     <Panneau titre={titre}>
       {lignes.length === 0 ? <SansDonnees message="Référentiel vide" detail="Saisi par l'administrateur : aucune valeur supposée." /> : (
-        <ul className="divide-y divide-stone-100 text-sm">{lignes.map((l) => (
-          <li key={l.id} className={`flex items-center justify-between gap-2 py-1.5 ${l.actif ? '' : 'text-stone-400'}`}>
+        <ul className="divide-y divide-bordure text-sm">{lignes.map((l) => (
+          <li key={l.id} className={`flex items-center justify-between gap-2 py-1.5 ${l.actif ? '' : 'text-texte-3'}`}>
             <span><b>{l.code}</b> · {l.libelle}</span>
-            {estAdmin && <button onClick={() => onEnregistrer(l.code, l.libelle, !l.actif, l.id)} className="rounded border border-stone-200 px-2 py-0.5 text-xs">{l.actif ? 'Désactiver' : 'Réactiver'}</button>}
+            {estAdmin && <button onClick={() => onEnregistrer(l.code, l.libelle, !l.actif, l.id)} className="rounded border border-bordure px-2 py-0.5 text-xs">{l.actif ? 'Désactiver' : 'Réactiver'}</button>}
           </li>
         ))}</ul>
       )}
@@ -341,7 +342,7 @@ const Referentiel = ({ titre, lignes, estAdmin, libelleCode, onEnregistrer }: {
           className="mt-3 flex flex-wrap items-end gap-2 text-sm" aria-label={`Ajouter : ${titre}`}>
           <label>{libelleCode} *<input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} className={CHAMP} /></label>
           <label className="flex-1">Libellé *<input value={f.libelle} onChange={(e) => setF({ ...f, libelle: e.target.value })} className={CHAMP} /></label>
-          <button type="submit" disabled={!f.code.trim() || !f.libelle.trim()} className="rounded-lg bg-stone-800 px-3 py-2 font-semibold text-white disabled:opacity-50">Ajouter</button>
+          <button type="submit" disabled={!f.code.trim() || !f.libelle.trim()} className="rounded-lg bg-texte px-3 py-2 font-semibold text-surface disabled:opacity-50">Ajouter</button>
         </form>
       )}
     </Panneau>

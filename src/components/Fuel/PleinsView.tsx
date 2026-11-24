@@ -46,10 +46,10 @@ export const PleinsView = () => {
 // Ancienne adresse « Saisir un plein » : renvoi vers la fiche de distribution.
 const SaisieDirecteRetiree = () => (
   <Panneau titre="Saisie directe d'un plein retirée">
-    <p className="text-sm text-stone-600">Chaque plein passe par la fiche de distribution FC : imprimer la feuille, la faire remplir et signer, la saisir, puis la faire valider par une autre personne.</p>
+    <p className="text-sm text-texte-2">Chaque plein passe par la fiche de distribution FC : imprimer la feuille, la faire remplir et signer, la saisir, puis la faire valider par une autre personne.</p>
     <div className="mt-3 flex flex-wrap gap-2">
-      <a href={routeImpressionFicheCarburant()} className="rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white">Imprimer une fiche de distribution</a>
-      <a href={routeSaisieFiche(VUE_PLEINS)} className="rounded-lg border border-stone-200 px-3 py-2 text-sm font-semibold text-stone-700">Saisir une fiche</a>
+      <a href={routeImpressionFicheCarburant()} className="rounded-lg bg-action-survol px-3 py-2 text-sm font-semibold text-action-texte">Imprimer une fiche de distribution</a>
+      <a href={routeSaisieFiche(VUE_PLEINS)} className="rounded-lg border border-bordure px-3 py-2 text-sm font-semibold text-texte-2">Saisir une fiche</a>
     </div>
   </Panneau>
 );
@@ -145,7 +145,7 @@ const ListePleins = () => {
         const o = fiches.get(x.id);
         return o?.fiches_terrain
           ? <LienFiche ficheId={o.fiche_id} numero={o.fiches_terrain.numero} peutEcrire={peutEcrire} />
-          : <span className="text-stone-600">{[x.notes, x.supplier].filter(Boolean).join(' · ') || '—'}</span>;
+          : <span className="text-texte-2">{[x.notes, x.supplier].filter(Boolean).join(' · ') || '—'}</span>;
       } },
   ], [engins, chauffeurs, nomSite, fiches, peutEcrire, nature]);
   const filtres = useMemo<FiltreListe<Plein>[]>(() => [
@@ -167,13 +167,13 @@ const ListePleins = () => {
         cle={(x) => x.id}
         libelleOuverture={(x) => `Fiche ${x.reference}`}
         actions={<>
-          <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm" />
+          <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
           {peutEcrire && (
             <a href={routeImpressionFicheCarburant()} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
               <Printer className="h-4 w-4" /> Imprimer une fiche de distribution
             </a>
           )}
-          <a href={routeSaisieFiche(VUE_PLEINS)} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+          <a href={routeSaisieFiche(VUE_PLEINS)} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
             <ScanLine className="h-4 w-4" /> Saisir une fiche
           </a>
         </>}

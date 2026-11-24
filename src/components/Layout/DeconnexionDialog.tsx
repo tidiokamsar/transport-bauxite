@@ -53,18 +53,18 @@ const Dialogue = ({ onFermer }: { onFermer: () => void }) => {
       aria-labelledby="titre-deconnexion"
       onClick={(e) => { if (e.target === e.currentTarget && !enCours) onFermer(); }}
     >
-      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-[2rem] bg-white px-6 py-8 text-center shadow-2xl sm:px-8 sm:py-9">
+      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-[2rem] bg-surface px-6 py-8 text-center shadow-2xl sm:px-8 sm:py-9">
         <Embleme className="mx-auto mb-5 h-16 w-16 rounded-2xl shadow-lg" />
-        <h2 id="titre-deconnexion" className="text-2xl font-black text-stone-900">
-          Se déconnecter de <span className="text-orange-500">{NOM_PRODUIT}</span> ?
+        <h2 id="titre-deconnexion" className="text-2xl font-black text-texte">
+          Se déconnecter de <span className="text-action">{NOM_PRODUIT}</span> ?
         </h2>
-        <p className="mt-2 text-stone-600">Votre session sera fermée sur cet appareil.</p>
+        <p className="mt-2 text-texte-2">Votre session sera fermée sur cet appareil.</p>
         <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row">
           <button
             ref={annuler}
             onClick={onFermer}
             disabled={enCours}
-            className="flex-1 rounded-xl border border-stone-300 px-5 py-3 font-semibold text-stone-700 transition hover:bg-stone-50 disabled:opacity-50"
+            className="flex-1 rounded-xl border border-bordure-forte px-5 py-3 font-semibold text-texte-2 transition hover:bg-surface-2 disabled:opacity-50"
           >
             Annuler
           </button>

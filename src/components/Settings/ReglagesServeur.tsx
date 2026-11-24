@@ -47,15 +47,15 @@ export const ReglagesServeur = ({ peutEcrire }: { peutEcrire: boolean }) => {
 
   return (
     <Panneau titre="Paramètres lus par le serveur">
-      <p className="mb-4 text-sm text-stone-500">
+      <p className="mb-4 text-sm text-texte-3">
         Seuls ces réglages ont un effet : ils sont lus par les fonctions serveur indiquées. Une clé absente applique le comportement décrit.
       </p>
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       {peutEcrire && <label className="mb-3 block text-sm">Motif du changement *
-        <input aria-label="Motif du changement de réglage" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Conservé au journal avec l'ancienne et la nouvelle valeur" className="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm" /></label>}
-      {message && <p role="status" className="mb-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+        <input aria-label="Motif du changement de réglage" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Conservé au journal avec l'ancienne et la nouvelle valeur" className="mt-1 w-full rounded border border-bordure-forte px-3 py-2 text-sm" /></label>}
+      {message && <p role="status" className="mb-3 rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
       {valeurs === null ? <p className="text-sm">Chargement…</p> : (
-        <ul className="divide-y divide-stone-100">
+        <ul className="divide-y divide-bordure">
           {REGLAGES.map((r) => {
             const actuelle = valeurs[r.cle];
             const saisie = saisies[r.cle] ?? actuelle ?? '';
@@ -63,16 +63,16 @@ export const ReglagesServeur = ({ peutEcrire }: { peutEcrire: boolean }) => {
             return (
               <li key={r.cle} className="grid gap-2 py-3 md:grid-cols-[1fr_auto]" aria-label={`Réglage ${r.libelle}`}>
                 <div>
-                  <p className="font-semibold text-stone-900">{r.libelle} <span className="font-mono text-xs text-stone-400">{r.cle}</span></p>
-                  <p className="text-sm text-stone-600">{r.effet}</p>
-                  <p className="text-xs text-stone-500">Valeur actuelle : <strong>{valeurAffichee(r, actuelle)}</strong> · lu par {r.lecteur}</p>
-                  {r.ecran && <p className="text-xs text-stone-500">Se règle depuis : {r.ecran.libelle}</p>}
+                  <p className="font-semibold text-texte">{r.libelle} <span className="font-mono text-xs text-texte-3">{r.cle}</span></p>
+                  <p className="text-sm text-texte-2">{r.effet}</p>
+                  <p className="text-xs text-texte-3">Valeur actuelle : <strong>{valeurAffichee(r, actuelle)}</strong> · lu par {r.lecteur}</p>
+                  {r.ecran && <p className="text-xs text-texte-3">Se règle depuis : {r.ecran.libelle}</p>}
                 </div>
                 {modifiable && (
                   <div className="flex items-end gap-2">
                     {r.type === 'booleen' ? (
                       <select aria-label={r.libelle} value={saisie} onChange={(e) => setSaisies({ ...saisies, [r.cle]: e.target.value })}
-                        className="rounded border border-stone-300 px-3 py-2 text-sm">
+                        className="rounded border border-bordure-forte px-3 py-2 text-sm">
                         <option value="">Choisir</option>
                         <option value="true">Oui</option>
                         <option value="false">Non</option>
@@ -80,10 +80,10 @@ export const ReglagesServeur = ({ peutEcrire }: { peutEcrire: boolean }) => {
                     ) : (
                       <input aria-label={r.libelle} inputMode="decimal" value={saisie} placeholder={r.unite}
                         onChange={(e) => setSaisies({ ...saisies, [r.cle]: e.target.value })}
-                        className="w-28 rounded border border-stone-300 px-3 py-2 text-sm" />
+                        className="w-28 rounded border border-bordure-forte px-3 py-2 text-sm" />
                     )}
                     <button disabled={busy || saisies[r.cle] === undefined} onClick={() => enregistrer(r)}
-                      className="rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
+                      className="rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Enregistrer</button>
                   </div>
                 )}
               </li>

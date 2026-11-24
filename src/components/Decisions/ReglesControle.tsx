@@ -93,17 +93,17 @@ const ListeRegles = () => {
       <FilAriane elements={arianeModule(VUE_CENTRE, MODULE, { libelle: REFERENCE })} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-stone-900">Règles et notifications du centre de contrôle</h1>
-          <p className="mt-1 text-sm text-stone-600">Délais, escalade, clôture et courriel par priorité : décisions du propriétaire du 2026-11-22 (D-161).
+          <h1 className="text-2xl font-black text-texte">Règles et notifications du centre de contrôle</h1>
+          <p className="mt-1 text-sm text-texte-2">Délais, escalade, clôture et courriel par priorité : décisions du propriétaire du 2026-11-22 (D-161).
             Chaque enregistrement est journalisé ; une règle ne se supprime pas, elle se désactive avec un motif.</p>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={exporter} disabled={!lignes?.length} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 disabled:opacity-50">Exporter</button>
-          {admin && <a href={routeRegles(ACTIONS_REGLES.nouvelle)} className="rounded-lg bg-orange-600 px-3 py-2 text-sm font-bold text-white">Nouvelle règle</a>}
+          <button type="button" onClick={exporter} disabled={!lignes?.length} className="rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm font-medium text-texte-2 disabled:opacity-50">Exporter</button>
+          {admin && <a href={routeRegles(ACTIONS_REGLES.nouvelle)} className="rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte">Nouvelle règle</a>}
         </div>
       </div>
-      {annonce && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{annonce}</p>}
-      {!admin && <p className="text-sm text-stone-500">Lecture seule : la saisie des règles est réservée à l'administrateur.</p>}
+      {annonce && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{annonce}</p>}
+      {!admin && <p className="text-sm text-texte-3">Lecture seule : la saisie des règles est réservée à l'administrateur.</p>}
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <input aria-label="Rechercher une règle" placeholder="Rechercher une règle, un type, une source" value={texte} onChange={(e) => setTexte(e.target.value)} className={CHAMP_FENETRE} />
@@ -122,7 +122,7 @@ const ListeRegles = () => {
       <Relation titre="Règles" lignes={lignes} erreur={erreur} cle={(r) => r.id} vide="Aucune règle pour ces critères"
         lien={admin ? (r) => routeRegles(ACTIONS_REGLES.modifier, r.code) : undefined}
         colonnes={[
-          { libelle: 'Règle', valeur: (r) => <span><b>{r.libelle}</b><span className="block text-xs text-stone-500">{r.code} · {r.origine === 'alerte' ? 'Alerte' : 'Événement'} {r.type_evenement}{r.source ? ` · ${r.source}` : ''}</span></span> },
+          { libelle: 'Règle', valeur: (r) => <span><b>{r.libelle}</b><span className="block text-xs text-texte-3">{r.code} · {r.origine === 'alerte' ? 'Alerte' : 'Événement'} {r.type_evenement}{r.source ? ` · ${r.source}` : ''}</span></span> },
           { libelle: 'Priorité', valeur: (r) => <Puce teinte={priorite(r.priorite).teinte}>{priorite(r.priorite).libelle}</Puce> },
           { libelle: 'Destinataires', valeur: (r) => (r.ouvrir_dossier ? roles(r.roles_destinataires) : 'Pas de dossier') },
           { libelle: 'Prise en charge', valeur: (r) => (r.delai_prise_en_charge_minutes ? `${r.delai_prise_en_charge_minutes} min` : 'Sans délai') },
@@ -130,26 +130,26 @@ const ListeRegles = () => {
           { libelle: 'Clôture', valeur: (r) => (r.validation_requise ? (r.separation_resolution_validation ? 'Validation par un tiers' : 'Validation') : 'Directe') },
           { libelle: 'État', valeur: (r) => <Puce teinte={!r.actif ? 'gris' : r.a_confirmer ? 'orange' : 'vert'}>{!r.actif ? 'Inactive' : r.a_confirmer ? 'À confirmer' : 'Confirmée'}</Puce> },
           { libelle: 'Actions', valeur: (r) => (admin && r.actif
-            ? <a href={routeRegles(ACTIONS_REGLES.desactiver, r.code)} className="text-sm text-red-700 underline">Désactiver</a> : '—') },
+            ? <a href={routeRegles(ACTIONS_REGLES.desactiver, r.code)} className="text-sm text-danger-texte underline">Désactiver</a> : '—') },
         ]} />
 
       <Panneau titre="Plancher par priorité (D-161)">
         {priorites.length === 0 ? <SansDonnees message="Réglage par priorité indisponible" /> : (
-          <ul className="divide-y divide-stone-100 text-sm">{[...priorites].sort((a, b) => Object.keys(PRIORITES_CENTRE).indexOf(a.priorite) - Object.keys(PRIORITES_CENTRE).indexOf(b.priorite)).map((p) => (
+          <ul className="divide-y divide-bordure text-sm">{[...priorites].sort((a, b) => Object.keys(PRIORITES_CENTRE).indexOf(a.priorite) - Object.keys(PRIORITES_CENTRE).indexOf(b.priorite)).map((p) => (
             <li key={p.priorite} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <Puce teinte={priorite(p.priorite).teinte}>{priorite(p.priorite).libelle}</Puce>
-              <span className="text-stone-600">
+              <span className="text-texte-2">
                 {p.delai_prise_en_charge_minutes ? `Prise en charge ${p.delai_prise_en_charge_minutes} min` : 'Sans délai'}
                 {p.escalade_delai_minutes ? ` · escalade ${roles(p.escalade_roles)} après ${p.escalade_delai_minutes} min` : ''}
                 {` · ${p.validation_tiers ? 'validation par un tiers' : 'clôture directe'} · ${p.courriel ? 'courriel' : 'application seulement'}`}
               </span>
             </li>))}</ul>)}
-        <p className="mt-2 text-xs text-stone-500">Appliqué à chaque dossier quelle que soit sa règle : délai le plus court, validation jamais abaissée ; les escalades partent aussi par courriel.</p>
+        <p className="mt-2 text-xs text-texte-3">Appliqué à chaque dossier quelle que soit sa règle : délai le plus court, validation jamais abaissée ; les escalades partent aussi par courriel.</p>
       </Panneau>
 
       <Panneau titre="Canaux de notification">
-        <ul className="divide-y divide-stone-100 text-sm">{canaux.map((c) => (
-          <li key={c.canal} className="flex flex-wrap justify-between gap-2 py-2"><span><b>{c.canal}</b> <span className="text-xs text-stone-500">{c.note}</span></span>
+        <ul className="divide-y divide-bordure text-sm">{canaux.map((c) => (
+          <li key={c.canal} className="flex flex-wrap justify-between gap-2 py-2"><span><b>{c.canal}</b> <span className="text-xs text-texte-3">{c.note}</span></span>
             <Puce teinte={c.actif ? 'vert' : 'gris'}>{c.actif ? 'Actif' : 'Désactivé'}</Puce></li>))}</ul>
       </Panneau>
     </div>
@@ -159,7 +159,7 @@ const ListeRegles = () => {
 // Creation et modification ------------------------------------------------------------------------
 const CaseRoles = ({ libelle, valeur, onChange }: { libelle: string; valeur: string[]; onChange: (v: string[]) => void }) => (
   <fieldset className="sm:col-span-2">
-    <legend className="mb-1 text-sm font-medium text-stone-700">{libelle}</legend>
+    <legend className="mb-1 text-sm font-medium text-texte-2">{libelle}</legend>
     <div className="flex flex-wrap gap-3">{ROLES_CHOIX.map((r) => (
       <label key={r} className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={valeur.includes(r)} onChange={(e) => onChange(e.target.checked ? [...valeur, r] : valeur.filter((x) => x !== r))} />
@@ -229,7 +229,7 @@ const FormulaireRegle = ({ code }: { code: string | null }) => {
         <div className="flex flex-col gap-2 sm:col-span-2">
           {coche('validation_requise', 'Validation requise avant clôture')}
           {coche('separation_resolution_validation', 'Validation par une autre personne que celle qui résout')}
-          <p className="text-xs text-stone-500">Critique et élevée : validation par un tiers exigée quoi qu'il soit coché ici (D-161).</p>
+          <p className="text-xs text-texte-3">Critique et élevée : validation par un tiers exigée quoi qu'il soit coché ici (D-161).</p>
         </div>
       </SectionFormulaire>
     </PageFormulaire>

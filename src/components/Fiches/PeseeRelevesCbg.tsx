@@ -5,6 +5,7 @@ import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { analyserReleve, empreinteSha256, type AnalyseImport } from './pesee';
 import { CHAMP, type ContextePesee, type Resultat } from './peseeContexte';
 import { adresseCanonique } from '../ui/routeur';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Espace A : releves officiels CBG (source A). Import CSV controle dans le
 // navigateur (colonnes, apercu, lignes rejetees avec motif, empreinte
@@ -87,16 +88,16 @@ export const PeseeRelevesCbg = ({ ctx, onRapproche }: { ctx: ContextePesee; onRa
       </div>
       {lecture && (lecture.erreur ? <p role="alert" className="mt-3 text-sm text-danger-texte">{lecture.fichier} : {lecture.erreur}</p> : <div className="mt-3 space-y-2 text-sm">
         <p role="status" className="text-texte-2">{lecture.fichier} : {lecture.lignes.length} ligne(s) acceptée(s), {lecture.rejets.length} rejetée(s), {lecture.incompletes} incomplète(s). Empreinte <span className="font-mono text-xs">{lecture.empreinte.slice(0, 16)}…</span></p>
-        <div className="overflow-x-auto"><table aria-label="Aperçu du relevé" className="w-full text-xs"><thead><tr className="border-b text-left text-texte-3">
-          <th className="py-1 pr-2">Ticket</th><th className="py-1 pr-2">Date</th><th className="py-1 pr-2">Camion</th><th className="py-1 pr-2 text-right">Brut</th><th className="py-1 pr-2 text-right">Tare</th><th className="py-1 text-right">Net</th></tr></thead>
-          <tbody>{lecture.lignes.slice(0, 10).map((l, i) => <tr key={i} className="border-b border-bordure">
-            <td className="py-1 pr-2 font-mono">{l.ticket || <span className="text-danger-texte">absent</span>}</td><td className="py-1 pr-2">{l.date || <span className="text-danger-texte">illisible</span>}</td>
-            <td className="py-1 pr-2">{l.immatriculation || '-'}</td><td className="py-1 pr-2 text-right">{l.brut || '-'}</td><td className="py-1 pr-2 text-right">{l.tare || '-'}</td><td className="py-1 text-right">{l.net || '-'}</td></tr>)}</tbody></table>
+        <div className="overflow-x-auto"><table aria-label="Aperçu du relevé" className={TABLEAU}><thead><tr className="border-b text-left text-texte-3">
+          <th className={ENTETE_COLONNE}>Ticket</th><th className={ENTETE_COLONNE}>Date</th><th className={ENTETE_COLONNE}>Camion</th><th className={`${ENTETE_COLONNE} text-right`}>Brut</th><th className={`${ENTETE_COLONNE} text-right`}>Tare</th><th className={`${ENTETE_COLONNE} text-right`}>Net</th></tr></thead>
+          <tbody>{lecture.lignes.slice(0, 10).map((l, i) => <tr key={i} className={LIGNE_TABLEAU}>
+            <td className={`${CELLULE} font-mono`}>{l.ticket || <span className="text-danger-texte">absent</span>}</td><td className={CELLULE}>{l.date || <span className="text-danger-texte">illisible</span>}</td>
+            <td className={CELLULE}>{l.immatriculation || '-'}</td><td className={`${CELLULE} text-right`}>{l.brut || '-'}</td><td className={`${CELLULE} text-right`}>{l.tare || '-'}</td><td className={`${CELLULE} text-right`}>{l.net || '-'}</td></tr>)}</tbody></table>
           {lecture.lignes.length > 10 && <p className="mt-1 text-xs text-texte-3">… et {lecture.lignes.length - 10} autre(s) ligne(s).</p>}</div>
         {lecture.rejets.length > 0 && <ul aria-label="Lignes rejetées" className="text-xs text-danger-texte">{lecture.rejets.map((r) => <li key={r.rang}>Ligne {r.rang} : {r.motif}</li>)}</ul>}
       </div>)}
       <button disabled={busy || !pretImport} onClick={importer}
-        className="mt-3 flex items-center gap-2 rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><FileUp className="h-4 w-4" /> Importer le relevé</button>
+        className="mt-3 flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50"><FileUp className="h-4 w-4" /> Importer le relevé</button>
     </Panneau>}
 
     <Panneau titre="Relevés officiels CBG">
@@ -106,16 +107,16 @@ export const PeseeRelevesCbg = ({ ctx, onRapproche }: { ctx: ContextePesee; onRa
             <span><span className="font-mono font-semibold">{r.reference}</span> · {r.periode_debut} → {r.periode_fin} · {r.site_id ? nomSite.get(r.site_id) ?? 'site hors référentiel' : 'tous sites'} · <Puce teinte={STATUT[r.statut][1]}>{STATUT[r.statut][0]}</Puce>
               <span className="ml-2 text-xs text-texte-3">{r.fichier_source ?? 'fichier non nommé'}{r.empreinte_sha256 ? ` · SHA-256 ${r.empreinte_sha256.slice(0, 12)}…` : ' · import sans empreinte (avant D-081)'}{(r.lignes_rejetees?.length ?? 0) > 0 ? ` · ${r.lignes_rejetees?.length} ligne(s) rejetée(s) à l'import` : ''}</span></span>
             <span className="flex gap-1">
-              {ctx.peutEcrire && r.statut !== 'annule' && <button disabled={busy} onClick={() => rapprocher(r)} aria-label={`Rapprocher ${r.reference}`} className="flex items-center gap-1 rounded bg-stone-800 px-2 py-1 text-xs font-bold text-white"><Scale className="h-3 w-3" /> {r.rapproche_pesees_le ? 'Relancer le rapprochement' : 'Rapprocher'}</button>}
+              {ctx.peutEcrire && r.statut !== 'annule' && <button disabled={busy} onClick={() => rapprocher(r)} aria-label={`Rapprocher ${r.reference}`} className="flex items-center gap-1 rounded bg-texte px-2 py-1 text-xs font-bold text-surface"><Scale className="h-3 w-3" /> {r.rapproche_pesees_le ? 'Relancer le rapprochement' : 'Rapprocher'}</button>}
               {r.rapproche_pesees_le && <button onClick={() => onRapproche(r.id)} aria-label={`Résultat ${r.reference}`} className="rounded border border-bordure-forte px-2 py-1 text-xs">Résultat</button>}
-              {ctx.peutValider && r.statut !== 'annule' && r.importe_par !== ctx.utilisateur && <button onClick={() => setAnnulation({ id: r.id, motif: '' })} aria-label={`Annuler ${r.reference}`} className="flex items-center gap-1 rounded border border-red-300 px-2 py-1 text-xs text-danger-texte"><Ban className="h-3 w-3" /> Annuler</button>}
+              {ctx.peutValider && r.statut !== 'annule' && r.importe_par !== ctx.utilisateur && <button onClick={() => setAnnulation({ id: r.id, motif: '' })} aria-label={`Annuler ${r.reference}`} className="flex items-center gap-1 rounded border border-danger-point/50 px-2 py-1 text-xs text-danger-texte"><Ban className="h-3 w-3" /> Annuler</button>}
               <a href={adresseCanonique(`#/tickets-cbg/pieces?releve=${encodeURIComponent(r.id)}&ref=${encodeURIComponent(r.reference)}`)} aria-label={`Pièces du relevé ${r.reference}`} className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><Paperclip className="h-3 w-3" /> Pièces</a>
             </span>
           </div>
           {r.statut === 'annule' && <p className="text-xs text-texte-3">Motif d'annulation : {r.motif_annulation}</p>}
           {annulation?.id === r.id && <div className="mt-2 flex flex-wrap items-end gap-2">
             <label className="w-full min-w-0 flex-1 text-sm sm:w-auto sm:min-w-[280px]">Motif d'annulation *<input value={annulation.motif} onChange={(e) => setAnnulation({ id: r.id, motif: e.target.value })} className={CHAMP} /></label>
-            <button disabled={busy || !annulation.motif.trim()} onClick={annuler} className="rounded bg-red-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">Confirmer l'annulation</button>
+            <button disabled={busy || !annulation.motif.trim()} onClick={annuler} className="rounded bg-danger px-3 py-2 text-sm font-bold text-white disabled:opacity-50">Confirmer l'annulation</button>
             <button onClick={() => setAnnulation(null)} className="rounded border border-bordure-forte px-3 py-2 text-sm">Abandonner</button>
           </div>}
         </li>)}</ul>}

@@ -5,6 +5,7 @@ import { ETATS, estEtat } from '../Trips/cycle';
 import { FRAICHEUR_POSITION_MINUTES } from '../Dashboard/indicateurs';
 import { fraicheur, libelleAnciennete } from './controle';
 import { usePlansCarte } from '../Carte/usePlansCarte';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Supervision (D-087) : derniere transmission par voyage non termine, avec
 // son anciennete et sa source (GPS ou evenement declare). Une position
@@ -99,15 +100,15 @@ export const SupervisionDispatch = ({
             <p className="mb-3 text-sm text-texte-2">Positions GPS toutes de plus de {FRAICHEUR_POSITION_MINUTES} min : {plansCarte.plans.length > 0 ? 'aucun camion placé sur la carte' : 'carte non affichée'}.</p>
           )}
           <div className="overflow-x-auto">
-            <table className="w-full text-sm" aria-label="Supervision">
+            <table className={TABLEAU} aria-label="Supervision">
               <thead>
                 <tr className="border-b border-bordure text-left text-texte-3">
-                  <th className="py-2 pr-3 font-medium">Voyage</th>
-                  <th className="py-2 pr-3 font-medium">Statut</th>
-                  <th className="py-2 pr-3 font-medium">Camion · chauffeur</th>
-                  <th className="py-2 pr-3 font-medium">Dernière transmission</th>
-                  <th className="py-2 pr-3 font-medium">Source</th>
-                  <th className="py-2 font-medium">Alertes</th>
+                  <th className={ENTETE_COLONNE}>Voyage</th>
+                  <th className={ENTETE_COLONNE}>Statut</th>
+                  <th className={ENTETE_COLONNE}>Camion · chauffeur</th>
+                  <th className={ENTETE_COLONNE}>Dernière transmission</th>
+                  <th className={ENTETE_COLONNE}>Source</th>
+                  <th className={ENTETE_COLONNE}>Alertes</th>
                 </tr>
               </thead>
               <tbody>
@@ -121,22 +122,22 @@ export const SupervisionDispatch = ({
                     ...(l.etat === 'INTERRUPTED' ? ['interrompu'] : []),
                   ];
                   return (
-                    <tr key={l.trip_id} className="border-b border-bordure align-top last:border-0">
-                      <td className="py-2 pr-3 font-semibold text-texte">{l.reference}</td>
-                      <td className="py-2 pr-3">{estEtat(l.etat) ? ETATS[l.etat].libelle : l.etat ?? '—'}
+                    <tr key={l.trip_id} className={`${LIGNE_TABLEAU} align-top`}>
+                      <td className={`${CELLULE} font-semibold text-texte`}>{l.reference}</td>
+                      <td className={CELLULE}>{estEtat(l.etat) ? ETATS[l.etat].libelle : l.etat ?? '—'}
                         {l.depuis_etat_min !== null && <span className="block text-xs text-texte-3">depuis {libelleAnciennete(l.depuis_etat_min).replace('il y a ', '')}</span>}
                       </td>
-                      <td className="py-2 pr-3 text-texte-2">{camion(l.vehicle_id)} · {chauffeur(l.driver_id)}</td>
-                      <td className="py-2 pr-3">
+                      <td className={`${CELLULE} text-texte-2`}>{camion(l.vehicle_id)} · {chauffeur(l.driver_id)}</td>
+                      <td className={CELLULE}>
                         {l.transmission_le ? new Date(l.transmission_le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}
                         <span className="block text-xs text-texte-3">{libelleAnciennete(l.anciennete_min)}</span>
                       </td>
-                      <td className="py-2 pr-3">
+                      <td className={CELLULE}>
                         {l.source === 'gps' ? <Puce teinte={f === 'recente' ? 'vert' : 'gris'}>{f === 'recente' ? 'GPS récent' : 'GPS ancien'}</Puce>
                           : l.source === 'evenement' ? <Puce teinte="bleu">Événement déclaré</Puce> : <Puce teinte="gris">Aucune</Puce>}
                         {l.dernier_evenement && <span className="block text-xs text-texte-3">{estEtat(l.dernier_evenement) ? ETATS[l.dernier_evenement].libelle : l.dernier_evenement}</span>}
                       </td>
-                      <td className="py-2 text-xs">{alertes.length === 0 ? <span className="text-texte-3">—</span> : alertes.map((a) => <span key={a} className="mr-1 inline-block rounded bg-attention-doux px-1.5 py-0.5 font-medium text-attention-texte">{a}</span>)}</td>
+                      <td className={`${CELLULE} text-xs`}>{alertes.length === 0 ? <span className="text-texte-3">—</span> : alertes.map((a) => <span key={a} className="mr-1 inline-block rounded bg-attention-doux px-1.5 py-0.5 font-medium text-attention-texte">{a}</span>)}</td>
                     </tr>
                   );
                 })}

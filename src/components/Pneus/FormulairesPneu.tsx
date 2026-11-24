@@ -285,11 +285,11 @@ const FormulaireConfiguration = ({ code }: { code?: string }) => {
         </ChampPage>
         <Texte v={v} k="notes" poser={(k, x) => poser(k, x)} libelle="Notes" />
       </SectionFormulaire>
-      <fieldset className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte">
-        <legend className="px-1 font-bold text-stone-900">Positions</legend>
+      <fieldset className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
+        <legend className="px-1 font-bold text-texte">Positions</legend>
         <div className="space-y-3">
           {lignes.map((l, i) => (
-            <div key={i} className="grid grid-cols-2 gap-2 rounded-xl border border-stone-200 p-3 text-sm md:grid-cols-4 xl:grid-cols-8">
+            <div key={i} className="grid grid-cols-2 gap-2 rounded-xl border border-bordure p-3 text-sm md:grid-cols-4 xl:grid-cols-8">
               <input aria-label={`Code position ${i + 1}`} placeholder="Code *" value={l.code} onChange={(e) => changer(i, { code: e.target.value })} className={CHAMP_FENETRE} />
               <input aria-label={`Libellé position ${i + 1}`} placeholder="Libellé" value={l.libelle} onChange={(e) => changer(i, { libelle: e.target.value })} className={CHAMP_FENETRE} />
               <input aria-label={`Essieu position ${i + 1}`} placeholder="Essieu" inputMode="numeric" value={l.essieu} onChange={(e) => changer(i, { essieu: e.target.value })} className={CHAMP_FENETRE} />
@@ -303,11 +303,11 @@ const FormulaireConfiguration = ({ code }: { code?: string }) => {
               <input aria-label={`Ordre position ${i + 1}`} placeholder="Ordre" inputMode="numeric" value={l.ordre} onChange={(e) => changer(i, { ordre: e.target.value })} className={CHAMP_FENETRE} />
               <div className="flex items-center justify-between gap-2">
                 <label className="flex items-center gap-1"><input type="checkbox" checked={l.secours} onChange={(e) => changer(i, { secours: e.target.checked })} /> Secours</label>
-                <button type="button" onClick={() => { setLignesModifiees(true); setLignes((x) => x.filter((_, j) => j !== i)); }} className="rounded-lg px-2 text-stone-500 hover:bg-stone-100">Retirer</button>
+                <button type="button" onClick={() => { setLignesModifiees(true); setLignes((x) => x.filter((_, j) => j !== i)); }} className="rounded-lg px-2 text-texte-3 hover:bg-surface-2">Retirer</button>
               </div>
             </div>
           ))}
-          <button type="button" onClick={() => { setLignesModifiees(true); setLignes((x) => [...x, { ...POSITION_VIDE }]); }} className="text-sm font-semibold text-orange-800">Ajouter une position</button>
+          <button type="button" onClick={() => { setLignesModifiees(true); setLignes((x) => [...x, { ...POSITION_VIDE }]); }} className="text-sm font-semibold text-action-doux-texte">Ajouter une position</button>
         </div>
       </fieldset>
       {existante && (

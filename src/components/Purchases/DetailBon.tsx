@@ -103,7 +103,7 @@ export const DetailBon = ({ id }: { id: string }) => {
         { id: 'informations', libelle: 'Informations', contenu: (
           <div className="space-y-4">
             {droits.approuver && b.status === 'submitted' && estDemandeur && (
-              <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">L'approbation revient à une autre personne que le demandeur.</p>
+              <p className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">L'approbation revient à une autre personne que le demandeur.</p>
             )}
             <Informations groupes={[
               { titre: 'Bon de commande', champs: [['Numéro', b.po_number], ['Date', jour(b.po_date)], ['Fournisseur', noms.fournisseur || null], ['Dépôt de livraison', b.warehouse_id ? noms.depot || null : 'Sans dépôt'],
@@ -118,7 +118,7 @@ export const DetailBon = ({ id }: { id: string }) => {
             <Relation titre="Lignes" lignes={lignes.lignes} erreur={lignes.erreur} cle={(l) => l.id} vide="Aucune ligne"
               lien={(l) => (l.stock_item_id ? routeDetail('stock', `article-${l.stock_item_id}`) : routeDetail(VUE_ACHATS, id, 'relations'))}
               colonnes={[
-                { libelle: 'Ligne', valeur: (l) => <>{l.item_description}{l.pneu_marque ? <span className="block text-xs text-stone-500">Pneus</span> : !l.stock_item_id && <span className="block text-xs text-stone-500">Hors stock</span>}</> },
+                { libelle: 'Ligne', valeur: (l) => <>{l.item_description}{l.pneu_marque ? <span className="block text-xs text-texte-3">Pneus</span> : !l.stock_item_id && <span className="block text-xs text-texte-3">Hors stock</span>}</> },
                 { libelle: 'Commandé', valeur: (l) => l.quantity },
                 { libelle: 'Reçu', valeur: (l) => l.quantity_received ?? 0 },
                 { libelle: 'Prix unitaire', valeur: (l) => montantGnf(l.unit_price) },
@@ -126,12 +126,12 @@ export const DetailBon = ({ id }: { id: string }) => {
               ]} />
             <Relation titre="Réceptions" lignes={receptions.lignes} erreur={receptions.erreur} cle={(r) => r.id} vide="Aucune réception"
               colonnes={[
-                { libelle: 'Réception', valeur: (r) => <span className={r.annule_le ? 'text-stone-400 line-through' : ''}>{r.delivery_number}</span> },
+                { libelle: 'Réception', valeur: (r) => <span className={r.annule_le ? 'text-texte-3 line-through' : ''}>{r.delivery_number}</span> },
                 { libelle: 'Date', valeur: (r) => jour(r.delivery_date) },
                 { libelle: 'Bon de livraison', valeur: (r) => r.bon_livraison ?? '—' },
                 { libelle: 'Détail', valeur: (r) => detailReception(r) || '—' },
                 { libelle: 'État', valeur: (r) => (r.annule_le ? `Annulée : ${r.motif_annulation ?? ''}` : possible('annuler-reception')
-                  ? <a href={annulerReception(r)} aria-label={`Annuler la réception ${r.delivery_number}`} className="rounded border border-stone-300 px-2 py-1 text-xs font-semibold">Annuler</a>
+                  ? <a href={annulerReception(r)} aria-label={`Annuler la réception ${r.delivery_number}`} className="rounded border border-bordure-forte px-2 py-1 text-xs font-semibold">Annuler</a>
                   : 'Enregistrée') },
               ]} />
           </div>
