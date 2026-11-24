@@ -11,7 +11,9 @@ import {
   type DefinitionServeur, type RequetePaginable,
 } from './listeServeur';
 import { memoriserRequeteListe, naviguer, routeDetail, useRoute } from './routeur';
-import { Chargement, MessageErreur } from './Etats';
+import { MessageErreur, SqueletteTableau } from './Etats';
+import { EnTetePage } from './EnTetePage';
+import { CELLULE, CONTENEUR_TABLEAU, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from './tableau';
 import { classesBouton } from './classesBouton';
 import { useCopieLecture, type ContexteCopie } from './horsConnexion';
 import { formaterDateCopie } from '../../lib/copiesLecture';
@@ -143,6 +145,8 @@ const useEcranEtroit = () => {
 };
 
 const BOUTON_OUTIL = classesBouton('secondaire');
+const CHAMP_OUTIL = 'min-h-10 rounded-md border border-bordure-forte bg-surface text-sm text-texte shadow-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20';
+const BOUTON_PAGE = classesBouton('secondaire', 'sm');
 const INTERACTIF = 'button, a, input, select, textarea, label, summary';
 
 export const PageListe = <T,>({
@@ -227,20 +231,18 @@ export const PageListe = <T,>({
   const tousCoches = page.lignes.length > 0 && page.lignes.every((l) => selection.has(cle(l)));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-texte">{titre}</h1>
-          {sousTitre && <p className="text-texte-3">{sousTitre}</p>}
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <div className="space-y-5">
+      <EnTetePage
+        titre={titre}
+        sousTitre={sousTitre}
+        actions={<>
           <button type="button" onClick={exporter} disabled={!resultat.length || exportEnCours} className={BOUTON_OUTIL}>
             <Table className="h-4 w-4" /> {exportEnCours ? 'Export en cours…' : 'Exporter CSV'}
           </button>
           {(onActualiser || serveur) && <button type="button" onClick={actualiser} className={BOUTON_OUTIL}><RefreshCw className="h-4 w-4" /> Actualiser</button>}
           {actions}
-        </div>
-      </div>
+        </>}
+      />
 
       {erreur && <MessageErreur>{erreur}</MessageErreur>}
       {copie && (
@@ -255,27 +257,27 @@ export const PageListe = <T,>({
       <Panneau titre={lignes ? (serveur
         ? `${total.toLocaleString('fr-FR')} résultat${total > 1 ? 's' : ''}`
         : `${resultat.length} résultat${resultat.length > 1 ? 's' : ''}${filtresActifs ? ` sur ${lignes.length}` : ''}`) : undefined}>
-        <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
           {(!serveur || Boolean(def?.recherche?.length)) && <div className="relative w-full min-w-0 flex-1 sm:w-auto sm:min-w-[220px]">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-texte-3" />
             <input
               type="search" value={etat.recherche} onChange={(e) => changer({ recherche: e.target.value })}
               placeholder={placeholderRecherche} aria-label="Rechercher"
-              className="w-full rounded-lg border border-bordure-forte py-2 pl-9 pr-3 text-sm"
+              className={`${CHAMP_OUTIL} w-full py-2 pl-9 pr-3 placeholder:text-texte-3`}
             />
           </div>}
           {filtres.map((f) => (
             <select key={f.id} value={etat.filtres[f.id] ?? ''} aria-label={`Filtrer : ${f.libelle}`}
               onChange={(e) => changer({ filtres: { ...etat.filtres, [f.id]: e.target.value } })}
-              className="w-full rounded-lg border border-bordure-forte px-3 py-2 text-sm sm:w-auto">
+              className={`${CHAMP_OUTIL} w-full px-3 py-2 sm:w-auto`}>
               <option value="">{f.libelle} : tous</option>
               {f.options.map((o) => <option key={o.valeur} value={o.valeur}>{o.libelle}</option>)}
             </select>
           ))}
-          {filtresActifs && <button type="button" onClick={() => changer({ recherche: '', filtres: {} })} className="rounded-lg px-3 py-2 text-sm text-texte-2 hover:bg-surface-2">Effacer les filtres</button>}
+          {filtresActifs && <button type="button" onClick={() => changer({ recherche: '', filtres: {} })} className={classesBouton('fantome')}>Effacer les filtres</button>}
           <details className="relative">
             <summary className={`${BOUTON_OUTIL} cursor-pointer list-none`}><Columns className="h-4 w-4" /> Colonnes</summary>
-            <fieldset className="absolute right-0 z-20 mt-1 w-56 space-y-1 rounded-xl border border-bordure bg-surface p-3 text-sm shadow-lg">
+            <fieldset className="absolute right-0 z-20 mt-1 w-56 space-y-1 rounded-lg border border-bordure bg-surface p-3 text-sm shadow-flottant">
               <legend className="sr-only">Colonnes affichées</legend>
               {colonnes.map((c, i) => (
                 <label key={c.id} className="flex items-center gap-2">
@@ -298,7 +300,7 @@ export const PageListe = <T,>({
 
         {lignes === null ? (
           erreur ? <SansDonnees message="Liste indisponible" detail="La lecture a été refusée ou a échoué : voir le message ci-dessus." />
-            : <Chargement />
+            : <SqueletteTableau colonnes={Math.min(Math.max(visibles.length, 2), 6)} />
         ) : resultat.length === 0 ? (
           <SansDonnees message={filtresActifs ? 'Aucun résultat' : vide.message} detail={filtresActifs ? 'Aucune ligne ne correspond à la recherche ou aux filtres.' : vide.detail} />
         ) : etroit ? (
@@ -308,7 +310,7 @@ export const PageListe = <T,>({
               const id = cle(l);
               const [premiere, ...autres] = visibles;
               return (
-                <li key={id} className="rounded-xl border border-bordure p-3 text-sm">
+                <li key={id} className="rounded-lg border border-bordure bg-surface p-3 text-sm shadow-carte">
                   <div className="flex items-start gap-2">
                     {actionsGroupees && actionsGroupees.length > 0 && (
                       <input type="checkbox" className="mt-1 h-5 w-5" aria-label={`Sélectionner ${libelleOuverture(l)}`} checked={selection.has(id)} onChange={() => basculer(id)} />
@@ -318,7 +320,7 @@ export const PageListe = <T,>({
                     </button>
                   </div>
                   {autres.length > 0 && (
-                    <dl className="mt-2 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1">
+                    <dl className="mt-2 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1 border-t border-bordure pt-2">
                       {autres.map((c) => (
                         <div key={c.id} className="contents">
                           <dt className="text-texte-3">{c.libelle}</dt>
@@ -332,21 +334,21 @@ export const PageListe = <T,>({
             })}
           </ul>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className={CONTENEUR_TABLEAU}>
+            <table className={TABLEAU}>
               <thead>
-                <tr className="border-b border-bordure text-left text-texte-3">
+                <tr>
                   {actionsGroupees && actionsGroupees.length > 0 && (
-                    <th className="w-8 py-2 pr-2"><input type="checkbox" aria-label="Tout sélectionner sur la page" checked={tousCoches}
+                    <th className={`${ENTETE_COLONNE} w-8`}><input type="checkbox" aria-label="Tout sélectionner sur la page" checked={tousCoches}
                       onChange={() => setSelection((s) => { const n = new Set(s); page.lignes.forEach((l) => { if (tousCoches) n.delete(cle(l)); else n.add(cle(l)); }); return n; })} /></th>
                   )}
                   {visibles.map((c) => {
                     const actif = etat.tri === c.id;
                     return (
-                      <th key={c.id} className={`py-2 pr-3 font-medium ${c.alignement === 'droite' ? 'text-right' : ''}`}
+                      <th key={c.id} className={`${ENTETE_COLONNE} ${c.alignement === 'droite' ? 'text-right' : ''}`}
                         aria-sort={actif ? (etat.sens === 'asc' ? 'ascending' : 'descending') : undefined}>
                         {!triable(c) ? c.libelle : (
-                          <button type="button" onClick={() => changer(triSuivant(etat, c.id))} className="inline-flex items-center gap-1 hover:text-texte">
+                          <button type="button" onClick={() => changer(triSuivant(etat, c.id))} className="inline-flex items-center gap-1 uppercase tracking-wide hover:text-texte">
                             {c.libelle}
                             {actif ? (etat.sens === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
                           </button>
@@ -360,14 +362,14 @@ export const PageListe = <T,>({
                 {page.lignes.map((l) => {
                   const id = cle(l);
                   return (
-                    <tr key={id} onClick={(e) => clicLigne(e, l)} className="cursor-pointer border-b border-bordure/60 last:border-0 hover:bg-action-doux/60">
+                    <tr key={id} onClick={(e) => clicLigne(e, l)} className={`cursor-pointer ${LIGNE_TABLEAU} ${selection.has(id) ? '!bg-action-doux' : ''}`}>
                       {actionsGroupees && actionsGroupees.length > 0 && (
-                        <td className="py-2 pr-2"><input type="checkbox" aria-label={`Sélectionner ${libelleOuverture(l)}`} checked={selection.has(id)} onChange={() => basculer(id)} /></td>
+                        <td className={CELLULE}><input type="checkbox" aria-label={`Sélectionner ${libelleOuverture(l)}`} checked={selection.has(id)} onChange={() => basculer(id)} /></td>
                       )}
                       {visibles.map((c, i) => {
                         const contenu = c.rendu ? c.rendu(l) : (c.valeur(l) ?? '—');
                         return (
-                          <td key={c.id} className={`py-2 pr-3 ${c.alignement === 'droite' ? 'text-right' : ''}`}>
+                          <td key={c.id} className={`${CELLULE} ${c.alignement === 'droite' ? 'text-right' : ''}`}>
                             {i === 0 ? (
                               <button type="button" onClick={() => ouvrirLigne(l)} aria-label={libelleOuverture(l)} className="text-left font-semibold text-lien hover:underline">
                                 {contenu}
@@ -385,15 +387,15 @@ export const PageListe = <T,>({
         )}
 
         {lignes && resultat.length > 0 && (
-          <nav aria-label="Pagination" className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-texte-2">
-            <span>{page.debut.toLocaleString('fr-FR')} à {page.fin.toLocaleString('fr-FR')} sur {total.toLocaleString('fr-FR')}</span>
+          <nav aria-label="Pagination" className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-texte-2">
+            <span className="tabular-nums">{page.debut.toLocaleString('fr-FR')} à {page.fin.toLocaleString('fr-FR')} sur {total.toLocaleString('fr-FR')}</span>
             <div className="flex flex-wrap items-center gap-2">
-              <select value={etat.taille} aria-label="Lignes par page" onChange={(e) => changer({ taille: Number(e.target.value) })} className="rounded-lg border border-bordure-forte px-2 py-1">
+              <select value={etat.taille} aria-label="Lignes par page" onChange={(e) => changer({ taille: Number(e.target.value) })} className={`${CHAMP_OUTIL} min-h-8 px-2 py-1`}>
                 {TAILLES_PAGE.map((t) => <option key={t} value={t}>{t} par page</option>)}
               </select>
-              <button type="button" disabled={page.page <= 1} onClick={() => changer({ page: page.page - 1 }, true)} className="rounded-lg border border-bordure-forte px-3 py-1 disabled:opacity-40">Précédente</button>
-              <span>Page {page.page} / {page.pages}</span>
-              <button type="button" disabled={page.page >= page.pages} onClick={() => changer({ page: page.page + 1 }, true)} className="rounded-lg border border-bordure-forte px-3 py-1 disabled:opacity-40">Suivante</button>
+              <button type="button" disabled={page.page <= 1} onClick={() => changer({ page: page.page - 1 }, true)} className={BOUTON_PAGE}>Précédente</button>
+              <span className="tabular-nums">Page {page.page} / {page.pages}</span>
+              <button type="button" disabled={page.page >= page.pages} onClick={() => changer({ page: page.page + 1 }, true)} className={BOUTON_PAGE}>Suivante</button>
             </div>
           </nav>
         )}

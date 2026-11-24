@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Save } from 'lucide-react';
 import { BOUTON_PRINCIPAL, BOUTON_SECONDAIRE } from './Fenetre';
-import { FilAriane } from './PageDetail';
+import { EnTetePage } from './EnTetePage';
 import { arianeModule } from './pages';
 import { naviguer, routeDetail, routeListe, useGardeSortie } from './routeur';
 import { Chargement, MessageErreur } from './Etats';
@@ -24,7 +24,7 @@ export const ChampPage = ({ libelle, aide, erreur, className = '', children }: {
 }) => (
   <div className={className}>
     <label className="block text-sm">
-      <span className="mb-1 block font-medium text-texte-2">{libelle}</span>
+      <span className="mb-1.5 block font-medium text-texte-2">{libelle}</span>
       {children}
     </label>
     {aide && <p className="mt-1 text-xs text-texte-3">{aide}</p>}
@@ -33,9 +33,10 @@ export const ChampPage = ({ libelle, aide, erreur, className = '', children }: {
 );
 
 export const SectionFormulaire = ({ titre, children }: { titre: string; children: ReactNode }) => (
-  <fieldset className="min-w-0 rounded-2xl border border-bordure bg-surface p-4 shadow-carte sm:p-5">
-    <legend className="px-1 font-bold text-texte">{titre}</legend>
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
+  <fieldset className="min-w-0 rounded-xl border border-bordure bg-surface shadow-carte">
+    <legend className="sr-only">{titre}</legend>
+    <p aria-hidden="true" className="border-b border-bordure px-4 py-3 text-sm font-semibold uppercase tracking-wide text-texte-2 sm:px-5">{titre}</p>
+    <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5">{children}</div>
   </fieldset>
 );
 
@@ -100,11 +101,7 @@ export const PageFormulaire = ({
 
   return (
     <div className="space-y-5">
-      <FilAriane elements={ariane} />
-      <div>
-        <h1 className="text-2xl font-black text-texte">{titre}</h1>
-        {description && <div className="mt-1 text-sm text-texte-3">{description}</div>}
-      </div>
+      <EnTetePage ariane={ariane} titre={titre} sousTitre={description} />
       {erreurChargement ? <MessageErreur>{erreurChargement}</MessageErreur>
         : chargement ? <Chargement />
           : (
@@ -118,10 +115,10 @@ export const PageFormulaire = ({
               )}
               {children}
               {connexionRequise && <p role="status" data-testid="connexion-requise" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{connexionRequise} Votre saisie reste à l'écran : enregistrez-la au retour du réseau.</p>}
-              <div className="sticky bottom-0 flex flex-col-reverse gap-2 border-t border-bordure bg-fond/95 py-3 sm:flex-row sm:justify-end">
+              <div className="sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t border-bordure bg-surface/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgba(24,23,22,0.12)] backdrop-blur sm:mx-0 sm:flex-row sm:justify-end sm:rounded-b-xl sm:px-5">
                 <button type="button" onClick={annuler} disabled={enCours} className={BOUTON_SECONDAIRE}>Annuler</button>
                 <button type="submit" disabled={enCours || Boolean(connexionRequise)} title={connexionRequise ?? undefined}
-                  className={`${BOUTON_PRINCIPAL} inline-flex items-center justify-center gap-2`}>
+                  className={BOUTON_PRINCIPAL}>
                   <Save className="h-4 w-4" />{connexionRequise ? LIBELLE_CONNEXION_REQUISE : enCours ? 'Enregistrement…' : libelleSoumettre}
                 </button>
               </div>

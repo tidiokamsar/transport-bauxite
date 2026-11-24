@@ -49,6 +49,6 @@ test.describe('Charte T4, responsive', () => {
     const fond = await bouton.evaluate((b) => getComputedStyle(b).backgroundColor);
     expect(fond).toBe('rgb(173, 66, 18)');
     const corps = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(corps).toBe('rgb(246, 243, 240)');
+    expect(corps).toBe('rgb(240, 241, 243)');
   });
 });

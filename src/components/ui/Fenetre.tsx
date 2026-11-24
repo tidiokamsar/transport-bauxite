@@ -149,13 +149,13 @@ export const Fenetre = ({
         aria-label={ariaLabel}
         aria-busy={enCours || undefined}
         tabIndex={-1}
-        className={`flex max-h-[calc(100dvh-2rem)] w-full ${largeur} flex-col overflow-hidden rounded-2xl bg-surface shadow-2xl outline-none sm:max-h-[90vh]`}
+        className={`flex max-h-[calc(100dvh-2rem)] w-full ${largeur} flex-col overflow-hidden rounded-xl border border-bordure bg-surface shadow-flottant outline-none sm:max-h-[90vh]`}
       >
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-bordure px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex min-w-0 items-center gap-3">
             {icone && <span className="shrink-0">{icone}</span>}
             <div className="min-w-0">
-              <h2 id={idTitre} className="text-lg font-black text-texte sm:text-xl">{titre}</h2>
+              <h2 id={idTitre} className="text-lg font-bold tracking-tight text-texte">{titre}</h2>
               {sousTitre && <div className="mt-0.5 text-sm text-texte-3">{sousTitre}</div>}
             </div>
           </div>
@@ -203,9 +203,10 @@ export const ChampFenetre = ({ libelle, requis, aide, className = '', children }
 
 /** Grille des champs : une colonne sur telephone, deux au-dela. */
 export const GRILLE_FENETRE = 'grid grid-cols-1 gap-4 sm:grid-cols-2';
-export const CHAMP_FENETRE = 'w-full rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm text-texte placeholder:text-texte-3 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20';
-// Boutons historiques (D-077), alignes sur les roles de la charte T4 ;
+export const CHAMP_FENETRE = 'min-h-10 w-full rounded-md border border-bordure-forte bg-surface px-3 py-2 text-sm text-texte shadow-sm placeholder:text-texte-3 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-surface-2 disabled:text-texte-3';
+// Boutons historiques (D-077), alignes sur classesBouton (refonte visuelle) ;
 // nouveau code : composant Bouton ou classesBouton (ui/classesBouton).
-export const BOUTON_PRINCIPAL = 'rounded-lg bg-action px-5 py-2 text-sm font-bold text-action-texte shadow-sm hover:bg-action-survol disabled:opacity-60';
-export const BOUTON_SECONDAIRE = 'rounded-lg px-4 py-2 text-sm font-medium text-texte-2 hover:bg-surface-2 disabled:opacity-50';
-export const BOUTON_DANGER = 'rounded-lg bg-danger px-5 py-2 text-sm font-bold text-white hover:bg-danger-survol disabled:opacity-50';
+// Chaines litterales (rafraichissement rapide) egales a classesBouton(...), verifie par charte.test.ts.
+export const BOUTON_PRINCIPAL = 'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 bg-action text-action-texte shadow-sm hover:bg-action-survol min-h-10 px-4 py-2 text-sm';
+export const BOUTON_SECONDAIRE = 'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 border border-bordure-forte bg-surface text-texte-2 shadow-sm hover:border-texte-3/40 hover:bg-surface-2 hover:text-texte min-h-10 px-4 py-2 text-sm';
+export const BOUTON_DANGER = 'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 bg-danger text-white shadow-sm hover:bg-danger-survol min-h-10 px-4 py-2 text-sm';

@@ -13,21 +13,27 @@
 @layer base {
   :root {
     /* Surfaces et texte */
-    --fond: 246 243 240;            /* #f6f3f0, fond de l'espace de travail */
+    /* Refonte visuelle (D-222 proposee) : fond gris neutre plus froid que
+       l'ancien sable #f6f3f0, cartes blanches bordees, graphite pour le
+       menu ; l'orange bauxite reste reserve aux actions et a la marque. */
+    --fond: 240 241 243;            /* #f0f1f3, fond de l'espace de travail */
     --surface: 255 255 255;         /* cartes, panneaux, tableaux */
-    --surface-2: 245 245 244;       /* en-tetes de tableau, zones secondaires */
-    --bordure: 231 229 228;
-    --bordure-forte: 214 211 209;   /* champs, separateurs */
-    --texte: 28 25 23;              /* #1c1917 */
-    --texte-2: 87 83 78;            /* #57534e, libelles, texte secondaire */
-    --texte-3: 110 103 98;          /* #6e6762, mentions, aide (>= 5:1 sur fond et surface) */
+    --surface-2: 246 246 245;       /* en-tetes de tableau, lignes alternees, zones secondaires */
+    --bordure: 228 228 226;
+    --bordure-forte: 209 208 205;   /* champs, separateurs */
+    --texte: 24 23 22;              /* #181716 */
+    --texte-2: 82 79 75;            /* #524f4b, libelles, texte secondaire */
+    --texte-3: 105 100 95;          /* #69645f, mentions, aide (>= 4,9:1 sur fond, surface et surface-2) */
     --focus: 236 107 27;            /* anneau de focus */
 
-    /* Menu lateral */
-    --menu-haut: 61 31 21;          /* #3d1f15 */
-    --menu-milieu: 51 26 17;        /* #331a11 */
-    --menu-bas: 36 18 11;           /* #24120b */
-    --menu-texte: 231 229 228;
+    /* Menu lateral : graphite (refonte visuelle) */
+    --menu-haut: 28 27 26;          /* #1c1b1a */
+    --menu-milieu: 28 27 26;
+    --menu-bas: 23 22 21;           /* #171615 */
+    --menu-texte: 231 229 228;      /* entrees */
+    --menu-texte-2: 161 157 152;    /* titres de section (>= 6:1 sur le menu) */
+    --menu-survol: 44 42 40;        /* fond d'une entree survolee ou active */
+    --menu-accent: 246 133 58;      /* #f6853a, barre et icone de l'entree active */
 
     /* Action (orange reserve aux actions, KD-12) */
     --action: 173 66 18;            /* #ad4212, texte blanc 5,89:1 */
@@ -109,6 +115,12 @@
 }
 
 @layer utilities {
+  /* Barre de chargement de l'ouverture de session (refonte visuelle). */
+  @keyframes chargement {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(300%); }
+  }
+
   @keyframes fade-in {
     from {
       opacity: 0;
