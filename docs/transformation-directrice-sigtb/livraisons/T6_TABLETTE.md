@@ -1,7 +1,7 @@
 # Lot T6 tablette : correction d'une saisie refusee, listes hors connexion, version minimale (branche `transfo/t6-tablette`)
 
 Redige le 2026-11-23 (`date -u` : 2026-11-23 23:24 UTC au depart), depuis `origin/main` = `0b93a5c`. Fusion et deploiement : NON faits (hors mandat). Une migration additive (`20261219000000_t6_tablette.sql`), un fichier pgTAP (`180_t6_tablette.test.sql`).
-Fichiers partages (EXECUTION_STATE, EXECUTION_LOG, DECISIONS, `docs/SIGTB_2.0_DECISIONS.md`, CLAUDE.md) non modifies : la decision proposee (section 7) est a y reporter a la fusion. Code natif Android non modifie.
+Fichiers partages (EXECUTION_STATE, EXECUTION_LOG, DECISIONS, `docs/SIGTB_2.0_DECISIONS.md`, CLAUDE.md) non modifies : la decision proposee (section 7) est a y reporter a la fusion. Code natif Android modifie apres revue (ecran « Mise a jour requise », section 8).
 
 ## 1. Perimetre et etat
 
@@ -29,6 +29,7 @@ Fichiers partages (EXECUTION_STATE, EXECUTION_LOG, DECISIONS, `docs/SIGTB_2.0_DE
 - Formulaire d'origine : les champs FP et FC sont extraits en `ChampsPointage` et `ChampsCarburant`, utilises par les pages d'origine et par la correction ; la traduction saisie vers arguments (`argsPointage`, `argsCarburant`) est unique, l'inverse (`pointageDepuisArgs`, `carburantDepuisArgs`) pre-remplit sans valeur ajoutee (aller-retour identique, teste). Engins proposes : lecture en ligne, sinon copie de lecture datee des engins, l'engin de l'originale restant choisissable.
 - Formulaire construit (autres fonctions, saisies par l'APK ou une version anterieure) : memes noms de parametres, identifiants (`*_id`, `p_id`) non modifiables, nombre reste nombre, vide = null, aucun parametre ajoute ni retire.
 - Version : `VERSION_PWA = '2.0.0'` envoyee dans chaque requete (`global.headers` du client Supabase) ; controle a l'ouverture, toutes les 30 min et au retour du focus ; refus de la porte detecte dans l'envoi de la file ; ecran bloquant au-dessus de l'application (saisies en attente comptees et conservees, « Installer la nouvelle version » si un service worker attend, sinon « Recharger l'application », « Verifier a nouveau », bloc APK D-207).
+- Android (`android/`) : `Reprise.classer` classe `VERSION_REFUSEE` sur HTTP 426 ou sur le prefixe `version_application_refusee` (statut modifie par un intermediaire) ; l'etat existant `versionMinRequise` est rendu par `CarteMiseAJour` : titre « Mise a jour requise », motif du serveur sans prefixe technique, version installee, consigne (« les saisies et positions en attente restent enregistrees sur la tablette ; installer la mise a jour par-dessus l'application, la desinstaller effacerait les saisies »), bouton « Telecharger la nouvelle version » qui ouvre `<SIGTB_URL>/telechargements/sigtb-terrain.apk` dans le navigateur du telephone (`Intent.ACTION_VIEW`). Contenu calcule par `coeur/MiseAJour.kt` (teste sous JVM).
 - Administration : `/admin/versions-application` (droit `settings`, ecriture administrateur) : version diffusee par plateforme (PWA : cette construction ; Android : fiche `sigtb-terrain.json`), minimum en vigueur ou « aucune (aucun blocage) », saisie avec motif, avertissement si le minimum depasse la version diffusee, journal.
 
 ## 3. Verifications
@@ -40,7 +41,7 @@ Fichiers partages (EXECUTION_STATE, EXECUTION_LOG, DECISIONS, `docs/SIGTB_2.0_DE
 | `npx vitest run` | 86 fichiers, 562 tests verts (+2 a faire, existants), dont 17 dans `src/lib/t6Tablette.test.ts` (correction, formulaire pre-rempli, copies bornees, version, revue M-1 a M-3) |
 | `bash scripts/rejeu-migrations.sh --tests` (lance seul) | Passage final (2026-11-24 vers 00:10 UTC) : 161 migrations, 0 echec ; 109 fichiers pgTAP, 3 340 assertions, 0 echec, dont `180_t6_tablette` 39. Un premier passage (2026-11-23 vers 23:35 UTC) avait 1 echec hors perimetre : `81_positions_gps` assertion 30 (« capture dans le futur ») ; la capture a `now() + 1 h` tombe apres la fin prevue du service de test (`gps_service_valide_a`, fin prevue + 30 min) en fin de journee, la position est refusee `hors_service` au lieu d'etre qualifiee : test dependant de l'heure, ni la fonction ni le test ne sont touches ici, vert au passage final |
 | E2E `E2E_PORT=5421 E2E_OUT_DIR=dist-e2e-t6t npx playwright test` (t6-tablette, saisies-hors-ligne, hors-ligne, fiches, postes, routes, catalogue-fiches) | Apres revue : 27 verts, 0 echec (7 dans `t6-tablette.spec.ts`). Un passage intermediaire avait 2 echecs : le serveur de previsualisation du port 5421 a refuse la connexion en cours de passage (`routes`), et le test de copie de `saisies-hors-ligne` comptait toutes les entrees de la base de copies (le perimetre memorise y est desormais range) : test ajuste pour ne compter que les copies |
-| Android | Non lance : code natif non modifie (le refus PT426 / HTTP 426 utilise le classement existant `Reprise.classer`) |
+| Android `construire-apk-debug.ps1` (`testDebugUnitTest assembleDebug`) | BUILD SUCCESSFUL ; 48 tests JVM, 0 echec (43 existants + 5 dans `MiseAJourTest`) ; APK de debug 30 074 672 octets, SHA-256 `3d8459124a9f5ae8d39ddc069489472526384e4fb0a0c3be5928cd2a26138bb8`, non commite, non installe |
 
 ## 4. Points de securite a faire relire (revue independante)
 
@@ -56,7 +57,7 @@ Fichiers partages (EXECUTION_STATE, EXECUTION_LOG, DECISIONS, `docs/SIGTB_2.0_DE
 
 | Point | Raison |
 |---|---|
-| Ecran dedie dans l'application Android native | Non necessaire pour le classement : le refus arrive en HTTP 426, deja classe `VERSION_REFUSEE` par l'APK (aucun changement natif, aucun test Android). Un lien vers `/telechargements/sigtb-terrain.json` dans l'ecran natif reste a verifier sur tablette. |
+| Verification sur tablette reelle de l'ecran « Mise a jour requise » et de l'ouverture du lien dans le navigateur | Teste en JVM seulement (classement et contenu) ; pas de tablette (KD-15). Politique anterieure de l'APK conservee : `VERSION_REFUSEE` arrete aussi l'envoi des positions et la collecte jusqu'au prochain `appareil_authentifier` reussi, alors que le serveur n'oppose la version qu'a la synchronisation des saisies : a arbitrer (garder ou limiter l'arret aux saisies). |
 | Ecritures en ligne directes (hors file) d'une PWA trop ancienne | Seules les portes de synchronisation controlent la version (mandat) ; l'ecran bloquant couvre l'interface. Une garde par en-tete sur toutes les fonctions serait un autre lot. |
 | Formulaires d'origine dans la PWA pour `saisir_ligne_rotation`, `saisir_ligne_fiche`, `saisir_releve_terrain_kogon`, `declarer_*` | Ces fonctions n'ont pas de formulaire passant par la file dans la PWA (gabarit unique D-171, application Android) : correction par le formulaire construit depuis leurs valeurs. |
 | Copies des 50 derniers objets ouverts (pages detail), types de fiches et tolerances (doc 22 section 8.2) | Pages detail non communes ; pas de liste dediee aux types et tolerances. Les listes en mode serveur (paginees) ne sont toujours pas copiees. |
@@ -86,3 +87,4 @@ Fichiers partages (EXECUTION_STATE, EXECUTION_LOG, DECISIONS, `docs/SIGTB_2.0_DE
 | M-4 message d'immutabilite du centre de controle | Declencheur dedie `versions_application_journal_immuable` | pgTAP « journal immuable » |
 | M-6 libelle de l'administration | « Seule la synchronisation des saisies hors connexion est bloquee ; positions GPS, inventaire, pieces jointes acceptes » | e2e |
 | M-7 tests manquants | pgTAP : correction d'une origine `a_arbitrer` ; lien de correction sous l'emetteur `appareil:` ; un compte ne corrige pas une saisie de l'appareil | pgTAP 180 (46 assertions) |
+| Complement I-1 : ecran « Mise a jour requise » de l'APK | Lien de telechargement et consigne de conservation dans l'etat existant ; classement par 426 ou prefixe | `MiseAJourTest` (5 tests JVM), suite Android 48/48 |

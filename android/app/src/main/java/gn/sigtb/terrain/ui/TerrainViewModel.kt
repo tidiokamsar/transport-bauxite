@@ -101,6 +101,9 @@ class TerrainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun effacerMessage() { _message.value = null }
 
+    /** Message affiche a l'accueil (ex. aucun navigateur pour ouvrir le lien de l'APK). */
+    fun signalerErreur(texte: String) { _message.value = texte }
+
     private fun lancer(action: suspend () -> String?) {
         if (_occupe.value) return
         _occupe.value = true

@@ -79,6 +79,13 @@ class MainActivity : ComponentActivity() {
                     .addOnFailureListener { rappel(null) }
                     .addOnCanceledListener { rappel(null) }
             },
+            ouvrirLien = { adresse ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(adresse)).addCategory(Intent.CATEGORY_BROWSABLE))
+                } catch (e: Exception) {
+                    vm.signalerErreur("Aucun navigateur pour ouvrir $adresse")
+                }
+            },
             prendrePhoto = { rappel ->
                 val f = Photos.nouveauFichierBrut(this)
                 photoEnCours = f
@@ -100,4 +107,6 @@ class ActionsSysteme(
     val ouvrirReglagesLocalisation: () -> Unit,
     val scannerCode: ((String?) -> Unit) -> Unit,
     val prendrePhoto: ((PhotoPrete?) -> Unit) -> Unit,
+    /** Ouvre une adresse dans le navigateur du telephone (telechargement de l'APK, D-210). */
+    val ouvrirLien: (String) -> Unit = {},
 )
