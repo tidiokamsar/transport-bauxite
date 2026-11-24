@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -65,7 +67,7 @@ import java.util.Locale
 
 enum class Ecran {
     ACCUEIL, DECLARER, DIAGNOSTIC, PARAMETRES, CONNEXION, REENREGISTRER,
-    SAISIE, IMMOBILISATION, MES_SAISIES, MISE_A_JOUR, ASSISTANCE,
+    SAISIE, IMMOBILISATION, MES_SAISIES, MISE_A_JOUR, ASSISTANCE, CONTROLE_DEPART,
 }
 
 // Contrastes sur fond blanc (texte normal, WCAG AA 4,5:1) : vert 5,6:1, orange 5,9:1, rouge 6,5:1, gris 6,0:1.
@@ -155,6 +157,7 @@ fun ApplicationTerrain(vm: TerrainViewModel, actions: ActionsSysteme) {
                     ecran == Ecran.MES_SAISIES -> EcranMesSaisies(vm, ouvrirSaisie, corrigerDeclaration) { aller(Ecran.ACCUEIL) }
                     ecran == Ecran.MISE_A_JOUR -> EcranMiseAJour(vm, actions) { aller(Ecran.ACCUEIL) }
                     ecran == Ecran.ASSISTANCE -> EcranAssistance(vm, actions) { aller(Ecran.ACCUEIL) }
+                    ecran == Ecran.CONTROLE_DEPART -> EcranControleDepart(vm, actions) { aller(Ecran.ACCUEIL) }
                     else -> EcranAccueil(vm, actions, ouvrirSaisie, aller)
                 }
             }
@@ -350,6 +353,7 @@ fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, ouvrirSaisie: (T
                 } else {
                     BoutonSecondaire("Fermer le service de ${etat.chauffeurServeur ?: "ce chauffeur"}") { aller(Ecran.CONNEXION) }
                 }
+                ActionAccueil.CONTROLE -> BoutonControleAccueil(vm) { aller(Ecran.CONTROLE_DEPART) }
                 ActionAccueil.ETAPE -> CarteEtapeVoyage(vm)
                 ActionAccueil.CONSIGNES -> CarteConsignes(vm)
                 ActionAccueil.AIDE -> GrosBouton(a.libelle, couleur = ROUGE) { aller(Ecran.ASSISTANCE) }
@@ -361,6 +365,8 @@ fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, ouvrirSaisie: (T
         }
     }
     BoutonSecondaire("Diagnostic") { aller(Ecran.DIAGNOSTIC) }
+    // Espace agent (D-214) : hors service chauffeur seulement, pour ne pas distraire le conducteur.
+    if (!etat.serviceOuvert) CarteEspaceAgent(actions)
     CarteSynthese(vm)
     Text(
         "En attente d'envoi : $positions position(s), $declarations saisie(s) ou declaration(s)",
@@ -601,37 +607,26 @@ fun EcranDeclarer(vm: TerrainViewModel, actions: ActionsSysteme, origineId: Stri
     }
     val choisi = type
     if (choisi == null) {
-        TypeDeclaration.entries.chunked(2).forEach { paire ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                paire.forEach { t ->
-                    Button(
-                        onClick = { type = t },
-                        modifier = Modifier.weight(1f).height(96.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (t == TypeDeclaration.ACCIDENT || t == TypeDeclaration.PANNE) ROUGE
-                            else MaterialTheme.colorScheme.primary,
-                        ),
-                    ) { Text(t.libelle, fontSize = 21.sp, fontWeight = FontWeight.SemiBold) }
-                }
-                if (paire.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
+        GrilleDeclarations { type = it }
         BoutonSecondaire("Retour", retour)
     } else {
-        Text(choisi.libelle, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(iconeDeclaration(choisi), contentDescription = null, modifier = Modifier.size(40.dp), tint = couleurFamille(choisi.famille))
+            Text(choisi.libelle, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Text("L'heure et la position de la tablette sont ajoutees automatiquement.", fontSize = 16.sp, color = GRIS)
         OutlinedTextField(
             value = observation, onValueChange = { observation = it.take(1000) },
-            label = { Text("Observation (facultatif)") },
+            label = { Text(if (choisi.descriptionObligatoire) "Description courte (obligatoire)" else "Description courte (facultatif)") },
             modifier = Modifier.fillMaxWidth().height(140.dp),
+            textStyle = MaterialTheme.typography.bodyLarge,
         )
-        Text("Photos : ${photos.size} / 3", fontSize = 17.sp)
-        if (photos.size < 3) {
-            BoutonSecondaire("Prendre une photo") { actions.prendrePhoto { p -> if (p != null) photos.add(p) } }
+        ZonePhotos(photos, actions)
+        val erreur = TypeDeclaration.valider(choisi, observation)
+        GrosBouton("Enregistrer la declaration", actif = erreur == null, couleur = VERT) {
+            vm.declarer(choisi, observation, photos.toList()) { ok -> if (ok) { type = null; observation = ""; photos.clear() } }
         }
-        GrosBouton("Enregistrer la declaration", couleur = VERT) {
-            vm.declarer(choisi, observation, photos.toList())
-            type = null; observation = ""; photos.clear()
-        }
+        erreur?.let { Text(it, fontSize = 16.sp, color = ORANGE) }
         BoutonSecondaire("Annuler") {
             photos.forEach { it.fichier.delete() }
             type = null; observation = ""; photos.clear()
@@ -738,6 +733,7 @@ fun EcranParametres(vm: TerrainViewModel, actions: ActionsSysteme, retour: () ->
         }
     }
     GrosBouton("Actualiser la configuration") { vm.actualiser() }
+    CarteEspaceAgent(actions)
     BoutonSecondaire("Reglages de localisation", actions.ouvrirReglagesLocalisation)
     BoutonSecondaire("Reglages de l'application", actions.ouvrirReglagesApplication)
     BoutonSecondaire("Optimisation de batterie", actions.demanderBatterie)

@@ -118,7 +118,7 @@ class PolitiqueEtRepriseTest {
 
     @Test
     fun `catalogue des declarations`() {
-        assertEquals(7, TypeDeclaration.entries.size)
+        assertEquals(16, TypeDeclaration.entries.size)
         assertEquals("declarer_pause", TypeDeclaration.PAUSE_DEBUT.fonction)
         assertEquals("debut", TypeDeclaration.PAUSE_DEBUT.parametresFixes["phase"])
         assertEquals("declarer_evenement_terrain", TypeDeclaration.PROBLEME_CHARGEMENT.fonction)

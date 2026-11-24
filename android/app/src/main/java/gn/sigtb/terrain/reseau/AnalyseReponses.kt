@@ -3,6 +3,9 @@ package gn.sigtb.terrain.reseau
 import gn.sigtb.terrain.coeur.AccuseLot
 import gn.sigtb.terrain.coeur.Choix
 import gn.sigtb.terrain.coeur.ConsigneChauffeur
+import gn.sigtb.terrain.coeur.DernierControle
+import gn.sigtb.terrain.coeur.LecturePointsControle
+import gn.sigtb.terrain.coeur.PointControle
 import gn.sigtb.terrain.coeur.MissionVoyage
 import gn.sigtb.terrain.coeur.VoyageSuivant
 import gn.sigtb.terrain.coeur.EtapeEnAttente
@@ -162,7 +165,9 @@ object AnalyseReponses {
             statut = o.texte("accuse") ?: o.texte("statut"),
             statutOrigine = o.texte("statut_origine"),
             reessayable = o.booleen("reessayable") ?: false,
-            objetId = res?.texte("id"),
+            // Fonction rendant un objet (controle avant depart, D-217) : `resultat.valeur.evenement_id`,
+            // cible des photos (appareil_enregistrer_piece).
+            objetId = res?.texte("id") ?: (res?.get("valeur") as? JsonObject)?.texte("evenement_id"),
             message = o.texte("motif") ?: res?.texte("message"),
             code = o.texte("code"),
         )
@@ -191,6 +196,34 @@ object AnalyseReponses {
             momentsReleve = choix("moments_releve"),
             unitesPoids = choix("unites_poids"),
             voyages = voyages,
+            vehiculeType = (o["vehicule"] as? JsonObject)?.texte("type"),
+            // Champ absent (serveur anterieur a D-217) : null, jamais une liste vide inventee.
+            pointsControleDepart = (o["points_controle_depart"] as? JsonArray)?.let(::pointsControle),
+            controleDepartExige = o.booleen("controle_depart_exige") ?: false,
+        )
+    }
+
+    /** Points de controle avant depart (`terrain_points_controle_depart`, D-217). */
+    fun pointsControle(a: JsonArray): List<PointControle> = a.mapNotNull { e ->
+        val p = e as? JsonObject ?: return@mapNotNull null
+        val id = p.texte("id") ?: return@mapNotNull null
+        PointControle(id, p.texte("libelle") ?: id, p.texte("categorie"), p.booleen("bloquant") ?: false, p.entier("ordre"))
+    }
+
+    /** Lecture `appareil_points_controle_depart` (D-217, contrat 7.3). */
+    fun lecturePointsControle(e: JsonElement?, recueLeMs: Long): LecturePointsControle? {
+        val o = e as? JsonObject ?: return null
+        val points = o["points"] as? JsonArray ?: return null
+        val dernier = (o["dernier_controle_du_jour"] as? JsonObject)?.let { d ->
+            DernierControle(d.texte("id"), d.instant("effectue_le"), d.texte("resultat"), d.texte("source"))
+        }
+        return LecturePointsControle(
+            serveurLeMs = o.instant("serveur_le"),
+            recueLeMs = recueLeMs,
+            vehiculeType = (o["vehicule"] as? JsonObject)?.texte("type"),
+            exige = o.booleen("controle_depart_exige") ?: false,
+            points = pointsControle(points),
+            dernierDuJour = dernier,
         )
     }
 

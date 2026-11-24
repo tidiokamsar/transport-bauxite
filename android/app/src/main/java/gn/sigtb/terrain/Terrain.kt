@@ -18,6 +18,10 @@ import gn.sigtb.terrain.coeur.Drapeau
 import gn.sigtb.terrain.coeur.AccuseLocal
 import gn.sigtb.terrain.coeur.Assistance
 import gn.sigtb.terrain.coeur.Consignes
+import gn.sigtb.terrain.coeur.ControleDepart
+import gn.sigtb.terrain.coeur.ControleDuJour
+import gn.sigtb.terrain.coeur.PointControle
+import gn.sigtb.terrain.coeur.ReponsePoint
 import gn.sigtb.terrain.coeur.EtapeLocale
 import gn.sigtb.terrain.coeur.EtatLecture
 import gn.sigtb.terrain.coeur.MotifAssistance
@@ -164,7 +168,10 @@ class Terrain(
                 is ResultatApi.Echec -> traiterEchec(c)
             }
         }
-        if (etat.courant.etatAppareil == "actif") actualiserListes(id)
+        if (etat.courant.etatAppareil == "actif") {
+            actualiserListes(id)
+            actualiserControleDepart(id)
+        }
         lireParametresGps(id)
         renouvelerJetonSiBesoin(id)
         return true
@@ -181,6 +188,22 @@ class Terrain(
             is ResultatApi.Echec -> {
                 etat.maj { it.copy(listesErreur = if (r.http == null) "Pas de reseau" else r.message) }
                 // 404 : fonction pas encore deployee sur ce serveur ; pas une erreur de la tablette.
+                if (r.http != null && r.http != 404) traiterEchec(r)
+                false
+            }
+        }
+    }
+
+    /**
+     * Points du controle avant depart et dernier controle du jour (D-217), lus en ligne. Un echec
+     * laisse la lecture precedente et la copie des listes (affichees avec leur heure).
+     */
+    suspend fun actualiserControleDepart(id: IdentiteAppareil? = identite()): Boolean {
+        if (id == null) return false
+        return when (val r = api.pointsControleDepart(id)) {
+            is ResultatApi.Succes -> { etat.maj { it.copy(controlePoints = r.valeur, controlePointsErreur = null) }; true }
+            is ResultatApi.Echec -> {
+                etat.maj { it.copy(controlePointsErreur = if (r.http == null) "Pas de reseau" else r.message) }
                 if (r.http != null && r.http != 404) traiterEchec(r)
                 false
             }
@@ -562,6 +585,7 @@ class Terrain(
 
     /** Declaration simple (panne, pause...) ; `corrige` : saisie refusee que celle-ci corrige. */
     suspend fun creerDeclaration(type: TypeDeclaration, observation: String?, photos: List<PhotoPrete>, corrige: String? = null): String? {
+        TypeDeclaration.valider(type, observation)?.let { return it }
         val decl = nouvelleLigne(type.code, observation, null, corrige) ?: return "Tablette non enregistree"
         return mettreEnFile(decl, photos)
     }
@@ -639,10 +663,35 @@ class Terrain(
         return mettreEnFile(decl, photos)
     }
 
+    /**
+     * Controle avant depart (D-217) : une reponse par point applicable, observation obligatoire
+     * pour un non conforme, compteur et note facultatifs ; mis en file (hors ligne possible). Le
+     * serveur fixe camion, chauffeur et voyage, et calcule le resultat (regle D-054).
+     */
+    suspend fun creerControleDepart(
+        points: List<PointControle>, reponses: Map<String, ReponsePoint>, compteurKm: String?, note: String?, photos: List<PhotoPrete>,
+    ): String? {
+        if (!etat.courant.serviceOuvert) return "Ouvrir d'abord le service du chauffeur"
+        ControleDepart.valider(points, reponses, compteurKm, note)?.let { return it }
+        val liste = points.map { reponses.getValue(it.id) }
+        val decl = nouvelleLigne(ControleDepart.TYPE, note, ControleDepart.encoderValeurs(liste, ControleDepart.compteur(compteurKm)), null)
+            ?: return "Tablette non enregistree"
+        return mettreEnFile(decl, photos)
+    }
+
+    /** Controles du jour de la file locale (pour le dernier controle et la mise en avant). */
+    fun controlesLocaux(locales: List<DeclarationLocale>): List<ControleDuJour> = locales.filter { it.type == ControleDepart.TYPE }
+        .map { ControleDuJour(it.captureLe, null, "tablette", it.statut) }
+
     /** Operation de la porte pour une ligne de la file ; null si le type est inconnu de cette version. */
     private fun operation(d: DeclarationLocale): OperationTerrain? {
         val capture = ApiTerrainHttp.iso(d.captureLe)
         val positionLe = d.positionCaptureLe?.let { ApiTerrainHttp.iso(it) }
+        if (d.type == ControleDepart.TYPE) {
+            val v = ControleDepart.decoderValeurs(d.valeurs) ?: return null
+            return OperationTerrain(d.clientId, ControleDepart.FONCTION, capture,
+                ControleDepart.parametres(d.clientId, capture, v.reponses, v.compteurKm, d.observation), d.corrigeClientId)
+        }
         if (d.type == Consignes.TYPE_LECTURE) {
             val consigne = Consignes.consigneDe(d.valeurs) ?: return null
             return OperationTerrain(d.clientId, Consignes.FONCTION_LECTURE, capture,

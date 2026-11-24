@@ -91,6 +91,9 @@ data class EtatLocal(
     /** Derniere copie des listes de choix lue du serveur, avec son heure. */
     val listes: ListesTerrain? = null,
     val listesErreur: String? = null,
+    /** Derniere lecture en ligne des points du controle avant depart (D-217), avec son heure. */
+    val controlePoints: gn.sigtb.terrain.coeur.LecturePointsControle? = null,
+    val controlePointsErreur: String? = null,
     // Mise a jour integree (D-221)
     val majFiche: MiseAJourIntegree.Fiche? = null,
     val majAdresse: String? = null,
