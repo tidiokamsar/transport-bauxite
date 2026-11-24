@@ -16,7 +16,9 @@ pourra la remplacer quand l'enregistrement A existera).
 
 Migrations : copie de `appliquer-migrations.sh` avec `CONTENEUR=sigtb-recette-db`,
 placee dans le depot extrait (`deploy/vps/appliquer-migrations-recette.sh`).
-Donnees : `demo/charger.sql` (D-084) puis `scripts/parcours-j1.sql`.
+Donnees : `demo/charger.sql` (D-084) puis `scripts/parcours-j1.sql`. Depuis le
+2026-11-24 : jeu Sangaredi J1/J2 (`scripts/charger-exemple.sh`, guide
+`docs/guides/donnees-exemple-recette.md`), qui remplace `demo/charger.sql`.
 Les outils de production (`/opt/sigtb/outils`, `demo.sh`) ne sont jamais lances
 contre la recette, ni l'inverse.
 
