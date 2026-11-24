@@ -76,7 +76,7 @@ export const VersionsApplicationView = () => {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-black text-texte">Versions minimales d'application</h2>
-          <p className="text-sm text-texte-3">Seule la synchronisation des saisies hors connexion est bloquée pour une application plus ancienne que le minimum : elle affiche « Mettre à jour » et garde ses saisies sur l'appareil. Les positions GPS, l'inventaire de l'appareil et les pièces jointes restent acceptés.</p>
+          <p className="text-sm text-texte-3">Seule la synchronisation des saisies hors connexion est bloquée pour une application plus ancienne que le minimum : elle affiche « Mettre à jour » et garde ses saisies sur l'appareil. Le serveur accepte encore les positions GPS, l'inventaire de l'appareil et les pièces jointes, mais une tablette refusée arrête elle-même la collecte et l'envoi de ses positions jusqu'à sa mise à jour : la trace de ses camions est perdue pendant ce temps. Ne fixez un minimum Android qu'après avoir installé la nouvelle version sur les tablettes.</p>
         </div>
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </header>
