@@ -1,4 +1,4 @@
-import type { EtatListe, SensTri } from './liste';
+import { valeursFiltre, type EtatListe, type SensTri } from './liste';
 
 // Pagination serveur de PageListe (lot T2-17, R-04) : la page, le tri, la
 // recherche et les filtres simples sont traduits en requete PostgREST
@@ -32,7 +32,10 @@ export interface RequetePaginable<T> extends PromiseLike<ReponseServeur<T>> {
   range(debut: number, fin: number): RequetePaginable<T>;
 }
 
-/** Filtre traduit en requete : egalite sur une colonne, ou fonction propre au module. */
+/**
+ * Filtre traduit en requete : egalite sur une colonne (plusieurs valeurs
+ * possibles, D-252), ou fonction propre au module (une seule valeur).
+ */
 export interface FiltreServeur<T> {
   id: string;
   /** Colonne PostgREST comparee par egalite a la valeur choisie. */
@@ -82,7 +85,11 @@ export const appliquerEtatServeur = <T,>(
     const v = etat.filtres[f.id];
     if (!v) continue;
     if (f.appliquer) q = f.appliquer(q, v);
-    else if (f.champ) q = q.eq(f.champ, v);
+    else if (f.champ) {
+      // Plusieurs valeurs (D-252) : l'une ou l'autre, par un filtre in.() entre guillemets.
+      const vals = valeursFiltre(v);
+      q = vals.length > 1 ? q.or(`${f.champ}.in.(${vals.map(guillemets).join(',')})`) : q.eq(f.champ, vals[0] ?? v);
+    }
   }
   const colonneTri = etat.tri ? def.tri?.[etat.tri] : undefined;
   if (colonneTri) q = q.order(colonneTri, { ascending: etat.sens === 'asc', nullsFirst: false });

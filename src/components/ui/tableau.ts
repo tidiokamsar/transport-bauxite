@@ -14,3 +14,5 @@ export const ENTETE_COLONNE = 'sticky top-0 z-10 border-b border-bordure bg-surf
 /** Ligne de corps : alternance et survol. */
 export const LIGNE_TABLEAU = 'even:bg-surface-2/70 hover:bg-action-doux/70';
 export const CELLULE = 'border-b border-bordure/70 px-3 py-2.5 align-middle text-texte [tr:last-child>&]:border-b-0';
+/** Densite compacte d'un tableau (D-252, choix de l'utilisateur) : cellules resserrees. */
+export const TABLEAU_COMPACT = '[&_td]:py-1 [&_th]:py-1.5';
