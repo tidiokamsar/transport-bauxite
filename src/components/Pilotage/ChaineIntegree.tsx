@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
+import { detailVidePerimetre } from '../../lib/perimetreFinance';
+import { usePerimetreBorne } from '../../lib/usePerimetreBorne';
 import { FIABILITE, TONNAGE_NON_DEFINITIF, type Fiabilite } from './pilotage';
 import { MentionTonnage } from './TonnageProvisoireRetenu';
 import { cumuler, lireTonnage, type CumulTonnage } from './tonnage';
@@ -65,6 +67,7 @@ const RECOUVREMENT: Record<string, { texte: string; teinte: 'vert' | 'orange' | 
 };
 
 export const ChaineIntegree = ({ debut, fin, site }: { debut: string; fin: string; site: string }) => {
+  const borne = usePerimetreBorne();
   const [onglet, setOnglet] = useState<Onglet>('situation');
   const [situation, setSituation] = useState<LigneSituation[] | null>(null);
   const [consolidation, setConsolidation] = useState<CumulTonnage[] | null>(null);
@@ -198,7 +201,7 @@ export const ChaineIntegree = ({ debut, fin, site }: { debut: string; fin: strin
         ))}
 
       {!chargement && onglet === 'creances' && (creances?.length === 0
-        ? <SansDonnees message="Aucune créance" detail="Aucune facture émise sur la période, ou aucun droit de lecture." />
+        ? <SansDonnees message="Aucune créance" detail={detailVidePerimetre('Aucune facture émise sur la période, ou aucun droit de lecture.', borne)} />
         : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm" aria-label="Créances clients">

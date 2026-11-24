@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Archive, BookmarkPlus, ClipboardCheck, PackageMinus, PackagePlus, Pencil, Undo2, XCircle } from 'lucide-react';
+import { Archive, BookmarkPlus, ClipboardCheck, PackageMinus, PackagePlus, Pencil, QrCode, Undo2, XCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Historique } from '../ui/Historique';
@@ -14,6 +14,7 @@ import {
   type ArticleStock, type DepotStock, type DisponibiliteStock, type MouvementStock, type ObjetStock, type Reservation, type SaisieStock,
 } from './stock';
 import { routeImpressionFicheStock } from './typesFichesStock';
+import { routeEtiquettesArticles } from '../Scan/codesScan';
 
 // Fiches du registre des stocks (D-044, D-067, D-090) : article, depot,
 // mouvement et reservation. Historique tire des mouvements enregistres
@@ -119,6 +120,8 @@ const FicheArticle = ({ id }: { id: string }) => {
         { id: 'sortie', libelle: 'Imprimer une fiche de sortie (FST)', icone: <PackageMinus className="h-4 w-4" />, visible: peutEcrire && actif, vers: routeImpressionFicheStock('sortie_magasin') },
         { id: 'reserver', libelle: 'Réserver', icone: <BookmarkPlus className="h-4 w-4" />, visible: peutEcrire && actif, vers: saisie('reservation', { article: id }) },
         { id: 'inventaire', libelle: 'Imprimer une fiche d\'inventaire (FINV)', icone: <ClipboardCheck className="h-4 w-4" />, visible: peutEcrire && actif, vers: routeImpressionFicheStock('inventaire') },
+        // D-219 : etiquette QR unitaire (lecture seule).
+        { id: 'etiquette-qr', libelle: 'Imprimer l\'étiquette QR', icone: <QrCode className="h-4 w-4" />, visible: actif, vers: routeEtiquettesArticles(id) },
         { id: 'modifier', libelle: 'Modifier', icone: <Pencil className="h-4 w-4" />, visible: peutEcrire && actif, vers: routeModifier(VUE_STOCK, idRouteStock('article', id)) },
         { id: 'archiver', libelle: 'Archiver', icone: <Archive className="h-4 w-4" />, visible: peutEcrire && actif, ton: 'danger', vers: routeAction(VUE_STOCK, idRouteStock('article', id), 'archiver') },
       ]}

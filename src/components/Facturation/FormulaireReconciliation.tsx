@@ -8,6 +8,7 @@ import { useSaisie } from '../ui/pages';
 import { poserAnnonce, routeDetail, routeListe } from '../ui/routeur';
 import { BASES, VUE_RECONCILIATION, bornesMoisCalendaires } from './facturation';
 import { erreursOuvertureReconciliation } from './reconciliation';
+import { usePerimetreBorne } from '../../lib/usePerimetreBorne';
 
 // Ouverture d'une reconciliation en pleine page (D-029, D-090) :
 // ouvrir_reconciliation rapproche les voyages livres du mois. La base de
@@ -23,6 +24,7 @@ const moisPrecedent = () => {
 export const FormulaireReconciliation = () => {
   const { hasPermission } = useAuth();
   const peutEcrire = hasPermission('invoices', 'create') || hasPermission('invoices', 'edit');
+  const borne = usePerimetreBorne();
   const [contrats, setContrats] = useState<{ id: string; reference: string; contrepartie: string }[] | null>(null);
   const [sites, setSites] = useState<{ id: string; name: string }[]>([]);
   const [erreurChargement, setErreurChargement] = useState('');
@@ -39,7 +41,7 @@ export const FormulaireReconciliation = () => {
     });
   }, []);
 
-  const erreurs = [...(!peutEcrire ? ['Droit d\'écriture sur la facturation requis.'] : []), ...erreursOuvertureReconciliation(f)];
+  const erreurs = [...(!peutEcrire ? ['Droit d\'écriture sur la facturation requis.'] : []), ...erreursOuvertureReconciliation(f, borne)];
 
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     const { debut, fin } = bornesMoisCalendaires(f.mois);
@@ -82,7 +84,7 @@ export const FormulaireReconciliation = () => {
           <input inputMode="decimal" value={f.tolerance} onChange={(e) => poser('tolerance', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
       </SectionFormulaire>
-      <SectionFormulaire titre="Trajet (facultatif)">
+      <SectionFormulaire titre={borne ? 'Trajet (au moins un site de votre périmètre)' : 'Trajet (facultatif)'}>
         <ChampPage libelle="Site de départ">
           <select value={f.depart} onChange={(e) => poser('depart', e.target.value)} className={CHAMP_FENETRE}>
             <option value="">Tous</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

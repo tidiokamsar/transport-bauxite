@@ -140,8 +140,11 @@ SELECT is((SELECT valeur FROM a WHERE code = 'factures_en_retard'), 1::numeric, 
 SELECT is((SELECT valeur FROM a WHERE code = 'creances_ouvertes_usd'), 400.00::numeric, 'creance = TTC + avoirs emis - encaissements (comme v_creances)');
 SELECT is((SELECT valeur FROM a WHERE code = 'creances_ouvertes_gnf'), 4000000.00::numeric, 'creance GNF');
 SELECT ok((SELECT bool_and(valeur IS NULL) FROM a WHERE code LIKE 'cout_par_tonne%'), 'cout par tonne : aucun engin chiffre, jamais estime');
-SELECT is((SELECT valeur FROM a WHERE code = 'ecart_neemba_usd'), 50.00::numeric, 'ecart Neemba : lignes des engins du site');
-SELECT is((SELECT valeur FROM a WHERE code = 'factures_neemba_a_controler'), 0::numeric, 'facture saisie sans ligne d''engin du site non comptee');
+-- D-225 (contre-revue) : factures Neemba sans site (camions communs a tous
+-- les sites, fait metier PR #225) : aucun indicateur Neemba par site.
+SELECT ok((SELECT valeur IS NULL AND detail = 'Factures Neemba non rattachées à un site (camions communs à tous les sites)' FROM a WHERE code = 'ecart_neemba'),
+  'ecart Neemba : non rattache a un site, jamais filtre par vehicles.site_id');
+SELECT ok((SELECT valeur IS NULL AND fiabilite = 'sans_donnees' FROM a WHERE code = 'factures_neemba_a_controler'), 'factures Neemba a controler : sans objet par site, jamais 0');
 
 -- 3. Lecteur global, tous sites : aucune somme entre sites perdue
 CREATE TEMP TABLE g AS SELECT * FROM public.tableau_de_bord_indicateurs('2001-08-01', '2001-08-31');
@@ -160,7 +163,8 @@ SELECT pg_temp.se_connecter('00000000-0000-4000-b215-000000000002');
 SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE s AS SELECT * FROM public.tableau_de_bord_indicateurs('2001-08-01', '2001-08-31');
 SELECT is((SELECT valeur FROM s WHERE code = 'factures_emises_usd'), 1300.00::numeric, 'lecteur de site : factures de son site seulement');
-SELECT is((SELECT valeur FROM s WHERE code = 'ecart_neemba_usd'), 50.00::numeric, 'lecteur de site : ligne sans engin non attribuee');
+SELECT ok((SELECT valeur IS NULL AND detail = 'Factures Neemba réservées aux comptes sans site (camions communs à tous les sites)' FROM s WHERE code = 'ecart_neemba'),
+  'lecteur de site : ecart Neemba reserve aux comptes sans site (D-225)');
 SELECT ok((SELECT valeur IS NULL AND detail = 'Site hors de votre périmètre de lecture'
              FROM public.tableau_de_bord_indicateurs('2001-08-01', '2001-08-31', '00000000-0000-4000-b215-0000000000a2') x
             WHERE x.code = 'factures_emises'), 'lecteur de site : autre site refuse');
