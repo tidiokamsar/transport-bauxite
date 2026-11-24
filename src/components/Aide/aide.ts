@@ -7,7 +7,7 @@ const PAGES: Record<string, string> = {
   alerts: 'decisions', sites: 'sites', infrastructures: 'sites', shifts: 'shifts', planification: 'planification', postes: 'postes',
   dispatch: 'dispatch', trips: 'voyages', kilometrage: 'kilometrage', fiches: 'fiches', 'tickets-cbg': 'pesee-cbg',
   operations: 'operations-transport', 'operations-journal': 'operations-transport', 'operations-anomalies': 'operations-transport',
-  'operations-controles': 'operations-transport', vehicles: 'vehicules', drivers: 'chauffeurs', habilitations: 'chauffeurs',
+  'operations-controles': 'operations-transport', 'operations-charge': 'operations-transport', 'operations-messages': 'operations-transport', vehicles: 'vehicules', drivers: 'chauffeurs', habilitations: 'chauffeurs',
   documents: 'documents', fuel: 'carburant', 'livraisons-cbg': 'carburant', 'fuel-stocks': 'carburant', 'fuel-dashboard': 'carburant',
   'fuel-anomalies': 'carburant', 'fuel-sensors': 'carburant', immobilisations: 'maintenance', 'interventions-loueur': 'maintenance',
   maintenance: 'maintenance', preventive: 'maintenance', tires: 'pneus', stock: 'stocks', purchases: 'achats', suppliers: 'fournisseurs',

@@ -91,6 +91,8 @@ const TCOAnalysisView = lazy(() => import('../components/Analyses/AnalysesFlotte
 const FleetHealthDashboard = lazy(() => import('../components/Analyses/AnalysesFlotte').then(m => ({ default: m.SanteFlotteView })));
 const CentrePilotageView = lazy(() => import('../components/Pilotage/CentrePilotageView').then(m => ({ default: m.CentrePilotageView })));
 const OperationsView = lazy(() => import('../components/Operations/OperationsView').then(m => ({ default: m.OperationsView })));
+const ChargeRotations = lazy(() => import('../components/Operations/ChargeRotations').then(m => ({ default: m.ChargeRotations })));
+const MessagesChauffeurs = lazy(() => import('../components/Operations/MessagesChauffeurs').then(m => ({ default: m.MessagesChauffeurs })));
 const MesValidationsView = lazy(() => import('../components/Notifications/MesValidationsView').then(m => ({ default: m.MesValidationsView })));
 const QuickActionsPanel = lazy(() => import('../components/QuickActions/QuickActionsPanel'));
 const MonTravailView = lazy(() => import('../components/MonTravail/MonTravailView').then(m => ({ default: m.MonTravailView })));
@@ -212,6 +214,8 @@ const ECRANS: Record<string, Rendu> = {
   'operations-journal': () => <OperationsView />,
   'operations-anomalies': () => <OperationsView />,
   'operations-controles': () => <OperationsView />,
+  'operations-charge': () => <ChargeRotations />,
+  'operations-messages': () => <MessagesChauffeurs />,
 };
 
 const ArianeErreur = ({ libelle }: { libelle: string }) => <FilAriane elements={[{ libelle: 'Accueil', vers: '/' }, { libelle }]} />;
