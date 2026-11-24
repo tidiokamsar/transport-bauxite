@@ -35,13 +35,16 @@ object StatutDeclaration {
     const val SYNCHRONISEE = "synchronisee"
     const val A_ARBITRER = "a_arbitrer"
     const val ERREUR_DEFINITIVE = "erreur_definitive"
+    /** Saisie refusee puis corrigee par une nouvelle saisie liee (D-210) : conservee, jamais renvoyee. */
+    const val REMPLACEE = "remplacee"
 
     fun libelle(statut: String): String = when (statut) {
         EN_ATTENTE -> "Sur la tablette, en attente d'envoi"
         PIECES_EN_ATTENTE -> "Recue, photo en cours d'envoi"
         SYNCHRONISEE -> "Confirmee par le serveur"
-        A_ARBITRER -> "Refusee, a voir avec le chef de poste"
-        ERREUR_DEFINITIVE -> "Erreur, non renvoyee"
+        A_ARBITRER -> "A arbitrer : a voir avec le chef de poste, ou a corriger"
+        ERREUR_DEFINITIVE -> "Refusee par le serveur : a corriger"
+        REMPLACEE -> "Corrigee par une nouvelle saisie"
         else -> statut
     }
 }

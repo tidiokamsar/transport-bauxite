@@ -1,0 +1,381 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "f90b3d3949c6a55a1cfc8d6090087ae5",
+    "entities": [
+      {
+        "tableName": "positions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sequence` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `client_id` TEXT NOT NULL, `appareil_id` TEXT NOT NULL, `capture_le` INTEGER NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `precision_m` REAL, `vitesse_kmh` REAL, `cap_deg` REAL, `altitude_m` REAL, `fournisseur` TEXT NOT NULL, `drapeaux` TEXT NOT NULL, `enregistree_le` INTEGER NOT NULL, `lot_client_id` TEXT, `statut` TEXT NOT NULL, `motif_rejet` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "sequence",
+            "columnName": "sequence",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "clientId",
+            "columnName": "client_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "appareilId",
+            "columnName": "appareil_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "captureLe",
+            "columnName": "capture_le",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "precisionM",
+            "columnName": "precision_m",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "vitesseKmh",
+            "columnName": "vitesse_kmh",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "capDeg",
+            "columnName": "cap_deg",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "altitudeM",
+            "columnName": "altitude_m",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "fournisseur",
+            "columnName": "fournisseur",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "drapeaux",
+            "columnName": "drapeaux",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "enregistreeLe",
+            "columnName": "enregistree_le",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lotClientId",
+            "columnName": "lot_client_id",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "statut",
+            "columnName": "statut",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motifRejet",
+            "columnName": "motif_rejet",
+            "affinity": "TEXT",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "sequence"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_positions_statut_appareil_id",
+            "unique": false,
+            "columnNames": [
+              "statut",
+              "appareil_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_positions_statut_appareil_id` ON `${TABLE_NAME}` (`statut`, `appareil_id`)"
+          },
+          {
+            "name": "index_positions_lot_client_id",
+            "unique": false,
+            "columnNames": [
+              "lot_client_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_positions_lot_client_id` ON `${TABLE_NAME}` (`lot_client_id`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "declarations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`client_id` TEXT NOT NULL, `appareil_id` TEXT NOT NULL, `type` TEXT NOT NULL, `observation` TEXT, `capture_le` INTEGER NOT NULL, `latitude` REAL, `longitude` REAL, `position_capture_le` INTEGER, `vehicle_id` TEXT, `trip_id` TEXT, `driver_id` TEXT, `statut` TEXT NOT NULL, `motif` TEXT, `objet_serveur_id` TEXT, `tentatives` INTEGER NOT NULL, `derniere_tentative_le` INTEGER, `valeurs` TEXT, `corrige_client_id` TEXT, `remplacee_par` TEXT, `code_refus` TEXT, PRIMARY KEY(`client_id`))",
+        "fields": [
+          {
+            "fieldPath": "clientId",
+            "columnName": "client_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "appareilId",
+            "columnName": "appareil_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "observation",
+            "columnName": "observation",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "captureLe",
+            "columnName": "capture_le",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "positionCaptureLe",
+            "columnName": "position_capture_le",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "vehicleId",
+            "columnName": "vehicle_id",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "tripId",
+            "columnName": "trip_id",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "driverId",
+            "columnName": "driver_id",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "statut",
+            "columnName": "statut",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motif",
+            "columnName": "motif",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "objetServeurId",
+            "columnName": "objet_serveur_id",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "tentatives",
+            "columnName": "tentatives",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "derniereTentativeLe",
+            "columnName": "derniere_tentative_le",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "valeurs",
+            "columnName": "valeurs",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "corrigeClientId",
+            "columnName": "corrige_client_id",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "remplaceePar",
+            "columnName": "remplacee_par",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "codeRefus",
+            "columnName": "code_refus",
+            "affinity": "TEXT",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "client_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_declarations_statut",
+            "unique": false,
+            "columnNames": [
+              "statut"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_declarations_statut` ON `${TABLE_NAME}` (`statut`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "photos",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`client_id` TEXT NOT NULL, `declaration_client_id` TEXT NOT NULL, `chemin_fichier` TEXT NOT NULL, `sha256` TEXT NOT NULL, `taille` INTEGER NOT NULL, `type_mime` TEXT NOT NULL, `statut` TEXT NOT NULL, `piece_id` TEXT, `chemin_serveur` TEXT, `motif` TEXT, PRIMARY KEY(`client_id`))",
+        "fields": [
+          {
+            "fieldPath": "clientId",
+            "columnName": "client_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "declarationClientId",
+            "columnName": "declaration_client_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cheminFichier",
+            "columnName": "chemin_fichier",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sha256",
+            "columnName": "sha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "taille",
+            "columnName": "taille",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "typeMime",
+            "columnName": "type_mime",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "statut",
+            "columnName": "statut",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pieceId",
+            "columnName": "piece_id",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "cheminServeur",
+            "columnName": "chemin_serveur",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "motif",
+            "columnName": "motif",
+            "affinity": "TEXT",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "client_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_photos_declaration_client_id",
+            "unique": false,
+            "columnNames": [
+              "declaration_client_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_photos_declaration_client_id` ON `${TABLE_NAME}` (`declaration_client_id`)"
+          },
+          {
+            "name": "index_photos_statut",
+            "unique": false,
+            "columnNames": [
+              "statut"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_photos_statut` ON `${TABLE_NAME}` (`statut`)"
+          }
+        ],
+        "foreignKeys": []
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f90b3d3949c6a55a1cfc8d6090087ae5')"
+    ]
+  }
+}

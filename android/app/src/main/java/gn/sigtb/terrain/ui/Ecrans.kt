@@ -35,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -44,7 +46,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gn.sigtb.terrain.BuildConfig
 import gn.sigtb.terrain.PhotoPrete
+import gn.sigtb.terrain.coeur.ActionAccueil
 import gn.sigtb.terrain.coeur.Codes
+import gn.sigtb.terrain.coeur.Profil
+import gn.sigtb.terrain.coeur.TypeSaisie
 import gn.sigtb.terrain.coeur.Diagnostic
 import gn.sigtb.terrain.coeur.MiseAJour
 import gn.sigtb.terrain.coeur.Niveau
@@ -56,27 +61,43 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class Ecran { ACCUEIL, DECLARER, DIAGNOSTIC, PARAMETRES, CONNEXION, REENREGISTRER }
+enum class Ecran {
+    ACCUEIL, DECLARER, DIAGNOSTIC, PARAMETRES, CONNEXION, REENREGISTRER,
+    SAISIE, IMMOBILISATION, MES_SAISIES, MISE_A_JOUR,
+}
 
-private val VERT = Color(0xFF1B7F3B)
-private val ORANGE = Color(0xFFB86E00)
-private val ROUGE = Color(0xFFB3261E)
-private val GRIS = Color(0xFF5F6368)
+// Contrastes sur fond blanc (texte normal, WCAG AA 4,5:1) : vert 5,6:1, orange 5,9:1, rouge 6,5:1, gris 6,0:1.
+internal val VERT = Color(0xFF1B7F3B)
+internal val ORANGE = Color(0xFF8A5100)
+internal val ROUGE = Color(0xFFB3261E)
+internal val GRIS = Color(0xFF5F6368)
 
 @Composable
 fun ApplicationTerrain(vm: TerrainViewModel, actions: ActionsSysteme) {
     MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF1F4E79))) {
         val etat by vm.etat.collectAsStateWithLifecycle()
         val message by vm.message.collectAsStateWithLifecycle()
+        val inst by vm.instantane.collectAsStateWithLifecycle()
+        val enAttente by vm.declarationsEnAttente.collectAsStateWithLifecycle()
+        val enErreur by vm.declarationsEnErreur.collectAsStateWithLifecycle()
         var ecran by rememberSaveable { mutableStateOf(Ecran.ACCUEIL) }
-        BackHandler(enabled = ecran != Ecran.ACCUEIL) { ecran = Ecran.ACCUEIL }
+        // Saisie ouverte (code TypeSaisie) et saisie refusee a corriger (client_id), conserves a la rotation.
+        var saisieCode by rememberSaveable { mutableStateOf<String?>(null) }
+        var origineId by rememberSaveable { mutableStateOf<String?>(null) }
+        BackHandler(enabled = ecran != Ecran.ACCUEIL) { ecran = Ecran.ACCUEIL; origineId = null }
+        val aller: (Ecran) -> Unit = { ecran = it; if (it == Ecran.ACCUEIL || it == Ecran.MES_SAISIES) origineId = null }
+        val ouvrirSaisie: (TypeSaisie, String?) -> Unit = { t, origine -> saisieCode = t.code; origineId = origine; ecran = Ecran.SAISIE }
+        val corrigerDeclaration: (String) -> Unit = { origine -> origineId = origine; ecran = Ecran.DECLARER }
 
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("SIGTB Terrain", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("SIGTB Terrain", Modifier.weight(1f).semantics { heading() }, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text("v${BuildConfig.VERSION_NAME}", fontSize = 16.sp, color = GRIS)
+                }
                 if (BuildConfig.SIGTB_ANON_KEY.isBlank()) {
                     Bandeau("Build sans cle publique : aucun appel serveur ne peut aboutir (voir la spec, section 9).", ROUGE)
                 }
@@ -84,8 +105,29 @@ fun ApplicationTerrain(vm: TerrainViewModel, actions: ActionsSysteme) {
                     Bandeau("Jeton refuse par le serveur (tablette revoquee, suspendue, remplacee ou jeton expire) : " +
                         "plus aucun envoi ni collecte. Contacter l'administrateur.", ROUGE)
                 }
+                if (etat.enregistree && inst.reseau == "aucun") {
+                    Bandeau("Hors connexion : les saisies restent sur la tablette ($enAttente en attente) et partiront au retour du reseau.", ORANGE)
+                }
+                if (etat.enregistree && enErreur > 0 && ecran != Ecran.MES_SAISIES) {
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFFDECEA))) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("$enErreur saisie(s) refusee(s) par le serveur : a corriger", Modifier.weight(1f), fontSize = 18.sp, color = ROUGE,
+                                fontWeight = FontWeight.SemiBold)
+                            TextButton(onClick = { aller(Ecran.MES_SAISIES) }) { Text("Voir", fontSize = 18.sp) }
+                        }
+                    }
+                }
                 MiseAJour.contenu(etat.versionMinRequise, BuildConfig.VERSION_NAME, BuildConfig.SIGTB_URL)?.let { c ->
-                    CarteMiseAJour(c) { actions.ouvrirLien(c.lien) }
+                    CarteMiseAJour(c, installer = { aller(Ecran.MISE_A_JOUR) }) { actions.ouvrirLien(c.lien) }
+                }
+                if (etat.versionMinRequise == null && etat.majFiche != null && ecran != Ecran.MISE_A_JOUR) {
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F0FA))) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Nouvelle version ${etat.majFiche?.version} disponible", Modifier.weight(1f), fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold)
+                            TextButton(onClick = { aller(Ecran.MISE_A_JOUR) }) { Text("Installer", fontSize = 18.sp) }
+                        }
+                    }
                 }
                 message?.let { m ->
                     Card(Modifier.fillMaxWidth()) {
@@ -99,11 +141,18 @@ fun ApplicationTerrain(vm: TerrainViewModel, actions: ActionsSysteme) {
                     !etat.enregistree || ecran == Ecran.REENREGISTRER -> EcranEnregistrement(vm, actions) {
                         ecran = Ecran.ACCUEIL
                     }
-                    ecran == Ecran.DECLARER -> EcranDeclarer(vm, actions) { ecran = Ecran.ACCUEIL }
-                    ecran == Ecran.DIAGNOSTIC -> EcranDiagnostic(vm) { ecran = Ecran.ACCUEIL }
-                    ecran == Ecran.PARAMETRES -> EcranParametres(vm, actions) { ecran = Ecran.ACCUEIL }
-                    ecran == Ecran.CONNEXION -> EcranConnexion(vm) { ecran = Ecran.ACCUEIL }
-                    else -> EcranAccueil(vm, actions) { ecran = it }
+                    ecran == Ecran.DECLARER -> EcranDeclarer(vm, actions, origineId) { aller(if (origineId != null) Ecran.MES_SAISIES else Ecran.ACCUEIL) }
+                    ecran == Ecran.DIAGNOSTIC -> EcranDiagnostic(vm, aller) { aller(Ecran.ACCUEIL) }
+                    ecran == Ecran.PARAMETRES -> EcranParametres(vm, actions) { aller(Ecran.ACCUEIL) }
+                    ecran == Ecran.CONNEXION -> EcranConnexion(vm) { aller(Ecran.ACCUEIL) }
+                    ecran == Ecran.SAISIE && TypeSaisie.depuisCode(saisieCode.orEmpty()) != null ->
+                        EcranSaisie(vm, actions, TypeSaisie.depuisCode(saisieCode.orEmpty())!!, origineId) {
+                            aller(if (origineId != null) Ecran.MES_SAISIES else Ecran.ACCUEIL)
+                        }
+                    ecran == Ecran.IMMOBILISATION -> EcranImmobilisation(ouvrirSaisie) { aller(Ecran.ACCUEIL) }
+                    ecran == Ecran.MES_SAISIES -> EcranMesSaisies(vm, ouvrirSaisie, corrigerDeclaration) { aller(Ecran.ACCUEIL) }
+                    ecran == Ecran.MISE_A_JOUR -> EcranMiseAJour(vm, actions) { aller(Ecran.ACCUEIL) }
+                    else -> EcranAccueil(vm, actions, ouvrirSaisie, aller)
                 }
             }
         }
@@ -127,16 +176,25 @@ fun BoutonSecondaire(texte: String, onClick: () -> Unit) {
     OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().height(60.dp)) { Text(texte, fontSize = 18.sp) }
 }
 
-/** Etat « Mise a jour requise » (D-210) : motif du serveur, consigne de conservation, lien de l'APK. */
+/**
+ * Etat « Mise a jour requise » (D-210) : motif du serveur, consigne de conservation. Bouton
+ * principal : mise a jour integree par-dessus (D-221) ; le lien du navigateur reste en secours.
+ */
 @Composable
-fun CarteMiseAJour(c: MiseAJour.Contenu, ouvrir: () -> Unit) {
+fun CarteMiseAJour(c: MiseAJour.Contenu, installer: () -> Unit, ouvrir: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().background(ROUGE).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(c.titre, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(c.titre, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
             Text(c.motif, color = Color.White, fontSize = 18.sp)
             Text(c.consigne, color = Color.White, fontSize = 16.sp)
-            Button(onClick = ouvrir, modifier = Modifier.fillMaxWidth()) { Text(c.libelleLien, fontSize = 18.sp) }
-            Text(c.lien, color = Color.White, fontSize = 13.sp)
+            Button(
+                onClick = installer, modifier = Modifier.fillMaxWidth().height(60.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = ROUGE),
+            ) { Text("Installer la mise a jour", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+            OutlinedButton(onClick = ouvrir, modifier = Modifier.fillMaxWidth()) {
+                Text("${c.libelleLien} (navigateur)", fontSize = 16.sp, color = Color.White)
+            }
+            Text(c.lien, color = Color.White, fontSize = 14.sp)
         }
     }
 }
@@ -248,8 +306,12 @@ fun EcranEnregistrement(vm: TerrainViewModel, actions: ActionsSysteme, retour: (
 
 // ---------------------------------------------------------------------------- accueil
 
+/**
+ * Accueil par profil (D-221) : chauffeur, pointeur ou peseur choisit une fois son profil sur la
+ * tablette ; seuls l'ordre et le choix des gros boutons changent (aucun droit en plus).
+ */
 @Composable
-fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, aller: (Ecran) -> Unit) {
+fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, ouvrirSaisie: (TypeSaisie, String?) -> Unit, aller: (Ecran) -> Unit) {
     val etat by vm.etat.collectAsStateWithLifecycle()
     val inst by vm.instantane.collectAsStateWithLifecycle()
     val positions by vm.positionsEnAttente.collectAsStateWithLifecycle()
@@ -269,18 +331,36 @@ fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, aller: (Ecran) -
     if (!etat.serviceActif) {
         GrosBouton("Demarrer le service terrain", actif = inst.permissionPrecise, couleur = VERT) { vm.demarrerService() }
     }
-    GrosBouton("Declarer") { aller(Ecran.DECLARER) }
-    if (!etat.serviceOuvert) {
-        GrosBouton("Ouvrir mon service (chauffeur)", couleur = VERT) { aller(Ecran.CONNEXION) }
+
+    val profil = Profil.depuisCode(etat.profil)
+    if (profil == null) {
+        ChoixProfil { vm.choisirProfil(it) }
     } else {
-        BoutonSecondaire("Fermer le service de ${etat.chauffeurServeur ?: "ce chauffeur"}") { aller(Ecran.CONNEXION) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Profil : ${profil.libelle}", Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            TextButton(onClick = { vm.choisirProfil(null) }) { Text("Changer de profil", fontSize = 16.sp) }
+        }
+        profil.actions.forEach { a ->
+            when (a) {
+                ActionAccueil.SERVICE -> if (!etat.serviceOuvert) {
+                    GrosBouton("Ouvrir mon service (chauffeur)", couleur = VERT) { aller(Ecran.CONNEXION) }
+                } else {
+                    BoutonSecondaire("Fermer le service de ${etat.chauffeurServeur ?: "ce chauffeur"}") { aller(Ecran.CONNEXION) }
+                }
+                ActionAccueil.IMMOBILISATION -> GrosBouton(a.libelle) { aller(Ecran.IMMOBILISATION) }
+                ActionAccueil.DECLARER -> GrosBouton(a.libelle) { aller(Ecran.DECLARER) }
+                ActionAccueil.MES_SAISIES -> BoutonSecondaire(a.libelle) { aller(Ecran.MES_SAISIES) }
+                else -> a.saisie?.let { t -> GrosBouton(a.libelle) { ouvrirSaisie(t, null) } }
+            }
+        }
     }
-    GrosBouton("Diagnostic") { aller(Ecran.DIAGNOSTIC) }
+    BoutonSecondaire("Diagnostic") { aller(Ecran.DIAGNOSTIC) }
     CarteSynthese(vm)
     Text(
-        "En attente d'envoi : $positions position(s), $declarations declaration(s)",
+        "En attente d'envoi : $positions position(s), $declarations saisie(s) ou declaration(s)",
         fontSize = 17.sp, color = if (positions + declarations > 0) ORANGE else GRIS,
     )
+    TextButton(onClick = { aller(Ecran.MISE_A_JOUR) }) { Text("Mise a jour de l'application", fontSize = 16.sp) }
     TextButton(onClick = { aller(Ecran.PARAMETRES) }) { Text("Parametres (reserve au technicien)", fontSize = 16.sp) }
 }
 
@@ -409,14 +489,40 @@ fun EcranConnexion(vm: TerrainViewModel, retour: () -> Unit) {
 // ---------------------------------------------------------------------------- declarer
 
 @Composable
-fun EcranDeclarer(vm: TerrainViewModel, actions: ActionsSysteme, retour: () -> Unit) {
+fun EcranDeclarer(vm: TerrainViewModel, actions: ActionsSysteme, origineId: String?, retour: () -> Unit) {
     val etat by vm.etat.collectAsStateWithLifecycle()
     val recentes by vm.declarationsRecentes.collectAsStateWithLifecycle()
-    var type by rememberSaveable { mutableStateOf<TypeDeclaration?>(null) }
-    var observation by rememberSaveable { mutableStateOf("") }
+    val origine = origineId?.let { id -> recentes.firstOrNull { it.clientId == id } }
+    var type by rememberSaveable(origineId) { mutableStateOf(origine?.let { TypeDeclaration.depuisCode(it.type) }) }
+    var observation by rememberSaveable(origineId, origine?.clientId) { mutableStateOf(origine?.observation.orEmpty()) }
     val photos = remember { mutableStateListOf<PhotoPrete>() }
 
-    Text("Declarer", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    if (origineId != null) {
+        // Correction (D-210) : meme type que l'originale, nouvelle saisie liee ; l'originale reste conservee.
+        Text("Corriger une declaration refusee", fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+        if (origine == null) {
+            Text(if (recentes.isEmpty()) "Lecture de la saisie d'origine..." else "Saisie d'origine introuvable sur la tablette.", fontSize = 18.sp, color = ROUGE)
+            BoutonSecondaire("Retour", retour)
+            return
+        }
+        CarteOrigine(origine)
+        val t = type ?: TypeDeclaration.depuisCode(origine.type)
+        if (t == null) { BoutonSecondaire("Retour", retour); return }
+        Text(t.libelle, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        OutlinedTextField(
+            value = observation, onValueChange = { observation = it.take(1000) },
+            label = { Text("Observation") }, modifier = Modifier.fillMaxWidth().height(140.dp),
+            textStyle = MaterialTheme.typography.bodyLarge,
+        )
+        ZonePhotos(photos, actions)
+        GrosBouton("Enregistrer la correction", couleur = VERT) {
+            vm.corrigerDeclaration(t, observation, photos.toList(), origineId) { ok -> if (ok) { photos.clear(); retour() } }
+        }
+        BoutonSecondaire("Annuler") { photos.forEach { it.fichier.delete() }; photos.clear(); retour() }
+        return
+    }
+
+    Text("Declarer", fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
     if (!etat.serviceOuvert) {
         Bandeau("Aucun service ouvert : la declaration sera enregistree sans chauffeur.", ORANGE)
     }
@@ -459,29 +565,17 @@ fun EcranDeclarer(vm: TerrainViewModel, actions: ActionsSysteme, retour: () -> U
         }
     }
 
-    if (recentes.isNotEmpty()) {
-        Text("Dernieres declarations", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        recentes.forEach { d ->
-            val couleur = when (d.statut) {
-                StatutDeclaration.SYNCHRONISEE -> VERT
-                StatutDeclaration.A_ARBITRER, StatutDeclaration.ERREUR_DEFINITIVE -> ROUGE
-                else -> ORANGE
-            }
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) {
-                    Text("${TypeDeclaration.depuisCode(d.type)?.libelle ?: d.type} - ${heure(d.captureLe)}", fontSize = 17.sp, fontWeight = FontWeight.Medium)
-                    Text(StatutDeclaration.libelle(d.statut), color = couleur, fontSize = 16.sp)
-                    d.motif?.let { Text(it, fontSize = 15.sp, color = GRIS) }
-                }
-            }
-        }
+    val declarations = recentes.filter { TypeDeclaration.depuisCode(it.type) != null }.take(10)
+    if (declarations.isNotEmpty()) {
+        Text("Dernieres declarations", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+        declarations.forEach { d -> CarteLigne(d, corriger = null) }
     }
 }
 
 // ---------------------------------------------------------------------------- diagnostic
 
 @Composable
-fun EcranDiagnostic(vm: TerrainViewModel, retour: () -> Unit) {
+fun EcranDiagnostic(vm: TerrainViewModel, aller: (Ecran) -> Unit, retour: () -> Unit) {
     val e by vm.etat.collectAsStateWithLifecycle()
     val i by vm.instantane.collectAsStateWithLifecycle()
     val positions by vm.positionsEnAttente.collectAsStateWithLifecycle()
@@ -538,10 +632,16 @@ fun EcranDiagnostic(vm: TerrainViewModel, retour: () -> Unit) {
             Ligne("Dernier arret", heure(e.dernierArretServiceMs))
             Ligne("Derive d'horloge (serveur - tablette)", e.deriveHorlogeMs?.let { "${it / 1000} s" } ?: "inconnue")
             Ligne("Configuration recue", "${heure(e.configurationRecueMs)} (${age(e.configurationRecueMs, now)})")
-            Ligne("Version", BuildConfig.VERSION_NAME)
+            Ligne("Version", "${BuildConfig.VERSION_NAME} (code ${BuildConfig.VERSION_CODE})")
+            Ligne("Listes de choix", e.listes?.let { "copie du ${heure(it.serveurLeMs ?: it.recueLeMs)}" } ?: "jamais recues",
+                if (e.listes == null) ORANGE else Color.Unspecified)
+            e.listesErreur?.let { Ligne("Derniere lecture des listes", it, ORANGE) }
+            Ligne("Derniere verification de version", "${heure(e.majVerifieeMs)}${e.majMessage?.let { m -> " : $m" } ?: ""}")
         }
     }
     GrosBouton("Envoyer maintenant") { vm.envoyerMaintenant() }
+    BoutonSecondaire("Mes saisies et leur etat") { aller(Ecran.MES_SAISIES) }
+    BoutonSecondaire("Actualiser les listes de choix") { vm.actualiserListes() }
     BoutonSecondaire("Retour", retour)
 }
 

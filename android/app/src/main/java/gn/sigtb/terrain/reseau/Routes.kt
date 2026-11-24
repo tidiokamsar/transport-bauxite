@@ -29,6 +29,9 @@ object Routes {
     const val SYNCHRONISER = "$RPC/appareil_synchroniser"
     const val ENREGISTRER_PIECE = "$RPC/appareil_enregistrer_piece"
     const val CONFIRMER_PIECE = "$RPC/appareil_confirmer_piece"
+
+    // Listes de choix des saisies structurees (D-221)
+    const val LISTES_TERRAIN = "$RPC/appareil_listes_terrain"
     const val STOCKAGE_OBJET = "/storage/v1/object"
 
     /** Code SQL du refus d'un jeton (inconnu, expire, appareil suspendu, revoque ou remplace). */

@@ -69,6 +69,10 @@ class SurveillanceWorker(context: Context, params: WorkerParameters) : Coroutine
         terrain.rafraichirConfiguration()
         if (terrain.etat.courant.revoque) return Result.success()
         if (!terrain.etat.courant.serviceActif) terrain.envoyerSante()
+        // Fiche de version (D-221) lue au plus toutes les 6 h : la proposition s'affiche a l'accueil,
+        // rien n'est telecharge ni installe sans une personne.
+        val verifiee = terrain.etat.courant.majVerifieeMs
+        if (verifiee == null || System.currentTimeMillis() - verifiee > 6 * 3_600_000L) terrain.verifierMiseAJour()
         // Service demande mais tue par le systeme : tentative de relance. Android peut la
         // refuser depuis l'arriere-plan (Android 12+) ; l'echec est consigne, jamais masque.
         if (terrain.etat.courant.serviceDemande && !terrain.etat.courant.serviceActif) {

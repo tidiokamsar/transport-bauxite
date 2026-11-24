@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Demande d'exemption d'optimisation batterie (distribution hors Play : APK ou MDM) -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Mise a jour integree par-dessus l'application (D-221) : autorisation « sources inconnues » guidee -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -56,6 +58,11 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Resultat des sessions PackageInstaller de la mise a jour integree (D-221) -->
+        <receiver
+            android:name=".maj.RecepteurInstallation"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

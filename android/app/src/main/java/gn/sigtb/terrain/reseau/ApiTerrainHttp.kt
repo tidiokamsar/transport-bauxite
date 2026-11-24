@@ -1,6 +1,8 @@
 package gn.sigtb.terrain.reseau
 
 import gn.sigtb.terrain.coeur.AccuseLot
+import gn.sigtb.terrain.coeur.ListesTerrain
+import gn.sigtb.terrain.coeur.MiseAJourIntegree
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
@@ -127,6 +129,7 @@ class ApiTerrainHttp(
                         put("client_id", op.clientId)
                         put("fonction", op.fonction)
                         put("capture_le", op.captureLe)
+                        op.corrigeClientId?.let { put("corrige_client_id", it) }
                         put("params", json.parseToJsonElement(op.paramsJson))
                     })
                 }
@@ -164,6 +167,31 @@ class ApiTerrainHttp(
 
     override suspend fun confirmerPiece(identite: IdentiteAppareil, pieceId: String): ResultatApi<Unit> =
         sansCorps(post(Routes.CONFIRMER_PIECE, buildJsonObject { put("p_id", pieceId) }, identite))
+
+    // ---------------------------------------------------------------- listes et mise a jour (D-221)
+
+    override suspend fun listesTerrain(identite: IdentiteAppareil): ResultatApi<ListesTerrain> {
+        val recue = System.currentTimeMillis()
+        return rpc(Routes.LISTES_TERRAIN, buildJsonObject { }, identite) { AnalyseReponses.listes(it, recue) }
+    }
+
+    /** Fiche publique servie par Caddy (D-207) : ni cle ni jeton envoyes, cache refuse. */
+    override suspend fun ficheMiseAJour(): ResultatApi<String> = withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url(baseUrl.trimEnd('/') + MiseAJourIntegree.ADRESSE_FICHE)
+            .header("Accept", "application/json")
+            .header("Cache-Control", "no-cache")
+            .get()
+            .build()
+        try {
+            client.newCall(req).execute().use { rep ->
+                val texte = rep.body?.string().orEmpty()
+                if (rep.isSuccessful) ResultatApi.Succes(texte) else ResultatApi.Echec(rep.code, "fiche_absente", "Fiche de version non lue (HTTP ${rep.code})")
+            }
+        } catch (e: IOException) {
+            ResultatApi.Echec(null, "reseau", "Reseau indisponible : ${e.message ?: e.javaClass.simpleName}")
+        }
+    }
 
     // ---------------------------------------------------------------- outillage
 

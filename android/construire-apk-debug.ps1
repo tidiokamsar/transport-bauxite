@@ -5,6 +5,13 @@
 # tablette de test ; il ne remplace pas la version release signee par la cle
 # du proprietaire (docs/SIGTB_GPS_ANDROID_SPEC.md, section signature).
 #
+# Mise a jour integree (D-221) : une APK ne s'installe par-dessus que si elle
+# porte la MEME cle de signature que l'application installee. Toutes les APK
+# de debug d'une meme serie doivent donc etre construites sur le MEME poste
+# (meme debug.keystore). Le passage a la cle de diffusion du proprietaire
+# imposera UNE desinstallation, une seule fois (saisies en attente envoyees
+# avant) ; ensuite toutes les mises a jour passent par-dessus.
+#
 # Usage (PowerShell, depuis le dossier android) :
 #   .\construire-apk-debug.ps1
 #   .\construire-apk-debug.ps1 -AnonKey '<cle anon publique>' -Url 'https://sigtb.infranetgn.com'
@@ -50,4 +57,23 @@ $empreinte = (Get-FileHash $apk -Algorithm SHA256).Hash.ToLower()
 Write-Host "APK : $apk"
 Write-Host ("Taille : {0:N0} octets ({1:N1} Mo)" -f $taille, ($taille / 1MB))
 Write-Host "SHA-256 : $empreinte"
+
+# Fiche de version (D-207, lue par la mise a jour integree D-221) ecrite A COTE de l'APK, dans
+# app/build (ignore par git). Elle n'est deposee nulle part : la diffusion sur le serveur
+# (/opt/sigtb/telechargements, sigtb-terrain.apk + sigtb-terrain.json) reste une decision a part.
+$gradle = Get-Content 'app\build.gradle.kts' -Raw
+$versionName = [regex]::Match($gradle, 'versionName = "([^"]+)"').Groups[1].Value
+$versionCode = [int][regex]::Match($gradle, 'versionCode = (\d+)').Groups[1].Value
+$fiche = [ordered]@{
+  version = $versionName
+  version_code = $versionCode
+  taille_octets = $taille
+  sha256 = $empreinte
+  publie_le = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+  signature = 'debug'
+  android_minimum = '10'
+}
+$cheminFiche = Join-Path (Split-Path $apk) 'sigtb-terrain.json'
+$fiche | ConvertTo-Json | Set-Content -Path $cheminFiche -Encoding utf8
+Write-Host "Fiche de version (non deposee) : $cheminFiche"
 if (-not $AnonKey) { Write-Host 'Attention : sans -AnonKey, l''application ne peut pas joindre le serveur (essais d''interface seulement).' }

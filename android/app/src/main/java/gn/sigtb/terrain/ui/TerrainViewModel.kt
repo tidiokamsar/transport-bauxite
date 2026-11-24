@@ -5,7 +5,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import gn.sigtb.terrain.PhotoPrete
 import gn.sigtb.terrain.SigtbTerrainApp
+import gn.sigtb.terrain.coeur.MiseAJourIntegree
+import gn.sigtb.terrain.coeur.Profil
 import gn.sigtb.terrain.coeur.TypeDeclaration
+import gn.sigtb.terrain.coeur.TypeSaisie
 import gn.sigtb.terrain.donnees.DeclarationLocale
 import gn.sigtb.terrain.donnees.EtatLocal
 import gn.sigtb.terrain.localisation.Capteurs
@@ -142,11 +145,77 @@ class TerrainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun declarer(type: TypeDeclaration, observation: String, photos: List<PhotoPrete>) = lancer {
         terrain.creerDeclaration(type, observation, photos)
-        "Declaration enregistree sur la tablette. Envoi des que le reseau le permet."
+            ?: "Declaration enregistree sur la tablette. Envoi des que le reseau le permet."
     }
 
     fun actualiser() = lancer {
         if (terrain.rafraichirConfiguration()) "Configuration recue du serveur" else "Configuration non recue (voir le diagnostic)"
+    }
+
+    // ------------------------------------------------------------------ profil, saisies, corrections (D-221)
+
+    fun choisirProfil(profil: Profil?) { terrain.etat.maj { it.copy(profil = profil?.code) } }
+
+    /** Enregistre la saisie dans la file ; `vrai` si elle y est (le formulaire se vide alors). */
+    fun saisir(
+        type: TypeSaisie, champs: Map<String, String>, observation: String, photos: List<PhotoPrete>,
+        corrige: String?, fait: (Boolean) -> Unit,
+    ) = lancer {
+        val erreur = terrain.creerSaisie(type, champs, observation, photos, corrige)
+        fait(erreur == null)
+        erreur ?: if (corrige != null) "Correction enregistree sur la tablette : elle part des que le reseau le permet."
+        else "${type.libelle} enregistre sur la tablette. Envoi des que le reseau le permet."
+    }
+
+    fun corrigerDeclaration(type: TypeDeclaration, observation: String, photos: List<PhotoPrete>, corrige: String, fait: (Boolean) -> Unit) = lancer {
+        val erreur = terrain.creerDeclaration(type, observation, photos, corrige)
+        fait(erreur == null)
+        erreur ?: "Correction enregistree sur la tablette : elle part des que le reseau le permet."
+    }
+
+    fun actualiserListes() = lancer {
+        if (terrain.actualiserListes()) "Listes recues du serveur"
+        else "Listes non recues : ${terrain.etat.courant.listesErreur ?: "voir le diagnostic"}"
+    }
+
+    // ------------------------------------------------------------------ mise a jour integree (D-221)
+
+    private val installateur = (app as SigtbTerrainApp).installateur
+
+    private val _progression = MutableStateFlow<Pair<Long, Long>?>(null)
+    /** Octets recus et attendus pendant le telechargement ; null hors telechargement. */
+    val progression: StateFlow<Pair<Long, Long>?> = _progression.asStateFlow()
+
+    fun verifierMiseAJour() = lancer { terrain.verifierMiseAJour() ?: terrain.etat.courant.majMessage }
+
+    fun installationAutorisee(): Boolean = installateur.installationAutorisee()
+
+    /**
+     * Telecharge, controle (taille, SHA-256, paquet, signature) puis lance l'installation par-dessus.
+     * Rien n'est installe si un controle echoue ; la file des saisies n'est pas touchee.
+     */
+    fun installerMiseAJour() = lancer {
+        val e = terrain.etat.courant
+        val fiche = e.majFiche
+        val adresse = e.majAdresse
+        if (fiche == null || adresse == null) return@lancer "Aucune mise a jour proposee : verifier d'abord"
+        if (!installateur.installationAutorisee()) return@lancer "Autoriser d'abord SIGTB Terrain a installer des applications"
+        try {
+            val apk = installateur.telecharger(MiseAJourIntegree.Proposition(fiche, adresse)) { recu, total -> _progression.value = recu to total }
+                ?: return@lancer terrain.etat.courant.majMessage
+            installateur.installer(apk) ?: "Confirmer l'installation sur l'ecran d'Android"
+        } finally {
+            _progression.value = null
+        }
+    }
+
+    init {
+        // A l'ouverture : fiche de version relue si la derniere lecture date de plus de 6 h (sans message).
+        viewModelScope.launch {
+            val e = terrain.etat.courant
+            val v = e.majVerifieeMs
+            if (e.enregistree && (v == null || System.currentTimeMillis() - v > 6 * 3_600_000L)) terrain.verifierMiseAJour()
+        }
     }
 
     fun demarrerService() {

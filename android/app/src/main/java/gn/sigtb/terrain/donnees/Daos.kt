@@ -89,41 +89,71 @@ abstract class PositionDao {
 }
 
 @Dao
-interface DeclarationDao {
+abstract class DeclarationDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun inserer(d: DeclarationLocale)
+    abstract suspend fun inserer(d: DeclarationLocale)
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insererPhoto(p: PhotoLocale)
+    abstract suspend fun insererPhoto(p: PhotoLocale)
+
+    /** Declaration et ses photos ecrites ensemble : aucune photo orpheline apres une coupure. */
+    @Transaction
+    open suspend fun insererAvecPhotos(d: DeclarationLocale, photos: List<PhotoLocale>) {
+        inserer(d)
+        photos.forEach { insererPhoto(it) }
+    }
 
     @Query("SELECT * FROM declarations WHERE statut = 'en_attente' ORDER BY capture_le LIMIT :n")
-    suspend fun enAttente(n: Int): List<DeclarationLocale>
+    abstract suspend fun enAttente(n: Int): List<DeclarationLocale>
 
     @Query("SELECT * FROM declarations WHERE statut = 'pieces_en_attente' ORDER BY capture_le")
-    suspend fun piecesEnAttente(): List<DeclarationLocale>
+    abstract suspend fun piecesEnAttente(): List<DeclarationLocale>
 
     @Query("SELECT * FROM photos WHERE declaration_client_id = :declaration")
-    suspend fun photosDe(declaration: String): List<PhotoLocale>
+    abstract suspend fun photosDe(declaration: String): List<PhotoLocale>
 
     @Query("UPDATE declarations SET statut = :statut, motif = :motif, objet_serveur_id = COALESCE(:objet, objet_serveur_id), tentatives = tentatives + 1, derniere_tentative_le = :le WHERE client_id = :clientId")
-    suspend fun majStatut(clientId: String, statut: String, motif: String?, objet: String?, le: Long)
+    abstract suspend fun majStatut(clientId: String, statut: String, motif: String?, objet: String?, le: Long)
 
     @Query("UPDATE declarations SET tentatives = tentatives + 1, derniere_tentative_le = :le, motif = :motif WHERE client_id = :clientId")
-    suspend fun noterTentative(clientId: String, motif: String?, le: Long)
+    abstract suspend fun noterTentative(clientId: String, motif: String?, le: Long)
+
+    @Query("UPDATE declarations SET code_refus = :code WHERE client_id = :clientId")
+    abstract suspend fun noterCodeRefus(clientId: String, code: String?)
 
     @Query("UPDATE photos SET statut = :statut, piece_id = COALESCE(:pieceId, piece_id), chemin_serveur = COALESCE(:chemin, chemin_serveur), motif = :motif WHERE client_id = :clientId")
-    suspend fun majPhoto(clientId: String, statut: String, pieceId: String?, chemin: String?, motif: String?)
+    abstract suspend fun majPhoto(clientId: String, statut: String, pieceId: String?, chemin: String?, motif: String?)
 
-    @Query("SELECT * FROM declarations ORDER BY capture_le DESC LIMIT 30")
-    fun recentes(): Flow<List<DeclarationLocale>>
+    @Query("SELECT * FROM declarations ORDER BY capture_le DESC LIMIT 60")
+    abstract fun recentes(): Flow<List<DeclarationLocale>>
+
+    @Query("SELECT * FROM declarations WHERE client_id = :clientId")
+    abstract suspend fun parId(clientId: String): DeclarationLocale?
 
     @Query("SELECT COUNT(*) FROM declarations WHERE statut IN ('en_attente', 'pieces_en_attente')")
-    fun compterEnAttente(): Flow<Int>
+    abstract fun compterEnAttente(): Flow<Int>
 
     @Query("SELECT COUNT(*) FROM declarations WHERE statut IN ('en_attente', 'pieces_en_attente')")
-    suspend fun compterEnAttenteMaintenant(): Int
+    abstract suspend fun compterEnAttenteMaintenant(): Int
 
     @Query("SELECT COUNT(*) FROM declarations WHERE statut IN ('a_arbitrer', 'erreur_definitive')")
-    fun compterEnErreur(): Flow<Int>
+    abstract fun compterEnErreur(): Flow<Int>
+
+    @Query("UPDATE declarations SET statut = 'remplacee', remplacee_par = :correction WHERE client_id = :origine AND statut IN ('erreur_definitive', 'a_arbitrer') AND objet_serveur_id IS NULL AND remplacee_par IS NULL")
+    abstract suspend fun marquerRemplacee(origine: String, correction: String): Int
+
+    /**
+     * Correction (D-210) : la nouvelle saisie et ses photos sont ecrites, puis l'originale passe a
+     * « remplacee », dans une seule transaction. Si l'originale n'est plus corrigeable (deja
+     * corrigee, acceptee entre-temps), la transaction est annulee : rien n'est ecrit.
+     */
+    @Transaction
+    open suspend fun insererCorrection(correction: DeclarationLocale, photos: List<PhotoLocale>) {
+        val origine = requireNotNull(correction.corrigeClientId) { "Correction sans saisie d'origine" }
+        inserer(correction)
+        photos.forEach { insererPhoto(it) }
+        check(marquerRemplacee(origine, correction.clientId) == 1) { "Saisie d'origine non corrigeable" }
+    }
 }
+

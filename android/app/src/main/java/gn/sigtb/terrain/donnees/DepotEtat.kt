@@ -3,6 +3,8 @@ package gn.sigtb.terrain.donnees
 import android.content.Context
 import android.util.Log
 import gn.sigtb.terrain.coeur.EtatService
+import gn.sigtb.terrain.coeur.ListesTerrain
+import gn.sigtb.terrain.coeur.MiseAJourIntegree
 import gn.sigtb.terrain.coeur.ParametresFrequence
 import gn.sigtb.terrain.coeur.ParametresQualification
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,6 +71,18 @@ data class EtatLocal(
     val derniereErreurMs: Long? = null,
     val dernierDemarrageServiceMs: Long? = null,
     val dernierArretServiceMs: Long? = null,
+    // Saisies structurees (D-221)
+    /** Profil d'accueil choisi sur la tablette (chauffeur, pointeur, peseur) : presentation seulement. */
+    val profil: String? = null,
+    /** Derniere copie des listes de choix lue du serveur, avec son heure. */
+    val listes: ListesTerrain? = null,
+    val listesErreur: String? = null,
+    // Mise a jour integree (D-221)
+    val majFiche: MiseAJourIntegree.Fiche? = null,
+    val majAdresse: String? = null,
+    val majVerifieeMs: Long? = null,
+    /** Etape en cours ou derniere issue lisible (telechargement, verification, installation, refus). */
+    val majMessage: String? = null,
 ) {
     val enregistree: Boolean get() = appareilId != null
 

@@ -1,6 +1,9 @@
 package gn.sigtb.terrain.reseau
 
 import gn.sigtb.terrain.coeur.AccuseLot
+import gn.sigtb.terrain.coeur.Choix
+import gn.sigtb.terrain.coeur.ListesTerrain
+import gn.sigtb.terrain.coeur.VoyageChoix
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -116,6 +119,33 @@ object AnalyseReponses {
             reessayable = o.booleen("reessayable") ?: false,
             objetId = res?.texte("id"),
             message = o.texte("motif") ?: res?.texte("message"),
+            code = o.texte("code"),
+        )
+    }
+
+    /** Listes de `appareil_listes_terrain` (D-221) ; `recueLeMs` : heure locale de reception. */
+    fun listes(e: JsonElement?, recueLeMs: Long): ListesTerrain? {
+        val o = e as? JsonObject ?: return null
+        if (o["causes_immobilisation"] !is JsonArray) return null
+        fun choix(cle: String): List<Choix> = (o[cle] as? JsonArray).orEmpty().mapNotNull { c ->
+            val co = c as? JsonObject ?: return@mapNotNull null
+            val code = co.texte("code") ?: return@mapNotNull null
+            Choix(code, co.texte("libelle") ?: code)
+        }
+        val voyages = (o["voyages"] as? JsonArray).orEmpty().mapNotNull { v ->
+            val vo = v as? JsonObject ?: return@mapNotNull null
+            val id = vo.texte("id") ?: return@mapNotNull null
+            VoyageChoix(id, vo.texte("reference") ?: id, vo.texte("etat"), vo.texte("date_prevue"))
+        }
+        return ListesTerrain(
+            serveurLeMs = o.instant("serveur_le"),
+            recueLeMs = recueLeMs,
+            immatriculation = (o["vehicule"] as? JsonObject)?.texte("immatriculation"),
+            causesImmobilisation = choix("causes_immobilisation"),
+            unitesCompteur = choix("unites_compteur"),
+            momentsReleve = choix("moments_releve"),
+            unitesPoids = choix("unites_poids"),
+            voyages = voyages,
         )
     }
 

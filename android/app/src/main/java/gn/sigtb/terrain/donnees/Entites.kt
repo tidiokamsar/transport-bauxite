@@ -54,6 +54,14 @@ data class DeclarationLocale(
     @ColumnInfo(name = "objet_serveur_id") val objetServeurId: String? = null,
     val tentatives: Int = 0,
     @ColumnInfo(name = "derniere_tentative_le") val derniereTentativeLe: Long? = null,
+    /** Valeurs saisies (JSON) d'une saisie structuree (TypeSaisie, D-221) ; null pour une declaration simple. */
+    val valeurs: String? = null,
+    /** Saisie refusee que celle-ci corrige (D-210) ; envoye en `corrige_client_id`. */
+    @ColumnInfo(name = "corrige_client_id") val corrigeClientId: String? = null,
+    /** Correction qui remplace cette saisie refusee ; l'originale reste conservee. */
+    @ColumnInfo(name = "remplacee_par") val remplaceePar: String? = null,
+    /** Code de l'accuse du serveur (SQLSTATE ou code de la porte) pour une saisie refusee. */
+    @ColumnInfo(name = "code_refus") val codeRefus: String? = null,
 )
 
 @Entity(tableName = "photos", indices = [Index("declaration_client_id"), Index("statut")])
