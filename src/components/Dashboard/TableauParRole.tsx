@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { exportToCSV } from '../../lib/exports';
 import { useSite } from '../../contexts/SiteContext';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
-import { BadgeVerite } from '../ui/Verite';
+import { CarteIndicateur } from '../ui/CarteIndicateur';
 import { classesBouton } from '../ui/classesBouton';
 import { routeListe } from '../ui/routeur';
 import { useFiltresTdb } from './useFiltresTdb';
@@ -25,41 +25,35 @@ import {
 const TendanceTonnage = lazy(() => import('./TendanceTonnage'));
 
 const jourFr = (j: string) => j.split('-').reverse().join('/');
-const heureFr = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 interface Lu { courants: IndicateurTdb[] | null; precedents: IndicateurTdb[] | null; erreur: string; cle: string; echec: boolean }
 
+// Carte d'un indicateur : composant commun ui/CarteIndicateur (periode,
+// source, niveau de verite, heure) ; le detail porte la fiabilite du
+// serveur, la tendance, l'objectif, ce qu'il faut saisir et le lien.
 const CarteKpi = ({ carte, periode }: { carte: Carte; periode: string }) => {
   const i = carte.indicateur;
   const valeur = texteValeur(i);
   const t = carte.tendance;
   const Fleche = !t || t.ecart === 0 ? Minus : t.ecart > 0 ? ArrowUpRight : ArrowDownRight;
   const teinteTendance = !t || t.favorable === null ? 'text-texte-2' : t.favorable ? 'text-succes-texte' : 'text-danger-texte';
-  return (
-    <article className="flex min-w-0 flex-col rounded-xl border border-bordure bg-surface p-4" data-testid={`carte-${carte.code}`}>
-      <header className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-semibold text-texte-2">{i?.libelle ?? carte.def.titre}</h3>
-        {i && <Puce teinte={FIABILITE[i.fiabilite]?.teinte ?? 'gris'}>{FIABILITE[i.fiabilite]?.texte ?? i.fiabilite}</Puce>}
-      </header>
+  const detail = (
+    <div className="space-y-1">
+      {i && <p><Puce teinte={FIABILITE[i.fiabilite]?.teinte ?? 'gris'}>{FIABILITE[i.fiabilite]?.texte ?? i.fiabilite}</Puce></p>}
       {valeur === null ? (
-        <div className="mt-2 flex-1">
-          <BadgeVerite niveau="absent" />
-          <p className="mt-2 text-xs text-texte-2">{i?.detail ?? 'Indicateur indisponible : le serveur ne l\'a pas renvoyé.'}</p>
+        <>
+          <p className="text-texte-2">{i?.detail ?? 'Indicateur indisponible : le serveur ne l\'a pas renvoyé.'}</p>
           {i?.detail !== 'Non visible avec vos droits de lecture' && (
-            <p className="mt-2 text-xs text-texte-3">
+            <p>
               <span className="font-semibold text-texte-2">À saisir : </span>{carte.def.aSaisir}.{' '}
               <a href={routeListe(carte.def.vueSaisie)} className="font-semibold text-lien underline underline-offset-2">Ouvrir l'écran de saisie</a>
             </p>
           )}
-        </div>
+        </>
       ) : (
-        <div className="mt-1 flex-1">
-          <p className="flex flex-wrap items-center gap-2">
-            <span className="text-2xl font-black tabular-nums text-texte">{valeur}</span>
-            {i && <BadgeVerite niveau={i.verite} />}
-          </p>
-          {i?.detail && <p className="mt-1 text-xs text-texte-2">{i.detail}</p>}
-          <p className={`mt-2 flex items-center gap-1 text-xs font-semibold ${teinteTendance}`}>
+        <>
+          {i?.detail && <p className="text-texte-2">{i.detail}</p>}
+          <p className={`flex items-center gap-1 font-semibold ${teinteTendance}`}>
             <Fleche className="h-3.5 w-3.5" aria-hidden="true" />
             {t
               ? <>{t.ecart > 0 ? '+' : ''}{t.ecart.toLocaleString('fr-FR')}{i?.unite ? ` ${i.unite}` : ''}{t.ecartPct === null ? '' : ` (${t.ecartPct > 0 ? '+' : ''}${t.ecartPct.toLocaleString('fr-FR')} %)`}
@@ -67,18 +61,20 @@ const CarteKpi = ({ carte, periode }: { carte: Carte; periode: string }) => {
               : <span className="font-normal text-texte-3">{carte.sansTendance}</span>}
           </p>
           {carte.def.objectif && (
-            <p className="mt-1 text-xs text-texte-2">
+            <p className="text-texte-2">
               {carte.objectifPct === null ? 'Objectif : non défini ou sans données' : <>Objectif atteint à <b className="text-texte">{carte.objectifPct.toLocaleString('fr-FR')} %</b></>}
             </p>
           )}
-        </div>
+        </>
       )}
-      <footer className="mt-3 border-t border-bordure pt-2 text-[11px] leading-snug text-texte-3">
-        <p>{i?.nature === 'instantane' ? 'À l\'heure du calcul' : `Période : ${periode}`} · calculé {i ? heureFr(i.calcule_le) : '—'}</p>
-        <p className="truncate" title={i?.source}>Source : {i?.source ?? 'tableau_de_bord_indicateurs'}</p>
-        <a href={routeListe(carte.def.vue)} className="mt-1 inline-flex items-center gap-1 font-semibold text-lien">Détail <ArrowRight className="h-3 w-3" aria-hidden="true" /></a>
-      </footer>
-    </article>
+      <a href={routeListe(carte.def.vue)} className="inline-flex items-center gap-1 font-semibold text-lien">Détail <ArrowRight className="h-3 w-3" aria-hidden="true" /></a>
+    </div>
+  );
+  return (
+    <CarteIndicateur testId={`carte-${carte.code}`} libelle={i?.libelle ?? carte.def.titre} valeur={valeur}
+      periode={i?.nature === 'instantane' ? 'À l\'heure du calcul' : `Période : ${periode}`}
+      source={i?.source ?? 'tableau_de_bord_indicateurs'} heure={i ? new Date(i.calcule_le) : null}
+      fiabilite={i?.verite ?? 'absent'} detail={detail} />
   );
 };
 
