@@ -327,10 +327,10 @@ BEGIN
   IF v_inconnu IS NOT NULL THEN
     RAISE EXCEPTION 'Fonction inconnue : %', v_inconnu USING ERRCODE = '22023';
   END IF;
+  -- Journal : le declencheur documents_cachets_journal (D-141) trace l'avant
+  -- et l'apres avec ce motif.
+  PERFORM set_config('sigtb.motif_cachet', v_motif, true);
   UPDATE public.documents_cachets SET roles_autorises = v_roles WHERE id = c.id;
-  INSERT INTO public.documents_cachets_journal(cachet_id, action, avant, apres, motif, auteur)
-  VALUES (c.id, 'modification', jsonb_build_object('roles_autorises', c.roles_autorises),
-    jsonb_build_object('roles_autorises', v_roles), v_motif, auth.uid());
   RETURN jsonb_build_object('id', c.id, 'roles_autorises', v_roles);
 END;
 $$;
