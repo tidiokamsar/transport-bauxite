@@ -1,5 +1,5 @@
 /*
-  # Rapports periodiques (D-251 proposee) : journalier, hebdomadaire,
+  # Rapports periodiques (D-253 proposee) : journalier, hebdomadaire,
   # mensuel de direction, periode libre, et rapports a produire
 
   Complete l'existant sans le recopier :
@@ -23,7 +23,8 @@
        receptions, distribution validee, ecarts d'inventaire valides),
        facturation CBG, encaissements et creances par devise, Neemba,
        cout par tonne par devise.
-     Neemba : reserve aux profils sans site (site_permis(NULL)) ; pour un
+     Neemba : reserve aux profils sans site (site_permis(NULL)) et sans
+     filtre de site (camions communs a tous les sites) ; pour un
      profil limite a un site, une ligne « Reservee aux comptes sans site »,
      jamais une valeur partielle.
   2. `rapports_a_produire(debut, fin, site)` : rapports attendus par
@@ -153,8 +154,13 @@ BEGIN
     FROM jsonb_to_recordset(v_tdb) AS t(domaine text, libelle text, valeur numeric, unite text, source text, detail text, nature text, ordre integer)
    WHERE t.domaine = 'Facturation';
 
-  -- 5. Neemba : factures lisibles par les seuls profils globaux.
-  IF v_global THEN
+  -- 5. Neemba : factures lisibles par les seuls profils globaux, sans filtre
+  -- de site (camions communs a tous les sites, PR #225 ; regle reprise de
+  -- tableau_de_bord_indicateurs, 20261225091000).
+  IF v_global AND p_site IS NOT NULL THEN
+    RETURN QUERY SELECT 301, 'Neemba (loueur)', 'Factures Neemba et écarts de contrôle', NULL::numeric, NULL::text, NULL::integer,
+      'factures_fournisseur'::text, 'Factures Neemba non rattachées à un site (camions communs à tous les sites) : choisir tous les sites'::text;
+  ELSIF v_global THEN
     RETURN QUERY
     SELECT 300 + (row_number() OVER (ORDER BY t.ordre))::integer, 'Neemba (loueur)', t.libelle, t.valeur, t.unite, NULL::integer, t.source,
            CASE WHEN t.valeur IS NULL THEN coalesce(t.detail, 'Sans données')
@@ -178,7 +184,7 @@ $fn$;
 REVOKE EXECUTE ON FUNCTION public.rapport_periodique(date, date, uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.rapport_periodique(date, date, uuid, text) TO authenticated;
 COMMENT ON FUNCTION public.rapport_periodique(date, date, uuid, text) IS
-  'D-251 (proposee) : rapport d''exploitation ou de direction sur une periode libre (jour, semaine, mois, periode) ; indicateurs_exploitation + J1/J2 de tableau_de_bord_indicateurs + registre carburant ; SECURITY INVOKER, Neemba reserve aux profils globaux.';
+  'D-253 (proposee) : rapport d''exploitation ou de direction sur une periode libre (jour, semaine, mois, periode) ; indicateurs_exploitation + J1/J2 de tableau_de_bord_indicateurs + registre carburant ; SECURITY INVOKER, Neemba reserve aux profils globaux.';
 
 CREATE OR REPLACE FUNCTION public.rapports_a_produire(p_debut date, p_fin date, p_site uuid DEFAULT NULL)
 RETURNS TABLE (
@@ -301,4 +307,4 @@ $fn$;
 REVOKE EXECUTE ON FUNCTION public.rapports_a_produire(date, date, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.rapports_a_produire(date, date, uuid) TO authenticated;
 COMMENT ON FUNCTION public.rapports_a_produire(date, date, uuid) IS
-  'D-251 (proposee) : rapports attendus par periode (postes figes, RAPPORT-JOUR, ETAT-MENS-PROD, ETAT-NEEMBA) et etat genere / a generer ; lecture seule, SECURITY INVOKER, sans envoi.';
+  'D-253 (proposee) : rapports attendus par periode (postes figes, RAPPORT-JOUR, ETAT-MENS-PROD, ETAT-NEEMBA) et etat genere / a generer ; lecture seule, SECURITY INVOKER, sans envoi.';

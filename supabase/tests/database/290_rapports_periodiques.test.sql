@@ -1,4 +1,4 @@
--- Test D-251 (migration 20261227090000) : rapports periodiques et rapports
+-- Test D-253 (migration 20261227090000) : rapports periodiques et rapports
 -- a produire. Periode vide (juin 2001) : sections presentes, valeurs
 -- absentes, jamais 0 ; jeu de test (aout 2001) : compléments J1, registre
 -- carburant, facturation, Neemba reserve aux profils globaux, lecteur de
@@ -16,7 +16,7 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(31);
+SELECT plan(32);
 
 INSERT INTO public.sites (id, name, type) VALUES
   ('00000000-0000-4000-b290-0000000000a1', 'Mine T290', 'mine'),
@@ -114,7 +114,11 @@ SELECT is((SELECT valeur FROM a WHERE rang = 55), 20::numeric, 'ecart livraison 
 SELECT is((SELECT valeur FROM a WHERE rang = 56), 120::numeric, 'distribution validee');
 SELECT is((SELECT valeur || '|' || manquants FROM a WHERE rang = 57), '-15|1', 'ecart d''inventaire valide, inventaire a valider compte a part');
 SELECT is((SELECT valeur FROM a WHERE indicateur = 'Factures CBG émises (TTC, USD)'), 1000.00::numeric, 'facturation CBG par devise');
-SELECT is((SELECT valeur FROM a WHERE indicateur = 'Écart des factures Neemba contrôlées (USD)'), 50.00::numeric, 'global : ecart Neemba');
+SELECT is((SELECT remarque FROM a WHERE section = 'Neemba (loueur)'),
+  'Factures Neemba non rattachées à un site (camions communs à tous les sites) : choisir tous les sites',
+  'global avec filtre de site : Neemba non attribue a un site');
+SELECT is((SELECT valeur FROM public.rapport_periodique('2001-08-01', '2001-08-31', NULL, 'direction') x
+            WHERE x.indicateur = 'Écart des factures Neemba contrôlées (USD)'), 50.00::numeric, 'global tous sites : ecart Neemba');
 SELECT ok((SELECT bool_and(remarque LIKE '%à l''heure du calcul%') FROM a WHERE indicateur LIKE 'Créances clients ouvertes%' AND valeur IS NOT NULL),
   'creances marquees instantanees');
 

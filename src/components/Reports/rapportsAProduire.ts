@@ -1,6 +1,6 @@
 import type { TeintePuce } from '../ui/Panneau';
 
-// Rapports a produire (D-251) : libelles et synthese des etats calcules par
+// Rapports a produire (D-253) : libelles et synthese des etats calcules par
 // rapports_a_produire. Aucune valeur n'est deduite ici.
 
 export type EtatPlan = 'genere' | 'a_generer' | 'en_cours' | 'a_venir' | 'sans_donnees' | 'non_visible' | 'reserve';

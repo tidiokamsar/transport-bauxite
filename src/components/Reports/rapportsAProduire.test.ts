@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ETATS_PLAN, compterEtats, type EtatPlan } from './rapportsAProduire';
 
-describe('compterEtats (D-251)', () => {
+describe('compterEtats (D-253)', () => {
   it('compte par etat, a generer en premier, etats absents omis', () => {
     const lignes = (['genere', 'a_generer', 'sans_donnees', 'a_generer'] as EtatPlan[]).map((etat) => ({ etat }));
     expect(compterEtats(lignes)).toEqual([

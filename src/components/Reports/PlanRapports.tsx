@@ -8,7 +8,7 @@ import { routeDetail } from '../ui/routeur';
 import { STATUTS_DOCUMENT, type StatutDocument } from '../Documents/documents';
 import { ETATS_PLAN, FAMILLES_PLAN, compterEtats, type LignePlan } from './rapportsAProduire';
 
-// Rapports a produire (D-251) : liste calculee par le serveur
+// Rapports a produire (D-253) : liste calculee par le serveur
 // (rapports_a_produire) des rapports attendus sur la periode et de leur
 // etat. Aucun envoi, aucune generation automatique : chaque rapport se
 // genere depuis son onglet (document officiel) ou se fige (rapport de poste).

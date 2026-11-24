@@ -124,7 +124,7 @@ export const ReportsView = () => {
   const sections = useMemo(() => grouperParSection(lignes ?? []), [lignes]);
 
   const exporter = () => exportToCSV(lignesExport(lignes ?? []), nomFichier(titre));
-  // Impression A4 (D-251) : periode, perimetre, source et heure de calcul en tete.
+  // Impression A4 (D-253) : periode, perimetre, source et heure de calcul en tete.
   const imprimer = () => {
     const p = periodeTonnage;
     imprimerTableau(titre, [

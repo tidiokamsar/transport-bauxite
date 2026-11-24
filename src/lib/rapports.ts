@@ -5,7 +5,7 @@
 
 export type TypeRapport = 'journalier' | 'shift' | 'hebdomadaire' | 'mensuel' | 'direction' | 'periode' | 'loueur' | 'client' | 'tickets' | 'disponibilite' | 'couts';
 
-/** Contenu de `rapport_periodique` (D-251) : exploitation, ou direction (J1 + J2). */
+/** Contenu de `rapport_periodique` (D-253) : exploitation, ou direction (J1 + J2). */
 export type PorteeRapport = 'exploitation' | 'direction';
 
 export interface LigneRapport {

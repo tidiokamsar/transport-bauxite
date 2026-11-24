@@ -156,7 +156,7 @@ test.describe('Rapports manquants (T5)', () => {
   });
 });
 
-test.describe('Rapports periodiques (D-251)', () => {
+test.describe('Rapports periodiques (D-253)', () => {
   test('rapport mensuel de direction : Neemba reserve, export et impression A4', async ({ page }) => {
     await simulerApi(page, jeu);
     await surveillerImpression(page);

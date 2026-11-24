@@ -105,7 +105,7 @@ describe('couts directs', () => {
   });
 });
 
-describe('rapports periodiques (D-251)', () => {
+describe('rapports periodiques (D-253)', () => {
   it("bornes d'une semaine ISO, du lundi au dimanche", () => {
     expect(bornesSemaine('2026-W48')).toEqual({ debut: '2026-11-23', fin: '2026-11-29' });
     expect(bornesSemaine('2026-W01')).toEqual({ debut: '2025-12-29', fin: '2026-01-04' });
