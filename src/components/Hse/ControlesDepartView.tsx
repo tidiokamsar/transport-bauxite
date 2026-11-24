@@ -8,6 +8,7 @@ import { MentionFiche } from '../Fiches/socle/RenvoiFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { routeImpressionFicheFlotte } from '../Vehicles/fichesFlotte';
 import { TYPES_VEHICULE, VUE_VEHICULES } from '../Vehicles/flotte';
+import { DefautsOuverts } from '../Vehicles/DefautsVehicule';
 import { CATEGORIES_POINT, RESULTATS_CONTROLE, libelleTypesPoint, type PointControle, type ResultatPoint } from './hse';
 
 // Controle avant depart (D-054) : liste de points tenue par
@@ -112,6 +113,9 @@ export const ControlesDepartView = () => {
     {actifs.length === 0 && <p className="rounded-lg bg-action-doux p-3 text-sm text-action-doux-texte">Aucun point de contrôle paramétré : l'administrateur définit la liste ci-dessous.</p>}
     <MentionFiche texte="Les contrôles avant départ se saisissent par la fiche FAV (Véhicules et engins) : Imprimer, puis Saisir une fiche. Le contrôle n'est enregistré qu'à la validation par une autre personne."
       imprimer={{ libelle: 'Imprimer une fiche FAV', vers: routeImpressionFicheFlotte('FAV') }} saisir={routeSaisieFiche(VUE_VEHICULES)} />
+
+    {/* D-232 : un point non conforme ouvre un défaut du camion, visible jusqu'à sa levée motivée. */}
+    <DefautsOuverts titre="Défauts ouverts des camions" />
 
     <Panneau titre="Contrôles des 7 derniers jours">
       {controles === null ? <p>Chargement…</p> : controles.length === 0 ? <SansDonnees message="Aucun contrôle enregistré" /> :

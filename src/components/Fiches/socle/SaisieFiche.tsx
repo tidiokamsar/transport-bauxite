@@ -12,6 +12,18 @@ import {
 } from './socle';
 import { adresseCanonique } from '../../ui/routeur';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../../ui/tableau';
+import { BoutonScanner, type Trouve } from '../../Scan/Scanner';
+import {
+  LIBELLE_UNITE, etatCompteur, messageCompteurManquant, placerEngin, rangsSansCompteur, uniteCompteur, type UniteCompteur,
+} from '../../Fuel/compteurCarburant';
+
+/** Camion scanne sur une ligne FC (D-233) : dernier compteur connu lu au serveur. */
+interface EnginScanne {
+  vehicle_id: string; registration: string; unite: UniteCompteur;
+  /** undefined : en lecture ; null : aucun releve connu. */
+  precedent?: { valeur: number; source: string; releve_le: string | null } | null;
+  erreur?: string;
+}
 
 // « Saisir une fiche » (D-138, gestes 3 et 4), meme page dans chaque module :
 // le numero est tape ou scanne (douchette : numero puis Entree) ; l'ecran
@@ -27,6 +39,10 @@ import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../../ui/tablea
 // devient un releve de la source 2 qu'a la validation). Moteur generique
 // (D-170, D-171) : toute fiche inscrite au registre serveur ; une grille
 // parametree (points de controle de la FAV) reprend les lignes imprimees.
+// D-233 : sur la FC, « Scanner le camion » (etiquette QR de l'engin ou
+// immatriculation exacte) preselectionne l'engin d'une ligne ; le compteur
+// (km ou heures) est exige pour chaque nouvelle distribution, ici et par la
+// garde serveur ; un compteur inferieur au dernier releve est signale.
 
 /** Types de fiche saisis au gabarit unique, avec leur fonction serveur. */
 const SAISIES: Record<string, { rpc: string; ajout: string; vide: string; note: string; validee: string }> = {
@@ -118,6 +134,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
   const [motif, setMotif] = useState('');
   const [remise, setRemise] = useState<Record<string, string | boolean>>({});
   const [occupe, setOccupe] = useState(false);
+  const [scans, setScans] = useState<Record<string, EnginScanne>>({});
 
   const colonnes = useMemo(() => grilleDe(feuille?.gabarit)?.colonnes ?? [], [feuille]);
 
@@ -132,6 +149,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
     const l = await lireFeuille(r.id);
     setFeuille(l.feuille);
     setErreur(l.erreur);
+    setScans({});
     if (l.feuille) {
       setLignes(lignesInitiales(l.feuille, grilleDe(l.feuille.gabarit)?.colonnes ?? []));
       setObservations(l.feuille.brouillon?.observations ?? l.feuille.fiche.note ?? '');
@@ -155,7 +173,35 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
   const saisissable = !!f && f.peut_ecrire && (f.etat_visible === 'imprimee' || f.etat_visible === 'a_corriger' || f.etat === 'saisie_en_cours');
   const correction = f?.etat_visible === 'a_corriger';
 
-  const maj = (i: number, cle: string, v: string) => setLignes((ls) => ls.map((l, k) => (k === i ? { ...l, [cle]: v } : l)));
+  // Engin retape a la main : l'engin scanne (identifiant) ne vaut plus pour la ligne.
+  const maj = (i: number, cle: string, v: string) => setLignes((ls) => ls.map((l, k) => {
+    if (k !== i) return l;
+    if (cle === 'engin' && l.vehicle_id) {
+      const { vehicle_id: _retire, ...reste } = l;
+      void _retire;
+      setScans((x) => { const n = { ...x }; delete n[l.rang]; return n; });
+      return { ...reste, engin: v };
+    }
+    return { ...l, [cle]: v };
+  }));
+
+  // D-233 : camion scanne place sur une ligne, puis dernier compteur connu (avertissement, jamais une valeur proposee).
+  const camionScanne = async (t: Trouve) => {
+    if (!t.engin) return;
+    const { lignes: ls, index } = placerEngin(lignes, { id: t.id, registration: t.engin.registration });
+    const rang = ls[index].rang;
+    setLignes(ls);
+    setErreur('');
+    const unite = uniteCompteur(t.engin.vehicle_type);
+    setScans((x) => ({ ...x, [rang]: { vehicle_id: t.id, registration: t.engin!.registration, unite } }));
+    setMessage(`Camion ${t.engin.registration} placé ligne ${rang} : relevez son ${LIBELLE_UNITE[unite]} au tableau de bord.`);
+    const { data, error } = await supabase.rpc('dernier_compteur_engin', { p_vehicle_id: t.id });
+    const d = data as { valeur: number | null; source: string | null; releve_le: string | null } | null;
+    setScans((x) => (x[rang]?.vehicle_id !== t.id ? x : {
+      ...x,
+      [rang]: { ...x[rang], ...(error ? { erreur: error.message } : { precedent: d && d.valeur !== null ? { valeur: Number(d.valeur), source: d.source ?? '', releve_le: d.releve_le } : null }) },
+    }));
+  };
   const generique = !!feuille?.generique;
   const saisie = f ? SAISIES[f.type] ?? (generique ? GENERIQUE : undefined) : undefined;
   const releves = sectionDe(feuille?.gabarit, 'releves');
@@ -241,10 +287,16 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
       });
       // FC, FCBG : une seule heure par ligne, a plat (pas d'etapes).
       if (HEURE_A_PLAT.includes(f.type)) { Object.assign(o, etapes); delete o.etapes; }
+      // D-233 : camion scanne, identifiant verifie au scan.
+      if (f.type === 'carburant' && l.vehicle_id) o.vehicle_id = l.vehicle_id;
       return o;
     });
     const obligatoire = colonnes.find((c) => c.obligatoire && remplies.some((l) => !(l[c.cle] ?? '').trim()));
     if (generique && obligatoire) { setErreur(`Colonne obligatoire non remplie : ${obligatoire.libelle}.`); return; }
+    if (f.type === 'carburant') {
+      const sans = rangsSansCompteur(remplies, (feuille.lignes ?? []).map((x) => Number(x.rang)));
+      if (sans.length) { setErreur(messageCompteurManquant(sans)); return; }
+    }
     const illisible = !generique && remplies.some((l) => colonnes.some((c) => c.type === 'heure' && (l[c.cle] ?? '').trim() && !heureVersIso(f.date_fiche, l[c.cle], f.shift_debut)));
     if (illisible) { setErreur('Heure illisible : format HH:MM.'); return; }
     setOccupe(true); setErreur('');
@@ -439,6 +491,31 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                   ))}</tbody>
                 </table>
               </div>}
+              {f.type === 'carburant' && Object.keys(scans).length > 0 && (
+                <ul className="mt-2 space-y-1 text-sm" aria-label="Camions scannés">
+                  {Object.entries(scans).map(([rang, e]) => {
+                    const ligne = lignes.find((l) => l.rang === rang);
+                    const etat = etatCompteur(ligne?.compteur, e.precedent?.valeur ?? null);
+                    return (
+                      <li key={rang} className="text-texte-2">
+                        Ligne {rang} · <span className="font-mono">{e.registration}</span> · {LIBELLE_UNITE[e.unite]} :{' '}
+                        {e.erreur ? `dernier relevé illisible (${e.erreur})`
+                          : e.precedent === undefined ? 'lecture du dernier relevé…'
+                            : e.precedent === null ? 'aucun relevé connu'
+                              : `dernier relevé ${e.precedent.valeur} (${e.precedent.source}${e.precedent.releve_le ? `, ${new Date(e.precedent.releve_le).toLocaleDateString('fr-FR')}` : ''})`}
+                        {etat === 'absent' && <span className="ml-1 font-semibold text-danger-texte">compteur à saisir</span>}
+                        {etat === 'illisible' && <span className="ml-1 font-semibold text-danger-texte">compteur illisible</span>}
+                        {etat === 'recul' && <span role="alert" className="ml-1 font-semibold text-attention-texte">inférieur au dernier relevé : sera signalé comme écart au contrôle, jamais corrigé</span>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {saisissable && !formulaire && f.type === 'carburant' && (
+                <div className="mt-2">
+                  <BoutonScanner contexte="engin" acceptes={['engin']} libelle="Scanner le camion" surTrouve={camionScanne} />
+                </div>
+              )}
               {saisissable && !formulaire && (
                 <button type="button" onClick={() => setLignes((ls) => [...ls, ligneVide(ls.length + 1)])} className="mt-2 flex items-center gap-1 text-sm font-semibold text-action-doux-texte">
                   <Plus className="h-4 w-4" /> {saisie.ajout}

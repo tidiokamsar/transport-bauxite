@@ -14,7 +14,9 @@ export type ObjetPiece = 'voyage' | 'ticket_pesee_cbg' | 'releve_compteur' | 're
   // D-206 : image d'un plan de site (jpeg, png ou webp seulement, controle par rattacher_image_plan).
   | 'plan_site'
   // D-254 : pieces d'argent et de maintenance (facture CBG, facture du loueur, paiement fournisseur, ordre de travail).
-  | 'facture' | 'facture_fournisseur' | 'paiement_fournisseur' | 'ordre_travail';
+  | 'facture' | 'facture_fournisseur' | 'paiement_fournisseur' | 'ordre_travail'
+  // D-232 : preuve de la levee d'un defaut du controle avant depart.
+  | 'defaut_vehicule';
 
 /** Taille maximale d'un fichier, comme public.pieces_taille_max(). */
 export const TAILLE_MAX = 10 * 1024 * 1024;

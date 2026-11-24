@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Ban, Edit2, FileSignature, RotateCcw, Archive, Scale } from 'lucide-react';
+import { Ban, Edit2, FileSignature, RotateCcw, Archive, Scale, QrCode } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
@@ -10,10 +10,12 @@ import { Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { FichesLiees } from '../Fiches/FichesLiees';
 import { TareEngin } from './TareEngin';
 import { ImprimerFicheEngin } from './ImprimerFicheEngin';
+import { DefautsOuverts, RelevesCamion } from './DefautsVehicule';
 import { RemisesServiceListe } from '../Maintenance/RemiseService';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
 import { routeAction, routeDetail, routeModifier } from '../ui/routeur';
+import { routeEtiquettesEngins } from '../Scan/codesScan';
 import type { Vehicle } from '../../types/vehicle';
 import {
   COLONNES_VEHICULE, TYPES_DOCUMENT, TYPES_VEHICULE, VUE_VEHICULES, actionsStatut, etatEcheance, libellePropriete, libelleStatut,
@@ -111,6 +113,7 @@ export const DetailVehicule = ({ id }: { id: string }) => {
       actions={[
         { id: 'modifier', libelle: 'Modifier', icone: <Edit2 className="h-4 w-4" />, visible: peutEcrire && !reforme, ton: 'principal', vers: routeModifier(VUE_VEHICULES, id) },
         { id: 'tare', libelle: 'Tare de référence', icone: <Scale className="h-4 w-4" />, visible: peutEcrire && !reforme, vers: routeDetail(VUE_VEHICULES, id, 'tare') },
+        { id: 'etiquette-qr', libelle: 'Imprimer l’étiquette QR', icone: <QrCode className="h-4 w-4" />, visible: Boolean(v) && !reforme, vers: routeEtiquettesEngins(id) },
         { id: 'propriete', libelle: v?.propriete ? 'Modifier la propriété' : 'Renseigner la propriété', icone: <FileSignature className="h-4 w-4" />, visible: peutEcrire && !reforme, vers: routeAction(VUE_VEHICULES, id, 'propriete') },
         { id: 'suspendre', libelle: 'Suspendre', icone: <Ban className="h-4 w-4" />, visible: peutEcrire && permis.suspendre, vers: routeAction(VUE_VEHICULES, id, 'suspendre') },
         { id: 'remettre', libelle: 'Remettre en service', icone: <RotateCcw className="h-4 w-4" />, visible: peutEcrire && permis.remettre, vers: routeAction(VUE_VEHICULES, id, 'remettre-en-service') },
@@ -146,6 +149,9 @@ export const DetailVehicule = ({ id }: { id: string }) => {
               )}
               <Provenance source="cumul depuis la première saisie (v_fiche_vehicule : immobilisations, interventions, pneus, pleins, contrôles, documents)" heure={heure} />
             </section>
+            {/* D-232 : défauts ouverts du contrôle avant départ et relèves de passation. */}
+            <DefautsOuverts vehicleId={id} />
+            <RelevesCamion vehicleId={id} />
           </div>
         ) },
         { id: 'tare', libelle: 'Tare de référence', contenu: <TareEngin vehicleId={id} peutEcrire={peutEcrire} /> },

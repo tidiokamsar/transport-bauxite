@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Printer, ScanLine } from 'lucide-react';
+import { Plus, Printer, QrCode, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
@@ -16,6 +16,9 @@ import {
 import { DetailVehicule } from './DetailVehicule';
 import { FormulaireVehicule } from './FormulaireVehicule';
 import { ActionVehicule } from './ActionVehicule';
+import { EtiquettesEngins } from './EtiquettesEngins';
+import { BoutonScanner } from '../Scan/Scanner';
+import { routeEtiquettesEngins } from '../Scan/codesScan';
 import { ImpressionFiche } from '../Fiches/socle/ImpressionFiche';
 import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
@@ -36,6 +39,10 @@ export const VehiclesView = () => {
   if (route.vue === VUE_VEHICULES && route.mode === 'action' && route.id === 'fiche' && route.action === 'imprimer') {
     const code = estCodeFicheFlotte(route.requete.code) && route.requete.code !== 'FKM' ? route.requete.code : 'FP';
     return <ImpressionFiche key={code} {...FICHES_FLOTTE[code]} enginInitial={route.requete.engin ?? ''} />;
+  }
+  // D-233 : etiquettes QR des engins (unitaire ?engin=<id>, ou planche A4).
+  if (route.vue === VUE_VEHICULES && route.mode === 'action' && route.id === 'etiquettes' && route.action === 'imprimer') {
+    return <EtiquettesEngins engin={route.requete.engin || undefined} />;
   }
   if (route.vue !== VUE_VEHICULES || route.mode === 'liste') return <ListeVehicules />;
   if (route.mode === 'nouveau') return <FormulaireVehicule />;
@@ -140,6 +147,10 @@ const ListeVehicules = () => {
           )}
           <a href={routeSaisieFiche(VUE_VEHICULES)} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2">
             <ScanLine className="h-4 w-4" /> Saisir une fiche
+          </a>
+          <BoutonScanner contexte="engin" />
+          <a href={routeEtiquettesEngins()} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2">
+            <QrCode className="h-4 w-4" /> Étiquettes QR
           </a>
           {hasPermission('vehicles', 'create') && (
             <a href={routeNouveau(VUE_VEHICULES)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
