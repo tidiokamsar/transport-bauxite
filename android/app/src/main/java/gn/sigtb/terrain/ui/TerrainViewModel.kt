@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import gn.sigtb.terrain.PhotoPrete
 import gn.sigtb.terrain.SigtbTerrainApp
 import gn.sigtb.terrain.coeur.AccuseLocal
+import gn.sigtb.terrain.coeur.ControleDuJour
+import gn.sigtb.terrain.coeur.PointControle
+import gn.sigtb.terrain.coeur.ReponsePoint
 import gn.sigtb.terrain.coeur.EtapeVoyage
 import gn.sigtb.terrain.coeur.MotifAssistance
 import gn.sigtb.terrain.coeur.MiseAJourIntegree
@@ -91,6 +94,11 @@ class TerrainViewModel(app: Application) : AndroidViewModel(app) {
         .map { terrain.accusesLocaux(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Controles avant depart de la file locale (D-217) : dernier du jour et mise en avant. */
+    val controlesLocaux: StateFlow<List<ControleDuJour>> = terrain.base.declarations().recentes()
+        .map { terrain.controlesLocaux(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val instantane: StateFlow<Instantane> = flow {
         while (true) {
             val c = getApplication<Application>()
@@ -159,9 +167,31 @@ class TerrainViewModel(app: Application) : AndroidViewModel(app) {
         terrain.fermerService() ?: "Service ferme"
     }
 
-    fun declarer(type: TypeDeclaration, observation: String, photos: List<PhotoPrete>) = lancer {
-        terrain.creerDeclaration(type, observation, photos)
-            ?: "Declaration enregistree sur la tablette. Envoi des que le reseau le permet."
+    /** Declaration libre (D-216) ; `fait(vrai)` si elle est dans la file (le formulaire se vide alors). */
+    fun declarer(type: TypeDeclaration, observation: String, photos: List<PhotoPrete>, fait: (Boolean) -> Unit) = lancer {
+        val erreur = terrain.creerDeclaration(type, observation, photos)
+        fait(erreur == null)
+        erreur ?: "« ${type.libelle} » enregistre sur la tablette avec l'heure et la position. Envoi des que le reseau le permet."
+    }
+
+    /** Lecture en ligne des points du controle avant depart (D-217). */
+    fun actualiserControleDepart(silencieux: Boolean = false) = lancer {
+        val ok = terrain.actualiserControleDepart()
+        when {
+            silencieux -> null
+            ok -> "Points de controle recus du serveur"
+            else -> "Points non recus : ${terrain.etat.courant.controlePointsErreur ?: "voir le diagnostic"}"
+        }
+    }
+
+    /** Controle avant depart (D-217) ; `fait(vrai)` s'il est dans la file. */
+    fun enregistrerControleDepart(
+        points: List<PointControle>, reponses: Map<String, ReponsePoint>, compteurKm: String, note: String,
+        photos: List<PhotoPrete>, fait: (Boolean) -> Unit,
+    ) = lancer {
+        val erreur = terrain.creerControleDepart(points, reponses, compteurKm, note, photos)
+        fait(erreur == null)
+        erreur ?: "Controle avant depart enregistre sur la tablette. Le resultat sera calcule par le serveur a l'envoi."
     }
 
     /** Declare l'etape suivante du voyage engage (D-213) : en file, a confirmer par le pointeur. */

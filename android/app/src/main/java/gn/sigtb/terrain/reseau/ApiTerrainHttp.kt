@@ -175,6 +175,11 @@ class ApiTerrainHttp(
         return rpc(Routes.LISTES_TERRAIN, buildJsonObject { }, identite) { AnalyseReponses.listes(it, recue) }
     }
 
+    override suspend fun pointsControleDepart(identite: IdentiteAppareil): ResultatApi<gn.sigtb.terrain.coeur.LecturePointsControle> {
+        val recue = System.currentTimeMillis()
+        return rpc(Routes.POINTS_CONTROLE_DEPART, buildJsonObject { }, identite) { AnalyseReponses.lecturePointsControle(it, recue) }
+    }
+
     /** Fiche publique servie par Caddy (D-207) : ni cle ni jeton envoyes, cache refuse. */
     override suspend fun ficheMiseAJour(): ResultatApi<String> = withContext(Dispatchers.IO) {
         val req = Request.Builder()
