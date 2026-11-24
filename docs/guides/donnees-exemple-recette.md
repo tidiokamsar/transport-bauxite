@@ -1,98 +1,104 @@
-# Jeu d'exemple Sangaredi J1/J2 (recette)
+# Jeu d'exemple Sangaredi (tous modules)
 
-Ordre du proprietaire du 2026-11-24 : un jeu fictif, realiste et concordant,
-pour voir toute la chaine J1 (recette) et J2 (couts) fonctionner.
-Charge sur la recette le 2026-11-24 : https://recette-sigtb.147-79-114-208.sslip.io
+Ordre du proprietaire du 2026-11-24 : un jeu fictif, realiste et concordant, pour voir fonctionner toute la chaine J1 (recette) et J2 (couts), ainsi que les autres modules.
+
+Recette : https://recette-sigtb.147-79-114-208.sslip.io (charge le 2026-11-24).
 
 Fichiers :
 - `scripts/donnees-exemple-recette.sql` : le jeu. Il est idempotent : s'il est deja present, rien n'est fait.
 - `scripts/charger-exemple.sh` : le chargeur, avec une cible explicite.
 
+Toutes les dates sont relatives au jour du chargement (`current_date`) : un rechargement donne un jeu « vivant ». Il comprend 14 jours d'historique (J-14 a J-1), l'activite du jour et 7 jours de planification.
+
 ## Etiquetage
 
 Toutes les valeurs sont fictives :
 - identifiants `dec0de00-` ;
-- numeros generes prefixes `DEMO-S-` (S pour Sangaredi), references saisies `DEMO-` ;
+- numeros generes prefixes `DEMO-S-`, references saisies `DEMO-` ;
 - libelles suivis de « (exemple) ».
 
-Les 6 acteurs sont des comptes sans mot de passe, bannis, en `@sigtb-demo.invalid` (D-084). Aucune connexion n'est possible avec eux. Le bandeau « DONNEES DE DEMONSTRATION » est actif.
+Les 6 acteurs sont des comptes sans mot de passe, bannis, en `@sigtb-demo.invalid` (D-084). Le bandeau « DONNEES DE DEMONSTRATION » est actif.
 
 Le chargement s'annule de lui-meme dans deux cas :
 - une ligne existante a ete modifiee ;
-- une ligne a ete creee sans identifiant uuid.
+- une ligne a ete creee sans identifiant uuid, sauf dans les journaux des incidents et des interventions, que la purge retire.
 
-## Contenu charge (recette, 8 711 lignes, 53 tables)
+## Contenu (recette : 10 115 lignes etiquetees et 8 lignes de journal)
 
-| Domaine | Contenu | Lignes |
-|---|---|---|
-| Sites | Plateaux DEMO-P1 (22 km) et DEMO-P2 (26 km) de Sangaredi, stock CBG DEMO-N'Dangara (ponts-bascules DEMO-PB-P1 et DEMO-PB-ND en note) | 3 |
-| Shifts | Jour 06h-18h, nuit 18h-06h (desactives a la fin pour les saisies reelles) | 2 |
-| Flotte Neemba | 12 tracteurs DEMO-RC-0101 a 0112, 12 remorques DEMO-RM-0101 a 0112, 2 chargeuses CAT 980, 1 pelle CAT 336 | 27 |
-| Chauffeurs | 14 chauffeurs, permis C+E et habilitations (2 permis a renouveler sous 45 et 80 jours) | 14 |
-| Tares | Tracteur et remorque par camion, proposees par le chef de parc, validees par l'administratrice ; datees de J-20 | 12 |
-| Distances | 2 distances de reference ; la distance de chaque voyage est validee par la chargee de contrats, qui n'est pas l'auteur des releves | 2 + 262 |
-| Contrats | DEMO-CBG-2026-01 : USD, 30 jours, 4,80 USD/t recue. DEMO-NEEMBA-2026-01 : GNF, tarif par engin (D-033), camions 9 500 GNF/km en charge, chargeuses 1 350 000 GNF/h, pelle 1 650 000 GNF/h | 2 contrats, 16 tarifs |
-| Exploitation | J-14 a J-1 : 42 postes ouverts, clotures et valides, et 6 plans de poste pour aujourd'hui et demain ; 48 objectifs ; 232 affectations a l'equipe | 48 postes |
-| Voyages | 263 rotations, 17 a 21 par jour, 2 629 evenements, 262 tickets CBG (net 36 a 40 t), 785 releves km, 246 fiches | 263 |
-| Carburant | Cuve DEMO-CUVE-SGD, 2 livraisons CBG receptionnees (16 000 L et 12 000 L, ecart de 50 L), 14 fiches de distribution, 207 mouvements valides, inventaire final avec un ecart de 0,3 % | 207 |
-| Pointages | 42 fiches de pointage des engins, controlees et validees | 42 |
-| Immobilisations | DEMO-RC-0105 de J-10 a J-8 (close) ; DEMO-RC-0111 depuis J-3 (en cours) | 2 |
-| Facturation CBG | Semaine A (J-14 a J-8) : releve CBG importe et rapproche (131 lignes), reconciliation cloturee, facture DEMO-S-FAC-2026-xxxx de 23 676 USD HT (4 932,5 t x 4,80), signee par le DG et emise, avoir de 6,72 USD HT, encaissement de 50 % du TTC. Semaine B : reconciliation ouverte | 2 pieces, 1 encaissement |
-| Facture Neemba | Semaine A : 287 080 000 GNF HT factures pour 283 030 000 attendus ; ecart de 4 050 000 GNF (3 h de chargeuse DEMO-RC-CHG1 non pointees), notifie | 1 |
-
-Volumes totaux sur les deux semaines : 9 920,8 t livrees.
+| Module | Contenu |
+|---|---|
+| Sites | Plateaux DEMO-P1 (22 km) et DEMO-P2 (26 km) de Sangaredi ; stock CBG DEMO-N'Dangara |
+| Shifts | Jour 06h-18h et nuit 18h-06h « (exemple) », laisses actifs pour l'activite du jour |
+| Flotte | 12 tracteurs DEMO-RC-0101 a 0112, 12 remorques DEMO-RM-0101 a 0112, 2 chargeuses CAT 980, 1 pelle CAT 336, tous loues a Neemba ; 12 tares tracteur + remorque, proposees par le chef de parc et validees par l'administratrice |
+| Chauffeurs et RH | 14 chauffeurs, avec permis et habilitations. 20 employes : 14 chauffeurs, 2 pointeurs, 1 pompiste, 1 magasinier, 2 chefs de poste. 274 presences : chauffeurs les jours ou ils roulent, personnel de poste tous les jours, une absence pour maladie |
+| Contrats | DEMO-CBG-2026-01 : USD, 30 jours, 4,80 USD/t. DEMO-NEEMBA-2026-01 : GNF, tarif par engin (D-033) |
+| Postes | 42 postes passes clotures et valides, 2 postes de jour ouverts aujourd'hui, 24 plans de poste et 24 objectifs pour aujourd'hui et les 7 jours a venir |
+| Voyages | 263 rotations de J-14 a J-1, avec tickets CBG, releves km et 246 fiches de rotation. Aujourd'hui : 14 voyages, dont 10 affectes (5 en cours de chargement) et 4 a affecter dans Dispatch |
+| Carburant | Cuve DEMO-CUVE-SGD. 5 livraisons CBG tous les 3 jours, a 11 500 GNF/L, receptionnees en cuve : 27 950 L acceptes, dont un ecart de 50 L. 14 fiches FC validees (16 868 L distribues). Solde de la cuve : 11 049 L. Inventaire final avec un ecart de 0,3 % |
+| Achats et stock | Magasin DEMO-MAG-SGD, 5 articles, 2 fournisseurs. 2 bons de commande approuves par le DG et receptionnes : pieces d'entretien et 124 pneus a 4 200 000 GNF. Sorties de stock vers les ordres de travail |
+| Pneus | 124 pneus : 10 par tracteur (positions AVG a AR2DE) et 4 de reserve. 120 inspections a J-2 (profondeur, pression), dont un pneu sous-gonfle. Un pneu coupe a J-6 : demonte, remplace par un pneu de reserve, repare (350 000 GNF) |
+| Maintenance | 4 vidanges preventives cloturees, avec sorties de stock. 1 ordre correctif ouvert sur DEMO-RC-0111. 2 interventions Neemba : DEMO-RC-0105, remise en service validee par une autre personne ; DEMO-RC-0111, en cours. 2 immobilisations |
+| HSE | 3 incidents : presque-accident, pneu coupe (clos), fuite hydraulique. 1 inspection realisee avec 2 constats, 1 inspection planifiee |
+| Facturation | Semaine A : releve CBG rapproche, reconciliation cloturee, facture de 23 676 USD HT signee et emise, avoir de 6,72 USD HT, encaissement de 50 %. Semaine B : reconciliation ouverte. Facture Neemba : ecart de 4 050 000 GNF, notifie |
 
 ### Anomalies volontaires
 
-- **J-12, camion 0104** : le ticket CBG est inferieur de 1,4 t au net de depart. La ligne est declaree facturable avec un motif, puis un avoir est emis.
-- **J-11, camion 0108** : le ticket CBG n'a pas ete remis. Le voyage s'arrete au dechargement, le poste est cloture avec un motif et la ligne est exclue de la facture.
-- **J-9, camion 0102** : les releves kilometriques ont ete oublies. La distance de reference est retenue, avec un motif.
-- **Facture Neemba** : la chargeuse CHG1 est facturee 3 h de plus que les heures pointees.
+- **J-12, camion 0104** : ticket CBG inferieur de 1,4 t au net de depart. La ligne est facturable sur decision motivee, et un avoir est emis.
+- **J-11, camion 0108** : ticket CBG non remis. La ligne est exclue.
+- **J-9, camion 0102** : releves kilometriques oublies. La distance de reference est retenue.
+- **Facture Neemba** : chargeuse CHG1 facturee 3 h de plus que les heures pointees.
+- **Pneu** de DEMO-RC-0107 sous-gonfle.
+- **Pompiste** absent a J-6.
 
-### Recoupements
+## Voir l'exemple dans les ecrans
 
-- Le tonnage facture (4 932,5 t) est egal a la somme des nets des tickets CBG de la semaine A.
-- Les km Neemba sont egaux aux distances validees des voyages livres.
-- Les heures Neemba attendues sont egales aux heures des pointages valides.
-- Le cout par tonne se calcule a partir de la facture Neemba et du carburant distribue (0,62 L/km pour les camions, 26 L/h pour les engins), rapportes au tonnage livre.
+Dispatch, Postes et Controles filtrent sur un site et une date.
 
-## Comptes a utiliser sur la recette
+1. Dans le selecteur de site (en-tete ou filtre de l'ecran), choisir « Sangaredi - plateau DEMO-P1 (exemple) » ou « ... DEMO-P2 (exemple) ».
+2. Pour la date du jour, choisir le shift « Jour 06h-18h (exemple) ».
+3. Pour l'historique, choisir une date de J-14 a J-1.
+
+Les comptes de recette sont globaux : ils voient tous les sites.
+
+## Comptes de la recette
 
 Les mots de passe sont dans `/opt/sigtb-recette/comptes-recette.txt` (fichier 600, sur le serveur). Ils ne sont jamais recopies ailleurs.
 
-Tous les comptes sont globaux : ils voient les sites d'exemple.
-
-| Compte | Role | Usage |
-|---|---|---|
-| `admin.j1test@exemple.invalid`, `admin2.j1test@exemple.invalid` | admin | Parametres, tares |
-| `dg.j1test@exemple.invalid` | director | Signature des factures, validations |
-| `contrats.j1test@exemple.invalid` | contract_manager | Contrats, reconciliation, factures CBG et Neemba |
-| `comptable.j1test@exemple.invalid` | accountant | Encaissements |
-| `exploitation.j1test@exemple.invalid` | operations_manager | Postes, voyages, fiches |
-| `parc.j1test@exemple.invalid` | fleet_manager | Flotte, immobilisations |
-| `pointeur.j1test@exemple.invalid` | logistician | Carburant |
+| Compte | Role |
+|---|---|
+| `admin.j1test@exemple.invalid` et `admin2.j1test@exemple.invalid` | admin |
+| `dg.j1test@exemple.invalid` | director |
+| `contrats.j1test@exemple.invalid` | contract_manager |
+| `comptable.j1test@exemple.invalid` | accountant |
+| `exploitation.j1test@exemple.invalid` | operations_manager |
+| `parc.j1test@exemple.invalid` | fleet_manager |
+| `pointeur.j1test@exemple.invalid` | logistician |
 
 ## Charger
 
-Sur le serveur, en root, depuis une copie du depot (ou apres copie des deux fichiers) :
+Sur le serveur, en root, depuis une copie du depot :
 
 ```bash
 bash scripts/charger-exemple.sh
 ```
 
-La cible par defaut est la recette. Le script refuse un conteneur `sigtb-recette-db` qui n'appartient pas au projet compose `sigtb-recette`.
+La cible par defaut est la recette. Le script verifie que le conteneur `sigtb-recette-db` appartient au projet compose `sigtb-recette`.
 
-Production (uniquement apres validation sur la recette) :
+Production :
 
 ```bash
 CIBLE=production CONFIRMER_PRODUCTION=oui bash scripts/charger-exemple.sh
 ```
 
-Le script lance d'abord `/opt/sigtb/outils/sauvegarder.sh` et s'arrete si la sauvegarde echoue. Le jeu cree ses propres organisation, sites, comptes, engins et contrats. Il ne touche ni KG001, ni ses voyages, ni les comptes reels, ni le site reel : le controle de fin annule tout chargement qui modifierait une ligne existante.
+Le script lance d'abord `/opt/sigtb/outils/sauvegarder.sh` et s'arrete si la sauvegarde echoue. Le jeu ne touche ni KG001, ni ses voyages, ni les comptes reels, ni le site reel : le controle de fin l'empeche.
+
+Si un jeu precedent est deja charge, le chargeur ne fait rien. Il faut d'abord purger, puis recharger.
 
 ## Purger
 
-L'outil D-074 retrouve toutes les lignes du jeu, factures, avoirs, encaissements, releves, tickets et journaux compris. Constate sur la recette le 2026-11-24 : 9 020 lignes etiquetees, 0 rattachee, aucun blocage.
+`deploy/vps/demo/purger.sql` de cette version ajoute `incidents_journal` et `interventions_journal` aux tables purgeables. Ce sont les traces des incidents et des interventions d'exemple, a identifiant entier. Avec une version plus ancienne, la purge s'arrete sur ces lignes et ne supprime rien.
+
+Constat sur la recette le 2026-11-24 : 10 115 lignes etiquetees, 8 lignes rattachees (ces journaux), aucun blocage.
 
 - **Production** :
   ```bash
@@ -105,15 +111,8 @@ L'outil D-074 retrouve toutes les lignes du jeu, factures, avoirs, encaissements
   ```
   Puis la meme commande avec `-v mode=purger -v attendu=<n>`.
 
-La purge retire toutes les lignes `dec0de00-`, y compris celles de `deploy/vps/demo/charger.sql`. Sur la recette, ce jeu-la a ete purge le 2026-11-24 avant le chargement.
-
 ## Numerotation officielle
 
-Constat dans le code, au 2026-11-24 :
-- `avancer_facture` numerote par `max(numero) + 1` parmi les numeros `FAC-AAAA-` ou `AV-AAAA-`.
-- Les pieces de l'exemple sont renommees `DEMO-S-FAC-...` et `DEMO-S-AV-...` dans la meme transaction. Elles sortent donc de la serie.
-- Les sequences de numerotation sont remises a leur valeur d'avant le chargement.
+`avancer_facture` numerote par `max(numero) + 1` parmi les seuls numeros `FAC-AAAA-` et `AV-AAAA-`. Les pieces de l'exemple sont renommees `DEMO-S-` dans la meme transaction, et les sequences sont remises a leur valeur d'avant le chargement.
 
-Consequence : la prochaine facture reelle reprend le numero suivant le dernier numero reel. Le chargement ne laisse aucun trou, ni avant ni apres la purge.
-
-Ce constat vaut pour le code actuel. Si la numerotation passe un jour a un compteur persistant, il faudra le verifier a nouveau. Un trou apparaitrait alors dans la serie officielle apres la purge.
+Consequence : aucun trou dans la serie officielle, ni avant ni apres la purge (constat dans le code au 2026-11-24). Si la numerotation passe un jour a un compteur persistant, il faudra le verifier a nouveau.

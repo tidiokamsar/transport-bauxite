@@ -676,8 +676,8 @@ SELECT public.analyser_incident(pg_temp.v('inc1'), 'Piste trop etroite au virage
 SELECT public.analyser_incident(pg_temp.v('inc2'), 'Pierres tombees des bennes sur la piste, pas de passage de niveleuse depuis 5 jours (exemple)', NULL);
 SELECT public.cloturer_incident(pg_temp.v('inc2'), 'Pneu repare (DEMO-REP-S001), passage de niveleuse chaque semaine (exemple)');
 SELECT pg_temp.garder('insp1', public.planifier_inspection(pg_temp.s(1), 'Inspection des pistes et merlons (exemple)', 'Ibrahima Barry (exemple)',
-  current_date - 4, 'Piste P1 - N''Dangara'));
-SELECT public.realiser_inspection(pg_temp.v('insp1'), pg_temp.j(4, '10:00'), 'Piste praticable, deux points a corriger (exemple)', jsonb_build_array(
+  current_date, 'Piste P1 - N''Dangara'));
+SELECT public.realiser_inspection(pg_temp.v('insp1'), now(), 'Piste praticable, deux points a corriger (exemple)', jsonb_build_array(
   jsonb_build_object('description', 'Virage du km 3 trop etroit pour le croisement (exemple)', 'gravite', 'majeur', 'localisation', 'Km 3'),
   jsonb_build_object('description', 'Pierres sur la chaussee au km 14 (exemple)', 'gravite', 'mineur', 'localisation', 'Km 14')));
 SELECT public.planifier_inspection(pg_temp.s(2), 'Inspection du front de taille P2 (exemple)', 'Ibrahima Barry (exemple)', current_date + 3, 'Front sud');
@@ -719,8 +719,7 @@ SELECT pg_temp.agir(NULL);
 DELETE FROM public.notifications n
  WHERE n.user_id::text NOT LIKE 'dec0de00-%'
    AND NOT EXISTS (SELECT 1 FROM demo_avant a WHERE a.t = 'public.notifications'::regclass AND a.id = n.id::text);
--- Shifts d'exemple desactives : plus proposes aux saisies reelles.
-UPDATE public.work_shifts SET is_active = false WHERE id IN (pg_temp.sh(1), pg_temp.sh(2));
+-- Shifts d'exemple laisses actifs : l'activite du jour et des 7 jours a venir les utilise (Dispatch, Postes).
 
 CREATE TEMP TABLE demo_creees (t regclass, ancien uuid, nouveau uuid);
 DO $$
@@ -749,7 +748,7 @@ BEGIN
     ELSE
       EXECUTE format('SELECT count(*) FROM %s x WHERE NOT EXISTS (SELECT 1 FROM demo_avant a WHERE a.t = %L::regclass AND a.h = md5(x::text))',
                      r.t, r.t) INTO n;
-      IF n > 0 AND r.t <> 'public.sigtb_demonstration'::regclass THEN
+      IF n > 0 AND NOT (r.t::text = ANY (ARRAY['sigtb_demonstration', 'public.sigtb_demonstration', 'incidents_journal', 'public.incidents_journal', 'interventions_journal', 'public.interventions_journal'])) THEN
         v_erreurs := v_erreurs || format('%s : %s ligne(s) creee(s) sans identifiant uuid (purge impossible) ; ', r.t, n);
       END IF;
     END IF;
