@@ -33,8 +33,8 @@ describe('controles de saisie', () => {
     expect(erreursPlein({ ...f, compteur: '-1' }, '2026-11-17')).toContain('Compteur illisible ou négatif.');
   });
   it('livraison et facture CBG', () => {
-    expect(erreursLivraison({ reference: 'L1', date: '2026-11-10', site: 's', litres: '5000', prix: '12000', document: '' })).toEqual([]);
-    expect(erreursLivraison({ reference: ' ', date: '', site: '', litres: '', prix: '-1', document: '' })).toHaveLength(5);
+    expect(erreursLivraison({ reference: 'L1', date: '2026-11-10', site: 's', litres: '5000', prix: '12000', devise: 'GNF', document: '' })).toEqual([]);
+    expect(erreursLivraison({ reference: ' ', date: '', site: '', litres: '', prix: '-1', devise: '', document: '' })).toHaveLength(6);
     expect(erreursFactureCbg({ reference: 'F1', date: '2026-11-10', montant: '0', livraisons: ['l1'] })).toEqual([]);
     expect(erreursFactureCbg({ reference: 'F1', date: '2026-11-10', montant: '10', livraisons: [] })).toEqual(['Au moins une livraison rattachée.']);
   });

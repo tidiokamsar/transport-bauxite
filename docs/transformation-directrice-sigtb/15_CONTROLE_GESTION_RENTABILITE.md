@@ -20,7 +20,7 @@ Groupe D. Etat constate sur `main` `ea79b53` (production `cb04383`) le 2026-11-2
 |---|---|---|---|---|---|---|
 | Location des engins Neemba | KOGON | facture du loueur, controlee | `factures_fournisseur`, `factures_fournisseur_lignes` (`vehicle_id`, `montant_facture`, `montant_attendu`, `ecart`) | engin, periode, contrat | montant facture ; attendu = quantite x tarif de la version | EXISTANT MAIS INCOMPLET : attendu horaire calcule sur les heures moteur, pas les heures productives (doc 09 R-10) |
 | Carburant fourni par CBG | KOGON (facture CBG) | bon de livraison, facture carburant CBG | `livraisons_carburant_cbg` (`prix_litre`, `montant`), `factures_carburant_cbg` | site, cuve | prix reel du justificatif | EXISTANT ET FONCTIONNEL a l'achat |
-| Carburant consomme par engin | - | fiche FC validee | `mouvements_carburant` (distribution), `fuel_transactions` | engin, jour | Methode de valorisation de la distribution non decidee ; devise non enregistree sur les pleins | PARTIELLEMENT IMPLEMENTE |
+| Carburant consomme par engin | - | fiche FC validee | `mouvements_carburant` (distribution), `fuel_transactions` | engin, jour | CMUP de la cuve, par devise, au moment de la distribution (D-237, `cmup_carburant_mouvements`) ; devise exigee sur les livraisons CBG, inconnue sur les livraisons anterieures | IMPLEMENTE (branche D-237, non deploye) |
 | Pneumatiques | KOGON | bon de commande, facture, saisie justifiee | `v_pneus_couts` (acquisition, reparation, rechapage, prestations, autres) | pneu, puis engin par montage | prix d'achat obligatoire avec source ; GNF | EXISTANT MAIS INCOMPLET (tonnage au net du ticket) |
 | Maintenance a la charge de Neemba | Neemba | contrat | `interventions_loueur` (sans montant) | engin | sans cout pour KOGON, sauf clause | Conforme ; repartition contractuelle a confirmer |
 | Maintenance a la charge de KOGON (pieces, main d'oeuvre) | KOGON | sortie de stock FST, OT, facture | `stock` (valorisation), `maintenance_orders.labor_cost` (sans devise), `costs` | engin, OT | stock valorise ; main d'oeuvre non valorisee de facon fiable | PARTIELLEMENT IMPLEMENTE |
@@ -102,7 +102,7 @@ Ordre de construction propose : (1) heures productives exigees et version par da
 | Tare de reference validee de chaque camion | Flotte > tare (D-095) | Net SIGTB, dispatch (tare obligatoire D-120) |
 | Seuil d'ecart net CBG / net SIGTB | Reglages (D-151) | Validation des ecarts de pesee |
 | Format et echantillon du releve CBG | Pesee > import | Rapprochement J1 |
-| Methode de valorisation du carburant distribue (prix de la livraison, moyen pondere ou autre) et traitement de la facture carburant CBG (paiement ou compensation sur la facture transport) | Decision a consigner | Cout carburant par engin |
+| Methode de valorisation du carburant distribue : decidee (CMUP par cuve et par devise, D-237). Restent : valorisation du stock de depart d'une cuve deja pleine, nature HT ou TTC du prix du bon CBG, traitement de la facture carburant CBG (paiement ou compensation sur la facture transport) | Decision a consigner | Cout carburant par engin publie dans un total |
 | Devise des pleins et des bons de commande | Decision a consigner | Agregats carburant et achats |
 | Couts du personnel (cout horaire ou mensuel par fonction) si la rentabilite doit l'inclure | A creer (aucun ecran) | Cout complet, TF/TG via FPR |
 | Cle de repartition des frais generaux | Decision a consigner | Rentabilite complete |

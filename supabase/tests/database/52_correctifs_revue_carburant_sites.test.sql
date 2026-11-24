@@ -109,7 +109,7 @@ RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-c520-000000000001');
 SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE liv AS SELECT public.enregistrer_livraison_cbg('TEST-D072-LIV-1', current_date,
-  '00000000-0000-4000-c520-0000000000a1', 500, 12000) AS id;
+  '00000000-0000-4000-c520-0000000000a1', 500, 12000, p_devise => 'GNF') AS id;
 GRANT SELECT ON liv TO authenticated;
 CREATE TEMP TABLE rec AS SELECT public.receptionner_livraison_cbg((SELECT id FROM liv),
   '00000000-0000-4000-c520-0000000000c1', now() - interval '3 hours', 500, 500, 'jauge') AS id;

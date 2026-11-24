@@ -406,7 +406,7 @@ BEGIN
   FOR l IN SELECT * FROM livraisons_demo ORDER BY n LOOP
     PERFORM pg_temp.agir(pg_temp.a(6));
     v := public.enregistrer_livraison_cbg('DEMO-BL-GO-S00' || l.n, current_date - l.jours, pg_temp.s(1), l.litres, 11500,
-      'Bon de livraison CBG DEMO-BL-GO-S00' || l.n || ' (exemple)', 'Livraison gasoil (exemple)');
+      'Bon de livraison CBG DEMO-BL-GO-S00' || l.n || ' (exemple)', 'Livraison gasoil (exemple)', p_devise => 'GNF');
     UPDATE livraisons_demo SET liv = v WHERE n = l.n;
     PERFORM public.receptionner_livraison_cbg(v, pg_temp.demo_id(268, 1), pg_temp.j(l.jours, '05:30'), l.litres, l.accepte, 'jauge',
       CASE WHEN l.accepte <> l.litres THEN 'Ecart de ' || (l.litres - l.accepte) || ' L constate a la jauge (exemple)' END);

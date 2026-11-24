@@ -355,7 +355,7 @@ SELECT pg_temp.agir(pg_temp.demo_id(5, 1));
 SELECT public.decider_inventaire_carburant(pg_temp.v('inventaire_initial'), true, NULL);
 SELECT pg_temp.agir(pg_temp.demo_id(5, 4));
 SELECT pg_temp.garder('livraison', public.enregistrer_livraison_cbg('DEMO-BL-GO-0001', current_date - 3, pg_temp.demo_id(1, 1),
-  20000, 11500, 'Bon de livraison CBG DEMO-BL-GO-0001', 'Livraison gasoil (exemple)'));
+  20000, 11500, 'Bon de livraison CBG DEMO-BL-GO-0001', 'Livraison gasoil (exemple)', p_devise => 'GNF'));
 SELECT public.receptionner_livraison_cbg(pg_temp.v('livraison'), pg_temp.demo_id(12, 1), pg_temp.j(3, '10:30'), 20000, 20000, 'jauge', NULL);
 SELECT pg_temp.garder('fiche_carburant', public.preparer_fiche('carburant', current_date - 2, pg_temp.demo_id(1, 1), pg_temp.demo_id(2, 1),
   NULL, NULL, 'Ousmane Exemple (pompiste)', '{}'::jsonb, '[]'::jsonb));

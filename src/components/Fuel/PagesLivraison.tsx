@@ -19,6 +19,7 @@ import {
   erreursLivraison, idRoute, lireNombre, monnaie, type StatutDecision, type StatutFactureCbg,
 } from './carburant';
 import { routeImpressionFicheCuve } from './fichesCuve';
+import { DEVISES_COUT } from '../Costs/couts';
 
 // Fiches et saisies des livraisons et factures carburant CBG (D-034, D-083,
 // D-090). Ecriture par enregistrer_livraison_cbg,
@@ -28,10 +29,10 @@ import { routeImpressionFicheCuve } from './fichesCuve';
 
 export interface Livraison {
   id: string; reference: string; date_livraison: string; site_id: string; site?: { name: string } | null;
-  volume_litres: number; prix_litre: number; montant: number; document_ref: string | null; note: string | null;
+  volume_litres: number; prix_litre: number; montant: number; devise: string | null; document_ref: string | null; note: string | null;
   cree_par: string | null; cree_le: string | null;
 }
-export const COLONNES_LIVRAISON = 'id, reference, date_livraison, site_id, volume_litres, prix_litre, montant, document_ref, note, cree_par, cree_le, site:sites(name)';
+export const COLONNES_LIVRAISON = 'id, reference, date_livraison, site_id, volume_litres, prix_litre, montant, devise, document_ref, note, cree_par, cree_le, site:sites(name)';
 
 export interface FactureCbg {
   id: string; reference: string; date_facture: string; montant_facture: number; montant_attendu: number | null;
@@ -92,7 +93,7 @@ export const FicheLivraison = ({ id }: { id: string }) => {
   const receptionnee = (receptions.lignes ?? []).length > 0;
 
   const historique: EvenementHistorique[] | null = l && factures.lignes && receptions.lignes ? fusionnerHistoriques(
-    l.cree_le ? [{ id: 'livraison-cree', le: l.cree_le, libelle: 'Livraison enregistrée', detail: `${formatNombre(Number(l.volume_litres), 2)} L à ${formatNombre(Number(l.prix_litre), 2)} GNF / L`, auteur: l.cree_par, source: 'livraisons_carburant_cbg.cree_le' }] : [],
+    l.cree_le ? [{ id: 'livraison-cree', le: l.cree_le, libelle: 'Livraison enregistrée', detail: `${formatNombre(Number(l.volume_litres), 2)} L à ${monnaie(l.prix_litre, l.devise)} / L`, auteur: l.cree_par, source: 'livraisons_carburant_cbg.cree_le' }] : [],
     receptions.lignes.map((r) => ({ id: `reception-${r.id}`, le: r.cree_le, libelle: `Réception en cuve ${stockages.get(r.stockage_id) ?? ''}`.trim(), detail: `Mesuré ${formatNombre(Number(r.volume_mesure))} L, accepté ${formatNombre(Number(r.volume_accepte))} L`, motif: r.motif_ecart, auteur: r.cree_par, source: 'receptions_carburant.cree_le' })),
     factures.lignes.flatMap((f) => (f.cree_le ? [{ id: `facture-${f.id}`, le: f.cree_le, libelle: `Rattachée à la facture ${f.reference}`, auteur: f.cree_par, source: 'factures_carburant_cbg.cree_le' }] : [])),
   ) : null;
@@ -103,7 +104,7 @@ export const FicheLivraison = ({ id }: { id: string }) => {
       module={MODULE_LIVRAISONS}
       reference={l?.reference ?? 'Livraison'}
       statut={l && factures.lignes ? (facturee ? { libelle: 'Facturée', teinte: 'vert' } : { libelle: 'À facturer', teinte: 'orange' }) : null}
-      resume={l && <>{jour(l.date_livraison)} · {l.site?.name ?? 'Site'} · {formatNombre(Number(l.volume_litres), 2)} L · {monnaie(l.montant)}</>}
+      resume={l && <>{jour(l.date_livraison)} · {l.site?.name ?? 'Site'} · {formatNombre(Number(l.volume_litres), 2)} L · {monnaie(l.montant, l.devise)}</>}
       chargement={livraison.lignes === null && !livraison.erreur}
       erreur={livraison.erreur}
       introuvable={livraison.lignes !== null && !l}
@@ -122,7 +123,8 @@ export const FicheLivraison = ({ id }: { id: string }) => {
             { titre: 'Livraison', champs: [['Référence', <span className="font-mono">{l.reference}</span>], ['Date', jour(l.date_livraison)], ['Site', l.site?.name ?? null],
               ['Bon / justificatif', l.document_ref], ['Note', l.note]] },
             { titre: 'Quantité et prix (bon CBG)', champs: [['Quantité livrée', `${formatNombre(Number(l.volume_litres), 2)} L`],
-              ['Prix facturé par litre', `${formatNombre(Number(l.prix_litre), 2)} GNF`], ['Montant calculé', monnaie(l.montant)]] },
+              ['Prix facturé par litre', monnaie(l.prix_litre, l.devise)], ['Devise', l.devise ?? 'Inconnue (livraison antérieure à D-237 : ne valorise aucune distribution)'],
+              ['Montant calculé', monnaie(l.montant, l.devise)]] },
           ]} />
         ) },
         { id: 'relations', libelle: 'Réception et facture', compte: (receptions.lignes?.length ?? 0) + (factures.lignes?.length ?? 0), contenu: (
@@ -160,7 +162,7 @@ export const FormulaireLivraison = () => {
   const peutEcrire = useEcriture();
   const [sites, setSites] = useState<{ id: string; name: string }[] | null>(null);
   const [erreurChargement, setErreurChargement] = useState('');
-  const { valeurs: f, poser, modifie } = useSaisie({ reference: '', date: aujourdhui(), site: '', litres: '', prix: '', document: '' });
+  const { valeurs: f, poser, modifie } = useSaisie({ reference: '', date: aujourdhui(), site: '', litres: '', prix: '', devise: '', document: '' });
 
   useEffect(() => {
     supabase.from('sites').select('id, name').order('name').then(({ data, error }) => {
@@ -173,7 +175,7 @@ export const FormulaireLivraison = () => {
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     const { data, error } = await supabase.rpc('enregistrer_livraison_cbg', {
       p_reference: f.reference.trim(), p_date: f.date, p_site_id: f.site,
-      p_volume_litres: lireNombre(f.litres), p_prix_litre: lireNombre(f.prix), p_document_ref: f.document.trim() || null, p_note: null,
+      p_volume_litres: lireNombre(f.litres), p_prix_litre: lireNombre(f.prix), p_document_ref: f.document.trim() || null, p_note: null, p_devise: f.devise,
     });
     if (error) return { erreur: error.message };
     poserAnnonce('Livraison CBG enregistrée. Joignez le bon de livraison dans l\'onglet Pièces jointes.');
@@ -185,7 +187,7 @@ export const FormulaireLivraison = () => {
       vue={VUE_LIVRAISONS}
       module={MODULE_LIVRAISONS}
       titre="Enregistrer une livraison CBG"
-      description="Quantité et prix au litre tels qu'ils figurent sur le bon de livraison ; le montant est calculé par le serveur."
+      description="Quantité, prix au litre et devise tels qu'ils figurent sur le bon de livraison ; le montant est calculé par le serveur. Le prix valorise ensuite le carburant distribué au coût moyen pondéré de la cuve (D-237)."
       modifie={modifie}
       erreurs={erreurs}
       onSoumettre={soumettre}
@@ -213,8 +215,13 @@ export const FormulaireLivraison = () => {
         <ChampPage libelle="Quantité livrée (L) *">
           <input inputMode="decimal" value={f.litres} onChange={(e) => poser('litres', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
-        <ChampPage libelle="Prix facturé par litre (GNF) *">
+        <ChampPage libelle="Prix facturé par litre *">
           <input inputMode="decimal" value={f.prix} onChange={(e) => poser('prix', e.target.value)} className={CHAMP_FENETRE} />
+        </ChampPage>
+        <ChampPage libelle="Devise du prix *">
+          <select value={f.devise} onChange={(e) => poser('devise', e.target.value)} className={CHAMP_FENETRE}>
+            <option value="">Choisir</option>{DEVISES_COUT.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
         </ChampPage>
       </SectionFormulaire>
     </PageFormulaire>
@@ -286,7 +293,7 @@ export const FicheFactureCbg = ({ id }: { id: string }) => {
               { libelle: 'Référence', valeur: (l) => l.reference },
               { libelle: 'Date', valeur: (l) => jour(l.date_livraison) },
               { libelle: 'Litres', valeur: (l) => formatNombre(Number(l.volume_litres), 2) },
-              { libelle: 'Montant calculé', valeur: (l) => monnaie(l.montant) },
+              { libelle: 'Montant calculé', valeur: (l) => monnaie(l.montant, l.devise) },
             ]} />
         ) },
         { id: 'historique', libelle: 'Historique', contenu: (
@@ -359,7 +366,7 @@ export const FormulaireFactureCbg = ({ livraison }: { livraison?: string }) => {
             {(livraisons ?? []).map((l) => (
               <label key={l.id} className="flex items-center gap-2 py-1 text-sm">
                 <input type="checkbox" checked={f.livraisons.includes(l.id)} onChange={(e) => basculer(l.id, e.target.checked)} />
-                {l.reference} · {jour(l.date_livraison)} · {formatNombre(Number(l.volume_litres))} L · {monnaie(l.montant)}
+                {l.reference} · {jour(l.date_livraison)} · {formatNombre(Number(l.volume_litres))} L · {monnaie(l.montant, l.devise)}
               </label>
             ))}
           </div>
