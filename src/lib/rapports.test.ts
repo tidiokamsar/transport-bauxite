@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  argumentsRapport, bornesMois, depenseValide, grouperParSection, lignesExport, nomFichier, rapportFigeable, rapportSurPeriode, rapportVide,
+  argumentsRapport, bornesMois, bornesSemaine, depenseValide, dureeJours, periodeRapport, semaineDe, grouperParSection, lignesExport, nomFichier, rapportFigeable, rapportSurPeriode, rapportVide,
   repartitionParCategorie, texteValeur, titreRapport, totauxParDevise, type LigneRapport,
 } from './rapports';
 
@@ -22,7 +22,7 @@ describe('bornesMois', () => {
 
 describe('argumentsRapport', () => {
   it('construit les arguments de chaque fonction serveur', () => {
-    expect(argumentsRapport('journalier', { ...vide, jour: '2026-11-10', site: 's1' })).toEqual({ p_date: '2026-11-10', p_site: 's1' });
+    expect(argumentsRapport('journalier', { ...vide, jour: '2026-11-10', site: 's1' })).toEqual({ p_debut: '2026-11-10', p_fin: '2026-11-10', p_site: 's1', p_portee: 'exploitation' });
     expect(argumentsRapport('mensuel', { ...vide, mois: '2026-11' })).toEqual({ p_mois: '2026-11-01', p_site: null });
     expect(argumentsRapport('shift', { ...vide, poste: 'p1' })).toEqual({ p_poste: 'p1' });
     expect(argumentsRapport('client', { ...vide, debut: '2026-11-01', fin: '2026-11-30' })).toEqual({ p_debut: '2026-11-01', p_fin: '2026-11-30', p_site: null });
@@ -102,5 +102,39 @@ describe('couts directs', () => {
     expect(depenseValide(d, '2026-11-15')).toBe(false);
     expect(depenseValide({ ...d, montant: '10', date: '2026-11-16' }, '2026-11-15')).toBe(false);
     expect(depenseValide({ ...d, montant: '10', devise: '' }, '2026-11-15')).toBe(false);
+  });
+});
+
+describe('rapports periodiques (D-253)', () => {
+  it("bornes d'une semaine ISO, du lundi au dimanche", () => {
+    expect(bornesSemaine('2026-W48')).toEqual({ debut: '2026-11-23', fin: '2026-11-29' });
+    expect(bornesSemaine('2026-W01')).toEqual({ debut: '2025-12-29', fin: '2026-01-04' });
+    expect(bornesSemaine('2020-W53')).toEqual({ debut: '2020-12-28', fin: '2021-01-03' });
+    expect(bornesSemaine('2025-W53')).toBeNull();
+    expect(bornesSemaine('2026-W53')).toEqual({ debut: '2026-12-28', fin: '2027-01-03' });
+    expect(bornesSemaine('2026-48')).toBeNull();
+  });
+  it("semaine ISO d'une date", () => {
+    expect(semaineDe('2026-11-24')).toBe('2026-W48');
+    expect(semaineDe('2026-01-01')).toBe('2026-W01');
+    expect(semaineDe('2021-01-03')).toBe('2020-W53');
+  });
+  it('arguments de rapport_periodique : hebdomadaire, direction, periode libre bornee a un an', () => {
+    expect(argumentsRapport('hebdomadaire', { ...vide, semaine: '2026-W48' })).toEqual({ p_debut: '2026-11-23', p_fin: '2026-11-29', p_site: null, p_portee: 'exploitation' });
+    expect(argumentsRapport('direction', { ...vide, mois: '2026-02', site: 's1' })).toEqual({ p_debut: '2026-02-01', p_fin: '2026-02-28', p_site: 's1', p_portee: 'direction' });
+    expect(argumentsRapport('periode', { ...vide, debut: '2026-01-01', fin: '2026-03-31', portee: 'direction' })).toEqual({ p_debut: '2026-01-01', p_fin: '2026-03-31', p_site: null, p_portee: 'direction' });
+    expect(argumentsRapport('periode', { ...vide, debut: '2025-01-01', fin: '2026-03-31' })).toBeNull();
+    expect(argumentsRapport('hebdomadaire', vide)).toBeNull();
+    expect(dureeJours('2026-01-01', '2026-12-31')).toBe(364);
+    for (const t of ['hebdomadaire', 'direction', 'periode'] as const) expect(rapportFigeable(t)).toBe(false);
+    expect(rapportSurPeriode('periode')).toBe(true);
+  });
+  it('periode couverte et titres', () => {
+    expect(periodeRapport('hebdomadaire', { ...vide, semaine: '2026-W48' })).toEqual({ debut: '2026-11-23', fin: '2026-11-29' });
+    expect(periodeRapport('direction', { ...vide, mois: '2026-11' })).toEqual({ debut: '2026-11-01', fin: '2026-11-30' });
+    expect(periodeRapport('shift', vide)).toBeNull();
+    expect(titreRapport('hebdomadaire', { ...vide, semaine: '2026-W48' })).toBe('Rapport hebdomadaire semaine 48 de 2026 (du 23/11/2026 au 29/11/2026) · tous les sites du périmètre');
+    expect(titreRapport('direction', { ...vide, mois: '2026-11', site: 'Mine' })).toBe('Rapport mensuel de direction 11/2026 · Mine');
+    expect(titreRapport('periode', { ...vide, debut: '2026-11-01', fin: '2026-11-15', portee: 'direction' })).toBe('Rapport de direction du 01/11/2026 au 15/11/2026 · tous les sites du périmètre');
   });
 });

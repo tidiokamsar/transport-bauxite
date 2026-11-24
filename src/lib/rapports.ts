@@ -3,7 +3,10 @@
 // calcule que des bornes de periode, des regroupements et des libelles.
 // Une valeur absente reste absente : jamais remplacee par 0.
 
-export type TypeRapport = 'journalier' | 'shift' | 'mensuel' | 'loueur' | 'client' | 'tickets' | 'disponibilite' | 'couts';
+export type TypeRapport = 'journalier' | 'shift' | 'hebdomadaire' | 'mensuel' | 'direction' | 'periode' | 'loueur' | 'client' | 'tickets' | 'disponibilite' | 'couts';
+
+/** Contenu de `rapport_periodique` (D-253) : exploitation, ou direction (J1 + J2). */
+export type PorteeRapport = 'exploitation' | 'direction';
 
 export interface LigneRapport {
   rang: number;
@@ -17,9 +20,12 @@ export interface LigneRapport {
 }
 
 export const RAPPORTS: Record<TypeRapport, { libelle: string; description: string; fonction: string }> = {
-  journalier: { libelle: 'Rapport journalier', description: 'Production, voyages, tonnes, carburant, incidents et immobilisations d\'un jour', fonction: 'rapport_journalier' },
+  journalier: { libelle: 'Rapport journalier', description: 'Exploitation d\'un jour : rotations, tonnage provisoire et retenu, temps de cycle, tickets CBG, carburant, incidents et immobilisations', fonction: 'rapport_periodique' },
   shift: { libelle: 'Rapport de shift', description: 'Bilan figé du poste, équipe, événements et voyages du shift', fonction: 'rapport_shift' },
+  hebdomadaire: { libelle: 'Rapport hebdomadaire', description: 'Exploitation d\'une semaine du lundi au dimanche : mêmes indicateurs que le rapport journalier', fonction: 'rapport_periodique' },
   mensuel: { libelle: 'Rapport mensuel', description: 'Indicateurs du mois et tableau jour par jour', fonction: 'rapport_mensuel' },
+  direction: { libelle: 'Rapport mensuel de direction', description: 'Mois civil, J1 et J2 : production, tonnage retenu, cycle, registre carburant, facturation CBG, encaissements et créances, Neemba, coût par tonne', fonction: 'rapport_periodique' },
+  periode: { libelle: 'Rapport sur période libre', description: 'Exploitation ou direction sur une période choisie (un an au plus)', fonction: 'rapport_periodique' },
   loueur: { libelle: 'Rapport loueur (Neemba)', description: 'Heures pointées, immobilisations, interventions et factures contrôlées', fonction: 'rapport_loueur' },
   client: { libelle: 'Rapport client (CBG)', description: 'Tonnes livrées et acceptées, tickets, relevés et écarts, factures émises', fonction: 'rapport_client' },
   tickets: { libelle: 'Tickets non rapprochés', description: 'Voyages livrés sans ticket CBG, écarts du relevé CBG non décidés ou en litige, voyages sans tare', fonction: 'rapport_tickets_non_rapproches' },
@@ -27,9 +33,24 @@ export const RAPPORTS: Record<TypeRapport, { libelle: string; description: strin
   couts: { libelle: 'Coût par engin', description: 'Coûts par poste, nature et devise ; total et ratios publiés seulement sur données mesurées', fonction: 'rapport_couts_engin' },
 };
 
+/** Periode [debut, fin] couverte par les parametres du rapport, ou null. */
+export const periodeRapport = (
+  type: TypeRapport,
+  p: { jour: string; mois: string; debut: string; fin: string; semaine?: string },
+): { debut: string; fin: string } | null => {
+  switch (type) {
+    case 'journalier': return /^\d{4}-\d{2}-\d{2}$/.test(p.jour) ? { debut: p.jour, fin: p.jour } : null;
+    case 'hebdomadaire': return bornesSemaine(p.semaine ?? '');
+    case 'mensuel':
+    case 'direction': return bornesMois(p.mois);
+    case 'shift': return null;
+    default: return periodeValide(p.debut, p.fin) ? { debut: p.debut, fin: p.fin } : null;
+  }
+};
+
 /** Rapports calcules sur une periode du ... au ... */
 export const rapportSurPeriode = (type: TypeRapport) =>
-  type === 'loueur' || type === 'client' || type === 'tickets' || type === 'disponibilite' || type === 'couts';
+  type === 'periode' || type === 'loueur' || type === 'client' || type === 'tickets' || type === 'disponibilite' || type === 'couts';
 
 /** Rapports que `figer_rapport` accepte (contrainte de `rapports_figes`). */
 export const rapportFigeable = (type: TypeRapport) =>
@@ -49,6 +70,40 @@ export const bornesMois = (mois: string): { debut: string; fin: string } | null 
   return { debut: isoJour(annee, numero, 1), fin: isoJour(annee, numero, dernier) };
 };
 
+const JOUR_MS = 86_400_000;
+const lundiSemaine1 = (annee: number) => {
+  // Le 4 janvier est toujours en semaine 1 (ISO 8601).
+  const quatre = Date.UTC(annee, 0, 4);
+  return quatre - ((new Date(quatre).getUTCDay() + 6) % 7) * JOUR_MS;
+};
+const isoDate = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+/** Lundi et dimanche d'une semaine ISO « AAAA-Www » (champ type="week"). */
+export const bornesSemaine = (semaine: string): { debut: string; fin: string } | null => {
+  const m = /^(\d{4})-W(\d{2})$/.exec(semaine);
+  if (!m) return null;
+  const annee = Number(m[1]);
+  const numero = Number(m[2]);
+  if (numero < 1 || numero > 53) return null;
+  const lundi = lundiSemaine1(annee) + (numero - 1) * 7 * JOUR_MS;
+  // Semaine 53 seulement pour une annee qui en compte 53.
+  if (lundi >= lundiSemaine1(annee + 1)) return null;
+  return { debut: isoDate(lundi), fin: isoDate(lundi + 6 * JOUR_MS) };
+};
+
+/** Semaine ISO « AAAA-Www » d'une date AAAA-MM-JJ. */
+export const semaineDe = (jour: string): string => {
+  const t = Date.parse(`${jour}T00:00:00Z`);
+  const jeudi = t + (3 - ((new Date(t).getUTCDay() + 6) % 7)) * JOUR_MS;
+  const annee = new Date(jeudi).getUTCFullYear();
+  const numero = 1 + Math.floor((jeudi - Date.UTC(annee, 0, 1)) / (7 * JOUR_MS));
+  return `${annee}-W${String(numero).padStart(2, '0')}`;
+};
+
+/** Nombre de jours entre deux dates AAAA-MM-JJ (fin - debut). */
+export const dureeJours = (debut: string, fin: string) =>
+  Math.round((Date.parse(`${fin}T00:00:00Z`) - Date.parse(`${debut}T00:00:00Z`)) / JOUR_MS);
+
 /** Periode valide : deux dates AAAA-MM-JJ, debut <= fin. */
 export const periodeValide = (debut: string, fin: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(debut) && /^\d{4}-\d{2}-\d{2}$/.test(fin) && debut <= fin;
@@ -56,12 +111,23 @@ export const periodeValide = (debut: string, fin: string) =>
 /** Arguments de la fonction serveur du rapport, ou null si incomplets. */
 export const argumentsRapport = (
   type: TypeRapport,
-  p: { jour: string; mois: string; debut: string; fin: string; site: string; poste: string },
+  p: { jour: string; mois: string; debut: string; fin: string; site: string; poste: string; semaine?: string; portee?: PorteeRapport },
 ): Record<string, string | null> | null => {
   const site = p.site || null;
   switch (type) {
     case 'journalier':
-      return /^\d{4}-\d{2}-\d{2}$/.test(p.jour) ? { p_date: p.jour, p_site: site } : null;
+      return /^\d{4}-\d{2}-\d{2}$/.test(p.jour) ? { p_debut: p.jour, p_fin: p.jour, p_site: site, p_portee: 'exploitation' } : null;
+    case 'hebdomadaire': {
+      const b = bornesSemaine(p.semaine ?? '');
+      return b ? { p_debut: b.debut, p_fin: b.fin, p_site: site, p_portee: 'exploitation' } : null;
+    }
+    case 'direction': {
+      const b = bornesMois(p.mois);
+      return b ? { p_debut: b.debut, p_fin: b.fin, p_site: site, p_portee: 'direction' } : null;
+    }
+    case 'periode':
+      return periodeValide(p.debut, p.fin) && dureeJours(p.debut, p.fin) <= 366
+        ? { p_debut: p.debut, p_fin: p.fin, p_site: site, p_portee: p.portee ?? 'exploitation' } : null;
     case 'mensuel': {
       const b = bornesMois(p.mois);
       return b ? { p_mois: b.debut, p_site: site } : null;
@@ -118,12 +184,20 @@ const dateFr = (iso: string) => iso.split('-').reverse().join('/');
 /** Titre du rapport pour l'ecran, l'impression et le nom de fichier. */
 export const titreRapport = (
   type: TypeRapport,
-  p: { jour: string; mois: string; debut: string; fin: string; site?: string | null; poste?: string | null },
+  p: { jour: string; mois: string; debut: string; fin: string; site?: string | null; poste?: string | null; semaine?: string; portee?: PorteeRapport },
 ) => {
   const lieu = p.site ? ` · ${p.site}` : ' · tous les sites du périmètre';
   switch (type) {
     case 'journalier': return `${RAPPORTS.journalier.libelle} du ${dateFr(p.jour)}${lieu}`;
     case 'mensuel': return `${RAPPORTS.mensuel.libelle} ${p.mois.split('-').reverse().join('/')}${lieu}`;
+    case 'direction': return `${RAPPORTS.direction.libelle} ${p.mois.split('-').reverse().join('/')}${lieu}`;
+    case 'hebdomadaire': {
+      const b = bornesSemaine(p.semaine ?? '');
+      const [annee, numero] = (p.semaine ?? '').split('-W');
+      return `${RAPPORTS.hebdomadaire.libelle} semaine ${numero ?? '?'} de ${annee || '?'}${b ? ` (du ${dateFr(b.debut)} au ${dateFr(b.fin)})` : ''}${lieu}`;
+    }
+    case 'periode':
+      return `Rapport ${p.portee === 'direction' ? 'de direction' : 'd\'exploitation'} du ${dateFr(p.debut)} au ${dateFr(p.fin)}${lieu}`;
     case 'shift': return `${RAPPORTS.shift.libelle}${p.poste ? ` · ${p.poste}` : ''}`;
     default: return `${RAPPORTS[type].libelle} du ${dateFr(p.debut)} au ${dateFr(p.fin)}${lieu}`;
   }

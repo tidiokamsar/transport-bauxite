@@ -48,6 +48,7 @@ const ReconciliationView = lazy(() => import('../components/Facturation/Reconcil
 const ReportsView = lazy(() => import('../components/Reports/ReportsView').then(m => ({ default: m.ReportsView })));
 const EtatMensuelProduction = lazy(() => import('../components/Reports/EtatMensuelProduction').then(m => ({ default: m.EtatMensuelProduction })));
 const RapportJournalier = lazy(() => import('../components/Reports/RapportJournalier').then(m => ({ default: m.RapportJournalier })));
+const PlanRapports = lazy(() => import('../components/Reports/PlanRapports').then(m => ({ default: m.PlanRapports })));
 const PageDocument = lazy(() => import('../components/Documents/PageDocument').then(m => ({ default: m.PageDocument })));
 const AdminSettingsView = lazy(() => import('../components/Settings/AdminSettingsView').then(m => ({ default: m.AdminSettingsView })));
 const PneusView = lazy(() => import('../components/Pneus/PneusView').then(m => ({ default: m.PneusView })));
@@ -150,6 +151,7 @@ const ECRANS: Record<string, Rendu> = {
       { id: 'rapports', libelle: 'Rapports', contenu: () => <ReportsView /> },
       { id: 'etat-mensuel', libelle: 'État mensuel de production', contenu: () => <EtatMensuelProduction /> },
       { id: 'rapport-journalier', libelle: 'Rapport journalier', contenu: () => <RapportJournalier /> },
+      { id: 'a-produire', libelle: 'Rapports à produire', contenu: () => <PlanRapports /> },
     ]} />
   )),
   'esg-tracking': () => <ESGTrackingView />,
