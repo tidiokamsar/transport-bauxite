@@ -203,7 +203,14 @@ describe('Liste blanche locale alignee sur le serveur (T6-06)', () => {
       const sql = readFileSync(new URL(nom, dossier), 'utf8');
       const re = /INSERT INTO public\.sync_operations_autorisees[^;]*?VALUES([\s\S]*?)ON CONFLICT/g;
       for (const bloc of sql.matchAll(re)) {
-        for (const m of bloc[1].matchAll(/^\s*\('([a-z_]+)'/gm)) serveur.add(m[1]);
+        const lignes = [...bloc[1].matchAll(/^\s*\('([a-z_]+)'/gm)];
+        lignes.forEach((m, i) => {
+          const texte = bloc[1].slice(m.index, i + 1 < lignes.length ? lignes[i + 1].index : bloc[1].length);
+          // Fonctions reservees a l'appareil (D-221, emetteurs = appareil seul) : la porte des
+          // comptes les refuse, elles n'entrent donc pas dans la file de la PWA.
+          if (/ARRAY\['appareil'\]/.test(texte)) return;
+          serveur.add(m[1]);
+        });
       }
       for (const m of sql.matchAll(/UPDATE public\.sync_operations_autorisees SET actif = false WHERE fonction = '([a-z_]+)'/g)) serveur.delete(m[1]);
     }

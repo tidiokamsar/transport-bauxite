@@ -82,7 +82,8 @@ export interface OfflineTransaction {
  * Copie locale de la liste blanche serveur `sync_operations_autorisees`
  * (migrations 20261202100000 et 20261203110000), utilisee avant le premier
  * chargement de la liste serveur. Un test vitest verifie qu'elle egale la
- * liste des migrations.
+ * liste des migrations, hors fonctions reservees a l'appareil Android
+ * (emetteur `appareil` seul, D-221), que la porte des comptes refuse.
  */
 export const LISTE_BLANCHE_INITIALE: readonly string[] = [
   'saisir_ligne_rotation',

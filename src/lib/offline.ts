@@ -75,7 +75,9 @@ export const offlineManager = new FileHorsLigne({
     return Array.isArray(data) ? (data as AccuseSync[]) : [];
   },
   chargerListe: async () => {
-    const { data, error } = await supabase.from('sync_operations_autorisees').select('fonction').eq('actif', true);
+    // Fonctions ouvertes aux comptes seulement : celles de l'appareil Android (D-221) sont refusees par la porte des comptes.
+    const { data, error } = await supabase.from('sync_operations_autorisees').select('fonction')
+      .eq('actif', true).contains('emetteurs', ['compte']);
     if (error || !Array.isArray(data)) return null;
     return data.map((l: { fonction: string }) => l.fonction);
   },
