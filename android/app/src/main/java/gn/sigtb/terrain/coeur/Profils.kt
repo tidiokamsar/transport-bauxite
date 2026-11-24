@@ -3,6 +3,8 @@ package gn.sigtb.terrain.coeur
 /** Action proposee a l'accueil (gros bouton). */
 enum class ActionAccueil(val libelle: String, val saisie: TypeSaisie? = null) {
     SERVICE("Mon service (chauffeur)"),
+    /** Etape suivante du voyage engage (D-213), a confirmer par le pointeur. */
+    ETAPE("Etape du voyage"),
     TICKET("Ticket de pesee", TypeSaisie.TICKET_PESEE),
     COMPTEUR("Releve de compteur", TypeSaisie.RELEVE_COMPTEUR),
     CARBURANT("Carburant recu", TypeSaisie.CARBURANT),
@@ -18,8 +20,8 @@ enum class ActionAccueil(val libelle: String, val saisie: TypeSaisie? = null) {
  */
 enum class Profil(val code: String, val libelle: String, val description: String, val actions: List<ActionAccueil>) {
     CHAUFFEUR(
-        "chauffeur", "Chauffeur", "Service, ticket de pesee, kilometres, carburant, incidents",
-        listOf(ActionAccueil.SERVICE, ActionAccueil.TICKET, ActionAccueil.COMPTEUR, ActionAccueil.CARBURANT,
+        "chauffeur", "Chauffeur", "Service, etapes du voyage, ticket de pesee, kilometres, carburant, incidents",
+        listOf(ActionAccueil.SERVICE, ActionAccueil.ETAPE, ActionAccueil.TICKET, ActionAccueil.COMPTEUR, ActionAccueil.CARBURANT,
             ActionAccueil.DECLARER, ActionAccueil.IMMOBILISATION, ActionAccueil.MES_SAISIES),
     ),
     POINTEUR(

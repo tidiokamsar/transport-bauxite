@@ -48,6 +48,7 @@ import gn.sigtb.terrain.BuildConfig
 import gn.sigtb.terrain.PhotoPrete
 import gn.sigtb.terrain.coeur.ActionAccueil
 import gn.sigtb.terrain.coeur.Codes
+import gn.sigtb.terrain.coeur.EtapesVoyage
 import gn.sigtb.terrain.coeur.Profil
 import gn.sigtb.terrain.coeur.TypeSaisie
 import gn.sigtb.terrain.coeur.Diagnostic
@@ -347,6 +348,7 @@ fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, ouvrirSaisie: (T
                 } else {
                     BoutonSecondaire("Fermer le service de ${etat.chauffeurServeur ?: "ce chauffeur"}") { aller(Ecran.CONNEXION) }
                 }
+                ActionAccueil.ETAPE -> if (etat.serviceOuvert) CarteEtapeVoyage(vm)
                 ActionAccueil.IMMOBILISATION -> GrosBouton(a.libelle) { aller(Ecran.IMMOBILISATION) }
                 ActionAccueil.DECLARER -> GrosBouton(a.libelle) { aller(Ecran.DECLARER) }
                 ActionAccueil.MES_SAISIES -> BoutonSecondaire(a.libelle) { aller(Ecran.MES_SAISIES) }
@@ -362,6 +364,57 @@ fun EcranAccueil(vm: TerrainViewModel, actions: ActionsSysteme, ouvrirSaisie: (T
     )
     TextButton(onClick = { aller(Ecran.MISE_A_JOUR) }) { Text("Mise a jour de l'application", fontSize = 16.sp) }
     TextButton(onClick = { aller(Ecran.PARAMETRES) }) { Text("Parametres (reserve au technicien)", fontSize = 16.sp) }
+}
+
+/**
+ * Etape suivante du voyage engage (D-213) : un gros bouton au libelle clair. La declaration part
+ * dans la file (hors ligne possible) avec l'heure et la position ; le voyage n'avance que lorsque
+ * le pointeur la confirme. Les etapes en attente et le dernier rejet (avec son motif) sont affiches.
+ */
+@Composable
+fun CarteEtapeVoyage(vm: TerrainViewModel) {
+    val etat by vm.etat.collectAsStateWithLifecycle()
+    val sit by vm.situationEtapes.collectAsStateWithLifecycle()
+    val occupe by vm.occupe.collectAsStateWithLifecycle()
+    val s = sit
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF6EF))) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Mon voyage", fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+            if (s?.tripId == null) {
+                Text("Aucun voyage affecte a ce camion pour le moment.", fontSize = 18.sp, color = GRIS)
+                Text("Etat lu ${age(etat.serviceRecuMs, System.currentTimeMillis())}", fontSize = 15.sp, color = GRIS)
+                return@Column
+            }
+            Ligne("Voyage", etat.tripReference ?: "en cours")
+            Ligne("Etat confirme", EtapesVoyage.libelleEtat(s.etatConfirme))
+            Text("Etat lu ${age(etat.serviceRecuMs, System.currentTimeMillis())}", fontSize = 15.sp, color = GRIS)
+            if (s.enAttente.isNotEmpty()) {
+                Text(
+                    "En attente de confirmation par le pointeur : " +
+                        s.enAttente.joinToString(", ") { EtapesVoyage.libelleEtat(it) },
+                    fontSize = 18.sp, color = ORANGE, fontWeight = FontWeight.SemiBold,
+                )
+            }
+            s.rejet?.let { r ->
+                Text(
+                    "Refusee par le pointeur : ${EtapesVoyage.libelleEtat(r.etape)}${r.motif?.let { " (motif : $it)" } ?: ""}",
+                    fontSize = 17.sp, color = ROUGE,
+                )
+            }
+            val suivante = s.suivante
+            if (suivante != null) {
+                GrosBouton(suivante.bouton, actif = !occupe, couleur = VERT) { vm.declarerEtape(suivante) }
+            } else {
+                Text(
+                    when (s.etatEffectif) {
+                        "DELIVERED" -> "Livraison declaree : rotation terminee pour la tablette."
+                        else -> "Etape suivante au bureau (pesee ou decision du pointeur)."
+                    },
+                    fontSize = 17.sp, color = GRIS,
+                )
+            }
+        }
+    }
 }
 
 @Composable

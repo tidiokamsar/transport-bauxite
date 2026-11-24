@@ -3,6 +3,8 @@ import { Bell, CheckCheck, Inbox, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { libelleAge, lienAction, regrouperParCategorie, teinteAge, type ElementValidation } from './validations';
+import { EtapesDeclarees } from '../Trips/EtapesDeclarees';
+import { useAuth } from '../../contexts/AuthContext';
 
 // Mes validations et notifications (D-056, lot T3). La file est calculee par
 // la fonction serveur mes_validations a chaque lecture, selon les droits, le
@@ -19,6 +21,7 @@ interface Notification { id: string; notification_type: string; title: string; m
 const quand = (v: string | null) => (v ? new Date(v).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'date inconnue');
 
 export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => void }) => {
+  const { hasPermission } = useAuth();
   const [elements, setElements] = useState<ElementValidation[] | null>(null);
   const [notifications, setNotifications] = useState<Notification[] | null>(null);
   const [erreur, setErreur] = useState('');
@@ -81,6 +84,9 @@ export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => vo
         </section>)}</div>}
       <Provenance source="mes_validations (droits, périmètre de site et séparation des tâches appliqués par le serveur), lecture seule" heure={heure} />
     </Panneau>
+
+    {/* D-213 : etapes de rotation declarees par les tablettes, confirmees ici en un clic. */}
+    {hasPermission('trips', 'view') && <EtapesDeclarees masquerSiVide={!(hasPermission('trips', 'edit') || hasPermission('trips', 'create'))} />}
 
     <Panneau titre={`Notifications (${nonLues.length} non lue${nonLues.length > 1 ? 's' : ''})`}>
       {erreurNotifications && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurNotifications}</p>}

@@ -43,6 +43,7 @@ import gn.sigtb.terrain.PhotoPrete
 import gn.sigtb.terrain.coeur.Champs
 import gn.sigtb.terrain.coeur.Choix
 import gn.sigtb.terrain.coeur.Corrections
+import gn.sigtb.terrain.coeur.EtapesVoyage
 import gn.sigtb.terrain.coeur.ListesTerrain
 import gn.sigtb.terrain.coeur.MiseAJour
 import gn.sigtb.terrain.coeur.Profil
@@ -98,7 +99,8 @@ fun ZonePhotos(photos: MutableList<PhotoPrete>, actions: ActionsSysteme, conseil
     }
 }
 
-fun libelleType(code: String): String = TypeSaisie.depuisCode(code)?.libelle ?: TypeDeclaration.depuisCode(code)?.libelle ?: code
+fun libelleType(code: String): String = TypeSaisie.depuisCode(code)?.libelle ?: TypeDeclaration.depuisCode(code)?.libelle
+    ?: if (code == EtapesVoyage.TYPE) EtapesVoyage.LIBELLE else code
 
 private fun couleurStatut(statut: String): Color = when (statut) {
     StatutDeclaration.SYNCHRONISEE -> VERT
@@ -128,6 +130,7 @@ fun CarteLigne(d: DeclarationLocale, corriger: (() -> Unit)?) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("${libelleType(d.type)} - ${heure(d.captureLe)}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             TypeSaisie.depuisCode(d.type)?.let { t -> Text(SaisiesTerrain.resume(t, SaisiesTerrain.decoderChamps(d.valeurs)), fontSize = 17.sp) }
+            if (d.type == EtapesVoyage.TYPE) Text(EtapesVoyage.resume(d.valeurs), fontSize = 17.sp)
             Text(StatutDeclaration.libelle(d.statut), color = couleurStatut(d.statut), fontSize = 17.sp, fontWeight = FontWeight.Medium)
             d.motif?.let { Text("Motif : $it", fontSize = 16.sp, color = GRIS) }
             d.corrigeClientId?.let { Text("Corrige une saisie refusee", fontSize = 15.sp, color = GRIS) }
@@ -273,7 +276,10 @@ fun EcranMesSaisies(
         BoutonSecondaire("Retour", retour)
         return
     }
-    val (aCorriger, autres) = recentes.partition { Corrections.peutCorriger(it.statut, it.objetServeurId, it.remplaceePar, it.codeRefus) }
+    // Une etape refusee ne se corrige pas : le chauffeur declare de nouveau depuis l'accueil (D-213).
+    val (aCorriger, autres) = recentes.partition {
+        it.type != EtapesVoyage.TYPE && Corrections.peutCorriger(it.statut, it.objetServeurId, it.remplaceePar, it.codeRefus)
+    }
     if (aCorriger.isNotEmpty()) {
         Text("A corriger (${aCorriger.size})", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = ROUGE,
             modifier = Modifier.semantics { heading() })
