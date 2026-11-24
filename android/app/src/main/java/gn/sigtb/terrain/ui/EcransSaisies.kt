@@ -45,6 +45,7 @@ import gn.sigtb.terrain.coeur.Choix
 import gn.sigtb.terrain.coeur.Corrections
 import gn.sigtb.terrain.coeur.Assistance
 import gn.sigtb.terrain.coeur.Consignes
+import gn.sigtb.terrain.coeur.ControleDepart
 import gn.sigtb.terrain.coeur.EtapesVoyage
 import gn.sigtb.terrain.coeur.ListesTerrain
 import gn.sigtb.terrain.coeur.MiseAJour
@@ -101,13 +102,15 @@ fun ZonePhotos(photos: MutableList<PhotoPrete>, actions: ActionsSysteme, conseil
     }
 }
 
-private val NON_CORRIGEABLES = setOf(EtapesVoyage.TYPE, Consignes.TYPE_LECTURE, Assistance.TYPE)
+// Un controle avant depart refuse se refait depuis l'accueil (nouveau controle complet, D-217).
+private val NON_CORRIGEABLES = setOf(EtapesVoyage.TYPE, Consignes.TYPE_LECTURE, Assistance.TYPE, ControleDepart.TYPE)
 
 fun libelleType(code: String): String = TypeSaisie.depuisCode(code)?.libelle ?: TypeDeclaration.depuisCode(code)?.libelle
     ?: when (code) {
         EtapesVoyage.TYPE -> EtapesVoyage.LIBELLE
         Consignes.TYPE_LECTURE -> Consignes.LIBELLE_LECTURE
         Assistance.TYPE -> Assistance.LIBELLE
+        ControleDepart.TYPE -> ControleDepart.LIBELLE
         else -> code
     }
 
@@ -141,6 +144,7 @@ fun CarteLigne(d: DeclarationLocale, corriger: (() -> Unit)?) {
             TypeSaisie.depuisCode(d.type)?.let { t -> Text(SaisiesTerrain.resume(t, SaisiesTerrain.decoderChamps(d.valeurs)), fontSize = 17.sp) }
             if (d.type == EtapesVoyage.TYPE) Text(EtapesVoyage.resume(d.valeurs), fontSize = 17.sp)
             if (d.type == Assistance.TYPE) Text(Assistance.resume(d.valeurs), fontSize = 17.sp)
+            if (d.type == ControleDepart.TYPE) Text(ControleDepart.resume(d.valeurs), fontSize = 17.sp)
             Text(StatutDeclaration.libelle(d.statut), color = couleurStatut(d.statut), fontSize = 17.sp, fontWeight = FontWeight.Medium)
             d.motif?.let { Text("Motif : $it", fontSize = 16.sp, color = GRIS) }
             d.corrigeClientId?.let { Text("Corrige une saisie refusee", fontSize = 15.sp, color = GRIS) }

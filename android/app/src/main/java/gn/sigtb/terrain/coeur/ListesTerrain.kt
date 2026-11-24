@@ -26,6 +26,11 @@ data class ListesTerrain(
     val momentsReleve: List<Choix> = emptyList(),
     val unitesPoids: List<Choix> = emptyList(),
     val voyages: List<VoyageChoix> = emptyList(),
+    /** Type du camion associe (`vehicles.vehicle_type`, D-217). */
+    val vehiculeType: String? = null,
+    /** Points du controle avant depart applicables au camion (D-217) ; null : serveur anterieur. */
+    val pointsControleDepart: List<PointControle>? = null,
+    val controleDepartExige: Boolean = false,
 ) {
     /** Liste necessaire au champ, ou null si le champ n'est pas une liste. */
     fun pour(champ: String): List<Choix>? = when (champ) {

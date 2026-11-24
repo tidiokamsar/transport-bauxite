@@ -38,6 +38,9 @@ interface ApiTerrain {
     /** Listes de choix des saisies structurees (`appareil_listes_terrain`, D-221). */
     suspend fun listesTerrain(identite: IdentiteAppareil): ResultatApi<ListesTerrain>
 
+    /** Points du controle avant depart et dernier controle du jour (`appareil_points_controle_depart`, D-217). */
+    suspend fun pointsControleDepart(identite: IdentiteAppareil): ResultatApi<gn.sigtb.terrain.coeur.LecturePointsControle>
+
     /** Fiche de la version publiee (`/telechargements/sigtb-terrain.json`, D-207) : texte brut, sans jeton. */
     suspend fun ficheMiseAJour(): ResultatApi<String>
 }
