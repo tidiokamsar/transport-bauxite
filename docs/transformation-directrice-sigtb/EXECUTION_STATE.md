@@ -6,7 +6,7 @@ A lire en premier a chaque reprise de session.
 |---|---|
 | Mandat | Transformation autonome du 2026-11-23 ; seules les operations reelles irreversibles, les depenses, les engagements contractuels et le deploiement en production attendent une autorisation |
 | Methode | Un agent par lot, chacun dans sa copie git (worktree) avec plages de migrations et de tests reservees ; relecture independante par agent avant toute fusion touchant RLS, SECURITY DEFINER, argent ou migration ; rejeu complet seul avant fusion ; fusion par la coordination |
-| Production | DEPLOYEE : derniere version `d8ca379` le 2026-11-24 01:02 UTC (161 migrations, restauration IDENTIQUE). Donnees reelles depuis le 2026-11-23 21:58 UTC : tout deploiement suivant attend l'accord du proprietaire |
+| Production | DEPLOYEE : derniere version `317ef60` le 2026-11-24 03:22 UTC (164 migrations, restauration IDENTIQUE), APK 0.2.0 publiee. Donnees reelles depuis le 2026-11-23 21:58 UTC : tout deploiement attend l'accord du proprietaire |
 | CI GitHub | Ne demarre pas (compte bloque pour facturation, D-015) : seule la CI locale fait foi |
 
 ## Livraisons fusionnees (2026-11-23)
@@ -34,7 +34,8 @@ Dernier rejeu complet : 161 migrations, 109 fichiers pgTAP verts.
 | T4 routes, pages, charte graphique | FUSIONNE et DEPLOYE (PR #195, #196, #199 ; D-201 a D-203) |
 | T3, T6 restes ; plans de site ; lien APK | FUSIONNE et DEPLOYE (PR #198, #200, #201, #202 ; D-204 a D-207) |
 | Plans dans le Dispatch, ecrans Dispatch/Voyages, tablette | FUSIONNE et DEPLOYE (PR #207, #210, #212 ; D-209 a D-211) |
-| Reenregistrement d'appareil, application Android, refonte visuelle, tableaux de bord | EN COURS (D-220 a D-223) |
+| Reenregistrement d'appareil, application Android, refonte visuelle | FUSIONNE et DEPLOYE (PR #216, #218, #219 ; D-220 a D-222) |
+| Tableaux de bord ; correctif etat_creances (signe des avoirs) | EN CORRECTION apres revue independante (D-223, D-224) |
 
 ## Restes identifies (a planifier)
 
