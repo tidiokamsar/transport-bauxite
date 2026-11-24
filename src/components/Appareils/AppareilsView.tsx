@@ -7,7 +7,7 @@ import { Provenance, Puce } from '../ui/Panneau';
 import { routeNouveau, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import {
-  COLONNES_APPAREIL, LIBELLES_TYPE, STATUTS, VUE_APPAREILS, appareilCorrespond, etatCommunication, libelleType, statutAppareil,
+  ACTION_REENREGISTRER, COLONNES_APPAREIL, LIBELLES_TYPE, STATUTS, VUE_APPAREILS, appareilCorrespond, etatCommunication, libelleType, statutAppareil,
   type Appareil,
 } from './appareils';
 import { DetailAppareil } from './DetailAppareil';
@@ -16,12 +16,13 @@ import { InvitationAppareil } from './InvitationAppareil';
 
 // Appareils (D-152) sous Flotte : liste, fiche, invitation d'enregistrement
 // et actions (associer, dissocier, suspendre, reactiver, revoquer,
-// remplacer), toutes par fonction serveur journalisee.
+// remplacer, reenregistrer D-220), toutes par fonction serveur journalisee.
 
 export const AppareilsView = () => {
   const route = useRoute();
   if (route.vue !== VUE_APPAREILS || route.mode === 'liste') return <ListeAppareils />;
   if (route.mode === 'nouveau') return <InvitationAppareil />;
+  if (route.mode === 'action' && route.action === ACTION_REENREGISTRER) return <InvitationAppareil appareilId={route.id ?? ''} key={route.id} />;
   if (route.mode === 'action' && route.action) return <ActionAppareilPage id={route.id ?? ''} action={route.action} />;
   return <DetailAppareil id={route.id ?? ''} />;
 };
