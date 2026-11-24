@@ -73,5 +73,23 @@ export const ROLES_CIRCUIT: Record<string, string> = {
 };
 export const libelleRole = (r: string | null | undefined) => (r ? ROLES_CIRCUIT[r] ?? r : '—');
 
+// Preuve d'etape deposee (D-255) : trace de signature a l'ecran ou scan du
+// papier signe. Mentions identiques a celles du serveur (document_mention_preuve).
+export type NaturePreuveEtape = 'signature_ecran' | 'scan_papier';
+export const MENTIONS_PREUVE_ETAPE: Record<NaturePreuveEtape, string> = {
+  signature_ecran: 'Signature manuscrite numérisée, sans valeur de signature électronique qualifiée. L’étape est tenue par le compte authentifié.',
+  scan_papier: 'Scan d’un document signé à la main sur papier : l’original papier fait foi ; sans valeur de signature électronique qualifiée.',
+};
+const TYPES_SCAN: Record<string, string> = {
+  pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+};
+/** Type MIME d'un scan d'etape d'apres son extension ; null si le serveur le refuserait. */
+export const typeScan = (nom: string): string | null => {
+  const ext = /\.([A-Za-z0-9]+)$/.exec(nom)?.[1]?.toLowerCase();
+  return ext ? TYPES_SCAN[ext] ?? null : null;
+};
+/** Piece d'un document qui n'est pas un retour du papier : PDF produit par le serveur (D-177), trace a l'ecran (D-255). */
+export const pieceHorsRetour = (chemin: string) => chemin.includes('/original-') || chemin.includes('/signature-');
+
 /** Image SVG generee par le serveur (cachet_svg), rendue en image : aucun script execute. */
 export const imageCachet = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

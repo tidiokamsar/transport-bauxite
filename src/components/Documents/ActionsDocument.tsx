@@ -3,7 +3,8 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { ListePieces } from '../ui/PiecesJointes';
 import { PdfDocument } from './PdfDocument';
-import { estSignable, PREUVES, type StatutDocument } from './documents';
+import { estSignable, pieceHorsRetour, PREUVES, type StatutDocument } from './documents';
+import { PreuveEtape } from './PreuveEtape';
 
 // Actions sur un document (D-131, repris par D-137 ; extrait au deuxieme
 // usage, D-146) : visa ou signature, refus ou renvoi motive, retour du papier
@@ -48,8 +49,9 @@ export const ActionsDocument = ({ doc, peutEcrire, onFait, onCopie }: {
       .eq('objet_type', 'document').eq('objet_id', doc.id).is('annule_le', null)
       .order('depose_le', { ascending: false })
       .then(({ data }) => {
-        // Le PDF produit par le serveur n'est pas le retour du papier signe (D-177).
-        const p = ((data ?? []) as (Piece & { chemin: string })[]).filter((x) => !x.chemin.includes('/original-'));
+        // Le PDF produit par le serveur (D-177) et le trace de signature a
+        // l'ecran (D-255) ne sont pas le retour du papier signe.
+        const p = ((data ?? []) as (Piece & { chemin: string })[]).filter((x) => !pieceHorsRetour(x.chemin));
         setPieces(p); setPieceChoisie(p[0]?.id ?? '');
       });
   }, [doc.id, doc.statut]);
@@ -117,6 +119,11 @@ export const ActionsDocument = ({ doc, peutEcrire, onFait, onCopie }: {
             <button onClick={() => agir('refuse')} disabled={enCours} className="rounded-lg border border-danger-point/30 px-3 py-1.5 text-xs font-semibold text-danger-texte">Refuser</button>
             <button onClick={() => agir('retour_correction')} disabled={enCours} className="rounded-lg border border-action/30 px-3 py-1.5 text-xs font-semibold text-action-doux-texte">Renvoyer en correction</button>
           </div>
+          <PreuveEtape documentId={doc.id} cachet={cachet} motif={motif} onFait={(m, statut) => {
+            setMotif(''); setCachet('');
+            if (statut === 'signe' || statut === 'attente_retour') setPdfAuto(true);
+            onFait(m, null);
+          }} />
         </div>
       )}
 
