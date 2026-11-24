@@ -1,6 +1,6 @@
 # Rapports periodiques (branche `transfo/rapports-periodiques`, lot D-253)
 
-Redige le 2026-11-24 (`date -u`), depuis `origin/main` = `66e34d6`. Fusion et deploiement : non faits (hors mandat).
+Redige le 2026-11-24 (`date -u`), depuis `origin/main` = `66e34d6`, puis fusion de `origin/main` (merge). Fusion et deploiement : non faits (hors mandat).
 Registres partages (`docs/SIGTB_2.0_DECISIONS.md`, plan maitre, matrice, CLAUDE.md) non modifies : la decision proposee D-253 (section 6) est a y reporter a la fusion.
 
 Mandat global du 2026-11-24, parties 6 (documents, impressions) et 10 (rapports journaliers, hebdomadaires, mensuels et periodiques alimentes par les modules). Jalons : J1 (recette) et J2 (couts), au service de J3 (pilotage).
@@ -87,7 +87,17 @@ Non modifies (consigne) : `src/components/ui/`, shell, tableaux de bord, `androi
 
 ## 5. Controles
 
-CONTROLES_A_COMPLETER
+Executes le 2026-11-24 apres fusion de `origin/main` (`a79feb4`, ergonomie web D-252 et tableaux de bord metiers inclus) :
+
+| Controle | Resultat |
+|---|---|
+| `npm run typecheck` | 0 erreur (baseline 0) |
+| `bash scripts/ci-qualite.sh` | vert : 0 erreur lint, 9 avertissements (baseline 9, aucun ajoute), ordre des migrations conforme (maximum de main 20261226100000), 0 ecriture directe |
+| `npx vitest run` | 99 fichiers, 711 tests verts (2 todo) ; dont 7 nouveaux (`rapports.test.ts`, `rapportsAProduire.test.ts`) |
+| E2E (`E2E_PORT=5495 E2E_OUT_DIR=dist-e2e-rapports`) | 228 verts, 18 ignores (preexistants), 0 echec ; `rapports.spec.ts` : 7 tests dont 2 nouveaux |
+| `bash scripts/rejeu-migrations.sh --tests` (seul, aucun autre conteneur de rejeu) | 171 migrations rejouees, 0 echec ; 118 fichiers pgTAP, 3694 assertions vertes, dont 290 : 32 |
+
+Migration : `20261227090000_rapports_periodiques.sql` (au-dessus de 20261226100000). Les messages « test-results/rejeu-migrations.txt: No such file » du journal de rejeu viennent du nettoyage de `test-results/` par Playwright lance en parallele ; ils ne portent que sur le fichier de detail, le resultat (171 / 0) est lu dans la sortie.
 
 ## 6. Decision proposee D-253 (a reporter dans les registres a la fusion)
 
