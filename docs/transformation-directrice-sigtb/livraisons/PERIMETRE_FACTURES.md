@@ -146,8 +146,8 @@ Fichiers : `src/lib/perimetreFinance.ts` (regle pure, testee), `src/lib/usePerim
 | `npm run typecheck` | 0 erreur (baseline 0) |
 | `bash scripts/ci-qualite.sh` | 0 erreur lint, 12 avertissements (baseline 12), ordre des migrations conforme, 0 ecriture directe |
 | `npx vitest run` | 93 fichiers, 625 tests verts (2 todo), dont la regle d'ouverture de reconciliation d'un compte rattache |
-| E2E ecrans financiers (`E2E_PORT=5481 E2E_OUT_DIR=dist-e2e-perim`) : perimetre-finance, facturation, factures-neemba, suivi-recouvrement, centre-pilotage, contrats-finance, paiements, tableau-de-bord, perimetre-site | 29 verts |
-| `bash scripts/rejeu-migrations.sh --tests` (seul, aucun autre conteneur sigtb-rejeu) | 167 migrations rejouees, 0 echec ; 114 fichiers pgTAP, 3 518 assertions, 0 echec (dont 230 : 61) ; code de sortie 0 (apres corrections de revue ; premiere passe : 166 migrations, 3 504 assertions) |
+| E2E ecrans financiers (`E2E_PORT=5481 E2E_OUT_DIR=dist-e2e-perim`) : perimetre-finance, facturation, factures-neemba, suivi-recouvrement, centre-pilotage, contrats-finance, paiements, tableau-de-bord, perimetre-site | 29 verts (branche et fusion) |
+| `bash scripts/rejeu-migrations.sh --tests`, seul, sur une fusion locale de #223 et #224 au-dessus de `origin/main` (`7fac30b`) | 168 migrations, 0 echec ; 115 fichiers pgTAP, 3 574 assertions, 0 echec (230 : 76, 231 : 41, 215 : 34, 111 : 18) ; code de sortie 0. Passes precedentes sur la branche seule : 166 puis 167 migrations, 3 504 puis 3 518 assertions |
 
 ## 7. Points a relire
 
