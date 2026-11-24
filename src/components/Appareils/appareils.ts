@@ -85,7 +85,32 @@ export const actionPermise = (a: ActionAppareil, ap: Pick<Appareil, 'statut' | '
   }
 };
 
-export const appareilCorrespond = (a: Appareil, q: string) => {
+/** Adresse de l'ecran de reenregistrement d'un appareil (invitation liee a l'appareil, D-220). */
+export const ACTION_REENREGISTRER = 'reenregistrer';
+
+/**
+ * Reenregistrement (invitation avec p_appareil, D-220) : miroir des refus
+ * d'`appareil_creer_invitation`. Permis pour revoque, en_attente et actif
+ * (reinstallation de l'application) ; refuse pour suspendu et remplace.
+ * Renvoie null si permis, sinon l'explication et la marche a suivre.
+ */
+export const refusReenregistrement = (statut: string): string | null => {
+  switch (statut) {
+    case 'revoque': case 'en_attente': case 'actif': return null;
+    case 'suspendu': return 'Appareil suspendu : le serveur refuse son réenregistrement. Réactivez-le d\'abord (action « Réactiver »), puis réenregistrez-le.';
+    case 'remplace': return 'Appareil remplacé : retrait définitif, le serveur refuse son réenregistrement et son identifiant matériel reste réservé à cette fiche. Une remise en service exige une décision consignée.';
+    default: return `Statut « ${statut} » inconnu : réenregistrement non proposé.`;
+  }
+};
+
+/** Libelle pre-rempli de l'invitation : celui de la derniere invitation de l'appareil, sinon son identifiant materiel. */
+export const libelleReenregistrement = (ap: Pick<Appareil, 'identifiant_materiel'>, derniereInvitation: string | null | undefined): string =>
+  (derniereInvitation ?? '').trim() || ap.identifiant_materiel;
+
+/** Filtre de la liste des appareils revoques (encadre de l'invitation d'un nouvel appareil). */
+export const REQUETE_REVOQUES: Record<string, string> = { 'f.statut': 'revoque' };
+
+export const appareilCorrespond =(a: Appareil, q: string) => {
   const t = q.trim().toLowerCase();
   return !t || [a.identifiant_materiel, a.model, a.numero_serie, a.immatriculation, a.site_nom]
     .some((v) => (v ?? '').toLowerCase().includes(t));
