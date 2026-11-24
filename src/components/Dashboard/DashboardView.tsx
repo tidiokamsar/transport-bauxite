@@ -7,15 +7,18 @@ import { TonnageProvisoireRetenu } from '../Pilotage/TonnageProvisoireRetenu';
 import { PanneauCyclesFlotte } from '../Cycles/PanneauCyclesFlotte';
 import { useSite } from '../../contexts/SiteContext';
 import { Embleme, NOM_PRODUIT } from '../Brand/Marque';
-import { Panneau, Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
-import { BadgeVerite, TonnageVerite } from '../ui/Verite';
+import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
+import { BadgeVerite } from '../ui/Verite';
+import { TableauParRole } from './TableauParRole';
+import { DerniersVoyages } from './DerniersVoyages';
+import { useFiltresTdb } from './useFiltresTdb';
 import { Anneau, BarresProduction, Donut } from './Graphiques';
 import { chargerTonnages, type TonnageVoyage } from '../../lib/tonnage';
 import type { PositionAffichee } from './CarteFlotte';
 // La carte (Leaflet) est chargee seulement quand le panneau s'affiche.
 const CarteFlotte = lazy(() => import('./CarteFlotte').then((m) => ({ default: m.CarteFlotte })));
 import {
-  bilanVoyages, debutJour, disponibilite, formatNombre, repartitionFlotte, tonnageVoyage,
+  bilanVoyages, debutJour, disponibilite, formatNombre, repartitionFlotte,
   tonnesParHeure, variation, type VoyageTermine,
 } from './indicateurs';
 import { fenetreJournee, totalJournee, type ObjectifRealise, type ShiftHoraire } from '../Planning/plan';
@@ -37,20 +40,6 @@ interface Vehicule {
 
 interface Voyage extends VoyageTermine {
   id: string;
-}
-
-interface DernierVoyage {
-  id: string;
-  reference: string | null;
-  vehicle_id: string | null;
-  departure_site_id: string | null;
-  arrival_site_id: string | null;
-  accepted_tonnage: number | null;
-  net_weight_reception: number | null;
-  tonnage_source?: number | null;
-  /** Niveau du tonnage (retenu, provisoire, exclu, sans_poids), source unique D-192. */
-  tonnage_nature?: string;
-  status: string;
 }
 
 interface Alerte {
@@ -83,7 +72,6 @@ interface Donnees {
   vehicules: Vehicule[] | null;
   voyages: Voyage[] | null;
   enCours: { vehicle_id: string | null }[] | null;
-  derniers: DernierVoyage[] | null;
   /** Indicateurs du jour et de la veille calcules par le serveur (D-057, D-068). */
   kpi: Indicateur[] | null;
   kpiVeille: Indicateur[] | null;
@@ -93,13 +81,6 @@ interface Donnees {
   shifts: ShiftHoraire[];
   heure: Date;
 }
-
-const STATUT_VOYAGE: Record<string, { libelle: string; teinte: TeintePuce }> = {
-  planned: { libelle: 'Planifié', teinte: 'gris' },
-  in_progress: { libelle: 'En cours', teinte: 'bleu' },
-  completed: { libelle: 'Livré', teinte: 'vert' },
-  cancelled: { libelle: 'Annulé', teinte: 'rouge' },
-};
 
 const ymd = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -166,6 +147,7 @@ const Tuile = ({
 
 export const DashboardView = () => {
   const { siteId, sites } = useSite();
+  const { f, changer } = useFiltresTdb();
   const [donnees, setDonnees] = useState<Donnees | null>(null);
 
   const charger = useCallback(async () => {
@@ -182,11 +164,6 @@ export const DashboardView = () => {
       .gte('actual_arrival_time', hier.toISOString())
       .lt('actual_arrival_time', demain.toISOString());
     let qEnCours = supabase.from('trips').select('vehicle_id').eq('status', 'in_progress');
-    let qDerniers = supabase
-      .from('trips')
-      .select('id, reference, vehicle_id, departure_site_id, arrival_site_id, accepted_tonnage, net_weight_reception, status')
-      .order('created_at', { ascending: false })
-      .limit(5);
     let qObjectifs = supabase.from('v_realisation_objectifs').select('site_id, shift_id, tonnes_cible, tonnes_livrees').eq('date_plan', ymd(maintenant));
     if (siteId) {
       qVehicules = qVehicules.eq('site_id', siteId);
@@ -195,15 +172,13 @@ export const DashboardView = () => {
     if (filtreVoyages) {
       qVoyages = qVoyages.or(filtreVoyages);
       qEnCours = qEnCours.or(filtreVoyages);
-      qDerniers = qDerniers.or(filtreVoyages);
     }
     const kpi = (jour: Date) => supabase.rpc('indicateurs_pilotage', { p_debut: ymd(jour), p_fin: ymd(jour), p_site: siteId || null });
 
-    const [rV, rT, rE, rD, rK, rKV, rA, rP, rO, rS] = await Promise.all([
+    const [rV, rT, rE, rK, rKV, rA, rP, rO, rS] = await Promise.all([
       qVehicules,
       qVoyages,
       qEnCours,
-      qDerniers,
       kpi(maintenant),
       kpi(hier),
       // Alertes calculees par le serveur a la lecture (D-068), puis lues ; memes
@@ -219,10 +194,9 @@ export const DashboardView = () => {
 
     // Tonnage de chaque voyage lu a la source unique (D-192).
     const voyagesLus = resultat<Voyage[]>(rT, 'Voyages');
-    const derniersLus = resultat<DernierVoyage[]>(rD, 'Derniers voyages');
     let tonnages = new Map<string, TonnageVoyage>();
     try {
-      tonnages = await chargerTonnages([...(voyagesLus ?? []), ...(derniersLus ?? [])].map((v) => v.id));
+      tonnages = await chargerTonnages((voyagesLus ?? []).map((v) => v.id));
     } catch { /* source illisible : repli sur les colonnes du voyage, signale par la provenance */ }
     const avecTonnage = <T extends { id: string }>(l: T[] | null): T[] | null =>
       l ? l.map((v) => (tonnages.has(v.id) ? { ...v, tonnage_source: tonnages.get(v.id)!.valeur, tonnage_nature: tonnages.get(v.id)!.niveau } : v)) : l;
@@ -231,7 +205,6 @@ export const DashboardView = () => {
       vehicules: resultat<Vehicule[]>(rV, 'Véhicules'),
       voyages: avecTonnage(voyagesLus),
       enCours: resultat<{ vehicle_id: string | null }[]>(rE, 'Voyages en cours'),
-      derniers: avecTonnage(derniersLus),
       kpi: resultat<Indicateur[]>(rK, 'Indicateurs du jour'),
       kpiVeille: resultat<Indicateur[]>(rKV, 'Indicateurs de la veille'),
       alertes: resultat<Alerte[]>(rA, 'Alertes'),
@@ -348,6 +321,9 @@ export const DashboardView = () => {
           <Embleme className="hidden h-14 w-14 flex-shrink-0 rounded-2xl opacity-90 shadow-xl 2xl:block" />
         </div>
       </section>
+
+      {/* Vue par role (D-223 proposee) : filtres periode, site, engin dans l'adresse */}
+      <TableauParRole />
 
       {/* Tonnage du jour en deux colonnes (D-149, I7) */}
       <Panneau titre="Tonnage du jour : provisoire et retenu"><TonnageProvisoireRetenu debut={jourTexte} fin={jourTexte} site={siteId || ''} /></Panneau>
@@ -491,40 +467,8 @@ export const DashboardView = () => {
           <Provenance source="statut des véhicules et voyages en cours" heure={donnees.heure} />
         </Panneau>
 
-        <Panneau titre="Derniers voyages" className="xl:col-span-5">
-          {!donnees.derniers || donnees.derniers.length === 0 ? (
-            <SansDonnees detail="Aucun voyage enregistré." />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-bordure text-left text-texte-3">
-                    <th className="py-2 font-medium">Voyage</th>
-                    <th className="py-2 font-medium">Véhicule</th>
-                    <th className="py-2 font-medium">Origine → Destination</th>
-                    <th className="py-2 text-right font-medium">Tonnage</th>
-                    <th className="py-2 pl-3 font-medium">Statut</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {donnees.derniers.map((v) => {
-                    const statut = STATUT_VOYAGE[v.status] ?? { libelle: v.status, teinte: 'gris' as const };
-                    const t = tonnageVoyage(v);
-                    return (
-                      <tr key={v.id} className="border-b border-bordure/60 last:border-0">
-                        <td className="py-2.5 font-medium text-texte">{v.reference ?? '—'}</td>
-                        <td className="py-2.5 text-texte-2">{calculs.immat.get(v.vehicle_id ?? '') ?? '—'}</td>
-                        <td className="py-2.5 text-texte-2">{nomSite(v.departure_site_id)} → {nomSite(v.arrival_site_id)}</td>
-                        <td className="py-2.5 text-right">{t === null && !v.tonnage_nature ? <span className="text-texte-3">—</span> : <TonnageVerite valeur={t} nature={v.tonnage_nature ?? 'provisoire'} />}</td>
-                        <td className="py-2.5 pl-3"><Puce teinte={statut.teinte}>{statut.libelle}</Puce></td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Panneau>
+        <DerniersVoyages className="xl:col-span-5" debut={f.debut} fin={f.fin} site={f.site} engin={f.engin} page={f.page}
+          onPage={(page) => changer({ page })} nomSite={nomSite} />
 
         <Panneau titre={`Alertes & Événements${donnees.alertes?.length ? ` (${donnees.alertes.length})` : ''}`} className="xl:col-span-3">
           {!donnees.alertes || donnees.alertes.length === 0 ? (

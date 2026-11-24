@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { exportToCSV, imprimerTableau } from '../../lib/exports';
 import { Panneau, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
 import { SANS_SITE } from '../ui/referentiels';
+import { naviguer, useRoute } from '../ui/routeur';
 import {
   comparerIndicateurs, FIABILITE, jourIso, lignesExport, lignesExportComparaison, PRUDENCE, TONNAGE_NON_DEFINITIF, type Indicateur,
 } from './pilotage';
@@ -14,7 +15,7 @@ import { ChaineIntegree, TraceabiliteIndicateur } from './ChaineIntegree';
 // le serveur, chacun avec sa source, sa periode, sa fiabilite et son heure de
 // calcul. Filtres site, shift, vehicule et partenaire ; comparaison de deux
 // periodes avec ecart et prudence. Un indicateur sans donnees l'affiche ;
-// aucun chiffre n'est estime.
+// aucun chiffre n'est estime. Filtres conserves dans l'adresse (D-223).
 
 interface Lib { id: string; libelle: string }
 
@@ -23,15 +24,37 @@ const valeurTexte = (i: Indicateur | null) => (!i || i.valeur === null ? 'Sans d
 const CHAMP = 'ml-1 rounded border border-stone-300 px-2 py-1';
 
 export const CentrePilotageView = () => {
-  const [debut, setDebut] = useState(() => { const d = new Date(); d.setDate(1); return jourIso(d); });
-  const [fin, setFin] = useState(() => jourIso(new Date()));
-  const [comparer, setComparer] = useState(false);
-  const [debutA, setDebutA] = useState(() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return jourIso(d); });
-  const [finA, setFinA] = useState(() => { const d = new Date(); d.setDate(0); return jourIso(d); });
-  const [site, setSite] = useState('');
-  const [shift, setShift] = useState('');
-  const [vehicule, setVehicule] = useState('');
-  const [partenaire, setPartenaire] = useState('');
+  // Filtres dans l'adresse (D-223 proposee) : partageables, conserves au
+  // retour sur l'ecran ; une valeur illisible est ignoree (defaut).
+  const route = useRoute();
+  const q = route.requete;
+  const defauts = useMemo(() => {
+    const d = new Date(); const premier = new Date(d.getFullYear(), d.getMonth(), 1);
+    return { debut: jourIso(premier), fin: jourIso(d),
+      debutA: jourIso(new Date(d.getFullYear(), d.getMonth() - 1, 1)), finA: jourIso(new Date(d.getFullYear(), d.getMonth(), 0)) };
+  }, []);
+  const jour = (v: string | undefined, defaut: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : defaut);
+  const debut = jour(q.du, defauts.debut);
+  const fin = jour(q.au, defauts.fin);
+  const comparer = q.comparer === '1';
+  const debutA = jour(q.adu, defauts.debutA);
+  const finA = jour(q.aau, defauts.finA);
+  const site = q.site ?? '';
+  const shift = q.shift ?? '';
+  const vehicule = q.engin ?? '';
+  const partenaire = q.partenaire ?? '';
+  const ecrire = (m: Record<string, string>) => naviguer({ vue: route.vue, mode: 'liste', requete: {
+    ...q, du: debut, au: fin, comparer: comparer ? '1' : '', adu: comparer ? debutA : '', aau: comparer ? finA : '',
+    site, shift, engin: vehicule, partenaire, ...m } }, { remplacer: true });
+  const setDebut = (v: string) => ecrire({ du: v });
+  const setFin = (v: string) => ecrire({ au: v });
+  const setComparer = (v: boolean) => ecrire({ comparer: v ? '1' : '', adu: v ? debutA : '', aau: v ? finA : '' });
+  const setDebutA = (v: string) => ecrire({ adu: v });
+  const setFinA = (v: string) => ecrire({ aau: v });
+  const setSite = (v: string) => ecrire({ site: v });
+  const setShift = (v: string) => ecrire({ shift: v });
+  const setVehicule = (v: string) => ecrire({ engin: v });
+  const setPartenaire = (v: string) => ecrire({ partenaire: v });
   const [sites, setSites] = useState<Lib[]>([]);
   const [sitesLus, setSitesLus] = useState(false);
   const [shifts, setShifts] = useState<Lib[]>([]);
