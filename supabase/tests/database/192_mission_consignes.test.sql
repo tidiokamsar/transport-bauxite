@@ -1,5 +1,5 @@
 -- Tests (D-215) : mission de la tablette, consignes du dispatch au chauffeur avec
--- accuse de lecture, demande d'assistance (migration 20261229090000_mission_consignes_chauffeur).
+-- accuse de lecture, demande d'assistance (migration 20261230090000_mission_consignes_chauffeur).
 -- Droits (fonctions appareil_* fermees aux appels directs), perimetre du bureau
 -- (voyage, site du poste, jamais le site du camion), lecture limitee au camion de
 -- la tablette, idempotence de l'accuse, aucune valeur inventee. Tout est annule en fin.
