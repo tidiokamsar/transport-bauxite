@@ -38,6 +38,11 @@
      unites, moments, voyages recents du camion associe), avec l'heure du
      serveur.
 
+  Les quatre saisies ne sont executables que par service_role : la tablette
+  les atteint par appareil_synchroniser seulement (garde de version D-210,
+  archive sync_mobile_operations) ; aucun appel RPC direct. Nombres non finis
+  (NaN, Infinity) refuses ; un client_id deja employe pour un autre type est
+  un conflit (23505).
   SECURITY DEFINER, search_path vide ; jeton exige (28000 sinon), appareil
   actif, camion associe (P0001 sinon) ; site = site du camion.
   Additive et idempotente (rejouee deux fois).
@@ -94,7 +99,7 @@ BEGIN
     RAISE EXCEPTION 'parametre_manquant : client_id requis' USING ERRCODE = '22023';
   END IF;
   v_emetteur := 'appareil:' || d.id::text;
-  SELECT e.id INTO v_id FROM public.evenements_operationnels e WHERE e.emetteur = v_emetteur AND e.client_id = p_client_id::text;
+  v_id := public.terrain_saisie_existante(p_client_id, p_type);
   IF v_id IS NOT NULL THEN
     RETURN v_id;
   END IF;
@@ -117,7 +122,7 @@ BEGIN
   IF p_latitude IS NOT NULL AND p_position_capture_le IS NULL THEN
     RAISE EXCEPTION 'parametre_manquant : heure de capture de la position requise avec la position' USING ERRCODE = '22023';
   END IF;
-  IF p_precision_m IS NOT NULL AND p_precision_m < 0 THEN
+  IF NOT public.terrain_nombre_fini(p_precision_m) OR (p_precision_m IS NOT NULL AND p_precision_m < 0) THEN
     RAISE EXCEPTION 'corps_invalide : precision negative' USING ERRCODE = '22023';
   END IF;
 
@@ -152,7 +157,7 @@ BEGIN
   ON CONFLICT (emetteur, client_id) WHERE client_id IS NOT NULL DO NOTHING
   RETURNING id INTO v_id;
   IF v_id IS NULL THEN
-    SELECT e.id INTO v_id FROM public.evenements_operationnels e WHERE e.emetteur = v_emetteur AND e.client_id = p_client_id::text;
+    v_id := public.terrain_saisie_existante(p_client_id, p_type);
     RETURN v_id;
   END IF;
   PERFORM public.evenement_journaliser(v_id, 'creation', NULL,
@@ -168,7 +173,8 @@ GRANT EXECUTE ON FUNCTION public.terrain_saisie_creer(text, uuid, timestamptz, t
 
 -- Saisie deja recue pour ce client_id (idempotence avant tout controle de valeur).
 -- Le jeton est controle en premier, toujours (28000 avant tout refus de valeur).
-CREATE OR REPLACE FUNCTION public.terrain_saisie_existante(p_client_id uuid)
+-- Un client_id deja employe pour un AUTRE type est un conflit (23505), jamais un renvoi.
+CREATE OR REPLACE FUNCTION public.terrain_saisie_existante(p_client_id uuid, p_type text)
 RETURNS uuid
 LANGUAGE plpgsql
 STABLE
@@ -177,18 +183,33 @@ SET search_path = ''
 AS $$
 DECLARE
   d public.iot_devices := public.gps_appareil_requete();
-  v_id uuid;
+  v_id uuid; v_type text;
 BEGIN
   IF p_client_id IS NULL THEN
     RAISE EXCEPTION 'parametre_manquant : client_id requis' USING ERRCODE = '22023';
   END IF;
-  SELECT e.id INTO v_id FROM public.evenements_operationnels e
+  SELECT e.id, e.type INTO v_id, v_type FROM public.evenements_operationnels e
    WHERE e.emetteur = 'appareil:' || d.id::text AND e.client_id = p_client_id::text;
+  IF v_id IS NOT NULL AND v_type IS DISTINCT FROM p_type THEN
+    RAISE EXCEPTION 'client_id_conflit : client_id deja employe pour une saisie de type %', v_type USING ERRCODE = '23505';
+  END IF;
   RETURN v_id;
 END;
 $$;
-REVOKE EXECUTE ON FUNCTION public.terrain_saisie_existante(uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.terrain_saisie_existante(uuid) TO service_role;
+REVOKE EXECUTE ON FUNCTION public.terrain_saisie_existante(uuid, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.terrain_saisie_existante(uuid, text) TO service_role;
+
+-- Nombre fini : NULL, ou ni NaN ni +/-Infinity (numeric les admet ; `NaN <= 0` est faux).
+CREATE OR REPLACE FUNCTION public.terrain_nombre_fini(n numeric)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+SET search_path = ''
+AS $$
+  SELECT n IS NULL OR (n <> 'NaN'::numeric AND n <> 'Infinity'::numeric AND n <> '-Infinity'::numeric);
+$$;
+REVOKE EXECUTE ON FUNCTION public.terrain_nombre_fini(numeric) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.terrain_nombre_fini(numeric) TO service_role;
 
 -- Texte court saisi (numero de ticket, de bon) : 1 a 50 caracteres imprimables.
 CREATE OR REPLACE FUNCTION public.terrain_reference_valide(p_texte text)
@@ -219,7 +240,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-  v_id uuid := public.terrain_saisie_existante(p_client_id);
+  v_id uuid := public.terrain_saisie_existante(p_client_id, 'ticket_pesee');
   v_numero text := btrim(coalesce(p_numero_ticket, ''));
   v_unite text := lower(btrim(coalesce(p_unite_poids, '')));
   v_donnees jsonb; v_incoherences jsonb := '[]'::jsonb; v_camion uuid;
@@ -232,6 +253,9 @@ BEGIN
   END IF;
   IF v_unite NOT IN ('kg', 't') THEN
     RAISE EXCEPTION 'corps_invalide : unite de poids kg ou t requise' USING ERRCODE = '22023';
+  END IF;
+  IF NOT (public.terrain_nombre_fini(p_poids_net) AND public.terrain_nombre_fini(p_poids_brut) AND public.terrain_nombre_fini(p_tare)) THEN
+    RAISE EXCEPTION 'poids_invalide : poids non fini (NaN ou Infinity) refuse' USING ERRCODE = '22023';
   END IF;
   IF (p_poids_net IS NOT NULL AND p_poids_net <= 0) OR (p_poids_brut IS NOT NULL AND p_poids_brut <= 0)
      OR (p_tare IS NOT NULL AND p_tare <= 0) THEN
@@ -277,10 +301,10 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-  v_id uuid := public.terrain_saisie_existante(p_client_id);
+  v_id uuid := public.terrain_saisie_existante(p_client_id, 'releve_compteur');
   v_unite text := lower(btrim(coalesce(p_unite, '')));
   v_moment text := lower(btrim(coalesce(p_moment, '')));
-  v_camion uuid; v_prec numeric; v_incoherences jsonb := '[]'::jsonb; v_donnees jsonb;
+  v_camion uuid; v_prec numeric; v_suiv numeric; v_incoherences jsonb := '[]'::jsonb; v_donnees jsonb;
 BEGIN
   IF v_id IS NOT NULL THEN
     RETURN v_id;
@@ -291,11 +315,12 @@ BEGIN
   IF v_moment NOT IN ('prise_de_poste', 'fin_de_poste', 'plein_carburant', 'autre') THEN
     RAISE EXCEPTION 'corps_invalide : moment du releve inconnu (%)', p_moment USING ERRCODE = '22023';
   END IF;
-  IF p_valeur IS NULL OR p_valeur < 0 THEN
-    RAISE EXCEPTION 'valeur_invalide : valeur du compteur requise, positive ou nulle' USING ERRCODE = '22023';
+  IF p_valeur IS NULL OR NOT public.terrain_nombre_fini(p_valeur) OR p_valeur < 0 THEN
+    RAISE EXCEPTION 'valeur_invalide : valeur du compteur requise, finie, positive ou nulle' USING ERRCODE = '22023';
   END IF;
   v_camion := public.gps_camion_a((public.gps_appareil_requete()).id, coalesce(p_capture_le, now()));
   IF v_camion IS NOT NULL AND p_capture_le IS NOT NULL THEN
+    -- Releves arrives dans le desordre (file hors ligne) : comparaison au precedent ET au suivant.
     SELECT (e.donnees ->> 'valeur')::numeric INTO v_prec
       FROM public.evenements_operationnels e
      WHERE e.type = 'releve_compteur' AND e.vehicle_id = v_camion AND e.donnees ->> 'unite' = v_unite
@@ -304,9 +329,18 @@ BEGIN
     IF v_prec IS NOT NULL AND p_valeur < v_prec THEN
       v_incoherences := v_incoherences || to_jsonb('compteur_inferieur_au_releve_precedent'::text);
     END IF;
+    SELECT (e.donnees ->> 'valeur')::numeric INTO v_suiv
+      FROM public.evenements_operationnels e
+     WHERE e.type = 'releve_compteur' AND e.vehicle_id = v_camion AND e.donnees ->> 'unite' = v_unite
+       AND e.statut NOT IN ('rejete', 'doublon') AND e.capture_le > p_capture_le
+     ORDER BY e.capture_le ASC LIMIT 1;
+    IF v_suiv IS NOT NULL AND p_valeur > v_suiv THEN
+      v_incoherences := v_incoherences || to_jsonb('compteur_superieur_au_releve_suivant'::text);
+    END IF;
   END IF;
   v_donnees := jsonb_strip_nulls(jsonb_build_object('unite', v_unite, 'valeur', p_valeur, 'moment', v_moment,
-    'valeur_precedente', CASE WHEN v_prec IS NOT NULL AND p_valeur < v_prec THEN v_prec END, 'incoherences', v_incoherences));
+    'valeur_precedente', CASE WHEN v_prec IS NOT NULL AND p_valeur < v_prec THEN v_prec END,
+    'valeur_suivante', CASE WHEN v_suiv IS NOT NULL AND p_valeur > v_suiv THEN v_suiv END, 'incoherences', v_incoherences));
   RETURN public.terrain_saisie_creer('releve_compteur', p_client_id, p_capture_le, p_description, v_donnees,
     p_latitude, p_longitude, p_precision_m, p_position_capture_le, p_trip_id, p_driver_id);
 END;
@@ -325,12 +359,15 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-  v_id uuid := public.terrain_saisie_existante(p_client_id);
+  v_id uuid := public.terrain_saisie_existante(p_client_id, 'reception_carburant');
   v_bon text := nullif(btrim(coalesce(p_numero_bon, '')), '');
   v_unite text := nullif(lower(btrim(coalesce(p_unite_compteur, ''))), '');
 BEGIN
   IF v_id IS NOT NULL THEN
     RETURN v_id;
+  END IF;
+  IF NOT (public.terrain_nombre_fini(p_litres) AND public.terrain_nombre_fini(p_compteur)) THEN
+    RAISE EXCEPTION 'valeur_invalide : nombre non fini (NaN ou Infinity) refuse' USING ERRCODE = '22023';
   END IF;
   IF p_litres IS NULL OR p_litres <= 0 THEN
     RAISE EXCEPTION 'valeur_invalide : litres recus requis, strictement positifs' USING ERRCODE = '22023';
@@ -366,7 +403,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-  v_id uuid := public.terrain_saisie_existante(p_client_id);
+  v_id uuid := public.terrain_saisie_existante(p_client_id, 'immobilisation_' || lower(btrim(coalesce(p_phase, ''))));
   v_phase text := lower(btrim(coalesce(p_phase, '')));
   v_cause text := nullif(lower(btrim(coalesce(p_cause, ''))), '');
   v_camion uuid; v_dernier text; v_incoherences jsonb := '[]'::jsonb; v_ouverte boolean;
@@ -411,8 +448,10 @@ BEGIN
     'public.appareil_declarer_releve_compteur(uuid, timestamptz, text, numeric, text, text, double precision, double precision, numeric, timestamptz, uuid, uuid)',
     'public.appareil_declarer_reception_carburant(uuid, timestamptz, numeric, text, numeric, text, text, double precision, double precision, numeric, timestamptz, uuid, uuid)',
     'public.appareil_declarer_immobilisation(uuid, text, timestamptz, text, text, double precision, double precision, numeric, timestamptz, uuid)'] LOOP
-    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', f);
-    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO anon, authenticated, service_role', f);
+    -- Aucun appel RPC direct (revue M-2) : seulement par appareil_synchroniser (garde de version D-210,
+    -- archive sync_mobile_operations). L'APK n'appelle ces fonctions que par la porte (Routes.kt).
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated', f);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f);
   END LOOP;
 END $$;
 

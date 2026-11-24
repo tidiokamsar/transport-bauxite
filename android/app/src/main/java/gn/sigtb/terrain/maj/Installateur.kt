@@ -37,6 +37,9 @@ class Installateur(private val context: Context, private val etat: DepotEtat) {
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
+        // Aucune redirection suivie (revue M-5) : l'APK ne vient que de l'adresse controlee.
+        .followRedirects(false)
+        .followSslRedirects(false)
         .build()
 
     private fun dossier(): File = File(context.filesDir, "maj").apply { mkdirs() }

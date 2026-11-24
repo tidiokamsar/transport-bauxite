@@ -9,7 +9,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 
-SELECT plan(48);
+SELECT plan(57);
 
 CREATE FUNCTION pg_temp.tablette(p_jeton text) RETURNS void
 LANGUAGE sql AS $$
@@ -57,13 +57,18 @@ SELECT is((SELECT array_agg(fonction ORDER BY fonction) FROM public.sync_operati
               AND NOT ('22023' = ANY (codes_conflit))),
   ARRAY['appareil_declarer_immobilisation', 'appareil_declarer_reception_carburant', 'appareil_declarer_releve_compteur', 'appareil_declarer_ticket_pesee'],
   'liste blanche : quatre saisies, appareil seulement, valeur refusee = refus (pas d''arbitrage)');
-SELECT ok(has_function_privilege('anon', 'public.appareil_declarer_ticket_pesee(uuid, timestamptz, text, text, numeric, numeric, numeric, text, double precision, double precision, numeric, timestamptz, uuid, uuid)', 'EXECUTE')
+SELECT ok(NOT has_function_privilege('anon', 'public.appareil_declarer_ticket_pesee(uuid, timestamptz, text, text, numeric, numeric, numeric, text, double precision, double precision, numeric, timestamptz, uuid, uuid)', 'EXECUTE')
+          AND NOT has_function_privilege('authenticated', 'public.appareil_declarer_releve_compteur(uuid, timestamptz, text, numeric, text, text, double precision, double precision, numeric, timestamptz, uuid, uuid)', 'EXECUTE')
+          AND NOT has_function_privilege('anon', 'public.appareil_declarer_reception_carburant(uuid, timestamptz, numeric, text, numeric, text, text, double precision, double precision, numeric, timestamptz, uuid, uuid)', 'EXECUTE')
+          AND NOT has_function_privilege('anon', 'public.appareil_declarer_immobilisation(uuid, text, timestamptz, text, text, double precision, double precision, numeric, timestamptz, uuid)', 'EXECUTE')
           AND has_function_privilege('anon', 'public.appareil_listes_terrain()', 'EXECUTE')
+          AND has_function_privilege('anon', 'public.appareil_synchroniser(jsonb)', 'EXECUTE')
           AND NOT has_function_privilege('anon', 'public.terrain_saisie_creer(text, uuid, timestamptz, text, jsonb, double precision, double precision, numeric, timestamptz, uuid, uuid)', 'EXECUTE')
           AND NOT has_function_privilege('authenticated', 'public.terrain_saisie_creer(text, uuid, timestamptz, text, jsonb, double precision, double precision, numeric, timestamptz, uuid, uuid)', 'EXECUTE')
-          AND NOT has_function_privilege('authenticated', 'public.terrain_saisie_existante(uuid)', 'EXECUTE')
+          AND NOT has_function_privilege('authenticated', 'public.terrain_saisie_existante(uuid, text)', 'EXECUTE')
+          AND NOT has_function_privilege('anon', 'public.terrain_nombre_fini(numeric)', 'EXECUTE')
           AND NOT has_function_privilege('anon', 'public.terrain_causes_immobilisation()', 'EXECUTE'),
-  'fonctions de la tablette ouvertes au jeton ; creation interne fermee aux roles d''API');
+  'saisies seulement par la porte appareil_synchroniser (aucun appel RPC direct) ; listes au jeton ; internes fermees');
 SELECT is((SELECT count(*)::int FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
             AND p.proname IN ('appareil_declarer_ticket_pesee', 'appareil_declarer_releve_compteur', 'appareil_declarer_reception_carburant',
                               'appareil_declarer_immobilisation', 'terrain_saisie_creer', 'terrain_saisie_existante', 'appareil_listes_terrain')
@@ -78,14 +83,20 @@ SELECT ok((SELECT bool_and(pg_get_constraintdef(c.oid) LIKE '%''' || x.code || '
   'causes proposees = valeurs admises par immobilisations.cause');
 
 -- 2. Jeton et association -----------------------------------------------------------------------
+-- Les saisies sont appelees ici comme par la porte (role proprietaire), le jeton etant
+-- lu dans les en-tetes ; le role anon ne peut pas les appeler directement.
 SELECT pg_temp.tablette(NULL);
-SET LOCAL ROLE anon;
 SELECT throws_ok($$SELECT public.appareil_declarer_ticket_pesee(gen_random_uuid(), now(), 'T1', 't', 30)$$, '28000', NULL, 'ticket sans jeton : refus 28000');
+SET LOCAL ROLE anon;
 SELECT throws_ok($$SELECT public.appareil_listes_terrain()$$, '28000', NULL, 'listes sans jeton : refus 28000');
+SELECT pg_temp.tablette('jeton-tablette-d221-0001');
+SELECT throws_ok($$SELECT public.appareil_declarer_ticket_pesee(gen_random_uuid(), now(), 'T1', 't', 30)$$, '42501', NULL,
+  'appel RPC direct par anon refuse, meme avec jeton (garde de version et archive de la porte)');
 SELECT pg_temp.tablette('jeton-tablette-d221-0002');
+SELECT throws_ok($$SELECT public.appareil_listes_terrain()$$, 'P0001', NULL, 'listes : tablette sans camion refusee');
+RESET ROLE;
 SELECT throws_ok($$SELECT public.appareil_declarer_releve_compteur(gen_random_uuid(), now(), 'km', 1000, 'prise_de_poste')$$, 'P0001', NULL,
   'tablette sans camion : refus appareil_non_associe');
-SELECT throws_ok($$SELECT public.appareil_listes_terrain()$$, 'P0001', NULL, 'listes : tablette sans camion refusee');
 
 -- 3. Ticket de pesee ------------------------------------------------------------------------------
 SELECT pg_temp.tablette('jeton-tablette-d221-0001');
@@ -94,6 +105,12 @@ SELECT set_config('t.ticket', public.appareil_declarer_ticket_pesee(current_sett
   38.5, 52.5, 14, 'Pont bascule 2', 7.6, -8.4, 5, now() - interval '10 minutes', '00000000-0000-4000-d221-0000000000f1')::text, true);
 SELECT is(public.appareil_declarer_ticket_pesee(current_setting('t.client')::uuid, now(), 'AUTRE', 't', 1),
   current_setting('t.ticket')::uuid, 'idempotence : meme client_id, meme evenement, valeurs du renvoi ignorees');
+SELECT throws_ok($$SELECT public.appareil_declarer_releve_compteur(current_setting('t.client')::uuid, now(), 'km', 10, 'autre')$$, '23505', NULL,
+  'client_id deja employe pour un autre type : conflit, jamais l''evenement d''un autre type');
+SELECT throws_ok($$SELECT public.appareil_declarer_ticket_pesee(gen_random_uuid(), now(), 'T3', 't', 'NaN'::numeric)$$, '22023', NULL,
+  'poids NaN refuse');
+SELECT throws_ok($$SELECT public.appareil_declarer_ticket_pesee(gen_random_uuid(), now(), 'T3', 't', NULL, 'Infinity'::numeric, 14)$$, '22023', NULL,
+  'brut infini refuse');
 SELECT throws_ok($$SELECT public.appareil_declarer_ticket_pesee(gen_random_uuid(), now(), '', 't', 30)$$, '22023', NULL, 'numero de ticket requis');
 SELECT throws_ok($$SELECT public.appareil_declarer_ticket_pesee(gen_random_uuid(), now(), 'T2', 'lb', 30)$$, '22023', NULL, 'unite de poids inconnue refusee');
 SELECT throws_ok($$SELECT public.appareil_declarer_ticket_pesee(gen_random_uuid(), now(), 'T2', 't')$$, '22023', NULL, 'aucun poids : refus');
@@ -126,13 +143,16 @@ SELECT is((SELECT count(*)::int FROM public.evenements_operationnels_journal WHE
 
 -- 4. Releve de compteur ---------------------------------------------------------------------------
 SELECT pg_temp.tablette('jeton-tablette-d221-0001');
-SET LOCAL ROLE anon;
 SELECT set_config('t.km1', public.appareil_declarer_releve_compteur(gen_random_uuid(), now() - interval '90 minutes', 'km', 120500, 'prise_de_poste')::text, true);
 SELECT set_config('t.km2', public.appareil_declarer_releve_compteur(gen_random_uuid(), now() - interval '30 minutes', 'KM', 120450, 'fin_de_poste')::text, true);
 SELECT set_config('t.h1', public.appareil_declarer_releve_compteur(gen_random_uuid(), now() - interval '20 minutes', 'heure', 3000, 'autre')::text, true);
 SELECT throws_ok($$SELECT public.appareil_declarer_releve_compteur(gen_random_uuid(), now(), 'mile', 10, 'autre')$$, '22023', NULL, 'unite inconnue refusee');
 SELECT throws_ok($$SELECT public.appareil_declarer_releve_compteur(gen_random_uuid(), now(), 'km', -5, 'autre')$$, '22023', NULL, 'compteur negatif refuse');
 SELECT throws_ok($$SELECT public.appareil_declarer_releve_compteur(gen_random_uuid(), now(), 'km', 5, 'pause')$$, '22023', NULL, 'moment inconnu refuse');
+SELECT throws_ok($$SELECT public.appareil_declarer_releve_compteur(gen_random_uuid(), now(), 'km', 'Infinity'::numeric, 'autre')$$, '22023', NULL,
+  'compteur infini refuse');
+-- Releve arrive apres coup (file hors ligne), capture entre km1 et km2, valeur superieure a km2.
+SELECT set_config('t.km3', public.appareil_declarer_releve_compteur(gen_random_uuid(), now() - interval '60 minutes', 'km', 120600, 'autre')::text, true);
 RESET ROLE;
 SELECT ok((SELECT donnees = '{"unite": "km", "valeur": 120500, "moment": "prise_de_poste"}'::jsonb FROM pg_temp.ev(current_setting('t.km1'))),
   'releve : unite, valeur et moment saisis');
@@ -140,12 +160,17 @@ SELECT ok((SELECT (donnees ->> 'valeur')::numeric = 120450 AND (donnees ->> 'val
              AND donnees -> 'incoherences' ? 'compteur_inferieur_au_releve_precedent' FROM pg_temp.ev(current_setting('t.km2'))),
   'baisse du compteur consignee avec la valeur precedente, valeur saisie conservee');
 SELECT ok((SELECT NOT (donnees ? 'incoherences') FROM pg_temp.ev(current_setting('t.h1'))), 'heures : comparees aux seules heures');
+SELECT ok((SELECT donnees -> 'incoherences' = '["compteur_superieur_au_releve_suivant"]'::jsonb AND (donnees ->> 'valeur_suivante')::numeric = 120450
+             FROM pg_temp.ev(current_setting('t.km3'))),
+  'releve arrive dans le desordre : compare aussi au releve suivant, ecart consigne');
 
 -- 5. Carburant recu ---------------------------------------------------------------------------------
 SELECT pg_temp.tablette('jeton-tablette-d221-0001');
-SET LOCAL ROLE anon;
 SELECT set_config('t.fuel', public.appareil_declarer_reception_carburant(gen_random_uuid(), now() - interval '15 minutes', 250.5, 'BON-77', 120480, 'km')::text, true);
 SELECT throws_ok($$SELECT public.appareil_declarer_reception_carburant(gen_random_uuid(), now(), 0)$$, '22023', NULL, 'zero litre refuse');
+SELECT throws_ok($$SELECT public.appareil_declarer_reception_carburant(gen_random_uuid(), now(), 'NaN'::numeric)$$, '22023', NULL, 'litres NaN refuses');
+SELECT throws_ok($$SELECT public.appareil_declarer_reception_carburant(gen_random_uuid(), now(), 10, NULL, '-Infinity'::numeric, 'km')$$, '22023', NULL,
+  'compteur moins l''infini refuse');
 SELECT throws_ok($$SELECT public.appareil_declarer_reception_carburant(gen_random_uuid(), now(), 100, NULL, 120000)$$, '22023', NULL,
   'compteur sans unite refuse');
 RESET ROLE;
@@ -156,7 +181,6 @@ SELECT ok((SELECT type = 'reception_carburant' AND module = 'fuel'
 
 -- 6. Immobilisation ---------------------------------------------------------------------------------
 SELECT pg_temp.tablette('jeton-tablette-d221-0001');
-SET LOCAL ROLE anon;
 SELECT throws_ok($$SELECT public.appareil_declarer_immobilisation(gen_random_uuid(), 'debut', now())$$, '22023', NULL, 'debut sans cause refuse');
 SELECT throws_ok($$SELECT public.appareil_declarer_immobilisation(gen_random_uuid(), 'debut', now(), 'meteo')$$, '22023', NULL, 'cause inconnue refusee');
 SELECT throws_ok($$SELECT public.appareil_declarer_immobilisation(gen_random_uuid(), 'pause', now(), 'panne')$$, '22023', NULL, 'phase inconnue refusee');
@@ -198,7 +222,12 @@ SELECT set_config('t.sync', public.appareil_synchroniser(jsonb_build_array(
                                  'numero_ticket', 'CBG-0100', 'unite_poids', 'kg', 'poids_net', 39000)),
   jsonb_build_object('client_id', 'd221-sync-2', 'fonction', 'appareil_declarer_ticket_pesee', 'capture_le', now() - interval '2 minutes',
     'params', jsonb_build_object('client_id', gen_random_uuid(), 'capture_le', now() - interval '2 minutes',
-                                 'numero_ticket', 'CBG-0101', 'unite_poids', 'kg', 'poids_brut', 14000, 'tare', 52000))))::text, true);
+                                 'numero_ticket', 'CBG-0101', 'unite_poids', 'kg', 'poids_brut', 14000, 'tare', 52000)),
+  jsonb_build_object('client_id', 'd221-sync-4', 'fonction', 'appareil_declarer_ticket_pesee', 'capture_le', now() - interval '2 minutes',
+    'params', jsonb_build_object('client_id', gen_random_uuid(), 'capture_le', now() - interval '2 minutes',
+                                 'numero_ticket', 'CBG-0102', 'unite_poids', 'kg', 'poids_net', 'NaN'))))::text, true);
+SELECT ok((current_setting('t.sync')::jsonb -> 2 ->> 'accuse') = 'refuse' AND (current_setting('t.sync')::jsonb -> 2 ->> 'code') = '22023',
+  'synchronisation : poids NaN (texte) refuse par la porte');
 SELECT ok((current_setting('t.sync')::jsonb -> 0 ->> 'accuse') = 'accepte'
           AND (current_setting('t.sync')::jsonb -> 0 -> 'resultat' ->> 'id') IS NOT NULL,
   'synchronisation : ticket accepte, resultat.id cible de la photo');
@@ -229,8 +258,8 @@ SELECT is(public.synchroniser_saisies_mobile(jsonb_build_array(jsonb_build_objec
   'fonction', 'appareil_declarer_releve_compteur', 'params', jsonb_build_object('client_id', gen_random_uuid(), 'capture_le', now(),
   'unite', 'km', 'valeur', 1, 'moment', 'autre')))) -> 0 ->> 'code', 'operation_interdite',
   'porte des comptes : saisie de la tablette refusee');
-SELECT throws_ok($$SELECT public.appareil_declarer_releve_compteur(gen_random_uuid(), now(), 'km', 1, 'autre')$$, '28000', NULL,
-  'compte sans jeton : appel direct refuse');
+SELECT throws_ok($$SELECT public.appareil_declarer_releve_compteur(gen_random_uuid(), now(), 'km', 1, 'autre')$$, '42501', NULL,
+  'compte : appel direct refuse (aucun droit d''execution)');
 SELECT ok((SELECT count(*) >= 4 FROM public.v_evenements_operationnels
             WHERE vehicle_id = '00000000-0000-4000-d221-0000000000b1' AND type IN ('ticket_pesee', 'releve_compteur')),
   'exploitation du site : saisies lisibles dans la vue des evenements a qualifier');
