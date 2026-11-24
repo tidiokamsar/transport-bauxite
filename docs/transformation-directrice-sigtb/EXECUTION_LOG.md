@@ -40,3 +40,4 @@ Une ligne par action significative ; dates par `date -u`.
 | 2026-11-24 | Correctifs de tests | pgTAP 65, 87 (donnees reelles), 81 (heure), 162 (perimetre) rendus independants de l'etat de la base | verts sur le serveur |
 | 2026-11-24 | Reenregistrement, refonte, Android | PR #216, #219, #218 fusionnees (#218 apres revue et contre-revue) ; deploiements `a561f67`, `cb243ea`, `317ef60` ; APK 0.2.0 publiee | restauration IDENTIQUE ; empreinte de l'APK servie verifiee |
 | 2026-11-24 | Tableaux de bord | Revue independante de la PR #217 : erreur de signe des avoirs dans les creances (prouvee), meme erreur dans etat_creances deja en production ; corrections demandees | test de preuve 2/3 en echec |
+| 2026-11-24 | Tableaux de bord, creances | PR #217 et #221 fusionnees apres revue et contre-revue ; deploiement `919d70a` | rejeu combine 165 migrations, 113 fichiers ; restauration IDENTIQUE |
