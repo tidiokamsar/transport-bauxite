@@ -225,6 +225,40 @@ Appel direct possible (`POST /rest/v1/rpc/declarer_evenement_terrain`, mêmes en
 
 Le camion est celui de l'association de la tablette à l'heure de capture (`P0001 appareil_non_associe` sinon) ; le chauffeur et le service sont ceux du service ouvert à l'heure de capture (aucun si aucun service). `declarer_pause(p_client_id, p_phase, p_capture_le, ...)` et `declarer_arrivee(p_client_id, p_capture_le, ...)` appellent la même fonction. Erreurs de contenu : `22023` (préfixes `parametre_manquant`, `corps_invalide`, `coordonnees_invalides`), qui deviennent `a_arbitrer` par la porte.
 
+### 7.3 Contrôle avant départ depuis la tablette (D-217, développé, non déployé)
+
+**Lecture des points** (jeton, utilisable en ligne) : `POST /rest/v1/rpc/appareil_points_controle_depart` `{}`. Réponse :
+
+```json
+{ "serveur_le": "2026-11-24T06:00:00Z",
+  "vehicule": { "id": "uuid", "immatriculation": "RC-1234-A", "type": "tipper" },
+  "controle_depart_exige": true,
+  "points": [ { "id": "uuid", "libelle": "Freins", "categorie": "freinage", "bloquant": true, "ordre": 1 } ],
+  "dernier_controle_du_jour": { "id": "uuid", "effectue_le": "...", "resultat": "conforme", "source": "tablette" } }
+```
+
+`points` : points actifs applicables au type du camion associé (un point sans type s'applique à tous), dans l'ordre ; tableau vide si aucun point n'est paramétré (le formulaire l'affiche, rien n'est inventé). `dernier_controle_du_jour` : `null` si aucun. Hors ligne : la même liste figure dans `appareil_listes_terrain` (`points_controle_depart`, `controle_depart_exige`, et `vehicule.type`), champs ajoutés sans retrait.
+
+**Enregistrement** (porte 7.1 seulement ; appel direct refusé `42501`) :
+
+```json
+{ "client_id": "uuid-op", "fonction": "appareil_enregistrer_controle_depart", "capture_le": "2026-11-24T05:50:00Z",
+  "params": { "client_id": "uuid-controle", "capture_le": "2026-11-24T05:50:00Z", "compteur_km": 120345, "note": "texte ou absent",
+              "points": [ { "point": "uuid", "resultat": "conforme" },
+                          { "point": "uuid", "resultat": "non_conforme", "observation": "Pédale molle" },
+                          { "point": "uuid", "resultat": "sans_objet" } ] } }
+```
+
+| Paramètre | Règle |
+|---|---|
+| `client_id` (obligatoire) | UUID du contrôle ; idempotence (appareil, `client_id`) : un renvoi rend le même contrôle, `deja_recu: true` |
+| `capture_le` (obligatoire) | Heure du contrôle sur la tablette ; refusée au-delà de `gps_tolerance_futur_secondes` dans le futur |
+| `points` (obligatoire) | Une réponse par point applicable : `conforme`, `non_conforme` (observation obligatoire, 1 000 caractères au plus) ou `sans_objet` ; point manquant : `22023` ; point non applicable ou inconnu : ignoré ; 200 au plus |
+| `compteur_km` | Facultatif, fini (NaN et Infinity refusés), positif ou nul |
+| `note` | Facultative, 2 000 caractères au plus |
+
+Camion : association de la tablette à `capture_le` (`P0001 appareil_non_associe`) ; chauffeur : service ouvert à `capture_le` (`P0001 service_non_ouvert` sinon) ; voyage : voyage affecté (`ASSIGNED`) du camion et du chauffeur s'il existe. Résultat calculé par le serveur (règle D-054 commune au bureau). Réponse par la porte : `resultat.valeur` = `{ "controle_id": "uuid", "evenement_id": "uuid", "resultat": "conforme" | "reserves" | "non_conforme", "deja_recu": false }`. Un contrôle `non_conforme` produit l'alerte `controle_non_conforme` comme au bureau et, si `controle_depart_exige` est vrai, interdit le départ au chargement jusqu'à un nouveau contrôle conforme ou avec réserves.
+
 ## 8. Photos et justificatifs (lot 8)
 
 **Implémenté pour la tablette (D-159)** : type d'objet `evenement_operationnel`, trois temps sous le jeton d'appareil :
