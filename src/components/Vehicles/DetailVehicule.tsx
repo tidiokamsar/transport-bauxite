@@ -10,6 +10,7 @@ import { Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { FichesLiees } from '../Fiches/FichesLiees';
 import { TareEngin } from './TareEngin';
 import { ImprimerFicheEngin } from './ImprimerFicheEngin';
+import { DefautsOuverts, RelevesCamion } from './DefautsVehicule';
 import { RemisesServiceListe } from '../Maintenance/RemiseService';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
@@ -148,6 +149,9 @@ export const DetailVehicule = ({ id }: { id: string }) => {
               )}
               <Provenance source="cumul depuis la première saisie (v_fiche_vehicule : immobilisations, interventions, pneus, pleins, contrôles, documents)" heure={heure} />
             </section>
+            {/* D-232 : défauts ouverts du contrôle avant départ et relèves de passation. */}
+            <DefautsOuverts vehicleId={id} />
+            <RelevesCamion vehicleId={id} />
           </div>
         ) },
         { id: 'tare', libelle: 'Tare de référence', contenu: <TareEngin vehicleId={id} peutEcrire={peutEcrire} /> },
