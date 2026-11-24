@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { CircleDot, Plus } from 'lucide-react';
+import { CircleDot, Plus, QrCode } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
@@ -19,6 +19,10 @@ import { DetailPneu } from './DetailPneu';
 import { ActionPneu } from './ActionPneu';
 import { FormulairePneus } from './FormulairesPneu';
 import { BoutonsFichesPneus, PageFichePneus } from './FichesPneus';
+import { EtiquettesPneus } from './EtiquettesPneus';
+import { BoutonScanner } from '../Scan/Scanner';
+import { routeEtiquettesPneus } from '../Scan/codesScan';
+import { classesBouton } from '../ui/classesBouton';
 
 // Gestion des pneus (D-052, D-091) au standard des pages (D-090) : dix
 // espaces sous l'entree de menu Pneus (#/tires?espace=...), fiche du pneu
@@ -30,6 +34,10 @@ export const PneusView = () => {
   const route = useRoute();
   if (route.vue === VUE_PNEUS && route.mode === 'action' && route.id === 'fiche' && (route.action === 'imprimer' || route.action === 'saisir')) {
     return <PageFichePneus action={route.action} requete={route.requete} />;
+  }
+  // D-219 : etiquettes QR (#/tires/etiquettes/imprimer, ?pneu=<id> pour une seule).
+  if (route.vue === VUE_PNEUS && route.mode === 'action' && route.id === 'etiquettes' && route.action === 'imprimer') {
+    return <EtiquettesPneus pneu={route.requete.pneu || undefined} />;
   }
   if (route.vue !== VUE_PNEUS || route.mode === 'liste') return <EspacesPneus requete={route.vue === VUE_PNEUS ? route.requete : {}} />;
   if (route.mode === 'nouveau') return <FormulairePneus objet={route.requete.objet ?? 'carcasse'} requete={route.requete} />;
@@ -126,7 +134,10 @@ const TableauDeBord = () => {
           <h1 className="flex items-center gap-2 text-2xl font-black text-stone-900"><CircleDot className="h-6 w-6 text-orange-600" /> Pneus : tableau de bord</h1>
           <p className="text-stone-500">Chaque indicateur ouvre la liste correspondante.</p>
         </div>
-        <Douchette />
+        <div className="flex flex-wrap items-center gap-2">
+          <Douchette />
+          <BoutonScanner contexte="pneu" />
+        </div>
       </div>
       {r.erreur && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{r.erreur}</p>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
@@ -187,7 +198,11 @@ const Registre = ({ droits }: { droits: ReturnType<typeof droitsPneus> }) => {
 
   return (
     <div className="space-y-4">
-      <Douchette />
+      <div className="flex flex-wrap items-center gap-2">
+        <Douchette />
+        <BoutonScanner contexte="pneu" />
+        <a href={routeEtiquettesPneus()} className={classesBouton('secondaire')}><QrCode className="h-4 w-4" aria-hidden /> Étiquettes QR</a>
+      </div>
       <PageListe
         vue={VUE_PNEUS}
         titre="Registre des pneus"
