@@ -96,25 +96,25 @@ export const GlobalSearchModal = ({ isOpen, onClose, onAllerA }: GlobalSearchMod
       aria-label="Recherche globale"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white text-stone-900 shadow-2xl sm:max-h-[calc(100dvh-7rem)]">
-        <div className="flex shrink-0 items-center gap-3 border-b border-stone-200 p-4">
-          <Search className="h-5 w-5 text-stone-400" />
+      <div className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-bordure bg-surface text-texte shadow-flottant sm:max-h-[calc(100dvh-7rem)]">
+        <div className="flex shrink-0 items-center gap-3 border-b border-bordure p-4">
+          <Search className="h-5 w-5 text-texte-3" />
           <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={handleKeyDown}
-            aria-label="Rechercher" placeholder="Engin, chauffeur, voyage, ordre de travail, facture, site…" className="min-w-0 flex-1 text-lg outline-none" autoFocus />
-          {loading && <Loader2 className="h-5 w-5 animate-spin text-orange-600" />}
-          <button onClick={onClose} aria-label="Fermer la recherche" className="rounded p-1 hover:bg-stone-100"><X className="h-5 w-5 text-stone-400" /></button>
+            aria-label="Rechercher" placeholder="Engin, chauffeur, voyage, ordre de travail, facture, site…" className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-texte-3" autoFocus />
+          {loading && <Loader2 className="h-5 w-5 animate-spin text-lien" />}
+          <button onClick={onClose} aria-label="Fermer la recherche" className="rounded p-1 hover:bg-surface-2"><X className="h-5 w-5 text-texte-3" /></button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {!motif && (
-            <div className="p-8 text-center text-stone-500">
+            <div className="p-8 text-center text-texte-3">
               <p>Tapez au moins 2 caractères.</p>
               <p className="mt-3 text-xs">Recherche dans : {sources.map((s) => s.libelle).join(', ') || 'aucun écran accessible'}</p>
             </div>
           )}
-          {erreurs.length > 0 && <p role="alert" className="m-3 rounded bg-amber-50 p-2 text-xs text-amber-800">Recherche indisponible pour : {erreurs.join(', ')}.</p>}
+          {erreurs.length > 0 && <p role="alert" className="m-3 rounded bg-attention-doux p-2 text-xs text-attention-texte">Recherche indisponible pour : {erreurs.join(', ')}.</p>}
           {motif && !loading && results.length === 0 && erreurs.length === 0 && (
-            <p className="p-8 text-center text-stone-500">Aucun résultat pour « {query} »</p>
+            <p className="p-8 text-center text-texte-3">Aucun résultat pour « {query} »</p>
           )}
           {results.length > 0 && (
             <ul className="py-2">
@@ -122,14 +122,14 @@ export const GlobalSearchModal = ({ isOpen, onClose, onAllerA }: GlobalSearchMod
                 const Icone = ICONES[r.type];
                 return (
                   <li key={`${r.type}-${r.id}`}>
-                    <button onClick={() => ouvrir(r)} className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-stone-50 ${i === selectedIndex ? 'bg-orange-50' : ''}`}>
-                      <span className="rounded-lg bg-stone-100 p-2 text-stone-600"><Icone className="h-5 w-5" /></span>
+                    <button onClick={() => ouvrir(r)} className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 ${i === selectedIndex ? 'bg-action-doux' : ''}`}>
+                      <span className="rounded-lg bg-surface-2 p-2 text-texte-2"><Icone className="h-5 w-5" /></span>
                       <span className="flex-1">
                         <span className="flex items-center gap-2"><span className="font-medium">{r.titre}</span>
-                          <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-600">{r.libelle}</span></span>
-                        {r.detail && <span className="block text-sm text-stone-600">{r.detail}</span>}
+                          <span className="rounded bg-surface-2 px-2 py-0.5 text-xs text-texte-2">{r.libelle}</span></span>
+                        {r.detail && <span className="block text-sm text-texte-2">{r.detail}</span>}
                       </span>
-                      <ArrowRight className="h-5 w-5 text-stone-400" />
+                      <ArrowRight className="h-5 w-5 text-texte-3" />
                     </button>
                   </li>
                 );
@@ -137,7 +137,7 @@ export const GlobalSearchModal = ({ isOpen, onClose, onAllerA }: GlobalSearchMod
             </ul>
           )}
         </div>
-        <p className="hidden shrink-0 border-t border-stone-200 bg-stone-50 p-3 text-xs text-stone-500 sm:block">↑ ↓ pour naviguer · Entrée pour ouvrir l'écran · Échap pour fermer</p>
+        <p className="hidden shrink-0 border-t border-bordure bg-surface-2 p-3 text-xs text-texte-3 sm:block">↑ ↓ pour naviguer · Entrée pour ouvrir l'écran · Échap pour fermer</p>
       </div>
     </div>
   );

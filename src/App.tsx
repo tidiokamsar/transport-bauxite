@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
-import { Menu } from 'lucide-react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { LoginPage } from './components/Auth/LoginPage';
@@ -10,9 +9,11 @@ import { Sidebar } from './components/Layout/Sidebar';
 import { VUES_OPERATIONS, libelleVue } from './components/Layout/menu';
 import { avecContexte, contexteDepuisRequete } from './components/Operations/journal';
 import { TopBar } from './components/Layout/TopBar';
+import { BandeauMiseAJour } from './components/Layout/BandeauMiseAJour';
+import { GlobalSearchModal } from './components/Search/GlobalSearchModal';
+import { Chargement } from './components/ui/Etats';
 import { BandeauDemonstration } from './components/Layout/BandeauDemonstration';
 import { SiteProvider } from './contexts/SiteContext';
-import OfflineIndicator from './components/Offline/OfflineIndicator';
 import { GardeVersion } from './components/Offline/GardeVersion';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
 import { Embleme } from './components/Brand/Marque';
@@ -23,17 +24,14 @@ import { RouteurApp } from './routes/RouteurApp';
 import { VUE_ACCUEIL, routeDeVue } from './routes/catalogue';
 
 
-const LoadingFallback = () => (
-  <div className="flex items-center justify-center h-96 animate-fade-in">
-    <div className="text-center">
-      <div className="relative">
-        <div className="animate-spin rounded-full h-16 w-16 border-4 border-stone-200 mx-auto mb-4"></div>
-        <div className="animate-spin rounded-full h-16 w-16 border-4 border-transparent border-t-bauxite-600 absolute top-0 left-1/2 -translate-x-1/2"></div>
-      </div>
-      <p className="text-slate-600 font-medium animate-pulse">Chargement du module...</p>
-    </div>
-  </div>
-);
+const LoadingFallback = () => <Chargement message="Chargement du module…" className="h-64" />;
+
+// Menu replie en rail d'icones : choix garde sur le poste (confort, jamais
+// une donnee metier ; stockage indisponible = menu deplie).
+const CLE_MENU_REPLIE = 'sigtb.menu.replie';
+const lireMenuReplie = () => {
+  try { return localStorage.getItem(CLE_MENU_REPLIE) === '1'; } catch { return false; }
+};
 
 const MainApp = () => {
   const { user, loading, signOut } = useAuth();
@@ -54,6 +52,24 @@ const MainApp = () => {
   // Menu lateral en tiroir sur telephone et tablette (sous 1024 px).
   const [menuOuvert, setMenuOuvert] = useState(false);
   const fermerMenu = useCallback(() => setMenuOuvert(false), []);
+  const [menuReplie, setMenuReplie] = useState(lireMenuReplie);
+  const basculerReplie = useCallback(() => setMenuReplie((r) => {
+    try { localStorage.setItem(CLE_MENU_REPLIE, r ? '0' : '1'); } catch { /* stockage indisponible */ }
+    return !r;
+  }), []);
+  // Recherche globale (D-061), ouverte par l'en-tete, le menu ou Ctrl K.
+  const [recherche, setRecherche] = useState(false);
+  const ouvrirRecherche = useCallback(() => setRecherche(true), []);
+  useEffect(() => {
+    const raccourci = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setRecherche(true);
+      }
+    };
+    window.addEventListener('keydown', raccourci);
+    return () => window.removeEventListener('keydown', raccourci);
+  }, []);
   const cleRoute = `${route.vue}/${route.mode}/${route.id ?? ''}/${route.action ?? ''}`;
   useEffect(() => { principal.current?.scrollTo?.({ top: 0 }); }, [cleRoute]);
   // Double authentification (D-045) : un compte avec facteur verifie passe
@@ -73,9 +89,12 @@ const MainApp = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#1a1411] flex flex-col items-center justify-center gap-6">
-        <Embleme className="w-16 h-16 animate-pulse" />
-        <div className="animate-spin rounded-full h-8 w-8 border-2 border-bauxite-400 border-t-transparent"></div>
+      <div role="status" className="flex min-h-screen flex-col items-center justify-center gap-5 bg-menu-haut text-menu-texte">
+        <Embleme className="h-14 w-14 rounded-xl motion-safe:animate-pulse" />
+        <div className="h-1 w-40 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+          <div className="h-full w-1/3 rounded-full bg-menu-accent motion-safe:animate-[chargement_1.2s_ease-in-out_infinite]" />
+        </div>
+        <p className="text-sm text-menu-texte-2">Ouverture de la session…</p>
       </div>
     );
   }
@@ -90,37 +109,41 @@ const MainApp = () => {
 
   return (
     <ErrorBoundary>
-      <div className="flex h-screen bg-sable">
-        <Sidebar currentView={currentView} onViewChange={setCurrentView} ouvert={menuOuvert} onFermer={fermerMenu} />
+      <div className="flex h-screen bg-fond">
+        {/* Lien d'evitement (clavier) : un bouton, l'adresse etant portee par le routeur. */}
+        <button type="button" onClick={() => principal.current?.focus()}
+          className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[200] focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-texte focus:shadow-flottant">
+          Aller au contenu
+        </button>
+        <Sidebar
+          currentView={currentView}
+          onViewChange={setCurrentView}
+          ouvert={menuOuvert}
+          onFermer={fermerMenu}
+          replie={menuReplie}
+          onBasculerReplie={basculerReplie}
+          onRecherche={ouvrirRecherche}
+        />
         <div className="flex min-w-0 flex-1 flex-col">
-        <BandeauDemonstration />
-        <div className="relative z-30 flex min-w-0 items-stretch">
-          <button
-            type="button"
-            onClick={() => setMenuOuvert(true)}
-            className="flex w-12 flex-shrink-0 items-center justify-center border-b border-stone-200/70 bg-white/80 text-stone-700 lg:hidden"
-            aria-label="Ouvrir le menu"
-          >
-            <Menu className="h-6 w-6" />
-          </button>
-          <div className="min-w-0 flex-1">
-            <TopBar
-              sousTitre={routeDeVue(currentView)?.sousTitre ?? libelleVue(currentView)}
-              onAllerA={setCurrentView}
-            />
-          </div>
+          <BandeauDemonstration />
+          <TopBar
+            sousTitre={routeDeVue(currentView)?.sousTitre ?? libelleVue(currentView)}
+            onAllerA={setCurrentView}
+            onOuvrirMenu={() => setMenuOuvert(true)}
+            onRecherche={ouvrirRecherche}
+          />
+          <BandeauMiseAJour />
+          <main id="contenu-principal" ref={principal} tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden focus:outline-none">
+            <div className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-6 sm:py-6 xl:px-8">
+              <Suspense fallback={<LoadingFallback />}>
+                <div className="animate-fade-in">
+                  <RouteurApp route={route} onAllerA={setCurrentView} />
+                </div>
+              </Suspense>
+            </div>
+          </main>
         </div>
-        <main ref={principal} className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
-          <div className="px-4 py-4 sm:p-6 xl:p-8">
-            <Suspense fallback={<LoadingFallback />}>
-              <div className="animate-fade-in">
-                <RouteurApp route={route} onAllerA={setCurrentView} />
-              </div>
-            </Suspense>
-          </div>
-        </main>
-        </div>
-        <OfflineIndicator />
+        <GlobalSearchModal isOpen={recherche} onClose={() => setRecherche(false)} onAllerA={setCurrentView} />
         <GardeVersion />
         <HoteConfirmation />
       </div>

@@ -229,10 +229,10 @@ export const AttachmentModal = ({
 }) => (
   <div className="fixed inset-0 z-[950] flex items-center justify-center bg-black/30 p-4" onClick={onFermer}>
     <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={`Pièces justificatives : ${titre}`}
-      className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-surface shadow-2xl">
+      className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-bordure bg-surface shadow-flottant">
       <header className="flex items-center justify-between border-b border-bordure px-6 py-4">
         <div>
-          <h2 className="text-lg font-black text-texte">Pièces justificatives</h2>
+          <h2 className="text-lg font-bold tracking-tight text-texte">Pièces justificatives</h2>
           <p className="text-sm text-texte-3">{titre}</p>
         </div>
         <button onClick={onFermer} className="rounded-lg p-2 text-texte-3 hover:bg-surface-2" aria-label="Fermer les pièces"><X className="h-5 w-5" /></button>

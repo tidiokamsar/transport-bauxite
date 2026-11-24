@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { BOUTON_DANGER, BOUTON_PRINCIPAL, BOUTON_SECONDAIRE, CHAMP_FENETRE } from './Fenetre';
-import { FilAriane } from './PageDetail';
+import { EnTetePage } from './EnTetePage';
 import { arianeModule, motifValide, type ExigenceMotif } from './pages';
 import { SansDonnees } from './Panneau';
 import { naviguer, poserAnnonce, routeDetail, useGardeSortie } from './routeur';
@@ -84,8 +84,7 @@ export const PageAction = ({
 
   return (
     <div className="max-w-3xl space-y-5">
-      <FilAriane elements={arianeModule(vue, module, { libelle: reference, vers: retour }, { libelle: titre })} />
-      <h1 className="text-2xl font-black text-texte">{titre}</h1>
+      <EnTetePage ariane={arianeModule(vue, module, { libelle: reference, vers: retour }, { libelle: titre })} titre={titre} />
       {erreurChargement ? <MessageErreur>{erreurChargement}</MessageErreur>
         : chargement ? <Chargement />
           : interdit ? (
@@ -94,14 +93,14 @@ export const PageAction = ({
               <a href={retour} className={BOUTON_SECONDAIRE}>{versRetour ? 'Retour' : 'Retour à la fiche'}</a>
             </div>
           ) : (
-            <form aria-label={titre} onSubmit={executer} aria-busy={enCours || undefined} className="space-y-4 rounded-2xl border border-bordure bg-surface p-4 shadow-carte sm:p-5">
+            <form aria-label={titre} onSubmit={executer} aria-busy={enCours || undefined} className="space-y-4 rounded-xl border border-bordure bg-surface p-4 shadow-carte sm:p-5">
               {description && <div className="text-sm text-texte-2">{description}</div>}
               {erreur && <MessageErreur>Action refusée par le serveur : {erreur}</MessageErreur>}
               {children}
               {exigence !== 'aucun' && (
                 <div>
                   <label className="block text-sm">
-                    <span className="mb-1 block font-medium text-texte-2">{exigence === 'obligatoire' ? `${libelleMotif} *` : `${libelleMotif} (facultatif)`}</span>
+                    <span className="mb-1.5 block font-medium text-texte-2">{exigence === 'obligatoire' ? `${libelleMotif} *` : `${libelleMotif} (facultatif)`}</span>
                     <textarea value={motif} onChange={(e) => setMotif(e.target.value)} rows={3} className={CHAMP_FENETRE} />
                   </label>
                   {exigence === 'obligatoire' && !motifValide(motif, exigence, motifMinimum) && (
@@ -110,7 +109,7 @@ export const PageAction = ({
                 </div>
               )}
               {connexionRequise && <p role="status" data-testid="connexion-requise" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{connexionRequise}</p>}
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <div className="flex flex-col-reverse gap-2 border-t border-bordure pt-4 sm:flex-row sm:justify-end">
                 <a href={retour} className={`${BOUTON_SECONDAIRE} text-center`}>Annuler</a>
                 <button type="submit" disabled={!valide || enCours || Boolean(connexionRequise)} title={connexionRequise ?? undefined}
                   className={danger ? BOUTON_DANGER : BOUTON_PRINCIPAL}>
