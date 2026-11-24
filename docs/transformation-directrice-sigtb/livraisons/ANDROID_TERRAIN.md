@@ -1,6 +1,6 @@
 # Application Android de terrain : saisies structurees, correction, mise a jour integree (branche `transfo/android-terrain`)
 
-Redige le 2026-11-24 (`date -u` : 2026-11-24 01:07 UTC au depart), depuis `origin/main` = `706fa6f`. Fusion et deploiement : NON faits (hors mandat). APK de debug produite, ni deposee sur le serveur ni commitee.
+Redige le 2026-11-24 (`date -u` : 2026-11-24 01:07 UTC au depart), depuis `origin/main` = `706fa6f`, rebasee sur `a561f67` (D-212, D-220) avant ouverture de la PR. Fusion et deploiement : NON faits (hors mandat). APK de debug produite, ni deposee sur le serveur ni commitee.
 Une migration additive (`20261222090000_android_terrain.sql`), un fichier pgTAP (`205_android_terrain.test.sql`). `src/components/Appareils/` et le design web non touches.
 Fichiers partages (EXECUTION_STATE, EXECUTION_LOG, DECISIONS, `docs/SIGTB_2.0_DECISIONS.md`, CLAUDE.md) non modifies : la decision proposee (section 8) est a y reporter a la fusion.
 
@@ -98,7 +98,7 @@ Ecran « Mise a jour requise » (D-210) : le bouton principal ouvre l'ecran de m
 | `npm run typecheck` | 0 erreur |
 | `bash scripts/ci-qualite.sh` | 0 erreur typecheck, 0 erreur lint, 12 avertissements (baseline 12), ordre des migrations conforme, 0 ecriture directe |
 | `npx vitest run` | 88 fichiers, 577 tests verts (+2 a faire, existants) ; test « liste blanche locale alignee » adapte : les fonctions reservees a l'appareil sont exclues de la file de la PWA |
-| `bash scripts/rejeu-migrations.sh --tests` (lance seul) | 162 migrations, 0 echec ; 110 fichiers pgTAP, 3 394 assertions, 0 echec, dont `205_android_terrain` 48. Un premier passage (fonctions nommees `declarer_*`) echouait au test permanent `91_securite_globale` (fonction executable sans compte hors liste blanche) : fonctions renommees `appareil_declarer_*`, convention des API a jeton, test 91 inchange |
+| `bash scripts/rejeu-migrations.sh --tests` (lance seul) | Apres rebase sur `a561f67` : 163 migrations, 0 echec ; 111 fichiers pgTAP, 3 402 assertions, 0 echec, dont `205_android_terrain` 48 (passage avant rebase : 162 migrations, 110 fichiers, 3 394 assertions, 0 echec). Un premier passage (fonctions nommees `declarer_*`) echouait au test permanent `91_securite_globale` (fonction executable sans compte hors liste blanche) : fonctions renommees `appareil_declarer_*`, convention des API a jeton, test 91 inchange |
 
 ## 5. Points de securite a faire relire (revue independante)
 
@@ -120,6 +120,7 @@ Ecran « Mise a jour requise » (D-210) : le bouton principal ouvre l'ecran de m
 | Poste de pesee fixe non associe a un camion (le peseur declare pour plusieurs camions) | La tablette ecrit pour son seul camion associe (`appareil_non_associe` sinon) ; une saisie pour un autre camion exigerait une decision (liste des camions du site au jeton) |
 | Saisies metier directes par la tablette (FC, FP, FIMM au moteur des fiches) | Exigent un compte ; hors du modele jeton d'appareil (decision proposee : non) |
 | Choix « arret de la collecte GPS sur refus de version » (D-210) | Inchange : `VERSION_REFUSEE` arrete encore positions et collecte jusqu'a la mise a jour |
+| Libelle « Note d'information : Signee » quand la note n'est plus exigee (D-212) | Le serveur renvoie `chauffeur_note_geoloc_valide`, vrai si la note n'est pas exigee : collecte et service corrects, libelle a nuancer (« signee ou non exigee ») |
 | Signature release et premiere desinstallation | Cle du proprietaire a fournir (`SIGTB_SIGNATURE`) |
 | Depot de l'APK 0.2.0 et de sa fiche sur le serveur | Hors mandat (ne pas deposer) ; la fiche est ecrite a cote de l'APK par `construire-apk-debug.ps1` |
 
