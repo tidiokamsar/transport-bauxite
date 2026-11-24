@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   analyserCode, cheminFicheArticle, cheminFichePneu, choisirCorrespondance, contenuQr, messageIntrouvable, planifier,
-  routeEtiquettesArticles, routeEtiquettesPneus,
+  routeEtiquettesArticles, routeEtiquettesPneus, cheminFiche, cheminFicheEngin, motifExact, restreindre, routeEtiquettesEngins,
 } from './codesScan';
 import { MARGE_QR, cheminSvgQr, matriceQr } from './qr';
 
@@ -108,5 +108,53 @@ describe('verification du resultat du serveur', () => {
   it('ne prend jamais une ligne qui ne correspond pas', () => {
     expect(choisirCorrespondance(lignes, 'PN-000003', ['code_sigtb', 'numero_serie'])).toBeNull();
     expect(choisirCorrespondance(lignes, '', ['code_sigtb'])).toBeNull();
+  });
+});
+
+describe('engin par scan (D-233)', () => {
+  it('le QR d’un engin porte l’adresse de sa fiche et se relit', () => {
+    expect(cheminFicheEngin(ID)).toBe(`/flotte/engins/${ID}`);
+    expect(cheminFiche('engin', ID)).toBe(`/flotte/engins/${ID}`);
+    const contenu = contenuQr(ORIGINE, 'engin', ID);
+    expect(contenu).toBe(`${ORIGINE}/flotte/engins/${ID}`);
+    expect(analyserCode(contenu)).toEqual({ type: 'fiche', objet: 'engin', id: ID });
+    expect(analyserCode(`https://autre.invalid/flotte/engins/${ID.toUpperCase()}`)).toEqual({ type: 'fiche', objet: 'engin', id: ID });
+  });
+
+  it('adresse de la page d’impression des etiquettes des engins', () => {
+    expect(routeEtiquettesEngins()).toBe('/flotte/engins/etiquettes/imprimer');
+    expect(routeEtiquettesEngins(ID)).toBe(`/flotte/engins/etiquettes/imprimer?engin=${ID}`);
+  });
+
+  it('refuse une page annexe du registre des engins', () => {
+    expect(analyserCode(`${ORIGINE}/flotte/engins/etiquettes/imprimer`).type).toBe('refuse');
+    expect(analyserCode(`${ORIGINE}/flotte/engins/pas-un-uuid`).type).toBe('refuse');
+  });
+
+  it('une immatriculation saisie est cherchee comme engin dans le contexte engin', () => {
+    expect(planifier(analyserCode(' rc-1234-a '), 'engin')).toEqual({ action: 'chercher', objet: 'engin', code: 'rc-1234-a' });
+  });
+
+  it('verifie l’immatriculation exacte, casse et espaces de bord ignores', () => {
+    const engins = [{ id: 'a', registration: 'RC-1234-AB' }, { id: 'b', registration: 'RC-1234-A' }];
+    expect(choisirCorrespondance(engins, ' rc-1234-a ', ['registration'])?.id).toBe('b');
+    expect(choisirCorrespondance(engins, 'RC-1234', ['registration'])).toBeNull();
+    expect(choisirCorrespondance(engins, 'RC 1234 A', ['registration'])).toBeNull();
+  });
+
+  it('le motif de recherche n’a aucun joker', () => {
+    expect(motifExact(' RC_12%3 ')).toBe('RC\\_12\\%3');
+    expect(motifExact('A\\B')).toBe('A\\\\B');
+  });
+
+  it('la distribution n’accepte qu’un engin', () => {
+    expect(restreindre(planifier(analyserCode('PN-000123'), 'engin'), ['engin']).action).toBe('message');
+    expect(restreindre(planifier({ type: 'fiche', objet: 'article', id: ID }, 'engin'), ['engin']).action).toBe('message');
+    expect(restreindre(planifier({ type: 'fiche', objet: 'engin', id: ID }, 'engin'), ['engin'])).toEqual({ action: 'ouvrir', objet: 'engin', id: ID });
+    expect(restreindre({ action: 'message', message: 'x' }, ['engin'])).toEqual({ action: 'message', message: 'x' });
+  });
+
+  it('message d’une immatriculation inconnue', () => {
+    expect(messageIntrouvable('engin', 'RC-0000')).toContain('Aucun engin avec cette immatriculation');
   });
 });

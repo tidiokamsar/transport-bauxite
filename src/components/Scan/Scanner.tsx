@@ -2,14 +2,28 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Camera, X } from 'lucide-react';
 import { classesBouton } from '../ui/classesBouton';
 import { naviguer } from '../ui/routeur';
-import { analyserCode, cheminFicheArticle, cheminFichePneu, planifier, type ObjetScan } from './codesScan';
-import { executerPlan } from './rechercheScan';
+import { analyserCode, cheminFiche, planifier, restreindre, type ObjetScan } from './codesScan';
+import { executerPlan, type ResultatRecherche } from './rechercheScan';
 
 // Bouton « Scanner » (D-219, lot mobile M6) : camera du telephone
 // (getUserMedia) et API BarcodeDetector du navigateur quand elle existe ;
 // sinon, ou si la camera est refusee, saisie manuelle du code imprime sous
 // le QR. Une fiche ne s'ouvre qu'apres verification du code par le serveur
 // (jamais de faux succes) ; un code inconnu donne un message explicite.
+// Mode selection (D-233) : `surTrouve` recoit l'objet verifie au lieu
+// d'ouvrir sa fiche (preselection du camion dans la distribution de
+// carburant) ; `acceptes` limite les objets reconnus.
+
+/** Objet trouve et verifie par le serveur, rendu au mode selection. */
+export type Trouve = Extract<ResultatRecherche, { id: string }> & { objet: ObjetScan };
+
+interface OptionsScanner {
+  contexte: ObjetScan;
+  /** Mode selection : appele avec l'objet verifie ; la fenetre se ferme. */
+  surTrouve?: (t: Trouve) => void;
+  /** Objets acceptes (par defaut : tous). */
+  acceptes?: readonly ObjetScan[];
+}
 
 interface CodeDetecte { rawValue: string }
 interface Detecteur { detect: (source: HTMLVideoElement) => Promise<CodeDetecte[]> }
@@ -23,26 +37,29 @@ const FORMATS_VOULUS = ['qr_code', 'data_matrix', 'code_128', 'code_39', 'ean_13
 
 type EtatCamera = 'arret' | 'demarrage' | 'active' | 'indisponible';
 
-const LIBELLE_CONTEXTE: Record<ObjetScan, string> = { pneu: 'un pneu', article: 'un article' };
+const LIBELLE_CONTEXTE: Record<ObjetScan, string> = { pneu: 'un pneu', article: 'un article', engin: 'un engin' };
+const AIDE_SAISIE: Record<ObjetScan, string> = {
+  pneu: 'PN-000123, numéro de série ou adresse du QR', article: 'Code article ou adresse du QR', engin: 'Immatriculation exacte ou adresse du QR',
+};
 
 const lireConstructeur = (): ConstructeurDetecteur | null => {
   const w = window as unknown as { BarcodeDetector?: ConstructeurDetecteur };
   return typeof w.BarcodeDetector === 'function' ? w.BarcodeDetector : null;
 };
 
-export const BoutonScanner = ({ contexte }: { contexte: ObjetScan }) => {
+export const BoutonScanner = ({ libelle = 'Scanner', desactive = false, ...options }: OptionsScanner & { libelle?: string; desactive?: boolean }) => {
   const [ouvert, setOuvert] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOuvert(true)} className={classesBouton('secondaire')} aria-haspopup="dialog">
-        <Camera className="h-4 w-4" aria-hidden /> Scanner
+      <button type="button" onClick={() => setOuvert(true)} disabled={desactive} className={classesBouton('secondaire')} aria-haspopup="dialog">
+        <Camera className="h-4 w-4" aria-hidden /> {libelle}
       </button>
-      {ouvert && <FenetreScanner contexte={contexte} fermer={() => setOuvert(false)} />}
+      {ouvert && <FenetreScanner {...options} fermer={() => setOuvert(false)} />}
     </>
   );
 };
 
-const FenetreScanner = ({ contexte, fermer }: { contexte: ObjetScan; fermer: () => void }) => {
+const FenetreScanner = ({ contexte, surTrouve, acceptes, fermer }: OptionsScanner & { fermer: () => void }) => {
   const video = useRef<HTMLVideoElement>(null);
   const flux = useRef<MediaStream | null>(null);
   const minuterie = useRef<number | null>(null);
@@ -66,16 +83,17 @@ const FenetreScanner = ({ contexte, fermer }: { contexte: ObjetScan; fermer: () 
     setMessage('');
     setRecherche(true);
     const plan = planifier(analyserCode(code), contexte);
-    const r = await executerPlan(plan);
+    const r = await executerPlan(acceptes ? restreindre(plan, acceptes) : plan);
     setRecherche(false);
-    if ('id' in r) {
+    if ('id' in r && r.objet) {
       arreterCamera();
       fermer();
-      naviguer(r.objet === 'article' ? cheminFicheArticle(r.id) : cheminFichePneu(r.id));
+      if (surTrouve) surTrouve({ ...r, objet: r.objet });
+      else naviguer(cheminFiche(r.objet, r.id));
       return;
     }
-    setMessage(r.message);
-  }, [contexte, arreterCamera, fermer]);
+    setMessage('message' in r ? r.message : 'Code non reconnu.');
+  }, [contexte, acceptes, surTrouve, arreterCamera, fermer]);
 
   const demarrer = useCallback(async () => {
     setMessage('');
@@ -181,10 +199,10 @@ const FenetreScanner = ({ contexte, fermer }: { contexte: ObjetScan; fermer: () 
             Code saisi à la main
           </label>
           <input id="scan-saisie" ref={champ} value={saisie} onChange={(e) => setSaisie(e.target.value)} autoComplete="off"
-            placeholder={contexte === 'pneu' ? 'PN-000123, numéro de série ou adresse du QR' : 'Code article ou adresse du QR'}
+            placeholder={AIDE_SAISIE[contexte]}
             className="w-full rounded-lg border border-bordure-forte px-3 py-2 text-sm" />
           <button type="submit" disabled={recherche || !saisie.trim()} className={`${classesBouton('principal')} w-full`}>
-            {recherche ? 'Recherche…' : 'Ouvrir la fiche'}
+            {recherche ? 'Recherche…' : surTrouve ? `Choisir ${LIBELLE_CONTEXTE[contexte]}` : 'Ouvrir la fiche'}
           </button>
         </form>
         {message && <p role="alert" className="mt-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{message}</p>}
