@@ -93,12 +93,47 @@ Ecran « Mise a jour requise » (D-210) : le bouton principal ouvre l'ecran de m
 
 | Controle | Resultat |
 |---|---|
-| Android `construire-apk-debug.ps1` (`testDebugUnitTest assembleDebug`) | BUILD SUCCESSFUL ; 77 tests JVM, 0 echec (48 existants + 29 nouveaux : `SaisiesTerrainTest` 11, `MiseAJourIntegreeTest` 9, `CorrectionsEtProfilsTest` 6, `ContratServeurTest` 2, `MigrationsBaseTest` 1). Un premier passage avait 1 echec (`CorrectionsEtProfilsTest`, ligne 26) : test modifie pendant la compilation, vert au second passage |
-| APK de debug 0.2.0 (versionCode 2) | 30 754 627 octets, SHA-256 `87c6ba0b6b1d6fab7d062e8fd0e75932660cb7277ba4e98e4d2544503a16ce29`, certificat « CN=Android Debug » (`apksigner verify`) ; construite SANS `-AnonKey` (essais d'interface seulement) ; non commitee, non deposee, non installee ; fiche `sigtb-terrain.json` ecrite a cote dans `app/build` |
+| Android `construire-apk-debug.ps1` (`testDebugUnitTest assembleDebug`) | BUILD SUCCESSFUL (dernier passage apres revue) ; 77 tests JVM, 0 echec (48 existants + 29 nouveaux : `SaisiesTerrainTest` 11, `MiseAJourIntegreeTest` 9, `CorrectionsEtProfilsTest` 6, `ContratServeurTest` 2, `MigrationsBaseTest` 1). Un premier passage avait 1 echec (`CorrectionsEtProfilsTest`, ligne 26) : test modifie pendant la compilation, vert au second passage |
+| APK de debug 0.2.0 (versionCode 2), apres revue et fusion de `origin/main` (`cb243ea`) | 30 754 723 octets, SHA-256 `ad30a486506638c9134e07d2d2b011fdf728b516801fdb124dbd4e8ec5fd5357`, certificat « CN=Android Debug » ; construite SANS `-AnonKey` (essais d'interface seulement : l'APK finale est construite au deploiement avec la cle lue sur le serveur) ; non commitee, non deposee, non installee ; fiche `sigtb-terrain.json` ecrite a cote dans `android/app/build/outputs/apk/debug/` |
 | `npm run typecheck` | 0 erreur |
 | `bash scripts/ci-qualite.sh` | 0 erreur typecheck, 0 erreur lint, 12 avertissements (baseline 12), ordre des migrations conforme, 0 ecriture directe |
-| `npx vitest run` | 88 fichiers, 577 tests verts (+2 a faire, existants) ; test « liste blanche locale alignee » adapte : les fonctions reservees a l'appareil sont exclues de la file de la PWA |
-| `bash scripts/rejeu-migrations.sh --tests` (lance seul) | Apres rebase sur `a561f67` : 163 migrations, 0 echec ; 111 fichiers pgTAP, 3 402 assertions, 0 echec, dont `205_android_terrain` 48 (passage avant rebase : 162 migrations, 110 fichiers, 3 394 assertions, 0 echec). Un premier passage (fonctions nommees `declarer_*`) echouait au test permanent `91_securite_globale` (fonction executable sans compte hors liste blanche) : fonctions renommees `appareil_declarer_*`, convention des API a jeton, test 91 inchange |
+| `npx vitest run` | Apres fusion de `origin/main` : 90 fichiers, 600 tests verts (+2 a faire, existants) ; test « liste blanche locale alignee » adapte : les fonctions reservees a l'appareil sont exclues de la file de la PWA |
+| `bash scripts/rejeu-migrations.sh --tests` (lance seul) | Apres revue et fusion de `origin/main` (`cb243ea`), aucun autre rejeu en cours (`docker ps`) : 163 migrations, 0 echec ; 111 fichiers pgTAP, 3 411 assertions, 0 echec, dont `205_android_terrain` 57. Passage precedent apres rebase sur `a561f67` : 3 402 assertions, 205 : 48 (passage avant rebase : 162 migrations, 110 fichiers, 3 394 assertions, 0 echec). Un premier passage (fonctions nommees `declarer_*`) echouait au test permanent `91_securite_globale` (fonction executable sans compte hors liste blanche) : fonctions renommees `appareil_declarer_*`, convention des API a jeton, test 91 inchange |
+
+### 4.1 Revue independante (2026-11-24) : corrections sur la meme branche
+
+| Constat | Correction | Preuve |
+|---|---|---|
+| I-1 NaN et Infinity acceptes (`NaN <= 0` est faux), y compris par la porte | `terrain_nombre_fini(n)` applique a chaque parametre numerique (poids, valeur, litres, compteur, precision), refus 22023 | pgTAP 205 : poids NaN, brut Infinity, compteur Infinity, litres NaN, compteur -Infinity, poids « NaN » par `appareil_synchroniser` |
+| M-1 client_id reutilise pour un autre type renvoyait l'evenement d'un autre type | `terrain_saisie_existante(client_id, type)` : type different = 23505 ; meme controle dans `terrain_saisie_creer` | pgTAP 205 |
+| M-2 appel RPC direct par `anon` contournant la garde de version et l'archive | EXECUTE retire a `anon` et `authenticated` (service_role seul) ; l'APK n'appelle ces fonctions que par `appareil_synchroniser` (`Routes.kt`, `ApiTerrainHttp.kt`) | pgTAP 205 : droits, appel direct anon et compte refuses 42501 |
+| M-3 releve compare au seul precedent | Comparaison aussi au premier releve de capture posterieure (`compteur_superieur_au_releve_suivant`, `valeur_suivante`) | pgTAP 205 : releve arrive dans le desordre |
+| M-5 redirections suivies au telechargement | `followRedirects(false)`, `followSslRedirects(false)` : une redirection = refus | code (`maj/Installateur.kt`) |
+| M-4 plafonds de plausibilite | Non requis : note dans les restes | section 6 |
+
+### 4.2 Construction de l'APK finale (au deploiement, par le coordinateur)
+
+Depuis `android/`, sur le poste qui a construit les APK deja installees (meme `debug.keystore`) :
+
+```powershell
+.\construire-apk-debug.ps1 -AnonKey '<valeur de VITE_SUPABASE_ANON_KEY lue sur le serveur>' -Url 'https://sigtb.infranetgn.com'
+```
+
+Fichiers produits (ignores par git) : `android/app/build/outputs/apk/debug/app-debug.apk` (a deposer sous le nom `sigtb-terrain.apk`) et `android/app/build/outputs/apk/debug/sigtb-terrain.json`. Contenu attendu de la fiche (taille et empreinte de l'APK reellement construite, heure de construction en UTC) :
+
+```json
+{
+  "version": "0.2.0",
+  "version_code": 2,
+  "taille_octets": <taille en octets de l'APK construite>,
+  "sha256": "<SHA-256 en minuscules de l'APK construite>",
+  "publie_le": "<AAAA-MM-JJTHH:MM:SSZ>",
+  "signature": "debug",
+  "android_minimum": "10"
+}
+```
+
+La cle n'est ecrite dans aucun fichier : elle passe en propriete Gradle (`-PSIGTB_ANON_KEY`) et finit dans `BuildConfig` de l'APK seulement. Une APK construite avec la cle a une autre taille et une autre empreinte que celle de ce compte rendu.
 
 ## 5. Points de securite a faire relire (revue independante)
 
