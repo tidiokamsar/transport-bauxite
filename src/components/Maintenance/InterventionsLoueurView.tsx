@@ -106,17 +106,17 @@ const ListeInterventions = () => {
     <MentionFiche texte={TEXTE_FM} saisir={routeSaisieDemandeNeemba()} />
     <Panneau titre={`Immobilisations sans intervention demandée (${aDemander.length})`}>
       {aDemander.length === 0 ? <SansDonnees message="Aucune immobilisation en attente de demande" /> : (
-        <ul className="divide-y divide-stone-100 text-sm">
+        <ul className="divide-y divide-bordure text-sm">
           {aDemander.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>
-                <a href={routeDetail('immobilisations', m.id)} className="font-semibold text-orange-800 hover:underline">{engins.get(m.vehicle_id) ?? 'Engin'}</a>
+                <a href={routeDetail('immobilisations', m.id)} className="font-semibold text-action-doux-texte hover:underline">{engins.get(m.vehicle_id) ?? 'Engin'}</a>
                 {' '}· depuis le {dateHeure(m.debut)} · {m.description} {m.imputation === 'a_determiner' && <Puce teinte="orange">Imputation à déterminer</Puce>}
               </span>
               {peutEcrire && (
                 <span className="flex flex-wrap gap-1">
                   <a href={routeImpressionDemandeNeemba(m.id)} aria-label={`Imprimer la fiche FM ${engins.get(m.vehicle_id) ?? ''}`}
-                    className="flex items-center gap-1 rounded border border-orange-200 bg-orange-50 px-2 py-1 text-xs font-bold text-orange-900"><Printer className="h-3 w-3" /> Imprimer la fiche FM</a>
+                    className="flex items-center gap-1 rounded border border-action/30 bg-action-doux px-2 py-1 text-xs font-bold text-action-doux-texte"><Printer className="h-3 w-3" /> Imprimer la fiche FM</a>
                 </span>
               )}
             </li>
@@ -142,7 +142,7 @@ const ListeInterventions = () => {
       libelleOuverture={(i) => `Fiche ${i.numero}`}
       synthese={synthese}
       actions={(
-        <a href={routeSaisieDemandeNeemba()} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+        <a href={routeSaisieDemandeNeemba()} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
           <ScanLine className="h-4 w-4" /> Saisir une fiche
         </a>
       )}

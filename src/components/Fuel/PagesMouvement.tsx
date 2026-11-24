@@ -122,15 +122,15 @@ export const FicheMouvement = ({ id }: { id: string }) => {
         { id: 'informations', libelle: 'Informations', contenu: (
           <Informations groupes={[
             { titre: 'Mouvement', champs: [['Numéro', `n° ${m.numero}`], ['Type', LIBELLE_MOUVEMENT[m.type]],
-              ['Stockage', code ? <a href={routeDetail(VUE_STOCKS, m.stockage_id)} className="font-semibold text-orange-800 hover:underline">{code}</a> : null],
+              ['Stockage', code ? <a href={routeDetail(VUE_STOCKS, m.stockage_id)} className="font-semibold text-action-doux-texte hover:underline">{code}</a> : null],
               ['Variation', `${Number(m.variation) > 0 ? '+' : ''}${formatNombre(Number(m.variation), 0)} L`], ['Date du mouvement', new Date(m.date_mouvement).toLocaleString('fr-FR')],
               ['Pièce', m.reference_piece], ['Note', m.note]] },
             { titre: 'Décision', champs: [['État', LIBELLE_STATUT_DECISION[m.statut].libelle], ['Décidé le', m.decide_le ? new Date(m.decide_le).toLocaleString('fr-FR') : null],
               ['Motif de la décision', m.motif_decision],
-              ...(reception ? [['Réception', <>{livraison ? <a href={routeDetail(VUE_LIVRAISONS, reception.livraison_id)} className="font-semibold text-orange-800 hover:underline">{livraison}</a> : 'Livraison CBG'} : mesuré {litres(reception.volume_mesure)}, accepté {litres(reception.volume_accepte)} ({methode(reception.methode_mesure)})</>] as [string, ReactNode],
+              ...(reception ? [['Réception', <>{livraison ? <a href={routeDetail(VUE_LIVRAISONS, reception.livraison_id)} className="font-semibold text-action-doux-texte hover:underline">{livraison}</a> : 'Livraison CBG'} : mesuré {litres(reception.volume_mesure)}, accepté {litres(reception.volume_accepte)} ({methode(reception.methode_mesure)})</>] as [string, ReactNode],
                 ['Motif d\'écart à la réception', reception.motif_ecart] as [string, ReactNode]] : []),
-              ...(m.fuel_transaction_id ? [['Plein à l\'origine', <a href={routeDetail(VUE_PLEINS, m.fuel_transaction_id)} className="font-semibold text-orange-800 hover:underline">{m.reference_piece ?? 'Plein'}</a>] as [string, ReactNode]] : []),
-              ...(m.inventaire_id ? [['Inventaire à l\'origine', <a href={routeDetail(VUE_STOCKS, idRoute('inventaire', m.inventaire_id))} className="font-semibold text-orange-800 hover:underline">Voir l'inventaire</a>] as [string, ReactNode]] : []),
+              ...(m.fuel_transaction_id ? [['Plein à l\'origine', <a href={routeDetail(VUE_PLEINS, m.fuel_transaction_id)} className="font-semibold text-action-doux-texte hover:underline">{m.reference_piece ?? 'Plein'}</a>] as [string, ReactNode]] : []),
+              ...(m.inventaire_id ? [['Inventaire à l\'origine', <a href={routeDetail(VUE_STOCKS, idRoute('inventaire', m.inventaire_id))} className="font-semibold text-action-doux-texte hover:underline">Voir l'inventaire</a>] as [string, ReactNode]] : []),
             ] },
           ]} />
         ) },
@@ -253,7 +253,7 @@ export const FicheInventaire = ({ id }: { id: string }) => {
       onglets={!i ? [] : [
         { id: 'informations', libelle: 'Informations', contenu: (
           <Informations groupes={[
-            { titre: 'Mesure', champs: [['Stockage', code ? <a href={routeDetail(VUE_STOCKS, i.stockage_id)} className="font-semibold text-orange-800 hover:underline">{code}</a> : null],
+            { titre: 'Mesure', champs: [['Stockage', code ? <a href={routeDetail(VUE_STOCKS, i.stockage_id)} className="font-semibold text-action-doux-texte hover:underline">{code}</a> : null],
               ['Date de la mesure', new Date(i.date_mesure).toLocaleString('fr-FR')], ['Méthode', methode(i.methode_mesure)], ['Volume mesuré', litres(i.volume_mesure)], ['Note', i.note]] },
             { titre: 'Écart et décision', champs: [['Solde théorique', i.solde_theorique === null ? 'Sans données (inventaire d\'ouverture)' : litres(i.solde_theorique)],
               ['Écart', litres(i.ecart)], ['État', LIBELLE_STATUT_DECISION[i.statut].libelle], ['Décidé le', i.decide_le ? new Date(i.decide_le).toLocaleString('fr-FR') : null],

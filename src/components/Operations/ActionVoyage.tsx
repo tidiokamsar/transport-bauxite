@@ -30,7 +30,7 @@ export const ActionVoyage = ({ id, action }: { id: string; action: string }) => 
     return (
       <div className="space-y-3">
         <SansDonnees message="Le ticket CBG se note sur la fiche de rotation" detail="Saisir la FR du camion (numéro du ticket) ; le poids officiel vient du relevé CBG importé. Rien ne compte avant la validation de la fiche." />
-        <a href={routeSaisieFiche(VUE_VOYAGES)} className="inline-block rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white">Saisir une fiche</a>
+        <a href={routeSaisieFiche(VUE_VOYAGES)} className="inline-block rounded-lg bg-action-survol px-3 py-2 text-sm font-semibold text-action-texte">Saisir une fiche</a>
       </div>
     );
   }
@@ -78,9 +78,9 @@ const ActionJournal = ({ id, action }: { id: string; action: string }) => {
         titre="Vérifier un événement du voyage"
         description={evt ? (
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-            <dt className="text-stone-500">Événement</dt><dd className="font-medium">{evt.libelle}</dd>
-            <dt className="text-stone-500">Source</dt><dd>{SOURCES[evt.source] ?? evt.source}</dd>
-            <dt className="text-stone-500">Statut actuel</dt><dd>{STATUTS[evt.statut]?.libelle ?? evt.statut}</dd>
+            <dt className="text-texte-3">Événement</dt><dd className="font-medium">{evt.libelle}</dd>
+            <dt className="text-texte-3">Source</dt><dd>{SOURCES[evt.source] ?? evt.source}</dd>
+            <dt className="text-texte-3">Statut actuel</dt><dd>{STATUTS[evt.statut]?.libelle ?? evt.statut}</dd>
           </dl>
         ) : null}
         motif={exigeMotif ? 'obligatoire' : 'facultatif'}
@@ -96,14 +96,14 @@ const ActionJournal = ({ id, action }: { id: string; action: string }) => {
         }}
       >
         <label className="block text-sm">
-          <span className="mb-1 block font-medium text-stone-700">Décision *</span>
+          <span className="mb-1 block font-medium text-texte-2">Décision *</span>
           <select value={statut} onChange={(e) => setStatut(e.target.value as typeof statut)} className={CHAMP_FENETRE}>
             <option value="verifie">Vérifié (conforme aux pièces)</option>
             <option value="valide">Validé (après une vérification par une autre personne)</option>
             <option value="conteste">Contesté (motif obligatoire)</option>
           </select>
         </label>
-        <p className="text-xs text-stone-500">L'auteur d'une saisie ne la vérifie pas et le vérificateur ne la valide pas (contrôle serveur). Rien n'est écrasé : chaque décision est une nouvelle ligne.</p>
+        <p className="text-xs text-texte-3">L'auteur d'une saisie ne la vérifie pas et le vérificateur ne la valide pas (contrôle serveur). Rien n'est écrasé : chaque décision est une nouvelle ligne.</p>
       </PageAction>
     );
   }

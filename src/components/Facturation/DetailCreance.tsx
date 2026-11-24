@@ -200,14 +200,14 @@ export const LettreRelance = ({ id, niveau }: { id: string; niveau: number }) =>
       <div className="pas-imprime space-y-3">
         <FilAriane elements={arianeModule(VUE_RECOUVREMENT, MODULE, { libelle: c?.numero ?? 'Créance', vers: routeDetail(VUE_RECOUVREMENT, id) }, { libelle: 'Lettre de relance' })} />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <a href={routeDetail(VUE_RECOUVREMENT, id, 'relations')} className="inline-flex items-center gap-1 text-sm font-medium text-stone-600 hover:text-stone-900"><ArrowLeft className="h-4 w-4" /> Retour à la fiche</a>
+          <a href={routeDetail(VUE_RECOUVREMENT, id, 'relations')} className="inline-flex items-center gap-1 text-sm font-medium text-texte-2 hover:text-texte"><ArrowLeft className="h-4 w-4" /> Retour à la fiche</a>
           <button type="button" onClick={() => window.print()} disabled={!c || !r} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
         </div>
       </div>
-      {erreur ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>
-        : !c || !r ? <p role="status" className="py-8 text-center text-sm text-stone-500">Chargement…</p>
+      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>
+        : !c || !r ? <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>
           : (
-            <div className="zone-impression rounded-2xl bg-stone-200/70 p-4 sm:p-6">
+            <div className="zone-impression rounded-2xl bg-bordure/70 p-4 sm:p-6">
               <article className="mx-auto max-w-[210mm] bg-white p-12 text-sm text-black shadow" aria-label="Lettre de relance">
                 <p className="font-black">{societe?.raison_sociale}</p>
                 <p>{societe?.adresse}</p><p>{[societe?.rccm && `RCCM ${societe.rccm}`, societe?.nif && `NIF ${societe.nif}`].filter(Boolean).join(' · ')}</p>
@@ -225,7 +225,7 @@ export const LettreRelance = ({ id, niveau }: { id: string; niveau: number }) =>
               </article>
             </div>
           )}
-      {r && <p className="pas-imprime text-xs text-stone-500"><Puce teinte="gris">{CANAUX_RELANCE[r.canal] ?? r.canal}</Puce> Relance enregistrée le {new Date(r.le).toLocaleString('fr-FR')}.</p>}
+      {r && <p className="pas-imprime text-xs text-texte-3"><Puce teinte="gris">{CANAUX_RELANCE[r.canal] ?? r.canal}</Puce> Relance enregistrée le {new Date(r.le).toLocaleString('fr-FR')}.</p>}
     </div>
   );
 };

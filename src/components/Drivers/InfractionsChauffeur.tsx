@@ -9,7 +9,7 @@ import { SANCTIONS, SOURCES_INFRACTION, TYPES_INFRACTION, infractionValide, sanc
 // correction par annulation motivee ; sanction decidee par une personne
 // habilitee (droit d'approbation sur les chauffeurs), avec motif.
 
-const CHAMP = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
+const CHAMP = 'mt-1 w-full rounded-lg border border-bordure-forte px-3 py-2 text-sm';
 const versLocal = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 const quand = (v: string) => new Date(v).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 interface VoyageCourt { id: string; reference: string; planned_date: string }
@@ -93,17 +93,17 @@ export const InfractionsChauffeur = ({ chauffeurId }: { chauffeurId: string }) =
   return (
     <div className="md:col-span-2" onKeyDown={bloquerEntree} aria-label="Infractions du chauffeur" role="region">
       <div className="mb-3 mt-4 flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><Gavel className="h-5 w-5" /> Infractions ({actives.length})</h3>
+        <h3 className="flex items-center gap-2 text-lg font-semibold text-texte"><Gavel className="h-5 w-5" /> Infractions ({actives.length})</h3>
         {peutEcrire && !saisie && (
           <button type="button" onClick={() => { setChamps({ type: 'exces_vitesse', source: 'constat_interne', quand: versLocal(new Date()) }); setSaisie(true); setErreur(''); setMessage(''); }}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Enregistrer une infraction</button>
+            className="rounded-lg border border-bordure-forte px-3 py-1.5 text-sm font-medium text-texte-2 hover:bg-surface-2">Enregistrer une infraction</button>
         )}
       </div>
-      {erreur && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-2 text-sm text-red-700">{erreur}</p>}
-      {message && <p role="status" className="mb-2 rounded-lg bg-green-50 p-2 text-sm text-green-800">{message}</p>}
+      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">{erreur}</p>}
+      {message && <p role="status" className="mb-2 rounded-lg bg-succes-doux p-2 text-sm text-succes-texte">{message}</p>}
 
       {saisie && (
-        <div className="mb-3 grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2" aria-label="Nouvelle infraction" role="group">
+        <div className="mb-3 grid gap-3 rounded-xl bg-surface-2 p-4 sm:grid-cols-2" aria-label="Nouvelle infraction" role="group">
           <label className="text-sm">Type *<select value={c('type')} onChange={(e) => poser('type', e.target.value)} className={CHAMP}>{Object.entries(TYPES_INFRACTION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label className="text-sm">Source *<select value={c('source')} onChange={(e) => poser('source', e.target.value)} className={CHAMP}>{Object.entries(SOURCES_INFRACTION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label className="text-sm">Date et heure *<input type="datetime-local" value={c('quand')} onChange={(e) => poser('quand', e.target.value)} className={CHAMP} /></label>
@@ -113,50 +113,50 @@ export const InfractionsChauffeur = ({ chauffeurId }: { chauffeurId: string }) =
           <label className="text-sm">Référence de la source<input value={c('reference')} onChange={(e) => poser('reference', e.target.value)} placeholder="PV, rapport GPS…" className={CHAMP} /></label>
           <label className="text-sm sm:col-span-2">Constat *<textarea value={c('constat')} onChange={(e) => poser('constat', e.target.value)} rows={2} className={CHAMP} /></label>
           <div className="flex justify-end gap-2 sm:col-span-2">
-            <button type="button" onClick={() => setSaisie(false)} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">Annuler</button>
+            <button type="button" onClick={() => setSaisie(false)} className="rounded-lg px-4 py-2 text-sm text-texte-2 hover:bg-surface-2">Annuler</button>
             <button type="button" onClick={enregistrer} disabled={enCours || !infractionValide({ type: c('type'), source: c('source'), constat: c('constat'), quand: c('quand') })}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Enregistrer</button>
+              className="rounded-lg bg-texte px-4 py-2 text-sm font-semibold text-surface disabled:opacity-50">Enregistrer</button>
           </div>
         </div>
       )}
 
-      {erreurLecture && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-2 text-sm text-red-700">{erreurLecture}</p>}
-      {infractions === null ? (erreurLecture ? null : <p className="text-sm text-slate-400">Chargement…</p>) : infractions.length === 0 ? (
+      {erreurLecture && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">{erreurLecture}</p>}
+      {infractions === null ? (erreurLecture ? null : <p className="text-sm text-texte-3">Chargement…</p>) : infractions.length === 0 ? (
         <SansDonnees message="Aucune infraction enregistrée" />
       ) : (
-        <ul className="divide-y divide-slate-100 text-sm">{infractions.map((i) => {
+        <ul className="divide-y divide-bordure text-sm">{infractions.map((i) => {
           const s = sanctionEnVigueur(sanctions, i.id);
           const historique = sanctions.filter((x) => x.infraction_id === i.id && x.statut === 'annulee');
           return (
             <li key={i.id} className={`py-3 ${i.statut === 'annulee' ? 'opacity-60' : ''}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <b>{i.numero}</b> {TYPES_INFRACTION[i.type] ?? i.type} · {quand(i.survenue_le)}{i.lieu ? ` · ${i.lieu}` : ''}
-                {i.trip_id && <span className="text-slate-500">· voyage {reference.get(i.trip_id) ?? 'rattaché'}</span>}
+                {i.trip_id && <span className="text-texte-3">· voyage {reference.get(i.trip_id) ?? 'rattaché'}</span>}
                 {i.statut === 'annulee' ? <Puce teinte="gris">Annulée : {i.motif_annulation}</Puce>
                   : s ? <Puce teinte={s.sanction === 'aucune' ? 'bleu' : 'orange'}>{SANCTIONS[s.sanction] ?? s.sanction}{s.detail ? ` (${s.detail})` : ''}</Puce>
                     : <Puce teinte="rouge">Sans décision</Puce>}
               </div>
-              <p className="text-slate-700">{i.constat}</p>
-              <p className="text-xs text-slate-500">Source : {SOURCES_INFRACTION[i.source] ?? i.source}{i.reference_source ? ` (${i.reference_source})` : ''} · enregistrée le {quand(i.declare_le)}</p>
-              {s && <p className="text-xs text-slate-500">Décision du {quand(s.decide_le)} : {s.motif}</p>}
-              {historique.map((h) => <p key={h.id} className="text-xs text-slate-400">Décision annulée : {SANCTIONS[h.sanction] ?? h.sanction} ({h.motif_annulation})</p>)}
+              <p className="text-texte-2">{i.constat}</p>
+              <p className="text-xs text-texte-3">Source : {SOURCES_INFRACTION[i.source] ?? i.source}{i.reference_source ? ` (${i.reference_source})` : ''} · enregistrée le {quand(i.declare_le)}</p>
+              {s && <p className="text-xs text-texte-3">Décision du {quand(s.decide_le)} : {s.motif}</p>}
+              {historique.map((h) => <p key={h.id} className="text-xs text-texte-3">Décision annulée : {SANCTIONS[h.sanction] ?? h.sanction} ({h.motif_annulation})</p>)}
               {i.statut === 'enregistree' && (
                 <div className="mt-1 flex flex-wrap gap-2">
-                  {peutSanctionner && !s && <button type="button" onClick={() => setDecision({ id: i.id, sanction: 'avertissement', motif: '', detail: '' })} className="rounded border border-slate-300 px-2 py-1 text-xs">Décider de la sanction</button>}
-                  {peutSanctionner && s && <button type="button" onClick={() => annulerDecision(s)} className="rounded border border-slate-300 px-2 py-1 text-xs">Annuler la décision</button>}
-                  {peutEcrire && <button type="button" onClick={() => annuler(i)} aria-label={`Annuler ${i.numero}`} className="rounded border border-slate-300 px-2 py-1 text-xs">Annuler l'infraction</button>}
+                  {peutSanctionner && !s && <button type="button" onClick={() => setDecision({ id: i.id, sanction: 'avertissement', motif: '', detail: '' })} className="rounded border border-bordure-forte px-2 py-1 text-xs">Décider de la sanction</button>}
+                  {peutSanctionner && s && <button type="button" onClick={() => annulerDecision(s)} className="rounded border border-bordure-forte px-2 py-1 text-xs">Annuler la décision</button>}
+                  {peutEcrire && <button type="button" onClick={() => annuler(i)} aria-label={`Annuler ${i.numero}`} className="rounded border border-bordure-forte px-2 py-1 text-xs">Annuler l'infraction</button>}
                 </div>
               )}
               {decision?.id === i.id && (
-                <div className="mt-2 grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-3" role="group" aria-label="Décision de sanction">
+                <div className="mt-2 grid gap-2 rounded-lg bg-surface-2 p-3 sm:grid-cols-3" role="group" aria-label="Décision de sanction">
                   <label className="text-xs">Sanction<select value={decision.sanction} onChange={(e) => setDecision({ ...decision, sanction: e.target.value })} className={CHAMP}>
                     {Object.entries(SANCTIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
                   <label className="text-xs">Précision{decision.sanction === 'autre' ? ' *' : ''}<input value={decision.detail} onChange={(e) => setDecision({ ...decision, detail: e.target.value })} className={CHAMP} /></label>
                   <label className="text-xs">Motif *<input value={decision.motif} onChange={(e) => setDecision({ ...decision, motif: e.target.value })} className={CHAMP} /></label>
                   <div className="flex justify-end gap-2 sm:col-span-3">
-                    <button type="button" onClick={() => setDecision(null)} className="rounded-lg px-3 py-1.5 text-xs text-slate-600">Annuler</button>
+                    <button type="button" onClick={() => setDecision(null)} className="rounded-lg px-3 py-1.5 text-xs text-texte-2">Annuler</button>
                     <button type="button" onClick={decider} disabled={enCours || !decision.motif.trim() || (decision.sanction === 'autre' && !decision.detail.trim())}
-                      className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">Enregistrer la décision</button>
+                      className="rounded-lg bg-texte px-3 py-1.5 text-xs font-semibold text-surface disabled:opacity-50">Enregistrer la décision</button>
                   </div>
                 </div>
               )}

@@ -39,9 +39,9 @@ const AVANCEMENT: Record<Suivi['avancement'], { libelle: string; teinte: 'gris' 
 
 const Ligne = ({ libelle, valeur, detail }: { libelle: string; valeur: string; detail?: string }) => (
   <div>
-    <dt className="text-xs text-stone-500">{libelle}</dt>
-    <dd className="font-bold text-stone-900">{valeur}</dd>
-    {detail && <dd className="text-[11px] leading-tight text-stone-400">{detail}</dd>}
+    <dt className="text-xs text-texte-3">{libelle}</dt>
+    <dd className="font-bold text-texte">{valeur}</dd>
+    {detail && <dd className="text-[11px] leading-tight text-texte-3">{detail}</dd>}
   </div>
 );
 
@@ -77,26 +77,26 @@ export const CarteObjectif = ({
   const statut = AVANCEMENT[suivi.avancement];
 
   return (
-    <article className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte" aria-label={`Objectif ${titre}`}>
+    <article className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte" aria-label={`Objectif ${titre}`}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-stone-900">{titre}</h3>
-          <p className="text-sm text-stone-500">{horaire}</p>
+          <h3 className="text-lg font-bold text-texte">{titre}</h3>
+          <p className="text-sm text-texte-3">{horaire}</p>
         </div>
         <div className="flex items-center gap-1">
           <Puce teinte={statut.teinte}>{statut.libelle}</Puce>
-          <a href={liens.fiche} className="rounded-lg p-2 text-stone-500 hover:bg-stone-100" title="Fiche de l'objectif" aria-label="Fiche de l'objectif">
+          <a href={liens.fiche} className="rounded-lg p-2 text-texte-3 hover:bg-surface-2" title="Fiche de l'objectif" aria-label="Fiche de l'objectif">
             <FileText className="h-4 w-4" />
           </a>
-          <a href={liens.historique} className="rounded-lg p-2 text-stone-500 hover:bg-stone-100" title="Historique" aria-label="Historique">
+          <a href={liens.historique} className="rounded-lg p-2 text-texte-3 hover:bg-surface-2" title="Historique" aria-label="Historique">
             <History className="h-4 w-4" />
           </a>
           {peutEcrire && (
             <>
-              <a href={liens.reviser} className="rounded-lg p-2 text-stone-500 hover:bg-stone-100" title="Réviser" aria-label="Réviser">
+              <a href={liens.reviser} className="rounded-lg p-2 text-texte-3 hover:bg-surface-2" title="Réviser" aria-label="Réviser">
                 <PenLine className="h-4 w-4" />
               </a>
-              <a href={liens.annuler} className="rounded-lg p-2 text-red-500 hover:bg-red-50" title="Annuler" aria-label="Annuler l'objectif">
+              <a href={liens.annuler} className="rounded-lg p-2 text-danger-point hover:bg-danger-doux" title="Annuler" aria-label="Annuler l'objectif">
                 <Ban className="h-4 w-4" />
               </a>
             </>
@@ -105,16 +105,16 @@ export const CarteObjectif = ({
       </header>
 
       <div className="mt-4 flex items-end justify-between gap-3">
-        <p className="text-3xl font-black text-stone-900">
-          {formatNombre(livre)} <span className="text-base font-semibold text-stone-500">/ {formatNombre(cible)} t</span>
+        <p className="text-3xl font-black text-texte">
+          {formatNombre(livre)} <span className="text-base font-semibold text-texte-3">/ {formatNombre(cible)} t</span>
         </p>
-        <p className={`text-2xl font-black ${p >= 100 ? 'text-green-600' : 'text-orange-600'}`}>{p} %</p>
+        <p className={`text-2xl font-black ${p >= 100 ? 'text-succes-texte' : 'text-lien'}`}>{p} %</p>
       </div>
-      <div className="mt-2 h-3 overflow-hidden rounded-full bg-orange-100" role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}>
+      <div className="mt-2 h-3 overflow-hidden rounded-full bg-action-doux" role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full rounded-full bg-gradient-to-r from-orange-500 to-green-500" style={{ width: `${Math.min(100, Math.max(0, suivi.pourcentage))}%` }} />
       </div>
       {objectif.version > 1 && initial !== null && (
-        <p className="mt-2 text-xs text-stone-500">
+        <p className="mt-2 text-xs text-texte-3">
           Plan initial {formatNombre(initial)} t, révisé (version {objectif.version}){objectif.motif ? ` : ${objectif.motif}` : ''}
         </p>
       )}
@@ -138,15 +138,15 @@ export const CarteObjectif = ({
         />
       </dl>
       {suivi.avancement === 'en_cours' && suivi.prevision !== null && (
-        <p className={`mt-3 rounded-lg px-3 py-2 text-sm ${enAvance ? 'bg-green-50 text-green-800' : 'bg-orange-50 text-orange-900'}`}>
+        <p className={`mt-3 rounded-lg px-3 py-2 text-sm ${enAvance ? 'bg-succes-doux text-succes-texte' : 'bg-action-doux text-action-doux-texte'}`}>
           {enAvance
             ? 'Au rythme actuel, l\'objectif sera atteint.'
             : `Au rythme actuel, il manquera environ ${formatNombre(cible - suivi.prevision)} t en fin de période.`}
         </p>
       )}
 
-      <section className="mt-4 rounded-xl bg-stone-50 p-3 text-sm">
-        <h4 className="mb-2 flex items-center gap-1.5 font-semibold text-stone-700"><Truck className="h-4 w-4" /> Ressources</h4>
+      <section className="mt-4 rounded-xl bg-surface-2 p-3 text-sm">
+        <h4 className="mb-2 flex items-center gap-1.5 font-semibold text-texte-2"><Truck className="h-4 w-4" /> Ressources</h4>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
           <Ligne libelle="Camions prévus" valeur={objectif.camions_prevus?.toString() ?? 'Non saisi'} />
           <Ligne
@@ -168,13 +168,13 @@ export const CarteObjectif = ({
           />
         </dl>
         {estimation && estimation.camions > disponibles.camions && (
-          <p className="mt-2 text-sm font-medium text-red-700">
+          <p className="mt-2 text-sm font-medium text-danger-texte">
             Il manque {estimation.camions - disponibles.camions} camion(s) disponible(s) pour tenir l'objectif au rendement observé.
           </p>
         )}
       </section>
       {ventilation}
-      {objectif.note && <p className="mt-3 text-sm text-stone-600">{objectif.note}</p>}
+      {objectif.note && <p className="mt-3 text-sm text-texte-2">{objectif.note}</p>}
     </article>
   );
 };

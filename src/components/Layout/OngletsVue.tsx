@@ -21,7 +21,7 @@ export const OngletsVue = ({ onglets }: { onglets: OngletVue[] }) => {
       <div role="tablist" aria-label="Vues de l'écran" className="flex flex-wrap gap-2">
         {onglets.map((o) => (
           <button key={o.id} type="button" role="tab" aria-selected={o.id === actif.id} onClick={() => choisir(o.id)}
-            className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${o.id === actif.id ? 'bg-orange-800 text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>
+            className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${o.id === actif.id ? 'bg-action text-action-texte' : 'border border-bordure bg-surface text-texte-2'}`}>
             {o.libelle}
           </button>
         ))}

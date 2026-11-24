@@ -12,6 +12,7 @@ import {
   BANDEAU_SIMULATION, CONFIANCE, TYPES_HYPOTHESE, libelleType, resumeHypothese, routeScenario, valeur,
   type Champ, type Hypothese, type LigneResultat, type Projection, type Scenario, type TypeHypothese,
 } from './simulationServeur';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Ecran Simulation du Dispatch (D-165, lot 15) : scenarios, hypotheses,
 // lancement, resultats SIMULATED stockes et compares. Rien n'est ecrit dans
@@ -22,7 +23,7 @@ interface Shift { id: string; display_name: string; start_time: string; end_time
 interface Site { id: string; name: string }
 
 export const BandeauSimulation = () => (
-  <p role="note" className="flex items-center gap-2 rounded-xl border border-purple-200 bg-purple-50 px-3 py-2 text-sm font-semibold text-purple-800">
+  <p role="note" className="flex items-center gap-2 rounded-xl border border-controle-point/30 bg-controle-doux px-3 py-2 text-sm font-semibold text-controle-texte">
     <FlaskConical className="h-4 w-4" aria-hidden="true" /> {BANDEAU_SIMULATION}. Résultats étiquetés SIMULATED, jamais mêlés aux indicateurs réels.
   </p>
 );
@@ -60,7 +61,7 @@ export const ListeSimulations = ({ site, nomSite, shifts }: { site: string; nomS
     });
   }, [autorise, site]);
 
-  if (autorise === null) return <p role="status" className="py-8 text-center text-sm text-stone-500">Chargement…</p>;
+  if (autorise === null) return <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>;
   if (!autorise) return <SansDonnees message="Simulation non autorisée" detail="Réservée à l'exploitation, au dispatch (lecture des voyages) et à l'administrateur." />;
   const nomShift = (id: string | null) => (id ? shifts.find((s) => s.id === id)?.display_name ?? 'Shift' : 'Journée');
   return (
@@ -70,21 +71,21 @@ export const ListeSimulations = ({ site, nomSite, shifts }: { site: string; nomS
         <button onClick={() => naviguer(routeNouveau('dispatch-simulation'))} className={`${BOUTON_PRINCIPAL} inline-flex items-center gap-2`}>
           <Plus className="h-4 w-4" aria-hidden="true" /> Nouveau scénario
         </button>}>
-        {erreur && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-        {scenarios === null ? <p role="status" className="py-6 text-center text-sm text-stone-500">Chargement…</p>
+        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        {scenarios === null ? <p role="status" className="py-6 text-center text-sm text-texte-3">Chargement…</p>
           : scenarios.length === 0 ? <SansDonnees message="Aucun scénario" detail="Créer un scénario : base = état réel d'un shift ou d'une journée à un instant, puis hypothèses." />
             : (
               <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                  <thead><tr className="text-left text-xs uppercase text-stone-500"><th className="py-2 pr-3">Scénario</th><th className="pr-3">Site</th><th className="pr-3">Base</th><th className="pr-3">Instant</th><th className="pr-3">Lancements</th></tr></thead>
-                  <tbody className="divide-y divide-stone-100">
+                <table className={`${TABLEAU} min-w-full`}>
+                  <thead><tr className="text-left text-xs uppercase text-texte-3"><th className={ENTETE_COLONNE}>Scénario</th><th className={ENTETE_COLONNE}>Site</th><th className={ENTETE_COLONNE}>Base</th><th className={ENTETE_COLONNE}>Instant</th><th className={ENTETE_COLONNE}>Lancements</th></tr></thead>
+                  <tbody className="divide-y divide-bordure">
                     {scenarios.map((s) => (
-                      <tr key={s.id} className="cursor-pointer hover:bg-stone-50" onClick={() => naviguer(routeScenario(s.id))}>
-                        <td className="py-2 pr-3 font-semibold text-stone-900"><a href={routeScenario(s.id)} className="hover:underline">{s.nom}</a></td>
-                        <td className="pr-3">{nomSite.get(s.site_id) ?? '—'}</td>
-                        <td className="pr-3">{s.date_base} · {nomShift(s.shift_id)}</td>
-                        <td className="pr-3">{dateHeure(s.instant_base)}</td>
-                        <td className="pr-3">{s.n}</td>
+                      <tr key={s.id} className={`${LIGNE_TABLEAU} cursor-pointer`} onClick={() => naviguer(routeScenario(s.id))}>
+                        <td className={`${CELLULE} font-semibold text-texte`}><a href={routeScenario(s.id)} className="hover:underline">{s.nom}</a></td>
+                        <td className={CELLULE}>{nomSite.get(s.site_id) ?? '—'}</td>
+                        <td className={CELLULE}>{s.date_base} · {nomShift(s.shift_id)}</td>
+                        <td className={CELLULE}>{dateHeure(s.instant_base)}</td>
+                        <td className={CELLULE}>{s.n}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -218,7 +219,7 @@ const FormulaireHypothese = ({ scenario, vehicules, ouvrages, sites, onAjoute }:
   };
 
   return (
-    <div className="rounded-xl border border-stone-200 p-3">
+    <div className="rounded-xl border border-bordure p-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <ChampPage libelle="Hypothèse">
           <select value={type} onChange={(e) => { setType(e.target.value as TypeHypothese); setV({}); }} className={CHAMP_FENETRE}>
@@ -232,7 +233,7 @@ const FormulaireHypothese = ({ scenario, vehicules, ouvrages, sites, onAjoute }:
           </ChampPage>
         )}
       </div>
-      {erreur && <p role="alert" className="mt-2 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="mt-2 text-sm text-danger-texte">{erreur}</p>}
       <div className="mt-3 flex justify-end">
         <button onClick={ajouter} disabled={enCours} className={`${BOUTON_PRINCIPAL} inline-flex items-center gap-2`}><Plus className="h-4 w-4" aria-hidden="true" /> Ajouter l'hypothèse</button>
       </div>
@@ -283,60 +284,60 @@ const DetailResultat = ({ r }: { r: LigneResultat }) => {
       <div className="flex flex-wrap items-center gap-2">
         <Puce teinte="violet">SIMULATED</Puce><Puce teinte={conf.teinte}>{conf.libelle}</Puce>
         <Puce teinte="gris">part mesurée {sc.confiance.part_mesuree_pct} %</Puce>
-        <span className="text-xs text-stone-500">Fenêtre {dateHeure(sc.fenetre.debut)} → {dateHeure(sc.fenetre.fin)} ({sc.fenetre.minutes} min) · destination {sc.destination.nom ?? 'non renseignée'}</span>
+        <span className="text-xs text-texte-3">Fenêtre {dateHeure(sc.fenetre.debut)} → {dateHeure(sc.fenetre.fin)} ({sc.fenetre.minutes} min) · destination {sc.destination.nom ?? 'non renseignée'}</span>
       </div>
       <div className="overflow-x-auto">
-        <table className="min-w-full text-sm">
-          <thead><tr className="text-left text-xs uppercase text-stone-500"><th className="py-1 pr-3">Indicateur simulé</th><th className="pr-3">Référence</th><th className="pr-3">Scénario</th><th>Écart</th></tr></thead>
-          <tbody className="divide-y divide-stone-100">
+        <table className={`${TABLEAU} min-w-full`}>
+          <thead><tr className="text-left text-xs uppercase text-texte-3"><th className={ENTETE_COLONNE}>Indicateur simulé</th><th className={ENTETE_COLONNE}>Référence</th><th className={ENTETE_COLONNE}>Scénario</th><th className={ENTETE_COLONNE}>Écart</th></tr></thead>
+          <tbody className="divide-y divide-bordure">
             {LIGNES.map((l) => {
               const a = ref.totaux[l.cle]; const b = sc.totaux[l.cle];
               return (
-                <tr key={l.cle}><td className="py-1 pr-3">{l.libelle}</td><td className="pr-3">{valeur(a, l.unite)}</td><td className="pr-3 font-semibold">{valeur(b, l.unite)}</td>
-                  <td>{a !== null && b !== null ? valeur(Math.round((b - a) * 10) / 10, l.unite) : '—'}</td></tr>
+                <tr className={LIGNE_TABLEAU} key={l.cle}><td className={CELLULE}>{l.libelle}</td><td className={CELLULE}>{valeur(a, l.unite)}</td><td className={`${CELLULE} font-semibold`}>{valeur(b, l.unite)}</td>
+                  <td className={CELLULE}>{a !== null && b !== null ? valeur(Math.round((b - a) * 10) / 10, l.unite) : '—'}</td></tr>
               );
             })}
-            <tr><td className="py-1 pr-3">Objectif (voyages / t)</td><td className="pr-3">{valeur(ref.objectif.voyages_cible)} / {valeur(ref.objectif.tonnes_cible)}</td>
-              <td className="pr-3 font-semibold">{valeur(sc.objectif.voyages_cible)} / {valeur(sc.objectif.tonnes_cible)}{sc.objectif.modifie ? ' (modifié)' : ''}</td>
-              <td>{sc.objectif.atteignable === null ? 'non estimable' : sc.objectif.atteignable ? 'atteignable' : 'non atteint'}</td></tr>
+            <tr className={LIGNE_TABLEAU}><td className={CELLULE}>Objectif (voyages / t)</td><td className={CELLULE}>{valeur(ref.objectif.voyages_cible)} / {valeur(ref.objectif.tonnes_cible)}</td>
+              <td className={`${CELLULE} font-semibold`}>{valeur(sc.objectif.voyages_cible)} / {valeur(sc.objectif.tonnes_cible)}{sc.objectif.modifie ? ' (modifié)' : ''}</td>
+              <td className={CELLULE}>{sc.objectif.atteignable === null ? 'non estimable' : sc.objectif.atteignable ? 'atteignable' : 'non atteint'}</td></tr>
           </tbody>
         </table>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="text-sm">
-          <h3 className="font-semibold text-stone-900">Sources et confiance</h3>
-          <ul className="mt-1 list-disc pl-5 text-stone-600">
+          <h3 className="font-semibold text-texte">Sources et confiance</h3>
+          <ul className="mt-1 list-disc pl-5 text-texte-2">
             {sc.entrees.map((e) => <li key={e.entree}>{e.mesuree ? 'Mesuré' : 'Non mesuré'} · {e.detail}</li>)}
             <li>Cycle retenu : {valeur(sc.cycle.retenu_min, ' min')} ({sc.cycle.source}{sc.cycle.supplement_min ? `, +${sc.cycle.supplement_min} min d'hypothèses` : ''})</li>
             {sc.confiance.motifs.map((m) => <li key={m}>{m}</li>)}
           </ul>
           {sc.non_estimables.length > 0 && (
-            <><h3 className="mt-2 font-semibold text-stone-900">Non estimable</h3>
-              <ul className="list-disc pl-5 text-amber-800">{sc.non_estimables.map((m) => <li key={m}>{m}</li>)}</ul></>
+            <><h3 className="mt-2 font-semibold text-texte">Non estimable</h3>
+              <ul className="list-disc pl-5 text-attention-texte">{sc.non_estimables.map((m) => <li key={m}>{m}</li>)}</ul></>
           )}
-          <h3 className="mt-2 font-semibold text-stone-900">Hypothèses appliquées</h3>
-          <ul className="list-disc pl-5 text-stone-600">{sc.hypotheses_appliquees.length === 0 ? <li>Aucune</li> : sc.hypotheses_appliquees.map((h) => <li key={h.id + h.effet}>{libelleType(h.type)} : {h.effet}</li>)}</ul>
+          <h3 className="mt-2 font-semibold text-texte">Hypothèses appliquées</h3>
+          <ul className="list-disc pl-5 text-texte-2">{sc.hypotheses_appliquees.length === 0 ? <li>Aucune</li> : sc.hypotheses_appliquees.map((h) => <li key={h.id + h.effet}>{libelleType(h.type)} : {h.effet}</li>)}</ul>
         </div>
         <div className="text-sm">
-          <h3 className="font-semibold text-stone-900">Camions (scénario)</h3>
-          <table className="mt-1 min-w-full text-xs">
-            <thead><tr className="text-left text-stone-500"><th className="pr-2">Camion</th><th className="pr-2">Minutes disp.</th><th className="pr-2">Rotations</th><th>Causes</th></tr></thead>
+          <h3 className="font-semibold text-texte">Camions (scénario)</h3>
+          <table className={`${TABLEAU} mt-1 min-w-full`}>
+            <thead><tr className="text-left text-texte-3"><th className={ENTETE_COLONNE}>Camion</th><th className={ENTETE_COLONNE}>Minutes disp.</th><th className={ENTETE_COLONNE}>Rotations</th><th className={ENTETE_COLONNE}>Causes</th></tr></thead>
             <tbody>{sc.camions.map((c) => (
-              <tr key={c.id} className={c.actif ? '' : 'text-stone-400'}><td className="pr-2">{c.immatriculation}{c.hypothetique ? ' (hyp.)' : ''}</td><td className="pr-2">{c.disponible_min}</td><td className="pr-2">{valeur(c.rotations)}</td><td>{c.causes.join(' ; ')}</td></tr>
+              <tr key={c.id} className={c.actif ? '' : 'text-texte-3'}><td className={CELLULE}>{c.immatriculation}{c.hypothetique ? ' (hyp.)' : ''}</td><td className={CELLULE}>{c.disponible_min}</td><td className={CELLULE}>{valeur(c.rotations)}</td><td className={CELLULE}>{c.causes.join(' ; ')}</td></tr>
             ))}</tbody>
           </table>
         </div>
       </div>
       <div>
-        <h3 className="text-sm font-semibold text-stone-900">Réaffectations proposées (niveau 3, proposition)</h3>
-        {propositions.length === 0 ? <p className="text-sm text-stone-500">Aucune : aucune hypothèse ne retire un camion ou un engin portant un voyage ouvert ou recommandé.</p> : (
-          <ul className="mt-1 divide-y divide-stone-100 text-sm">
+        <h3 className="text-sm font-semibold text-texte">Réaffectations proposées (niveau 3, proposition)</h3>
+        {propositions.length === 0 ? <p className="text-sm text-texte-3">Aucune : aucune hypothèse ne retire un camion ou un engin portant un voyage ouvert ou recommandé.</p> : (
+          <ul className="mt-1 divide-y divide-bordure text-sm">
             {propositions.map((p) => (
               <li key={p.trip_id} className="py-2">
-                <p className="font-semibold text-stone-900">{p.reference} <span className="font-normal text-stone-500">({p.origine === 'voyage' ? `voyage ${p.etat}` : 'voyage recommandé'}) · {p.motif}</span></p>
+                <p className="font-semibold text-texte">{p.reference} <span className="font-normal text-texte-3">({p.origine === 'voyage' ? `voyage ${p.etat}` : 'voyage recommandé'}) · {p.motif}</span></p>
                 <p>Actuel : {p.actuel.camion ?? '—'}{p.actuel.engin ? ` · engin ${p.actuel.engin}` : ''} → proposé : <strong>{p.propose ? [p.propose.camion, p.propose.chauffeur, p.propose.engin && `engin ${p.propose.engin}`].filter(Boolean).join(' · ') || '—' : 'aucun remplaçant'}</strong></p>
-                <ul className="list-disc pl-5 text-xs text-stone-600">{p.explication.map((e) => <li key={e}>{e}</li>)}</ul>
-                <p className="text-xs text-purple-800">{p.application}</p>
+                <ul className="list-disc pl-5 text-xs text-texte-2">{p.explication.map((e) => <li key={e}>{e}</li>)}</ul>
+                <p className="text-xs text-controle-texte">{p.application}</p>
               </li>
             ))}
           </ul>
@@ -410,7 +411,7 @@ export const PageScenario = ({ id, sites, shifts }: { id: string; sites: Site[];
   const comparaison = resultats.filter((r) => compares.has(r.id)).sort((a, b) => a.numero - b.numero);
 
   if (autorise === false) return <SansDonnees message="Simulation non autorisée" detail="Réservée à l'exploitation, au dispatch et à l'administrateur." />;
-  if (scenario === undefined) return erreur ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p> : <p role="status" className="py-8 text-center text-sm text-stone-500">Chargement…</p>;
+  if (scenario === undefined) return erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p> : <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>;
   if (scenario === null) return <SansDonnees message="Scénario introuvable" detail="Inexistant ou hors de votre périmètre." />;
   const actives = hypotheses.filter((h) => !h.retiree_le);
 
@@ -418,22 +419,22 @@ export const PageScenario = ({ id, sites, shifts }: { id: string; sites: Site[];
     <div className="space-y-4">
       <FilAriane elements={arianeModule('dispatch', 'Dispatch', { libelle: 'Simulation', vers: routeListe('dispatch-simulation') }, { libelle: scenario.nom })} />
       <div>
-        <h1 className="text-2xl font-black text-stone-900">{scenario.nom}</h1>
-        <p className="text-sm text-stone-500">{nomSite.get(scenario.site_id) ?? 'Site'} · {scenario.date_base} · {scenario.shift_id ? shifts.find((s) => s.id === scenario.shift_id)?.display_name ?? 'Shift' : 'Journée'} · projection depuis {dateHeure(scenario.instant_base)}{scenario.description ? ` · ${scenario.description}` : ''}</p>
+        <h1 className="text-2xl font-black text-texte">{scenario.nom}</h1>
+        <p className="text-sm text-texte-3">{nomSite.get(scenario.site_id) ?? 'Site'} · {scenario.date_base} · {scenario.shift_id ? shifts.find((s) => s.id === scenario.shift_id)?.display_name ?? 'Shift' : 'Journée'} · projection depuis {dateHeure(scenario.instant_base)}{scenario.description ? ` · ${scenario.description}` : ''}</p>
       </div>
       <BandeauSimulation />
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-      {info && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{info}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {info && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{info}</p>}
 
       <Panneau titre={`Hypothèses (${actives.length} actives)`}>
         {hypotheses.length > 0 && (
-          <ul className="mb-3 divide-y divide-stone-100 text-sm">
+          <ul className="mb-3 divide-y divide-bordure text-sm">
             {hypotheses.map((h) => (
-              <li key={h.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${h.retiree_le ? 'text-stone-400 line-through' : ''}`}>
+              <li key={h.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${h.retiree_le ? 'text-texte-3 line-through' : ''}`}>
                 <span><strong>{libelleType(h.type)}</strong> · {resumeHypothese(h)}{h.retiree_le ? ` (retirée : ${h.motif_retrait})` : ''}</span>
                 {!h.retiree_le && (
                   <span className="flex items-center gap-2">
-                    <input value={motifs[h.id] ?? ''} onChange={(e) => setMotifs((m) => ({ ...m, [h.id]: e.target.value }))} placeholder="Motif du retrait" aria-label="Motif du retrait" className="rounded-lg border border-stone-300 px-2 py-1 text-xs" />
+                    <input value={motifs[h.id] ?? ''} onChange={(e) => setMotifs((m) => ({ ...m, [h.id]: e.target.value }))} placeholder="Motif du retrait" aria-label="Motif du retrait" className="rounded-lg border border-bordure-forte px-2 py-1 text-xs" />
                     <button onClick={() => retirer(h.id)} disabled={(motifs[h.id] ?? '').trim().length < 5} className={BOUTON_SECONDAIRE}>Retirer</button>
                   </span>
                 )}
@@ -453,19 +454,19 @@ export const PageScenario = ({ id, sites, shifts }: { id: string; sites: Site[];
         {resultats.length === 0 ? <SansDonnees message="Aucun lancement" detail="Lancer la simulation : la base réelle est lue, rien n'est modifié." /> : (
           <>
             <div className="overflow-x-auto">
-              <table className="min-w-full text-sm">
-                <thead><tr className="text-left text-xs uppercase text-stone-500"><th className="py-1 pr-2">Comparer</th><th className="pr-3">N°</th><th className="pr-3">Lancé le</th><th className="pr-3">Rotations</th><th className="pr-3">Tonnage</th><th className="pr-3">Confiance</th><th /></tr></thead>
-                <tbody className="divide-y divide-stone-100">
+              <table className={`${TABLEAU} min-w-full`}>
+                <thead><tr className="text-left text-xs uppercase text-texte-3"><th className={ENTETE_COLONNE}>Comparer</th><th className={ENTETE_COLONNE}>N°</th><th className={ENTETE_COLONNE}>Lancé le</th><th className={ENTETE_COLONNE}>Rotations</th><th className={ENTETE_COLONNE}>Tonnage</th><th className={ENTETE_COLONNE}>Confiance</th><th className={ENTETE_COLONNE} /></tr></thead>
+                <tbody className="divide-y divide-bordure">
                   {resultats.map((r) => (
-                    <tr key={r.id} className={r.id === choisi ? 'bg-purple-50' : ''}>
-                      <td className="py-1 pr-2"><input type="checkbox" aria-label={`Comparer le lancement ${r.numero}`} checked={compares.has(r.id)}
+                    <tr key={r.id} className={r.id === choisi ? 'bg-controle-doux' : ''}>
+                      <td className={CELLULE}><input type="checkbox" aria-label={`Comparer le lancement ${r.numero}`} checked={compares.has(r.id)}
                         onChange={() => setCompares((s) => { const n = new Set(s); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} /></td>
-                      <td className="pr-3"><button onClick={() => setChoisi(r.id)} className="font-semibold text-purple-800 hover:underline">#{r.numero}</button></td>
-                      <td className="pr-3">{dateHeure(r.lance_le)}</td>
-                      <td className="pr-3">{valeur(r.rotations)}</td>
-                      <td className="pr-3">{valeur(r.tonnage_t, ' t')}</td>
-                      <td className="pr-3"><Puce teinte={CONFIANCE[r.confiance].teinte}>{CONFIANCE[r.confiance].libelle}</Puce></td>
-                      <td><button onClick={() => rejouer(r.id)} className={BOUTON_SECONDAIRE}>Rejouer</button></td>
+                      <td className={CELLULE}><button onClick={() => setChoisi(r.id)} className="font-semibold text-controle-texte hover:underline">#{r.numero}</button></td>
+                      <td className={CELLULE}>{dateHeure(r.lance_le)}</td>
+                      <td className={CELLULE}>{valeur(r.rotations)}</td>
+                      <td className={CELLULE}>{valeur(r.tonnage_t, ' t')}</td>
+                      <td className={CELLULE}><Puce teinte={CONFIANCE[r.confiance].teinte}>{CONFIANCE[r.confiance].libelle}</Puce></td>
+                      <td className={CELLULE}><button onClick={() => rejouer(r.id)} className={BOUTON_SECONDAIRE}>Rejouer</button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -473,20 +474,20 @@ export const PageScenario = ({ id, sites, shifts }: { id: string; sites: Site[];
             </div>
             {comparaison.length > 0 && (
               <div className="mt-4">
-                <h3 className="text-sm font-semibold text-stone-900">Comparaison des lancements choisis</h3>
+                <h3 className="text-sm font-semibold text-texte">Comparaison des lancements choisis</h3>
                 <Barres series={comparaison.map((r) => ({ libelle: `#${r.numero} ${dateHeure(r.lance_le)}`, reference: r.resultat.reference.totaux.rotations, scenario: r.resultat.scenario.totaux.rotations }))} />
-                <table className="mt-2 min-w-full text-xs">
-                  <thead><tr className="text-left text-stone-500"><th className="pr-2">N°</th><th className="pr-2">Hypothèses</th><th className="pr-2">Rotations</th><th className="pr-2">Tonnage</th><th className="pr-2">File</th><th className="pr-2">Inactifs éq.</th><th>Confiance</th></tr></thead>
+                <table className={`${TABLEAU} mt-2 min-w-full`}>
+                  <thead><tr className="text-left text-texte-3"><th className={ENTETE_COLONNE}>N°</th><th className={ENTETE_COLONNE}>Hypothèses</th><th className={ENTETE_COLONNE}>Rotations</th><th className={ENTETE_COLONNE}>Tonnage</th><th className={ENTETE_COLONNE}>File</th><th className={ENTETE_COLONNE}>Inactifs éq.</th><th className={ENTETE_COLONNE}>Confiance</th></tr></thead>
                   <tbody>{comparaison.map((r) => (
-                    <tr key={r.id}><td className="pr-2">#{r.numero}</td><td className="pr-2">{r.resultat.scenario.hypotheses_appliquees.length}</td>
-                      <td className="pr-2">{valeur(r.resultat.scenario.totaux.rotations)}</td><td className="pr-2">{valeur(r.resultat.scenario.totaux.tonnage_t, ' t')}</td>
-                      <td className="pr-2">{valeur(r.resultat.scenario.totaux.file_rotations)}</td><td className="pr-2">{valeur(r.resultat.scenario.totaux.camions_inactifs_equivalents)}</td>
-                      <td>{CONFIANCE[r.confiance].libelle}</td></tr>
+                    <tr className={LIGNE_TABLEAU} key={r.id}><td className={CELLULE}>#{r.numero}</td><td className={CELLULE}>{r.resultat.scenario.hypotheses_appliquees.length}</td>
+                      <td className={CELLULE}>{valeur(r.resultat.scenario.totaux.rotations)}</td><td className={CELLULE}>{valeur(r.resultat.scenario.totaux.tonnage_t, ' t')}</td>
+                      <td className={CELLULE}>{valeur(r.resultat.scenario.totaux.file_rotations)}</td><td className={CELLULE}>{valeur(r.resultat.scenario.totaux.camions_inactifs_equivalents)}</td>
+                      <td className={CELLULE}>{CONFIANCE[r.confiance].libelle}</td></tr>
                   ))}</tbody>
                 </table>
               </div>
             )}
-            {resultat && <div className="mt-4 border-t border-stone-200 pt-4"><h3 className="mb-2 text-sm font-semibold text-stone-900">Lancement #{resultat.numero}</h3><DetailResultat r={resultat} /></div>}
+            {resultat && <div className="mt-4 border-t border-bordure pt-4"><h3 className="mb-2 text-sm font-semibold text-texte">Lancement #{resultat.numero}</h3><DetailResultat r={resultat} /></div>}
           </>
         )}
         <Provenance source="lancer_simulation (serveur, déterministe) : ressources et recommandations D-163 en lecture, temps de cycle et de chargement mesurés D-162, charges pesées ; base et hypothèses stockées avec le résultat (rejouable)" />

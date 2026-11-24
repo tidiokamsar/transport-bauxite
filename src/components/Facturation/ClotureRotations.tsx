@@ -34,23 +34,23 @@ export const ClotureRotations = ({ factureId, tripIds, peutEcrire }: { factureId
     await compter();
   };
 
-  return <section aria-label="Clôture des rotations" className="mb-3 rounded-xl border border-stone-200 bg-stone-50 p-3 text-sm">
-    <p className="font-semibold text-stone-800">Clôture des rotations</p>
-    <p className="text-xs text-stone-500">Facture émise : ses voyages acceptés peuvent être clôturés. Aucune clôture automatique.</p>
+  return <section aria-label="Clôture des rotations" className="mb-3 rounded-xl border border-bordure bg-surface-2 p-3 text-sm">
+    <p className="font-semibold text-texte">Clôture des rotations</p>
+    <p className="text-xs text-texte-3">Facture émise : ses voyages acceptés peuvent être clôturés. Aucune clôture automatique.</p>
     {aCloturer === null ? null : aCloturer === 0
-      ? <p className="mt-1 text-stone-600">Aucune rotation acceptée à clôturer.</p>
+      ? <p className="mt-1 text-texte-2">Aucune rotation acceptée à clôturer.</p>
       : <div className="mt-2 flex flex-wrap items-end gap-2">
-        <span className="text-stone-700">{aCloturer} rotation(s) acceptée(s) à clôturer.</span>
+        <span className="text-texte-2">{aCloturer} rotation(s) acceptée(s) à clôturer.</span>
         {peutEcrire && <>
-          <label className="text-xs text-stone-600">Motif (facultatif)
-            <input value={motif} onChange={(e) => setMotif(e.target.value)} className="ml-2 rounded border border-stone-300 px-2 py-1 text-sm" />
+          <label className="text-xs text-texte-2">Motif (facultatif)
+            <input value={motif} onChange={(e) => setMotif(e.target.value)} className="ml-2 rounded border border-bordure-forte px-2 py-1 text-sm" />
           </label>
-          <button onClick={cloturer} disabled={enCours} className="flex items-center gap-1 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
+          <button onClick={cloturer} disabled={enCours} className="flex items-center gap-1 rounded-lg bg-texte px-3 py-1.5 text-xs font-semibold text-surface disabled:opacity-50">
             <Lock className="h-3 w-3" /> Clôturer les rotations de cette facture
           </button>
         </>}
       </div>}
-    {message && <p role="status" className="mt-2 text-green-700">{message}</p>}
-    {erreur && <p role="alert" className="mt-2 rounded bg-red-50 p-2 text-red-700">{erreur}</p>}
+    {message && <p role="status" className="mt-2 text-succes-texte">{message}</p>}
+    {erreur && <p role="alert" className="mt-2 rounded bg-danger-doux p-2 text-danger-texte">{erreur}</p>}
   </section>;
 };

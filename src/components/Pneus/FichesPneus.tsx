@@ -37,13 +37,13 @@ export const PageFichePneus = ({ action, requete }: { action: string; requete: R
 /** Boutons du module : imprimer une FPN ou une FPM, saisir une fiche. */
 export const BoutonsFichesPneus = () => (
   <div className="flex flex-wrap gap-2">
-    <a href={routeImpressionFichePneu('fpn')} className="flex items-center gap-2 rounded-xl bg-orange-800 px-3 py-2 text-sm font-semibold text-white">
+    <a href={routeImpressionFichePneu('fpn')} className="flex items-center gap-2 rounded-xl bg-action-survol px-3 py-2 text-sm font-semibold text-action-texte">
       <Printer className="h-4 w-4" /> Imprimer une fiche d'inspection (FPN)
     </a>
-    <a href={routeImpressionFichePneu('fpm')} className="flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900">
+    <a href={routeImpressionFichePneu('fpm')} className="flex items-center gap-2 rounded-xl border border-action/30 bg-action-doux px-3 py-2 text-sm font-semibold text-action-doux-texte">
       <Printer className="h-4 w-4" /> Imprimer une fiche de mouvement (FPM)
     </a>
-    <a href={routeSaisieFiche(VUE_PNEUS)} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+    <a href={routeSaisieFiche(VUE_PNEUS)} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
       <ScanLine className="h-4 w-4" /> Saisir une fiche
     </a>
   </div>

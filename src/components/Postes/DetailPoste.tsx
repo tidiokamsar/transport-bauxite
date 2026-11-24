@@ -127,7 +127,7 @@ export const DetailPoste = ({ id }: { id: string }) => {
                 ['Consignes transmises', p.consignes_sortie ? <span className="whitespace-pre-line">{p.consignes_sortie}</span> : (droits.exploiter && possible('cloturer') ? 'À rédiger sur la fiche de clôture (FCS)' : null)],
                 ['Rapport de poste', p.rapport && <span className="whitespace-pre-line">{p.rapport}</span>], ['Bilan figé', p.bilan ? resumeBilan(p.bilan) : null]] },
             ]} />
-            <button type="button" onClick={() => window.print()} className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm"><Printer className="h-4 w-4" /> Imprimer le rapport</button>
+            <button type="button" onClick={() => window.print()} className="flex items-center gap-2 rounded-lg border border-bordure-forte bg-surface px-3 py-1.5 text-sm"><Printer className="h-4 w-4" /> Imprimer le rapport</button>
           </div>
         ) },
         { id: 'relations', libelle: 'Équipe et événements', compte: equipe.lignes?.length ?? null, contenu: (

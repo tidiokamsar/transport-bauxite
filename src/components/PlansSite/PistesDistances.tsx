@@ -4,6 +4,7 @@ import { formaterHeure } from '../Carte/carte';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { classesBouton } from '../ui/classesBouton';
 import { routeListe } from '../ui/routeur';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Pistes dessinees et distances de reference (D-206 proposee) : la longueur
 // d'une route ou d'un troncon est calculee par PostGIS (st_length sur
@@ -98,17 +99,17 @@ export const PistesDistances = ({ sites, utilisateur, peutProposer, peutValider 
       <Panneau titre={`Propositions de distance (${propositions.length})`}>
         <p className="mb-3 text-xs text-texte-2">Validée par une autre personne que l’auteur, sous droit contrats ; la distance de référence est alors créée avec sa source. Elle n’est jamais facturée automatiquement : la distance facturable de chaque voyage reste validée dans Kilométrage (D-043).</p>
         {propositions.length === 0 ? <SansDonnees message="Aucune proposition" /> : (
-          <div className="overflow-x-auto"><table className="w-full text-sm">
-            <thead><tr className="border-b text-left text-texte-2"><th className="py-2 pr-3">Piste</th><th className="py-2 pr-3">Trajet</th><th className="py-2 pr-3">Longueur</th>
-              <th className="py-2 pr-3">Proposée</th><th className="py-2 pr-3">État</th><th className="py-2 pr-3">Décision</th></tr></thead>
+          <div className="overflow-x-auto"><table className={TABLEAU}>
+            <thead><tr className="border-b text-left text-texte-2"><th className={ENTETE_COLONNE}>Piste</th><th className={ENTETE_COLONNE}>Trajet</th><th className={ENTETE_COLONNE}>Longueur</th>
+              <th className={ENTETE_COLONNE}>Proposée</th><th className={ENTETE_COLONNE}>État</th><th className={ENTETE_COLONNE}>Décision</th></tr></thead>
             <tbody>{propositions.map((p) => (
-              <tr key={p.id} className="border-b border-bordure align-top">
-                <td className="py-2 pr-3"><span className="font-mono">{p.zone_code ?? '—'}</span> v{p.version_zone}</td>
-                <td className="py-2 pr-3">{p.site_depart_nom} → {p.site_arrivee_nom}{p.distance_active_km !== null && p.statut === 'proposee' && <span className="block text-xs text-attention-texte">Distance active : {Number(p.distance_active_km).toLocaleString('fr-FR')} km (à désactiver d’abord)</span>}</td>
-                <td className="py-2 pr-3">{Number(p.distance_km).toLocaleString('fr-FR', { maximumFractionDigits: 3 })} km<span className="block text-xs text-texte-2">{Number(p.longueur_m).toLocaleString('fr-FR')} m</span></td>
-                <td className="py-2 pr-3 text-xs">{p.propose_par_nom ?? '—'}<br />{formaterHeure(p.propose_le)}{p.commentaire && <span className="block">{p.commentaire}</span>}</td>
-                <td className="py-2 pr-3"><Puce teinte={p.statut === 'validee' ? 'vert' : p.statut === 'rejetee' ? 'gris' : 'orange'}>{p.statut === 'proposee' ? 'À valider' : p.statut === 'validee' ? 'Validée' : 'Rejetée'}</Puce></td>
-                <td className="py-2 pr-3 text-xs">
+              <tr key={p.id} className={`${LIGNE_TABLEAU} align-top`}>
+                <td className={CELLULE}><span className="font-mono">{p.zone_code ?? '—'}</span> v{p.version_zone}</td>
+                <td className={CELLULE}>{p.site_depart_nom} → {p.site_arrivee_nom}{p.distance_active_km !== null && p.statut === 'proposee' && <span className="block text-xs text-attention-texte">Distance active : {Number(p.distance_active_km).toLocaleString('fr-FR')} km (à désactiver d’abord)</span>}</td>
+                <td className={CELLULE}>{Number(p.distance_km).toLocaleString('fr-FR', { maximumFractionDigits: 3 })} km<span className="block text-xs text-texte-2">{Number(p.longueur_m).toLocaleString('fr-FR')} m</span></td>
+                <td className={`${CELLULE} text-xs`}>{p.propose_par_nom ?? '—'}<br />{formaterHeure(p.propose_le)}{p.commentaire && <span className="block">{p.commentaire}</span>}</td>
+                <td className={CELLULE}><Puce teinte={p.statut === 'validee' ? 'vert' : p.statut === 'rejetee' ? 'gris' : 'orange'}>{p.statut === 'proposee' ? 'À valider' : p.statut === 'validee' ? 'Validée' : 'Rejetée'}</Puce></td>
+                <td className={`${CELLULE} text-xs`}>
                   {p.statut !== 'proposee' ? <>{p.decide_par_nom ?? '—'}, {formaterHeure(p.decide_le)}{p.motif_decision && <span className="block">{p.motif_decision}</span>}</> : (
                     <div className="flex flex-wrap items-center gap-1">
                       <input aria-label={`Motif ${p.zone_code ?? p.id}`} placeholder="Motif" value={motifs[p.id] ?? ''} onChange={(e) => setMotifs({ ...motifs, [p.id]: e.target.value })}

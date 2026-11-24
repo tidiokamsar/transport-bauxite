@@ -100,7 +100,7 @@ export const DetailFactureNeemba = ({ id }: { id: string }) => {
             <Informations groupes={[
               { titre: 'Facture', champs: [
                 ['N° du loueur', f.numero_fournisseur], ['Date', jour(f.date_facture)],
-                ['Contrat', contrat ? <a href={routeDetail('contrats', contrat.id)} className="text-orange-800 hover:underline">{contrat.reference} · {contrat.contrepartie}</a> : null],
+                ['Contrat', contrat ? <a href={routeDetail('contrats', contrat.id)} className="text-action-doux-texte hover:underline">{contrat.reference} · {contrat.contrepartie}</a> : null],
                 ['Période', `du ${jour(f.periode_debut)} au ${jour(f.periode_fin)}`], ['Devise', f.devise], ['Note', f.note ?? null],
               ] },
               { titre: 'Contrôle et notification', champs: [

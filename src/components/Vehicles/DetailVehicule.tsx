@@ -102,8 +102,8 @@ export const DetailVehicule = ({ id }: { id: string }) => {
       statut={st}
       resume={v && <>
         <p>{v.brand_model} · {TYPES_VEHICULE[v.vehicle_type] ?? v.vehicle_type} · {v.capacity_tonnes} t{v.year ? ` · ${v.year}` : ''}</p>
-        {v.statut_admin_motif && <p className="text-stone-600">Motif : {v.statut_admin_motif} (depuis le {date(v.statut_admin_depuis)})</p>}
-        {v.voyage_en_cours && <p className="text-stone-600">Voyage engagé : {v.voyage_en_cours}</p>}
+        {v.statut_admin_motif && <p className="text-texte-2">Motif : {v.statut_admin_motif} (depuis le {date(v.statut_admin_depuis)})</p>}
+        {v.voyage_en_cours && <p className="text-texte-2">Voyage engagé : {v.voyage_en_cours}</p>}
       </>}
       chargement={vehicule.lignes === null && !vehicule.erreur}
       erreur={vehicule.erreur}
@@ -129,19 +129,19 @@ export const DetailVehicule = ({ id }: { id: string }) => {
                 ['Visite technique', v.technical_inspection_expiry ? <>{date(v.technical_inspection_expiry)} <Puce teinte={etatEcheance(v.technical_inspection_expiry, aujourdhui).teinte}>{etatEcheance(v.technical_inspection_expiry, aujourdhui).texte}</Puce></> : null]] },
               { titre: 'Statut administratif', champs: [['Statut opérationnel', st?.libelle], ['Décision', v.statut_admin], ['Depuis', v.statut_admin_depuis ? date(v.statut_admin_depuis) : null], ['Motif', v.statut_admin_motif]] },
             ]} />
-            <section aria-label="Synthèse de l'engin" className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte">
-              <h2 className="mb-3 font-bold text-stone-900">Synthèse consolidée</h2>
-              {synthese.erreur ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{synthese.erreur}</p> : !s ? <SansDonnees message="Synthèse indisponible" /> : (
+            <section aria-label="Synthèse de l'engin" className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
+              <h2 className="mb-3 font-bold text-texte">Synthèse consolidée</h2>
+              {synthese.erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{synthese.erreur}</p> : !s ? <SansDonnees message="Synthèse indisponible" /> : (
                 <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                  <div><dt className="text-stone-500">Immobilisations</dt><dd className="font-semibold">{nv(s.immobilisations, (n) => `${n} · ${formatNombre(Number(s.heures_immobilisation ?? 0))} h`)}</dd>
-                    {s.immobilisation_ouverte_depuis && <dd className="text-xs text-red-700">Ouverte depuis le {date(s.immobilisation_ouverte_depuis)}</dd>}</div>
-                  <div><dt className="text-stone-500">Interventions Neemba</dt><dd className="font-semibold">{nv(s.interventions_loueur, (n) => `${n} dont ${s.interventions_actives ?? 0} en cours`)}</dd></div>
-                  <div><dt className="text-stone-500">Pneus montés</dt><dd className="font-semibold">{s.pneus_montes}</dd></div>
-                  <div><dt className="text-stone-500">Documents à renouveler</dt><dd className="font-semibold">{s.documents_a_renouveler}</dd></div>
-                  <div><dt className="text-stone-500">Pleins</dt><dd className="font-semibold">{nv(s.pleins, (n) => `${n} · ${formatNombre(Number(s.litres ?? 0))} L`)}</dd>
-                    {s.dernier_plein && <dd className="text-xs text-stone-500">Dernier le {date(s.dernier_plein)}</dd>}</div>
-                  <div className="sm:col-span-2"><dt className="text-stone-500">Coût carburant connu</dt><dd className="font-semibold">{resumeCoutCarburant(s.cout_carburant_connu, s.litres_sans_prix, (n) => formatNombre(n))}</dd></div>
-                  <div><dt className="text-stone-500">Dernier contrôle avant départ</dt><dd className="font-semibold">{s.dernier_controle_le ? `${date(s.dernier_controle_le)} · ${s.dernier_controle_resultat}` : 'Aucun'}</dd></div>
+                  <div><dt className="text-texte-3">Immobilisations</dt><dd className="font-semibold">{nv(s.immobilisations, (n) => `${n} · ${formatNombre(Number(s.heures_immobilisation ?? 0))} h`)}</dd>
+                    {s.immobilisation_ouverte_depuis && <dd className="text-xs text-danger-texte">Ouverte depuis le {date(s.immobilisation_ouverte_depuis)}</dd>}</div>
+                  <div><dt className="text-texte-3">Interventions Neemba</dt><dd className="font-semibold">{nv(s.interventions_loueur, (n) => `${n} dont ${s.interventions_actives ?? 0} en cours`)}</dd></div>
+                  <div><dt className="text-texte-3">Pneus montés</dt><dd className="font-semibold">{s.pneus_montes}</dd></div>
+                  <div><dt className="text-texte-3">Documents à renouveler</dt><dd className="font-semibold">{s.documents_a_renouveler}</dd></div>
+                  <div><dt className="text-texte-3">Pleins</dt><dd className="font-semibold">{nv(s.pleins, (n) => `${n} · ${formatNombre(Number(s.litres ?? 0))} L`)}</dd>
+                    {s.dernier_plein && <dd className="text-xs text-texte-3">Dernier le {date(s.dernier_plein)}</dd>}</div>
+                  <div className="sm:col-span-2"><dt className="text-texte-3">Coût carburant connu</dt><dd className="font-semibold">{resumeCoutCarburant(s.cout_carburant_connu, s.litres_sans_prix, (n) => formatNombre(n))}</dd></div>
+                  <div><dt className="text-texte-3">Dernier contrôle avant départ</dt><dd className="font-semibold">{s.dernier_controle_le ? `${date(s.dernier_controle_le)} · ${s.dernier_controle_resultat}` : 'Aucun'}</dd></div>
                 </dl>
               )}
               <Provenance source="cumul depuis la première saisie (v_fiche_vehicule : immobilisations, interventions, pneus, pleins, contrôles, documents)" heure={heure} />

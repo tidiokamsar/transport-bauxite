@@ -21,7 +21,7 @@ import { MODULE_FOURNISSEURS, VUE_FOURNISSEURS, actionFournisseurInterdite, rout
 // historique (fournisseurs_journal), actions selon le droit et l'etat.
 
 const attente = <T,>(): Lecture<T> => ({ lignes: null, erreur: '' });
-const LIEN_LIGNE = 'rounded border border-stone-300 px-2 py-1 text-xs font-semibold';
+const LIEN_LIGNE = 'rounded border border-bordure-forte px-2 py-1 text-xs font-semibold';
 
 export const DetailFournisseur = ({ id }: { id: string }) => {
   const { hasPermission } = useAuth();
@@ -98,7 +98,7 @@ export const DetailFournisseur = ({ id }: { id: string }) => {
       reference={f ? `${f.company_name} · ${f.supplier_number}` : 'Fournisseur'}
       statut={f ? { libelle: suspendu ? 'Suspendu' : 'Actif', teinte: suspendu ? 'rouge' : 'vert' } : null}
       resume={f && <>{TYPES_FOURNISSEUR[f.supplier_type] ?? f.supplier_type}
-        {suspendu && <span className="text-red-700"> · suspendu le {f.suspendu_le ? new Date(f.suspendu_le).toLocaleDateString('fr-FR') : 'date non enregistrée'} : {f.motif_suspension}</span>}</>}
+        {suspendu && <span className="text-danger-texte"> · suspendu le {f.suspendu_le ? new Date(f.suspendu_le).toLocaleDateString('fr-FR') : 'date non enregistrée'} : {f.motif_suspension}</span>}</>}
       chargement={fournisseur.lignes === null && !fournisseur.erreur}
       erreur={fournisseur.erreur}
       introuvable={fournisseur.lignes !== null && !f}
@@ -140,13 +140,13 @@ export const DetailFournisseur = ({ id }: { id: string }) => {
           <Relation titre="Documents administratifs" lignes={documents.lignes} erreur={documents.erreur} cle={(d) => d.id} vide="Aucun document"
             note={`Métadonnées et référence de la pièce. Alerte ${delai === null ? 'à l\'expiration' : `${delai} jours avant l'expiration (réglage fournisseurs_alerte_documents_jours)`}.`}
             colonnes={[
-              { libelle: 'Document', valeur: (d) => <span className={d.retire_le ? 'text-stone-400 line-through' : ''}>{d.type_document === 'autre' ? d.libelle : TYPES_DOCUMENT[d.type_document] ?? d.type_document}</span> },
+              { libelle: 'Document', valeur: (d) => <span className={d.retire_le ? 'text-texte-3 line-through' : ''}>{d.type_document === 'autre' ? d.libelle : TYPES_DOCUMENT[d.type_document] ?? d.type_document}</span> },
               { libelle: 'Numéro', valeur: (d) => d.numero ?? '' },
               { libelle: 'Émis le', valeur: (d) => d.date_emission ?? '' },
               { libelle: 'Expire le', valeur: (d) => d.date_expiration ?? '' },
               { libelle: 'Pièce', valeur: (d) => d.reference_piece },
               { libelle: 'État', valeur: (d) => {
-                if (d.retire_le) return <span className="text-xs text-stone-500">Retiré : {d.motif_retrait}</span>;
+                if (d.retire_le) return <span className="text-xs text-texte-3">Retiré : {d.motif_retrait}</span>;
                 const e = ETATS_DOCUMENT[etatDocument(d.date_expiration, aujourdhui(), delai ?? 0)];
                 return <Puce teinte={e.teinte}>{e.texte}</Puce>;
               } },
@@ -163,7 +163,7 @@ export const DetailFournisseur = ({ id }: { id: string }) => {
                 { libelle: 'Période', valeur: (e) => `${e.periode_debut} au ${e.periode_fin}` },
                 { libelle: 'Note globale', valeur: (e) => `${e.note_globale} / 5` },
                 { libelle: 'Détail', valeur: (e) => notes.filter((n) => n.evaluation_id === e.id).map((n) => `${n.libelle} (poids ${n.poids}) : ${n.note}`).join(' ; ') },
-                { libelle: 'Commentaire', valeur: (e) => <>{e.commentaire}{e.motif_correction && <span className="block text-xs text-stone-500">Corrige une évaluation précédente : {e.motif_correction}</span>}</> },
+                { libelle: 'Commentaire', valeur: (e) => <>{e.commentaire}{e.motif_correction && <span className="block text-xs text-texte-3">Corrige une évaluation précédente : {e.motif_correction}</span>}</> },
               ]} />
           </div>
         ) },

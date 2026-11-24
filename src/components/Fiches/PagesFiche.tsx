@@ -98,7 +98,7 @@ export const DetailFiche = ({ id }: { id: string }) => {
         { id: 'informations', libelle: 'Informations', contenu: fiche && (
           <Informations groupes={[
             { titre: 'Fiche', champs: [['Numéro', fiche.numero], ['Type', fiche.type], ['Date d\'opération', fiche.date_fiche], ['Agent', fiche.agent],
-              ['Voyage relié', fiche.trip_id ? <a href={routeDetail('trips', fiche.trip_id)} className="text-orange-800 hover:underline">ouvrir le voyage</a> : null]] },
+              ['Voyage relié', fiche.trip_id ? <a href={routeDetail('trips', fiche.trip_id)} className="text-action-doux-texte hover:underline">ouvrir le voyage</a> : null]] },
             { titre: 'Cycle', champs: [['Préparée le', dt(fiche.prepare_le)], ['Impressions', fiche.nb_impressions ?? 0], ['Remise le', dt(fiche.remise_le)],
               ['Retournée le', dt(fiche.retournee_le)], ['Contrôlée le', dt(fiche.controle_le)], ['Écarts au dernier contrôle', fiche.nb_ecarts]] },
           ]} />

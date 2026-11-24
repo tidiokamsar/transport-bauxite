@@ -12,6 +12,7 @@ import {
   COLONNES_BON, COLONNES_LIGNE_BON, LIGNE_PNEU, MODULE_ACHATS, VUE_ACHATS, erreursBon, lignesPourServeur, montantGnf, operationsPossibles, totalSaisi,
   type Bon, type LigneBon, type LigneSaisie,
 } from './achats';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Brouillon de bon de commande en pleine page (D-053, D-090) :
 // enregistrer_bon_commande cree ou modifie le brouillon (numero et totaux
@@ -124,20 +125,20 @@ export const FormulaireBon = ({ id }: { id?: string }) => {
         </ChampPage>
       </SectionFormulaire>
 
-      <fieldset className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte">
-        <legend className="px-1 font-bold text-stone-900">Lignes</legend>
+      <fieldset className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
+        <legend className="px-1 font-bold text-texte">Lignes</legend>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead><tr className="border-b text-left text-stone-500"><th className="py-2 pr-2">Article du magasin</th><th className="py-2 pr-2">ou désignation libre</th><th className="py-2 pr-2">Quantité</th><th className="py-2 pr-2">Prix unitaire (GNF)</th><th /></tr></thead>
+          <table className={TABLEAU}>
+            <thead><tr className="border-b text-left text-texte-3"><th className={ENTETE_COLONNE}>Article du magasin</th><th className={ENTETE_COLONNE}>ou désignation libre</th><th className={ENTETE_COLONNE}>Quantité</th><th className={ENTETE_COLONNE}>Prix unitaire (GNF)</th><th className={ENTETE_COLONNE} /></tr></thead>
             <tbody>{f.lignes.map((l, i) => (
-              <tr key={i} className="border-b border-stone-100">
-                <td className="py-1 pr-2">
+              <tr key={i} className={LIGNE_TABLEAU}>
+                <td className={CELLULE}>
                   <select aria-label={`Article ligne ${i + 1}`} value={l.article} onChange={(e) => poserLigne(i, 'article', e.target.value)} className={CHAMP_FENETRE}>
                     <option value="">Aucun (hors stock)</option><option value={LIGNE_PNEU}>Pneus (registre des pneus)</option>
                     {articles.map((x) => <option key={x.id} value={x.id}>{x.libelle}</option>)}
                   </select>
                 </td>
-                <td className="py-1 pr-2">{l.article === LIGNE_PNEU
+                <td className={CELLULE}>{l.article === LIGNE_PNEU
                   ? (
                     <div className="grid grid-cols-3 gap-1">
                       <input aria-label={`Marque pneu ligne ${i + 1}`} placeholder="Marque *" value={l.pneuMarque ?? ''} onChange={(e) => poserLigne(i, 'pneuMarque', e.target.value)} className={CHAMP_FENETRE} />
@@ -147,16 +148,16 @@ export const FormulaireBon = ({ id }: { id?: string }) => {
                   )
                   : <input aria-label={`Désignation ligne ${i + 1}`} value={l.designation} onChange={(e) => poserLigne(i, 'designation', e.target.value)} className={CHAMP_FENETRE} />}
                 </td>
-                <td className="py-1 pr-2"><input aria-label={`Quantité ligne ${i + 1}`} inputMode="numeric" value={l.quantite} onChange={(e) => poserLigne(i, 'quantite', e.target.value)} className={CHAMP_FENETRE} /></td>
-                <td className="py-1 pr-2"><input aria-label={`Prix ligne ${i + 1}`} inputMode="numeric" value={l.prix} onChange={(e) => poserLigne(i, 'prix', e.target.value)} className={CHAMP_FENETRE} /></td>
-                <td className="py-1">{f.lignes.length > 1 && (
-                  <button type="button" onClick={() => poser('lignes', f.lignes.filter((_, j) => j !== i))} aria-label={`Retirer la ligne ${i + 1}`} className="rounded border border-stone-300 p-2"><Trash2 className="h-3 w-3" /></button>
+                <td className={CELLULE}><input aria-label={`Quantité ligne ${i + 1}`} inputMode="numeric" value={l.quantite} onChange={(e) => poserLigne(i, 'quantite', e.target.value)} className={CHAMP_FENETRE} /></td>
+                <td className={CELLULE}><input aria-label={`Prix ligne ${i + 1}`} inputMode="numeric" value={l.prix} onChange={(e) => poserLigne(i, 'prix', e.target.value)} className={CHAMP_FENETRE} /></td>
+                <td className={CELLULE}>{f.lignes.length > 1 && (
+                  <button type="button" onClick={() => poser('lignes', f.lignes.filter((_, j) => j !== i))} aria-label={`Retirer la ligne ${i + 1}`} className="rounded border border-bordure-forte p-2"><Trash2 className="h-3 w-3" /></button>
                 )}</td>
               </tr>
             ))}</tbody>
           </table>
         </div>
-        <button type="button" onClick={() => poser('lignes', [...f.lignes, LIGNE_VIDE])} className="mt-2 rounded border border-stone-300 px-3 py-1 text-xs">Ajouter une ligne</button>
+        <button type="button" onClick={() => poser('lignes', [...f.lignes, LIGNE_VIDE])} className="mt-2 rounded border border-bordure-forte px-3 py-1 text-xs">Ajouter une ligne</button>
         <p className="mt-3 text-sm">Total : <b>{total === null ? 'lignes incomplètes' : montantGnf(total)}</b></p>
       </fieldset>
     </PageFormulaire>

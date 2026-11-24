@@ -73,7 +73,7 @@ const routeListeStock =(onglet: OngletListeStock) => ecrireRoute({ vue: VUE_STOC
 
 const saisie = (objet: SaisieStock) => ecrireRoute({ vue: VUE_STOCK, mode: 'nouveau', requete: { objet } });
 
-const BOUTON = 'flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm';
+const BOUTON = 'flex items-center gap-2 rounded-xl border border-bordure-forte bg-surface px-3 py-2 text-sm';
 
 // Pagination serveur du registre des mouvements (T2-17).
 const DEFINITION_MOUVEMENTS: DefinitionServeur<MouvementStock> = {
@@ -170,7 +170,7 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
   const alerte = useCallback((a: ArticleStock) => alerteArticle({ active: a.active, quantity_in_stock: quantite.get(a.id) ?? 0, minimum_threshold: a.minimum_threshold }), [quantite]);
 
   const colArticles = useMemo<ColonneListe<ArticleStock>[]>(() => [
-    { id: 'code', libelle: 'Code', valeur: (a) => a.item_code, rendu: (a) => <span className="font-mono">{a.item_code}{a.suivi && a.suivi !== 'aucun' && <span className="block font-sans text-xs text-stone-500">{LIBELLE_SUIVI[a.suivi]}</span>}</span> },
+    { id: 'code', libelle: 'Code', valeur: (a) => a.item_code, rendu: (a) => <span className="font-mono">{a.item_code}{a.suivi && a.suivi !== 'aucun' && <span className="block font-sans text-xs text-texte-3">{LIBELLE_SUIVI[a.suivi]}</span>}</span> },
     { id: 'nom', libelle: 'Désignation', valeur: (a) => a.name },
     { id: 'stock', libelle: 'En stock', valeur: (a) => quantite.get(a.id) ?? 0, rendu: (a) => <b>{formatNombre(quantite.get(a.id) ?? 0, 0)} {a.unit_of_measure}</b>, alignement: 'droite' },
     { id: 'depots', libelle: 'Par dépôt', valeur: (a) => parDepot(a.id) || null, rendu: (a) => <span className="text-xs">{parDepot(a.id) || '—'}</span> },
@@ -229,10 +229,10 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
 
   const changerOnglet = (o: OngletListeStock) => { setOnglet(o); naviguer(routeListeStock(o), { remplacer: true }); };
   const onglets = (
-    <div role="tablist" aria-label="Registre des stocks" className="flex flex-wrap gap-1 border-b border-stone-200">
+    <div role="tablist" aria-label="Registre des stocks" className="flex flex-wrap gap-1 border-b border-bordure">
       {ONGLETS_LISTE_STOCK.map((o) => (
         <button key={o} type="button" role="tab" aria-selected={o === onglet} onClick={() => changerOnglet(o)}
-          className={`-mb-px rounded-t-lg border-b-2 px-4 py-2 text-sm font-semibold ${o === onglet ? 'border-orange-600 text-orange-800' : 'border-transparent text-stone-500 hover:text-stone-800'}`}>
+          className={`-mb-px rounded-t-lg border-b-2 px-4 py-2 text-sm font-semibold ${o === onglet ? 'border-orange-600 text-action-doux-texte' : 'border-transparent text-texte-3 hover:text-texte'}`}>
           {LIBELLES_ONGLET[o]}
         </button>
       ))}
@@ -281,15 +281,15 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-stone-900">Stocks magasin</h1>
-          <p className="text-stone-500">{commun.sousTitre}</p>
+          <h1 className="text-2xl font-black text-texte">Stocks magasin</h1>
+          <p className="text-texte-3">{commun.sousTitre}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={charger} className={BOUTON}><RefreshCw className="h-4 w-4" /> Actualiser</button>
           {actions}
         </div>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       {onglets}
       {onglet === 'lots' && <AvisLimite nombre={lotsMouvements.length} quoi="lignes de lots" />}
       {onglet === 'lots'

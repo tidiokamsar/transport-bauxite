@@ -179,7 +179,7 @@ const LettreNotification = ({ id }: { id: string }) => {
       <div className="pas-imprime space-y-3">
         <FilAriane elements={arianeModule(VUE_FACTURES_NEEMBA, MODULE_FACTURES_NEEMBA, { libelle: reference, vers: routeDetail(VUE_FACTURES_NEEMBA, id) }, { libelle: 'Notification d\'écart' })} />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-black text-stone-900">Notification d'écart</h1>
+          <h1 className="text-2xl font-black text-texte">Notification d'écart</h1>
           <div className="flex gap-2">
             <a href={routeDetail(VUE_FACTURES_NEEMBA, id)} className={BOUTON_SECONDAIRE}>Retour à la fiche</a>
             {facture && !interdit && (
@@ -188,8 +188,8 @@ const LettreNotification = ({ id }: { id: string }) => {
           </div>
         </div>
       </div>
-      {erreur ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>
-        : chargement ? <p role="status" className="py-8 text-center text-sm text-stone-500">Chargement…</p>
+      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>
+        : chargement ? <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>
           : interdit || !facture ? <SansDonnees message="Lettre indisponible" detail={interdit ?? undefined} />
             : (
               <div className="zone-impression">
@@ -204,7 +204,7 @@ const LettreNotification = ({ id }: { id: string }) => {
                   <table className="mt-3 w-full border-collapse text-xs">
                     <thead><tr className="border-y border-black text-left"><th className="py-1">Engin</th><th className="py-1 text-right">Quantité facturée</th><th className="py-1 text-right">Quantité relevée</th><th className="py-1 text-right">Facturé</th><th className="py-1 text-right">Dû selon contrat</th><th className="py-1 text-right">Écart</th></tr></thead>
                     <tbody>{ecarts.map((l) => (
-                      <tr key={l.id} className="border-b border-stone-300">
+                      <tr key={l.id} className="border-b border-bordure-forte">
                         <td className="py-1">{l.vehicle_id ? immat.get(l.vehicle_id) ?? l.libelle : l.libelle}</td>
                         <td className="py-1 text-right">{quantite(l.quantite_facturee, l.unite_facturee, l.heures_facturees)}</td>
                         <td className="py-1 text-right">{quantite(l.quantite_attendue, l.unite_attendue)}</td>

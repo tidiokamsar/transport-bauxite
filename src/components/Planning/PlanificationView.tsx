@@ -210,7 +210,7 @@ const TableauPlanification = () => {
           },
         ].map((k) => (
           <div key={k.libelle} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
-            <p className="flex items-center gap-1.5 text-sm text-texte-3"><Target className="h-4 w-4 text-orange-600" />{k.libelle}</p>
+            <p className="flex items-center gap-1.5 text-sm text-texte-3"><Target className="h-4 w-4 text-lien" />{k.libelle}</p>
             <p className="mt-1 text-2xl font-black text-texte">{k.valeur}</p>
           </div>
         ))}
@@ -223,7 +223,7 @@ const TableauPlanification = () => {
             role="tab"
             aria-selected={onglet === o.id}
             onClick={() => setOnglet(o.id)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${onglet === o.id ? 'border-orange-600 text-orange-700' : 'border-transparent text-texte-3 hover:text-texte'}`}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${onglet === o.id ? 'border-orange-600 text-action-doux-texte' : 'border-transparent text-texte-3 hover:text-texte'}`}
           >
             {o.libelle}
           </button>
@@ -255,7 +255,7 @@ const TableauPlanification = () => {
 
       {onglet === 'objectifs' && (<>
       {objectifs === null ? (
-        <div className="flex h-32 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-orange-200 border-t-orange-600" /></div>
+        <div className="flex h-32 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-action/30 border-t-orange-600" /></div>
       ) : tries.length === 0 ? (
         <Panneau>
           <SansDonnees

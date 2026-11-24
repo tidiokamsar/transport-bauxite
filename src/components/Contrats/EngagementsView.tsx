@@ -82,17 +82,17 @@ const Engagements = ({ requete }: { requete: Record<string, string> }) => {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h2 className="text-2xl font-black text-stone-900">Engagements et rapport de performance</h2><p className="text-stone-500">Engagements de l'avenant comparés au réalisé du mois, rapport mensuel figé puis remis</p></div>
+        <div><h2 className="text-2xl font-black text-texte">Engagements et rapport de performance</h2><p className="text-texte-3">Engagements de l'avenant comparés au réalisé du mois, rapport mensuel figé puis remis</p></div>
         <div className="flex flex-wrap gap-2">
-          <select value={contrat} onChange={(e) => choisir(e.target.value, mois)} aria-label="Contrat" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm">
+          <select value={contrat} onChange={(e) => choisir(e.target.value, mois)} aria-label="Contrat" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm">
             {contrats.length === 0 && <option value="">Aucun contrat</option>}
             {contrats.map((x) => <option key={x.id} value={x.id}>{x.reference} · {x.contrepartie}</option>)}
           </select>
-          <input type="month" value={mois} onChange={(e) => choisir(contrat, moisOuDefaut(e.target.value, mois))} aria-label="Mois" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm" />
+          <input type="month" value={mois} onChange={(e) => choisir(contrat, moisOuDefaut(e.target.value, mois))} aria-label="Mois" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
           {peutEcrire && contrat && <button onClick={generer} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white"><FileText className="h-4 w-4" /> Figer le rapport du mois</button>}
         </div>
       </div>
-      {message && <p role={message.ok ? 'status' : 'alert'} className={`rounded-lg p-3 text-sm ${message.ok ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>{message.texte}</p>}
+      {message && <p role={message.ok ? 'status' : 'alert'} className={`rounded-lg p-3 text-sm ${message.ok ? 'bg-succes-doux text-succes-texte' : 'bg-danger-doux text-danger-texte'}`}>{message.texte}</p>}
 
       <Panneau titre={`Engagements du mois${lignes && lignes.length ? ` · ${tenus} tenu(s), ${nonTenus} non tenu(s)` : ''}`}>
         {lignes === null ? <div className="h-16" /> : lignes.length === 0 ? (
@@ -103,16 +103,16 @@ const Engagements = ({ requete }: { requete: Record<string, string> }) => {
 
       <Panneau titre="Rapports de performance">
         {rapports.length === 0 ? <SansDonnees message="Aucun rapport" detail="Figez le rapport du mois une fois les données du mois complètes." /> : (
-          <ul className="divide-y divide-stone-100 text-sm">{rapports.map((r) => (
+          <ul className="divide-y divide-bordure text-sm">{rapports.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span><a href={routeDetail(VUE_ENGAGEMENTS, r.id)} className="font-bold text-orange-800 hover:underline" aria-label={`Fiche du rapport ${r.periode_debut}`}>{libelleMois(r.periode_debut)}</a>
+              <span><a href={routeDetail(VUE_ENGAGEMENTS, r.id)} className="font-bold text-action-doux-texte hover:underline" aria-label={`Fiche du rapport ${r.periode_debut}`}>{libelleMois(r.periode_debut)}</a>
                 {' '}· figé le {new Date(r.genere_le).toLocaleDateString('fr-FR')}
                 {r.statut === 'remis' && ` · remis le ${jourRapport(r.remis_le)} à ${r.remis_a ?? ''}`}</span>
               <span className="flex gap-1">
                 <Puce teinte={r.statut === 'remis' ? 'vert' : 'orange'}>{r.statut === 'remis' ? 'Remis' : 'Brouillon'}</Puce>
-                <a href={routeAction(VUE_ENGAGEMENTS, r.id, 'apercu')} className="rounded-lg border border-stone-200 px-2.5 py-1 text-xs" aria-label={`Aperçu du rapport ${r.periode_debut}`}><Printer className="inline h-3.5 w-3.5" /> Aperçu</a>
-                {peutEcrire && r.statut === 'remis' && <button onClick={() => calculer(r)} className="rounded-lg bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700" aria-label={`Calculer les clauses ${r.periode_debut}`}><Calculator className="inline h-3.5 w-3.5" /> Calculer les clauses</button>}
-                {remiseInterdite(r, peutEcrire) === null && <a href={routeAction(VUE_ENGAGEMENTS, r.id, 'remettre')} className="rounded-lg bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700" aria-label={`Marquer remis ${r.periode_debut}`}><Send className="inline h-3.5 w-3.5" /> Marquer remis</a>}
+                <a href={routeAction(VUE_ENGAGEMENTS, r.id, 'apercu')} className="rounded-lg border border-bordure px-2.5 py-1 text-xs" aria-label={`Aperçu du rapport ${r.periode_debut}`}><Printer className="inline h-3.5 w-3.5" /> Aperçu</a>
+                {peutEcrire && r.statut === 'remis' && <button onClick={() => calculer(r)} className="rounded-lg bg-action-doux px-2.5 py-1 text-xs font-semibold text-action-doux-texte" aria-label={`Calculer les clauses ${r.periode_debut}`}><Calculator className="inline h-3.5 w-3.5" /> Calculer les clauses</button>}
+                {remiseInterdite(r, peutEcrire) === null && <a href={routeAction(VUE_ENGAGEMENTS, r.id, 'remettre')} className="rounded-lg bg-succes-doux px-2.5 py-1 text-xs font-semibold text-succes-texte" aria-label={`Marquer remis ${r.periode_debut}`}><Send className="inline h-3.5 w-3.5" /> Marquer remis</a>}
               </span>
             </li>
           ))}</ul>

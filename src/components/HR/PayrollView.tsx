@@ -6,7 +6,7 @@ import { BandeauNonRepris } from '../ui/Panneau';
 // joignable pour ne casser aucun lien, sans lecture ni ecriture.
 export const PayrollView = () => (
   <div className="space-y-4">
-    <h1 className="text-2xl font-bold text-stone-900">Paie</h1>
+    <h1 className="text-2xl font-bold text-texte">Paie</h1>
     <BandeauNonRepris>
       La paie n'est pas reprise dans SIGTB. Aucune donnée de paie n'est lue ni écrite ici.
       Les présences du poste restent disponibles dans « Présences ».

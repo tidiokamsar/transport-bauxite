@@ -9,6 +9,7 @@ import { COULEURS_DEFAUT, formaterHeure, urlTuiles } from '../Carte/carte';
 import { calculerCalage, coinsPlan, formaterErreur, lireAffine, type PointCalage } from '../Carte/calage';
 import { Panneau, Provenance, Puce } from '../ui/Panneau';
 import { classesBouton } from '../ui/classesBouton';
+import { CELLULE, ENTETE_COLONNE, TABLEAU } from '../ui/tableau';
 
 // Ecran de calage d'un plan de site (D-206 proposee) : image privee
 // (piece jointe D-083), paires de points (clic sur l'image puis clic sur la
@@ -229,24 +230,24 @@ export const CalagePlan = ({ plan, utilisateur, peutEcrire, tuilesServeur, onCha
 
         {plan.piece_jointe_id && (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs">
+            <table className={TABLEAU}>
               <thead><tr className="border-b text-left text-texte-2">
-                <th className="py-1 pr-2">N°</th><th className="py-1 pr-2">Repère (village, carrefour…)</th><th className="py-1 pr-2">x (px)</th><th className="py-1 pr-2">y (px)</th>
-                <th className="py-1 pr-2">Latitude</th><th className="py-1 pr-2">Longitude</th><th className="py-1 pr-2">Erreur (aperçu)</th><th className="py-1 pr-2">Erreur (serveur)</th><th />
+                <th className={ENTETE_COLONNE}>N°</th><th className={ENTETE_COLONNE}>Repère (village, carrefour…)</th><th className={ENTETE_COLONNE}>x (px)</th><th className={ENTETE_COLONNE}>y (px)</th>
+                <th className={ENTETE_COLONNE}>Latitude</th><th className={ENTETE_COLONNE}>Longitude</th><th className={ENTETE_COLONNE}>Erreur (aperçu)</th><th className={ENTETE_COLONNE}>Erreur (serveur)</th><th className={ENTETE_COLONNE} />
               </tr></thead>
               <tbody>{saisies.map((s, i) => {
                 const k = complet(s) ? saisies.slice(0, i).filter(complet).length : -1;
                 const err = calage && k >= 0 ? calage.residus[k] : null;
                 return (
                   <tr key={i} className={`border-b border-bordure ${i === actif ? 'bg-info-doux' : ''}`} onClick={() => editable && setActif(i)}>
-                    <td className="py-1 pr-2 font-bold">{i + 1}</td>
+                    <td className={`${CELLULE} font-bold`}>{i + 1}</td>
                     {(['libelle', 'x', 'y', 'lat', 'lng'] as const).map((c) => (
-                      <td key={c} className="py-1 pr-2"><input aria-label={`Point ${i + 1} ${c}`} disabled={!editable} value={s[c]} onChange={(e) => poser(i, c, e.target.value)}
+                      <td key={c} className={CELLULE}><input aria-label={`Point ${i + 1} ${c}`} disabled={!editable} value={s[c]} onChange={(e) => poser(i, c, e.target.value)}
                         inputMode={c === 'libelle' ? 'text' : 'decimal'} className={CHAMP} /></td>
                     ))}
                     <td className={`py-1 pr-2 ${err !== null && seuil !== null && err > seuil ? 'font-bold text-danger-texte' : ''}`}>{complet(s) ? formaterErreur(err) : 'incomplet'}</td>
-                    <td className="py-1 pr-2">{formaterErreur(residuServeur(i))}</td>
-                    <td className="py-1">{editable && <button type="button" onClick={(e) => { e.stopPropagation(); retirer(i); }} className={classesBouton('fantome', 'sm')}>Retirer</button>}</td>
+                    <td className={CELLULE}>{formaterErreur(residuServeur(i))}</td>
+                    <td className={CELLULE}>{editable && <button type="button" onClick={(e) => { e.stopPropagation(); retirer(i); }} className={classesBouton('fantome', 'sm')}>Retirer</button>}</td>
                   </tr>
                 );
               })}</tbody>

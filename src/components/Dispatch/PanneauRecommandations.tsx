@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
 import { messageErreur } from './controle';
 import { normaliserResultat } from './recommandations';
+import { CELLULE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Recommandations calculees au serveur (D-163, niveau 2 du CDC 9.4) : le
 // serveur propose et explique, le dispatcher decide. Accepter passe par
@@ -123,7 +124,7 @@ export const PanneauRecommandations = ({
                 <Puce teinte="bleu">score {r.score ?? '—'}</Puce>
                 {r.derogation_tare_requise && <Puce teinte="orange">dérogation tare</Puce>}
                 <span className="text-xs text-texte-3">temps estimé : {r.temps_estime_min != null ? `${r.temps_estime_min} min` : 'inconnu'}</span>
-                <button onClick={() => setOuverte(ouverte === r.trip_id ? null : r.trip_id)} className="text-xs font-semibold text-orange-700 underline">
+                <button onClick={() => setOuverte(ouverte === r.trip_id ? null : r.trip_id)} className="text-xs font-semibold text-action-doux-texte underline">
                   {ouverte === r.trip_id ? 'Masquer l\'explication' : 'Explication'}
                 </button>
               </div>
@@ -135,7 +136,7 @@ export const PanneauRecommandations = ({
                   <button onClick={() => accepter(r)} disabled={enCours} className="flex items-center gap-1 rounded-lg bg-green-600 px-3 py-1 text-xs font-bold text-white disabled:opacity-50">
                     <Check className="h-3 w-3" /> Accepter
                   </button>
-                  <button onClick={() => ecarter(r)} disabled={enCours || !r.recommandation_id} className="flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1 text-xs font-bold text-danger-texte disabled:opacity-50">
+                  <button onClick={() => ecarter(r)} disabled={enCours || !r.recommandation_id} className="flex items-center gap-1 rounded-lg border border-danger-point/30 px-3 py-1 text-xs font-bold text-danger-texte disabled:opacity-50">
                     <X className="h-3 w-3" /> Écarter
                   </button>
                 </div>
@@ -144,15 +145,15 @@ export const PanneauRecommandations = ({
                 <div className="mt-3 grid gap-3 rounded-xl bg-surface-2 p-3 lg:grid-cols-2">
                   <div>
                     <h3 className="mb-1 text-xs font-bold uppercase text-texte-3">Critères pondérés</h3>
-                    <table className="w-full text-xs">
+                    <table className={TABLEAU}>
                       <tbody>
                         {r.criteres.map((c) => (
-                          <tr key={c.code} className="border-b border-bordure">
-                            <td className="py-1 pr-2 font-medium">{c.libelle}</td>
-                            <td className="pr-2 text-texte-3">poids {c.poids}</td>
-                            <td className="pr-2">{c.note != null ? c.note.toFixed(2) : '—'}</td>
-                            <td className="pr-2"><Puce teinte={SENS[c.sens]?.teinte ?? 'gris'}>{SENS[c.sens]?.libelle ?? c.sens}</Puce></td>
-                            <td className="text-texte-2">{c.detail}</td>
+                          <tr key={c.code} className={LIGNE_TABLEAU}>
+                            <td className={`${CELLULE} font-medium`}>{c.libelle}</td>
+                            <td className={`${CELLULE} text-texte-3`}>poids {c.poids}</td>
+                            <td className={CELLULE}>{c.note != null ? c.note.toFixed(2) : '—'}</td>
+                            <td className={CELLULE}><Puce teinte={SENS[c.sens]?.teinte ?? 'gris'}>{SENS[c.sens]?.libelle ?? c.sens}</Puce></td>
+                            <td className={`${CELLULE} text-texte-2`}>{c.detail}</td>
                           </tr>
                         ))}
                       </tbody>

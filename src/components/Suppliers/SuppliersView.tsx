@@ -90,15 +90,15 @@ const ListeFournisseurs = () => {
   const colonnes = useMemo<ColonneListe<Ligne>[]>(() => [
     { id: 'numero', libelle: 'Numéro', valeur: (f) => f.supplier_number },
     { id: 'nom', libelle: 'Raison sociale', valeur: (f) => f.company_name,
-      rendu: (f) => <>{f.company_name}{f.ville && <span className="block text-xs text-stone-500">{f.ville}</span>}</> },
+      rendu: (f) => <>{f.company_name}{f.ville && <span className="block text-xs text-texte-3">{f.ville}</span>}</> },
     { id: 'type', libelle: 'Type', valeur: (f) => TYPES_FOURNISSEUR[f.supplier_type] ?? f.supplier_type },
-    { id: 'categories', libelle: 'Catégories', valeur: (f) => f.categories.join(', '), rendu: (f) => f.categories.join(', ') || <span className="text-stone-400">Aucune</span> },
+    { id: 'categories', libelle: 'Catégories', valeur: (f) => f.categories.join(', '), rendu: (f) => f.categories.join(', ') || <span className="text-texte-3">Aucune</span> },
     { id: 'contact', libelle: 'Contact principal', valeur: (f) => f.contact?.nom,
-      rendu: (f) => (f.contact ? <>{f.contact.nom}<span className="block text-xs text-stone-500">{f.contact.telephone ?? f.contact.email}</span></> : <span className="text-stone-400">Aucun</span>) },
+      rendu: (f) => (f.contact ? <>{f.contact.nom}<span className="block text-xs text-texte-3">{f.contact.telephone ?? f.contact.email}</span></> : <span className="text-texte-3">Aucun</span>) },
     { id: 'evaluation', libelle: 'Dernière évaluation', valeur: (f) => f.evaluation?.note_globale, alignement: 'droite',
-      rendu: (f) => (f.evaluation ? <>{f.evaluation.note_globale} / 5<span className="block text-xs text-stone-500">{f.evaluation.periode_debut} au {f.evaluation.periode_fin}</span></> : <span className="text-stone-400">Non évalué</span>) },
+      rendu: (f) => (f.evaluation ? <>{f.evaluation.note_globale} / 5<span className="block text-xs text-texte-3">{f.evaluation.periode_debut} au {f.evaluation.periode_fin}</span></> : <span className="text-texte-3">Non évalué</span>) },
     { id: 'documents', libelle: 'Documents', valeur: (f) => f.alertes.length,
-      rendu: (f) => (f.alertes.length === 0 ? <span className="text-stone-400">Aucune alerte</span>
+      rendu: (f) => (f.alertes.length === 0 ? <span className="text-texte-3">Aucune alerte</span>
         : <Puce teinte={f.alertes.some((x) => x.etat === 'expire') ? 'rouge' : 'orange'}>{f.alertes.length} à renouveler</Puce>) },
     { id: 'nif', libelle: 'Identifiant fiscal', valeur: (f) => f.identifiant_fiscal, masquee: true },
     { id: 'telephone', libelle: 'Téléphone', valeur: (f) => f.phone, masquee: true },
@@ -136,7 +136,7 @@ const ListeFournisseurs = () => {
       </>}
       synthese={alertes.length > 0 && (
         <Panneau titre="Documents à renouveler">
-          <ul className="divide-y divide-stone-100 text-sm">{alertes.map((a) => (
+          <ul className="divide-y divide-bordure text-sm">{alertes.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span><b>{a.company_name}</b> · {a.type_document === 'autre' ? a.libelle : TYPES_DOCUMENT[a.type_document] ?? a.type_document} · expire le {a.date_expiration}</span>
               <Puce teinte={a.etat === 'expire' ? 'rouge' : 'orange'}>{a.etat === 'expire' ? `Expiré depuis ${-a.jours_restants} j` : `Dans ${a.jours_restants} j`}</Puce>

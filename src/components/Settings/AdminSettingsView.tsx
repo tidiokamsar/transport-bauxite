@@ -17,6 +17,7 @@ import { Bandeau, Chargement, MessageErreur } from '../ui/Etats';
 import { CatalogueFichesView } from '../Fiches/CatalogueFichesView';
 import { ParametragePneus } from '../Pneus/ParametragePneus';
 import { droitsPneus } from '../Pneus/socle';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Administration (lot T4 restes, T4-09) : l'ancien ecran a onglets
 // « Parametres » est decoupe en pages routees sous /admin (utilisateurs,
@@ -139,11 +140,11 @@ const PageUtilisateurs = () => {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full">
+        <table className={TABLEAU}>
           <thead className="border-b border-bordure bg-surface-2">
             <tr>
               {['Utilisateur', 'Rôle', 'Département', 'Statut', 'Créé le', 'Actions'].map((t) => (
-                <th key={t} className="px-6 py-3 text-left text-xs font-medium uppercase text-texte-3">{t}</th>
+                <th key={t} className={ENTETE_COLONNE}>{t}</th>
               ))}
             </tr>
           </thead>
@@ -153,8 +154,8 @@ const PageUtilisateurs = () => {
               const role = ROLES[user.role] ?? { label: user.role, teinte: 'neutre' as const };
               const statut = STATUTS[user.status] ?? { label: user.status, teinte: 'neutre' as const };
               return (
-                <tr key={user.id} className="hover:bg-surface-2">
-                  <td className="px-6 py-4">
+                <tr key={user.id} className={LIGNE_TABLEAU}>
+                  <td className={CELLULE}>
                     <div className="flex items-center gap-3">
                       {user.photo_url ? (
                         <img src={user.photo_url} alt="" className="h-10 w-10 rounded-full" />
@@ -169,11 +170,11 @@ const PageUtilisateurs = () => {
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4"><Badge teinte={role.teinte}>{role.label}</Badge></td>
-                  <td className="px-6 py-4 text-sm text-texte-2">{user.department || '-'}</td>
-                  <td className="px-6 py-4"><Badge teinte={statut.teinte}>{statut.label}</Badge></td>
-                  <td className="px-6 py-4 text-sm text-texte-2">{new Date(user.created_at).toLocaleDateString('fr-FR')}</td>
-                  <td className="px-6 py-4">
+                  <td className={CELLULE}><Badge teinte={role.teinte}>{role.label}</Badge></td>
+                  <td className={`${CELLULE} text-texte-2`}>{user.department || '-'}</td>
+                  <td className={CELLULE}><Badge teinte={statut.teinte}>{statut.label}</Badge></td>
+                  <td className={`${CELLULE} text-texte-2`}>{new Date(user.created_at).toLocaleDateString('fr-FR')}</td>
+                  <td className={CELLULE}>
                     <div className="flex items-center gap-2">
                       <button onClick={() => naviguer(ecrireRoute({ vue: 'admin-utilisateurs', mode: 'modifier', id: user.id }))}
                         className="rounded p-1 text-info-texte hover:bg-info-doux" title="Modifier">
@@ -239,22 +240,22 @@ const PageOrganisations = () => {
           <Plus className="h-4 w-4" /> Créer
         </button>
       </div>
-      <table className="w-full">
+      <table className={TABLEAU}>
         <thead className="border-b border-bordure bg-surface-2">
           <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium uppercase text-texte-3">Raison sociale</th>
-            <th className="px-6 py-3 text-left text-xs font-medium uppercase text-texte-3">Statut</th>
+            <th className={ENTETE_COLONNE}>Raison sociale</th>
+            <th className={ENTETE_COLONNE}>Statut</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-bordure">
           {organisations.map((o) => (
-            <tr key={o.id} className="hover:bg-surface-2">
-              <td className="px-6 py-4 font-medium text-texte">{o.raison_sociale}</td>
-              <td className="px-6 py-4 text-sm text-texte-2">{o.statut === 'active' ? 'Active' : 'Inactive'}</td>
+            <tr key={o.id} className={LIGNE_TABLEAU}>
+              <td className={`${CELLULE} font-medium text-texte`}>{o.raison_sociale}</td>
+              <td className={`${CELLULE} text-texte-2`}>{o.statut === 'active' ? 'Active' : 'Inactive'}</td>
             </tr>
           ))}
           {organisations.length === 0 && (
-            <tr><td className="px-6 py-4 text-sm text-texte-3" colSpan={2}>Aucune organisation saisie.</td></tr>
+            <tr className={LIGNE_TABLEAU}><td className={`${CELLULE} text-texte-3`} colSpan={2}>Aucune organisation saisie.</td></tr>
           )}
         </tbody>
       </table>

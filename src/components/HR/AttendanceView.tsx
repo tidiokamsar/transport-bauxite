@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { exportToCSV } from '../../lib/exports';
 import { Panneau, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
+import { CELLULE, ENTETE_COLONNE, TABLEAU } from '../ui/tableau';
 
 // Presences (D-061) : saisie par fonction serveur. Une erreur se corrige par
 // une nouvelle saisie qui remplace l'ancienne (motif) ou par une annulation
@@ -27,7 +28,7 @@ const STATUTS_PRESENCE: Record<string, { libelle: string; teinte: TeintePuce; he
   unpaid_leave: { libelle: 'Sans solde', teinte: 'gris', heures: false },
 };
 
-const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-3 py-2';
+const CHAMP = 'mt-1 w-full rounded border border-bordure-forte px-3 py-2';
 const nombre = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')));
 const bornesMois = (mois: string) => {
   const [a, m] = mois.split('-').map(Number);
@@ -117,16 +118,16 @@ export const AttendanceView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-stone-900">Présences et absences</h2>
-        <p className="text-sm text-stone-500">Une erreur se corrige par une nouvelle saisie ou une annulation motivée ; l'historique est conservé.</p></div>
+      <div><h2 className="text-2xl font-black text-texte">Présences et absences</h2>
+        <p className="text-sm text-texte-3">Une erreur se corrige par une nouvelle saisie ou une annulation motivée ; l'historique est conservé.</p></div>
       <div className="flex flex-wrap gap-2">
-        {peutEcrire && <button onClick={() => ouvrir()} className="flex items-center gap-2 rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white"><Plus className="h-4 w-4" /> Saisir une présence</button>}
-        <button onClick={exporter} className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"><Download className="h-4 w-4" /> Exporter CSV</button>
-        <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+        {peutEcrire && <button onClick={() => ouvrir()} className="flex items-center gap-2 rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte"><Plus className="h-4 w-4" /> Saisir une présence</button>}
+        <button onClick={exporter} className="flex items-center gap-2 rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm"><Download className="h-4 w-4" /> Exporter CSV</button>
+        <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-    {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
     {champs && <Panneau titre={c('remplace') ? 'Corriger une saisie' : 'Nouvelle saisie'}>
       <div role="form" aria-label="Saisie de présence" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -145,14 +146,14 @@ export const AttendanceView = () => {
         {c('remplace') && <label className="text-sm sm:col-span-2 xl:col-span-3">Motif de la correction *<input value={c('motif')} onChange={(e) => poser('motif', e.target.value)} className={CHAMP} /></label>}
       </div>
       <div className="mt-3 flex gap-2">
-        <button disabled={busy || !pret} onClick={enregistrer} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
-        <button onClick={() => setChamps(null)} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Fermer</button>
+        <button disabled={busy || !pret} onClick={enregistrer} className="rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Enregistrer</button>
+        <button onClick={() => setChamps(null)} className="rounded-lg border border-bordure-forte px-4 py-2 text-sm">Fermer</button>
       </div>
     </Panneau>}
 
     <div className="grid gap-3 sm:grid-cols-4">
       {[['Saisies en vigueur', stats.saisies], ['Présents', stats.presents], ['Retards', stats.retards], ['Absences et congés', stats.absences]].map(([l, v]) => (
-        <div key={l as string} className="rounded-2xl border border-stone-200 bg-white p-4"><p className="text-xs text-stone-500">{l}</p><p className="text-2xl font-black">{lignes === null ? '—' : v}</p></div>
+        <div key={l as string} className="rounded-2xl border border-bordure bg-surface p-4"><p className="text-xs text-texte-3">{l}</p><p className="text-2xl font-black">{lignes === null ? '—' : v}</p></div>
       ))}
     </div>
 
@@ -164,27 +165,27 @@ export const AttendanceView = () => {
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={historique} onChange={(e) => setHistorique(e.target.checked)} /> Afficher les saisies corrigées ou annulées</label>
       </div>
       {lignes === null ? <p>Chargement…</p> : visibles.length === 0 ? <SansDonnees message="Aucune saisie" detail="Aucune présence enregistrée pour cette période." /> :
-        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-stone-500">
-          <th className="py-2 pr-3">Employé</th><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Statut</th><th className="py-2 pr-3">Horaires</th>
-          <th className="py-2 pr-3 text-right">Heures</th><th className="py-2 pr-3 text-right">Sup.</th><th className="py-2 pr-3">Motif / note</th><th /></tr></thead>
+        <div className="overflow-x-auto"><table className={TABLEAU}><thead><tr className="border-b text-left text-texte-3">
+          <th className={ENTETE_COLONNE}>Employé</th><th className={ENTETE_COLONNE}>Date</th><th className={ENTETE_COLONNE}>Statut</th><th className={ENTETE_COLONNE}>Horaires</th>
+          <th className={`${ENTETE_COLONNE} text-right`}>Heures</th><th className={`${ENTETE_COLONNE} text-right`}>Sup.</th><th className={ENTETE_COLONNE}>Motif / note</th><th className={ENTETE_COLONNE} /></tr></thead>
           <tbody>{visibles.map((l) => {
             const e = employe.get(l.employee_id); const ch = e ? chauffeurDe.get(e.employee_number.trim()) : undefined; const st = STATUTS_PRESENCE[l.status];
             const vigueurLigne = enVigueur(l);
-            return <tr key={l.id} className={`border-b border-stone-100 ${vigueurLigne ? '' : 'text-stone-400 line-through decoration-stone-300'}`}>
-              <td className="py-2 pr-3"><span className="font-medium">{e ? `${e.first_name} ${e.last_name}` : '—'}</span> <span className="text-xs text-stone-500">{e?.employee_number}</span>
-                {ch && <span className="ml-1 text-xs text-stone-500">· chauffeur {ch.name}{ch.license_number ? `, permis ${ch.license_number}` : ''}</span>}</td>
-              <td className="py-2 pr-3">{new Date(`${l.date}T00:00:00`).toLocaleDateString('fr-FR')}</td>
-              <td className="py-2 pr-3">{st ? <Puce teinte={st.teinte}>{st.libelle}</Puce> : l.status}
+            return <tr key={l.id} className={`border-b border-bordure ${vigueurLigne ? '' : 'text-texte-3 line-through decoration-stone-300'}`}>
+              <td className={CELLULE}><span className="font-medium">{e ? `${e.first_name} ${e.last_name}` : '—'}</span> <span className="text-xs text-texte-3">{e?.employee_number}</span>
+                {ch && <span className="ml-1 text-xs text-texte-3">· chauffeur {ch.name}{ch.license_number ? `, permis ${ch.license_number}` : ''}</span>}</td>
+              <td className={CELLULE}>{new Date(`${l.date}T00:00:00`).toLocaleDateString('fr-FR')}</td>
+              <td className={CELLULE}>{st ? <Puce teinte={st.teinte}>{st.libelle}</Puce> : l.status}
                 {l.annulee_le && <span className="ml-1 text-xs">annulée ({l.motif_annulation})</span>}
                 {remplacees.has(l.id) && <span className="ml-1 text-xs">corrigée</span>}
-                {l.remplace_presence_id && <span className="ml-1 text-xs text-stone-500">correction : {l.motif_correction}</span>}</td>
-              <td className="py-2 pr-3 text-xs">{l.check_in_time || l.check_out_time ? `${l.check_in_time?.slice(0, 5) ?? '?'} → ${l.check_out_time?.slice(0, 5) ?? '?'}` : '—'}</td>
-              <td className="py-2 pr-3 text-right">{st?.heures ? l.hours_worked ?? '—' : '—'}</td>
-              <td className="py-2 pr-3 text-right">{l.overtime_hours ? l.overtime_hours : '—'}</td>
-              <td className="py-2 pr-3 text-xs">{[l.absence_reason, l.notes].filter(Boolean).join(' · ') || '—'}</td>
-              <td className="py-2">{peutEcrire && vigueurLigne && <span className="flex gap-1">
-                <button onClick={() => corriger(l)} aria-label={`Corriger la saisie du ${l.date}`} className="rounded border border-stone-300 px-2 py-1 text-xs">Corriger</button>
-                <button onClick={() => annuler(l)} aria-label={`Annuler la saisie du ${l.date}`} className="rounded border border-stone-300 px-2 py-1 text-xs">Annuler</button></span>}</td>
+                {l.remplace_presence_id && <span className="ml-1 text-xs text-texte-3">correction : {l.motif_correction}</span>}</td>
+              <td className={`${CELLULE} text-xs`}>{l.check_in_time || l.check_out_time ? `${l.check_in_time?.slice(0, 5) ?? '?'} → ${l.check_out_time?.slice(0, 5) ?? '?'}` : '—'}</td>
+              <td className={`${CELLULE} text-right`}>{st?.heures ? l.hours_worked ?? '—' : '—'}</td>
+              <td className={`${CELLULE} text-right`}>{l.overtime_hours ? l.overtime_hours : '—'}</td>
+              <td className={`${CELLULE} text-xs`}>{[l.absence_reason, l.notes].filter(Boolean).join(' · ') || '—'}</td>
+              <td className={CELLULE}>{peutEcrire && vigueurLigne && <span className="flex gap-1">
+                <button onClick={() => corriger(l)} aria-label={`Corriger la saisie du ${l.date}`} className="rounded border border-bordure-forte px-2 py-1 text-xs">Corriger</button>
+                <button onClick={() => annuler(l)} aria-label={`Annuler la saisie du ${l.date}`} className="rounded border border-bordure-forte px-2 py-1 text-xs">Annuler</button></span>}</td>
             </tr>;
           })}</tbody></table></div>}
     </Panneau>

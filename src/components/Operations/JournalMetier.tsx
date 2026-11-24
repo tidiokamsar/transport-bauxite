@@ -92,7 +92,7 @@ export const JournalMetier = ({ tripId, vehiculeIds, chauffeurId }: { tripId: st
           { libelle: 'Quand', valeur: (l) => dt(l.quand) },
           { libelle: 'Objet', valeur: (l) => OBJETS[l.objet] ?? l.objet },
           { libelle: 'Référence', valeur: (l) => l.reference ?? '—' },
-          { libelle: 'Événement', valeur: (l) => { const v = lienMetier(l, tripId); return v ? <a href={v} className="font-semibold text-orange-800 hover:underline">{l.evenement}</a> : l.evenement; } },
+          { libelle: 'Événement', valeur: (l) => { const v = lienMetier(l, tripId); return v ? <a href={v} className="font-semibold text-action-doux-texte hover:underline">{l.evenement}</a> : l.evenement; } },
           { libelle: 'Détail', valeur: (l) => l.detail ?? '—' },
           { libelle: 'Auteur', valeur: (l) => (l.auteur ? noms[l.auteur] ?? `compte ${l.auteur.slice(0, 8)}` : 'Système') },
         ]}

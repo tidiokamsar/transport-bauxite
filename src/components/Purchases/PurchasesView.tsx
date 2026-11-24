@@ -99,11 +99,11 @@ const ListeBons = () => {
           </a>
         )}
         {peutAcheter && (
-          <a href={ecrireRoute({ vue: VUE_ACHATS, mode: 'action', id: 'fiche', action: 'imprimer' })} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+          <a href={ecrireRoute({ vue: VUE_ACHATS, mode: 'action', id: 'fiche', action: 'imprimer' })} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
             <Printer className="h-4 w-4" /> Imprimer une demande (FDEM)
           </a>
         )}
-        <a href={routeSaisieFiche(VUE_ACHATS)} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+        <a href={routeSaisieFiche(VUE_ACHATS)} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
           <ScanLine className="h-4 w-4" /> Saisir une fiche
         </a>
       </>}

@@ -58,14 +58,14 @@ export const CapteursCarburantView = () => {
       <ParcoursCarburant vue="fuel-sensors" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-stone-900">Jauges carburant</h2>
-          <p className="text-stone-500">Dernière lecture des boîtiers connectés, avec son âge</p>
+          <h2 className="text-2xl font-black text-texte">Jauges carburant</h2>
+          <p className="text-texte-3">Dernière lecture des boîtiers connectés, avec son âge</p>
         </div>
-        <button onClick={charger} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+        <button onClick={charger} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
       <Panneau titre="Boîtiers">
         {capteurs === null ? (
-          <div className="flex h-24 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-orange-200 border-t-orange-600" /></div>
+          <div className="flex h-24 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-action/30 border-t-orange-600" /></div>
         ) : capteurs.length === 0 ? (
           <SansDonnees message="Aucun boîtier de jauge déclaré" detail="Les jauges apparaissent ici une fois déclarées (iot_devices, type fuel_sensor) et reliées à la réception IoT." />
         ) : (
@@ -74,21 +74,21 @@ export const CapteursCarburantView = () => {
               const minutes = c.lecture ? age(c.lecture.reading_timestamp) : null;
               const enDirect = minutes !== null && minutes <= FRAICHEUR_POSITION_MINUTES;
               return (
-                <article key={c.device_id} className="rounded-xl border border-stone-200 p-4" aria-label={`Jauge ${c.registration}`}>
+                <article key={c.device_id} className="rounded-xl border border-bordure p-4" aria-label={`Jauge ${c.registration}`}>
                   <div className="flex items-center justify-between">
-                    <p className="flex items-center gap-2 font-bold text-stone-900"><Gauge className="h-4 w-4 text-orange-600" /> {c.registration}</p>
+                    <p className="flex items-center gap-2 font-bold text-texte"><Gauge className="h-4 w-4 text-lien" /> {c.registration}</p>
                     <Puce teinte={!c.lecture ? 'gris' : enDirect ? 'vert' : 'orange'}>{!c.lecture ? 'Sans données' : enDirect ? 'En direct' : `Il y a ${minutes} min`}</Puce>
                   </div>
                   {c.lecture ? (
                     <>
-                      <p className="mt-2 text-3xl font-black text-stone-900">{formatNombre(Number(c.lecture.fuel_level_liters))} L</p>
-                      <p className="text-sm text-stone-500">
+                      <p className="mt-2 text-3xl font-black text-texte">{formatNombre(Number(c.lecture.fuel_level_liters))} L</p>
+                      <p className="text-sm text-texte-3">
                         {c.lecture.fuel_level_percentage !== null ? `${formatNombre(Number(c.lecture.fuel_level_percentage))} % du réservoir` : 'Capacité du réservoir non transmise'}
                       </p>
-                      <p className="text-sm text-stone-500">Baisse sur 24 h : {c.conso24h !== null ? `${formatNombre(c.conso24h, 1)} L/h` : 'non calculable'}</p>
-                      <p className="text-xs text-stone-400">Lecture du {new Date(c.lecture.reading_timestamp).toLocaleString('fr-FR')} · boîtier {c.device_id}</p>
+                      <p className="text-sm text-texte-3">Baisse sur 24 h : {c.conso24h !== null ? `${formatNombre(c.conso24h, 1)} L/h` : 'non calculable'}</p>
+                      <p className="text-xs text-texte-3">Lecture du {new Date(c.lecture.reading_timestamp).toLocaleString('fr-FR')} · boîtier {c.device_id}</p>
                     </>
-                  ) : <p className="mt-2 text-sm text-stone-500">Aucune lecture reçue du boîtier {c.device_id}.</p>}
+                  ) : <p className="mt-2 text-sm text-texte-3">Aucune lecture reçue du boîtier {c.device_id}.</p>}
                 </article>
               );
             })}

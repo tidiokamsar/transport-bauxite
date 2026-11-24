@@ -174,12 +174,12 @@ export const FormulaireObjectif = ({ id, requete }: { id?: string; requete: Reco
     >
       {n.sites.length === 0 && <ReferentielVide>{SANS_SITE}</ReferentielVide>}
       {propose && (
-        <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
+        <p className="rounded-lg bg-info-doux p-3 text-sm text-info-texte">
           Scénario retenu : <b>{propose.titre}</b>. Les valeurs proposées restent modifiables ; le motif explique la décision.
         </p>
       )}
       {actuel && (
-        <p className="rounded-lg bg-orange-50 p-3 text-sm text-orange-900">
+        <p className="rounded-lg bg-action-doux p-3 text-sm text-action-doux-texte">
           Objectif en vigueur : <b>{formatNombre(Number(actuel.tonnes_cible))} t</b> (version {actuel.version}). La révision crée une nouvelle version ; l'ancienne reste consultable.
         </p>
       )}

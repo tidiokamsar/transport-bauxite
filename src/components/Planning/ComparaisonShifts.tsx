@@ -5,6 +5,7 @@ import { exportToCSV } from '../../lib/exports';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { tauxAbsence, tonnesParJour, type LigneShift } from './planAvance';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Comparaison entre shifts (D-063) : comparer_shifts sur une periode
 // (voyages, tonnes, durees medianes de rotation et de trajet, objectifs,
@@ -65,44 +66,44 @@ export const ComparaisonShifts = ({ date, siteId, nomSite, nomShift }: {
         titre="Comparaison entre shifts"
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <input type="date" value={periode.debut} onChange={(e) => setPeriode({ ...periode, debut: e.target.value })} className="rounded-lg border border-stone-300 px-2 py-1 text-sm" aria-label="Début de la comparaison" />
-            <input type="date" value={periode.fin} onChange={(e) => setPeriode({ ...periode, fin: e.target.value })} className="rounded-lg border border-stone-300 px-2 py-1 text-sm" aria-label="Fin de la comparaison" />
-            <button onClick={exporter} className="rounded-lg p-2 text-stone-600 hover:bg-stone-100" aria-label="Exporter la comparaison"><Download className="h-4 w-4" /></button>
+            <input type="date" value={periode.debut} onChange={(e) => setPeriode({ ...periode, debut: e.target.value })} className="rounded-lg border border-bordure-forte px-2 py-1 text-sm" aria-label="Début de la comparaison" />
+            <input type="date" value={periode.fin} onChange={(e) => setPeriode({ ...periode, fin: e.target.value })} className="rounded-lg border border-bordure-forte px-2 py-1 text-sm" aria-label="Fin de la comparaison" />
+            <button onClick={exporter} className="rounded-lg p-2 text-texte-2 hover:bg-surface-2" aria-label="Exporter la comparaison"><Download className="h-4 w-4" /></button>
           </div>
         }
       >
-        {erreur && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-        {lignes === null ? <p className="text-sm text-stone-400">Chargement...</p> : lignes.length === 0 ? (
+        {erreur && <p className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        {lignes === null ? <p className="text-sm text-texte-3">Chargement...</p> : lignes.length === 0 ? (
           <SansDonnees message="Aucune activité" detail="Ni voyage, ni poste, ni objectif de shift sur la période." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm" aria-label="Comparaison des shifts">
-              <thead className="text-left text-xs text-stone-500">
+            <table className={TABLEAU} aria-label="Comparaison des shifts">
+              <thead className="text-left text-xs text-texte-3">
                 <tr>
-                  <th className="py-2 pr-3">Shift</th><th className="py-2 pr-3 text-right">Voyages livrés</th><th className="py-2 pr-3 text-right">Tonnes</th>
-                  <th className="py-2 pr-3 text-right">t / jour</th><th className="py-2 pr-3 text-right">t / voyage</th>
-                  <th className="py-2 pr-3 text-right">Rotation</th><th className="py-2 pr-3 text-right">Trajet</th>
-                  <th className="py-2 pr-3 text-right">Objectif</th><th className="py-2 pr-3 text-right">Postes</th>
-                  <th className="py-2 pr-3 text-right">Incidents</th><th className="py-2 pr-3 text-right">Arrêts</th><th className="py-2 text-right">Absences</th>
+                  <th className={ENTETE_COLONNE}>Shift</th><th className={`${ENTETE_COLONNE} text-right`}>Voyages livrés</th><th className={`${ENTETE_COLONNE} text-right`}>Tonnes</th>
+                  <th className={`${ENTETE_COLONNE} text-right`}>t / jour</th><th className={`${ENTETE_COLONNE} text-right`}>t / voyage</th>
+                  <th className={`${ENTETE_COLONNE} text-right`}>Rotation</th><th className={`${ENTETE_COLONNE} text-right`}>Trajet</th>
+                  <th className={`${ENTETE_COLONNE} text-right`}>Objectif</th><th className={`${ENTETE_COLONNE} text-right`}>Postes</th>
+                  <th className={`${ENTETE_COLONNE} text-right`}>Incidents</th><th className={`${ENTETE_COLONNE} text-right`}>Arrêts</th><th className={`${ENTETE_COLONNE} text-right`}>Absences</th>
                 </tr>
               </thead>
               <tbody>
                 {lignes.map((l) => {
                   const absence = tauxAbsence(l);
                   return (
-                    <tr key={l.shift_id ?? 'sans'} className="border-t border-stone-100">
-                      <td className="py-2 pr-3 font-semibold">{l.shift}</td>
-                      <td className="py-2 pr-3 text-right">{l.voyages_livres} / {l.voyages}</td>
-                      <td className="py-2 pr-3 text-right">{n(l.tonnes_livrees, ' t')}{l.voyages_sans_poids ? <span className="block text-[11px] text-stone-400">{l.voyages_sans_poids} sans poids</span> : null}</td>
-                      <td className="py-2 pr-3 text-right">{n(tonnesParJour(l), ' t')}<span className="block text-[11px] text-stone-400">{l.jours} j</span></td>
-                      <td className="py-2 pr-3 text-right">{n(l.tonnes_par_voyage, ' t', 1)}</td>
-                      <td className="py-2 pr-3 text-right">{n(l.duree_rotation_min, ' min')}<span className="block text-[11px] text-stone-400">{l.rotations_mesurees} mesures</span></td>
-                      <td className="py-2 pr-3 text-right">{n(l.duree_trajet_min, ' min')}<span className="block text-[11px] text-stone-400">{l.trajets_mesures} mesures</span></td>
-                      <td className="py-2 pr-3 text-right">{l.tonnes_cible === null ? '—' : <>{n(l.realisation_pct, ' %', 1)}<span className="block text-[11px] text-stone-400">de {n(l.tonnes_cible, ' t')}</span></>}</td>
-                      <td className="py-2 pr-3 text-right">{l.postes ? `${l.postes_clos} / ${l.postes}` : '—'}</td>
-                      <td className="py-2 pr-3 text-right">{n(l.incidents)}</td>
-                      <td className="py-2 pr-3 text-right">{n(l.arrets)}</td>
-                      <td className="py-2 text-right">{n(l.absences)}{absence !== null ? <span className="block text-[11px] text-stone-400">{formatNombre(absence, 0)} % de l'équipe</span> : null}{l.retard_minutes ? <span className="block text-[11px] text-stone-400">{l.retard_minutes} min de retard</span> : null}</td>
+                    <tr key={l.shift_id ?? 'sans'} className={LIGNE_TABLEAU}>
+                      <td className={`${CELLULE} font-semibold`}>{l.shift}</td>
+                      <td className={`${CELLULE} text-right`}>{l.voyages_livres} / {l.voyages}</td>
+                      <td className={`${CELLULE} text-right`}>{n(l.tonnes_livrees, ' t')}{l.voyages_sans_poids ? <span className="block text-[11px] text-texte-3">{l.voyages_sans_poids} sans poids</span> : null}</td>
+                      <td className={`${CELLULE} text-right`}>{n(tonnesParJour(l), ' t')}<span className="block text-[11px] text-texte-3">{l.jours} j</span></td>
+                      <td className={`${CELLULE} text-right`}>{n(l.tonnes_par_voyage, ' t', 1)}</td>
+                      <td className={`${CELLULE} text-right`}>{n(l.duree_rotation_min, ' min')}<span className="block text-[11px] text-texte-3">{l.rotations_mesurees} mesures</span></td>
+                      <td className={`${CELLULE} text-right`}>{n(l.duree_trajet_min, ' min')}<span className="block text-[11px] text-texte-3">{l.trajets_mesures} mesures</span></td>
+                      <td className={`${CELLULE} text-right`}>{l.tonnes_cible === null ? '—' : <>{n(l.realisation_pct, ' %', 1)}<span className="block text-[11px] text-texte-3">de {n(l.tonnes_cible, ' t')}</span></>}</td>
+                      <td className={`${CELLULE} text-right`}>{l.postes ? `${l.postes_clos} / ${l.postes}` : '—'}</td>
+                      <td className={`${CELLULE} text-right`}>{n(l.incidents)}</td>
+                      <td className={`${CELLULE} text-right`}>{n(l.arrets)}</td>
+                      <td className={`${CELLULE} text-right`}>{n(l.absences)}{absence !== null ? <span className="block text-[11px] text-texte-3">{formatNombre(absence, 0)} % de l'équipe</span> : null}{l.retard_minutes ? <span className="block text-[11px] text-texte-3">{l.retard_minutes} min de retard</span> : null}</td>
                     </tr>
                   );
                 })}
@@ -113,27 +114,27 @@ export const ComparaisonShifts = ({ date, siteId, nomSite, nomShift }: {
         <Provenance source="comparer_shifts : voyages non annulés par date prévue et site de départ ; rotation = médiane entre deux départs d'un même camion ; trajet = médiane départ -> arrivée ; incidents, arrêts et absences des postes (D-048), « — » sans poste" heure={heure} />
       </Panneau>
 
-      <Panneau titre={<span className="flex items-center gap-2"><Users className="h-5 w-5 text-orange-600" /> Historique des équipes</span>}>
+      <Panneau titre={<span className="flex items-center gap-2"><Users className="h-5 w-5 text-lien" /> Historique des équipes</span>}>
         {postes.length === 0 ? (
           <SansDonnees message="Aucun poste" detail="Aucun poste de travail ouvert sur la période." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs text-stone-500">
-                <tr><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Shift</th><th className="py-2 pr-3">Site</th><th className="py-2 pr-3">Responsable</th><th className="py-2 pr-3">Statut</th><th className="py-2 text-right">Présents / absents</th></tr>
+            <table className={TABLEAU}>
+              <thead className="text-left text-xs text-texte-3">
+                <tr><th className={ENTETE_COLONNE}>Date</th><th className={ENTETE_COLONNE}>Shift</th><th className={ENTETE_COLONNE}>Site</th><th className={ENTETE_COLONNE}>Responsable</th><th className={ENTETE_COLONNE}>Statut</th><th className={`${ENTETE_COLONNE} text-right`}>Présents / absents</th></tr>
               </thead>
               <tbody>
                 {postes.map((p) => {
                   const equipe = p.postes_equipe ?? [];
                   const s = STATUT_POSTE[p.statut];
                   return (
-                    <tr key={p.id} className="border-t border-stone-100">
-                      <td className="py-2 pr-3">{new Date(`${p.date_poste}T00:00:00`).toLocaleDateString('fr-FR')}</td>
-                      <td className="py-2 pr-3">{nomShift(p.shift_id)}</td>
-                      <td className="py-2 pr-3">{nomSite(p.site_id)}</td>
-                      <td className="py-2 pr-3">{p.responsable_id ? noms.get(p.responsable_id) ?? '—' : '—'}</td>
-                      <td className="py-2 pr-3"><Puce teinte={s.t}>{s.l}</Puce></td>
-                      <td className="py-2 text-right">
+                    <tr key={p.id} className={LIGNE_TABLEAU}>
+                      <td className={CELLULE}>{new Date(`${p.date_poste}T00:00:00`).toLocaleDateString('fr-FR')}</td>
+                      <td className={CELLULE}>{nomShift(p.shift_id)}</td>
+                      <td className={CELLULE}>{nomSite(p.site_id)}</td>
+                      <td className={CELLULE}>{p.responsable_id ? noms.get(p.responsable_id) ?? '—' : '—'}</td>
+                      <td className={CELLULE}><Puce teinte={s.t}>{s.l}</Puce></td>
+                      <td className={`${CELLULE} text-right`}>
                         {equipe.length === 0 ? 'Équipe non saisie'
                           : `${equipe.filter((e) => e.present === true).length} / ${equipe.filter((e) => e.present === false).length}${equipe.some((e) => e.present === null) ? ' (pointage incomplet)' : ''}`}
                       </td>

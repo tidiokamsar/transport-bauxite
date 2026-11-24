@@ -46,7 +46,7 @@ const useShifts = () => {
 
 const Horaires = ({ s }: { s: Shift }) => (
   <span className="inline-flex items-center gap-1">
-    {estDeNuit(s.start_time, s.end_time) ? <Moon className="h-4 w-4 text-stone-400" /> : <Sun className="h-4 w-4 text-orange-400" />}
+    {estDeNuit(s.start_time, s.end_time) ? <Moon className="h-4 w-4 text-texte-3" /> : <Sun className="h-4 w-4 text-orange-400" />}
     {hm(s.start_time)} – {hm(s.end_time)}
   </span>
 );
@@ -64,13 +64,13 @@ const ListeShifts = () => {
         </a>
       ) : undefined}
       synthese={!peutEcrire ? (
-        <p role="note" className="rounded-lg bg-stone-50 p-3 text-sm text-stone-600">
+        <p role="note" className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">
           Lecture seule : la création et la modification des shifts demandent le droit Paramètres sur un profil sans site.
         </p>
       ) : undefined}
       colonnes={[
         { id: 'ordre', libelle: 'Ordre', valeur: (s) => s.shift_order },
-        { id: 'shift', libelle: 'Shift', valeur: (s) => s.display_name, rendu: (s) => <><b>{s.display_name}</b> <span className="text-xs text-stone-400">{s.name}</span></> },
+        { id: 'shift', libelle: 'Shift', valeur: (s) => s.display_name, rendu: (s) => <><b>{s.display_name}</b> <span className="text-xs text-texte-3">{s.name}</span></> },
         { id: 'horaires', libelle: 'Horaires', valeur: (s) => `${hm(s.start_time)}-${hm(s.end_time)}`, rendu: (s) => <Horaires s={s} /> },
         { id: 'statut', libelle: 'Statut', valeur: (s) => (s.is_active ? 'Actif' : 'Inactif'), rendu: (s) => <Puce teinte={s.is_active ? 'vert' : 'gris'}>{s.is_active ? 'Actif' : 'Inactif'}</Puce> },
       ]}

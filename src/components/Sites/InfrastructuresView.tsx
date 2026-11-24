@@ -8,6 +8,7 @@ import { CarteCommune } from '../Carte/CarteCommune';
 import { CoucheZones, type ZoneCarte } from '../Carte/CoucheZones';
 import { COULEURS_DEFAUT, LIBELLES_TYPES_ZONE, pointsDe } from '../Carte/carte';
 import { TYPES_INFRASTRUCTURE, fermetureActive, type Fermeture } from './infrastructures';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Infrastructures de site et fermetures temporaires (D-047). Une fermeture
 // du site entier bloque les affectations du dispatch a la date du voyage
@@ -20,7 +21,7 @@ import { TYPES_INFRASTRUCTURE, fermetureActive, type Fermeture } from './infrast
 interface Infrastructure extends ZoneCarte { site_id: string | null; capacite: number | null; unite_capacite: string | null; actif: boolean; surface_m2: number | null; longueur_m: number | null }
 interface Lib { id: string; libelle: string }
 
-const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-3 py-2';
+const CHAMP = 'mt-1 w-full rounded border border-bordure-forte px-3 py-2';
 const versLocal = (d: Date) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
 
 export const InfrastructuresView = () => {
@@ -90,19 +91,19 @@ export const InfrastructuresView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-stone-900">Infrastructures et fermetures</h2>
-        <p className="text-sm text-stone-500">Points de chargement, dépôts, ponts-bascules, stations ; fermetures temporaires prises en compte par le dispatch.</p></div>
+      <div><h2 className="text-2xl font-black text-texte">Infrastructures et fermetures</h2>
+        <p className="text-sm text-texte-3">Points de chargement, dépôts, ponts-bascules, stations ; fermetures temporaires prises en compte par le dispatch.</p></div>
       <div className="flex flex-wrap gap-2">
         {peutEcrire && <>
-          <button onClick={() => { setFormulaire('fermeture'); setChamps({ debut: versLocal(new Date()) }); }} className="flex items-center gap-2 rounded-lg bg-red-700 px-3 py-2 text-sm font-bold text-white"><DoorClosed className="h-4 w-4" /> Déclarer une fermeture</button>
-          <button onClick={() => { setFormulaire('infrastructure'); setChamps({ type: 'point_chargement' }); }} className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"><Plus className="h-4 w-4" /> Infrastructure</button>
+          <button onClick={() => { setFormulaire('fermeture'); setChamps({ debut: versLocal(new Date()) }); }} className="flex items-center gap-2 rounded-lg bg-danger px-3 py-2 text-sm font-bold text-white"><DoorClosed className="h-4 w-4" /> Déclarer une fermeture</button>
+          <button onClick={() => { setFormulaire('infrastructure'); setChamps({ type: 'point_chargement' }); }} className="flex items-center gap-2 rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm"><Plus className="h-4 w-4" /> Infrastructure</button>
         </>}
-        <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+        <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-    {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
-    {actives.length > 0 && <div role="status" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
+    {actives.length > 0 && <div role="status" className="rounded-lg border border-danger-point/30 bg-danger-doux p-3 text-sm text-danger-texte">
       <b>{actives.length} fermeture(s) en cours :</b> {actives.map((f) => `${nomSite.get(f.site_id) ?? '?'}${f.infrastructure_id ? ` (${nomInfra.get(f.infrastructure_id) ?? '?'})` : ''} : ${f.motif}`).join(' ; ')}
     </div>}
 
@@ -126,39 +127,39 @@ export const InfrastructuresView = () => {
         </>}
       </div>
       <div className="mt-3 flex gap-2">
-        <button disabled={busy || !pret} onClick={soumettre} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
-        <button onClick={() => setFormulaire('')} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Annuler</button>
+        <button disabled={busy || !pret} onClick={soumettre} className="rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Enregistrer</button>
+        <button onClick={() => setFormulaire('')} className="rounded-lg border border-bordure-forte px-4 py-2 text-sm">Annuler</button>
       </div>
     </Panneau>}
 
     <Panneau titre="Fermetures">
       {fermetures.length === 0 ? <SansDonnees message="Aucune fermeture déclarée" /> :
-        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-stone-500">
-          <th className="py-2 pr-3">Site</th><th className="py-2 pr-3">Période</th><th className="py-2 pr-3">Motif</th><th className="py-2 pr-3">État</th><th /></tr></thead>
-          <tbody>{fermetures.map((f) => { const active = fermetureActive(f, maintenant); return <tr key={f.id} className="border-b border-stone-100">
-            <td className="py-2 pr-3">{nomSite.get(f.site_id) ?? '?'}{f.infrastructure_id && <span className="block text-xs text-stone-500">{nomInfra.get(f.infrastructure_id)}</span>}</td>
-            <td className="py-2 pr-3 text-xs">{new Date(f.debut).toLocaleString('fr-FR')} → {f.fin ? new Date(f.fin).toLocaleString('fr-FR') : 'jusqu\'à levée'}</td>
-            <td className="py-2 pr-3">{f.motif}{f.motif_levee && <span className="block text-xs text-stone-500">Levée : {f.motif_levee}</span>}</td>
-            <td className="py-2 pr-3">{f.levee_le ? <Puce teinte="gris">Levée</Puce> : active ? <Puce teinte="rouge">En cours</Puce> : new Date(f.debut) > maintenant ? <Puce teinte="orange">À venir</Puce> : <Puce teinte="gris">Terminée</Puce>}</td>
-            <td className="py-2">{peutEcrire && !f.levee_le && (active || new Date(f.debut) > maintenant) && <button onClick={() => lever(f)} aria-label={`Lever la fermeture ${f.motif}`} className="flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs"><DoorOpen className="h-3 w-3" /> Lever</button>}</td>
+        <div className="overflow-x-auto"><table className={TABLEAU}><thead><tr className="border-b text-left text-texte-3">
+          <th className={ENTETE_COLONNE}>Site</th><th className={ENTETE_COLONNE}>Période</th><th className={ENTETE_COLONNE}>Motif</th><th className={ENTETE_COLONNE}>État</th><th className={ENTETE_COLONNE} /></tr></thead>
+          <tbody>{fermetures.map((f) => { const active = fermetureActive(f, maintenant); return <tr key={f.id} className={LIGNE_TABLEAU}>
+            <td className={CELLULE}>{nomSite.get(f.site_id) ?? '?'}{f.infrastructure_id && <span className="block text-xs text-texte-3">{nomInfra.get(f.infrastructure_id)}</span>}</td>
+            <td className={`${CELLULE} text-xs`}>{new Date(f.debut).toLocaleString('fr-FR')} → {f.fin ? new Date(f.fin).toLocaleString('fr-FR') : 'jusqu\'à levée'}</td>
+            <td className={CELLULE}>{f.motif}{f.motif_levee && <span className="block text-xs text-texte-3">Levée : {f.motif_levee}</span>}</td>
+            <td className={CELLULE}>{f.levee_le ? <Puce teinte="gris">Levée</Puce> : active ? <Puce teinte="rouge">En cours</Puce> : new Date(f.debut) > maintenant ? <Puce teinte="orange">À venir</Puce> : <Puce teinte="gris">Terminée</Puce>}</td>
+            <td className={CELLULE}>{peutEcrire && !f.levee_le && (active || new Date(f.debut) > maintenant) && <button onClick={() => lever(f)} aria-label={`Lever la fermeture ${f.motif}`} className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><DoorOpen className="h-3 w-3" /> Lever</button>}</td>
           </tr>; })}</tbody></table></div>}
     </Panneau>
 
-    {localises.length > 0 && <Panneau titre="Zones et routes du site" action={<a href={routeListe('geofencing')} className="text-sm text-blue-700 underline">Dessiner ou modifier dans Géorepérage</a>}>
+    {localises.length > 0 && <Panneau titre="Zones et routes du site" action={<a href={routeListe('geofencing')} className="text-sm text-info-texte underline">Dessiner ou modifier dans Géorepérage</a>}>
       <div className="h-[360px]"><CarteCommune positions={[]} couleurs={COULEURS_DEFAUT} cadrage={localises.flatMap((z) => pointsDe(z.geometrie))}>
         <CoucheZones zones={localises} /></CarteCommune></div>
     </Panneau>}
 
     <Panneau titre={`Infrastructures, zones et voies (${infras?.length ?? 0})`}>
       {infras === null ? <p>Chargement…</p> : infras.length === 0 ? <SansDonnees message="Aucune infrastructure" detail="Déclarez les points de chargement, dépôts, ponts-bascules et stations de chaque site." /> :
-        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-stone-500">
-          <th className="py-2 pr-3">Code</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Site</th><th className="py-2 pr-3">Forme</th><th className="py-2 pr-3">Capacité</th><th /></tr></thead>
-          <tbody>{infras.map((i) => <tr key={i.id} className={`border-b border-stone-100 ${i.actif ? '' : 'text-stone-400'}`}>
-            <td className="py-2 pr-3"><span className="font-mono font-semibold">{i.code}</span> {i.libelle}</td>
-            <td className="py-2 pr-3">{LIBELLES_TYPES_ZONE[i.type] ?? i.type}{i.statut === 'suspendue' && <span className="block text-xs text-orange-700">suspendue</span>}</td><td className="py-2 pr-3">{i.site_id ? nomSite.get(i.site_id) ?? '?' : 'sans site'}</td>
-            <td className="py-2 pr-3 text-xs">{!i.geometrie ? <span className="text-stone-400">non localisé</span> : i.longueur_m !== null ? `Ligne, ${(Number(i.longueur_m) / 1000).toFixed(2)} km` : i.surface_m2 !== null ? `Polygone, ${(Number(i.surface_m2) / 10000).toFixed(2)} ha` : 'Point'}</td>
-            <td className="py-2 pr-3">{i.capacite !== null ? `${i.capacite} ${i.unite_capacite}` : <span className="text-stone-400">non renseignée</span>}</td>
-            <td className="py-2">{peutEcrire && i.actif && <button onClick={() => archiver(i)} className="rounded border border-stone-300 px-2 py-1 text-xs">Archiver</button>}</td>
+        <div className="overflow-x-auto"><table className={TABLEAU}><thead><tr className="border-b text-left text-texte-3">
+          <th className={ENTETE_COLONNE}>Code</th><th className={ENTETE_COLONNE}>Type</th><th className={ENTETE_COLONNE}>Site</th><th className={ENTETE_COLONNE}>Forme</th><th className={ENTETE_COLONNE}>Capacité</th><th className={ENTETE_COLONNE} /></tr></thead>
+          <tbody>{infras.map((i) => <tr key={i.id} className={`border-b border-bordure ${i.actif ? '' : 'text-texte-3'}`}>
+            <td className={CELLULE}><span className="font-mono font-semibold">{i.code}</span> {i.libelle}</td>
+            <td className={CELLULE}>{LIBELLES_TYPES_ZONE[i.type] ?? i.type}{i.statut === 'suspendue' && <span className="block text-xs text-action-doux-texte">suspendue</span>}</td><td className={CELLULE}>{i.site_id ? nomSite.get(i.site_id) ?? '?' : 'sans site'}</td>
+            <td className={`${CELLULE} text-xs`}>{!i.geometrie ? <span className="text-texte-3">non localisé</span> : i.longueur_m !== null ? `Ligne, ${(Number(i.longueur_m) / 1000).toFixed(2)} km` : i.surface_m2 !== null ? `Polygone, ${(Number(i.surface_m2) / 10000).toFixed(2)} ha` : 'Point'}</td>
+            <td className={CELLULE}>{i.capacite !== null ? `${i.capacite} ${i.unite_capacite}` : <span className="text-texte-3">non renseignée</span>}</td>
+            <td className={CELLULE}>{peutEcrire && i.actif && <button onClick={() => archiver(i)} className="rounded border border-bordure-forte px-2 py-1 text-xs">Archiver</button>}</td>
           </tr>)}</tbody></table></div>}
     </Panneau>
   </div>;

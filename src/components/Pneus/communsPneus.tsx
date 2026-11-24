@@ -32,12 +32,12 @@ export const Douchette = ({ action, libelle = 'Code SIGTB ou numéro de série' 
     <form onSubmit={chercher} role="search" aria-label={libelle} className="flex flex-wrap items-center gap-2">
       <label className="relative w-full min-w-0 flex-1 sm:w-auto sm:min-w-[240px]">
         <span className="sr-only">{libelle}</span>
-        <ScanLine className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+        <ScanLine className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-texte-3" />
         <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={`${libelle} (douchette)`} autoComplete="off"
-          className="w-full rounded-lg border border-stone-300 py-2 pl-9 pr-3 text-sm" />
+          className="w-full rounded-lg border border-bordure-forte py-2 pl-9 pr-3 text-sm" />
       </label>
-      <button type="submit" className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium">Ouvrir</button>
-      {message && <p role="alert" className="w-full text-sm text-red-700">{message}</p>}
+      <button type="submit" className="rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm font-medium">Ouvrir</button>
+      {message && <p role="alert" className="w-full text-sm text-danger-texte">{message}</p>}
     </form>
   );
 };
@@ -50,19 +50,19 @@ export const ConfirmerDefaut = ({ objet, id, peut, apres }: { objet: string; id:
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <Puce teinte="orange">Valeur par défaut à vérifier</Puce>
-      {peut && !ouvert && <button type="button" onClick={() => setOuvert(true)} className="text-xs font-semibold text-orange-800 hover:underline">Confirmer</button>}
+      {peut && !ouvert && <button type="button" onClick={() => setOuvert(true)} className="text-xs font-semibold text-action-doux-texte hover:underline">Confirmer</button>}
       {ouvert && (
         <>
-          <input aria-label="Motif de la confirmation" value={motif} onChange={(e) => setMotif(e.target.value)} className="rounded border border-stone-300 px-2 py-1 text-xs" />
+          <input aria-label="Motif de la confirmation" value={motif} onChange={(e) => setMotif(e.target.value)} className="rounded border border-bordure-forte px-2 py-1 text-xs" />
           <button type="button" onClick={async () => {
             const e = await appeler('confirmer_parametre_pneu', { p_objet: objet, p_id: id, p_motif: motif.trim() });
             if (e) { setErreur(e); return; }
             setOuvert(false); apres();
-          }} className="rounded bg-orange-700 px-2 py-1 text-xs font-semibold text-white">Valider</button>
-          <button type="button" onClick={() => setOuvert(false)} className="text-xs text-stone-600">Annuler</button>
+          }} className="rounded bg-action px-2 py-1 text-xs font-semibold text-action-texte">Valider</button>
+          <button type="button" onClick={() => setOuvert(false)} className="text-xs text-texte-2">Annuler</button>
         </>
       )}
-      {erreur && <span role="alert" className="text-xs text-red-700">{erreur}</span>}
+      {erreur && <span role="alert" className="text-xs text-danger-texte">{erreur}</span>}
     </span>
   );
 };

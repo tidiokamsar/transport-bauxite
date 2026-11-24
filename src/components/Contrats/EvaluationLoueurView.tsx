@@ -19,7 +19,7 @@ const INDICATEURS_LOUEUR: Record<string, string> = {
   disponibilite: 'Disponibilité des engins', delai_prise_en_charge: 'Délai de prise en charge',
   interventions_hors_delai: 'Interventions hors délai', ecart_facture: 'Écart des factures contrôlées',
 };
-const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm';
+const CHAMP = 'mt-1 w-full rounded border border-bordure-forte px-3 py-2 text-sm';
 const moisPrecedent = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 7); };
 const jour = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('fr-FR');
 
@@ -100,26 +100,26 @@ export const EvaluationLoueurView = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h2 className="text-2xl font-black text-stone-900">Évaluation du loueur</h2><p className="text-stone-500">Grille pondérée saisie par l'administrateur, notes à côté des indicateurs mesurés</p></div>
+        <div><h2 className="text-2xl font-black text-texte">Évaluation du loueur</h2><p className="text-texte-3">Grille pondérée saisie par l'administrateur, notes à côté des indicateurs mesurés</p></div>
         <div className="flex flex-wrap gap-2">
-          <select value={contrat} onChange={(e) => setContrat(e.target.value)} aria-label="Contrat de location" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm">
+          <select value={contrat} onChange={(e) => setContrat(e.target.value)} aria-label="Contrat de location" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm">
             {contrats.length === 0 && <option value="">Aucun contrat de location</option>}
             {contrats.map((c) => <option key={c.id} value={c.id}>{c.reference} · {c.contrepartie}</option>)}
           </select>
-          <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois évalué" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm" />
+          <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois évalué" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
         </div>
       </div>
-      {erreurLecture && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurLecture}</p>}
-      {message && <p className={`rounded-lg p-3 text-sm ${message.ok ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>{message.texte}</p>}
+      {erreurLecture && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurLecture}</p>}
+      {message && <p className={`rounded-lg p-3 text-sm ${message.ok ? 'bg-succes-doux text-succes-texte' : 'bg-danger-doux text-danger-texte'}`}>{message.texte}</p>}
 
       <Panneau titre="Indicateurs mesurés de la période">
         {!mesures || mesures.length === 0 ? <SansDonnees message="Sans données" /> : (
           <ul className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicateurs mesurés">
             {mesures.map((m) => (
-              <li key={m.indicateur} className="rounded-xl bg-stone-50 p-3">
-                <p className="text-stone-500">{m.libelle}</p>
-                <p className="text-xl font-black text-stone-900">{m.valeur === null ? 'Sans données' : `${formatNombre(Number(m.valeur), 1)} ${m.unite}`}</p>
-                <p className="text-xs text-stone-400">{m.echantillon} mesure(s) · {m.source}</p>
+              <li key={m.indicateur} className="rounded-xl bg-surface-2 p-3">
+                <p className="text-texte-3">{m.libelle}</p>
+                <p className="text-xl font-black text-texte">{m.valeur === null ? 'Sans données' : `${formatNombre(Number(m.valeur), 1)} ${m.unite}`}</p>
+                <p className="text-xs text-texte-3">{m.echantillon} mesure(s) · {m.source}</p>
               </li>
             ))}
           </ul>
@@ -133,9 +133,9 @@ export const EvaluationLoueurView = () => {
             {actifs.map((c) => {
               const m = mesureDe(c.indicateur);
               return (
-                <label key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-stone-50 px-3 py-2">
+                <label key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-2 px-3 py-2">
                   <span><b>{c.libelle}</b> · poids {c.poids}{c.indicateur ? ` · mesure : ${m?.valeur == null ? 'sans données' : `${formatNombre(Number(m.valeur), 1)} ${m.unite}`}` : ''}</span>
-                  <select value={notes[c.id] ?? ''} onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })} aria-label={`Note ${c.libelle}`} className="rounded border border-stone-300 px-2 py-1">
+                  <select value={notes[c.id] ?? ''} onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })} aria-label={`Note ${c.libelle}`} className="rounded border border-bordure-forte px-2 py-1">
                     <option value="">Note</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </label>
@@ -150,7 +150,7 @@ export const EvaluationLoueurView = () => {
 
       <Panneau titre="Évaluations enregistrées">
         {evaluations.length === 0 ? <SansDonnees message="Aucune évaluation" /> : (
-          <ul className="divide-y divide-stone-100 text-sm">{evaluations.map((e) => (
+          <ul className="divide-y divide-bordure text-sm">{evaluations.map((e) => (
             <li key={e.id} className="py-2">Du {jour(e.periode_debut)} au {jour(e.periode_fin)} · note <b>{formatNombre(Number(e.note_globale), 2)} / 5</b>
               {e.commentaire ? ` · ${e.commentaire}` : ''}{e.motif_correction ? ` · correction : ${e.motif_correction}` : ''}</li>
           ))}</ul>
@@ -159,10 +159,10 @@ export const EvaluationLoueurView = () => {
 
       <Panneau titre="Grille du loueur">
         {criteres.length === 0 ? <SansDonnees message="Grille vide" /> : (
-          <ul className="divide-y divide-stone-100 text-sm" aria-label="Grille du loueur">{criteres.map((c) => (
-            <li key={c.id} className={`flex items-center justify-between gap-2 py-1.5 ${c.actif ? '' : 'text-stone-400'}`}>
+          <ul className="divide-y divide-bordure text-sm" aria-label="Grille du loueur">{criteres.map((c) => (
+            <li key={c.id} className={`flex items-center justify-between gap-2 py-1.5 ${c.actif ? '' : 'text-texte-3'}`}>
               <span><b>{c.libelle}</b> · poids {c.poids}{c.indicateur ? ` · ${INDICATEURS_LOUEUR[c.indicateur] ?? c.indicateur}` : ' · critère qualitatif'}</span>
-              {estAdmin && <button onClick={() => basculer(c)} className="rounded border border-stone-200 px-2 py-0.5 text-xs">{c.actif ? 'Désactiver' : 'Réactiver'}</button>}
+              {estAdmin && <button onClick={() => basculer(c)} className="rounded border border-bordure px-2 py-0.5 text-xs">{c.actif ? 'Désactiver' : 'Réactiver'}</button>}
             </li>
           ))}</ul>
         )}
@@ -176,7 +176,7 @@ export const EvaluationLoueurView = () => {
                 {Object.entries(INDICATEURS_LOUEUR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
             </label>
-            <button type="submit" disabled={!nouveau.libelle.trim() || !/^[1-9]\d*$/.test(nouveau.poids)} className="rounded-lg bg-stone-800 px-3 py-2 font-semibold text-white disabled:opacity-50">Ajouter</button>
+            <button type="submit" disabled={!nouveau.libelle.trim() || !/^[1-9]\d*$/.test(nouveau.poids)} className="rounded-lg bg-texte px-3 py-2 font-semibold text-surface disabled:opacity-50">Ajouter</button>
           </form>
         )}
       </Panneau>

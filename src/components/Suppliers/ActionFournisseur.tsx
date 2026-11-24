@@ -13,6 +13,7 @@ import {
   ACTIONS_FOURNISSEUR, MODULE_FOURNISSEURS, VUE_FOURNISSEURS, actionFournisseurInterdite, type ActionFournisseur,
 } from './routes';
 import { erreursSaisieContact, erreursSaisieDocument, type SaisieContact, type SaisieDocument } from './saisie';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Actions d'un fournisseur en pleine page (D-059, D-090, remplace les
 // window.prompt et les saisies en ligne) : chacune par sa fonction serveur.
@@ -20,7 +21,7 @@ import { erreursSaisieContact, erreursSaisieDocument, type SaisieContact, type S
 // document ; motif de correction exige quand la periode est deja evaluee.
 
 const Erreurs = ({ erreurs }: { erreurs: string[] }) => (erreurs.length === 0 ? null : (
-  <ul className="list-disc pl-5 text-xs text-amber-800">{erreurs.map((e) => <li key={e}>{e}</li>)}</ul>
+  <ul className="list-disc pl-5 text-xs text-attention-texte">{erreurs.map((e) => <li key={e}>{e}</li>)}</ul>
 ));
 
 export const ActionFournisseurVue = ({ id, action, requete }: { id: string; action: string; requete: Record<string, string> }) => {
@@ -183,17 +184,17 @@ export const ActionFournisseurVue = ({ id, action, requete }: { id: string; acti
             <ChampPage libelle="Début de la période *"><input type="date" value={evaluation.debut} onChange={(e) => setEvaluation({ ...evaluation, debut: e.target.value })} className={CHAMP_FENETRE} /></ChampPage>
             <ChampPage libelle="Fin de la période *"><input type="date" value={evaluation.fin} onChange={(e) => setEvaluation({ ...evaluation, fin: e.target.value })} className={CHAMP_FENETRE} /></ChampPage>
           </div>
-          <table className="w-full text-sm">
-            <thead><tr className="border-b text-left text-stone-500"><th className="py-1 pr-2">Critère</th><th className="py-1 pr-2">Poids</th><th className="py-1 pr-2">Note (1 à 5)</th><th className="py-1 pr-2">Observation</th></tr></thead>
+          <table className={TABLEAU}>
+            <thead><tr className="border-b text-left text-texte-3"><th className={ENTETE_COLONNE}>Critère</th><th className={ENTETE_COLONNE}>Poids</th><th className={ENTETE_COLONNE}>Note (1 à 5)</th><th className={ENTETE_COLONNE}>Observation</th></tr></thead>
             <tbody>{actifs.map((c) => (
-              <tr key={c.id}>
-                <td className="py-1 pr-2">{c.libelle}</td><td className="py-1 pr-2">{c.poids}</td>
-                <td className="py-1 pr-2">
+              <tr className={LIGNE_TABLEAU} key={c.id}>
+                <td className={CELLULE}>{c.libelle}</td><td className={CELLULE}>{c.poids}</td>
+                <td className={CELLULE}>
                   <select aria-label={`Note ${c.libelle}`} value={evaluation.notes[c.id] ?? ''} onChange={(e) => setEvaluation({ ...evaluation, notes: { ...evaluation.notes, [c.id]: e.target.value } })} className={CHAMP_FENETRE}>
                     <option value="">Choisir</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </td>
-                <td className="py-1 pr-2"><input aria-label={`Observation ${c.libelle}`} value={evaluation.observations[c.id] ?? ''} onChange={(e) => setEvaluation({ ...evaluation, observations: { ...evaluation.observations, [c.id]: e.target.value } })} className={CHAMP_FENETRE} /></td>
+                <td className={CELLULE}><input aria-label={`Observation ${c.libelle}`} value={evaluation.observations[c.id] ?? ''} onChange={(e) => setEvaluation({ ...evaluation, observations: { ...evaluation.observations, [c.id]: e.target.value } })} className={CHAMP_FENETRE} /></td>
               </tr>
             ))}</tbody>
           </table>
@@ -210,7 +211,7 @@ export const ActionFournisseurVue = ({ id, action, requete }: { id: string; acti
       executer: () => supabase.rpc('classer_fournisseur', { p_fournisseur: id, p_categories: choix }),
       champs: (
         <fieldset className="flex flex-wrap gap-4 text-sm">
-          <legend className="mb-2 font-medium text-stone-700">Catégories</legend>
+          <legend className="mb-2 font-medium text-texte-2">Catégories</legend>
           {categoriesAffichees.map((c) => (
             <label key={c.id} className="flex items-center gap-1">
               <input type="checkbox" checked={choix.includes(c.id)} onChange={(e) => setChoix(e.target.checked ? [...choix, c.id] : choix.filter((x) => x !== c.id))} />

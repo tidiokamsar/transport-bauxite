@@ -9,6 +9,7 @@ import {
   actionsPossibles, normaliserNumero, planAmortissement, texteMontant,
   type ActionBien, type CategorieBien, type Ecart, type EtatPhysique, type StatutBien,
 } from './moyensGeneraux';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Moyens generaux et patrimoine (D-060) : registre des biens, cycle par
 // journal (fonctions serveur), annulation motivee de la derniere operation,
@@ -35,7 +36,7 @@ interface LigneInventaire { id: string; resultat: string; numero_lu: string | nu
 interface EcartInventaire { inventaire_id: string; ligne_id: string | null; ecart: Ecart; numero: string | null; designation: string | null; provisoire: boolean }
 interface Lib { id: string; libelle: string }
 
-const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm';
+const CHAMP = 'mt-1 w-full rounded border border-bordure-forte px-3 py-2 text-sm';
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(/\s/g, '').replace(',', '.')));
 const texte = (v: string) => (v.trim() === '' ? undefined : v.trim());
 const quand = (v: string) => (v ? new Date(v).toISOString() : undefined);
@@ -216,20 +217,20 @@ export const MoyensGenerauxView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-stone-900">Moyens généraux et patrimoine</h2>
-        <p className="text-sm text-stone-500">Registre des biens (matériel, mobilier, équipements, outillage, véhicules administratifs), affectations, inventaires physiques et réformes.</p></div>
+      <div><h2 className="text-2xl font-black text-texte">Moyens généraux et patrimoine</h2>
+        <p className="text-sm text-texte-3">Registre des biens (matériel, mobilier, équipements, outillage, véhicules administratifs), affectations, inventaires physiques et réformes.</p></div>
       <div className="flex gap-2">
-        {peutEcrire && onglet === 'registre' && <button onClick={() => { setSaisie('bien'); setAction(null); setChamps({}); }} className="flex items-center gap-2 rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white"><Plus className="h-4 w-4" /> Bien</button>}
-        {peutEcrire && onglet === 'inventaires' && <button onClick={() => { setSaisie('inventaire'); setChamps({}); }} className="flex items-center gap-2 rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white"><Plus className="h-4 w-4" /> Campagne</button>}
-        <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+        {peutEcrire && onglet === 'registre' && <button onClick={() => { setSaisie('bien'); setAction(null); setChamps({}); }} className="flex items-center gap-2 rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte"><Plus className="h-4 w-4" /> Bien</button>}
+        {peutEcrire && onglet === 'inventaires' && <button onClick={() => { setSaisie('inventaire'); setChamps({}); }} className="flex items-center gap-2 rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte"><Plus className="h-4 w-4" /> Campagne</button>}
+        <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
     </header>
     <div role="tablist" className="flex gap-2">
       {(['registre', 'inventaires'] as const).map((o) => <button key={o} role="tab" aria-selected={onglet === o} onClick={() => { setOnglet(o); setSaisie(null); setAction(null); }}
-        className={`rounded-lg px-3 py-2 text-sm font-semibold ${onglet === o ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white'}`}>{o === 'registre' ? 'Registre' : 'Inventaires physiques'}</button>)}
+        className={`rounded-lg px-3 py-2 text-sm font-semibold ${onglet === o ? 'bg-texte text-surface' : 'border border-bordure bg-surface'}`}>{o === 'registre' ? 'Registre' : 'Inventaires physiques'}</button>)}
     </div>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-    {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
     {saisie === 'bien' && <Panneau titre="Nouveau bien (entrée au registre)">
       <div role="form" aria-label="Saisie bien" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -240,10 +241,10 @@ export const MoyensGenerauxView = () => {
         {champsDescriptifs}
         {champ('reference', 'Pièce (bon de réception, facture)')}
       </div>
-      <p className="mt-2 text-xs text-stone-500">Valeur, date et durée vides : pas d'amortissement calculé (sans données).</p>
+      <p className="mt-2 text-xs text-texte-3">Valeur, date et durée vides : pas d'amortissement calculé (sans données).</p>
       <div className="mt-3 flex gap-2">
-        <button disabled={busy || !(c('numero').trim() && c('site') && c('categorie') && c('designation').trim())} onClick={enregistrer} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
-        <button onClick={() => setSaisie(null)} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Annuler</button>
+        <button disabled={busy || !(c('numero').trim() && c('site') && c('categorie') && c('designation').trim())} onClick={enregistrer} className="rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Enregistrer</button>
+        <button onClick={() => setSaisie(null)} className="rounded-lg border border-bordure-forte px-4 py-2 text-sm">Annuler</button>
       </div>
     </Panneau>}
 
@@ -253,13 +254,13 @@ export const MoyensGenerauxView = () => {
         {champ('motif', 'Motif de la modification *')}
       </div>
       <div className="mt-3 flex gap-2">
-        <button disabled={busy || !(c('motif').trim() && c('categorie') && c('designation').trim())} onClick={modifierFiche} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer la modification</button>
-        <button onClick={() => setSaisie(null)} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Annuler</button>
+        <button disabled={busy || !(c('motif').trim() && c('categorie') && c('designation').trim())} onClick={modifierFiche} className="rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Enregistrer la modification</button>
+        <button onClick={() => setSaisie(null)} className="rounded-lg border border-bordure-forte px-4 py-2 text-sm">Annuler</button>
       </div>
     </Panneau>}
 
     {action && <Panneau titre={`${LIBELLES_ACTION_BIEN[action.type]} le bien ${action.bien.numero_inventaire}`}>
-      <p className="mb-3 text-sm text-stone-600">{action.bien.designation} · {site.get(action.bien.site_id) ?? '?'} · {STATUTS_BIEN[action.bien.statut].texte}{action.bien.beneficiaire ? ` · ${libelleBeneficiaire(action.bien)}` : ''}</p>
+      <p className="mb-3 text-sm text-texte-2">{action.bien.designation} · {site.get(action.bien.site_id) ?? '?'} · {STATUTS_BIEN[action.bien.statut].texte}{action.bien.beneficiaire ? ` · ${libelleBeneficiaire(action.bien)}` : ''}</p>
       <div role="form" aria-label="Opération bien" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {champ('date', 'Date de l\'opération', { type: 'datetime-local' })}
         {action.type === 'affecter' && <>
@@ -278,46 +279,46 @@ export const MoyensGenerauxView = () => {
         {action.type !== 'constater' && champ('reference', 'Pièce (PV, bon, facture)')}
         {!['reparer', 'reformer'].includes(action.type) && champ('note', 'Observation')}
       </div>
-      {action.type === 'reformer' && <p className="mt-2 text-sm text-orange-800">La réforme est définitive : le bien sort du patrimoine actif et son amortissement s'arrête à cette date.</p>}
+      {action.type === 'reformer' && <p className="mt-2 text-sm text-action-doux-texte">La réforme est définitive : le bien sort du patrimoine actif et son amortissement s'arrête à cette date.</p>}
       <div className="mt-3 flex gap-2">
-        <button disabled={busy || !pretAction} onClick={valider} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Valider l'opération</button>
-        <button onClick={() => setAction(null)} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Annuler</button>
+        <button disabled={busy || !pretAction} onClick={valider} className="rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Valider l'opération</button>
+        <button onClick={() => setAction(null)} className="rounded-lg border border-bordure-forte px-4 py-2 text-sm">Annuler</button>
       </div>
     </Panneau>}
 
     {onglet === 'registre' && <Panneau titre={`Registre (${liste.length})`}>
       <div className="mb-3 flex flex-wrap gap-2">
-        <input aria-label="Rechercher un bien" placeholder="Numéro, désignation, série, bénéficiaire" value={filtres.texte} onChange={(e) => setFiltres({ ...filtres, texte: e.target.value })} className="rounded border border-stone-300 px-3 py-2 text-sm" />
-        <select aria-label="Filtrer par statut" value={filtres.statut} onChange={(e) => setFiltres({ ...filtres, statut: e.target.value })} className="rounded border border-stone-300 px-3 py-2 text-sm">
+        <input aria-label="Rechercher un bien" placeholder="Numéro, désignation, série, bénéficiaire" value={filtres.texte} onChange={(e) => setFiltres({ ...filtres, texte: e.target.value })} className="rounded border border-bordure-forte px-3 py-2 text-sm" />
+        <select aria-label="Filtrer par statut" value={filtres.statut} onChange={(e) => setFiltres({ ...filtres, statut: e.target.value })} className="rounded border border-bordure-forte px-3 py-2 text-sm">
           <option value="">Tous les statuts</option>{Object.entries(STATUTS_BIEN).map(([k, v]) => <option key={k} value={k}>{v.texte}</option>)}</select>
-        <select aria-label="Filtrer par catégorie" value={filtres.categorie} onChange={(e) => setFiltres({ ...filtres, categorie: e.target.value })} className="rounded border border-stone-300 px-3 py-2 text-sm">
+        <select aria-label="Filtrer par catégorie" value={filtres.categorie} onChange={(e) => setFiltres({ ...filtres, categorie: e.target.value })} className="rounded border border-bordure-forte px-3 py-2 text-sm">
           <option value="">Toutes les catégories</option>{Object.entries(CATEGORIES_BIEN).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <select aria-label="Filtrer par site" value={filtres.site} onChange={(e) => setFiltres({ ...filtres, site: e.target.value })} className="rounded border border-stone-300 px-3 py-2 text-sm">
+        <select aria-label="Filtrer par site" value={filtres.site} onChange={(e) => setFiltres({ ...filtres, site: e.target.value })} className="rounded border border-bordure-forte px-3 py-2 text-sm">
           <option value="">Tous les sites</option>{sites.map((x) => <option key={x.id} value={x.id}>{x.libelle}</option>)}</select>
       </div>
       {biens === null ? <p>Chargement…</p> : liste.length === 0 ? <SansDonnees message="Aucun bien enregistré" /> :
-        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-stone-500">
-          <th className="py-2 pr-3">Bien</th><th className="py-2 pr-3">Catégorie</th><th className="py-2 pr-3">Statut</th><th className="py-2 pr-3">Site</th>
-          <th className="py-2 pr-3">Bénéficiaire</th><th className="py-2 pr-3">État</th><th className="py-2 pr-3">Valeur nette</th><th /></tr></thead>
-          <tbody>{liste.map((b) => <tr key={b.id} className="border-b border-stone-100 align-top">
-            <td className="py-2 pr-3"><b>{b.numero_inventaire}</b><span className="block text-xs text-stone-500">{b.designation}{b.marque ? ` · ${b.marque}` : ''}{b.numero_serie ? ` · S/N ${b.numero_serie}` : ''}</span></td>
-            <td className="py-2 pr-3">{CATEGORIES_BIEN[b.categorie]}</td>
-            <td className="py-2 pr-3"><Puce teinte={STATUTS_BIEN[b.statut].teinte}>{STATUTS_BIEN[b.statut].texte}</Puce></td>
-            <td className="py-2 pr-3">{site.get(b.site_id) ?? '?'}</td>
-            <td className="py-2 pr-3">{libelleBeneficiaire(b)}</td>
-            <td className="py-2 pr-3">{b.etat_physique ? <>{ETATS_PHYSIQUES[b.etat_physique]}<span className="block text-xs text-stone-500">{b.etat_constate_le && date(b.etat_constate_le)}</span></> : 'Sans données'}</td>
-            <td className="py-2 pr-3">{texteMontant(b.valeur_nette)}</td>
-            <td className="py-2"><div className="flex flex-wrap gap-1">
+        <div className="overflow-x-auto"><table className={TABLEAU}><thead><tr className="border-b text-left text-texte-3">
+          <th className={ENTETE_COLONNE}>Bien</th><th className={ENTETE_COLONNE}>Catégorie</th><th className={ENTETE_COLONNE}>Statut</th><th className={ENTETE_COLONNE}>Site</th>
+          <th className={ENTETE_COLONNE}>Bénéficiaire</th><th className={ENTETE_COLONNE}>État</th><th className={ENTETE_COLONNE}>Valeur nette</th><th className={ENTETE_COLONNE} /></tr></thead>
+          <tbody>{liste.map((b) => <tr key={b.id} className={`${LIGNE_TABLEAU} align-top`}>
+            <td className={CELLULE}><b>{b.numero_inventaire}</b><span className="block text-xs text-texte-3">{b.designation}{b.marque ? ` · ${b.marque}` : ''}{b.numero_serie ? ` · S/N ${b.numero_serie}` : ''}</span></td>
+            <td className={CELLULE}>{CATEGORIES_BIEN[b.categorie]}</td>
+            <td className={CELLULE}><Puce teinte={STATUTS_BIEN[b.statut].teinte}>{STATUTS_BIEN[b.statut].texte}</Puce></td>
+            <td className={CELLULE}>{site.get(b.site_id) ?? '?'}</td>
+            <td className={CELLULE}>{libelleBeneficiaire(b)}</td>
+            <td className={CELLULE}>{b.etat_physique ? <>{ETATS_PHYSIQUES[b.etat_physique]}<span className="block text-xs text-texte-3">{b.etat_constate_le && date(b.etat_constate_le)}</span></> : 'Sans données'}</td>
+            <td className={CELLULE}>{texteMontant(b.valeur_nette)}</td>
+            <td className={CELLULE}><div className="flex flex-wrap gap-1">
               {peutEcrire && actionsPossibles(b.statut).map((a) => <button key={a} onClick={() => { setAction({ type: a, bien: b }); setSaisie(null); setChamps({}); }}
-                aria-label={`${LIBELLES_ACTION_BIEN[a]} ${b.numero_inventaire}`} className="rounded border border-stone-300 px-2 py-1 text-xs">{LIBELLES_ACTION_BIEN[a]}</button>)}
-              <button onClick={() => ouvrirFiche(b)} aria-label={`Fiche ${b.numero_inventaire}`} className="flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs"><FileText className="h-3 w-3" /> Fiche</button>
+                aria-label={`${LIBELLES_ACTION_BIEN[a]} ${b.numero_inventaire}`} className="rounded border border-bordure-forte px-2 py-1 text-xs">{LIBELLES_ACTION_BIEN[a]}</button>)}
+              <button onClick={() => ouvrirFiche(b)} aria-label={`Fiche ${b.numero_inventaire}`} className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><FileText className="h-3 w-3" /> Fiche</button>
             </div></td>
           </tr>)}</tbody></table></div>}
       <Provenance source="registre du patrimoine (v_biens), amortissement linéaire en mois entiers" heure={heure} />
     </Panneau>}
 
     {onglet === 'registre' && fiche && <Panneau titre={`Fiche du bien ${fiche.bien.numero_inventaire}`}
-      action={peutEcrire && <button onClick={() => preparerFiche(fiche.bien)} className="rounded border border-stone-300 px-3 py-1 text-sm">Modifier la fiche</button>}>
+      action={peutEcrire && <button onClick={() => preparerFiche(fiche.bien)} className="rounded border border-bordure-forte px-3 py-1 text-sm">Modifier la fiche</button>}>
       <dl className="grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
         {([
           ['Désignation', fiche.bien.designation], ['Catégorie', CATEGORIES_BIEN[fiche.bien.categorie]],
@@ -330,15 +331,15 @@ export const MoyensGenerauxView = () => {
           ['Amortissement cumulé', texteMontant(fiche.bien.amortissement_cumule)],
           ['Valeur nette comptable', texteMontant(fiche.bien.valeur_nette)],
           ['Fin d\'amortissement', fiche.bien.fin_amortissement ? jour(fiche.bien.fin_amortissement) : 'Sans données'],
-        ] as [string, string][]).map(([k, v]) => <div key={k}><dt className="text-xs text-stone-500">{k}</dt><dd className="font-medium">{v}</dd></div>)}
+        ] as [string, string][]).map(([k, v]) => <div key={k}><dt className="text-xs text-texte-3">{k}</dt><dd className="font-medium">{v}</dd></div>)}
       </dl>
       {planAmortissement(fiche.bien.valeur_acquisition, fiche.bien.date_acquisition, fiche.bien.duree_amortissement_mois).length > 0 &&
-        <table aria-label="Plan d'amortissement" className="mt-4 w-full max-w-xl text-sm"><thead><tr className="border-b text-left text-stone-500"><th className="py-1">Année</th><th>Dotation</th><th>Cumul au 31/12</th><th>Valeur nette</th></tr></thead>
+        <table aria-label="Plan d'amortissement" className={`${TABLEAU} mt-4 max-w-xl`}><thead><tr className="border-b text-left text-texte-3"><th className={ENTETE_COLONNE}>Année</th><th className={ENTETE_COLONNE}>Dotation</th><th className={ENTETE_COLONNE}>Cumul au 31/12</th><th className={ENTETE_COLONNE}>Valeur nette</th></tr></thead>
           <tbody>{planAmortissement(fiche.bien.valeur_acquisition, fiche.bien.date_acquisition, fiche.bien.duree_amortissement_mois).map((l) =>
-            <tr key={l.annee} className="border-b border-stone-100"><td className="py-1">{l.annee}</td><td>{texteMontant(l.dotation)}</td><td>{texteMontant(l.cumul)}</td><td>{texteMontant(l.valeurNette)}</td></tr>)}</tbody></table>}
-      <h3 className="mb-2 mt-5 flex items-center gap-2 font-bold text-stone-800"><History className="h-4 w-4" /> Historique</h3>
+            <tr key={l.annee} className={LIGNE_TABLEAU}><td className={CELLULE}>{l.annee}</td><td className={CELLULE}>{texteMontant(l.dotation)}</td><td className={CELLULE}>{texteMontant(l.cumul)}</td><td className={CELLULE}>{texteMontant(l.valeurNette)}</td></tr>)}</tbody></table>}
+      <h3 className="mb-2 mt-5 flex items-center gap-2 font-bold text-texte"><History className="h-4 w-4" /> Historique</h3>
       {fiche.operations.length === 0 ? <SansDonnees message="Aucune opération au journal" /> :
-        <ul className="divide-y divide-stone-100 text-sm">{fiche.operations.map((o) => <li key={o.id} className={`flex flex-wrap items-start justify-between gap-2 py-2 ${annulees.has(o.id) ? 'text-stone-400 line-through' : ''}`}>
+        <ul className="divide-y divide-bordure text-sm">{fiche.operations.map((o) => <li key={o.id} className={`flex flex-wrap items-start justify-between gap-2 py-2 ${annulees.has(o.id) ? 'text-texte-3 line-through' : ''}`}>
           <div><b>{TYPES_OPERATION_BIEN[o.type] ?? o.type}</b> · {date(o.effectue_le)}
             {o.type === 'transfert' && <> · {site.get(o.site_origine_id ?? '') ?? '?'} → {site.get(o.site_id ?? '') ?? '?'}</>}
             {o.type === 'entree' && o.site_id && <> · {site.get(o.site_id) ?? '?'}</>}
@@ -347,10 +348,10 @@ export const MoyensGenerauxView = () => {
             {o.prestataire && <> · {o.prestataire}</>}
             {o.cout !== null && <> · {texteMontant(o.cout)}</>}
             {o.reference_piece && <> · pièce {o.reference_piece}</>}
-            {(o.motif || o.note) && <span className="block text-xs text-stone-500">{o.motif ?? ''}{o.motif && o.note ? ' · ' : ''}{o.note ?? ''}</span>}
+            {(o.motif || o.note) && <span className="block text-xs text-texte-3">{o.motif ?? ''}{o.motif && o.note ? ' · ' : ''}{o.note ?? ''}</span>}
           </div>
           {peutEcrire && derniere?.id === o.id && o.type !== 'entree' &&
-            <button onClick={() => annuler(o)} aria-label={`Annuler ${TYPES_OPERATION_BIEN[o.type]}`} className="rounded border border-stone-300 px-2 py-1 text-xs">Annuler</button>}
+            <button onClick={() => annuler(o)} aria-label={`Annuler ${TYPES_OPERATION_BIEN[o.type]}`} className="rounded border border-bordure-forte px-2 py-1 text-xs">Annuler</button>}
         </li>)}</ul>}
     </Panneau>}
 
@@ -362,29 +363,29 @@ export const MoyensGenerauxView = () => {
         {champ('note', 'Note')}
       </div>
       <div className="mt-3 flex gap-2">
-        <button disabled={busy || !(c('site') && c('libelle').trim())} onClick={ouvrirInventaire} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Ouvrir la campagne</button>
-        <button onClick={() => setSaisie(null)} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Annuler</button>
+        <button disabled={busy || !(c('site') && c('libelle').trim())} onClick={ouvrirInventaire} className="rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Ouvrir la campagne</button>
+        <button onClick={() => setSaisie(null)} className="rounded-lg border border-bordure-forte px-4 py-2 text-sm">Annuler</button>
       </div>
     </Panneau>}
 
     {onglet === 'inventaires' && <Panneau titre="Campagnes d'inventaire">
       {campagnes.length === 0 ? <SansDonnees message="Aucune campagne d'inventaire" detail="Une campagne par site : constat des biens présents, puis clôture qui fige les manquants." /> :
-        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-stone-500">
-          <th className="py-2 pr-3">Campagne</th><th className="py-2 pr-3">Site</th><th className="py-2 pr-3">État</th><th className="py-2 pr-3">Attendus</th>
-          <th className="py-2 pr-3">Constatés</th><th className="py-2 pr-3">Manquants</th><th className="py-2 pr-3">Autres écarts</th><th /></tr></thead>
-          <tbody>{campagnes.map((cp) => <tr key={cp.id} className="border-b border-stone-100">
-            <td className="py-2 pr-3"><b>{cp.libelle}</b><span className="block text-xs text-stone-500">ouverte le {date(cp.ouvert_le)}</span></td>
-            <td className="py-2 pr-3">{site.get(cp.site_id) ?? '?'}</td>
-            <td className="py-2 pr-3">{cp.ouvert ? <Puce teinte="orange">Ouverte (chiffres provisoires)</Puce> : <Puce teinte="gris">Clôturée le {date(cp.cloture_le ?? '')}</Puce>}</td>
-            <td className="py-2 pr-3">{cp.nb_attendus}</td><td className="py-2 pr-3">{cp.nb_constates}</td><td className="py-2 pr-3">{cp.nb_manquants}</td>
-            <td className="py-2 pr-3">{cp.nb_hors_site + cp.nb_reformes + cp.nb_non_references}</td>
-            <td className="py-2"><button onClick={() => ouvrirCampagne(cp)} aria-label={`Détail ${cp.libelle}`} className="flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs"><ClipboardCheck className="h-3 w-3" /> Détail</button></td>
+        <div className="overflow-x-auto"><table className={TABLEAU}><thead><tr className="border-b text-left text-texte-3">
+          <th className={ENTETE_COLONNE}>Campagne</th><th className={ENTETE_COLONNE}>Site</th><th className={ENTETE_COLONNE}>État</th><th className={ENTETE_COLONNE}>Attendus</th>
+          <th className={ENTETE_COLONNE}>Constatés</th><th className={ENTETE_COLONNE}>Manquants</th><th className={ENTETE_COLONNE}>Autres écarts</th><th className={ENTETE_COLONNE} /></tr></thead>
+          <tbody>{campagnes.map((cp) => <tr key={cp.id} className={LIGNE_TABLEAU}>
+            <td className={CELLULE}><b>{cp.libelle}</b><span className="block text-xs text-texte-3">ouverte le {date(cp.ouvert_le)}</span></td>
+            <td className={CELLULE}>{site.get(cp.site_id) ?? '?'}</td>
+            <td className={CELLULE}>{cp.ouvert ? <Puce teinte="orange">Ouverte (chiffres provisoires)</Puce> : <Puce teinte="gris">Clôturée le {date(cp.cloture_le ?? '')}</Puce>}</td>
+            <td className={CELLULE}>{cp.nb_attendus}</td><td className={CELLULE}>{cp.nb_constates}</td><td className={CELLULE}>{cp.nb_manquants}</td>
+            <td className={CELLULE}>{cp.nb_hors_site + cp.nb_reformes + cp.nb_non_references}</td>
+            <td className={CELLULE}><button onClick={() => ouvrirCampagne(cp)} aria-label={`Détail ${cp.libelle}`} className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><ClipboardCheck className="h-3 w-3" /> Détail</button></td>
           </tr>)}</tbody></table></div>}
       <Provenance source="campagnes d'inventaire physique (v_inventaires_biens)" heure={heure} />
     </Panneau>}
 
     {onglet === 'inventaires' && campagne && <Panneau titre={`${campagne.c.libelle} · ${site.get(campagne.c.site_id) ?? '?'}`}
-      action={peutEcrire && campagne.c.ouvert && <button onClick={cloturer} disabled={busy} className="rounded-lg border border-red-300 px-3 py-1 text-sm text-red-700">Clôturer la campagne</button>}>
+      action={peutEcrire && campagne.c.ouvert && <button onClick={cloturer} disabled={busy} className="rounded-lg border border-danger-point/50 px-3 py-1 text-sm text-danger-texte">Clôturer la campagne</button>}>
       {peutEcrire && campagne.c.ouvert && <>
         <div role="form" aria-label="Constat inventaire" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {champ('lu', 'Numéro d\'inventaire lu')}
@@ -393,20 +394,20 @@ export const MoyensGenerauxView = () => {
           {champ('localisation', 'Localisation')}
           {champ('note', 'Note')}
         </div>
-        <button disabled={busy || !(c('lu').trim() || c('designation').trim())} onClick={constaterInventaire} className="mt-3 rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer le constat</button>
-        <p className="mt-2 text-xs text-stone-500">Les écarts sont signalés, le registre n'est pas modifié : régulariser par les opérations du registre (entrée, transfert, réforme motivée).</p>
+        <button disabled={busy || !(c('lu').trim() || c('designation').trim())} onClick={constaterInventaire} className="mt-3 rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Enregistrer le constat</button>
+        <p className="mt-2 text-xs text-texte-3">Les écarts sont signalés, le registre n'est pas modifié : régulariser par les opérations du registre (entrée, transfert, réforme motivée).</p>
       </>}
-      <h3 className="mb-2 mt-4 font-bold text-stone-800">Écarts {campagne.c.ouvert ? '(provisoires)' : ''}</h3>
+      <h3 className="mb-2 mt-4 font-bold text-texte">Écarts {campagne.c.ouvert ? '(provisoires)' : ''}</h3>
       {campagne.ecarts.length === 0 ? <SansDonnees message="Aucun écart" /> :
-        <ul className="divide-y divide-stone-100 text-sm">{campagne.ecarts.map((e, i) => <li key={e.ligne_id ?? `${e.numero}-${i}`} className="py-2">
+        <ul className="divide-y divide-bordure text-sm">{campagne.ecarts.map((e, i) => <li key={e.ligne_id ?? `${e.numero}-${i}`} className="py-2">
           <Puce teinte={ECARTS[e.ecart].teinte}>{ECARTS[e.ecart].texte}</Puce> <b>{e.numero ?? 'Sans numéro'}</b>{e.designation ? ` · ${e.designation}` : ''}</li>)}</ul>}
-      <h3 className="mb-2 mt-4 font-bold text-stone-800">Constats ({campagne.lignes.filter((l) => !l.annule_le && l.resultat !== 'manquant').length})</h3>
+      <h3 className="mb-2 mt-4 font-bold text-texte">Constats ({campagne.lignes.filter((l) => !l.annule_le && l.resultat !== 'manquant').length})</h3>
       {campagne.lignes.filter((l) => l.resultat !== 'manquant').length === 0 ? <SansDonnees message="Aucun constat" /> :
-        <ul className="divide-y divide-stone-100 text-sm">{campagne.lignes.filter((l) => l.resultat !== 'manquant').map((l) => <li key={l.id} className={`flex flex-wrap items-start justify-between gap-2 py-2 ${l.annule_le ? 'text-stone-400 line-through' : ''}`}>
+        <ul className="divide-y divide-bordure text-sm">{campagne.lignes.filter((l) => l.resultat !== 'manquant').map((l) => <li key={l.id} className={`flex flex-wrap items-start justify-between gap-2 py-2 ${l.annule_le ? 'text-texte-3 line-through' : ''}`}>
           <div><b>{l.numero_lu ?? 'Sans numéro'}</b>{l.designation_lue ? ` · ${l.designation_lue}` : ''} · {l.resultat === 'constate' ? 'Constaté' : ECARTS[l.resultat as Ecart]?.texte}
             {l.etat_physique && <> · {ETATS_PHYSIQUES[l.etat_physique]}</>}{l.localisation && <> · {l.localisation}</>} · {date(l.constate_le)}</div>
           {peutEcrire && campagne.c.ouvert && !l.annule_le &&
-            <button onClick={() => annulerConstat(l)} aria-label={`Annuler le constat ${l.numero_lu ?? l.designation_lue ?? ''}`} className="rounded border border-stone-300 px-2 py-1 text-xs">Annuler</button>}
+            <button onClick={() => annulerConstat(l)} aria-label={`Annuler le constat ${l.numero_lu ?? l.designation_lue ?? ''}`} className="rounded border border-bordure-forte px-2 py-1 text-xs">Annuler</button>}
         </li>)}</ul>}
     </Panneau>}
   </div>;

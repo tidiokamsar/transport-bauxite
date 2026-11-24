@@ -1,24 +1,25 @@
-import React, { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Zap, Plus, FileText, Calendar, AlertTriangle, DollarSign, Users } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
+import { EnTetePage } from '../ui/EnTetePage';
+import { Bandeau } from '../ui/Etats';
+import { naviguer, type CibleRoute } from '../ui/routeur';
 
 /*
- * Actions rapides (Vague D, decision D-004).
- * Les anciennes actions ecrivaient des donnees inventees (depense de 100 sur
- * le premier vehicule, voyage et maintenance affectes d'office au premier
- * vehicule et chauffeur, rapport et rafraichissement simules, temps
- * d'execution aleatoire). Elles sont remplacees par des raccourcis vers le
- * module concerne, ou la saisie reste faite par l'utilisateur (CDC 11.5).
- * Seule la consultation des chauffeurs actifs s'execute ici ; sa duree
- * journalisee est mesuree.
+ * Actions rapides (Vague D, decision D-004 ; audit des actions D-252).
+ * Les anciennes actions ecrivaient des donnees inventees ; elles sont des
+ * raccourcis vers l'ecran ou la saisie reste faite par l'utilisateur
+ * (CDC 11.5). D-252 : « Nouveau voyage », « Planifier une maintenance » et
+ * « Saisir un coût » ouvrent le formulaire de creation (et non plus la liste),
+ * et ne sont proposes qu'avec le droit de creation du module.
  */
 
 interface QuickAction {
   id: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   label: string;
   description: string;
-  color: string;
   action: () => void | Promise<void>;
 }
 
@@ -27,6 +28,7 @@ interface QuickActionsPanelProps {
 }
 
 export default function QuickActionsPanel({ onNavigate }: QuickActionsPanelProps) {
+  const { hasPermission } = useAuth();
   const [loading, setLoading] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -35,32 +37,26 @@ export default function QuickActionsPanel({ onNavigate }: QuickActionsPanelProps
     setTimeout(() => setMessage(null), 3000);
   };
 
-  const raccourci = (
-    id: string,
-    icon: React.ReactNode,
-    label: string,
-    description: string,
-    color: string,
-    view: string
-  ): QuickAction => ({ id, icon, label, description, color, action: () => onNavigate?.(view) });
+  const ouvrir = (id: string, icon: ReactNode, label: string, description: string, view: string): QuickAction =>
+    ({ id, icon, label, description, action: () => onNavigate?.(view) });
+  const creer = (id: string, icon: ReactNode, label: string, description: string, cible: CibleRoute): QuickAction =>
+    ({ id, icon, label, description, action: () => naviguer(cible) });
 
   const quickActions: QuickAction[] = [
-    raccourci('add-trip', <Plus className="h-6 w-6" />, 'Nouveau voyage',
-      'Ouvrir le module Voyages', 'bg-blue-500 hover:bg-blue-600', 'trips'),
-    raccourci('reports', <FileText className="h-6 w-6" />, 'Rapports',
-      'Ouvrir le module Rapports', 'bg-green-500 hover:bg-green-600', 'reports'),
-    raccourci('schedule-maintenance', <Calendar className="h-6 w-6" />, 'Planifier une maintenance',
-      'Ouvrir le module Maintenance', 'bg-yellow-500 hover:bg-yellow-600', 'maintenance'),
-    raccourci('alerts', <AlertTriangle className="h-6 w-6" />, 'Centre des décisions',
-      'Ouvrir le centre des décisions (alertes et validations)', 'bg-red-500 hover:bg-red-600', 'alerts'),
-    raccourci('add-expense', <DollarSign className="h-6 w-6" />, 'Saisir un coût',
-      'Ouvrir le module Coûts', 'bg-purple-500 hover:bg-purple-600', 'costs'),
+    ...(hasPermission('trips', 'create') ? [creer('add-trip', <Plus className="h-6 w-6" />, 'Nouveau voyage',
+      'Ouvrir le formulaire de création d\'un voyage', { vue: 'trips', mode: 'nouveau' })] : []),
+    ouvrir('reports', <FileText className="h-6 w-6" />, 'Rapports', 'Ouvrir le module Rapports', 'reports'),
+    ...(hasPermission('maintenance', 'create') ? [creer('schedule-maintenance', <Calendar className="h-6 w-6" />, 'Planifier une maintenance',
+      'Ouvrir le formulaire d\'un ordre de travail', { vue: 'maintenance', mode: 'nouveau' })] : []),
+    ouvrir('alerts', <AlertTriangle className="h-6 w-6" />, 'Centre des décisions',
+      'Ouvrir le centre des décisions (alertes et validations)', 'alerts'),
+    ...(hasPermission('costs', 'create') ? [creer('add-expense', <DollarSign className="h-6 w-6" />, 'Saisir un coût',
+      'Ouvrir le formulaire de saisie d\'un coût', { vue: 'costs', mode: 'nouveau' })] : []),
     {
       id: 'driver-status',
       icon: <Users className="h-6 w-6" />,
       label: 'Chauffeurs actifs',
       description: 'Compter les chauffeurs au statut actif',
-      color: 'bg-indigo-500 hover:bg-indigo-600',
       action: async () => {
         setLoading('driver-status');
         const { count, error } = await supabase
@@ -80,46 +76,28 @@ export default function QuickActionsPanel({ onNavigate }: QuickActionsPanelProps
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
-          <Zap className="h-7 w-7 text-yellow-500" />
-          Actions rapides
-        </h2>
-        <p className="text-gray-600 mt-1">Raccourcis vers les modules les plus utilisés</p>
-      </div>
+      <EnTetePage titre="Actions rapides" sousTitre="Raccourcis vers les modules les plus utilisés" icone={<Zap className="h-5 w-5" />} />
 
       {message && (
-        <div
-          role="status"
-          className={`p-4 rounded-lg border-2 ${
-            message.type === 'success'
-              ? 'bg-green-50 border-green-200 text-green-800'
-              : 'bg-red-50 border-red-200 text-red-800'
-          }`}
-        >
-          {message.text}
-        </div>
+        <Bandeau niveau={message.type === 'success' ? 'succes' : 'danger'} role="status">{message.text}</Bandeau>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {quickActions.map((action) => (
           <button
             key={action.id}
+            type="button"
             onClick={action.action}
             disabled={loading === action.id}
-            className={`${action.color} text-white p-6 rounded-xl shadow-lg transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100`}
+            className="rounded-lg border border-bordure bg-surface p-6 text-left shadow-carte transition-colors hover:border-action/50 hover:bg-action-doux disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <div className="flex flex-col items-center text-center">
-              <div className="mb-3">
-                {loading === action.id ? (
-                  <div className="animate-spin rounded-full h-6 w-6 border-2 border-white border-t-transparent"></div>
-                ) : (
-                  action.icon
-                )}
-              </div>
-              <div className="font-bold text-lg mb-1">{action.label}</div>
-              <div className="text-sm opacity-90">{action.description}</div>
-            </div>
+            <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg bg-action-doux text-action" aria-hidden="true">
+              {loading === action.id ? (
+                <span className="h-5 w-5 animate-spin rounded-full border-2 border-action border-t-transparent" />
+              ) : action.icon}
+            </span>
+            <span className="block text-base font-semibold text-texte">{action.label}</span>
+            <span className="mt-1 block text-sm text-texte-3">{action.description}</span>
           </button>
         ))}
       </div>

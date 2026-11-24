@@ -9,6 +9,7 @@ import { classesBouton } from '../ui/classesBouton';
 import { CalagePlan, type Plan } from './CalagePlan';
 import { ImportZonesPanel } from './ImportZonesPanel';
 import { PistesDistances } from './PistesDistances';
+import { CELLULE, ENTETE_COLONNE, TABLEAU } from '../ui/tableau';
 
 // Plans de site (D-206 proposee) : plans recales (image privee, calage
 // affine, validation par une autre personne), pistes et distances de
@@ -129,15 +130,15 @@ export const PlansSiteView = () => {
             {plans === null ? <p role="status">Chargement…</p> : plans.length === 0 ? (
               <SansDonnees message="Aucun plan de site" detail="Créez un plan, déposez son image (jpeg, png ou webp) et calez-le sur 3 ou 4 repères visibles sur la carte (villages, carrefours)." />
             ) : (
-              <div className="overflow-x-auto"><table className="w-full text-sm">
-                <thead><tr className="border-b text-left text-texte-2"><th className="py-2 pr-3">Plan</th><th className="py-2 pr-3">Site</th><th className="py-2 pr-3">Source</th>
-                  <th className="py-2 pr-3">Calage</th><th className="py-2 pr-3">État</th></tr></thead>
+              <div className="overflow-x-auto"><table className={TABLEAU}>
+                <thead><tr className="border-b text-left text-texte-2"><th className={ENTETE_COLONNE}>Plan</th><th className={ENTETE_COLONNE}>Site</th><th className={ENTETE_COLONNE}>Source</th>
+                  <th className={ENTETE_COLONNE}>Calage</th><th className={ENTETE_COLONNE}>État</th></tr></thead>
                 <tbody>{plans.map((p) => (
                   <tr key={p.id} onClick={() => setSelection(p.id)} className={`cursor-pointer border-b border-bordure ${p.id === selection ? 'bg-info-doux' : ''}`}>
-                    <td className="py-2 pr-3 font-semibold">{p.nom}</td><td className="py-2 pr-3">{p.site_nom}</td>
-                    <td className="py-2 pr-3 text-xs">{p.source_document}{p.date_document ? `, ${new Date(p.date_document).toLocaleDateString('fr-FR')}` : ''}</td>
-                    <td className="py-2 pr-3 text-xs">{!p.piece_jointe_id ? 'sans image' : !p.cale_le ? 'non calé' : `${p.points_calage?.length ?? 0} points, erreur max ${formaterErreur(p.erreur_max_m)}`}</td>
-                    <td className="py-2 pr-3"><Puce teinte={p.statut === 'valide' ? 'vert' : p.statut === 'brouillon' ? 'orange' : 'gris'}>{p.statut === 'valide' ? 'Validé' : p.statut === 'brouillon' ? 'Brouillon' : 'Retiré'}</Puce>
+                    <td className={`${CELLULE} font-semibold`}>{p.nom}</td><td className={CELLULE}>{p.site_nom}</td>
+                    <td className={`${CELLULE} text-xs`}>{p.source_document}{p.date_document ? `, ${new Date(p.date_document).toLocaleDateString('fr-FR')}` : ''}</td>
+                    <td className={`${CELLULE} text-xs`}>{!p.piece_jointe_id ? 'sans image' : !p.cale_le ? 'non calé' : `${p.points_calage?.length ?? 0} points, erreur max ${formaterErreur(p.erreur_max_m)}`}</td>
+                    <td className={CELLULE}><Puce teinte={p.statut === 'valide' ? 'vert' : p.statut === 'brouillon' ? 'orange' : 'gris'}>{p.statut === 'valide' ? 'Validé' : p.statut === 'brouillon' ? 'Brouillon' : 'Retiré'}</Puce>
                       {p.valide_le && <span className="block text-xs text-texte-2">{formaterHeure(p.valide_le)}</span>}</td>
                   </tr>))}
                 </tbody>

@@ -11,6 +11,7 @@ import {
   COLONNES_JOURNAL, RESULTATS, SOURCES, STATUTS, avecContexte, contexteDepuisRequete, dateDuContexte, syntheseControles,
   type Controle, type LigneJournal,
 } from './journal';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Espace « Operations transport » (D-088) : vue generale du jour, journal
 // des evenements, anomalies, controles et clotures. Lecture seule des tables
@@ -18,7 +19,7 @@ import {
 // operationnelle du voyage. Les ecritures restent dans les modules metier.
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
-const CHAMP = 'rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm';
+const CHAMP = 'rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm';
 
 const useDate = () => {
   const [date, setDate] = useState(() => dateDuContexte(aujourdhui));
@@ -84,23 +85,23 @@ export const VueGeneraleOperations = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-black text-stone-900">Opérations du jour</h2>
-          <p className="text-sm text-stone-500">Dispatch décide et affecte ; Voyages & Rotations suit l'exécution ; la fiche validée fait foi ; les tickets CBG justifient.</p>
+          <h2 className="text-2xl font-black text-texte">Opérations du jour</h2>
+          <p className="text-sm text-texte-3">Dispatch décide et affecte ; Voyages & Rotations suit l'exécution ; la fiche validée fait foi ; les tickets CBG justifient.</p>
         </div>
         <ChoixDate date={date} setDate={setDate} />
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {tuiles.map((t) => (
-          <a key={t.titre} href={t.vers} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte hover:border-orange-300">
-            <p className="text-sm font-semibold text-stone-500">{t.titre}</p>
-            {t.valeur && <p className="text-2xl font-black text-stone-900">{t.valeur}</p>}
-            <p className="text-xs text-stone-500">{t.detail}</p>
+          <a key={t.titre} href={t.vers} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte hover:border-action/50">
+            <p className="text-sm font-semibold text-texte-3">{t.titre}</p>
+            {t.valeur && <p className="text-2xl font-black text-texte">{t.valeur}</p>}
+            <p className="text-xs text-texte-3">{t.detail}</p>
           </a>
         ))}
       </div>
       <Panneau titre="Voyages du jour par phase">
-        {voyages === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
+        {voyages === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
           : voyages.length === 0 ? <SansDonnees message="Aucun voyage à cette date pour ce périmètre." />
             : (
               <div className="flex flex-wrap gap-2">
@@ -110,7 +111,7 @@ export const VueGeneraleOperations = () => {
         <Provenance source="trips (date prévue), fiches_terrain, anomalies_pesee, postes" heure={heure} />
       </Panneau>
       <Panneau titre="Fiches du jour par état">
-        {fiches === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
+        {fiches === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
           : fiches.length === 0 ? <SansDonnees message="Aucune fiche à cette date." />
             : <div className="flex flex-wrap gap-2">{Object.entries(fichesParEtat).map(([e, n]) => <Puce key={e} teinte={ETATS_FICHE[e]?.teinte ?? 'gris'}>{ETATS_FICHE[e]?.libelle ?? e} : {n}</Puce>)}</div>}
       </Panneau>
@@ -238,8 +239,8 @@ const ControlesOperations = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-stone-900">Contrôles et clôtures</h1>
-          <p className="text-sm text-stone-500">Constats calculés par le serveur (controles_voyage) ; le système signale, l'humain décide.</p>
+          <h1 className="text-2xl font-black text-texte">Contrôles et clôtures</h1>
+          <p className="text-sm text-texte-3">Constats calculés par le serveur (controles_voyage) ; le système signale, l'humain décide.</p>
         </div>
         <div className="flex gap-2">
           <ChoixDate date={date} setDate={setDate} />
@@ -248,28 +249,28 @@ const ControlesOperations = () => {
           </button>
         </div>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       <Panneau titre="Instances de shift du jour">
-        {postes === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
+        {postes === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
           : postes.length === 0 ? <SansDonnees message="Aucune instance de shift à cette date." />
             : <div className="flex flex-wrap gap-2">{postes.map((p) => <Puce key={p.id} teinte={p.statut === 'valide' ? 'vert' : p.statut === 'cloture' ? 'bleu' : 'orange'}>{p.statut}</Puce>)}</div>}
-        <p className="mt-2 text-xs text-stone-500">La clôture d'un shift se fait dans Postes de travail (cloturer_shift, D-087) ; elle est refusée tant que des voyages ne sont pas terminés, sauf motif.</p>
+        <p className="mt-2 text-xs text-texte-3">La clôture d'un shift se fait dans Postes de travail (cloturer_shift, D-087) ; elle est refusée tant que des voyages ne sont pas terminés, sauf motif.</p>
       </Panneau>
       <Panneau titre={resultats.length ? `Voyages contrôlés : ${resultats.length}, en alerte : ${enAlerte.length}` : 'Voyages du jour'}>
-        {voyages === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
+        {voyages === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
           : voyages.length === 0 ? <SansDonnees message="Aucun voyage à cette date." />
-            : resultats.length === 0 ? <p className="text-sm text-stone-500">{voyages.length} voyage(s). Lancer les contrôles pour obtenir les constats.</p>
+            : resultats.length === 0 ? <p className="text-sm text-texte-3">{voyages.length} voyage(s). Lancer les contrôles pour obtenir les constats.</p>
               : (
-                <table className="w-full text-sm">
-                  <thead><tr className="border-b border-stone-200 text-left text-stone-500"><th className="py-2 pr-3">Voyage</th><th className="py-2 pr-3">État</th><th className="py-2 pr-3">Alertes</th><th className="py-2">Constats</th></tr></thead>
+                <table className={TABLEAU}>
+                  <thead><tr className="border-b border-bordure text-left text-texte-3"><th className={ENTETE_COLONNE}>Voyage</th><th className={ENTETE_COLONNE}>État</th><th className={ENTETE_COLONNE}>Alertes</th><th className={ENTETE_COLONNE}>Constats</th></tr></thead>
                   <tbody>
                     {resultats.map((r) => (
-                      <tr key={r.voyage.id} className="border-b border-stone-100 align-top">
-                        <td className="py-2 pr-3"><a href={avecContexte(routeDetail('trips', r.voyage.id, 'controles'), { date })} className="font-semibold text-orange-800 hover:underline">{r.voyage.reference}</a></td>
-                        <td className="py-2 pr-3">{estEtat(r.voyage.etat) ? ETATS[r.voyage.etat].libelle : r.voyage.etat}</td>
-                        <td className="py-2 pr-3">{r.controles ? syntheseControles(r.controles).alertes : '—'}</td>
-                        <td className="py-2">
-                          {r.erreur ? <span role="alert" className="text-red-700">{r.erreur}</span>
+                      <tr key={r.voyage.id} className={`${LIGNE_TABLEAU} align-top`}>
+                        <td className={CELLULE}><a href={avecContexte(routeDetail('trips', r.voyage.id, 'controles'), { date })} className="font-semibold text-action-doux-texte hover:underline">{r.voyage.reference}</a></td>
+                        <td className={CELLULE}>{estEtat(r.voyage.etat) ? ETATS[r.voyage.etat].libelle : r.voyage.etat}</td>
+                        <td className={CELLULE}>{r.controles ? syntheseControles(r.controles).alertes : '—'}</td>
+                        <td className={CELLULE}>
+                          {r.erreur ? <span role="alert" className="text-danger-texte">{r.erreur}</span>
                             : (r.controles ?? []).filter((c) => c.resultat === 'alerte' || c.resultat === 'sans_donnees')
                               .map((c) => <span key={c.code} className="mr-1"><Puce teinte={RESULTATS[c.resultat]?.teinte ?? 'gris'}>{c.libelle}</Puce></span>)}
                         </td>

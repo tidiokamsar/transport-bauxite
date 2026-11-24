@@ -95,7 +95,7 @@ export const PeseeAnomalies = ({ ctx }: { ctx: ContextePesee }) => {
           {ctx.sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
       </div>
       {anomalies === null ? <p className="text-sm text-texte-3">Chargement des anomalies…</p> : visibles.length === 0 ? <SansDonnees message="Aucune anomalie" detail="Les anomalies naissent du rapprochement d'un relevé CBG (espace C)." /> :
-        <ul className="divide-y divide-bordure text-sm">{visibles.map((x) => <li key={x.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${x.id === choisie ? 'bg-orange-50/50' : ''}`}>
+        <ul className="divide-y divide-bordure text-sm">{visibles.map((x) => <li key={x.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${x.id === choisie ? 'bg-action-doux/50' : ''}`}>
           <span className="flex flex-wrap items-center gap-1"><Puce teinte={CLASSES[x.categorie]?.teinte ?? 'gris'}>{CLASSES[x.categorie]?.libelle ?? x.categorie}</Puce>
             <Puce teinte={GRAVITE[x.gravite][1]}>{GRAVITE[x.gravite][0]}</Puce><Puce teinte={STATUTS_ANOMALIE[x.statut]?.teinte ?? 'gris'}>{STATUTS_ANOMALIE[x.statut]?.libelle ?? x.statut}</Puce>
             <span>{x.description}</span>{x.trip_id && <span className="font-mono text-xs">{refVoyage.get(x.trip_id) ?? ''}</span>}
@@ -120,7 +120,7 @@ export const PeseeAnomalies = ({ ctx }: { ctx: ContextePesee }) => {
         {saisie.action === 'affecter' && <label className="text-sm">Responsable *<select value={saisie.responsable} onChange={(e) => setSaisie({ ...saisie, responsable: e.target.value })} className={CHAMP}><option value="">Choisir</option>
           {personnes.map((p) => <option key={p.id} value={p.id}>{p.full_name ?? 'sans nom'}</option>)}</select></label>}
         <button disabled={busy || !saisie.action || motifManquant || preuveManquante || (saisie.action === 'affecter' && !saisie.responsable)} onClick={agir}
-          className="mt-6 rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer l'action</button>
+          className="mt-6 rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Enregistrer l'action</button>
       </div> : <p role="status" className="mt-4 text-sm text-texte-3">{a.statut === 'cloturee' ? 'Anomalie clôturée : elle ne change plus.' : 'Aucune action ouverte à votre profil sur cette anomalie.'}</p>}
       <h3 className="mt-5 text-sm font-bold text-texte">Historique</h3>
       {journal.length === 0 ? <p className="text-sm text-texte-3">Aucun événement.</p> :

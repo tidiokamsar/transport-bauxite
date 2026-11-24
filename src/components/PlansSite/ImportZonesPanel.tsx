@@ -5,6 +5,7 @@ import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { classesBouton } from '../ui/classesBouton';
 import { routeListe } from '../ui/routeur';
 import { lireCsvZones } from './importZones';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Import d'une liste de noms de zones a valider (D-206 proposee) : CSV
 // « code ; type ; libelle ». Rien n'est cree au referentiel : chaque ligne
@@ -99,17 +100,17 @@ export const ImportZonesPanel = ({ sites, peutEcrire }: { sites: Lib[]; peutEcri
       <Panneau titre={`Zones importées (${lignes?.filter((l) => l.statut === 'a_valider').length ?? 0} à valider)`}>
         <p className="mb-3 text-xs text-texte-2">Pour créer une zone, ouvrez le <a className="text-lien underline" href={routeListe('geofencing')}>Géorepérage</a>, « Zone ou voie », choisissez la ligne dans « Depuis la liste importée » et dessinez sa forme sur la carte.</p>
         {lignes === null ? <p role="status">Chargement…</p> : lignes.length === 0 ? <SansDonnees message="Aucune zone importée" /> : (
-          <div className="overflow-x-auto"><table className="w-full text-sm">
-            <thead><tr className="border-b text-left text-texte-2"><th className="py-2 pr-3">Code</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Site</th><th className="py-2 pr-3">Source</th><th className="py-2 pr-3">État</th><th /></tr></thead>
+          <div className="overflow-x-auto"><table className={TABLEAU}>
+            <thead><tr className="border-b text-left text-texte-2"><th className={ENTETE_COLONNE}>Code</th><th className={ENTETE_COLONNE}>Type</th><th className={ENTETE_COLONNE}>Site</th><th className={ENTETE_COLONNE}>Source</th><th className={ENTETE_COLONNE}>État</th><th className={ENTETE_COLONNE} /></tr></thead>
             <tbody>{lignes.map((l) => (
-              <tr key={l.id} className="border-b border-bordure">
-                <td className="py-2 pr-3"><span className="font-mono font-semibold">{l.code}</span> {l.libelle}</td>
-                <td className="py-2 pr-3">{LIBELLES_TYPES_ZONE[l.type] ?? l.type}</td>
-                <td className="py-2 pr-3">{nomSite(l.site_id)}</td>
-                <td className="py-2 pr-3 text-xs">{l.source}<br />{formaterHeure(l.importe_le)}</td>
-                <td className="py-2 pr-3"><Puce teinte={l.statut === 'a_valider' ? 'orange' : l.statut === 'creee' ? 'vert' : 'gris'}>{l.statut === 'a_valider' ? 'À valider' : l.statut === 'creee' ? 'Créée' : 'Rejetée'}</Puce>
+              <tr key={l.id} className={LIGNE_TABLEAU}>
+                <td className={CELLULE}><span className="font-mono font-semibold">{l.code}</span> {l.libelle}</td>
+                <td className={CELLULE}>{LIBELLES_TYPES_ZONE[l.type] ?? l.type}</td>
+                <td className={CELLULE}>{nomSite(l.site_id)}</td>
+                <td className={`${CELLULE} text-xs`}>{l.source}<br />{formaterHeure(l.importe_le)}</td>
+                <td className={CELLULE}><Puce teinte={l.statut === 'a_valider' ? 'orange' : l.statut === 'creee' ? 'vert' : 'gris'}>{l.statut === 'a_valider' ? 'À valider' : l.statut === 'creee' ? 'Créée' : 'Rejetée'}</Puce>
                   {l.motif_rejet && <span className="block text-xs text-texte-2">{l.motif_rejet}</span>}</td>
-                <td className="py-2 text-xs">{peutEcrire && l.statut === 'a_valider' && (
+                <td className={`${CELLULE} text-xs`}>{peutEcrire && l.statut === 'a_valider' && (
                   <div className="flex items-center gap-1">
                     <input aria-label={`Motif de rejet ${l.code}`} placeholder="Motif" value={motifs[l.id] ?? ''} onChange={(e) => setMotifs({ ...motifs, [l.id]: e.target.value })} className="w-32 rounded border border-bordure px-2 py-1" />
                     <button type="button" disabled={busy || (motifs[l.id] ?? '').trim().length < 3} onClick={() => rejeter(l)} className={classesBouton('secondaire', 'sm')}>Rejeter</button>

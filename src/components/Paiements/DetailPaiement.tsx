@@ -101,7 +101,7 @@ export const DetailPaiement = ({ id }: { id: string }) => {
                 { libelle: 'Payé', valeur: (x) => montantPaiement(x.paye, x.devise) },
                 { libelle: 'Reste', valeur: (x) => (
                   <span className="flex flex-wrap items-center gap-2"><b>{montantPaiement(x.reste, x.devise)}</b>
-                    {droits.saisir && x.reste > 0 && <a href={routeBonAPayer(x)} className="rounded border border-stone-300 px-2 py-0.5 text-xs">Bon à payer</a>}</span>
+                    {droits.saisir && x.reste > 0 && <a href={routeBonAPayer(x)} className="rounded border border-bordure-forte px-2 py-0.5 text-xs">Bon à payer</a>}</span>
                 ) },
               ]} />
             <Relation titre="Autres paiements de la pièce" lignes={freres.lignes} erreur={freres.erreur} cle={(x) => x.id} vide="Aucun autre paiement"

@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { buildCSV } from '../../lib/exports';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Analyse carburant sur donnees reelles (D-030) : pleins saisis (fiches
 // carburant, transactions), tonnes livrees, heures pointees. Remplace le
@@ -71,15 +72,15 @@ export const AnalyseCarburantView = () => {
       <ParcoursCarburant vue="fuel-dashboard" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-stone-900">Analyse carburant</h2>
-          <p className="text-stone-500">Consommation par engin rapportée aux tonnes livrées et aux heures pointées</p>
+          <h2 className="text-2xl font-black text-texte">Analyse carburant</h2>
+          <p className="text-texte-3">Consommation par engin rapportée aux tonnes livrées et aux heures pointées</p>
         </div>
         <div className="flex gap-2">
-          <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm" />
-          <button onClick={exporter} disabled={!lignes?.length} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter</button>
+          <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
+          <button onClick={exporter} disabled={!lignes?.length} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter</button>
         </div>
       </div>
-      {erreur && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Synthèse carburant">
         {[
           ['Litres distribués', lignes ? `${n(total.litres)} L` : '—', `${total.pleins} plein(s)`],
@@ -87,31 +88,31 @@ export const AnalyseCarburantView = () => {
           ['Tonnes livrées', lignes ? `${n(total.tonnes, 1)} t` : '—', 'engins ayant reçu du carburant'],
           ['Litres par tonne', total.litresParTonne === null ? '—' : `${n(total.litresParTonne, 3)} L/t`, 'camions avec tonnage livré'],
         ].map(([l, v, d]) => (
-          <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte">
-            <p className="text-sm text-stone-500">{l}</p><p className="text-2xl font-black text-stone-900">{v}</p><p className="text-xs text-stone-400">{d}</p>
+          <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
+            <p className="text-sm text-texte-3">{l}</p><p className="text-2xl font-black text-texte">{v}</p><p className="text-xs text-texte-3">{d}</p>
           </div>
         ))}
       </section>
       <Panneau titre="Consommation par engin">
         {lignes === null ? (
-          <div className="flex h-24 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-orange-200 border-t-orange-600" /></div>
+          <div className="flex h-24 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-action/30 border-t-orange-600" /></div>
         ) : lignes.length === 0 ? (
           <SansDonnees message="Aucun plein ce mois-ci" detail="Les pleins viennent des fiches carburant saisies et des transactions." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-stone-200 text-left text-stone-500">
-                <th className="py-2 pr-3 font-medium">Engin</th><th className="py-2 pr-3 text-right font-medium">Litres</th><th className="py-2 pr-3 text-right font-medium">Pleins</th>
-                <th className="py-2 pr-3 text-right font-medium">Tonnes livrées</th><th className="py-2 pr-3 text-right font-medium">Voyages</th>
-                <th className="py-2 pr-3 text-right font-medium">Heures pointées</th><th className="py-2 pr-3 text-right font-medium">L / t</th><th className="py-2 text-right font-medium">L / h</th>
+            <table className={TABLEAU}>
+              <thead><tr className="border-b border-bordure text-left text-texte-3">
+                <th className={ENTETE_COLONNE}>Engin</th><th className={`${ENTETE_COLONNE} text-right`}>Litres</th><th className={`${ENTETE_COLONNE} text-right`}>Pleins</th>
+                <th className={`${ENTETE_COLONNE} text-right`}>Tonnes livrées</th><th className={`${ENTETE_COLONNE} text-right`}>Voyages</th>
+                <th className={`${ENTETE_COLONNE} text-right`}>Heures pointées</th><th className={`${ENTETE_COLONNE} text-right`}>L / t</th><th className={`${ENTETE_COLONNE} text-right`}>L / h</th>
               </tr></thead>
               <tbody>{lignes.map((x) => (
-                <tr key={x.vehicle_id} className="border-b border-stone-100 last:border-0">
-                  <td className="py-2 pr-3 font-semibold text-stone-900">{engins.get(x.vehicle_id)?.registration ?? '—'}</td>
-                  <td className="py-2 pr-3 text-right">{n(x.litres)}</td><td className="py-2 pr-3 text-right">{x.pleins}</td>
-                  <td className="py-2 pr-3 text-right">{n(x.tonnes, 1)}</td><td className="py-2 pr-3 text-right">{x.voyages}</td>
-                  <td className="py-2 pr-3 text-right">{n(x.heures_marche, 1)}</td>
-                  <td className="py-2 pr-3 text-right font-semibold">{n(x.litres_par_tonne, 3)}</td><td className="py-2 text-right font-semibold">{n(x.litres_par_heure, 1)}</td>
+                <tr key={x.vehicle_id} className={LIGNE_TABLEAU}>
+                  <td className={`${CELLULE} font-semibold text-texte`}>{engins.get(x.vehicle_id)?.registration ?? '—'}</td>
+                  <td className={`${CELLULE} text-right`}>{n(x.litres)}</td><td className={`${CELLULE} text-right`}>{x.pleins}</td>
+                  <td className={`${CELLULE} text-right`}>{n(x.tonnes, 1)}</td><td className={`${CELLULE} text-right`}>{x.voyages}</td>
+                  <td className={`${CELLULE} text-right`}>{n(x.heures_marche, 1)}</td>
+                  <td className={`${CELLULE} text-right font-semibold`}>{n(x.litres_par_tonne, 3)}</td><td className={`${CELLULE} text-right font-semibold`}>{n(x.litres_par_heure, 1)}</td>
                 </tr>
               ))}</tbody>
             </table>

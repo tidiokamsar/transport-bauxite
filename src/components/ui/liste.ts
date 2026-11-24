@@ -41,6 +41,24 @@ export interface EtatListe {
 }
 
 export const TAILLES_PAGE = [25, 50, 100] as const;
+
+/**
+ * Filtre a plusieurs valeurs (D-252, filtres multicriteres) : les valeurs
+ * choisies d'un meme filtre sont jointes par `|` dans l'adresse
+ * (`f.statut=actif|suspendu`) et combinees par « ou » ; des filtres
+ * differents se cumulent (« et »).
+ */
+export const SEPARATEUR_VALEURS = '|';
+
+export const valeursFiltre = (v: string | undefined): string[] =>
+  (v ?? '').split(SEPARATEUR_VALEURS).filter(Boolean);
+
+/** Ajoute ou retire une valeur d'un filtre ; '' quand plus rien n'est choisi. */
+export const basculerValeur = (actuel: string | undefined, valeur: string): string => {
+  const vals = valeursFiltre(actuel);
+  const suivant = vals.includes(valeur) ? vals.filter((v) => v !== valeur) : [...vals, valeur];
+  return suivant.join(SEPARATEUR_VALEURS);
+};
 const PREFIXE_FILTRE = 'f.';
 
 const entierPositif = (v: string | undefined, defaut: number) => {
@@ -101,8 +119,9 @@ export const appliquerListe = <T,>(
 ): T[] => {
   const chercher = def.recherche ?? rechercheParDefaut(def.colonnes);
   const actifs = (def.filtres ?? []).filter((f) => etat.filtres[f.id]);
+  // Plusieurs valeurs d'un meme filtre (D-252) : l'une ou l'autre ; filtres differents : tous.
   const res = lignes.filter((l) => (!etat.recherche.trim() || chercher(l, etat.recherche))
-    && actifs.every((f) => f.correspond(l, etat.filtres[f.id])));
+    && actifs.every((f) => valeursFiltre(etat.filtres[f.id]).some((v) => f.correspond(l, v))));
   const col = etat.tri ? def.colonnes.find((c) => c.id === etat.tri) : undefined;
   if (!col) return res;
   const signe = etat.sens === 'desc' ? -1 : 1;
@@ -136,3 +155,49 @@ export const lignesExport = <T,>(lignes: T[], colonnes: ColonneListe<T>[]): Reco
     });
     return r;
   });
+
+// Preferences d'affichage d'une liste, propres a l'utilisateur et a l'ecran
+// (D-252) : colonnes masquees et densite. Gardees dans le navigateur
+// (localStorage, acces protege : navigation privee ou stockage bloque =
+// valeurs par defaut, jamais d'erreur).
+
+export type DensiteListe = 'confortable' | 'compacte';
+
+export interface PreferencesListe {
+  /** Colonnes masquees (identifiants) ; absent = choix par defaut du module. */
+  masquees?: string[];
+  densite?: DensiteListe;
+}
+
+export const clePreferencesListe = (utilisateur: string | null | undefined, vue: string) =>
+  `sigtb.liste.${utilisateur || 'anonyme'}.${vue}`;
+
+export const lirePreferencesListe = (cle: string, stockage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): PreferencesListe => {
+  try {
+    const brut = stockage?.getItem(cle);
+    if (!brut) return {};
+    const p = JSON.parse(brut) as unknown;
+    if (!p || typeof p !== 'object') return {};
+    const { masquees, densite } = p as Record<string, unknown>;
+    return {
+      ...(Array.isArray(masquees) ? { masquees: masquees.filter((m): m is string => typeof m === 'string') } : {}),
+      ...(densite === 'compacte' || densite === 'confortable' ? { densite } : {}),
+    };
+  } catch {
+    return {};
+  }
+};
+
+export const ecrirePreferencesListe = (cle: string, p: PreferencesListe, stockage: Pick<Storage, 'setItem'> | undefined = globalThis.localStorage) => {
+  try { stockage?.setItem(cle, JSON.stringify(p)); } catch { /* stockage indisponible : preference non gardee */ }
+};
+
+/**
+ * Colonnes masquees a l'ouverture : la preference de l'utilisateur, limitee
+ * aux colonnes qui existent encore et jamais la premiere (lien d'ouverture).
+ */
+export const masqueesInitiales = <T,>(colonnes: ColonneListe<T>[], p: PreferencesListe): Set<string> => {
+  if (!p.masquees) return new Set(colonnes.filter((c) => c.masquee).map((c) => c.id));
+  const ids = new Set(colonnes.slice(1).map((c) => c.id));
+  return new Set(p.masquees.filter((m) => ids.has(m)));
+};

@@ -7,6 +7,7 @@ import { formatNombre } from '../Dashboard/indicateurs';
 import { TYPES_DOCUMENT, etatEcheance } from '../Vehicles/flotte';
 import { PageDocumentVehicule, type DocumentVehicule } from './PageDocumentVehicule';
 import { naviguer, routeModifier, routeNouveau, useRoute } from '../ui/routeur';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Documents des vehicules (D-062) : assurances, cartes grises, visites
 // techniques. Les alertes d'expiration (expires ou sous 30 jours) viennent
@@ -79,22 +80,22 @@ export const VehicleDocumentsView = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-stone-900">Documents des véhicules</h2>
-          <p className="text-stone-500">Assurances, cartes grises, visites techniques et autorisations ; alertes d'expiration à 30 jours</p>
+          <h2 className="text-2xl font-black text-texte">Documents des véhicules</h2>
+          <p className="text-texte-3">Assurances, cartes grises, visites techniques et autorisations ; alertes d'expiration à 30 jours</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={charger} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+          <button onClick={charger} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
           {peutEcrire && <button onClick={() => naviguer(routeNouveau('documents'))} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow"><Plus className="h-4 w-4" /> Nouveau document</button>}
         </div>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
 
       <Panneau titre={`À renouveler (${alertes.length}${expires ? `, dont ${expires} expiré${expires > 1 ? 's' : ''}` : ''})`}>
         {alertes.length === 0 ? <SansDonnees message="Aucun document expiré ou expirant sous 30 jours" /> :
-          <ul className="divide-y divide-stone-100 text-sm">{alertes.map((a) => <li key={a.cle} className="flex flex-wrap items-center gap-2 py-2">
+          <ul className="divide-y divide-bordure text-sm">{alertes.map((a) => <li key={a.cle} className="flex flex-wrap items-center gap-2 py-2">
             <b>{a.registration}</b> · {TYPES_DOCUMENT[a.type] ?? a.type} « {a.libelle} »{a.reference ? ` (${a.reference})` : ''} ·
             {a.jours_restants < 0 ? <Puce teinte="rouge">Expiré depuis {-a.jours_restants} j</Puce> : a.jours_restants === 0 ? <Puce teinte="rouge">Expire aujourd'hui</Puce> : <Puce teinte="orange">Expire dans {a.jours_restants} j</Puce>}
-            {a.origine === 'registre' && <span className="text-xs text-stone-500">date saisie au registre, sans document enregistré</span>}
+            {a.origine === 'registre' && <span className="text-xs text-texte-3">date saisie au registre, sans document enregistré</span>}
           </li>)}</ul>}
         <Provenance source="documents des véhicules et dates du registre (calcul serveur à la date du jour)" heure={heure} />
       </Panneau>
@@ -102,32 +103,32 @@ export const VehicleDocumentsView = () => {
       <Panneau titre={`Registre des documents (${liste.length})`}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <div className="relative min-w-[220px] flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
-            <input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Nom, référence ou immatriculation" aria-label="Rechercher un document" className="w-full rounded-lg border border-stone-300 py-2 pl-9 pr-3 text-sm" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-texte-3" />
+            <input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Nom, référence ou immatriculation" aria-label="Rechercher un document" className="w-full rounded-lg border border-bordure-forte py-2 pl-9 pr-3 text-sm" />
           </div>
-          <select value={filtreType} onChange={(e) => setFiltreType(e.target.value)} aria-label="Filtrer par type" className="rounded-lg border border-stone-300 px-3 py-2 text-sm">
+          <select value={filtreType} onChange={(e) => setFiltreType(e.target.value)} aria-label="Filtrer par type" className="rounded-lg border border-bordure-forte px-3 py-2 text-sm">
             <option value="">Tous les types</option>{Object.entries(TYPES_DOCUMENT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={archives} onChange={(e) => setArchives(e.target.checked)} /> Afficher les archivés</label>
         </div>
-        {documents === null ? <p className="text-sm text-stone-500">Chargement…</p> : liste.length === 0 ? <SansDonnees message="Aucun document" /> : (
+        {documents === null ? <p className="text-sm text-texte-3">Chargement…</p> : liste.length === 0 ? <SansDonnees message="Aucun document" /> : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-stone-200 text-left text-stone-500">
-                <th className="py-2 pr-3 font-medium">Véhicule</th><th className="py-2 pr-3 font-medium">Type</th><th className="py-2 pr-3 font-medium">Document</th>
-                <th className="py-2 pr-3 font-medium">Échéance</th><th className="py-2 pr-3 font-medium">État</th><th className="py-2 pr-3 text-right font-medium">Coût</th><th />
+            <table className={TABLEAU}>
+              <thead><tr className="border-b border-bordure text-left text-texte-3">
+                <th className={ENTETE_COLONNE}>Véhicule</th><th className={ENTETE_COLONNE}>Type</th><th className={ENTETE_COLONNE}>Document</th>
+                <th className={ENTETE_COLONNE}>Échéance</th><th className={ENTETE_COLONNE}>État</th><th className={`${ENTETE_COLONNE} text-right`}>Coût</th><th className={ENTETE_COLONNE} />
               </tr></thead>
               <tbody>{liste.map((d) => { const e = etatEcheance(d.expiry_date, aujourdhui, d.status === 'archived'); return (
-                <tr key={d.id} className="border-b border-stone-100 last:border-0">
-                  <td className="py-2 pr-3 font-semibold">{d.vehicle?.registration ?? '—'}</td>
-                  <td className="py-2 pr-3">{TYPES_DOCUMENT[d.document_type] ?? d.document_type}</td>
-                  <td className="py-2 pr-3">{d.document_name}{(d.reference_number || d.provider) && <span className="block text-xs text-stone-500">{[d.reference_number, d.provider].filter(Boolean).join(' · ')}</span>}</td>
-                  <td className="py-2 pr-3">{d.expiry_date ? new Date(`${d.expiry_date}T00:00:00`).toLocaleDateString('fr-FR') : '—'}</td>
-                  <td className="py-2 pr-3"><Puce teinte={e.teinte}>{e.texte}</Puce></td>
-                  <td className="py-2 pr-3 text-right">{d.cost === null ? '—' : formatNombre(Number(d.cost))}</td>
-                  <td className="py-2 text-right">{peutEcrire && d.status !== 'archived' && <span className="inline-flex gap-1">
-                    <button onClick={() => naviguer(routeModifier('documents', d.id))} aria-label={`Modifier ${d.document_name}`} className="rounded p-1 text-stone-500 hover:bg-stone-100"><Edit className="h-4 w-4" /></button>
-                    <button onClick={() => archiver(d)} aria-label={`Archiver ${d.document_name}`} className="rounded p-1 text-stone-500 hover:bg-stone-100"><Archive className="h-4 w-4" /></button>
+                <tr key={d.id} className={LIGNE_TABLEAU}>
+                  <td className={`${CELLULE} font-semibold`}>{d.vehicle?.registration ?? '—'}</td>
+                  <td className={CELLULE}>{TYPES_DOCUMENT[d.document_type] ?? d.document_type}</td>
+                  <td className={CELLULE}>{d.document_name}{(d.reference_number || d.provider) && <span className="block text-xs text-texte-3">{[d.reference_number, d.provider].filter(Boolean).join(' · ')}</span>}</td>
+                  <td className={CELLULE}>{d.expiry_date ? new Date(`${d.expiry_date}T00:00:00`).toLocaleDateString('fr-FR') : '—'}</td>
+                  <td className={CELLULE}><Puce teinte={e.teinte}>{e.texte}</Puce></td>
+                  <td className={`${CELLULE} text-right`}>{d.cost === null ? '—' : formatNombre(Number(d.cost))}</td>
+                  <td className={`${CELLULE} text-right`}>{peutEcrire && d.status !== 'archived' && <span className="inline-flex gap-1">
+                    <button onClick={() => naviguer(routeModifier('documents', d.id))} aria-label={`Modifier ${d.document_name}`} className="rounded p-1 text-texte-3 hover:bg-surface-2"><Edit className="h-4 w-4" /></button>
+                    <button onClick={() => archiver(d)} aria-label={`Archiver ${d.document_name}`} className="rounded p-1 text-texte-3 hover:bg-surface-2"><Archive className="h-4 w-4" /></button>
                   </span>}</td>
                 </tr>); })}</tbody>
             </table>
