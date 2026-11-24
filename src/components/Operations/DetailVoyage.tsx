@@ -18,6 +18,8 @@ import { natureKmDossier, veriteKilometrage } from '../ui/niveauxVerite';
 import { IncidentVoyage } from '../Trips/IncidentVoyage';
 import { EtapesDeclarees } from '../Trips/EtapesDeclarees';
 import { ConsignesChauffeur } from '../Trips/ConsignesChauffeur';
+import { MessagesVoyage } from '../Trips/MessagesVoyage';
+import { ChargeVoyage } from './ChargeVoyage';
 import { DossierRotation } from '../Trips/DossierRotation';
 import { StatutAdministratifVoyage } from '../Trips/StatutAdministratifVoyage';
 import { EcartsRotationVoyage } from '../Trips/EcartsRotation';
@@ -200,6 +202,10 @@ export const DetailVoyage = ({ id }: { id: string }) => {
                 <EtapesDeclarees tripId={id} onModifie={charger} masquerSiVide />
                 {/* D-215 : consignes du dispatch vers la tablette du camion, lu / non lu. */}
                 <ConsignesChauffeur tripId={id} peutEcrire={peutEcrire && !termine} />
+                {/* D-234 : messages courts predefinis envoyes par la tablette du camion. */}
+                <MessagesVoyage tripId={id} />
+                {/* D-234 : charge de la rotation (retenu D-256) contre la charge cible de l'engin. */}
+                {estEtat(etat) && ['DELIVERED', 'ACCEPTED', 'CLOSED', 'DISPUTED'].includes(etat) && <ChargeVoyage tripId={id} />}
                 {peutEcrire && !suspendu && etapes.length > 0 && (
                   <section aria-label="Étape suivante" className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
                     <h2 className="mb-2 text-sm font-semibold text-texte-2">Étape suivante</h2>

@@ -305,6 +305,55 @@ Tableau vide si aucun défaut ouvert. Un point de nouveau `conforme` ne lève pa
 
 Camion : association de la tablette à `capture_le` (`P0001 appareil_non_associe`) ; chauffeur : service ouvert à `capture_le` (`P0001 service_non_ouvert` sinon). Réponse par la porte : `resultat.valeur` = `{ "releve_id": "uuid", "evenement_id": "uuid", "deja_recu": false, "incoherences": [], "defauts_deja_leves": [] }`. `incoherences` : `compteur_inferieur_a_la_releve_precedente` (avec `valeur_precedente`), `service_sur_un_autre_camion` ; consignées, jamais refusées ni corrigées. La relève n'alimente ni `releves_compteur` (facturation) ni le carburant.
 
+### 7.5 Messages courts et position du pneu (D-234, développé, non déployé)
+
+**Listes hors ligne** : `appareil_listes_terrain` ajoute deux champs, aucun retiré :
+
+```json
+{ "messages_courts": [ { "code": "j_arrive", "libelle": "J'arrive" }, { "code": "file_pesee", "libelle": "File à la pesée" } ],
+  "positions_pneus": { "configuration": "CFG-6X4" | null, "a_verifier": false | null,
+                       "positions": [ { "code": "E1-G", "libelle": "Essieu 1 gauche", "essieu": 1, "cote": "gauche", "rang": "simple", "secours": false } ],
+                       "note": null | "Aucun plan d'essieux pour le modele de cet engin : position facultative, non verifiee." } }
+```
+
+`messages_courts` : messages actifs du catalogue, dans l'ordre fixé par l'administrateur (tableau vide possible). `positions_pneus.positions` : positions actives du plan d'essieux du modèle du camion (D-091), roue de secours en dernier ; tableau vide et `note` si l'engin n'a pas de plan.
+
+**Message court** (porte 7.1 seulement ; appel direct refusé `42501`) :
+
+```json
+{ "client_id": "uuid-op", "fonction": "appareil_envoyer_message_court", "capture_le": "2026-11-24T06:10:00Z",
+  "params": { "client_id": "uuid-message", "capture_le": "2026-11-24T06:10:00Z", "code": "file_pesee",
+              "trip_id": "uuid ou absent", "driver_id": "uuid ou absent" } }
+```
+
+| Paramètre | Règle |
+|---|---|
+| `client_id` (obligatoire) | UUID ; idempotence (appareil, `client_id`) : un renvoi rend le même événement ; un `client_id` déjà employé pour un autre type : `23505` |
+| `capture_le` (obligatoire) | Heure d'envoi sur la tablette ; refusée au-delà de `gps_tolerance_futur_secondes` dans le futur (`22023`) |
+| `code` (obligatoire) | Code actif du catalogue ; inconnu ou désactivé : `22023 message_inconnu` |
+| `trip_id`, `driver_id` | Facultatifs, jamais substitués : le serveur dérive le voyage engagé du camion et le chauffeur du service ouvert ; une valeur différente est conservée comme incohérence |
+
+Réponse par la porte : `resultat.id` = identifiant de l'événement `message_chauffeur` (information, statut `non_requise`, aucun dossier au centre de contrôle). Le libellé est figé dans l'événement au moment de l'envoi. Sans service ouvert, le message est accepté sans chauffeur.
+
+**Problème pneumatique avec position** (porte 7.1 seulement) : `appareil_declarer_probleme_pneu` remplace, pour le type `probleme_pneumatique`, l'appel à `declarer_evenement_terrain` quand une position est choisie (l'ancien appel reste accepté, sans position).
+
+```json
+{ "client_id": "uuid-op", "fonction": "appareil_declarer_probleme_pneu", "capture_le": "2026-11-24T06:20:00Z",
+  "params": { "client_id": "uuid-declaration", "capture_le": "2026-11-24T06:20:00Z", "position": "E2-GE",
+              "description": "texte ou absent", "latitude": 7.6, "longitude": -8.4, "precision_m": 9,
+              "position_capture_le": "2026-11-24T06:19:50Z", "trip_id": "uuid ou absent", "driver_id": "uuid ou absent" } }
+```
+
+| Paramètre | Règle |
+|---|---|
+| `client_id`, `capture_le` | Comme ci-dessus (idempotence par type `probleme_pneumatique`) |
+| `position` | Facultative ; code de `positions_pneus.positions` (casse et espaces normalisés) ; absente du plan du camion : `22023 position_inconnue` ; camion sans plan : conservée telle quelle, marquée `verifiee: false` ; 40 caractères au plus |
+| `description` | Facultative, 2 000 caractères au plus |
+| `latitude`, `longitude`, `precision_m`, `position_capture_le` | Comme `declarer_evenement_terrain` (ensemble, bornées, heure de la position exigée avec la position) |
+| `trip_id`, `driver_id` | Voyage du camion seulement (sinon conservé comme incohérence `voyage_hors_camion`) ; chauffeur du service ouvert |
+
+Réponse : `resultat.id` = événement `probleme_pneumatique` à qualifier (D-159), même routage que D-216 ; `donnees.position_pneu` = `{ code, libelle, essieu, cote, rang, secours, configuration, verifiee }`. Photos : rattachées à l'événement comme pour les autres déclarations (D-083).
+
 ## 8. Photos et justificatifs (lot 8)
 
 **Implémenté pour la tablette (D-159)** : type d'objet `evenement_operationnel`, trois temps sous le jeton d'appareil :

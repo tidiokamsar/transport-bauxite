@@ -91,6 +91,9 @@ export const ROUTES: DefRoute[] = [
   d('operations-anomalies', '/operations/anomalies', 'operations', 'Anomalies et écarts', ['trips', 'invoices']),
   d('operations-journal', '/operations/journal', 'operations', 'Journal des événements', ['trips']),
   d('operations-controles', '/operations/controles', 'operations', 'Contrôles et clôtures', ['trips']),
+  // D-234 : charge par rotation et messages courts des chauffeurs.
+  d('operations-charge', '/operations/charge', 'operations', 'Charge par rotation', ['trips']),
+  d('operations-messages', '/operations/messages', 'operations', 'Messages des chauffeurs', ['trips']),
   // 4. Flotte
   d('vehicles', '/flotte/engins', 'flotte', 'Véhicules et engins', ['vehicles']),
   d('drivers', '/flotte/chauffeurs', 'flotte', 'Chauffeurs', ['drivers']),

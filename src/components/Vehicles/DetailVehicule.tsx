@@ -9,6 +9,7 @@ import { Informations, OngletPieces, PageDetail, Relation } from '../ui/PageDeta
 import { Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { FichesLiees } from '../Fiches/FichesLiees';
 import { TareEngin } from './TareEngin';
+import { ChargeCibleEngin } from './ChargeCibleEngin';
 import { ImprimerFicheEngin } from './ImprimerFicheEngin';
 import { DefautsOuverts, RelevesCamion } from './DefautsVehicule';
 import { RemisesServiceListe } from '../Maintenance/RemiseService';
@@ -155,6 +156,8 @@ export const DetailVehicule = ({ id }: { id: string }) => {
           </div>
         ) },
         { id: 'tare', libelle: 'Tare de référence', contenu: <TareEngin vehicleId={id} peutEcrire={peutEcrire} /> },
+        // D-234 : charge cible par rotation, saisie par le proprietaire, sans valeur par defaut.
+        { id: 'charge', libelle: 'Charge cible', contenu: <ChargeCibleEngin vehicleId={id} peutEcrire={peutEcrire && !reforme} /> },
         { id: 'relations', libelle: 'Relations', contenu: (
           <div className="grid gap-4 lg:grid-cols-2">
             <Relation titre="Derniers voyages" lignes={voyages.lignes} erreur={voyages.erreur} cle={(x) => x.id} vide="Aucun voyage"
