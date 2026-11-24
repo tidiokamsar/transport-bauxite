@@ -36,7 +36,9 @@ INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
   ('00000000-0000-4000-d206-000000000023', 'settings', 'ecriture')
 ON CONFLICT (utilisateur, module) DO UPDATE SET niveau = EXCLUDED.niveau;
 
-CREATE TEMP TABLE avant AS SELECT (SELECT count(*) FROM public.infrastructures_site) AS zones;
+-- Compte borne au site du test : le referentiel reel d'autres sites n'est pas
+-- visible a l'utilisateur du test (RLS) et ne doit pas fausser la comparaison.
+CREATE TEMP TABLE avant AS SELECT (SELECT count(*) FROM public.infrastructures_site WHERE site_id = '00000000-0000-4000-d206-0000000000c1') AS zones;
 GRANT SELECT ON avant TO authenticated;
 
 SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid = 'public.zones_a_valider'::regclass)
@@ -64,7 +66,7 @@ SELECT is((SELECT r - 'lot' FROM (SELECT public.importer_zones_a_valider('000000
   ]'::jsonb, 'Liste test D206') r) s),
   '{"importees": 2, "ignorees": [{"rang": 3, "code": "XX-D206", "motif": "type inconnu"}, {"rang": 4, "code": "CH-D206", "motif": "code en double dans la liste"}, {"rang": 5, "code": "", "motif": "code invalide (lettres, chiffres, point, tiret, 40 au plus)"}]}'::jsonb,
   'import : lignes valides retenues, autres rendues avec leur motif');
-SELECT is((SELECT count(*) FROM public.infrastructures_site), (SELECT zones FROM avant), 'rien n''est cree au referentiel a l''import');
+SELECT is((SELECT count(*) FROM public.infrastructures_site WHERE site_id = '00000000-0000-4000-d206-0000000000c1'), (SELECT zones FROM avant), 'rien n''est cree au referentiel a l''import');
 SELECT is((SELECT array_agg(statut ORDER BY code) FROM public.zones_a_valider WHERE source = 'Liste test D206'), ARRAY['a_valider', 'a_valider'],
   'lignes importees a valider');
 SELECT is((SELECT (public.importer_zones_a_valider('00000000-0000-4000-d206-0000000000c1',
