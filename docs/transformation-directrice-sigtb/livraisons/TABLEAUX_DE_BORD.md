@@ -57,9 +57,9 @@ Alertes : voyages sans ticket, ecarts CBG, factures en retard, factures Neemba a
 |---|---|
 | `npm run typecheck` | 0 erreur |
 | `bash scripts/ci-qualite.sh` | 0 erreur lint, 12 avertissements (baseline 12, inchangee), 0 ecriture directe, ordre des migrations conforme |
-| `npx vitest run` | 90 fichiers, 598 tests verts, 2 a faire (preexistants) ; nouveaux : `tableauRole.test.ts` 18 tests, `tendance.test.ts` 3 tests. Un premier passage sous charge (rejeu et tsc en parallele) a eu 1 echec non reproduit au second passage |
-| `bash scripts/rejeu-migrations.sh --tests` | 162 migrations sur 162 ; 110 fichiers pgTAP, aucune ligne `::error` ; 215 : 23 assertions OK |
-| e2e `tableaux-de-bord-roles.spec.ts` (4 nouveaux), `tableau-de-bord.spec.ts`, `centre-pilotage.spec.ts` (API simulee, `E2E_PORT=5471 E2E_OUT_DIR=dist-e2e-tdb`) | 8 sur 8 verts (4,7 min) |
+| `npx vitest run` | apres fusion de main (cb243ea) : 92 fichiers, 621 tests verts, 2 a faire (preexistants) ; nouveaux : `tableauRole.test.ts` 18 tests, `tendance.test.ts` 3 tests. Un premier passage sous charge (rejeu et tsc en parallele) a eu 1 echec non reproduit au second passage |
+| `bash scripts/rejeu-migrations.sh --tests` | apres revue et fusion de main : 163 migrations sur 163 ; 111 fichiers pgTAP, statut 0, aucune ligne `::error` ; 215 : 34 assertions OK |
+| e2e `tableaux-de-bord-roles.spec.ts` (4 nouveaux), `tableau-de-bord.spec.ts`, `centre-pilotage.spec.ts` (API simulee, `E2E_PORT=5471 E2E_OUT_DIR=dist-e2e-tdb`) | 9 sur 9 verts apres revue et fusion de main (dont le cas « lecture en echec ») |
 
 Note sur le rejeu : le journal contient un bloc d'echec du test 91 citant des fonctions `declarer_*` qui n'existent dans aucune migration de cette branche, apres la ligne de fin du script ; un second rejeu d'une autre session tournait en parallele (conteneur `sigtb-rejeu-51040-...`). Le test 91 de ce rejeu est vert (5 assertions) ; ce bloc est attribue a la sortie de l'autre session et n'est pas lie a cette PR.
 

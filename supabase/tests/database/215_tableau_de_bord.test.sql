@@ -58,7 +58,9 @@ INSERT INTO public.contrats (id, reference, intitule, nature, contrepartie, devi
   ('00000000-0000-4000-b215-0000000000c2', 'TEST-T215-LOC', 'Location T215', 'location', 'Loueur', 'USD', '2001-01-01', 'actif', 30);
 INSERT INTO public.reconciliations (id, contrat_id, periode_debut, periode_fin, base_tonnage, tolerance_ecart_pct, statut, site_depart_id, site_arrivee_id) VALUES
   ('00000000-0000-4000-b215-0000000000d1', '00000000-0000-4000-b215-0000000000c1', '2001-08-01', '2001-08-31', 'recu', 2, 'cloturee', '00000000-0000-4000-b215-0000000000a1', NULL),
-  ('00000000-0000-4000-b215-0000000000d2', '00000000-0000-4000-b215-0000000000c1', '2001-08-01', '2001-08-31', 'recu', 2, 'cloturee', '00000000-0000-4000-b215-0000000000a2', NULL);
+  ('00000000-0000-4000-b215-0000000000d2', '00000000-0000-4000-b215-0000000000c1', '2001-08-01', '2001-08-31', 'recu', 2, 'cloturee', '00000000-0000-4000-b215-0000000000a2', NULL),
+  ('00000000-0000-4000-b215-0000000000d3', '00000000-0000-4000-b215-0000000000c1', '2001-08-01', '2001-08-15', 'recu', 2, 'cloturee', '00000000-0000-4000-b215-0000000000a1', NULL),
+  ('00000000-0000-4000-b215-0000000000d4', '00000000-0000-4000-b215-0000000000c1', '2001-08-16', '2001-08-31', 'recu', 2, 'cloturee', '00000000-0000-4000-b215-0000000000a1', NULL);
 INSERT INTO public.reconciliation_lignes (reconciliation_id, trip_id, reference, date_voyage, vehicle_id, tonnage_base) VALUES
   ('00000000-0000-4000-b215-0000000000d1', '00000000-0000-4000-b215-000000000201', 'T215-R1', '2001-08-03', '00000000-0000-4000-b215-0000000000b1', 40);
 -- F1 site A : 1000 USD, echeance depassee, 400 encaisses ; F2 site B : 500 USD sans echeance.
@@ -73,9 +75,9 @@ INSERT INTO public.encaissements (facture_id, date_encaissement, montant, mode) 
 -- brouillon -100 sur F1 (ignore) ; F4 site A 300 USD echue, soldee par AV3
 -- emis -300 (ni creance ni retard). F3 site A en GNF : deuxieme devise.
 INSERT INTO public.factures (id, contrat_id, reconciliation_id, objet, devise, taux_taxe_pct, statut, numero, emise_le, date_emission, date_echeance, montant_ht, montant_ttc) VALUES
-  ('00000000-0000-4000-b215-0000000000f3', '00000000-0000-4000-b215-0000000000c1', '00000000-0000-4000-b215-0000000000d1',
+  ('00000000-0000-4000-b215-0000000000f3', '00000000-0000-4000-b215-0000000000c1', '00000000-0000-4000-b215-0000000000d3',
    'Transport aout 2001 A GNF', 'GNF', 0, 'emise', 'FT-T215-0003', now(), '2001-08-15', NULL, 5000000, 5000000),
-  ('00000000-0000-4000-b215-0000000000f4', '00000000-0000-4000-b215-0000000000c1', '00000000-0000-4000-b215-0000000000d1',
+  ('00000000-0000-4000-b215-0000000000f4', '00000000-0000-4000-b215-0000000000c1', '00000000-0000-4000-b215-0000000000d4',
    'Complement aout 2001 A', 'USD', 0, 'emise', 'FT-T215-0004', now(), '2001-08-16', '2001-08-20', 300, 300);
 INSERT INTO public.factures (id, type, contrat_id, facture_origine_id, objet, devise, taux_taxe_pct, statut, numero, emise_le, date_emission, montant_ht, montant_ttc, motif) VALUES
   ('00000000-0000-4000-b215-0000000000f5', 'avoir', '00000000-0000-4000-b215-0000000000c1', '00000000-0000-4000-b215-0000000000f1',
