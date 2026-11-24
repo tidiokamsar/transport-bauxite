@@ -112,16 +112,18 @@ SELECT is((SELECT concat_ws('|', cmup, devise) FROM m WHERE fuel_transaction_id 
 SELECT ok((SELECT cmup IS NULL AND motif LIKE 'entrees de devises differentes dans la cuve (USD puis GNF)%'
              FROM m WHERE fuel_transaction_id = '00000000-0000-4000-b248-000000000406'),
   'livraison GNF sur un stock USD : CMUP NULL, aucune conversion');
-SELECT ok((SELECT cmup IS NULL AND litres_registre = 1500 AND motif LIKE 'stock de depart de la cuve non valorise%'
+-- D-238 (20261231160000) : le stock de depart est desormais valorise par
+-- hypothese au prix de la 1re livraison CBG de la cuve (voir 249).
+SELECT ok((SELECT cmup = 12 AND devise = 'GNF' AND litres_registre = 1500 AND motif IS NULL AND hypothese_stock_initial
              FROM public.cmup_carburant_cuves() WHERE code = 'T248-D'),
-  'stock de depart sans prix : CMUP inconnu malgre une livraison valorisee, jamais estime');
+  'stock de depart sans prix : valorise par hypothese au prix de la 1re livraison (D-238), signale');
 SELECT is((SELECT concat_ws('|', round(cmup, 6), devise, litres_registre) FROM public.cmup_carburant_cuves() WHERE code = 'T248-A'),
   concat_ws('|', round(50000::numeric / 3800, 6), 'GNF', 3100), 'etat courant de la cuve A');
 
 -- 4. Cout par engin
 CREATE TEMP TABLE c AS SELECT * FROM public.couts_engin('2001-05-01', '2001-05-31', '00000000-0000-4000-b248-0000000000a1');
 SELECT is((SELECT concat_ws('|', statut, montant, devise, base, quantite) FROM c WHERE registration = 'T248-V1' AND poste = 'carburant'),
-  'mesure|8578.95|GNF|prix bon CBG|700.00', 'V1 : 200 L x 10 + 500 L x CMUP apres la seconde livraison');
+  'mesure|8578.95|GNF|TTC|700.00', 'V1 : 200 L x 10 + 500 L x CMUP apres la seconde livraison');
 SELECT is((SELECT string_agg(concat_ws('|', statut, montant, devise, quantite), ' ; ' ORDER BY devise) FROM c WHERE registration = 'T248-V3' AND poste = 'carburant'),
   'mesure|1315.79|GNF|100.00 ; mesure|100.00|USD|100.00', 'V3 : une ligne par devise, jamais additionnees');
 SELECT ok((SELECT statut = 'non_calculable' AND montant IS NULL AND devise IS NULL AND quantite = 150

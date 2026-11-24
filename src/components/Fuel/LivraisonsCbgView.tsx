@@ -67,7 +67,7 @@ const ListeLivraisons = () => {
     { id: 'reference', libelle: 'Référence', valeur: (l) => l.reference, rendu: (l) => <span className="font-mono">{l.reference}</span> },
     { id: 'site', libelle: 'Site', valeur: (l) => l.site?.name ?? null },
     { id: 'litres', libelle: 'Litres', valeur: (l) => Number(l.volume_litres), rendu: (l) => formatNombre(Number(l.volume_litres), 2), alignement: 'droite' },
-    { id: 'prix', libelle: 'Prix / L', valeur: (l) => Number(l.prix_litre), rendu: (l) => monnaie(l.prix_litre, l.devise), alignement: 'droite' },
+    { id: 'prix', libelle: 'Prix TTC / L', valeur: (l) => Number(l.prix_litre), rendu: (l) => monnaie(l.prix_litre, l.devise), alignement: 'droite' },
     { id: 'devise', libelle: 'Devise', valeur: (l) => l.devise ?? 'inconnue' },
     { id: 'montant', libelle: 'Montant calculé', valeur: (l) => Number(l.montant), rendu: (l) => monnaie(l.montant, l.devise), alignement: 'droite' },
     { id: 'document', libelle: 'Bon / justificatif', valeur: (l) => l.document_ref, masquee: true },
@@ -117,12 +117,12 @@ const ListeLivraisons = () => {
         colonnes={[
           { libelle: 'Référence', valeur: (f) => f.reference },
           { libelle: 'Date', valeur: (f) => new Date(`${f.date_facture}T00:00:00`).toLocaleDateString('fr-FR') },
-          { libelle: 'Facturé', valeur: (f) => monnaie(f.montant_facture) },
-          { libelle: 'Attendu', valeur: (f) => monnaie(f.montant_attendu) },
-          { libelle: 'Écart', valeur: (f) => monnaie(f.ecart) },
+          { libelle: 'Facturé', valeur: (f) => monnaie(f.montant_facture, f.devise) },
+          { libelle: 'Attendu', valeur: (f) => monnaie(f.montant_attendu, f.devise) },
+          { libelle: 'Écart', valeur: (f) => monnaie(f.ecart, f.devise) },
           { libelle: 'État', valeur: (f) => <Puce teinte={LIBELLE_STATUT_FACTURE_CBG[f.statut].teinte}>{LIBELLE_STATUT_FACTURE_CBG[f.statut].libelle}</Puce> },
         ]}
-        note="Le contrôle compare le montant facturé à la somme des quantités × prix saisis à la livraison ; il s'ouvre depuis la fiche de la facture."
+        note="Le contrôle compare le montant facturé à la somme des quantités × prix saisis à la livraison, dans la devise de la facture (GNF, D-238) ; une livraison d'une autre devise est signalée comme écart ; il s'ouvre depuis la fiche de la facture."
       />
       <p className="flex items-center gap-2 text-xs text-texte-3"><Fuel className="h-4 w-4" /> Le coût des distributions est calculé à partir du prix moyen pondéré des livraisons saisies dans la période analysée. Sans livraison, il reste « sans données ».</p>
     </div>
