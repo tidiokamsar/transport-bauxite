@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SIGTB - Parcours de démonstration</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 16mm 14mm; }
+  :root { --encre:#1f2328; --gris:#5b6470; --trait:#d9dde3; --accent:#c2410c; --fond:#f6f7f9; --vert:#166534; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: var(--encre); font-size: 10.5pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 24pt; margin: 0 0 4mm; }
+  h2 { font-size: 14pt; color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 1.5mm; margin: 8mm 0 3mm; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 4mm 0 1.5mm; page-break-after: avoid; }
+  p { margin: 0 0 2mm; }
+  ul { margin: 0 0 2mm; padding-left: 5mm; }
+  li { margin-bottom: 0.8mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm; font-size: 9.5pt; }
+  th, td { border: 1px solid var(--trait); padding: 1.6mm 2mm; text-align: left; vertical-align: top; }
+  th { background: var(--fond); font-weight: 600; }
+  tr { page-break-inside: avoid; }
+  .couverture { height: 260mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+  .couverture .sur { color: var(--accent); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 10pt; }
+  .couverture .sous { font-size: 13pt; color: var(--gris); margin-bottom: 10mm; }
+  .cartouche { border-left: 4px solid var(--accent); background: var(--fond); padding: 3mm 4mm; margin: 2mm 0 3mm; }
+  .scene { border: 1px solid var(--trait); border-radius: 2mm; padding: 2.5mm 3.5mm; margin: 0 0 3mm; page-break-inside: avoid; }
+  .scene .tete { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 1mm; }
+  .scene .tete span:last-child { color: var(--gris); font-weight: 400; }
+  .message { color: var(--vert); font-weight: 600; margin-top: 1mm; }
+  .petit { color: var(--gris); font-size: 9pt; }
+  .saut { page-break-before: always; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: var(--fond); padding: 0 1mm; }
+</style>
+</head>
+<body>
+
+<section class="couverture">
+  <div class="sur">KOGON MINING SARL - Mine de Sangarédi</div>
+  <h1>SIGTB<br>Parcours de démonstration</h1>
+  <div class="sous">Système Intégré de Gestion du Transport de Bauxite<br>Présentation à la Direction générale</div>
+  <div class="cartouche">
+    <strong>Objectif de la séance</strong> : montrer, sur un cas complet et cohérent, comment SIGTB suit chaque tonne de bauxite depuis la planification jusqu'à la facture CBG et à l'encaissement, et comment il chiffre les coûts (Neemba, carburant, pneus, maintenance).<br><br>
+    <strong>Durée conseillée</strong> : 60 minutes, plus 15 minutes de questions.<br>
+    <strong>Données</strong> : jeu d'exemple réaliste (sites DEMO-P1, DEMO-P2 et stock DEMO-N'Dangara), chaque donnée marquée « (exemple) » et un bandeau « DONNÉES DE DÉMONSTRATION » visible. Aucune donnée réelle n'est modifiée.
+  </div>
+  <p class="petit">Version du 24 novembre 2026. Document interne KOGON MINING SARL.</p>
+</section>
+
+<h2>1. Le fil conducteur</h2>
+<p>La démonstration raconte <strong>deux semaines d'exploitation</strong> à Sangarédi, puis <strong>la journée d'aujourd'hui</strong> et <strong>la semaine à venir</strong>. Le DG suit une même tonne de bauxite à travers tout le système : chaque chiffre affiché remonte à sa pièce (rotation, ticket de pesée, relevé, fiche signée).</p>
+<table>
+  <tr><th>Période (J = jour de la démonstration)</th><th>Ce qu'elle montre</th></tr>
+  <tr><td>J-52 à J-50</td><td>Une facture ancienne, échue, avec ses relances</td></tr>
+  <tr><td>J-14 à J-8 (semaine A)</td><td>Période complète : rapprochée avec CBG, facturée, signée, encaissée à 50 %</td></tr>
+  <tr><td>J-7 à J-1 (semaine B)</td><td>Période en cours : anomalies de pesée à traiter, réconciliation ouverte</td></tr>
+  <tr><td>J (aujourd'hui)</td><td>Postes ouverts jour et nuit, voyages en cours, décisions du Dispatch</td></tr>
+  <tr><td>J+1 à J+7</td><td>Objectifs et plans de poste de la semaine à venir</td></tr>
+</table>
+<div class="cartouche"><strong>Trois messages à faire passer</strong>
+  <ul>
+    <li><strong>Chaque franc est justifié</strong> : une ligne de facture remonte aux rotations, aux tickets CBG et aux relevés.</li>
+    <li><strong>Le système recommande, l'humain décide</strong> : chaque décision est tracée, motivée et signée par la bonne personne.</li>
+    <li><strong>Aucun chiffre sans source</strong> : chaque indicateur indique sa période, sa source, sa fiabilité et son heure de calcul ; une donnée absente s'affiche « sans données », jamais 0.</li>
+  </ul>
+</div>
+
+<h2>2. Préparation (la veille)</h2>
+<table>
+  <tr><th>À vérifier</th><th>Détail</th></tr>
+  <tr><td>Adresse</td><td>Production : <code>https://sigtb.infranetgn.com</code> (jeu d'exemple chargé). Environnement de test : <code>https://recette-sigtb.147-79-114-208.sslip.io</code> (pour générer des documents en direct).</td></tr>
+  <tr><td>Compte</td><td>En production : un compte réel administrateur ou directeur (les comptes d'exemple sont bloqués). Sur l'environnement de test : comptes <code>*.j1test@exemple.invalid</code> (DG, exploitation, contrats, parc, pointeur, admin), mots de passe dans <code>/opt/sigtb-recette/comptes-recette.txt</code> sur le serveur.</td></tr>
+  <tr><td>Filtres</td><td>Site « Sangaredi - plateau DEMO-P1 (exemple) » (ou DEMO-P2), shift « Jour 06h-18h (exemple) » ou « Nuit 18h-06h (exemple) », période J-14 à J.</td></tr>
+  <tr><td>Écran</td><td>Navigateur en plein écran, zoom 110 %, mode clair ou sombre selon la salle (bascule dans l'en-tête).</td></tr>
+  <tr><td>Téléphone</td><td>Application SIGTB Terrain à jour (0.6.0), associée au camion KG001, GPS actif : sert à montrer le suivi en direct.</td></tr>
+  <tr><td>Recharger</td><td>Si le bandeau « Nouvelle version disponible » apparaît, cliquer « Recharger » avant la séance.</td></tr>
+</table>
+
+<h2 class="saut">3. Déroulé en dix scènes</h2>
+
+<div class="scene"><div class="tete"><span>Scène 1 - La vue du DG</span><span>5 min</span></div>
+<p><strong>Écrans</strong> : Accueil &gt; Mon travail, puis Tableau de bord (vue Direction générale) et Centre de pilotage. Période J-14 à J, site DEMO-P1.</p>
+<p><strong>Montrer</strong> : alertes du jour (camion DEMO-RC-0111 immobilisé, permis à renouveler, visite technique), validations en attente, tonnage livré (environ 9 900 t sur deux semaines), tonnage retenu et provisoire séparés, rotations par jour, disponibilité de la flotte, comparaison à la période précédente.</p>
+<p class="message">Message : en un écran, le DG voit où en est la production, la facturation et les coûts, et chaque alerte ouvre l'écran où on la traite.</p></div>
+
+<div class="scene"><div class="tete"><span>Scène 2 - Planifier</span><span>5 min</span></div>
+<p><strong>Écrans</strong> : Opérations &gt; Planification, puis Postes de travail. Site DEMO-P1, J à J+7.</p>
+<p><strong>Montrer</strong> : objectifs par poste (tonnes, rotations, camions), plans des 7 jours à venir ; un poste ouvert aujourd'hui avec son équipe pointée ; un poste de J-2 clôturé et validé.</p>
+<p class="message">Message : l'objectif est fixé à l'avance, et le réalisé se compare automatiquement à l'objectif.</p></div>
+
+<div class="scene"><div class="tete"><span>Scène 3 - Dispatcher la journée</span><span>8 min</span></div>
+<p><strong>Écrans</strong> : Opérations &gt; Dispatch. Date J, site DEMO-P1, shift Jour (puis Nuit pour montrer l'autre équipe).</p>
+<p><strong>Montrer</strong> : voyages terminés, en cours, affectés et à affecter ; la recommandation du système, puis une décision humaine motivée (DEMO-RC-0112 retenu à la place de la recommandation) ; la carte avec les plans de site.</p>
+<p class="message">Message : le système recommande, le dispatcher décide, et chaque choix reste dans l'historique.</p></div>
+
+<div class="scene"><div class="tete"><span>Scène 4 - Suivre une rotation de bout en bout</span><span>7 min</span></div>
+<p><strong>Écrans</strong> : Voyages &amp; Rotations, Kilométrage, Pesée CBG. Période J-14 à J-1.</p>
+<p><strong>Montrer</strong> : une rotation avec ses étapes horodatées (déclarées par le chauffeur depuis le téléphone), la pesée (net = brut - tare tracteur et remorque), le ticket CBG, les kilomètres validés par une autre personne que l'auteur ; une anomalie de 0,6 t à traiter (J-6, camion 0101).</p>
+<p class="message">Message : chaque tonne livrée a sa preuve, et les écarts sont signalés, jamais corrigés en silence.</p></div>
+
+<div class="scene"><div class="tete"><span>Scène 5 - Facturer CBG</span><span>8 min</span></div>
+<p><strong>Écrans</strong> : Contrats et finance &gt; Réconciliation, Facturation, Recouvrement.</p>
+<p><strong>Montrer</strong> : semaine A réconciliée (une ligne facturable sur motif, une exclue faute de ticket) ; facture de 23 676 USD HT (4 932,5 t x 4,80), préparée par la chargée de contrats, signée par le DG ; avoir ; encaissement de 50 % ; facture ancienne échue avec ses deux relances.</p>
+<p class="message">Message : la facture se construit à partir des pièces ; le DG signe, et personne ne peut à la fois préparer et valider.</p></div>
+
+<div class="scene"><div class="tete"><span>Scène 6 - Contrôler Neemba</span><span>6 min</span></div>
+<p><strong>Écrans</strong> : Flotte (engins, chauffeurs, documents), Contrôle factures Neemba, Paiements fournisseurs, Dossier contractuel.</p>
+<p><strong>Montrer</strong> : 12 tracteurs, 12 remorques, 2 chargeuses CAT 980 et 1 pelle loués ; facture Neemba contrôlée contre les heures pointées et les km : écart de 4 050 000 GNF (3 h de chargeuse non pointées), notifié puis régularisé ; paiement au montant contrôlé, approuvé par le DG ; engagements du contrat et comité.</p>
+<p class="message">Message : on paie Neemba sur ce qui a réellement été fait, preuves à l'appui.</p></div>
+
+<div class="scene"><div class="tete"><span>Scène 7 - Maintenance et pneus</span><span>5 min</span></div>
+<p><strong>Écrans</strong> : Maintenance (immobilisations, interventions Neemba, ordres de travail, préventif), Flotte &gt; Pneus.</p>
+<p><strong>Montrer</strong> : DEMO-RC-0105 immobilisé puis remis en service ; vidanges préventives avec sorties de stock ; 124 pneus suivis un par un (position, profondeur, pression), un pneu coupé remplacé et réparé, avec son coût.</p>
+<p class="message">Message : chaque heure d'arrêt et chaque pneu ont un responsable, une durée et un coût.</p></div>
+
+<div class="scene"><div class="tete"><span>Scène 8 - Carburant, stock et achats</span><span>5 min</span></div>
+<p><strong>Écrans</strong> : Carburant (livraisons, cuves, distribution, anomalies), Achats et stocks.</p>
+<p><strong>Montrer</strong> : livraisons CBG (prix TTC en GNF), cuve avec son solde et l'inventaire (écart de 0,3 %), fiches FC validées, carburant valorisé au coût moyen pondéré ; anomalie : un plein déclaré pour un camion immobilisé ; bons de commande approuvés et réceptionnés.</p>
+<p class="message">Message : chaque litre est tracé de la livraison CBG jusqu'à l'engin, et les incohérences ressortent seules.</p></div>
+
+<div class="scene"><div class="tete"><span>Scène 9 - Personnel, sécurité, documents et rapports</span><span>6 min</span></div>
+<p><strong>Écrans</strong> : RH et HSE (employés, présences, incidents, prévention), Documents et signatures, Rapports.</p>
+<p><strong>Montrer</strong> : présences cohérentes avec les rotations ; incidents et inspection des pistes avec actions correctives ; rapports journaliers, hebdomadaires et mensuels de direction ; sur l'environnement de test, générer en direct un document officiel numéroté et le signer à l'écran (mention « signature manuscrite numérisée »).</p>
+<p class="message">Message : les rapports se produisent à partir des données, pas d'un tableur parallèle.</p></div>
+
+<div class="scene"><div class="tete"><span>Scène 10 - Le terrain sur téléphone</span><span>5 min</span></div>
+<p><strong>Écrans</strong> : application SIGTB Terrain sur le téléphone associé à KG001, puis Suivi GPS sur l'ordinateur.</p>
+<p><strong>Montrer</strong> : le chauffeur ouvre son service avec son code, voit sa mission et les consignes, déclare ses étapes d'un gros bouton, déclare un problème avec photo, fait son contrôle avant départ ; tout fonctionne sans réseau et se synchronise ensuite ; la position du téléphone apparaît en direct sur la carte.</p>
+<p class="message">Message : le terrain saisit une seule fois, au bon moment, et le bureau le voit tout de suite.</p></div>
+
+<h2 class="saut">4. Questions probables du DG</h2>
+<table>
+  <tr><th>Question</th><th>Réponse</th></tr>
+  <tr><td>Les chiffres sont-ils fiables ?</td><td>Chaque indicateur affiche sa source, sa période et sa fiabilité (mesuré, déclaré, provisoire). Une donnée manquante s'affiche « sans données ». Le tonnage retenu et le tonnage provisoire ne sont jamais additionnés.</td></tr>
+  <tr><td>Qui peut modifier une donnée ?</td><td>Personne ne réécrit en silence : une correction est une nouvelle opération tracée. Les droits sont vérifiés côté serveur, par rôle, module et site.</td></tr>
+  <tr><td>Et sans réseau sur le site ?</td><td>Les saisies terrain fonctionnent hors connexion et se synchronisent ensuite ; rien n'est présenté comme validé tant que le serveur ne l'a pas confirmé.</td></tr>
+  <tr><td>Peut-on suivre les camions par GPS ?</td><td>Oui, par le téléphone ou la tablette de chaque camion (démontré sur KG001). Des boîtiers dédiés pourront s'ajouter plus tard.</td></tr>
+  <tr><td>Combien de temps pour démarrer en réel ?</td><td>Le système est en ligne. Il faut saisir les données de départ (section 6) et former les équipes, puis valider une première période complète.</td></tr>
+  <tr><td>Les données sont-elles en sécurité ?</td><td>Serveur dédié, sauvegarde avant chaque mise à jour, restauration testée, accès séparés par site.</td></tr>
+</table>
+
+<h2>5. Ce qui n'est pas montré, et pourquoi</h2>
+<ul>
+  <li><strong>Historique des trajets GPS</strong> : le jeu ne contient que des positions simulées, volontairement écartées des écrans de suivi. Le suivi se montre en direct avec le téléphone.</li>
+  <li><strong>Réglages globaux</strong> (contrôles avant départ, habilitations, critères d'évaluation Neemba, règles de décision) : ils s'appliqueraient aussi aux vrais camions ; ils seront définis avec vous.</li>
+  <li><strong>Plans de site</strong> : ils demandent la cartographie réelle de la mine.</li>
+</ul>
+
+<h2>6. Ce qu'il faut encore fournir ou ajouter</h2>
+<h3>À fournir par KOGON pour passer en exploitation réelle</h3>
+<ul>
+  <li>Sites, zones de chargement et horaires des postes réels.</li>
+  <li>Liste des camions et chauffeurs Neemba, avec les tares tracteur et remorque.</li>
+  <li>Distances de référence entre chaque zone et le stock CBG.</li>
+  <li>Contrat CBG (référence, devise, délai de paiement, tarifs par engin) et un vrai relevé CBG pour tester l'import.</li>
+  <li>Images des cachets, liste des signataires, et cadre juridique si une signature électronique à valeur légale est souhaitée.</li>
+  <li>Clé de signature définitive de l'application Android, et une destination pour la copie de sauvegarde hors serveur.</li>
+</ul>
+<h3>Améliorations possibles, à décider</h3>
+<table>
+  <tr><th>Ajout</th><th>Intérêt</th><th>Condition</th></tr>
+  <tr><td>Notifications poussées sur le téléphone</td><td>Le chauffeur reçoit une consigne sans ouvrir l'application</td><td>Développement mobile</td></tr>
+  <tr><td>Rattachement des factures Neemba à un site</td><td>Coûts par site plus précis</td><td>Champ « site » à la saisie</td></tr>
+  <tr><td>Écran de recherche des documents et rôles des cachets à l'écran</td><td>Retrouver un document signé en quelques secondes</td><td>Petit développement</td></tr>
+  <tr><td>Boîtiers GPS et sondes carburant</td><td>Suivi sans téléphone, détection des pertes de carburant</td><td>Choix du matériel, accord Neemba</td></tr>
+  <tr><td>Prévisions et détection d'anomalies</td><td>Anticiper pannes et retards</td><td>Trois mois de données réelles validées</td></tr>
+  <tr><td>Lecture automatique des tickets CBG (photo)</td><td>Moins de saisie</td><td>Échantillon de vrais tickets</td></tr>
+  <tr><td>Portails CBG et Neemba</td><td>Partenaires consultant leurs propres données</td><td>Accord des partenaires</td></tr>
+</table>
+
+<h2>7. Après la démonstration</h2>
+<ul>
+  <li>Recueillir les remarques du DG écran par écran.</li>
+  <li>Fixer la date de la première période réelle et les personnes qui la valideront (procès-verbal de recette).</li>
+  <li>Purger le jeu d'exemple avant la première vraie facture CBG (une commande, données réelles préservées).</li>
+</ul>
+
+</body>
+</html>
