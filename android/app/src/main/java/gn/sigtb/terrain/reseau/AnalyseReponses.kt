@@ -2,6 +2,8 @@ package gn.sigtb.terrain.reseau
 
 import gn.sigtb.terrain.coeur.AccuseLot
 import gn.sigtb.terrain.coeur.Choix
+import gn.sigtb.terrain.coeur.EtapeEnAttente
+import gn.sigtb.terrain.coeur.EtapeRejetee
 import gn.sigtb.terrain.coeur.ListesTerrain
 import gn.sigtb.terrain.coeur.VoyageChoix
 import kotlinx.serialization.json.Json
@@ -105,6 +107,16 @@ object AnalyseReponses {
             finPrevueMs = s.instant("fin_prevue_le"),
             tripIdEnCours = s.texte("trip_id"),
             serveurLeMs = s.instant("serveur_le"),
+            tripReference = s.texte("trip_reference"),
+            tripEtat = s.texte("trip_etat"),
+            etapesEnAttente = (s["etapes_en_attente"] as? JsonArray).orEmpty().mapNotNull { x ->
+                val xo = x as? JsonObject ?: return@mapNotNull null
+                val etape = xo.texte("etape") ?: return@mapNotNull null
+                EtapeEnAttente(xo.texte("evenement_id"), etape, xo.instant("capture_le"))
+            },
+            derniereEtapeRejetee = (s["derniere_etape_rejetee"] as? JsonObject)?.let { r ->
+                EtapeRejetee(r.texte("etape"), r.texte("motif"), r.instant("rejete_le"))
+            },
         )
     }
 

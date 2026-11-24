@@ -1,5 +1,8 @@
 package gn.sigtb.terrain.reseau
 
+import gn.sigtb.terrain.coeur.EtapeEnAttente
+import gn.sigtb.terrain.coeur.EtapeRejetee
+
 import gn.sigtb.terrain.coeur.AccuseLot
 import gn.sigtb.terrain.coeur.ListesTerrain
 import java.io.File
@@ -108,6 +111,11 @@ data class ServiceChauffeur(
     val finPrevueMs: Long?,
     val tripIdEnCours: String?,
     val serveurLeMs: Long?,
+    // D-213 : voyage engage et etapes declarees (absents d'un serveur anterieur : valeurs nulles).
+    val tripReference: String? = null,
+    val tripEtat: String? = null,
+    val etapesEnAttente: List<EtapeEnAttente> = emptyList(),
+    val derniereEtapeRejetee: EtapeRejetee? = null,
 )
 
 /**

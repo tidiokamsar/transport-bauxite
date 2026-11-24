@@ -15,6 +15,10 @@ import gn.sigtb.terrain.coeur.SaisiesTerrain
 import gn.sigtb.terrain.coeur.TypeSaisie
 import gn.sigtb.terrain.coeur.DecisionCollecte
 import gn.sigtb.terrain.coeur.Drapeau
+import gn.sigtb.terrain.coeur.EtapeLocale
+import gn.sigtb.terrain.coeur.EtapeVoyage
+import gn.sigtb.terrain.coeur.EtapesVoyage
+import gn.sigtb.terrain.coeur.SituationEtapes
 import gn.sigtb.terrain.coeur.FileEnvoi
 import gn.sigtb.terrain.coeur.Mesure
 import gn.sigtb.terrain.coeur.PolitiqueCollecte
@@ -379,6 +383,10 @@ class Terrain(
                 noteInformationSignee = if (ouvert) s.noteInformationSignee else null,
                 finPrevueMs = s.finPrevueMs,
                 tripIdEnCours = s.tripIdEnCours,
+                tripReference = s.tripReference,
+                tripEtat = s.tripEtat,
+                etapesEnAttente = s.etapesEnAttente,
+                derniereEtapeRejetee = s.derniereEtapeRejetee,
                 vehicleId = s.vehicleId ?: it.vehicleId,
                 immatriculation = s.immatriculation ?: it.immatriculation,
                 serviceRecuMs = maintenant(),
@@ -391,6 +399,7 @@ class Terrain(
             it.copy(
                 driverId = null, chauffeurServeur = null, sessionServiceId = null, collecteAutorisee = null, enService = null,
                 posteLibelle = null, noteInformationSignee = null, finPrevueMs = null, tripIdEnCours = null,
+                tripReference = null, tripEtat = null, etapesEnAttente = emptyList(), derniereEtapeRejetee = null,
                 serviceRecuMs = null,
             )
         }
@@ -561,10 +570,47 @@ class Terrain(
         return mettreEnFile(decl, photos)
     }
 
+    /**
+     * Etape de la rotation declaree par le chauffeur (D-213) : mise en file comme toute saisie
+     * (hors ligne possible), avec l'heure et la position de la tablette. Le voyage n'avance que
+     * lorsque le pointeur la confirme ; l'etape doit suivre l'etat effectif du voyage engage.
+     */
+    suspend fun creerEtapeVoyage(etape: EtapeVoyage, locales: List<DeclarationLocale>): String? {
+        val e = etat.courant
+        if (!e.serviceOuvert) return "Ouvrir d'abord le service du chauffeur"
+        val trip = e.tripIdEnCours ?: return "Aucun voyage affecte a ce camion"
+        val sit = situationEtapes(e, locales)
+        if (sit.suivante != etape) return "Cette etape n'est plus la suivante : actualiser l'ecran"
+        val decl = nouvelleLigne(EtapesVoyage.TYPE, null, EtapesVoyage.encoderValeurs(etape, sit.etatEffectif), null)
+            ?: return "Tablette non enregistree"
+        if (decl.tripId != trip) return "Voyage en cours modifie : actualiser l'ecran"
+        return mettreEnFile(decl, emptyList())
+    }
+
+    /** Situation du voyage engage pour l'accueil (objet service et file locale). */
+    fun situationEtapes(e: EtatLocal, locales: List<DeclarationLocale>): SituationEtapes = EtapesVoyage.situation(
+        tripId = e.tripIdEnCours,
+        etatConfirme = e.tripEtat,
+        enAttenteServeur = e.etapesEnAttente,
+        locales = locales.filter { it.type == EtapesVoyage.TYPE }.mapNotNull { d ->
+            EtapesVoyage.etapeDe(d.valeurs)?.let { et ->
+                EtapeLocale(d.clientId, et, d.tripId, d.captureLe, d.statut, d.objetServeurId, d.derniereTentativeLe)
+            }
+        },
+        serviceRecuMs = e.serviceRecuMs,
+        rejet = e.derniereEtapeRejetee,
+    )
+
     /** Operation de la porte pour une ligne de la file ; null si le type est inconnu de cette version. */
     private fun operation(d: DeclarationLocale): OperationTerrain? {
         val capture = ApiTerrainHttp.iso(d.captureLe)
         val positionLe = d.positionCaptureLe?.let { ApiTerrainHttp.iso(it) }
+        if (d.type == EtapesVoyage.TYPE) {
+            val etape = EtapesVoyage.etapeDe(d.valeurs) ?: return null
+            val params = EtapesVoyage.parametres(etape, d.clientId, capture, d.observation,
+                ContexteSaisie(d.latitude, d.longitude, positionLe, d.tripId, d.driverId))
+            return OperationTerrain(d.clientId, EtapesVoyage.FONCTION, capture, params, d.corrigeClientId)
+        }
         TypeSaisie.depuisCode(d.type)?.let { t ->
             val params = SaisiesTerrain.parametres(
                 t, SaisiesTerrain.decoderChamps(d.valeurs), d.clientId, capture, d.observation,

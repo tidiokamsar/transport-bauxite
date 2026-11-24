@@ -2,6 +2,8 @@ package gn.sigtb.terrain.donnees
 
 import android.content.Context
 import android.util.Log
+import gn.sigtb.terrain.coeur.EtapeEnAttente
+import gn.sigtb.terrain.coeur.EtapeRejetee
 import gn.sigtb.terrain.coeur.EtatService
 import gn.sigtb.terrain.coeur.ListesTerrain
 import gn.sigtb.terrain.coeur.MiseAJourIntegree
@@ -50,6 +52,11 @@ data class EtatLocal(
     val collecteAutorisee: Boolean? = null,
     val serviceRecuMs: Long? = null,
     val tripIdEnCours: String? = null,
+    // Voyage engage et etapes declarees (D-213), tels que lus dans l'objet service.
+    val tripReference: String? = null,
+    val tripEtat: String? = null,
+    val etapesEnAttente: List<EtapeEnAttente> = emptyList(),
+    val derniereEtapeRejetee: EtapeRejetee? = null,
     // Service et collecte
     val serviceDemande: Boolean = false,
     val serviceActif: Boolean = false,

@@ -5,7 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import gn.sigtb.terrain.PhotoPrete
 import gn.sigtb.terrain.SigtbTerrainApp
+import gn.sigtb.terrain.coeur.EtapeVoyage
 import gn.sigtb.terrain.coeur.MiseAJourIntegree
+import gn.sigtb.terrain.coeur.SituationEtapes
 import gn.sigtb.terrain.coeur.Profil
 import gn.sigtb.terrain.coeur.TypeDeclaration
 import gn.sigtb.terrain.coeur.TypeSaisie
@@ -21,6 +23,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -74,6 +78,11 @@ class TerrainViewModel(app: Application) : AndroidViewModel(app) {
 
     val declarationsRecentes: StateFlow<List<DeclarationLocale>> = terrain.base.declarations().recentes()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Voyage engage, etat confirme et etapes en attente de confirmation (D-213). */
+    val situationEtapes: StateFlow<SituationEtapes?> = combine(etat, terrain.base.declarations().recentes()) { e, l ->
+        terrain.situationEtapes(e, l)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val instantane: StateFlow<Instantane> = flow {
         while (true) {
@@ -146,6 +155,12 @@ class TerrainViewModel(app: Application) : AndroidViewModel(app) {
     fun declarer(type: TypeDeclaration, observation: String, photos: List<PhotoPrete>) = lancer {
         terrain.creerDeclaration(type, observation, photos)
             ?: "Declaration enregistree sur la tablette. Envoi des que le reseau le permet."
+    }
+
+    /** Declare l'etape suivante du voyage engage (D-213) : en file, a confirmer par le pointeur. */
+    fun declarerEtape(etape: EtapeVoyage) = lancer {
+        terrain.creerEtapeVoyage(etape, terrain.base.declarations().recentes().first())
+            ?: "« ${etape.libelleEtat} » enregistre sur la tablette. En attente de confirmation par le pointeur."
     }
 
     fun actualiser() = lancer {
