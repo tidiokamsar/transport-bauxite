@@ -18,7 +18,7 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(41);
+SELECT plan(45);
 
 INSERT INTO public.sites (id, name, type) VALUES
   ('00000000-0000-4000-b231-0000000000a1', 'Mine T231 A', 'mine'),
@@ -109,6 +109,16 @@ SELECT throws_ok($$SELECT public.controler_facture_fournisseur('00000000-0000-40
 SELECT throws_ok($$SELECT public.saisir_facture_fournisseur('00000000-0000-4000-b231-0000000000c2', 'NEE-T231-N', '2001-10-05', '2001-09-01', '2001-09-30', 10,
     '[{"vehicle_id": "00000000-0000-4000-b231-0000000000b1", "libelle": "VA", "montant_facture": 10}]'::jsonb)$$,
   '42501', 'Piece hors de votre perimetre', 'W3 : saisie Neemba reservee aux profils globaux, meme pour un engin marque site A');
+SELECT throws_ok($$SELECT public.imputer_depense('facture_loueur', '00000000-0000-4000-b231-000000000102', gen_random_uuid())$$, '42501', 'Piece hors de votre perimetre',
+  'N3 : imputation d''une facture Neemba reservee aux profils globaux');
+SELECT throws_ok($$SELECT public.imputer_depense('facture_loueur', gen_random_uuid(), gen_random_uuid())$$, '42501', 'Piece hors de votre perimetre',
+  'N3 : facture Neemba inexistante, meme refus (aucun oracle)');
+SELECT throws_ok($$SELECT public.enregistrer_cout(p_date := '2001-10-20', p_description := 'T231', p_montant := 10, p_devise := 'USD',
+    p_piece_source := 'facture_loueur', p_piece_id := '00000000-0000-4000-b231-000000000101')$$, '42501', 'Piece hors de votre perimetre',
+  'N4 : cout rattache a une facture Neemba reserve aux profils globaux');
+SELECT throws_ok($$SELECT public.enregistrer_cout(p_date := '2001-10-20', p_description := 'T231', p_montant := 10, p_devise := 'USD',
+    p_piece_source := 'facture_loueur', p_piece_id := gen_random_uuid())$$, '42501', 'Piece hors de votre perimetre',
+  'N4 : facture Neemba inexistante, meme refus (aucun oracle d''existence)');
 -- Aucune ecriture ne s'est faite sur le site B.
 RESET ROLE;
 SELECT is((SELECT count(*)::integer FROM public.encaissements WHERE facture_id IN ('00000000-0000-4000-b231-0000000000f2', '00000000-0000-4000-b231-0000000000f3')), 0, 'aucun encaissement ecrit hors perimetre');
@@ -145,10 +155,10 @@ SELECT is((SELECT count(*)::integer FROM pg_proc p JOIN pg_namespace n ON n.oid 
             WHERE p.prosecdef AND p.prosrc LIKE '%exiger_perimetre_piece(%'
               AND p.proname IN ('avancer_facture', 'creer_avoir', 'enregistrer_encaissement', 'relancer', 'generer_facture',
                                 'actualiser_reconciliation', 'cloturer_reconciliation', 'decider_ligne_reconciliation', 'cloturer_rotations_facture',
-                                'saisir_facture_fournisseur',
+                                'saisir_facture_fournisseur', 'imputer_depense', 'enregistrer_cout',
                                 'controler_facture_fournisseur', 'notifier_ecart_fournisseur', 'enregistrer_regularisation', 'proposer_paiement',
-                                'decider_paiement', 'controler_paiement', 'enregistrer_execution_paiement', 'annuler_paiement', 'decider_clause')), 19,
-  'garde de site dans les dix-neuf fonctions d''ecriture financiere');
+                                'decider_paiement', 'controler_paiement', 'enregistrer_execution_paiement', 'annuler_paiement', 'decider_clause')), 21,
+  'garde de site dans les vingt et une fonctions d''ecriture financiere');
 SELECT is(has_function_privilege('authenticated', 'public.exiger_perimetre_piece(boolean)', 'execute'), false, 'garde interne, non executable par les comptes');
 SELECT is((SELECT count(*)::integer FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
             WHERE p.proname IN ('reconciliation_id_site_permise', 'paiement_id_site_permis') AND p.prosecdef AND p.provolatile = 's'

@@ -39,7 +39,9 @@
   saisir_facture_fournisseur, controler_facture_fournisseur,
   notifier_ecart_fournisseur, enregistrer_regularisation, proposer_paiement,
   decider_paiement, controler_paiement, enregistrer_execution_paiement,
-  annuler_paiement, decider_clause.
+  annuler_paiement, decider_clause ; imputer_depense et enregistrer_cout
+  quand la piece est une facture Neemba (facture_loueur), avant le controle
+  d'existence (aucun oracle ; deuxieme contre-revue N3, N4).
 
   Les quatre fonctions d'aide de D-225 (20261225090000, PR #223) sont
   reprises strictement a l'identique pour que les deux lots se fusionnent
@@ -1470,5 +1472,106 @@ BEGIN
     n := n + 1;
   END LOOP;
   RETURN n;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.imputer_depense(p_source text, p_piece uuid, p_nature uuid, p_motif text DEFAULT NULL::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_prec public.imputations_budgetaires; v_site uuid; v_depot uuid; v_id uuid;
+BEGIN
+  -- D-226 : garde de site (imputation d'une facture Neemba : profil global) ; meme refus pour une piece
+  -- inexistante ou d'un autre site (ni existence ni montant reveles).
+  PERFORM public.exiger_perimetre_piece(CASE WHEN p_source = 'facture_loueur' THEN public.facture_fournisseur_site_permise(p_piece) ELSE true END);
+  IF p_source = 'cout' THEN
+    IF NOT (public.has_module_write('costs') OR public.is_admin()) THEN RAISE EXCEPTION 'Droit d''ecriture sur les couts requis' USING ERRCODE = '42501'; END IF;
+    SELECT c.site_id INTO v_site FROM public.costs c WHERE c.id = p_piece;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Cout introuvable' USING ERRCODE = '22023'; END IF;
+    IF NOT public.site_permis(v_site) THEN RAISE EXCEPTION 'Hors perimetre : cout d''un autre site' USING ERRCODE = '42501'; END IF;
+  ELSIF p_source = 'bon_commande' THEN
+    IF NOT (public.has_module_write('purchases') OR public.is_admin()) THEN RAISE EXCEPTION 'Droit d''ecriture sur les achats requis' USING ERRCODE = '42501'; END IF;
+    SELECT b.warehouse_id INTO v_depot FROM public.purchase_orders b WHERE b.id = p_piece;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Bon de commande introuvable' USING ERRCODE = '22023'; END IF;
+    IF NOT public.bon_commande_permis(v_depot) THEN RAISE EXCEPTION 'Hors perimetre : bon d''un autre site' USING ERRCODE = '42501'; END IF;
+  ELSIF p_source = 'facture_loueur' THEN
+    IF NOT (public.has_module_write('contracts') OR public.is_admin()) THEN RAISE EXCEPTION 'Droit d''ecriture sur les contrats requis' USING ERRCODE = '42501'; END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.factures_fournisseur f WHERE f.id = p_piece) THEN
+      RAISE EXCEPTION 'Facture du loueur introuvable' USING ERRCODE = '22023';
+    END IF;
+  ELSE
+    RAISE EXCEPTION 'Piece : cout, bon de commande ou facture du loueur' USING ERRCODE = '22023';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.natures_depense WHERE id = p_nature AND actif) THEN
+    RAISE EXCEPTION 'Nature de depense inconnue ou inactive' USING ERRCODE = '22023';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('sigtb.imputation.' || p_source || p_piece::text));
+  SELECT * INTO v_prec FROM public.v_imputations_courantes WHERE source = p_source AND piece_id = p_piece ORDER BY le DESC LIMIT 1;
+  IF v_prec.id IS NOT NULL THEN
+    IF v_prec.nature_id = p_nature THEN RAISE EXCEPTION 'Piece deja imputee a cette nature' USING ERRCODE = '22023'; END IF;
+    IF public.texte_ou_null(p_motif) IS NULL THEN RAISE EXCEPTION 'Piece deja imputee : motif de la nouvelle imputation requis' USING ERRCODE = '22023'; END IF;
+  END IF;
+  INSERT INTO public.imputations_budgetaires (source, piece_id, nature_id, remplace_id, motif, par)
+  VALUES (p_source, p_piece, p_nature, v_prec.id, public.texte_ou_null(p_motif), auth.uid())
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.enregistrer_cout(p_date date, p_description text, p_montant numeric, p_devise text, p_categorie uuid DEFAULT NULL::uuid, p_site uuid DEFAULT NULL::uuid, p_vehicule uuid DEFAULT NULL::uuid, p_reference text DEFAULT NULL::text, p_mode_paiement text DEFAULT NULL::text, p_notes text DEFAULT NULL::text, p_piece_source text DEFAULT NULL::text, p_piece_id uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_id uuid; v_devise text := upper(btrim(coalesce(p_devise, ''))); v_depot uuid;
+BEGIN
+  -- D-226 : garde de site (cout rattache a une facture Neemba : profil global, sans oracle d'existence) ; meme refus pour une piece
+  -- inexistante ou d'un autre site (ni existence ni montant reveles).
+  PERFORM public.exiger_perimetre_piece(CASE WHEN p_piece_source = 'facture_loueur' THEN public.facture_fournisseur_site_permise(p_piece_id) ELSE true END);
+  IF NOT (public.has_module_write('costs') OR public.is_admin()) THEN
+    RAISE EXCEPTION 'Droit d''ecriture sur les couts requis' USING ERRCODE = '42501';
+  END IF;
+  IF p_date IS NULL OR p_date > current_date THEN RAISE EXCEPTION 'Date de la depense requise, non future' USING ERRCODE = '22023'; END IF;
+  IF nullif(btrim(coalesce(p_description, '')), '') IS NULL THEN RAISE EXCEPTION 'Description requise' USING ERRCODE = '22023'; END IF;
+  IF p_montant IS NULL OR p_montant <= 0 THEN RAISE EXCEPTION 'Montant TTC positif requis' USING ERRCODE = '22023'; END IF;
+  IF v_devise !~ '^[A-Z]{3}$' THEN RAISE EXCEPTION 'Devise requise (code a trois lettres)' USING ERRCODE = '22023'; END IF;
+  IF p_categorie IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.cost_categories c WHERE c.id = p_categorie AND coalesce(c.active, true)) THEN
+    RAISE EXCEPTION 'Categorie inconnue ou inactive' USING ERRCODE = '22023';
+  END IF;
+  IF p_site IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.sites s WHERE s.id = p_site) THEN
+    RAISE EXCEPTION 'Site inconnu' USING ERRCODE = '22023';
+  END IF;
+  IF NOT public.site_permis(p_site) THEN
+    RAISE EXCEPTION 'Hors perimetre : site non autorise (un cout sans site exige un profil global)' USING ERRCODE = '42501';
+  END IF;
+  IF p_vehicule IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM public.vehicles v WHERE v.id = p_vehicule) THEN RAISE EXCEPTION 'Engin inconnu' USING ERRCODE = '22023'; END IF;
+    IF NOT public.vehicule_permis(p_vehicule) THEN RAISE EXCEPTION 'Hors perimetre : engin d''un autre site' USING ERRCODE = '42501'; END IF;
+  END IF;
+  IF (p_piece_source IS NULL) <> (p_piece_id IS NULL) THEN
+    RAISE EXCEPTION 'Piece reprise : type et piece ensemble' USING ERRCODE = '22023';
+  END IF;
+  IF p_piece_source = 'bon_commande' THEN
+    SELECT b.warehouse_id INTO v_depot FROM public.purchase_orders b WHERE b.id = p_piece_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Bon de commande repris introuvable' USING ERRCODE = '22023'; END IF;
+    IF NOT public.bon_commande_permis(v_depot) THEN RAISE EXCEPTION 'Hors perimetre : bon d''un autre site' USING ERRCODE = '42501'; END IF;
+  ELSIF p_piece_source = 'facture_loueur' THEN
+    IF NOT EXISTS (SELECT 1 FROM public.factures_fournisseur f WHERE f.id = p_piece_id) THEN
+      RAISE EXCEPTION 'Facture du loueur reprise introuvable' USING ERRCODE = '22023';
+    END IF;
+  ELSIF p_piece_source IS NOT NULL THEN
+    RAISE EXCEPTION 'Piece reprise : bon de commande ou facture du loueur' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO public.costs (numero, date, category_id, vehicle_id, site_id, description, amount, devise, reference, payment_method, notes,
+                            created_by, piece_reprise_source, piece_reprise_id)
+  VALUES ('CST-' || to_char(p_date, 'YYYY') || '-' || lpad(nextval('public.costs_numero_seq')::text, 5, '0'),
+          p_date, p_categorie, p_vehicule, p_site, btrim(p_description), p_montant, v_devise,
+          nullif(btrim(coalesce(p_reference, '')), ''), nullif(btrim(coalesce(p_mode_paiement, '')), ''),
+          nullif(btrim(coalesce(p_notes, '')), ''), auth.uid(), p_piece_source, p_piece_id)
+  RETURNING id INTO v_id;
+  RETURN v_id;
 END;
 $function$;
