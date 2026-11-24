@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Polygon, Polyline } from 'react-leaflet';
 import { PenLine, Plus, RefreshCw, Redo2, Undo2, Upload } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -62,6 +63,7 @@ export default function GeofencingView() {
   const [importees, setImportees] = useState<Importee[]>([]);
   const [dessin, setDessin] = useState<EtatDessin>(dessinVide());
   const [dessinActif, setDessinActif] = useState(false);
+  const refCarte = useRef<HTMLDivElement>(null);
 
   const charger = useCallback(async () => {
     const depuis = new Date(Date.now() - Number(filtres.jours) * 86400 * 1000).toISOString();
@@ -128,7 +130,9 @@ export default function GeofencingView() {
     setChamps((x) => ({ ...(x ?? {}), import: id, ...(l ? { site: l.site_id, type: l.type, code: l.code, libelle: l.libelle } : {}) }));
   };
 
-  const ouvrir = (z?: Zone) => { setDessinActif(false); setDessin(dessinVide()); setChamps(z ? {
+  // Nouvelle zone : mode dessin actif d'emblee et carte ramenee a l'ecran ;
+  // les sommets peuvent toujours etre saisis ou importes dans le formulaire.
+  const ouvrir = (z?: Zone) => { setDessinActif(!z); setDessin(dessinVide()); refCarte.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); setChamps(z ? {
     id: z.id, site: z.site_id ?? '', type: z.type, code: z.code, libelle: z.libelle, coordonnees: geoJSONVersTexte(z.geometrie),
     geojson: z.geometrie ? JSON.stringify(z.geometrie) : '', geojson_texte: geoJSONVersTexte(z.geometrie),
     valide_du: versLocal(z.valide_du), valide_au: versLocal(z.valide_au), alerte_entree: String(z.alerte_entree), alerte_sortie: String(z.alerte_sortie),
@@ -204,12 +208,42 @@ export default function GeofencingView() {
       {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
 
       <div className="grid gap-4 xl:grid-cols-3">
-        <div className="h-[460px] xl:col-span-2">
+        <div ref={refCarte} className="flex flex-col gap-2 xl:col-span-2">
+          {champs && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 p-2 text-sm" aria-label="Outil de dessin">
+              <button type="button" onClick={basculerDessin} aria-pressed={dessinActif}
+                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-semibold ${dessinActif ? 'bg-orange-700 text-white' : 'border border-orange-700 bg-white text-orange-800'}`}>
+                <PenLine className="h-4 w-4" /> {dessinActif ? 'Terminer le dessin' : 'Dessiner sur la carte'}</button>
+              {dessinActif && <>
+                <button type="button" onClick={() => agir({ type: 'annuler' })} disabled={!dessin.passe.length} className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2 py-1.5 disabled:opacity-50"><Undo2 className="h-4 w-4" /> Annuler</button>
+                <button type="button" onClick={() => agir({ type: 'retablir' })} disabled={!dessin.futur.length} className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2 py-1.5 disabled:opacity-50"><Redo2 className="h-4 w-4" /> Rétablir</button>
+                <button type="button" onClick={() => agir({ type: 'effacer' })} disabled={!dessin.sommets.length} className="rounded border border-stone-300 bg-white px-2 py-1.5 disabled:opacity-50">Effacer</button>
+                <span className="text-orange-900">
+                  {dessin.sommets.length === 0 ? 'Cliquez sur la carte pour poser le premier point.'
+                    : `${dessin.sommets.length} point(s) posé(s)${!estVoie(c('type')) && dessin.sommets.length < 3 ? ' : au moins 3 pour une zone' : ''}.`}
+                  {estVoie(c('type')) && dessin.sommets.length > 1 && ` Longueur estimée ${(longueurM(dessin.sommets) / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 3 })} km (référence calculée par PostGIS).`}
+                </span>
+              </>}
+              {!dessinActif && <span className="text-orange-900">Tracez la forme sur la carte, ou saisissez ou importez les sommets dans le formulaire ci-dessous.</span>}
+            </div>
+          )}
+          {champs && dessinActif && <p className="text-xs text-stone-500">Glissez un point pour le déplacer, clic droit pour le retirer, cliquez un petit rond entre deux points pour en insérer un.</p>}
+          <div className="h-[460px]">
           <CarteCommune positions={[]} couleurs={COULEURS_DEFAUT} tuilesUrl={urlTuiles(tuilesServeur, import.meta.env.VITE_CARTE_TUILES_URL as string | undefined)}
             cadrage={cadrage}>
-            <CoucheZones zones={couche} selection={selection} onSelection={setSelection} />
+            {/* Pendant le dessin, les zones existantes sont affichees sans interaction :
+                un clic a l'interieur d'une zone pose un point au lieu de la selectionner. */}
+            {champs && dessinActif
+              ? couche.map((z) => {
+                  const pts = pointsDe(z.geometrie);
+                  return z.categorie === 'voie'
+                    ? <Polyline key={z.id} positions={pts} pathOptions={{ color: '#78716c', weight: 2 }} interactive={false} />
+                    : <Polygon key={z.id} positions={pts} pathOptions={{ color: '#78716c', weight: 1, fillOpacity: 0.08 }} interactive={false} />;
+                })
+              : <CoucheZones zones={couche} selection={selection} onSelection={setSelection} />}
             {champs && dessinActif && <CoucheDessin sommets={dessin.sommets} nature={estVoie(c('type')) ? 'ligne' : 'polygone'} actif onAction={agir} />}
           </CarteCommune>
+          </div>
         </div>
         <Panneau titre={choisie ? `${choisie.code} · ${choisie.libelle}` : 'Objet sélectionné'}>
           {!choisie ? <SansDonnees message="Cliquez une zone sur la carte ou dans la liste" /> : (
@@ -266,17 +300,7 @@ export default function GeofencingView() {
                 <input type="file" accept=".geojson,.json,application/geo+json,application/json" className="hidden" onChange={(e) => importer(e.target.files?.[0])} />
               </label>
               <p className="mt-2 text-xs text-stone-500">{apercu?.geometrie ? (dessinActif ? 'Forme dessinée sur la carte.' : 'Aperçu en bleu sur la carte.') : apercu?.erreur ?? ''}</p>
-              <div className="mt-3 flex flex-wrap gap-1" aria-label="Outil de dessin">
-                <button type="button" onClick={basculerDessin} aria-pressed={dessinActif} className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs ${dessinActif ? 'border-orange-700 bg-orange-50 font-semibold' : 'border-stone-300'}`}>
-                  <PenLine className="h-3 w-3" /> {dessinActif ? 'Terminer le dessin' : 'Dessiner sur la carte'}</button>
-                {dessinActif && <>
-                  <button type="button" onClick={() => agir({ type: 'annuler' })} disabled={!dessin.passe.length} className="inline-flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs disabled:opacity-50"><Undo2 className="h-3 w-3" /> Annuler le geste</button>
-                  <button type="button" onClick={() => agir({ type: 'retablir' })} disabled={!dessin.futur.length} className="inline-flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs disabled:opacity-50"><Redo2 className="h-3 w-3" /> Rétablir</button>
-                  <button type="button" onClick={() => agir({ type: 'effacer' })} disabled={!dessin.sommets.length} className="rounded border border-stone-300 px-2 py-1 text-xs disabled:opacity-50">Effacer</button>
-                </>}
-              </div>
-              {dessinActif && <p className="mt-1 text-xs text-stone-500">Cliquez la carte pour poser un sommet ; glissez un sommet pour le déplacer, clic droit pour le retirer, cliquez un point milieu pour en insérer un.
-                {estVoie(c('type')) && dessin.sommets.length > 1 && ` Longueur (estimation du navigateur) : ${(longueurM(dessin.sommets) / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 3 })} km ; la longueur de référence est calculée par PostGIS à l’enregistrement.`}</p>}
+              <p className="mt-2 text-xs text-stone-500">Dessin : barre orange au-dessus de la carte.</p>
             </div>
             <label className="text-sm sm:col-span-2 xl:col-span-3">Description<input value={c('description')} onChange={(e) => poser('description', e.target.value)} className={CHAMP} /></label>
             {c('id') && <label className="text-sm sm:col-span-2 xl:col-span-3">Motif de la modification *<input value={c('motif')} onChange={(e) => poser('motif', e.target.value)} className={CHAMP} /></label>}
