@@ -1,40 +1,50 @@
 /*
   # Garde de site des ecritures financieres (D-226 proposee)
 
-  Constat (revue independante de la PR #223, I4) : les fonctions d'ecriture
-  financieres (SECURITY DEFINER) controlent le droit de module, pas le site
-  de la piece. Un compte du site A qui connait l'identifiant d'une piece du
-  site B pouvait la soumettre, signer, emettre, annuler, l'encaisser, la
-  relancer, lui faire un avoir, controler ou regulariser une facture Neemba,
-  proposer, decider, controler, executer ou annuler un paiement, ou y
-  appliquer une clause.
+  Constat (revue independante de la PR #223, I4 ; contre-revue W1 a W3) :
+  les fonctions d'ecriture financieres (SECURITY DEFINER) controlent le
+  droit de module, pas le site de la piece. Un compte du site A qui connait
+  l'identifiant d'une piece du site B pouvait la soumettre, signer, emettre,
+  annuler, l'encaisser, la relancer, lui faire un avoir, ouvrir, actualiser
+  ou clore sa reconciliation, en decider une ligne, saisir, controler ou
+  regulariser une facture Neemba, proposer, decider, controler, executer ou
+  annuler un paiement, ou y appliquer une clause.
 
   Regle : avant toute autre verification, chaque fonction exige que la piece
-  soit dans le perimetre du compte (meme rattachement que D-225 : facture
-  -> reconciliation, avoir -> reconciliation de la facture d'origine,
-  facture Neemba -> au moins une ligne d'un engin d'un site permis,
-  paiement -> facture Neemba ou depot du bon). Refus unique : 42501
-  « Piece hors de votre perimetre », pour une piece d'un autre site, sans
-  rattachement ou inexistante : ni l'existence ni un montant ne sont
-  reveles. Un profil global (site_permis(NULL)) passe toujours : son
-  comportement et ses messages sont inchanges.
+  soit dans le perimetre du compte (rattachement D-225 : facture ->
+  reconciliation, avoir -> reconciliation de la facture d'origine,
+  reconciliation -> site de depart ou d'arrivee, paiement sur bon -> depot
+  du bon). Refus unique : 42501 « Piece hors de votre perimetre », pour une
+  piece d'un autre site, sans rattachement ou inexistante : ni l'existence
+  ni un montant, un numero ou un etat ne sont reveles. Un profil global
+  (site_permis(NULL)) passe toujours : comportement et messages inchanges.
+
+  Factures Neemba : les camions servent tous les sites (fait metier du
+  proprietaire, PR #225) ; vehicles.site_id n'est pas un rattachement
+  fiable. Saisie, controle, notification, regularisation et paiement d'une
+  facture Neemba sont donc reserves aux profils globaux (comme leur lecture,
+  D-225). Clause sans facture visee (application ou renonciation) : la
+  piece n'a pas de site, profil global seulement.
+
+  cloturer_rotations_facture : garde « facture du perimetre ou ayant un
+  voyage du perimetre » (message unique pour un compte non global, plus de
+  numero ni d'etat d'une facture d'un autre site) ; les voyages restent clos
+  site par site (pgTAP 111).
 
   Fonctions gardees (corps repris de leur derniere definition, seule la
   garde D-226 ajoutee en tete du bloc) : avancer_facture (dont signature),
   creer_avoir, enregistrer_encaissement, relancer, generer_facture,
-  controler_facture_fournisseur,
+  actualiser_reconciliation, cloturer_reconciliation,
+  decider_ligne_reconciliation, cloturer_rotations_facture,
+  saisir_facture_fournisseur, controler_facture_fournisseur,
   notifier_ecart_fournisseur, enregistrer_regularisation, proposer_paiement,
   decider_paiement, controler_paiement, enregistrer_execution_paiement,
-  annuler_paiement, decider_clause (sans facture visee, la piece creee n'a
-  pas de site : profil global seulement).
-  cloturer_rotations_facture n'est pas gardee par la facture : elle borne
-  deja chaque voyage clos par site_permis (pgTAP 111 : une facture couvrant
-  deux sites ne clot que les voyages du site du compte).
+  annuler_paiement, decider_clause.
 
-  Fonctions d'aide de D-225 (20261225090000, PR #223) reprises a
-  l'identique pour que les deux lots se fusionnent dans n'importe quel
-  ordre ; ajout de reconciliation_id_site_permise, paiement_id_site_permis
-  et de la garde interne exiger_perimetre_piece.
+  Les quatre fonctions d'aide de D-225 (20261225090000, PR #223) sont
+  reprises strictement a l'identique pour que les deux lots se fusionnent
+  dans n'importe quel ordre ; ajout de reconciliation_id_site_permise,
+  paiement_id_site_permis et de la garde interne exiger_perimetre_piece.
 
   Additive (CREATE OR REPLACE), aucune table, aucune donnee. Retour
   arriere : reprendre les corps des migrations d'origine (sans la ligne
@@ -71,18 +81,6 @@ AS $fn$
      WHERE f.id = p_facture), false);
 $fn$;
 
-CREATE OR REPLACE FUNCTION public.engin_site_permis(p_vehicule uuid)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = ''
-AS $fn$
-  SELECT public.site_permis(NULL) OR coalesce((
-    SELECT v.site_id IS NOT NULL AND public.site_permis(v.site_id)
-      FROM public.vehicles v WHERE v.id = p_vehicule), false);
-$fn$;
-
 CREATE OR REPLACE FUNCTION public.facture_fournisseur_site_permise(p_facture uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -90,10 +88,10 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $fn$
-  SELECT public.site_permis(NULL) OR EXISTS (
-    SELECT 1 FROM public.factures_fournisseur_lignes l
-      JOIN public.vehicles v ON v.id = l.vehicle_id
-     WHERE l.facture_id = p_facture AND v.site_id IS NOT NULL AND public.site_permis(v.site_id));
+  -- Aucun rattachement fiable a un site (camions communs a tous les sites) :
+  -- profils globaux seulement. Parametre garde pour une regle future fondee
+  -- sur une donnee saisie (site de la facture), sans changer les appelants.
+  SELECT public.site_permis(NULL) AND p_facture IS NOT NULL;
 $fn$;
 
 CREATE OR REPLACE FUNCTION public.paiement_fournisseur_site_permis(p_facture_fournisseur uuid, p_bon uuid)
@@ -115,7 +113,7 @@ DO $do$
 DECLARE f text;
 BEGIN
   FOREACH f IN ARRAY ARRAY[
-    'reconciliation_site_permise(uuid, uuid)', 'facture_site_permise(uuid)', 'engin_site_permis(uuid)',
+    'reconciliation_site_permise(uuid, uuid)', 'facture_site_permise(uuid)',
     'facture_fournisseur_site_permise(uuid)', 'paiement_fournisseur_site_permis(uuid, uuid)']
   LOOP
     EXECUTE format('REVOKE EXECUTE ON FUNCTION public.%s FROM PUBLIC, anon', f);
@@ -973,7 +971,7 @@ DECLARE
   k public.calculs_clauses; c public.contrats; f public.factures; v_sens text; v_id uuid; v_libelle text;
   v_separee boolean; v_reste numeric;
 BEGIN
-  -- D-226 : garde de site (facture visee ; sans facture, la piece creee n'a pas de site : profil global) ; meme refus pour une piece
+  -- D-226 : garde de site (facture visee ; sans facture (application ou renonciation), la piece n'a pas de site : profil global) ; meme refus pour une piece
   -- inexistante ou d'un autre site (ni existence ni montant reveles).
   PERFORM public.exiger_perimetre_piece(CASE WHEN p_facture IS NOT NULL THEN public.facture_site_permise(p_facture) ELSE public.site_permis(NULL) END);
   IF p_appliquer IS NULL THEN RAISE EXCEPTION 'Decision requise' USING ERRCODE = '22023'; END IF;
@@ -1076,5 +1074,401 @@ BEGIN
   INSERT INTO public.calculs_clauses_journal (calcul_id, evenement, facture_id, motif, par)
   VALUES (k.id, 'applique', v_id, btrim(p_motif), auth.uid());
   RETURN v_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.actualiser_reconciliation(p_id uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE r public.reconciliations; n integer;
+BEGIN
+  -- D-226 : garde de site (reconciliation actualisee) ; meme refus pour une piece
+  -- inexistante ou d'un autre site (ni existence ni montant reveles).
+  PERFORM public.exiger_perimetre_piece(public.reconciliation_id_site_permise(p_id));
+  IF NOT public.has_module_write('invoices') THEN
+    RAISE EXCEPTION 'Droit d''ecriture sur la facturation requis' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO r FROM public.reconciliations WHERE id = p_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Reconciliation introuvable' USING ERRCODE = 'P0002'; END IF;
+  IF r.statut <> 'ouverte' THEN RAISE EXCEPTION 'Reconciliation cloturee : elle ne change plus' USING ERRCODE = '22023'; END IF;
+  CREATE TEMP TABLE IF NOT EXISTS pg_temp.calcul_reconciliation (LIKE public.reconciliation_lignes) ON COMMIT DROP;
+  DELETE FROM pg_temp.calcul_reconciliation;
+  INSERT INTO pg_temp.calcul_reconciliation (id, reconciliation_id, trip_id, reference, date_voyage, vehicle_id, etat,
+    tonnage_charge, tonnage_recu, tonnage_accepte, tonnage_kogon, tonnage_cbg, tonnage_base, ticket, fiche, anomalies,
+    ticket_brut, ticket_tare, ticket_document_ref, ticket_rectifie, releve_cbg_ligne_id)
+  SELECT gen_random_uuid(), r.id, t.id, t.reference, t.planned_date, t.vehicle_id, t.etat,
+    coalesce(t.net_weight, t.load_weight),
+    -- Recu : releve officiel CBG s'il est connu ; sinon releve KOGON, signale par sans_releve_cbg
+    -- (bloquant) ; releve ambigu : aucun (base absente, non forcable).
+    rv.recu, t.accepted_tonnage,
+    coalesce(p.net, ag.net), cb.net,
+    bs.base,
+    coalesce(p.ticket, fr.ticket, ag.ticket, tk.ticket), coalesce(fi.fiche, fr.numero, frv.numero, ag.numero),
+    array_remove(ARRAY[
+      CASE WHEN coalesce(t.net_weight, t.load_weight, p.net, t.net_weight_reception, cb.net) IS NULL THEN 'sans_pesee' END,
+      CASE WHEN bs.base IS NULL THEN 'base_absente' END,
+      CASE WHEN coalesce(t.net_weight, t.load_weight) > 0 AND rv.recu IS NOT NULL
+        AND abs(rv.recu - coalesce(t.net_weight, t.load_weight)) / coalesce(t.net_weight, t.load_weight) * 100
+          > r.tolerance_ecart_pct THEN 'ecart_hors_tolerance' END,
+      CASE WHEN p.trip_id IS NULL AND fr.ticket IS NULL THEN 'sans_ticket_cbg' END,
+      CASE WHEN p.est_rectifie THEN 'ticket_rectifie' END,
+      -- m4 : ticket KOGON ou valeur facturee au-dessus de la capacite du camion.
+      CASE WHEN veh.capacity_tonnes > 0 AND (p.net > veh.capacity_tonnes OR bs.base > veh.capacity_tonnes) THEN 'net_superieur_capacite' END,
+      CASE WHEN t.etat = 'DISPUTED' THEN 'litige' END,
+      CASE WHEN t.etat = 'REJECTED' THEN 'rejet' END,
+      CASE WHEN r.base_tonnage = 'accepte' AND t.etat = 'DELIVERED' THEN 'non_accepte' END,
+      CASE WHEN coalesce(p.ticket, fr.ticket, tk.ticket) IS NOT NULL AND EXISTS (
+        SELECT 1 FROM public.trip_events e2 WHERE e2.donnees ? 'ticket'
+          AND upper(btrim(e2.donnees ->> 'ticket')) = upper(btrim(coalesce(p.ticket, fr.ticket, tk.ticket))) AND e2.trip_id <> t.id) THEN 'ticket_double' END,
+      -- D-148 (I4) : FR validee du cycle (avec ou sans ticket) ou absence justifiee.
+      CASE WHEN fi.fiche IS NULL AND fr.numero IS NULL AND frv.numero IS NULL AND ag.numero IS NULL
+        AND ja.statut IS DISTINCT FROM 'justifiee' THEN 'sans_fiche' END,
+      -- D-148 (I1) : voyage accepte par un rapprochement, tonnage accepte different
+      -- du tonnage de base actuel : jamais retire en silence, decision requise.
+      CASE WHEN t.etat IN ('ACCEPTED', 'CLOSED') AND acc.par_rapprochement
+        AND t.accepted_tonnage IS DISTINCT FROM bs.base THEN 'acceptation_ecart' END,
+      -- D-081 : deux sources. Sans ligne du releve officiel : signale, jamais confondu.
+      CASE WHEN (p.trip_id IS NOT NULL OR fr.ticket IS NOT NULL OR ag.ticket IS NOT NULL) AND coalesce(cb.nombre, 0) = 0 THEN 'sans_releve_cbg' END,
+      CASE WHEN cb.nombre > 1 THEN 'releve_cbg_ambigu' END,
+      CASE WHEN cb.nombre >= 1 AND cb.non_rapproche THEN 'releve_non_rapproche' END,
+      CASE WHEN cb.net IS NOT NULL AND coalesce(p.net, ag.net) IS NOT NULL
+        AND NOT public.ecart_dans_tolerance(cb.net - coalesce(p.net, ag.net), cb.net, tol.tolerance_t, tol.tolerance_pct) THEN 'ecart_releve_cbg' END,
+      CASE WHEN EXISTS (SELECT 1 FROM public.anomalies_pesee ap
+                         WHERE (ap.trip_id = t.id OR t.id = ANY (ap.trips_concernes)) AND ap.statut <> 'cloturee') THEN 'anomalie_pesee_ouverte' END
+    ], NULL), p.brut, p.tare, p.document_ref, coalesce(p.est_rectifie, false), cb.ligne_id
+  FROM public.trips t
+  LEFT JOIN public.vehicles veh ON veh.id = t.vehicle_id
+  LEFT JOIN public.v_tickets_pesee_cbg_effectifs p ON p.trip_id = t.id
+  -- D-138 : numero de ticket note sur une FR validee (aucune pesee KOGON) ;
+  -- le poids vient de la ligne du releve officiel CBG de meme ticket.
+  LEFT JOIN LATERAL (
+    SELECT fl.ticket_cbg AS ticket, fx.numero FROM public.fiches_rotations_lignes fl
+      JOIN public.fiches_terrain fx ON fx.id = fl.fiche_id AND fx.etat IN ('validee', 'archivee')
+     WHERE fl.trip_id = t.id AND fl.ticket_cbg IS NOT NULL AND public.fiche_ligne_socle(fl.etapes)
+     ORDER BY fx.valide_le DESC NULLS LAST, fx.numero LIMIT 1) fr ON true
+  -- D-148 (I4) : FR validee couvrant le voyage, meme sans numero de ticket.
+  LEFT JOIN LATERAL (
+    SELECT fx.numero FROM public.fiches_rotations_lignes fl
+      JOIN public.fiches_terrain fx ON fx.id = fl.fiche_id AND fx.type = 'rotations' AND fx.etat IN ('validee', 'archivee')
+     WHERE fl.trip_id = t.id
+     ORDER BY fx.valide_le DESC NULLS LAST, fx.numero LIMIT 1) frv ON true
+  -- D-148 (I4) : derniere justification d'absence de fiche (justifiee ou retiree).
+  LEFT JOIN LATERAL (
+    SELECT j.statut FROM public.justifications_absence_fiche j
+     WHERE j.trip_id = t.id ORDER BY j.rang DESC LIMIT 1) ja ON true
+  -- D-148 (I1) : acceptation issue d'une decision de rapprochement.
+  LEFT JOIN LATERAL (
+    SELECT EXISTS (SELECT 1 FROM public.trip_events e
+                    WHERE e.trip_id = t.id AND e.etat_apres = 'ACCEPTED'
+                      AND e.donnees ? 'ligne_reconciliation') AS par_rapprochement) acc ON true
+  -- D-145 : releve de l'agent KOGON en vigueur (FCBG validee) de la rotation,
+  -- ou du ticket de la FR validee.
+  LEFT JOIN LATERAL (
+    SELECT k.ticket, coalesce(k.net, k.brut - k.tare) AS net, fp.numero FROM public.v_releves_terrain_kogon_effectifs k
+      JOIN public.v_pesees_agent pa ON pa.releve_kogon_id = k.id OR pa.releve_en_vigueur_id = k.id
+      JOIN public.fiches_terrain fp ON fp.id = pa.fiche_id
+     WHERE k.trip_id = t.id OR (fr.ticket IS NOT NULL AND upper(btrim(k.ticket)) = upper(btrim(fr.ticket)))
+     ORDER BY k.saisi_le DESC LIMIT 1) ag ON true
+  -- Ligne(s) du releve officiel CBG portant le meme ticket : une seule valeur retenue,
+  -- plusieurs valeurs differentes = ambigu (aucune choisie).
+  LEFT JOIN LATERAL (
+    SELECT count(DISTINCT coalesce(l.net, l.brut - l.tare))::integer AS nombre,
+           CASE WHEN count(DISTINCT coalesce(l.net, l.brut - l.tare)) = 1 THEN min(coalesce(l.net, l.brut - l.tare)) END AS net,
+           CASE WHEN count(DISTINCT coalesce(l.net, l.brut - l.tare)) = 1
+                THEN (array_agg(l.id ORDER BY rc.importe_le DESC, l.rang))[1] END AS ligne_id,
+           coalesce(bool_or(rc.rapproche_pesees_le IS NULL), false) AS non_rapproche
+      FROM public.releves_cbg_lignes l JOIN public.releves_cbg rc ON rc.id = l.releve_id AND rc.statut <> 'annule'
+     WHERE coalesce(p.ticket, fr.ticket, ag.ticket) IS NOT NULL AND upper(btrim(l.ticket)) = upper(btrim(coalesce(p.ticket, fr.ticket, ag.ticket)))
+       AND coalesce(l.net, l.brut - l.tare) > 0 AND coalesce(l.brut, 1) > 0 AND coalesce(l.tare, 0) >= 0) cb ON true
+  LEFT JOIN LATERAL (SELECT CASE WHEN cb.nombre > 1 THEN NULL ELSE coalesce(cb.net, p.net, t.net_weight_reception) END AS recu) rv ON true
+  LEFT JOIN LATERAL (SELECT CASE r.base_tonnage WHEN 'accepte' THEN t.accepted_tonnage WHEN 'recu' THEN rv.recu
+                                ELSE coalesce(t.net_weight, t.load_weight) END AS base) bs ON true
+  LEFT JOIN LATERAL (SELECT * FROM public.tolerance_pesee_applicable(t.arrival_site_id)) tol ON true
+  LEFT JOIN LATERAL (
+    SELECT e.donnees ->> 'ticket' AS ticket FROM public.trip_events e
+    WHERE e.trip_id = t.id AND e.etat_apres = 'WEIGHED_IN' AND e.donnees ? 'ticket'
+    ORDER BY e.survenu_le DESC LIMIT 1) tk ON true
+  LEFT JOIN LATERAL (
+    SELECT coalesce(e.donnees ->> 'fiche', substring(e.note FROM 'Fiche ([A-Z]{2}-\d{6}-\d+)')) AS fiche
+    FROM public.trip_events e WHERE e.trip_id = t.id AND (e.donnees ? 'fiche' OR e.note LIKE 'Fiche %')
+    ORDER BY e.survenu_le LIMIT 1) fi ON true
+  WHERE t.planned_date BETWEEN r.periode_debut AND r.periode_fin
+    AND t.etat IN ('DELIVERED', 'ACCEPTED', 'CLOSED', 'DISPUTED', 'REJECTED')
+    AND (r.site_depart_id IS NULL OR t.departure_site_id = r.site_depart_id)
+    AND (r.site_arrivee_id IS NULL OR t.arrival_site_id = r.site_arrivee_id);
+  DELETE FROM public.reconciliation_lignes l WHERE l.reconciliation_id = r.id
+    AND NOT EXISTS (SELECT 1 FROM pg_temp.calcul_reconciliation c WHERE c.trip_id = l.trip_id);
+  INSERT INTO public.reconciliation_lignes (reconciliation_id, trip_id, reference, date_voyage, vehicle_id, etat,
+    tonnage_charge, tonnage_recu, tonnage_accepte, tonnage_kogon, tonnage_cbg, tonnage_base, ticket, fiche, anomalies,
+    ticket_brut, ticket_tare, ticket_document_ref, ticket_rectifie, releve_cbg_ligne_id)
+  SELECT reconciliation_id, trip_id, reference, date_voyage, vehicle_id, etat, tonnage_charge, tonnage_recu,
+    tonnage_accepte, tonnage_kogon, tonnage_cbg, tonnage_base, ticket, fiche, anomalies,
+    ticket_brut, ticket_tare, ticket_document_ref, ticket_rectifie, releve_cbg_ligne_id
+  FROM pg_temp.calcul_reconciliation
+  ON CONFLICT (reconciliation_id, trip_id) DO UPDATE SET
+    reference = EXCLUDED.reference, date_voyage = EXCLUDED.date_voyage, vehicle_id = EXCLUDED.vehicle_id,
+    etat = EXCLUDED.etat, tonnage_charge = EXCLUDED.tonnage_charge, tonnage_recu = EXCLUDED.tonnage_recu,
+    tonnage_accepte = EXCLUDED.tonnage_accepte, tonnage_kogon = EXCLUDED.tonnage_kogon, tonnage_cbg = EXCLUDED.tonnage_cbg,
+    tonnage_base = EXCLUDED.tonnage_base, ticket = EXCLUDED.ticket, fiche = EXCLUDED.fiche, anomalies = EXCLUDED.anomalies,
+    ticket_brut = EXCLUDED.ticket_brut, ticket_tare = EXCLUDED.ticket_tare,
+    ticket_document_ref = EXCLUDED.ticket_document_ref, ticket_rectifie = EXCLUDED.ticket_rectifie,
+    releve_cbg_ligne_id = EXCLUDED.releve_cbg_ligne_id,
+    -- Repris de J1 final (20261121160000), etendu (M1) : une decision
+    -- « facturable » perimee est invalidee, la ligne repasse a examiner.
+    decision = CASE WHEN reconciliation_lignes.decision = 'facturable' AND public.decision_facturable_perimee(reconciliation_lignes.anomalies, EXCLUDED.anomalies, reconciliation_lignes.tonnage_base, EXCLUDED.tonnage_base)
+      THEN NULL ELSE reconciliation_lignes.decision END,
+    motif_decision = CASE WHEN reconciliation_lignes.decision = 'facturable' AND public.decision_facturable_perimee(reconciliation_lignes.anomalies, EXCLUDED.anomalies, reconciliation_lignes.tonnage_base, EXCLUDED.tonnage_base)
+      THEN NULL ELSE reconciliation_lignes.motif_decision END,
+    decide_par = CASE WHEN reconciliation_lignes.decision = 'facturable' AND public.decision_facturable_perimee(reconciliation_lignes.anomalies, EXCLUDED.anomalies, reconciliation_lignes.tonnage_base, EXCLUDED.tonnage_base)
+      THEN NULL ELSE reconciliation_lignes.decide_par END,
+    decide_le = CASE WHEN reconciliation_lignes.decision = 'facturable' AND public.decision_facturable_perimee(reconciliation_lignes.anomalies, EXCLUDED.anomalies, reconciliation_lignes.tonnage_base, EXCLUDED.tonnage_base)
+      THEN NULL ELSE reconciliation_lignes.decide_le END;
+  SELECT count(*) INTO n FROM public.reconciliation_lignes WHERE reconciliation_id = r.id;
+  UPDATE public.reconciliations SET actualisee_le = now() WHERE id = r.id;
+  RETURN n;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.cloturer_reconciliation(p_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_attente integer;
+  v_interdites integer;
+BEGIN
+  -- D-226 : garde de site (reconciliation cloturee) ; meme refus pour une piece
+  -- inexistante ou d'un autre site (ni existence ni montant reveles).
+  PERFORM public.exiger_perimetre_piece(public.reconciliation_id_site_permise(p_id));
+  PERFORM public.actualiser_reconciliation(p_id);
+  SELECT count(*) INTO v_attente FROM public.reconciliation_lignes
+  WHERE reconciliation_id = p_id AND public.statut_ligne(decision, anomalies) = 'a_examiner';
+  IF v_attente > 0 THEN
+    RAISE EXCEPTION '% ligne(s) a examiner : decider avant de cloturer', v_attente USING ERRCODE = '22023';
+  END IF;
+  SELECT count(*) INTO v_interdites FROM public.reconciliation_lignes l
+  WHERE l.reconciliation_id = p_id AND public.statut_ligne(l.decision, l.anomalies) = 'facturable'
+    AND (public.ligne_non_forcable(l.anomalies)
+         OR (coalesce(l.anomalies @> ARRAY['ticket_rectifie'], false)
+             AND (l.decision_rectification_id IS DISTINCT FROM public.derniere_rectification_ticket(l.trip_id)
+                  OR EXISTS (SELECT 1 FROM public.rectifications_tickets_pesee_cbg r
+                               JOIN public.tickets_pesee_cbg t ON t.id = r.ticket_id
+                              WHERE t.trip_id = l.trip_id AND r.corrige_par IS NOT DISTINCT FROM l.decide_par))));
+  IF v_interdites > 0 THEN
+    RAISE EXCEPTION '% ligne(s) facturable(s) avec une anomalie non forcable : rectifier ou exclure avant de cloturer', v_interdites
+      USING ERRCODE = '22023';
+  END IF;
+  UPDATE public.reconciliations r SET statut = 'cloturee', cloturee_par = auth.uid(), cloturee_le = now(),
+    tonnage_facturable = (SELECT coalesce(sum(tonnage_base), 0) FROM public.reconciliation_lignes
+                          WHERE reconciliation_id = p_id AND public.statut_ligne(decision, anomalies) = 'facturable'),
+    voyages_facturables = (SELECT count(*) FROM public.reconciliation_lignes
+                           WHERE reconciliation_id = p_id AND public.statut_ligne(decision, anomalies) = 'facturable')
+  WHERE r.id = p_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.decider_ligne_reconciliation(p_ligne_id uuid, p_decision text, p_motif text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE l public.reconciliation_lignes; e public.v_tickets_pesee_cbg_effectifs; v_rect uuid;
+  v_base text; v_etat text; v_dernier timestamptz;
+BEGIN
+  -- D-226 : garde de site (reconciliation de la ligne decidee) ; meme refus pour une piece
+  -- inexistante ou d'un autre site (ni existence ni montant reveles).
+  PERFORM public.exiger_perimetre_piece(public.reconciliation_id_site_permise((SELECT rl.reconciliation_id FROM public.reconciliation_lignes rl WHERE rl.id = p_ligne_id)));
+  IF NOT public.has_module_write('invoices') THEN
+    RAISE EXCEPTION 'Droit d''ecriture sur la facturation requis' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO l FROM public.reconciliation_lignes WHERE id = p_ligne_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Ligne introuvable' USING ERRCODE = 'P0002'; END IF;
+  IF (SELECT statut FROM public.reconciliations WHERE id = l.reconciliation_id) <> 'ouverte' THEN
+    RAISE EXCEPTION 'Reconciliation cloturee' USING ERRCODE = '22023';
+  END IF;
+  IF p_decision IS NOT NULL AND nullif(btrim(coalesce(p_motif, '')), '') IS NULL THEN
+    RAISE EXCEPTION 'Motif obligatoire pour une decision' USING ERRCODE = '22023';
+  END IF;
+  IF p_decision = 'facturable' AND l.tonnage_base IS NULL THEN
+    RAISE EXCEPTION 'Tonnage de base absent : corriger le voyage puis actualiser' USING ERRCODE = '22023';
+  END IF;
+  IF p_decision = 'facturable' AND public.ligne_non_forcable(l.anomalies) THEN
+    RAISE EXCEPTION 'Anomalies a examiner avant de declarer la ligne facturable' USING ERRCODE = '22023';
+  END IF;
+  IF p_decision = 'facturable' AND coalesce(l.anomalies @> ARRAY['ticket_rectifie'], false) THEN
+    IF NOT (public.has_module_approve('invoices') OR public.is_admin()) THEN
+      RAISE EXCEPTION 'Ticket CBG rectifie : la facturation est decidee par un approbateur de la facturation (D-082)'
+        USING ERRCODE = '42501';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.rectifications_tickets_pesee_cbg r
+                 JOIN public.tickets_pesee_cbg t ON t.id = r.ticket_id
+                WHERE t.trip_id = l.trip_id
+                  AND (r.corrige_par IS NULL
+                       OR public.separation_violee(r.corrige_par, 'invoices', 'trips', r.corrige_le)
+                       OR public.separation_violee(r.corrige_par, 'invoices', 'invoices', r.corrige_le))) THEN
+      RAISE EXCEPTION 'Ticket CBG rectifie : la decision revient a un approbateur distinct de l''auteur de la rectification et hors de ses delegations'
+        USING ERRCODE = '42501';
+    END IF;
+    v_rect := public.derniere_rectification_ticket(l.trip_id);
+    SELECT * INTO e FROM public.v_tickets_pesee_cbg_effectifs WHERE trip_id = l.trip_id;
+    IF v_rect IS NULL OR e.ticket IS DISTINCT FROM l.ticket OR e.brut IS DISTINCT FROM l.ticket_brut
+       OR e.tare IS DISTINCT FROM l.ticket_tare THEN
+      RAISE EXCEPTION 'Ticket CBG modifie depuis la derniere actualisation : actualiser la reconciliation avant de decider'
+        USING ERRCODE = '22023';
+    END IF;
+  END IF;
+  UPDATE public.reconciliation_lignes SET decision = p_decision,
+    motif_decision = CASE WHEN p_decision IS NULL THEN NULL ELSE btrim(p_motif) END,
+    decide_par = auth.uid(), decide_le = now(),
+    decision_rectification_id = CASE WHEN p_decision = 'facturable' THEN v_rect END
+  WHERE id = p_ligne_id;
+  -- D-148 (I1, D-142 decision 1, D-151) : la decision « facturable » est
+  -- l'acceptation des tonnes. Base « recu » seulement (net CBG) ; un voyage
+  -- deja accepte ou cloture n'est pas modifie ; « exclue » n'accepte rien.
+  SELECT base_tonnage INTO v_base FROM public.reconciliations WHERE id = l.reconciliation_id;
+  IF p_decision = 'facturable' AND v_base = 'recu' THEN
+    SELECT etat INTO v_etat FROM public.trips WHERE id = l.trip_id FOR UPDATE;
+    IF v_etat = 'DELIVERED' THEN
+      SELECT max(survenu_le) INTO v_dernier FROM public.trip_events
+       WHERE trip_id = l.trip_id AND etat_avant IS NOT NULL;
+      PERFORM set_config('sigtb.acceptation_rapprochement', 'on', true);
+      PERFORM public.avancer_voyage(l.trip_id, 'ACCEPTED', greatest(now(), coalesce(v_dernier, now())),
+        'Tonnage accepte par la decision de rapprochement : ' || btrim(p_motif),
+        jsonb_build_object('accepte', l.tonnage_base, 'ligne_reconciliation', l.id,
+                           'reconciliation', l.reconciliation_id));
+      PERFORM set_config('sigtb.acceptation_rapprochement', 'off', true);
+    END IF;
+  END IF;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.saisir_facture_fournisseur(p_contrat_id uuid, p_numero text, p_date date, p_debut date, p_fin date, p_montant_ht numeric, p_lignes jsonb, p_montant_ttc numeric DEFAULT NULL::numeric, p_note text DEFAULT NULL::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  c public.contrats;
+  v_numero text := nullif(btrim(coalesce(p_numero, '')), '');
+  v_id uuid;
+  l jsonb;
+  v_montant numeric;
+BEGIN
+  -- D-226 : garde de site (facture Neemba : camions communs a tous les sites, aucun rattachement fiable a un site (PR #225) : profil global) ; meme refus pour une piece
+  -- inexistante ou d'un autre site (ni existence ni montant reveles).
+  PERFORM public.exiger_perimetre_piece(public.site_permis(NULL));
+  IF NOT (public.has_module_write('contracts') OR public.is_admin()) THEN
+    RAISE EXCEPTION 'Droit d''ecriture sur les contrats requis' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO c FROM public.contrats WHERE id = p_contrat_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Contrat introuvable' USING ERRCODE = 'P0002'; END IF;
+  IF c.nature = 'client' THEN
+    RAISE EXCEPTION 'Une facture de loueur se rattache a un contrat de location ou autre, pas a un contrat client' USING ERRCODE = '22023';
+  END IF;
+  IF v_numero IS NULL OR p_date IS NULL OR p_debut IS NULL OR p_fin IS NULL OR p_fin < p_debut THEN
+    RAISE EXCEPTION 'Numero, date et periode coherente requis' USING ERRCODE = '22023';
+  END IF;
+  IF p_date > current_date THEN
+    RAISE EXCEPTION 'Date de facture dans le futur' USING ERRCODE = '22023';
+  END IF;
+  IF p_montant_ht IS NULL OR p_montant_ht < 0 OR (p_montant_ttc IS NOT NULL AND p_montant_ttc < 0) THEN
+    RAISE EXCEPTION 'Montant HT requis et positif' USING ERRCODE = '22023';
+  END IF;
+  IF jsonb_typeof(p_lignes) IS DISTINCT FROM 'array' OR jsonb_array_length(p_lignes) = 0 THEN
+    RAISE EXCEPTION 'Au moins une ligne de facture requise' USING ERRCODE = '22023';
+  END IF;
+  -- Le franc guineen n'a pas de subdivision : montant decimal refuse,
+  -- jamais arrondi.
+  IF c.devise = 'GNF' AND (p_montant_ht <> trunc(p_montant_ht) OR p_montant_ttc <> trunc(p_montant_ttc)) THEN
+    RAISE EXCEPTION 'Montant en GNF sans decimales attendu (en-tete HT ou TTC) : aucun arrondi n''est applique' USING ERRCODE = '22023';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.factures_fournisseur f WHERE f.contrat_id = p_contrat_id
+               AND upper(btrim(f.numero_fournisseur)) = upper(v_numero)) THEN
+    RAISE EXCEPTION 'Ce numero de facture existe deja pour ce contrat' USING ERRCODE = '23505';
+  END IF;
+  INSERT INTO public.factures_fournisseur (contrat_id, numero_fournisseur, date_facture, periode_debut, periode_fin,
+    devise, montant_ht_facture, montant_ttc_facture, saisie_par, note)
+  VALUES (p_contrat_id, v_numero, p_date, p_debut, p_fin, c.devise, p_montant_ht, p_montant_ttc, auth.uid(),
+    nullif(btrim(coalesce(p_note, '')), ''))
+  RETURNING id INTO v_id;
+  FOR l IN SELECT x FROM jsonb_array_elements(p_lignes) AS t(x) LOOP
+    v_montant := (l ->> 'montant_facture')::numeric;
+    IF v_montant IS NULL OR v_montant < 0 THEN
+      RAISE EXCEPTION 'Chaque ligne demande un montant positif' USING ERRCODE = '22023';
+    END IF;
+    IF c.devise = 'GNF' AND v_montant <> trunc(v_montant) THEN
+      RAISE EXCEPTION 'Montant de ligne en GNF sans decimales attendu (%) : aucun arrondi n''est applique', v_montant USING ERRCODE = '22023';
+    END IF;
+    IF nullif(btrim(coalesce(l ->> 'libelle', '')), '') IS NULL AND nullif(l ->> 'vehicle_id', '') IS NULL THEN
+      RAISE EXCEPTION 'Chaque ligne demande un engin ou un libelle' USING ERRCODE = '22023';
+    END IF;
+    INSERT INTO public.factures_fournisseur_lignes (facture_id, vehicle_id, libelle, categorie_materiel,
+      quantite_facturee, unite_facturee, taux_facture, montant_facture)
+    VALUES (v_id, nullif(l ->> 'vehicle_id', '')::uuid,
+      coalesce(nullif(btrim(coalesce(l ->> 'libelle', '')), ''), 'Ligne'),
+      nullif(btrim(coalesce(l ->> 'categorie_materiel', '')), ''),
+      (l ->> 'quantite_facturee')::numeric, nullif(l ->> 'unite_facturee', ''),
+      (l ->> 'taux_facture')::numeric, v_montant);
+  END LOOP;
+  INSERT INTO public.journal_contrats (table_cible, ligne_id, contrat_id, action, avant, apres, auteur)
+  SELECT 'factures_fournisseur', v_id, p_contrat_id, 'INSERT', NULL,
+    to_jsonb(f) || jsonb_build_object('lignes', (SELECT jsonb_agg(to_jsonb(x)) FROM public.factures_fournisseur_lignes x WHERE x.facture_id = v_id)),
+    auth.uid()
+  FROM public.factures_fournisseur f WHERE f.id = v_id;
+  RETURN v_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.cloturer_rotations_facture(p_facture uuid, p_motif text DEFAULT NULL::text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  f public.factures; t record; n integer := 0; v_dernier timestamptz;
+  v_motif text := nullif(btrim(coalesce(p_motif, '')), '');
+BEGIN
+  -- D-226 : garde de site (facture du perimetre ou ayant un voyage du perimetre ; les voyages restent clos site par site) ; meme refus pour une piece
+  -- inexistante ou d'un autre site (ni existence ni montant reveles).
+  PERFORM public.exiger_perimetre_piece(public.site_permis(NULL) OR public.facture_site_permise(p_facture) OR EXISTS (SELECT 1 FROM public.factures fx JOIN public.reconciliation_lignes rl ON rl.reconciliation_id = fx.reconciliation_id JOIN public.trips tv ON tv.id = rl.trip_id WHERE fx.id = p_facture AND (public.site_permis(tv.departure_site_id) OR public.site_permis(tv.arrival_site_id))));
+  IF NOT (public.has_module_write('invoices') OR public.is_admin()) THEN
+    RAISE EXCEPTION 'Droit d''ecriture sur la facturation requis pour cloturer les rotations d''une facture' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO f FROM public.factures WHERE id = p_facture;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Facture introuvable' USING ERRCODE = 'P0002'; END IF;
+  IF f.type <> 'facture' OR f.statut <> 'emise' OR f.reconciliation_id IS NULL THEN
+    RAISE EXCEPTION 'Seule une facture emise issue d''une reconciliation cloture ses rotations (facture %, etat %)',
+      coalesce(f.numero, 'sans numero'), f.statut USING ERRCODE = '22023';
+  END IF;
+  FOR t IN
+    SELECT v.id, v.etat
+      FROM public.reconciliation_lignes l
+      JOIN public.trips v ON v.id = l.trip_id
+     WHERE l.reconciliation_id = f.reconciliation_id
+       AND public.statut_ligne(l.decision, l.anomalies) = 'facturable'
+       AND v.etat = 'ACCEPTED'
+       AND (public.site_permis(v.departure_site_id) OR public.site_permis(v.arrival_site_id))
+     ORDER BY v.planned_date, v.reference
+       FOR UPDATE OF v
+  LOOP
+    SELECT max(e.survenu_le) INTO v_dernier FROM public.trip_events e WHERE e.trip_id = t.id AND e.etat_avant IS NOT NULL;
+    PERFORM set_config('sigtb.transition_voyage', 'on', true);
+    UPDATE public.trips SET etat = 'CLOSED', etat_modifie_le = now() WHERE id = t.id;
+    INSERT INTO public.trip_events (trip_id, etat_avant, etat_apres, survenu_le, auteur, note, donnees)
+    VALUES (t.id, 'ACCEPTED', 'CLOSED', greatest(now(), coalesce(v_dernier, now())), auth.uid(),
+            coalesce(v_motif, 'Cloture apres emission de la facture ' || f.numero),
+            jsonb_build_object('cloture_groupee', true));
+    PERFORM set_config('sigtb.transition_voyage', 'off', true);
+    n := n + 1;
+  END LOOP;
+  RETURN n;
 END;
 $function$;
