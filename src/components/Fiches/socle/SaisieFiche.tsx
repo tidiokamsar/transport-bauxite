@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Save, ScanLine } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
+import { offlineManager, saisirHorsLigne } from '../../../lib/offline';
 import { CHAMP_FENETRE } from '../../ui/Fenetre';
 import { Panneau, SansDonnees } from '../../ui/Panneau';
 import { ListePieces } from '../../ui/PiecesJointes';
@@ -247,12 +248,25 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
     const illisible = !generique && remplies.some((l) => colonnes.some((c) => c.type === 'heure' && (l[c.cle] ?? '').trim() && !heureVersIso(f.date_fiche, l[c.cle], f.shift_debut)));
     if (illisible) { setErreur('Heure illisible : format HH:MM.'); return; }
     setOccupe(true); setErreur('');
-    const { data, error } = await supabase.rpc(saisie.rpc, {
+    const args = {
       p_fiche_id: f.id, p_lignes, p_observations: observations.trim() || null, p_motif: motif.trim() || null, p_version: f.version,
       ...(f.type === 'carburant' ? { p_entete: entete } : {}),
       ...(generique ? { p_entete } : {}),
       ...(f.type === 'collecte_tickets' ? { p_entete } : {}),
-    });
+    };
+    // D-230 : FR, FCBG et fiches du moteur generique passent par la file hors ligne
+    // (liste blanche serveur) ; en file, la saisie n'est jamais presentee comme recue.
+    if (offlineManager.estAutorisee(saisie.rpc)) {
+      const r = await saisirHorsLigne(saisie.rpc, args);
+      setOccupe(false);
+      if (r.file) { setMessage(`Fiche ${f.numero} : ${r.error?.message ?? 'en attente de synchronisation'} Suivi : Mon compte, Saisies hors connexion.`); return; }
+      if (r.error) { setErreur(r.error.message); return; }
+      const ecarts = (r.data as { ecarts: number }).ecarts;
+      setMessage(`Fiche ${f.numero} saisie : ${ecarts} écart(s) au contrôle. Elle ne compte qu'après validation par une autre personne.`);
+      await recharger();
+      return;
+    }
+    const { data, error } = await supabase.rpc(saisie.rpc, args);
     setOccupe(false);
     if (error) { setErreur(error.message); return; }
     const n = (data as { ecarts: number }).ecarts;

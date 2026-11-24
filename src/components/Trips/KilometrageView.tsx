@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Gauge, PenLine, Plus, Printer, RefreshCw, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { saisirHorsLigne } from '../../lib/offline';
 import { useAuth } from '../../contexts/AuthContext';
 import { exportToCSV } from '../../lib/exports';
 import { formatNombre } from '../Dashboard/indicateurs';
@@ -109,11 +110,20 @@ const KilometrageVoyages = () => {
     setOuvert({ type: 'validation', voyage: v });
     setChamps({ charge: m.charge?.toString() ?? ref?.distance_km?.toString() ?? '', retour: m.retour?.toString() ?? '', declaree: '', motif: '' });
   };
-  const saisirReleve = (v: Voyage, moment: MomentReleve) => executer(() => supabase.rpc('saisir_releve_compteur', {
-    p_vehicle_id: v.vehicle_id, p_trip_id: v.id, p_moment: moment, p_valeur: nombre(champs[moment] ?? ''),
-    p_quand: new Date(champs[`${moment}_quand`] || champs.quand).toISOString(), p_source: champs.source || 'fiche',
-    p_reference: champs.reference?.trim() || null,
-  }), 'Relevé enregistré.');
+  // D-230 : le releve passe par la file hors ligne (liste blanche) ; en file, il n'est pas presente comme enregistre.
+  const saisirReleve = async (v: Voyage, moment: MomentReleve) => {
+    setBusy(true); setErreur(''); setMessage('');
+    const r = await saisirHorsLigne('saisir_releve_compteur', {
+      p_vehicle_id: v.vehicle_id, p_trip_id: v.id, p_moment: moment, p_valeur: nombre(champs[moment] ?? ''),
+      p_quand: new Date(champs[`${moment}_quand`] || champs.quand).toISOString(), p_source: champs.source || 'fiche',
+      p_reference: champs.reference?.trim() || null,
+    });
+    setBusy(false);
+    if (r.file) { setMessage(r.error?.message ?? 'Relevé en attente de synchronisation (non validé).'); return false; }
+    if (r.error) { setErreur(r.error.message); return false; }
+    setMessage('Relevé enregistré.'); await charger();
+    return true;
+  };
   const corriger = (r: Releve) => {
     const valeur = window.prompt('Nouvelle valeur du compteur (km)', String(r.valeur_km));
     if (valeur === null) return;
