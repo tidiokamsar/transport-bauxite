@@ -342,10 +342,10 @@ END $$;
 SELECT pg_temp.agir(pg_temp.a(4));
 SELECT public.planifier_poste(current_date + x.n, pg_temp.sh(x.sh), pg_temp.s(x.site), pg_temp.a(4),
          'Plan de poste (exemple) : ' || x.cam || ' camions, vitesse 40 km/h en charge')
-  FROM (VALUES (0, 1, 1, 6), (0, 1, 2, 4), (0, 2, 1, 3), (1, 1, 1, 6), (1, 1, 2, 4), (1, 2, 1, 4)) x(n, sh, site, cam);
+  FROM generate_series(0, 7) j, LATERAL (VALUES (j, 1, 1, 6), (j, 1, 2, 4), (j, 2, 1, 4)) x(n, sh, site, cam);
 SELECT public.definir_objectif(current_date + x.n, pg_temp.s(x.site), pg_temp.sh(x.sh), x.cam * 2 * 38, x.cam * 2, x.cam, 1, NULL,
          'Objectif planifie (exemple)')
-  FROM (VALUES (0, 1, 1, 6), (0, 1, 2, 4), (0, 2, 1, 3), (1, 1, 1, 6), (1, 1, 2, 4), (1, 2, 1, 4)) x(n, sh, site, cam);
+  FROM generate_series(0, 7) j, LATERAL (VALUES (j, 1, 1, 6), (j, 1, 2, 4), (j, 2, 1, 4)) x(n, sh, site, cam);
 
 -- 4.1 Distances des voyages livres validees par la chargee de contrats
 --     (l'auteur des releves est le chef d'exploitation).
@@ -394,13 +394,28 @@ SELECT pg_temp.garder('inv0', public.saisir_inventaire_carburant(pg_temp.demo_id
 SELECT pg_temp.agir(pg_temp.a(1));
 SELECT public.decider_inventaire_carburant(pg_temp.v('inv0'), true, NULL);
 SELECT pg_temp.agir(pg_temp.a(6));
-SELECT pg_temp.garder('liv1', public.enregistrer_livraison_cbg('DEMO-BL-GO-S001', current_date - 15, pg_temp.s(1), 16000, 11500,
-  'Bon de livraison CBG DEMO-BL-GO-S001 (exemple)', 'Livraison gasoil (exemple)'));
-SELECT public.receptionner_livraison_cbg(pg_temp.v('liv1'), pg_temp.demo_id(268, 1), pg_temp.j(15, '10:30'), 16000, 16000, 'jauge', NULL);
-SELECT pg_temp.garder('liv2', public.enregistrer_livraison_cbg('DEMO-BL-GO-S002', current_date - 8, pg_temp.s(1), 12000, 11500,
-  'Bon de livraison CBG DEMO-BL-GO-S002 (exemple)', 'Livraison gasoil (exemple)'));
-SELECT public.receptionner_livraison_cbg(pg_temp.v('liv2'), pg_temp.demo_id(268, 1), pg_temp.j(8, '05:30'), 12000, 11950, 'jauge',
-  'Ecart de 50 L constate a la jauge (exemple)');
+-- Livraisons CBG regulieres (tous les 3 jours, prix du bon 11 500 GNF/L),
+-- receptionnees en cuve ; chaque reception est aussi tracee comme plein de
+-- cuve (fuel_transactions tank_fill, ecran Pleins : aucune fonction serveur
+-- ne l'ecrit, insertion directe etiquetee).
+CREATE TEMP TABLE livraisons_demo (n int, jours int, litres numeric, accepte numeric, liv uuid);
+INSERT INTO livraisons_demo VALUES (1, 15, 8000, 8000), (2, 12, 6000, 6000), (3, 9, 6000, 5950), (4, 6, 4000, 4000), (5, 3, 4000, 4000);
+DO $$
+DECLARE l record; v uuid;
+BEGIN
+  FOR l IN SELECT * FROM livraisons_demo ORDER BY n LOOP
+    PERFORM pg_temp.agir(pg_temp.a(6));
+    v := public.enregistrer_livraison_cbg('DEMO-BL-GO-S00' || l.n, current_date - l.jours, pg_temp.s(1), l.litres, 11500,
+      'Bon de livraison CBG DEMO-BL-GO-S00' || l.n || ' (exemple)', 'Livraison gasoil (exemple)');
+    UPDATE livraisons_demo SET liv = v WHERE n = l.n;
+    PERFORM public.receptionner_livraison_cbg(v, pg_temp.demo_id(268, 1), pg_temp.j(l.jours, '05:30'), l.litres, l.accepte, 'jauge',
+      CASE WHEN l.accepte <> l.litres THEN 'Ecart de ' || (l.litres - l.accepte) || ' L constate a la jauge (exemple)' END);
+    INSERT INTO public.fuel_transactions (id, transaction_type, transaction_date, site_id, quantity, volume_liters, unit_price, total_amount,
+                                          supplier, reference, invoice_number, notes, created_by)
+    VALUES (pg_temp.demo_id(269, l.n), 'tank_fill', current_date - l.jours, pg_temp.s(1), l.accepte, l.accepte, 11500, l.accepte * 11500,
+            'CBG (exemple)', 'DEMO-BL-GO-S00' || l.n, 'DEMO-BL-GO-S00' || l.n, 'Reception en cuve DEMO-CUVE-SGD (exemple)', pg_temp.a(6));
+  END LOOP;
+END $$;
 CREATE TEMP TABLE carburant_demo (i int, engin int, litres numeric, compteur numeric);
 INSERT INTO carburant_demo
 SELECT i, t, round(0.62 * sum(2 * dist)), min(odo0) FROM plan GROUP BY i, t
@@ -422,6 +437,11 @@ BEGIN
         FROM carburant_demo c WHERE c.i = d));
     PERFORM public.suivre_fiche(v_fiche, 'retournee', NULL, pg_temp.j(15 - d, '18:05'));
     PERFORM public.terminer_saisie_fiche(v_fiche, 'Distribution du jour (exemple)');
+    -- Fiche FC validee par une autre personne : les pleins passent au niveau « valide ».
+    PERFORM public.soumettre_fiche_controle(v_fiche, NULL);
+    PERFORM pg_temp.agir(pg_temp.a(2));
+    PERFORM public.controler_fiche(v_fiche);
+    PERFORM public.valider_fiche(v_fiche, 'Distribution controlee contre le compteur de la pompe (exemple)');
   END LOOP;
 END $$;
 SELECT pg_temp.agir(pg_temp.a(1));
@@ -429,7 +449,7 @@ SELECT public.decider_mouvement_carburant(m.id, true, NULL)
   FROM public.mouvements_carburant m WHERE m.stockage_id = pg_temp.demo_id(268, 1) AND m.statut = 'a_valider' ORDER BY m.date_mouvement;
 SELECT pg_temp.agir(pg_temp.a(6));
 SELECT pg_temp.garder('inv1', public.saisir_inventaire_carburant(pg_temp.demo_id(268, 1), pg_temp.j(1, '19:00'),
-  round((27950 - (SELECT sum(litres) FROM carburant_demo)) * 0.997), 'jauge', 'Jaugeage de fin de periode (exemple)'));
+  round(((SELECT sum(accepte) FROM livraisons_demo) - (SELECT sum(litres) FROM carburant_demo)) * 0.997), 'jauge', 'Jaugeage de fin de periode (exemple)'));
 SELECT pg_temp.agir(pg_temp.a(1));
 SELECT public.decider_inventaire_carburant(pg_temp.v('inv1'), true, 'Ecart de 0,3 % : evaporation et precision de la jauge (exemple)');
 
@@ -438,9 +458,21 @@ SELECT public.decider_inventaire_carburant(pg_temp.v('inv1'), true, 'Ecart de 0,
 SELECT pg_temp.agir(pg_temp.a(5));
 SELECT pg_temp.garder('immo1', public.declarer_immobilisation(pg_temp.e(5), pg_temp.j(10, '06:10'), 'panne', 'loueur',
   'Fuite hydraulique sur le verin de benne (exemple)', 'DEMO-NB-INT-S001'));
-SELECT public.cloturer_immobilisation(pg_temp.v('immo1'), pg_temp.j(8, '16:00'), 'Verin remplace par Neemba (exemple)');
+-- Intervention Neemba : demande, prise en charge, fin, puis remise en service
+-- validee par une autre personne (cloture l'immobilisation a l'heure de fin).
+SELECT pg_temp.garder('interv1', public.demander_intervention_loueur(pg_temp.v('immo1'), pg_temp.j(10, '06:30'), 'telephone',
+  'Remplacement du verin de benne (exemple)', 'DEMO-NB-INT-S001', 24));
+SELECT public.prendre_en_charge_intervention(pg_temp.v('interv1'), pg_temp.j(9, '08:00'), 'Technicien Neemba (exemple)');
+SELECT public.terminer_intervention(pg_temp.v('interv1'), pg_temp.j(8, '16:00'), 'Verin de benne remplace, essais de levage conformes (exemple)',
+  '[{"designation": "Verin de benne (exemple)", "quantite": 1, "fournie_par": "loueur"}]'::jsonb);
+SELECT pg_temp.agir(pg_temp.a(1));
+SELECT public.valider_remise_en_service(pg_temp.v('interv1'), true, 'Essai de levage observe (exemple)');
+SELECT pg_temp.agir(pg_temp.a(5));
 SELECT pg_temp.garder('immo2', public.declarer_immobilisation(pg_temp.e(11), pg_temp.j(3, '07:30'), 'panne', 'loueur',
   'Bruit anormal au freinage, camion arrete (exemple)', 'DEMO-NB-INT-S002'));
+SELECT pg_temp.garder('interv2', public.demander_intervention_loueur(pg_temp.v('immo2'), pg_temp.j(3, '08:00'), 'telephone',
+  'Controle du freinage arriere (exemple)', 'DEMO-NB-INT-S002', 48));
+SELECT public.prendre_en_charge_intervention(pg_temp.v('interv2'), pg_temp.j(2, '09:00'), 'Technicien Neemba (exemple)');
 
 /* 8. Chaine CBG semaine A (J-14 a J-8) : releve CBG importe et rapproche,
    reconciliation, facture signee et emise, avoir, encaissement partiel. */
@@ -503,6 +535,183 @@ SELECT pg_temp.garder('facture_neemba', public.saisir_facture_fournisseur(pg_tem
 SELECT public.controler_facture_fournisseur(pg_temp.v('facture_neemba'));
 SELECT public.notifier_ecart_fournisseur(pg_temp.v('facture_neemba'), current_date - 4,
   'DEMO-COURRIER-S001 : 3 h de chargeuse DEMO-RC-CHG1 non pointees (exemple)');
+
+/* 11. Autres modules, coherents avec l'exploitation ci-dessus. */
+
+-- 11.1 Achats et stock : magasin, articles, fournisseurs, deux bons de
+--      commande approuves et receptionnes (pieces d'entretien ; 124 pneus).
+INSERT INTO public.warehouses (id, name, code, warehouse_type, location, manager_name, active, site_id) VALUES
+  (pg_temp.demo_id(270, 1), 'Magasin de Sangaredi (exemple)', 'DEMO-MAG-SGD', 'main', 'Base vie du plateau P1', 'Kadiatou Keita (exemple)', true, pg_temp.s(1));
+SELECT pg_temp.agir(pg_temp.a(6));
+CREATE TEMP TABLE articles_demo (n int, code text, nom text, unite text, prix bigint, seuil int, qte int, id uuid);
+INSERT INTO articles_demo VALUES
+  (1, 'DEMO-ART-S001', 'Filtre a huile moteur (exemple)', 'piece', 185000, 6, 24),
+  (2, 'DEMO-ART-S002', 'Filtre a gasoil (exemple)', 'piece', 145000, 6, 24),
+  (3, 'DEMO-ART-S003', 'Huile moteur 15W40 (exemple)', 'litre', 42000, 100, 400),
+  (4, 'DEMO-ART-S004', 'Jeu de garnitures de frein (exemple)', 'jeu', 650000, 2, 8),
+  (5, 'DEMO-ART-S005', 'Graisse multi-usage (exemple)', 'kg', 38000, 20, 60);
+UPDATE articles_demo a SET id = public.definir_article_stock(NULL, jsonb_build_object('item_code', a.code, 'name', a.nom,
+  'unit_of_measure', a.unite, 'unit_price', a.prix, 'minimum_threshold', a.seuil), NULL);
+SELECT pg_temp.garder('frs_pieces', public.enregistrer_fournisseur('Pieces et Lubrifiants de Boke SARL (exemple)', 'parts', NULL, '+224 620 00 02 01',
+  'contact@pieces-boke.invalid', 'Zone industrielle', 'Boke', 'Guinee', NULL, NULL, '30 jours fin de mois', 'Fournisseur fictif (exemple)'));
+SELECT pg_temp.garder('frs_pneus', public.enregistrer_fournisseur('Pneumatiques de Guinee SARL (exemple)', 'parts', NULL, '+224 620 00 02 02',
+  'contact@pneus-guinee.invalid', 'Route du Niger', 'Conakry', 'Guinee', NULL, NULL, '45 jours', 'Fournisseur fictif (exemple)'));
+SELECT pg_temp.garder('bc_pieces', public.enregistrer_bon_commande(pg_temp.v('frs_pieces'), pg_temp.demo_id(270, 1),
+  (SELECT jsonb_agg(jsonb_build_object('article', id, 'designation', nom, 'quantite', qte, 'prix_unitaire', prix) ORDER BY n) FROM articles_demo),
+  NULL, current_date - 25, 0, 'Approvisionnement entretien du mois (exemple)'));
+SELECT pg_temp.garder('bc_pneus', public.enregistrer_bon_commande(pg_temp.v('frs_pneus'), pg_temp.demo_id(270, 1), jsonb_build_array(
+  jsonb_build_object('designation', 'Pneu 315/80 R22.5 tout terrain (exemple)', 'quantite', 124, 'prix_unitaire', 4200000,
+                     'pneu', jsonb_build_object('marque', 'Michelin', 'modele', 'X Works HD', 'dimension', '315/80 R22.5'))),
+  NULL, current_date - 25, 0, 'Monte complete des 12 tracteurs et 4 pneus de reserve (exemple)'));
+SELECT public.soumettre_bon_commande(pg_temp.v('bc_pieces'));
+SELECT public.soumettre_bon_commande(pg_temp.v('bc_pneus'));
+SELECT pg_temp.agir(pg_temp.a(2));
+SELECT public.decider_bon_commande(pg_temp.v('bc_pieces'), true, NULL);
+SELECT public.decider_bon_commande(pg_temp.v('bc_pneus'), true, NULL);
+SELECT pg_temp.agir(pg_temp.a(6));
+SELECT public.receptionner_bon_commande(pg_temp.v('bc_pieces'),
+  (SELECT jsonb_agg(jsonb_build_object('ligne', i.id, 'recue', i.quantity)) FROM public.purchase_order_items i WHERE i.purchase_order_id = pg_temp.v('bc_pieces')),
+  'DEMO-BL-PP-S001', pg_temp.j(25, '10:00'), 'Livraison complete (exemple)');
+SELECT public.receptionner_bon_commande(pg_temp.v('bc_pneus'),
+  (SELECT jsonb_agg(jsonb_build_object('ligne', i.id, 'recue', 124, 'pneus',
+            (SELECT jsonb_agg(jsonb_build_object('numero', 'DEMO-PN-S' || lpad(k::text, 3, '0'), 'profondeur_mm', 16)) FROM generate_series(1, 124) k)))
+     FROM public.purchase_order_items i WHERE i.purchase_order_id = pg_temp.v('bc_pneus')),
+  'DEMO-BL-PN-S001', pg_temp.j(25, '11:00'), 'Livraison complete (exemple)');
+
+-- 11.2 Pneus : un pneu par position (10 par tracteur), monte a J-24,
+--      inspecte a J-2 (profondeur, pression) ; un pneu coupe a J-6, demonte,
+--      remplace par un pneu de reserve, repare (cout).
+SELECT pg_temp.agir(pg_temp.a(5));
+CREATE TEMP TABLE positions_demo (k int, pos text);
+INSERT INTO positions_demo VALUES (1, 'AVG'), (2, 'AVD'), (3, 'AR1GE'), (4, 'AR1GI'), (5, 'AR1DI'), (6, 'AR1DE'),
+  (7, 'AR2GE'), (8, 'AR2GI'), (9, 'AR2DI'), (10, 'AR2DE');
+CREATE FUNCTION pg_temp.pneu(k int) RETURNS uuid LANGUAGE sql STABLE AS $$
+  SELECT id FROM public.tires WHERE tire_number = 'DEMO-PN-S' || lpad(k::text, 3, '0') $$;
+SELECT public.monter_pneu(pg_temp.pneu((t - 1) * 10 + p.k), pg_temp.e(t), p.pos, pg_temp.j(24, '08:00') + (t * 10 + p.k) * interval '1 minute',
+         60000 + t * 7311, 16, 8.5, 'Monte initiale (exemple)')
+  FROM generate_series(1, 12) t, positions_demo p ORDER BY t, p.k;
+SELECT public.demonter_pneu(pg_temp.pneu(21), 'Coupure du flanc sur pierre (exemple)', 'damaged', pg_temp.s(1), pg_temp.j(6, '14:00'), NULL, 12.5,
+  'Constat du chauffeur au retour de rotation (exemple)');
+SELECT public.monter_pneu(pg_temp.pneu(121), pg_temp.e(3), 'AVG', pg_temp.j(6, '14:30'), NULL, 16, 8.5, 'Pneu de reserve (exemple)');
+SELECT public.reparer_pneu(pg_temp.pneu(21), pg_temp.s(1), pg_temp.j(5, '10:00'), 350000, 'Atelier pneus de Boke (exemple)', 12.0,
+  'DEMO-REP-S001', 'Reparation du flanc par emplatre (exemple)');
+SELECT public.inspecter_pneu(pg_temp.pneu(CASE WHEN t = 3 AND p.k = 1 THEN 121 ELSE (t - 1) * 10 + p.k END),
+         pg_temp.j(2, '07:00') + (t * 10 + p.k) * interval '1 minute',
+         CASE WHEN t = 3 AND p.k = 1 THEN 15.8 ELSE 14.5 - (abs(hashtext('pn' || t || p.k)) % 15) / 10.0 END,
+         CASE WHEN t = 7 AND p.k = 4 THEN 6.9 ELSE 8.2 + (abs(hashtext('pr' || t || p.k)) % 5) / 10.0 END, NULL,
+         CASE WHEN t = 7 AND p.k = 4 THEN 'Sous-gonfle : regonfle a 8,5 bar (exemple)' ELSE 'Controle hebdomadaire (exemple)' END)
+  FROM generate_series(1, 12) t, positions_demo p ORDER BY t, p.k;
+
+-- 11.3 Maintenance : vidanges preventives (sorties de stock vers l'ordre de
+--      travail), ordre correctif ouvert sur DEMO-RC-0111 immobilise.
+DO $$
+DECLARE t int; v uuid;
+BEGIN
+  FOR t IN 1..4 LOOP
+    PERFORM pg_temp.agir(pg_temp.a(5));
+    v := public.definir_ordre_travail(NULL, jsonb_build_object('vehicle_id', pg_temp.e(t),
+      'title', 'Vidange moteur DEMO-RC-' || to_char(100 + t, 'FM0000') || ' (exemple)',
+      'description', 'Vidange et filtres a 10 000 km (exemple)', 'maintenance_type', 'preventive', 'priority', 'medium', 'workshop', 'internal',
+      'site_id', pg_temp.s(1), 'scheduled_date', current_date - 5, 'labor_hours', 3, 'notes', 'Entretien preventif (exemple)'), NULL);
+    PERFORM public.demarrer_ordre_travail(v);
+    PERFORM pg_temp.agir(pg_temp.a(6));
+    PERFORM public.mouvement_stock(a.id, 'exit', a.q, pg_temp.demo_id(270, 1), NULL, pg_temp.j(5, '09:00') + t * interval '1 hour', NULL,
+              NULL, pg_temp.e(t), v, 'Sortie pour vidange (exemple)')
+       FROM (SELECT id, CASE n WHEN 3 THEN 32 ELSE 1 END q FROM articles_demo WHERE n IN (1, 2, 3)) a;
+    PERFORM pg_temp.agir(pg_temp.a(5));
+    PERFORM public.cloturer_ordre_travail(v);
+  END LOOP;
+END $$;
+SELECT pg_temp.agir(pg_temp.a(5));
+SELECT public.definir_ordre_travail(NULL, jsonb_build_object('vehicle_id', pg_temp.e(11), 'title', 'Freinage arriere DEMO-RC-0111 (exemple)',
+  'description', 'Controle des garnitures et tambours arriere, intervention Neemba DEMO-NB-INT-S002 (exemple)', 'maintenance_type', 'corrective',
+  'priority', 'high', 'workshop', 'external', 'site_id', pg_temp.s(1), 'scheduled_date', current_date, 'notes', 'A la charge de Neemba (exemple)'), NULL);
+
+-- 11.4 RH : employes (chauffeurs, pointeurs, pompiste, magasinier, chefs de
+--      poste) et presences par poste, coherentes avec les rotations.
+SELECT pg_temp.agir(pg_temp.a(1));
+CREATE TEMP TABLE employes_demo (n int, prenom text, nom text, poste text, quart int, id uuid);
+INSERT INTO employes_demo (n, prenom, nom, poste) VALUES
+  (1, 'Abdoulaye', 'Diallo (exemple)', 'Chauffeur semi-remorque'), (2, 'Thierno', 'Bah (exemple)', 'Chauffeur semi-remorque'),
+  (3, 'Sekou', 'Camara (exemple)', 'Chauffeur semi-remorque'), (4, 'Lansana', 'Sylla (exemple)', 'Chauffeur semi-remorque'),
+  (5, 'Mohamed', 'Soumah (exemple)', 'Chauffeur semi-remorque'), (6, 'Ibrahima', 'Sow (exemple)', 'Chauffeur semi-remorque'),
+  (7, 'Amadou', 'Barry (exemple)', 'Chauffeur semi-remorque'), (8, 'Ousmane', 'Keita (exemple)', 'Chauffeur semi-remorque'),
+  (9, 'Boubacar', 'Balde (exemple)', 'Chauffeur semi-remorque'), (10, 'Alhassane', 'Conte (exemple)', 'Chauffeur semi-remorque'),
+  (11, 'Mamady', 'Kaba (exemple)', 'Chauffeur semi-remorque'), (12, 'Fode', 'Cisse (exemple)', 'Chauffeur semi-remorque'),
+  (13, 'Aboubacar', 'Fofana (exemple)', 'Chauffeur semi-remorque'), (14, 'Souleymane', 'Bangoura (exemple)', 'Chauffeur semi-remorque');
+INSERT INTO employes_demo (n, prenom, nom, poste, quart) VALUES
+  (21, 'Mariama', 'Conde (exemple)', 'Pointeur', 1), (22, 'Saidou', 'Diallo (exemple)', 'Pointeur', 2),
+  (23, 'Nfaly', 'Camara (exemple)', 'Pompiste', 1), (24, 'Hawa', 'Toure (exemple)', 'Magasinier', 1),
+  (25, 'Karamo', 'Kourouma (exemple)', 'Chef de poste', 1), (26, 'Djenabou', 'Bah (exemple)', 'Chef de poste', 2);
+UPDATE employes_demo e SET id = public.enregistrer_employe(NULL, jsonb_build_object('employee_number', 'DEMO-EMP-S' || lpad(e.n::text, 3, '0'),
+  'first_name', e.prenom, 'last_name', e.nom, 'position', e.poste, 'department', CASE WHEN e.n <= 14 THEN 'Transport' ELSE 'Exploitation' END,
+  'hire_date', (current_date - 400 - e.n * 20)::text, 'phone', '+224 620 00 03 ' || lpad(e.n::text, 2, '0'), 'site_id', pg_temp.s(1),
+  'notes', 'Employe fictif (exemple)'));
+-- Chauffeurs : presents les jours ou ils roulent ; personnel de poste : tous
+-- les jours (une absence pour maladie).
+SELECT public.enregistrer_presence(e.id, x.jour, 'present', CASE x.shift WHEN 1 THEN '05:45'::time ELSE '17:45'::time END,
+         CASE x.shift WHEN 1 THEN '18:15'::time END, 12, NULL, NULL,
+         'Present au poste ' || CASE x.shift WHEN 1 THEN 'de jour' ELSE 'de nuit' END || ' (exemple)')
+  FROM (SELECT DISTINCT jour, shift, driver FROM plan) x JOIN employes_demo e ON e.n = x.driver ORDER BY x.jour, e.n;
+SELECT public.enregistrer_presence(e.id, current_date - (15 - d), CASE WHEN e.n = 23 AND d = 9 THEN 'absent' ELSE 'present' END,
+         CASE WHEN e.n = 23 AND d = 9 THEN NULL WHEN e.quart = 1 THEN '05:45'::time ELSE '17:45'::time END,
+         CASE WHEN e.n = 23 AND d = 9 THEN NULL WHEN e.quart = 1 THEN '18:15'::time END,
+         CASE WHEN e.n = 23 AND d = 9 THEN NULL ELSE 12 END, NULL,
+         CASE WHEN e.n = 23 AND d = 9 THEN 'Malade, certificat remis (exemple)' END, 'Presence au poste (exemple)')
+  FROM employes_demo e, generate_series(1, 14) d WHERE e.n > 20 ORDER BY d, e.n;
+
+-- 11.5 HSE : trois incidents (deux analyses, un clos), inspection realisee,
+--      inspection planifiee.
+SELECT pg_temp.agir(pg_temp.a(4));
+SELECT pg_temp.garder('inc1', public.declarer_incident('presque_accident', 'minor',
+  'Croisement serre avec un engin CBG dans la descente du plateau P1 (exemple)', pg_temp.j(9, '14:20'), pg_temp.e(6), pg_temp.c(6), NULL,
+  pg_temp.s(1), 'Descente du plateau P1', NULL, NULL));
+SELECT pg_temp.garder('inc2', public.declarer_incident('materiel', 'moderate',
+  'Pneu avant gauche de DEMO-RC-0103 coupe sur une pierre (exemple)', pg_temp.j(6, '13:50'), pg_temp.e(3), pg_temp.c(3), NULL,
+  pg_temp.s(1), 'Piste P1 - N''Dangara, km 14', 350000, NULL));
+SELECT pg_temp.garder('inc3', public.declarer_incident('environnement', 'minor',
+  'Fuite d''huile hydraulique du verin de benne de DEMO-RC-0105, sol souille sur 2 m2 (exemple)', pg_temp.j(10, '06:00'), pg_temp.e(5), pg_temp.c(5), NULL,
+  pg_temp.s(1), 'Aire de stationnement P1', 150000, NULL));
+SELECT public.analyser_incident(pg_temp.v('inc1'), 'Piste trop etroite au virage du km 3, absence de zone d''evitement (exemple)', NULL);
+SELECT public.analyser_incident(pg_temp.v('inc2'), 'Pierres tombees des bennes sur la piste, pas de passage de niveleuse depuis 5 jours (exemple)', NULL);
+SELECT public.cloturer_incident(pg_temp.v('inc2'), 'Pneu repare (DEMO-REP-S001), passage de niveleuse chaque semaine (exemple)');
+SELECT pg_temp.garder('insp1', public.planifier_inspection(pg_temp.s(1), 'Inspection des pistes et merlons (exemple)', 'Ibrahima Barry (exemple)',
+  current_date - 4, 'Piste P1 - N''Dangara'));
+SELECT public.realiser_inspection(pg_temp.v('insp1'), pg_temp.j(4, '10:00'), 'Piste praticable, deux points a corriger (exemple)', jsonb_build_array(
+  jsonb_build_object('description', 'Virage du km 3 trop etroit pour le croisement (exemple)', 'gravite', 'majeur', 'localisation', 'Km 3'),
+  jsonb_build_object('description', 'Pierres sur la chaussee au km 14 (exemple)', 'gravite', 'mineur', 'localisation', 'Km 14')));
+SELECT public.planifier_inspection(pg_temp.s(2), 'Inspection du front de taille P2 (exemple)', 'Ibrahima Barry (exemple)', current_date + 3, 'Front sud');
+
+-- 11.6 Activite du jour : postes de jour ouverts (plans du 4.0), equipes,
+--      rotations en cours et voyages a affecter (Dispatch, site DEMO-P1 ou P2).
+DO $$
+DECLARE x record; v_poste uuid; v_m uuid; v uuid; t int;
+BEGIN
+  PERFORM pg_temp.agir(pg_temp.a(4));
+  FOR x IN SELECT * FROM (VALUES (1, 41), (2, 42)) y(site, loader) LOOP
+    v_poste := public.ouvrir_poste(current_date, pg_temp.sh(1), pg_temp.s(x.site), pg_temp.a(4),
+      'Consignes (exemple) : vitesse 40 km/h en charge, arrosage de la piste a 10 h et 15 h');
+    FOR t IN 1..10 LOOP
+      CONTINUE WHEN (t <= 6) <> (x.site = 1);
+      v_m := public.affecter_au_poste(v_poste, pg_temp.c(t), pg_temp.e(t));
+      PERFORM public.pointer_presence(v_m, true, NULL, NULL);
+      v := public.creer_voyage(current_date, pg_temp.s(x.site), pg_temp.s(3), pg_temp.e(t), pg_temp.c(t), pg_temp.e(x.loader), NULL,
+        pg_temp.sh(1), 'Rotation du jour (exemple)');
+      IF t IN (1, 2, 3, 7, 8) THEN
+        PERFORM public.avancer_voyage(v, 'AT_LOADING', clock_timestamp(), NULL, '{}'::jsonb);
+        PERFORM public.avancer_voyage(v, 'LOADING', clock_timestamp(), NULL, '{}'::jsonb);
+      END IF;
+      IF t IN (1, 2, 7) THEN
+        PERFORM public.avancer_voyage(v, 'LOADED', clock_timestamp(), NULL, '{}'::jsonb);
+      END IF;
+    END LOOP;
+    v_m := public.affecter_au_poste(v_poste, NULL, pg_temp.e(x.loader));
+    PERFORM public.pointer_presence(v_m, true, NULL, NULL);
+    -- Deux voyages planifies sans ressources : a affecter dans Dispatch.
+    PERFORM public.creer_voyage(current_date, pg_temp.s(x.site), pg_temp.s(3), NULL, NULL, NULL, NULL, pg_temp.sh(1),
+      'Deuxieme rotation a affecter (exemple)') FROM generate_series(1, 2);
+  END LOOP;
+END $$;
 
 /* 10. Finalisation : mecanique de charger.sql (7.x), sans plafond de lignes. */
 SET CONSTRAINTS ALL IMMEDIATE;
