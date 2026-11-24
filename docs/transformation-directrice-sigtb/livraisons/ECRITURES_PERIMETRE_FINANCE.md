@@ -46,11 +46,11 @@ Les tests financiers existants (15, 18, 19, 21, 38, 48, 61, 70, 95, 97, 111, ...
 
 | Controle | Resultat |
 |---|---|
-| `npm run typecheck` | TYPECHECK |
-| `bash scripts/ci-qualite.sh` | CIQ |
-| `npx vitest run` | VITEST |
-| E2E ecrans financiers (`E2E_PORT=5481`) | E2E |
-| `bash scripts/rejeu-migrations.sh --tests`, seul, sur une fusion locale de #223 et #224 au-dessus de `origin/main` | REJEU |
+| `npm run typecheck` | 0 erreur (baseline 0) |
+| `bash scripts/ci-qualite.sh` | 0 erreur lint, 12 avertissements (baseline 12), ordre des migrations conforme, 0 ecriture directe |
+| `npx vitest run` | 93 fichiers, 625 tests verts (2 todo) sur la fusion ; aucun changement front dans ce lot |
+| E2E ecrans financiers (`E2E_PORT=5481`) | 29 verts sur la fusion (perimetre-finance, facturation, factures-neemba, suivi-recouvrement, centre-pilotage, contrats-finance, paiements, tableau-de-bord, perimetre-site) |
+| `bash scripts/rejeu-migrations.sh --tests`, seul, sur une fusion locale de #223 et #224 au-dessus de `origin/main` | 168 migrations, 0 echec ; 115 fichiers pgTAP, 3 574 assertions, 0 echec (231 : 41, 230 : 76, 111 : 18) ; code de sortie 0. Branche seule (passe precedente) : 166 migrations, 3 488 assertions |
 
 ## 5. Points a relire
 
