@@ -3,7 +3,15 @@ import type { TeintePuce } from '../ui/Panneau';
 // HSE (D-054) : memes regles que les fonctions serveur.
 
 export type ResultatPoint = 'conforme' | 'non_conforme' | 'sans_objet';
-export interface PointControle { id: string; libelle: string; categorie: string; bloquant: boolean; ordre: number; actif: boolean }
+export interface PointControle { id: string; libelle: string; categorie: string; bloquant: boolean; ordre: number; actif: boolean; types_vehicule?: string[] | null }
+
+// D-217 : un point sans type (NULL ou liste vide) s'applique a tous les engins ; meme regle
+// que point_controle_applicable cote serveur.
+export const pointApplicable = (p: Pick<PointControle, 'types_vehicule'>, type: string | null | undefined) =>
+  !p.types_vehicule || p.types_vehicule.length === 0 || (!!type && p.types_vehicule.includes(type));
+
+export const libelleTypesPoint = (types: string[] | null | undefined, libelles: Record<string, string>) =>
+  !types || types.length === 0 ? 'Tous les engins' : types.map((t) => libelles[t] ?? t).join(', ');
 export interface Reponse { resultat: ResultatPoint | ''; observation: string }
 
 export const RESULTATS_CONTROLE: Record<string, { texte: string; teinte: TeintePuce }> = {

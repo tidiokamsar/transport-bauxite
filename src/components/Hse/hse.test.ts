@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criticite, etatEcheanceEpi, resultatControle, type PointControle } from './hse';
+import { criticite, etatEcheanceEpi, libelleTypesPoint, pointApplicable, resultatControle, type PointControle } from './hse';
 
 describe('HSE complementaire (D-068)', () => {
   it('echeance EPI : atteinte le jour meme, aucune echeance sans saisie', () => {
@@ -33,5 +33,19 @@ describe('controle avant depart (D-054)', () => {
 
   it('exige une observation pour une non-conformite', () => {
     expect(resultatControle(points, { f: { resultat: 'non_conforme', observation: ' ' }, r: { resultat: 'conforme', observation: '' } })).toBeNull();
+  });
+});
+
+describe("Points par type d'engin (D-217)", () => {
+  it('point sans type : applicable a tous ; sinon aux seuls types cites', () => {
+    expect(pointApplicable({ types_vehicule: null }, 'loader')).toBe(true);
+    expect(pointApplicable({ types_vehicule: [] }, null)).toBe(true);
+    expect(pointApplicable({ types_vehicule: ['tipper'] }, 'tipper')).toBe(true);
+    expect(pointApplicable({ types_vehicule: ['tipper'] }, 'loader')).toBe(false);
+    expect(pointApplicable({ types_vehicule: ['tipper'] }, null)).toBe(false);
+  });
+  it('libelle des types', () => {
+    expect(libelleTypesPoint(null, { tipper: 'Benne' })).toBe('Tous les engins');
+    expect(libelleTypesPoint(['tipper', 'bus'], { tipper: 'Benne' })).toBe('Benne, bus');
   });
 });
