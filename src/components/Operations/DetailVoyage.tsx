@@ -5,7 +5,7 @@ import { Historique } from '../ui/Historique';
 import { Informations, OngletPieces, PageDetail, Relation, type ActionPage } from '../ui/PageDetail';
 import { Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { lire, trouver } from '../ui/lecture';
-import { adresseCanonique, routeAction, routeDetail, useRoute } from '../ui/routeur';
+import { adresseCanonique, routeAction, routeDetail, routeListe, useRoute } from '../ui/routeur';
 import { AVEC_PESEE, ETATS, LIVRES_SANS_TICKET, PHASES, actionsPossibles, estEtat, phaseDe } from '../Trips/cycle';
 import { JustificationsFiche } from './JustificationFiche';
 import { VoyageSuivant } from '../Trips/VoyageSuivant';
@@ -205,6 +205,21 @@ export const DetailVoyage = ({ id }: { id: string }) => {
                         </a>
                       ))}
                     </div>
+                  </section>
+                )}
+                {/* Comment se remplit le bloc Execution (demande du proprietaire, 2026-11-24) : chaque
+                    champ vient d'un geste precis, jamais saisi a la main ici. */}
+                {estEtat(etat) && !['DELIVERED', 'ACCEPTED', 'CLOSED', 'CANCELLED'].includes(etat) && (
+                  <section aria-label="Compléter l'exécution" className="rounded-2xl border border-bordure bg-surface p-4 text-sm shadow-carte">
+                    <h2 className="mb-2 text-sm font-semibold text-texte-2">Compléter l'exécution</h2>
+                    <ol className="list-decimal space-y-1 pl-5 text-texte-2">
+                      <li><b>Départ et arrivée réels</b> : cliquer l'étape suivante ci-dessus à chaque étape (arrivée au chargement, chargement, départ, arrivée, déchargement) ; l'heure est prise au clic.</li>
+                      <li><b>Kilométrage mesuré</b> : relevé du compteur au départ chargé, à l'arrivée et en fin de rotation,
+                        {' '}<a className="font-semibold text-lien underline" href={routeListe('kilometrage')}>Opérations, Kilométrage</a>.</li>
+                      <li><b>Tonnage</b> : numéro du ticket CBG à l'étape « livré » ; le poids retenu vient ensuite du relevé CBG importé,
+                        {' '}<a className="font-semibold text-lien underline" href={routeListe('tickets-cbg')}>Opérations, Pesée CBG</a>.</li>
+                      <li><b>Kilométrage validé</b> : après la livraison, par le chargé de contrats (autre personne que l'auteur des relevés), même écran Kilométrage.</li>
+                    </ol>
                   </section>
                 )}
                 {suspendu && <p role="status" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">Voyage suspendu : il n'avance plus tant qu'il n'est pas repris.</p>}
