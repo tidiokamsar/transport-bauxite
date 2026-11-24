@@ -65,7 +65,7 @@ export const ActionFactureVue = ({ id, action }: { id: string; action: string })
       titre={d.titre}
       description={<>
         <p>{d.description}</p>
-        {facture && <p className="mt-1 font-semibold text-stone-800">{libelleFacture(facture)} · {montant(facture.montant_ttc, facture.devise)} TTC · {facture.objet}</p>}
+        {facture && <p className="mt-1 font-semibold text-texte">{libelleFacture(facture)} · {montant(facture.montant_ttc, facture.devise)} TTC · {facture.objet}</p>}
       </>}
       motif={d.motif}
       motifMinimum={1}

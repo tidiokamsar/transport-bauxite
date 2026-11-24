@@ -7,6 +7,7 @@ import { ADRESSE_FICHE, lireFiche } from '../Auth/telechargement';
 import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { Bandeau, Chargement, MessageErreur } from '../ui/Etats';
 import { BOUTON_PRINCIPAL, CHAMP_FENETRE } from '../ui/Fenetre';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Version minimale d'application (D-210). Lecture `versions_application_minimales`
 // (vide tant que rien n'est saisi : aucun blocage), ecriture par
@@ -111,20 +112,20 @@ export const VersionsApplicationView = () => {
       <Panneau titre="Par plateforme">
         {minimums === null && !erreur ? <Chargement /> : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className={TABLEAU}>
               <thead><tr className="border-b text-left text-texte-3">
-                <th className="py-2 pr-3">Plateforme</th><th className="py-2 pr-3">Version diffusée</th><th className="py-2 pr-3">Version minimale</th><th className="py-2 pr-3">Motif</th><th className="py-2 pr-3" />
+                <th className={ENTETE_COLONNE}>Plateforme</th><th className={ENTETE_COLONNE}>Version diffusée</th><th className={ENTETE_COLONNE}>Version minimale</th><th className={ENTETE_COLONNE}>Motif</th><th className={ENTETE_COLONNE} />
               </tr></thead>
               <tbody>
                 {Object.entries(PLATEFORMES).map(([p, libelle]) => {
                   const m = (minimums ?? []).find((x) => x.plateforme === p);
                   return (
-                    <tr key={p} className="border-b border-bordure">
-                      <td className="py-2 pr-3">{libelle}</td>
-                      <td className="py-2 pr-3 font-mono">{diffusee(p) ?? <span className="text-texte-3">inconnue</span>}</td>
-                      <td className="py-2 pr-3 font-mono">{m?.version_minimale ?? <span className="text-texte-3">aucune (aucun blocage)</span>}</td>
-                      <td className="py-2 pr-3">{m ? `${m.motif} (${new Date(m.modifie_le).toLocaleString('fr-FR')})` : '—'}</td>
-                      <td className="py-2 pr-3">
+                    <tr key={p} className={LIGNE_TABLEAU}>
+                      <td className={CELLULE}>{libelle}</td>
+                      <td className={`${CELLULE} font-mono`}>{diffusee(p) ?? <span className="text-texte-3">inconnue</span>}</td>
+                      <td className={`${CELLULE} font-mono`}>{m?.version_minimale ?? <span className="text-texte-3">aucune (aucun blocage)</span>}</td>
+                      <td className={CELLULE}>{m ? `${m.motif} (${new Date(m.modifie_le).toLocaleString('fr-FR')})` : '—'}</td>
+                      <td className={CELLULE}>
                         {estAdmin && (
                           <button onClick={() => { setMessage(''); setEdition({ plateforme: p, version: '', motif: '' }); }}
                             aria-label={`Modifier la version minimale : ${libelle}`} className="rounded border border-bordure-forte px-2 py-0.5 text-xs">Modifier</button>
@@ -143,18 +144,18 @@ export const VersionsApplicationView = () => {
       <Panneau titre="Journal des modifications">
         {journal === null ? (erreur ? null : <Chargement />) : journal.length === 0 ? <SansDonnees message="Aucune modification" detail="Chaque version minimale saisie ou retirée est inscrite ici avec son motif et son auteur." /> : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className={TABLEAU}>
               <thead><tr className="border-b text-left text-texte-3">
-                <th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Plateforme</th><th className="py-2 pr-3">Avant</th><th className="py-2 pr-3">Après</th><th className="py-2 pr-3">Motif</th>
+                <th className={ENTETE_COLONNE}>Date</th><th className={ENTETE_COLONNE}>Plateforme</th><th className={ENTETE_COLONNE}>Avant</th><th className={ENTETE_COLONNE}>Après</th><th className={ENTETE_COLONNE}>Motif</th>
               </tr></thead>
               <tbody>
                 {journal.map((l) => (
-                  <tr key={l.id} className="border-b border-bordure">
-                    <td className="py-2 pr-3 text-xs">{new Date(l.le).toLocaleString('fr-FR')}</td>
-                    <td className="py-2 pr-3">{PLATEFORMES[l.plateforme] ?? l.plateforme}</td>
-                    <td className="py-2 pr-3 font-mono">{l.avant ?? 'aucune'}</td>
-                    <td className="py-2 pr-3 font-mono">{l.apres ?? 'aucune'}</td>
-                    <td className="py-2 pr-3">{l.motif}</td>
+                  <tr key={l.id} className={LIGNE_TABLEAU}>
+                    <td className={`${CELLULE} text-xs`}>{new Date(l.le).toLocaleString('fr-FR')}</td>
+                    <td className={CELLULE}>{PLATEFORMES[l.plateforme] ?? l.plateforme}</td>
+                    <td className={`${CELLULE} font-mono`}>{l.avant ?? 'aucune'}</td>
+                    <td className={`${CELLULE} font-mono`}>{l.apres ?? 'aucune'}</td>
+                    <td className={CELLULE}>{l.motif}</td>
                   </tr>
                 ))}
               </tbody>

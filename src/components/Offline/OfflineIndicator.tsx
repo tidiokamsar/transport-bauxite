@@ -130,7 +130,7 @@ export default function OfflineIndicator({ variante = 'flottant' }: { variante?:
               <span className="font-semibold">
                 {fileActive ? 'Saisies non confirmées par le serveur' : (connexion.enLigne ? 'Connexion active' : 'Hors ligne')}
               </span>
-              <button type="button" aria-label="Fermer" onClick={() => setShowDetails(false)} className="hover:bg-white hover:bg-opacity-20 rounded p-1">
+              <button type="button" aria-label="Fermer" onClick={() => setShowDetails(false)} className="hover:bg-surface hover:bg-opacity-20 rounded p-1">
                 <X className="w-4 h-4" />
               </button>
             </div>

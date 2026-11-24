@@ -18,21 +18,21 @@ import {
 import { MentionFiche } from '../Fiches/socle/RenvoiFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
 
-const LIEN = 'font-semibold text-orange-800 hover:underline';
-const BOUTON = 'inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium hover:bg-stone-50';
+const LIEN = 'font-semibold text-action-doux-texte hover:underline';
+const BOUTON = 'inline-flex items-center gap-2 rounded-xl border border-bordure-forte bg-surface px-3 py-2 text-sm font-medium hover:bg-surface-2';
 const BOUTON_PRINCIPAL = 'inline-flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-semibold text-white';
 
 const Titre = ({ titre, sousTitre, children }: { titre: string; sousTitre?: string; children?: ReactNode }) => (
   <div className="flex flex-wrap items-end justify-between gap-3">
     <div>
-      <h1 className="text-2xl font-black text-stone-900">{titre}</h1>
-      {sousTitre && <p className="text-stone-500">{sousTitre}</p>}
+      <h1 className="text-2xl font-black text-texte">{titre}</h1>
+      {sousTitre && <p className="text-texte-3">{sousTitre}</p>}
     </div>
     {children}
   </div>
 );
 
-const Erreur = ({ children }: { children: ReactNode }) => (children ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{children}</p> : null);
+const Erreur = ({ children }: { children: ReactNode }) => (children ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{children}</p> : null);
 
 /** Codes SIGTB des pneus visibles (liens des listes). */
 const useCodes = () => {
@@ -85,16 +85,16 @@ export const EspaceMontage = ({ droits, engin }: { droits: DroitsPneus; engin?: 
     const pneu = p.tire_id ? parPneu.get(p.tire_id) : undefined;
     const nb = p.tire_id ? alertes.filter((a) => a.tire_id === p.tire_id).length : 0;
     return (
-      <div className={`w-40 rounded-xl border p-2 text-xs ${p.tire_id ? (nb ? 'border-red-300 bg-red-50' : 'border-green-300 bg-green-50') : 'border-dashed border-stone-300 bg-white'}`}>
-        <p className="font-bold text-stone-900">{p.position}{p.libelle ? ` · ${p.libelle}` : ''}</p>
+      <div className={`w-40 rounded-xl border p-2 text-xs ${p.tire_id ? (nb ? 'border-danger-point/50 bg-danger-doux' : 'border-succes-point/50 bg-succes-doux') : 'border-dashed border-bordure-forte bg-surface'}`}>
+        <p className="font-bold text-texte">{p.position}{p.libelle ? ` · ${p.libelle}` : ''}</p>
         {p.tire_id ? (
           <>
             <a href={routeDetail(VUE_PNEUS, p.tire_id)} className={LIEN}>{p.code_sigtb}</a>
             <p>Profondeur : {nombre(pneu?.derniere_profondeur_mm, 'mm') ?? 'sans mesure'}</p>
-            {nb > 0 && <p className="font-semibold text-red-700">{nb} anomalie{nb > 1 ? 's' : ''}</p>}
+            {nb > 0 && <p className="font-semibold text-danger-texte">{nb} anomalie{nb > 1 ? 's' : ''}</p>}
           </>
         ) : (
-          <p className="text-stone-500">Libre{p.dimensions_admises.length ? ` · ${p.dimensions_admises.join(', ')}` : ''}</p>
+          <p className="text-texte-3">Libre{p.dimensions_admises.length ? ` · ${p.dimensions_admises.join(', ')}` : ''}</p>
         )}
       </div>
     );
@@ -106,7 +106,7 @@ export const EspaceMontage = ({ droits, engin }: { droits: DroitsPneus; engin?: 
       <MentionFiche texte={TEXTE_FICHES_PNEUS} saisir={routeSaisieFiche(VUE_PNEUS)} />
       <Erreur>{engins.erreur}</Erreur>
       <label className="block max-w-md text-sm">
-        <span className="mb-1 block font-medium text-stone-700">Engin</span>
+        <span className="mb-1 block font-medium text-texte-2">Engin</span>
         <select value={engin ?? ''} onChange={(e) => naviguer(routeEspace('montage', e.target.value ? { engin: e.target.value } : {}), { remplacer: true })} className={CHAMP_FENETRE}>
           <option value="">Choisir un engin</option>
           {(engins.lignes ?? []).map((v) => <option key={v.id} value={v.id}>{v.registration}{v.brand_model ? ` · ${v.brand_model}` : ''}</option>)}
@@ -114,7 +114,7 @@ export const EspaceMontage = ({ droits, engin }: { droits: DroitsPneus; engin?: 
       </label>
       {engins.lignes && engins.lignes.length === 0 && <ReferentielVide>Aucun engin dans votre périmètre : enregistrez les engins (Flotte → Véhicules et engins).</ReferentielVide>}
       {!engin ? <SansDonnees message="Choisissez un engin" detail="Le schéma affiche les positions libres, les pneus montés, leur profondeur et leurs anomalies." />
-        : positions.lignes === null || montes.lignes === null ? (positions.erreur || montes.erreur ? <Erreur>{positions.erreur} {montes.erreur}</Erreur> : <p role="status" className="text-sm text-stone-500">Chargement…</p>)
+        : positions.lignes === null || montes.lignes === null ? (positions.erreur || montes.erreur ? <Erreur>{positions.erreur} {montes.erreur}</Erreur> : <p role="status" className="text-sm text-texte-3">Chargement…</p>)
           : (
             <Panneau titre={`${vehicule?.registration ?? 'Engin'}${positions.lignes[0] ? ` · configuration ${positions.lignes[0].configuration}` : ''}`}
               action={droits.ecriture ? <a href={routeImpressionFichePneu('fpm', engin)} className={BOUTON}><Printer className="h-4 w-4" /> Imprimer une fiche de mouvement (FPM)</a> : undefined}>
@@ -128,7 +128,7 @@ export const EspaceMontage = ({ droits, engin }: { droits: DroitsPneus; engin?: 
                 <div className="space-y-3 overflow-x-auto">
                   {essieux.map((e) => (
                     <div key={e} className="flex items-center gap-2">
-                      <span className="w-16 shrink-0 text-xs font-semibold text-stone-500">{e ? `Essieu ${e}` : 'Sans essieu'}</span>
+                      <span className="w-16 shrink-0 text-xs font-semibold text-texte-3">{e ? `Essieu ${e}` : 'Sans essieu'}</span>
                       {(positions.lignes ?? []).filter((p) => !p.secours && (p.essieu ?? 0) === e)
                         .sort((a, b) => ordreRang(a.cote, a.rang) - ordreRang(b.cote, b.rang) || (a.ordre ?? 0) - (b.ordre ?? 0))
                         .map((p) => <Carte key={p.position} p={p} />)}
@@ -136,7 +136,7 @@ export const EspaceMontage = ({ droits, engin }: { droits: DroitsPneus; engin?: 
                   ))}
                   {secours.length > 0 && (
                     <div className="flex items-center gap-2">
-                      <span className="w-16 shrink-0 text-xs font-semibold text-stone-500">Secours</span>
+                      <span className="w-16 shrink-0 text-xs font-semibold text-texte-3">Secours</span>
                       {secours.map((p) => <Carte key={p.position} p={p} />)}
                     </div>
                   )}
@@ -144,7 +144,7 @@ export const EspaceMontage = ({ droits, engin }: { droits: DroitsPneus; engin?: 
               )}
               {horsConfiguration.length > 0 && (
                 <div className="mt-4">
-                  <h3 className="mb-2 text-sm font-bold text-stone-900">Pneus montés {positions.lignes.length ? 'hors configuration' : '(positions libres)'}</h3>
+                  <h3 className="mb-2 text-sm font-bold text-texte">Pneus montés {positions.lignes.length ? 'hors configuration' : '(positions libres)'}</h3>
                   <ul className="space-y-1 text-sm">
                     {horsConfiguration.map((p) => (
                       <li key={p.id}>
@@ -216,7 +216,7 @@ export const EspaceMaintenance = ({ droits }: { droits: DroitsPneus }) => {
       id: 'suite', libelle: 'Suite', valeur: () => null, triable: false, exportable: false,
       rendu: (i) => {
         const s = suiteIntervention(i);
-        if (!s || !droits.ecriture || (s[0] === 'decider-remise-en-service' && !droits.approbation)) return s ? <span className="text-xs text-stone-500">{s[1]} (droit requis)</span> : null;
+        if (!s || !droits.ecriture || (s[0] === 'decider-remise-en-service' && !droits.approbation)) return s ? <span className="text-xs text-texte-3">{s[1]} (droit requis)</span> : null;
         return <a href={routeActionPneu(i.tire_id, s[0])} className={LIEN}>{s[1]}</a>;
       },
     },
@@ -228,7 +228,7 @@ export const EspaceMaintenance = ({ droits }: { droits: DroitsPneus }) => {
   return (
     <div className="space-y-4">
       {droits.ecriture && <Douchette action="envoyer-intervention" libelle="Envoyer en intervention : code SIGTB ou numéro de série" />}
-      <p className="rounded-lg bg-stone-50 p-3 text-sm text-stone-600">
+      <p className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">
         Circuit : envoi chez le prestataire (réparation, vulcanisation, rechapage, expertise), retour, contrôle, puis décision de remise en service par un approbateur
         de la maintenance qui n'a ni enregistré le retour ni fait le contrôle (séparation des tâches, vérifiée par le serveur).
       </p>
@@ -434,8 +434,8 @@ export const EspaceParametrage = ({ droits }: { droits: DroitsPneus }) => {
   return (
     <div className="space-y-5">
       <Titre titre="Paramétrage des pneus" sousTitre="Aucune valeur supposée : sans configuration ni seuil, le schéma et les alertes correspondantes restent vides." />
-      {!ecrire && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Lecture seule : le paramétrage est réservé à l'administrateur ou à un approbateur de la maintenance à périmètre global.</p>}
-      <div className="rounded-lg bg-stone-50 p-3 text-sm text-stone-600">
+      {!ecrire && <p className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">Lecture seule : le paramétrage est réservé à l'administrateur ou à un approbateur de la maintenance à périmètre global.</p>}
+      <div className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">
         À fournir par le propriétaire : configurations de positions par modèle d'engin (essieux, côtés, jumelage, secours, dimensions admises) ;
         seuils par dimension, marque, modèle ou application ; nombre de rechapages admis et critères d'acceptation des carcasses ;
         décision d'activer les blocages (Administration, page <a href={routeListe('admin-pneus')} className={LIEN}>Pneus</a>).
@@ -443,14 +443,14 @@ export const EspaceParametrage = ({ droits }: { droits: DroitsPneus }) => {
       </div>
       <Panneau titre="Configurations de positions par modèle d'engin" action={ecrire ? <a href={routeSaisie('configuration')} className={BOUTON_PRINCIPAL}><Plus className="h-4 w-4" /> Nouvelle configuration</a> : undefined}>
         <Erreur>{[confs.erreur, pos.erreur].filter(Boolean).join(' ')}</Erreur>
-        {confs.lignes === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
+        {confs.lignes === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
           : confs.lignes.length === 0 ? <SansDonnees message="Aucune configuration" detail="Sans configuration, le montage se fait à position libre et le schéma de l'engin n'est pas dessiné." />
             : (
               <ul className="space-y-3">
                 {confs.lignes.map((c) => {
                   const p = (pos.lignes ?? []).filter((x) => x.configuration_id === c.id);
                   return (
-                    <li key={c.id} className="rounded-xl border border-stone-200 p-3 text-sm">
+                    <li key={c.id} className="rounded-xl border border-bordure p-3 text-sm">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p><b>{c.code}</b> · {c.libelle} · modèle « {c.modele_engin} » {!c.actif && <Puce teinte="gris">Retirée</Puce>} {c.actif && c.a_verifier && <ConfirmerDefaut objet="configuration" id={c.id} peut={ecrire} apres={confs.recharger} />}</p>
                         {ecrire && (
@@ -460,7 +460,7 @@ export const EspaceParametrage = ({ droits }: { droits: DroitsPneus }) => {
                           </p>
                         )}
                       </div>
-                      <p className="mt-1 text-stone-600">{p.length} position{p.length > 1 ? 's' : ''} : {p.map((x) => x.code).join(', ') || 'aucune'}</p>
+                      <p className="mt-1 text-texte-2">{p.length} position{p.length > 1 ? 's' : ''} : {p.map((x) => x.code).join(', ') || 'aucune'}</p>
                     </li>
                   );
                 })}
@@ -469,12 +469,12 @@ export const EspaceParametrage = ({ droits }: { droits: DroitsPneus }) => {
       </Panneau>
       <Panneau titre="Seuils actifs" action={ecrire ? <a href={routeSaisie('seuils')} className={BOUTON_PRINCIPAL}><Plus className="h-4 w-4" /> Nouveaux seuils</a> : undefined}>
         <Erreur>{seuils.erreur}</Erreur>
-        {seuils.lignes === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
+        {seuils.lignes === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
           : seuils.lignes.length === 0 ? <SansDonnees message="Aucun seuil" detail="Sans seuil applicable, aucune alerte de profondeur, pression, usure, délai ou coût n'est levée." />
             : (
               <ul className="space-y-3">
                 {seuils.lignes.map((s) => (
-                  <li key={s.id} className="rounded-xl border border-stone-200 p-3 text-sm">
+                  <li key={s.id} className="rounded-xl border border-bordure p-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p><b>Portée :</b> {s.generique ? 'Générique (toutes dimensions)' : portee(s)} {s.a_verifier && <ConfirmerDefaut objet="seuil" id={s.id} peut={ecrire} apres={seuils.recharger} />}</p>
                       {ecrire && (
@@ -484,7 +484,7 @@ export const EspaceParametrage = ({ droits }: { droits: DroitsPneus }) => {
                         </p>
                       )}
                     </div>
-                    <p className="mt-1 text-stone-600">
+                    <p className="mt-1 text-texte-2">
                       {CHAMPS_SEUILS.filter(([k]) => s[k] !== null && s[k] !== undefined).map(([k, l, u]) => `${l} : ${nombre(Number(s[k]), u)}`).join(' · ') || 'Aucune valeur'}
                     </p>
                   </li>

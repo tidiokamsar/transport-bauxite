@@ -70,7 +70,7 @@ const ListeOrdres = () => {
   const colonnes = useMemo<ColonneListe<Ordre>[]>(() => [
     { id: 'numero', libelle: 'N°', valeur: (o) => o.work_order_number, rendu: (o) => <span className="font-mono text-xs">{o.work_order_number ?? 'Non attribué'}</span> },
     { id: 'titre', libelle: 'Intitulé', valeur: (o) => o.title ?? o.description,
-      rendu: (o) => <>{o.title ?? o.description}{o.status === 'cancelled' && o.motif_annulation && <span className="block text-xs text-stone-500">Annulé : {o.motif_annulation}</span>}</> },
+      rendu: (o) => <>{o.title ?? o.description}{o.status === 'cancelled' && o.motif_annulation && <span className="block text-xs text-texte-3">Annulé : {o.motif_annulation}</span>}</> },
     { id: 'engin', libelle: 'Engin', valeur: (o) => (o.vehicle_id ? engins.get(o.vehicle_id) ?? null : null) },
     { id: 'site', libelle: 'Site', valeur: (o) => (o.site_id ? sites.get(o.site_id) ?? null : null), masquee: true },
     { id: 'type', libelle: 'Type', valeur: (o) => TYPES_ORDRE[o.maintenance_type] ?? o.maintenance_type },
@@ -112,10 +112,10 @@ const ListeOrdres = () => {
       )}
       synthese={(
         <div className="space-y-3">
-          <p className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs text-stone-600">Les engins loués relèvent de Neemba (D-022, D-025) : leurs pannes se suivent dans Immobilisations et Interventions Neemba.</p>
+          <p className="rounded-lg border border-bordure bg-surface-2 p-3 text-xs text-texte-2">Les engins loués relèvent de Neemba (D-022, D-025) : leurs pannes se suivent dans Immobilisations et Interventions Neemba.</p>
           <div className="grid gap-3 sm:grid-cols-4">
             {([['Ouverts', 'open'], ['En cours', 'in_progress'], ['Terminés', 'completed'], ['Annulés', 'cancelled']] as const).map(([l, s]) => (
-              <div key={s} className="rounded-2xl border border-stone-200 bg-white p-4"><p className="text-xs text-stone-500">{l}</p><p className="text-2xl font-black">{ordres === null ? '—' : compte(s)}</p></div>
+              <div key={s} className="rounded-2xl border border-bordure bg-surface p-4"><p className="text-xs text-texte-3">{l}</p><p className="text-2xl font-black">{ordres === null ? '—' : compte(s)}</p></div>
             ))}
           </div>
         </div>

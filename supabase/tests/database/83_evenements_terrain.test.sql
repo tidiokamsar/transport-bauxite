@@ -169,7 +169,10 @@ SELECT '00000000-0000-4000-d159-0000000000e1', '00000000-0000-4000-d159-00000000
        '00000000-0000-4000-d159-0000000000c1', gen_random_uuid(), 7.6, -8.4 + g * 0.00001, 5, 0,
        now() - interval '1 minute' * (50 - g * 7.5), now() - interval '1 minute' * (50 - g * 7.5), 'tablette', 'bonne'
   FROM generate_series(0, 4) g;
-SELECT is(public.detecter_evenements_gps(now()) - 'instant', '{"arrets": 1, "pertes": 1, "reprises": 0, "levees": 0}'::jsonb,
+-- Comptes bornes au vehicule de test : la detection parcourt tous les
+-- vehicules, dont les engins reels de la production (positions GPS reelles).
+SELECT public.detecter_evenements_gps(now());
+SELECT is(ARRAY[(SELECT count(*)::int FROM public.evenements_operationnels WHERE vehicle_id = '00000000-0000-4000-d159-0000000000b1' AND type IN ('arret_prolonge')), (SELECT count(*)::int FROM public.evenements_operationnels WHERE vehicle_id = '00000000-0000-4000-d159-0000000000b1' AND type IN ('perte_communication')), (SELECT count(*)::int FROM public.evenements_operationnels WHERE vehicle_id = '00000000-0000-4000-d159-0000000000b1' AND type IN ('reprise_communication'))], ARRAY[1, 1, 0],
   'detection : un arret prolonge et une perte de communication');
 SELECT ok((SELECT capture_le = now() - interval '50 minutes' AND (donnees ->> 'duree_minutes')::int = 30 AND statut = 'a_qualifier'
              AND source = 'gps' AND source_table = 'positions_gps'
@@ -178,14 +181,16 @@ SELECT ok((SELECT capture_le = now() - interval '50 minutes' AND (donnees ->> 'd
 SELECT ok((SELECT capture_le = now() - interval '20 minutes' AND (donnees ->> 'derniere_reception_le')::timestamptz = now() - interval '20 minutes'
              FROM public.evenements_operationnels WHERE type = 'perte_communication' AND vehicle_id = '00000000-0000-4000-d159-0000000000b1'),
   'perte : derniere capture recue');
-SELECT is(public.detecter_evenements_gps(now()) - 'instant', '{"arrets": 0, "pertes": 0, "reprises": 0, "levees": 0}'::jsonb,
+SELECT public.detecter_evenements_gps(now());
+SELECT is(ARRAY[(SELECT count(*)::int FROM public.evenements_operationnels WHERE vehicle_id = '00000000-0000-4000-d159-0000000000b1' AND type IN ('arret_prolonge', 'perte_communication', 'reprise_communication')), (SELECT count(*)::int FROM public.evenements_operationnels WHERE vehicle_id = '00000000-0000-4000-d159-0000000000b1' AND type IN ('arret_prolonge', 'perte_communication') AND condition_levee_le IS NOT NULL)], ARRAY[2, 0],
   'deduplication : rien de plus au second passage');
 INSERT INTO public.positions_gps (appareil_id, vehicle_id, driver_id, service_id, client_id, latitude, longitude, precision_m, vitesse_kmh,
                                   capture_le, recu_le, source, qualite)
 VALUES ('00000000-0000-4000-d159-0000000000e1', '00000000-0000-4000-d159-0000000000b1', '00000000-0000-4000-d159-0000000000d1',
         '00000000-0000-4000-d159-0000000000c1', gen_random_uuid(), 7.61, -8.4, 5, 40, now() + interval '30 seconds', now() + interval '1 minute',
         'tablette', 'bonne');
-SELECT is(public.detecter_evenements_gps(now() + interval '2 minutes') - 'instant', '{"arrets": 0, "pertes": 0, "reprises": 1, "levees": 2}'::jsonb,
+SELECT public.detecter_evenements_gps(now() + interval '2 minutes');
+SELECT is(ARRAY[(SELECT count(*)::int FROM public.evenements_operationnels WHERE vehicle_id = '00000000-0000-4000-d159-0000000000b1' AND type IN ('reprise_communication')), (SELECT count(*)::int FROM public.evenements_operationnels WHERE vehicle_id = '00000000-0000-4000-d159-0000000000b1' AND type IN ('arret_prolonge', 'perte_communication') AND condition_levee_le IS NOT NULL)], ARRAY[1, 2],
   'reprise : perte et arret leves, reprise creee');
 SELECT ok((SELECT bool_and(condition_levee_le IS NOT NULL) FROM public.evenements_operationnels
             WHERE vehicle_id = '00000000-0000-4000-d159-0000000000b1' AND type IN ('arret_prolonge', 'perte_communication'))

@@ -261,9 +261,9 @@ const FicheMouvement = ({ id }: { id: string }) => {
         { id: 'informations', libelle: 'Informations', contenu: (
           <Informations groupes={[
             { titre: 'Mouvement', champs: [['Numéro', m.movement_number], ['Type', LIBELLE_MOUVEMENT_STOCK[m.movement_type] ?? m.movement_type], ['Date', quand(m.movement_date)],
-              ['Article', <a key="a" href={fiche('article', m.stock_item_id)} className="text-orange-800 hover:underline">{ref.article(m.stock_item_id)}</a>], ['Quantité', m.quantity]] },
-            { titre: 'Trajet et pièce', champs: [['Depuis', m.from_warehouse_id ? <a key="s" href={fiche('depot', m.from_warehouse_id)} className="text-orange-800 hover:underline">{ref.depot(m.from_warehouse_id)}</a> : null],
-              ['Vers', m.to_warehouse_id ? <a key="d" href={fiche('depot', m.to_warehouse_id)} className="text-orange-800 hover:underline">{ref.depot(m.to_warehouse_id)}</a> : null],
+              ['Article', <a key="a" href={fiche('article', m.stock_item_id)} className="text-action-doux-texte hover:underline">{ref.article(m.stock_item_id)}</a>], ['Quantité', m.quantity]] },
+            { titre: 'Trajet et pièce', champs: [['Depuis', m.from_warehouse_id ? <a key="s" href={fiche('depot', m.from_warehouse_id)} className="text-action-doux-texte hover:underline">{ref.depot(m.from_warehouse_id)}</a> : null],
+              ['Vers', m.to_warehouse_id ? <a key="d" href={fiche('depot', m.to_warehouse_id)} className="text-action-doux-texte hover:underline">{ref.depot(m.to_warehouse_id)}</a> : null],
               ['Pièce', m.reference_piece], ['Motif', m.motif], ['Note', m.notes]] },
           ]} />
         ) },
@@ -329,11 +329,11 @@ const FicheReservation = ({ id }: { id: string }) => {
       onglets={!r ? [] : [
         { id: 'informations', libelle: 'Informations', contenu: (
           <Informations groupes={[
-            { titre: 'Réservation', champs: [['Numéro', r.numero], ['Article', <a key="a" href={fiche('article', r.stock_item_id)} className="text-orange-800 hover:underline">{ref.article(r.stock_item_id)}</a>],
-              ['Dépôt', <a key="d" href={fiche('depot', r.warehouse_id)} className="text-orange-800 hover:underline">{ref.depot(r.warehouse_id)}</a>], ['Réservée le', quand(r.reserve_le)],
+            { titre: 'Réservation', champs: [['Numéro', r.numero], ['Article', <a key="a" href={fiche('article', r.stock_item_id)} className="text-action-doux-texte hover:underline">{ref.article(r.stock_item_id)}</a>],
+              ['Dépôt', <a key="d" href={fiche('depot', r.warehouse_id)} className="text-action-doux-texte hover:underline">{ref.depot(r.warehouse_id)}</a>], ['Réservée le', quand(r.reserve_le)],
               ['Statut', STATUT_RESERVATION[r.statut]?.texte ?? r.statut]] },
             { titre: 'Quantités et destination', champs: [['Réservé', r.quantite], ['Sorti', r.quantite_consommee], ['Reste', r.quantite_restante],
-              ['Ordre de travail', noms.ordre?.libelle ?? (r.maintenance_order_id ? 'OT' : null)], ['Engin', noms.engin ? <a key="e" href={routeDetail('vehicles', noms.engin.id)} className="text-orange-800 hover:underline">{noms.engin.libelle}</a> : null],
+              ['Ordre de travail', noms.ordre?.libelle ?? (r.maintenance_order_id ? 'OT' : null)], ['Engin', noms.engin ? <a key="e" href={routeDetail('vehicles', noms.engin.id)} className="text-action-doux-texte hover:underline">{noms.engin.libelle}</a> : null],
               ['Affectation', r.affectation], ['Note', r.note], ['Motif de la levée', r.motif_levee]] },
           ]} />
         ) },

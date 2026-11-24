@@ -9,6 +9,7 @@ import {
   lignesExportRotations, phaseDe, serieIndicateur, type Dimension, type IndicateurCycle, type RotationCycle,
 } from './cycles';
 import { BadgeVerite, Verite } from '../ui/Verite';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Cycles et files d'attente (lot 12, D-162, CDC directeur 5.8) : indicateurs
 // calcules cote serveur (`indicateurs_cycles`) a partir des phases
@@ -90,53 +91,53 @@ export const CyclesView = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <h1 className="text-2xl font-black text-stone-900">Cycles et files d'attente</h1>
-          <p className="text-sm text-stone-500">Phases reconstituées à partir des états du voyage, des indices GPS, des déclarations et des tickets CBG.</p>
+          <h1 className="text-2xl font-black text-texte">Cycles et files d'attente</h1>
+          <p className="text-sm text-texte-3">Phases reconstituées à partir des états du voyage, des indices GPS, des déclarations et des tickets CBG.</p>
         </div>
         <div className="ml-auto flex flex-wrap items-end gap-2 text-sm">
-          <label className="flex flex-col">Du<input type="date" value={debut} onChange={(e) => setDebut(e.target.value)} className="rounded-lg border border-stone-200 px-2 py-1" /></label>
-          <label className="flex flex-col">Au<input type="date" value={fin} onChange={(e) => setFin(e.target.value)} className="rounded-lg border border-stone-200 px-2 py-1" /></label>
+          <label className="flex flex-col">Du<input type="date" value={debut} onChange={(e) => setDebut(e.target.value)} className="rounded-lg border border-bordure px-2 py-1" /></label>
+          <label className="flex flex-col">Au<input type="date" value={fin} onChange={(e) => setFin(e.target.value)} className="rounded-lg border border-bordure px-2 py-1" /></label>
           <label className="flex flex-col">Par
-            <select value={dimension} onChange={(e) => setDimension(e.target.value as Dimension)} className="rounded-lg border border-stone-200 px-2 py-1">
+            <select value={dimension} onChange={(e) => setDimension(e.target.value as Dimension)} className="rounded-lg border border-bordure px-2 py-1">
               {DIMENSIONS.map((d) => <option key={d.id} value={d.id}>{d.libelle}</option>)}
             </select>
           </label>
-          <button onClick={charger} disabled={chargement} className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 disabled:opacity-50">
+          <button onClick={charger} disabled={chargement} className="flex items-center gap-1 rounded-lg border border-bordure bg-surface px-3 py-1.5 disabled:opacity-50">
             <RefreshCw className={`h-4 w-4 ${chargement ? 'animate-spin' : ''}`} /> Actualiser
           </button>
         </div>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       {masquees && (
-        <p role="note" className="rounded-lg bg-stone-100 p-3 text-sm text-stone-600">
+        <p role="note" className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">
           Vos droits ne couvrent pas les positions GPS (D-151) : les heures observées par GPS et les durées qui en dépendent sont masquées dans le détail des rotations ; les indicateurs agrégés restent affichés.
         </p>
       )}
 
       <Panneau titre="Indicateurs de cycle" action={
         <button disabled={!indicateurs?.length} onClick={() => exportToCSV(lignesExportIndicateurs(indicateurs ?? []), `indicateurs_cycles_${debut}_${fin}_${dimension}`)}
-          className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>}>
-        {indicateurs === null ? <p className="text-sm text-stone-500">Chargement…</p>
+          className="flex items-center gap-1 rounded-lg border border-bordure bg-surface px-3 py-1.5 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>}>
+        {indicateurs === null ? <p className="text-sm text-texte-3">Chargement…</p>
           : cles.length === 0 ? <SansDonnees detail="Aucune rotation engagée sur la période et le périmètre." />
           : (
             <div className="overflow-x-auto">
-              <table className="min-w-full text-sm">
+              <table className={`${TABLEAU} min-w-full`}>
                 <thead>
-                  <tr className="border-b border-stone-200 text-left text-xs text-stone-500">
-                    <th className="py-2 pr-3">{DIMENSIONS.find((d) => d.id === dimension)?.libelle}</th>
-                    {catalogue.map((c) => <th key={c.indicateur} className="px-2 py-2" title={`${c.definition}. Formule : ${c.formule}. Source : ${c.source}`}>{c.indicateur_libelle} ({c.unite})</th>)}
+                  <tr className="border-b border-bordure text-left text-xs text-texte-3">
+                    <th className={ENTETE_COLONNE}>{DIMENSIONS.find((d) => d.id === dimension)?.libelle}</th>
+                    {catalogue.map((c) => <th key={c.indicateur} className={ENTETE_COLONNE} title={`${c.definition}. Formule : ${c.formule}. Source : ${c.source}`}>{c.indicateur_libelle} ({c.unite})</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   {cles.map(([cle, libelle]) => (
-                    <tr key={cle} className="border-b border-stone-100">
-                      <td className="py-2 pr-3 font-medium text-stone-800">{libelle}</td>
+                    <tr key={cle} className={LIGNE_TABLEAU}>
+                      <td className={`${CELLULE} font-medium text-texte`}>{libelle}</td>
                       {catalogue.map((c) => {
                         const v = valeur(cle, c.indicateur);
                         return (
-                          <td key={c.indicateur} className="px-2 py-2 align-top" title={v ? `Médiane ${v.mediane ?? '—'}, min ${v.minimum ?? '—'}, max ${v.maximum ?? '—'} ; GPS ${v.couvertes_gps}, déclarées ${v.couvertes_declarees}, calculées ${v.couvertes_calculees}` : ''}>
+                          <td key={c.indicateur} className={CELLULE} title={v ? `Médiane ${v.mediane ?? '—'}, min ${v.minimum ?? '—'}, max ${v.maximum ?? '—'} ; GPS ${v.couvertes_gps}, déclarées ${v.couvertes_declarees}, calculées ${v.couvertes_calculees}` : ''}>
                             <span className="font-semibold">{v?.moyenne ?? '—'}</span>
-                            <span className="block text-[11px] text-stone-400">{v ? `${v.couvertes}/${v.rotations} (${v.fiabilite_pct ?? '—'} %)` : ''}</span>
+                            <span className="block text-[11px] text-texte-3">{v ? `${v.couvertes}/${v.rotations} (${v.fiabilite_pct ?? '—'} %)` : ''}</span>
                           </td>
                         );
                       })}
@@ -146,25 +147,25 @@ export const CyclesView = () => {
               </table>
             </div>
           )}
-        <p className="mt-2 text-[11px] text-stone-400">Moyenne ; sous la valeur : rotations couvertes / rotations de la période (fiabilité). Survoler un en-tête pour la définition, une cellule pour la médiane et la répartition par nature.</p>
+        <p className="mt-2 text-[11px] text-texte-3">Moyenne ; sous la valeur : rotations couvertes / rotations de la période (fiabilité). Survoler un en-tête pour la définition, une cellule pour la médiane et la répartition par nature.</p>
         <Provenance source={`indicateurs_cycles, période du ${debut} au ${fin} (date prévue des rotations)`} heure={calculeLe} />
       </Panneau>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Panneau titre="Comparaison" className="xl:col-span-7" action={
-          <select value={indicateur} onChange={(e) => setIndicateur(e.target.value)} className="rounded-lg border border-stone-200 px-2 py-1 text-sm">
+          <select value={indicateur} onChange={(e) => setIndicateur(e.target.value)} className="rounded-lg border border-bordure px-2 py-1 text-sm">
             {catalogue.map((c) => <option key={c.indicateur} value={c.indicateur}>{c.indicateur_libelle}</option>)}
           </select>}>
           <Barres serie={serieIndicateur(indicateurs ?? [], indicateur)} unite={choisi?.unite ?? ''} />
-          <p className="mt-2 text-[11px] text-stone-400">Barre pâle : fiabilité inférieure à 50 %.</p>
+          <p className="mt-2 text-[11px] text-texte-3">Barre pâle : fiabilité inférieure à 50 %.</p>
         </Panneau>
         <Panneau titre="Définitions" className="xl:col-span-5">
           {catalogue.length === 0 ? <SansDonnees /> : (
             <dl className="space-y-2 text-sm">
               {catalogue.map((c) => (
                 <div key={c.indicateur}>
-                  <dt className="font-semibold text-stone-800">{c.indicateur_libelle} ({c.unite})</dt>
-                  <dd className="text-xs text-stone-500">{c.definition}. Formule : {c.formule}. Source : {c.source}.</dd>
+                  <dt className="font-semibold text-texte">{c.indicateur_libelle} ({c.unite})</dt>
+                  <dd className="text-xs text-texte-3">{c.definition}. Formule : {c.formule}. Source : {c.source}.</dd>
                 </div>
               ))}
             </dl>
@@ -174,36 +175,36 @@ export const CyclesView = () => {
 
       <Panneau titre="Rotations" action={
         <button disabled={!rotations?.length} onClick={() => exportToCSV(lignesExportRotations(rotations ?? []), `rotations_cycles_${debut}_${fin}`)}
-          className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>}>
-        {rotations === null ? <p className="text-sm text-stone-500">Chargement…</p>
+          className="flex items-center gap-1 rounded-lg border border-bordure bg-surface px-3 py-1.5 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>}>
+        {rotations === null ? <p className="text-sm text-texte-3">Chargement…</p>
           : rotations.length === 0 ? <SansDonnees detail="Aucune rotation engagée sur la période." />
           : (
             <div className="overflow-x-auto">
-              <table className="min-w-full text-sm">
+              <table className={`${TABLEAU} min-w-full`}>
                 <thead>
-                  <tr className="border-b border-stone-200 text-left text-xs text-stone-500">
-                    <th className="py-2 pr-3">Rotation</th><th className="px-2">Camion</th><th className="px-2">Point de chargement</th>
-                    {PHASES_ROTATION.map((p) => <th key={p.cle} className="px-2">{p.libelle}</th>)}
-                    <th className="px-2">Km à vide (estimés)</th><th className="px-2">Phases connues</th>
+                  <tr className="border-b border-bordure text-left text-xs text-texte-3">
+                    <th className={ENTETE_COLONNE}>Rotation</th><th className={ENTETE_COLONNE}>Camion</th><th className={ENTETE_COLONNE}>Point de chargement</th>
+                    {PHASES_ROTATION.map((p) => <th key={p.cle} className={ENTETE_COLONNE}>{p.libelle}</th>)}
+                    <th className={ENTETE_COLONNE}>Km à vide (estimés)</th><th className={ENTETE_COLONNE}>Phases connues</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rotations.map((r) => (
-                    <tr key={r.trip_id} className="border-b border-stone-100">
-                      <td className="py-2 pr-3"><span className="font-medium">{r.reference}</span><span className="block text-[11px] text-stone-400">{r.planned_date} · {r.etat}</span></td>
-                      <td className="px-2">{r.immatriculation ?? '—'}</td>
-                      <td className="px-2">{r.point_chargement ?? <span className="text-stone-400">inconnu</span>}</td>
+                    <tr key={r.trip_id} className={LIGNE_TABLEAU}>
+                      <td className={CELLULE}><span className="font-medium">{r.reference}</span><span className="block text-[11px] text-texte-3">{r.planned_date} · {r.etat}</span></td>
+                      <td className={CELLULE}>{r.immatriculation ?? '—'}</td>
+                      <td className={CELLULE}>{r.point_chargement ?? <span className="text-texte-3">inconnu</span>}</td>
                       {PHASES_ROTATION.map((p) => {
                         const { s, nature } = phaseDe(r, p.cle);
                         return (
-                          <td key={p.cle} className="px-2 py-1 align-top">
-                            <span className={s === null ? 'text-stone-400' : 'font-semibold'}>{formaterDureeCycle(s)}</span>
+                          <td key={p.cle} className={CELLULE}>
+                            <span className={s === null ? 'text-texte-3' : 'font-semibold'}>{formaterDureeCycle(s)}</span>
                             <span className="block"><Puce teinte={TEINTE_NATURE[nature] ?? 'gris'}>{LIBELLES_NATURE[nature] ?? nature}</Puce></span>
                           </td>
                         );
                       })}
-                      <td className="px-2">{r.km_vide === null ? <BadgeVerite niveau="absent" libelle="Inconnu" /> : <Verite niveau="estime" source="evenements_geographiques (GPS)">{`${r.km_vide} km${r.km_vide_complet ? '' : ' (trou GPS)'}`}</Verite>}</td>
-                      <td className="px-2">{r.phases_connues}/8</td>
+                      <td className={CELLULE}>{r.km_vide === null ? <BadgeVerite niveau="absent" libelle="Inconnu" /> : <Verite niveau="estime" source="evenements_geographiques (GPS)">{`${r.km_vide} km${r.km_vide_complet ? '' : ' (trou GPS)'}`}</Verite>}</td>
+                      <td className={CELLULE}>{r.phases_connues}/8</td>
                     </tr>
                   ))}
                 </tbody>

@@ -59,23 +59,23 @@ export const MonPosteView = () => {
 
   return (
     <div className="space-y-6">
-      <div><h2 className="text-2xl font-black text-stone-900">Mon tableau de bord</h2><p className="text-stone-500">Indicateurs de la fiche de poste « Chargé de contrats et facturation » (12 derniers mois)</p></div>
+      <div><h2 className="text-2xl font-black text-texte">Mon tableau de bord</h2><p className="text-texte-3">Indicateurs de la fiche de poste « Chargé de contrats et facturation » (12 derniers mois)</p></div>
       {ind && (ind.factures_a_signer > 0 || ind.creances_en_retard > 0) && (
-        <p className="rounded-lg bg-orange-50 p-3 text-sm text-orange-900">
+        <p className="rounded-lg bg-action-doux p-3 text-sm text-action-doux-texte">
           {ind.factures_a_signer > 0 && `${ind.factures_a_signer} facture(s) attendent la signature du DG. `}
           {ind.creances_en_retard > 0 && `${ind.creances_en_retard} créance(s) en retard à relancer.`}
         </p>
       )}
       <section className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" aria-label="Indicateurs de la fiche de poste">
         {tuiles.map(([l, v, d]) => (
-          <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte"><p className="text-sm text-stone-500">{l}</p><p className="text-2xl font-black text-stone-900">{v}</p><p className="text-xs text-stone-400">{d}</p></div>
+          <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte"><p className="text-sm text-texte-3">{l}</p><p className="text-2xl font-black text-texte">{v}</p><p className="text-xs text-texte-3">{d}</p></div>
         ))}
       </section>
       <Panneau titre={`Clôture de ${new Date(moisPrecedent() + '-01T00:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`}>
         <ul className="space-y-2 text-sm">{cloture.map((c) => (
           <li key={c.libelle} className="flex items-center gap-2">
-            {c.fait ? <CheckCircle2 className="h-5 w-5 text-green-600" /> : <Circle className="h-5 w-5 text-stone-300" />}
-            <span className={c.fait ? 'text-stone-900' : 'font-semibold text-stone-700'}>{c.libelle}</span><span className="text-stone-500">· {c.detail}</span>
+            {c.fait ? <CheckCircle2 className="h-5 w-5 text-succes-texte" /> : <Circle className="h-5 w-5 text-stone-300" />}
+            <span className={c.fait ? 'text-texte' : 'font-semibold text-texte-2'}>{c.libelle}</span><span className="text-texte-3">· {c.detail}</span>
           </li>
         ))}</ul>
         <Provenance source="factures, réconciliations, rapports de performance, encaissements, fiches terrain" heure={heure} />

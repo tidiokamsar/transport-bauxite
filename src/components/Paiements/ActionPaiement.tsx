@@ -115,7 +115,7 @@ export const ActionPaiementVue = ({ id, action }: { id: string; action: string }
             <input value={exe.reference} onChange={(e) => poser('reference', e.target.value)} className={CHAMP_FENETRE} />
           </ChampPage>
         </div>
-        {erreurs.length > 0 && <ul className="list-disc pl-5 text-xs text-stone-500">{erreurs.map((m) => <li key={m}>{m}</li>)}</ul>}
+        {erreurs.length > 0 && <ul className="list-disc pl-5 text-xs text-texte-3">{erreurs.map((m) => <li key={m}>{m}</li>)}</ul>}
       </PageAction>
     );
   }

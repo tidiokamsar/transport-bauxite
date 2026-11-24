@@ -24,7 +24,7 @@ interface Action { id: string; incident_id: string; libelle: string; responsable
 interface Retard { id: string; numero: string | null; libelle: string; responsable: string; echeance: string; jours_de_retard: number }
 interface Lib { id: string; libelle: string }
 
-const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm';
+const CHAMP = 'mt-1 w-full rounded border border-bordure-forte px-3 py-2 text-sm';
 const quand = (v: string) => new Date(v).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 
 export const IncidentsView = () => {
@@ -117,17 +117,17 @@ const RegistreIncidents = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-stone-900">Incidents HSE</h2>
-        <p className="text-sm text-stone-500">Déclaration, analyse de la cause, actions correctives suivies jusqu'à la clôture.</p></div>
+      <div><h2 className="text-2xl font-black text-texte">Incidents HSE</h2>
+        <p className="text-sm text-texte-3">Déclaration, analyse de la cause, actions correctives suivies jusqu'à la clôture.</p></div>
       <BoutonsFichesHse />
       <div className="flex gap-2">
-        {peutEcrire && <button onClick={() => { setSaisie(true); setChamps({ gravite: 'minor', type: 'presque_accident' }); }} className="flex items-center gap-2 rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white"><Plus className="h-4 w-4" /> Déclarer un incident</button>}
-        <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+        {peutEcrire && <button onClick={() => { setSaisie(true); setChamps({ gravite: 'minor', type: 'presque_accident' }); }} className="flex items-center gap-2 rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte"><Plus className="h-4 w-4" /> Déclarer un incident</button>}
+        <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
     <AvisLimite nombre={incidents?.length} limite={200} quoi="incidents" />
-    {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
     {saisie && <Panneau titre="Déclaration d'incident">
       <div role="form" aria-label="Déclaration incident" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -141,54 +141,54 @@ const RegistreIncidents = () => {
         <label className="text-sm">Coût estimé (GNF)<input inputMode="numeric" value={c('cout')} onChange={(e) => poser('cout', e.target.value)} className={CHAMP} /></label>
         <label className="text-sm sm:col-span-2 xl:col-span-4">Description *<textarea value={c('description')} onChange={(e) => poser('description', e.target.value)} rows={3} className={CHAMP} /></label>
       </div>
-      <p className="mt-2 text-xs text-stone-500">Rattacher l'incident au moins à un engin ou à un site.</p>
+      <p className="mt-2 text-xs text-texte-3">Rattacher l'incident au moins à un engin ou à un site.</p>
       <div className="mt-3 flex gap-2">
-        <button disabled={busy || !c('description').trim() || !(c('engin') || c('site'))} onClick={declarer} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Déclarer</button>
-        <button onClick={() => setSaisie(false)} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Annuler</button>
+        <button disabled={busy || !c('description').trim() || !(c('engin') || c('site'))} onClick={declarer} className="rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Déclarer</button>
+        <button onClick={() => setSaisie(false)} className="rounded-lg border border-bordure-forte px-4 py-2 text-sm">Annuler</button>
       </div>
     </Panneau>}
 
     <Panneau titre={`Actions correctives en retard (${retards.length})`}>
       {retards.length === 0 ? <SansDonnees message="Aucune action corrective en retard" /> :
-        <ul className="divide-y divide-stone-100 text-sm">{retards.map((r) => <li key={r.id} className="py-2"><b>{r.numero}</b> · {r.libelle} · {r.responsable} · <Puce teinte="rouge">{r.jours_de_retard} j de retard</Puce></li>)}</ul>}
+        <ul className="divide-y divide-bordure text-sm">{retards.map((r) => <li key={r.id} className="py-2"><b>{r.numero}</b> · {r.libelle} · {r.responsable} · <Puce teinte="rouge">{r.jours_de_retard} j de retard</Puce></li>)}</ul>}
     </Panneau>
 
     {choisi && <Panneau titre={`Incident ${choisi.numero ?? ''}`}>
       <div className="space-y-2 text-sm">
         <p><Puce teinte={STATUTS_INCIDENT[choisi.statut]?.teinte ?? 'gris'}>{STATUTS_INCIDENT[choisi.statut]?.texte ?? choisi.statut}</Puce> <Puce teinte={GRAVITES[choisi.severity]?.teinte ?? 'gris'}>{GRAVITES[choisi.severity]?.texte ?? choisi.severity}</Puce> {TYPES_INCIDENT[choisi.type ?? ''] ?? 'Type non renseigné'} · {quand(choisi.incident_time)}</p>
         <p>{choisi.description}</p>
-        <p className="text-stone-600">{rattachement(choisi) || 'Sans rattachement'}{choisi.estimated_cost !== null && ` · coût estimé ${choisi.estimated_cost} GNF`}</p>
+        <p className="text-texte-2">{rattachement(choisi) || 'Sans rattachement'}{choisi.estimated_cost !== null && ` · coût estimé ${choisi.estimated_cost} GNF`}</p>
         <p><b>Cause :</b> {choisi.cause ?? 'non analysée'}</p>
         {choisi.conclusion && <p><b>Conclusion :</b> {choisi.conclusion}</p>}
       </div>
       {peutEcrire && choisi.statut !== 'clos' && <div className="mt-3 flex gap-2">
-        <button onClick={() => analyser(choisi)} className="rounded border border-stone-300 px-3 py-1 text-xs">{choisi.cause ? 'Réviser la cause' : 'Analyser'}</button>
-        <button onClick={() => cloturer(choisi)} className="rounded border border-stone-300 px-3 py-1 text-xs">Clôturer</button>
+        <button onClick={() => analyser(choisi)} className="rounded border border-bordure-forte px-3 py-1 text-xs">{choisi.cause ? 'Réviser la cause' : 'Analyser'}</button>
+        <button onClick={() => cloturer(choisi)} className="rounded border border-bordure-forte px-3 py-1 text-xs">Clôturer</button>
       </div>}
       <h3 className="mt-4 text-sm font-bold">Actions correctives</h3>
       {actionsChoisi.length === 0 ? <SansDonnees message="Aucune action corrective" /> :
-        <ul className="divide-y divide-stone-100 text-sm">{actionsChoisi.map((a) => <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+        <ul className="divide-y divide-bordure text-sm">{actionsChoisi.map((a) => <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
           <span>{a.libelle} · {a.responsable} · échéance {a.echeance} · {a.statut === 'ouverte' ? <Puce teinte="bleu">Ouverte</Puce> : a.statut === 'realisee' ? <Puce teinte="vert">Réalisée ({a.preuve})</Puce> : <Puce teinte="gris">Annulée ({a.motif_annulation})</Puce>}</span>
           {peutEcrire && a.statut === 'ouverte' && choisi.statut !== 'clos' && <span className="flex gap-1">
-            <button onClick={() => solder(a, true)} aria-label={`Réaliser ${a.libelle}`} className="rounded border border-stone-300 px-2 py-1 text-xs">Réalisée</button>
-            <button onClick={() => solder(a, false)} aria-label={`Annuler ${a.libelle}`} className="rounded border border-stone-300 px-2 py-1 text-xs">Annuler</button></span>}
+            <button onClick={() => solder(a, true)} aria-label={`Réaliser ${a.libelle}`} className="rounded border border-bordure-forte px-2 py-1 text-xs">Réalisée</button>
+            <button onClick={() => solder(a, false)} aria-label={`Annuler ${a.libelle}`} className="rounded border border-bordure-forte px-2 py-1 text-xs">Annuler</button></span>}
         </li>)}</ul>}
       {peutEcrire && choisi.statut !== 'clos' && <div className="mt-3 grid gap-2 sm:grid-cols-4">
-        <input aria-label="Action corrective" value={action.libelle ?? ''} onChange={(e) => setAction({ ...action, libelle: e.target.value })} placeholder="Action" className="rounded border border-stone-300 px-3 py-2 text-sm" />
-        <input aria-label="Responsable" value={action.responsable ?? ''} onChange={(e) => setAction({ ...action, responsable: e.target.value })} placeholder="Responsable" className="rounded border border-stone-300 px-3 py-2 text-sm" />
-        <input aria-label="Échéance" type="date" value={action.echeance ?? ''} onChange={(e) => setAction({ ...action, echeance: e.target.value })} className="rounded border border-stone-300 px-3 py-2 text-sm" />
-        <button disabled={busy || !action.libelle?.trim() || !action.responsable?.trim() || !action.echeance} onClick={ajouterAction} className="rounded-lg border border-stone-300 px-3 py-2 text-sm disabled:opacity-50">Ajouter l'action</button>
+        <input aria-label="Action corrective" value={action.libelle ?? ''} onChange={(e) => setAction({ ...action, libelle: e.target.value })} placeholder="Action" className="rounded border border-bordure-forte px-3 py-2 text-sm" />
+        <input aria-label="Responsable" value={action.responsable ?? ''} onChange={(e) => setAction({ ...action, responsable: e.target.value })} placeholder="Responsable" className="rounded border border-bordure-forte px-3 py-2 text-sm" />
+        <input aria-label="Échéance" type="date" value={action.echeance ?? ''} onChange={(e) => setAction({ ...action, echeance: e.target.value })} className="rounded border border-bordure-forte px-3 py-2 text-sm" />
+        <button disabled={busy || !action.libelle?.trim() || !action.responsable?.trim() || !action.echeance} onClick={ajouterAction} className="rounded-lg border border-bordure-forte px-3 py-2 text-sm disabled:opacity-50">Ajouter l'action</button>
       </div>}
     </Panneau>}
 
     <Panneau titre="Registre des incidents">
-      <select aria-label="Filtrer par statut" value={filtre} onChange={(e) => setFiltre(e.target.value)} className="mb-3 rounded border border-stone-300 px-3 py-2 text-sm">
+      <select aria-label="Filtrer par statut" value={filtre} onChange={(e) => setFiltre(e.target.value)} className="mb-3 rounded border border-bordure-forte px-3 py-2 text-sm">
         <option value="">Tous les statuts</option>{Object.entries(STATUTS_INCIDENT).map(([k, v]) => <option key={k} value={k}>{v.texte}</option>)}</select>
       {incidents === null ? <p>Chargement…</p> : liste.length === 0 ? <SansDonnees message="Aucun incident déclaré" /> :
-        <ul className="divide-y divide-stone-100 text-sm">{liste.map((i) => <li key={i.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${selection === i.id ? 'bg-orange-50' : ''}`}>
+        <ul className="divide-y divide-bordure text-sm">{liste.map((i) => <li key={i.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${selection === i.id ? 'bg-action-doux' : ''}`}>
           <span><ShieldAlert className="mr-1 inline h-4 w-4" /><b>{i.numero ?? 'Sans numéro'}</b> · {TYPES_INCIDENT[i.type ?? ''] ?? 'Type non renseigné'} · {quand(i.incident_time)} · {rattachement(i) || 'Sans rattachement'}
             {' '}<Puce teinte={GRAVITES[i.severity]?.teinte ?? 'gris'}>{GRAVITES[i.severity]?.texte ?? i.severity}</Puce> <Puce teinte={STATUTS_INCIDENT[i.statut]?.teinte ?? 'gris'}>{STATUTS_INCIDENT[i.statut]?.texte ?? i.statut}</Puce></span>
-          <button onClick={() => setSelection(i.id)} aria-label={`Ouvrir ${i.numero ?? i.id}`} className="rounded border border-stone-300 px-2 py-1 text-xs">Ouvrir</button>
+          <button onClick={() => setSelection(i.id)} aria-label={`Ouvrir ${i.numero ?? i.id}`} className="rounded border border-bordure-forte px-2 py-1 text-xs">Ouvrir</button>
         </li>)}</ul>}
     </Panneau>
   </div>;

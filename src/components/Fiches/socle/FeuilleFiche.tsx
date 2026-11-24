@@ -162,7 +162,7 @@ export const FeuilleFiche = ({ feuille, rang, total }: { feuille: Feuille; rang:
       {grille && (
         <table className="w-full border-collapse">
           <thead><tr>{grille.colonnes?.map((c) => (
-            <th key={c.cle} className="border border-black bg-stone-100 px-1 py-1 text-left text-[10px] font-bold">{c.libelle}</th>
+            <th key={c.cle} className="border border-black bg-surface-2 px-1 py-1 text-left text-[10px] font-bold">{c.libelle}</th>
           ))}</tr></thead>
           <tbody>{lignes.map((x) => (
             <tr key={x.rang}>{grille.colonnes?.map((c) => (

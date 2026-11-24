@@ -88,7 +88,7 @@ export const DetailPlanPreventif = ({ id }: { id: string }) => {
         { id: 'informations', libelle: 'Informations', contenu: (
           <div className="space-y-4">
             {location && (
-              <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <p className="rounded-lg border border-attention-point/30 bg-attention-doux p-3 text-sm text-attention-texte">
                 Cet engin figure au contrat de location {location.reference} ({location.contrepartie}) : sa maintenance relève du loueur (D-022, D-025).
               </p>
             )}

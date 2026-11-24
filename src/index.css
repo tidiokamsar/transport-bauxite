@@ -11,7 +11,11 @@
    jamais une teinte brute. Contrastes verifies par src/lib/charte.test.ts
    (WCAG AA : 4,5:1 pour le texte normal). */
 @layer base {
-  :root {
+  /* Les feuilles imprimables (zone-impression, document-officiel) gardent les
+     valeurs claires en mode sombre : un document reste une feuille blanche. */
+  :root,
+  .sombre .zone-impression,
+  .sombre .document-officiel {
     /* Surfaces et texte */
     /* Refonte visuelle (D-222 proposee) : fond gris neutre plus froid que
        l'ancien sable #f6f3f0, cartes blanches bordees, graphite pour le
@@ -67,10 +71,11 @@
     --verite-absent-texte: 110 103 98;    --verite-absent-doux: 245 245 244;
   }
 
-  /* Mode sombre PREPARE, non active (doc 18, 2.7 ; DS2 : apres la migration
-     J1). Il suffira de poser la classe `sombre` sur <html>. Les ecrans qui
-     gardent des classes brutes (bg-white, text-stone-*) ne suivront pas tant
-     qu'ils ne sont pas migres vers les roles. */
+  /* Mode sombre ACTIVE (D-252) : classe `sombre` sur <html>, posee par le
+     choix Systeme / Clair / Sombre de l'en-tete (src/lib/theme.ts). Les
+     ecrans metier sont passes des teintes brutes aux roles (codemod D-252) ;
+     restent clairs a dessein les documents imprimables (feuille blanche).
+     Contrastes AA verifies par src/components/ui/charte.test.ts. */
   .sombre {
     --fond: 20 17 16;
     --surface: 31 26 23;
@@ -97,8 +102,19 @@
     --succes-doux: 20 54 33;      --succes-texte: 134 239 172;
     --danger-doux: 76 18 18;      --danger-texte: 252 165 165;
     --annule-doux: 41 36 33;      --annule-texte: 168 162 158;
-    --danger: 248 113 113;
-    --danger-survol: 252 165 165;
+    /* Bouton danger : texte blanc >= 4,5:1 aussi en sombre. */
+    --danger: 220 38 38;
+    --danger-survol: 185 28 28;
+    --verite-officiel-texte: 147 197 253; --verite-officiel-doux: 30 41 79;
+    --verite-valide-texte: 134 239 172;   --verite-valide-doux: 20 54 33;
+    --verite-saisi-texte: 216 180 254;    --verite-saisi-doux: 59 23 87;
+    --verite-provisoire-texte: 252 211 77; --verite-provisoire-doux: 69 39 7;
+    --verite-estime-texte: 253 186 116;   --verite-estime-doux: 67 30 8;
+    --verite-calcule-texte: 231 229 228;  --verite-calcule-doux: 41 36 33;
+    --verite-en_file-texte: 252 211 77;   --verite-en_file-doux: 69 39 7;
+    --verite-ancien-texte: 168 162 158;   --verite-ancien-doux: 41 36 33;
+    --verite-simule-texte: 216 180 254;   --verite-simule-doux: 59 23 87;
+    --verite-absent-texte: 168 162 158;   --verite-absent-doux: 41 36 33;
     color-scheme: dark;
   }
 

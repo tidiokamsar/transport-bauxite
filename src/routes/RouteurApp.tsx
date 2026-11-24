@@ -224,19 +224,19 @@ export const PageAccesRefuse = ({ vue }: { vue: string }) => {
   return (
     <div className="max-w-2xl space-y-4">
       <ArianeErreur libelle="Accès non autorisé" />
-      <section role="alert" aria-labelledby="titre-acces-refuse" className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte">
-        <h1 id="titre-acces-refuse" className="flex items-center gap-2 text-2xl font-black text-stone-900">
-          <ShieldOff className="h-6 w-6 text-red-700" aria-hidden="true" /> Accès non autorisé
+      <section role="alert" aria-labelledby="titre-acces-refuse" className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
+        <h1 id="titre-acces-refuse" className="flex items-center gap-2 text-2xl font-black text-texte">
+          <ShieldOff className="h-6 w-6 text-danger-texte" aria-hidden="true" /> Accès non autorisé
         </h1>
         <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-          <dt className="font-semibold text-stone-600">Écran</dt>
+          <dt className="font-semibold text-texte-2">Écran</dt>
           <dd>{def?.libelle ?? vue}{pilier && pilier.segment ? ` (${pilier.libelle})` : ''}</dd>
-          <dt className="font-semibold text-stone-600">Droit requis</dt>
+          <dt className="font-semibold text-texte-2">Droit requis</dt>
           <dd>{droit === 'connecte' || !droit ? 'compte connecté' : `lecture de l'un des modules : ${droit.join(', ')}`}</dd>
-          <dt className="font-semibold text-stone-600">Qui contacter</dt>
+          <dt className="font-semibold text-texte-2">Qui contacter</dt>
           <dd>L'administrateur de {NOM_PRODUIT} (Administration, Paramètres, Utilisateurs).</dd>
         </dl>
-        <p className="mt-3 text-sm text-stone-600">Aucune donnée de cet écran n'a été demandée au serveur.</p>
+        <p className="mt-3 text-sm text-texte-2">Aucune donnée de cet écran n'a été demandée au serveur.</p>
         <a href="/" className={`mt-4 inline-block ${BOUTON_SECONDAIRE}`}>Retour à l'accueil</a>
       </section>
     </div>
@@ -247,12 +247,12 @@ export const PageAccesRefuse = ({ vue }: { vue: string }) => {
 export const PageIntrouvable = ({ adresse }: { adresse?: string }) => (
   <div className="max-w-2xl space-y-4">
     <ArianeErreur libelle="Page introuvable" />
-    <section role="alert" aria-labelledby="titre-introuvable" className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte">
-      <h1 id="titre-introuvable" className="flex items-center gap-2 text-2xl font-black text-stone-900">
-        <SearchX className="h-6 w-6 text-stone-500" aria-hidden="true" /> Introuvable ou hors de votre périmètre
+    <section role="alert" aria-labelledby="titre-introuvable" className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
+      <h1 id="titre-introuvable" className="flex items-center gap-2 text-2xl font-black text-texte">
+        <SearchX className="h-6 w-6 text-texte-3" aria-hidden="true" /> Introuvable ou hors de votre périmètre
       </h1>
-      {adresse && <p className="mt-2 break-all text-sm text-stone-600">Adresse demandée : <code>{adresse}</code></p>}
-      <p className="mt-2 text-sm text-stone-600">Choisissez un écran dans le menu ({PILIERS.length} sections).</p>
+      {adresse && <p className="mt-2 break-all text-sm text-texte-2">Adresse demandée : <code>{adresse}</code></p>}
+      <p className="mt-2 text-sm text-texte-2">Choisissez un écran dans le menu ({PILIERS.length} sections).</p>
       <a href="/" className={`mt-4 inline-block ${BOUTON_SECONDAIRE}`}>Retour à l'accueil</a>
     </section>
   </div>

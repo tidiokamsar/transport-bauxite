@@ -119,18 +119,18 @@ export const JumeauView = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <div>
-          <h1 className="text-2xl font-black text-stone-900">Jumeau numérique</h1>
-          <p className="text-sm text-stone-500">Carte 2D de l'exploitation reconstituée des données enregistrées ; aucune ressource fictive.</p>
+          <h1 className="text-2xl font-black text-texte">Jumeau numérique</h1>
+          <p className="text-sm text-texte-3">Carte 2D de l'exploitation reconstituée des données enregistrées ; aucune ressource fictive.</p>
         </div>
-        <button onClick={charger} className="ml-auto flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+        <button onClick={charger} className="ml-auto flex items-center gap-1 rounded-lg border border-bordure bg-surface px-3 py-1.5 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Couches partiellement indisponibles : {erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">Couches partiellement indisponibles : {erreur}</p>}
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Panneau className="xl:col-span-8" titre="Carte" action={
           <div className="flex flex-wrap gap-2 text-xs">
             {COUCHES.map((c) => (
-              <label key={c.id} className="flex items-center gap-1 rounded-lg border border-stone-200 px-2 py-1">
+              <label key={c.id} className="flex items-center gap-1 rounded-lg border border-bordure px-2 py-1">
                 <input type="checkbox" checked={couches.has(c.id)} onChange={() => basculer(c.id)} /> {c.libelle}
               </label>
             ))}
@@ -140,16 +140,16 @@ export const JumeauView = () => {
               <CoucheZones zones={zonesAffichees} />
             </CarteCommune>
             {!visibles && liste.length > 0 && (
-              <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-white/90 px-3 py-2 text-center text-sm text-stone-600 shadow">
+              <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-surface/90 px-3 py-2 text-center text-sm text-texte-2 shadow">
                 Positions non affichées : réservées à l'exploitation, à la direction et à l'administrateur (D-151).
               </div>
             )}
           </div>
           {choisi && (
-            <p className="mt-2 text-sm text-stone-700">
+            <p className="mt-2 text-sm text-texte-2">
               <span className="font-semibold">{choisi.immatriculation}</span> · {LIBELLES_ETAT_OPERATIONNEL[choisi.etat_operationnel] ?? choisi.etat_operationnel}
               {' · '}position qualifiée {formaterAge(choisi.age_s)} ({formaterHeure(choisi.capture_le)})
-              {choisi.trip_id && <> · <a className="text-blue-700 underline" href={routeDetail('trips', choisi.trip_id)}>{choisi.trip_reference}</a> ({choisi.trip_etat})</>}
+              {choisi.trip_id && <> · <a className="text-info-texte underline" href={routeDetail('trips', choisi.trip_id)}>{choisi.trip_reference}</a> ({choisi.trip_etat})</>}
             </p>
           )}
           <Provenance source="v_zones_site (référentiel saisi) ; v_etats_flotte (dernière position qualifiée, couleur = état GPS, jamais l'état opérationnel)" heure={luLe} />
@@ -171,13 +171,13 @@ export const JumeauView = () => {
             {files.length === 0 ? <SansDonnees detail="Aucune zone d'attente, de chargement ou de réception saisie dans le référentiel." /> : (
               <ul className="space-y-2 text-sm">
                 {files.map((f) => (
-                  <li key={f.zone_id} className="rounded-lg border border-stone-100 p-2">
-                    <p className="font-medium">{f.zone_code} · {f.zone_libelle} <span className="text-xs text-stone-400">({LIBELLES_ZONE_FILE[f.zone_type] ?? f.zone_type}{f.site_nom ? `, ${f.site_nom}` : ''})</span></p>
+                  <li key={f.zone_id} className="rounded-lg border border-bordure p-2">
+                    <p className="font-medium">{f.zone_code} · {f.zone_libelle} <span className="text-xs text-texte-3">({LIBELLES_ZONE_FILE[f.zone_type] ?? f.zone_type}{f.site_nom ? `, ${f.site_nom}` : ''})</span></p>
                     <p>{f.presents} camion(s) présent(s){f.presents_sans_position_recente ? `, dont ${f.presents_sans_position_recente} sans position récente` : ''}
                       {f.presents > 0 && <> · attente max {formaterDureeCycle(f.attente_max_s)}</>}</p>
-                    <p className="text-xs text-stone-500">Capacité : {f.capacite === null ? 'inconnue' : `${f.capacite} ${f.unite_capacite ?? ''}`}{f.saturation_pct !== null ? ` · occupation ${f.saturation_pct} %` : ''}
+                    <p className="text-xs text-texte-3">Capacité : {f.capacite === null ? 'inconnue' : `${f.capacite} ${f.unite_capacite ?? ''}`}{f.saturation_pct !== null ? ` · occupation ${f.saturation_pct} %` : ''}
                       {' · '}fiabilité : {f.camions_suivis_site}/{f.camions_actifs_site} camions actifs suivis par GPS</p>
-                    {f.camions && f.camions.length > 0 && <p className="text-xs text-stone-500">{f.camions.map((c) => c.immatriculation).join(', ')}</p>}
+                    {f.camions && f.camions.length > 0 && <p className="text-xs text-texte-3">{f.camions.map((c) => c.immatriculation).join(', ')}</p>}
                   </li>
                 ))}
               </ul>
@@ -192,8 +192,8 @@ export const JumeauView = () => {
           {enCours.length === 0 ? <SansDonnees message="Aucune rotation en cours" /> : (
             <ul className="space-y-1 text-sm">
               {enCours.map((x) => (
-                <li key={x.vehicle_id}><a className="text-blue-700 underline" href={routeDetail('trips', x.trip_id!)}>{x.trip_reference}</a> · {x.immatriculation} · {x.trip_etat}
-                  <span className="text-xs text-stone-400"> · GPS {x.gps_communication}</span></li>
+                <li key={x.vehicle_id}><a className="text-info-texte underline" href={routeDetail('trips', x.trip_id!)}>{x.trip_reference}</a> · {x.immatriculation} · {x.trip_etat}
+                  <span className="text-xs text-texte-3"> · GPS {x.gps_communication}</span></li>
               ))}
             </ul>
           )}
@@ -209,7 +209,7 @@ export const JumeauView = () => {
                 <li key={x.vehicle_id} className="text-xs">{x.immatriculation} ({vehicules.get(x.vehicle_id)?.vehicle_type === 'excavator' ? 'pelle' : 'chargeuse'}) · {LIBELLES_ETAT_OPERATIONNEL[x.etat_operationnel] ?? x.etat_operationnel}
                   {' · '}capacité {vehicules.get(x.vehicle_id)?.capacity_tonnes ? `${vehicules.get(x.vehicle_id)!.capacity_tonnes} t` : 'inconnue'}</li>
               ))}
-              {engins.length === 0 && <li className="text-xs text-stone-400">Aucune chargeuse ni pelle enregistrée dans la flotte.</li>}
+              {engins.length === 0 && <li className="text-xs text-texte-3">Aucune chargeuse ni pelle enregistrée dans la flotte.</li>}
             </ul>
           )}
           <Provenance source="v_etats_flotte (déplacement sur positions qualifiées, état opérationnel des sources métier) ; vehicles (type, capacité saisie)" heure={luLe} />
@@ -220,7 +220,7 @@ export const JumeauView = () => {
             <ul className="space-y-1 text-sm">
               {dossiers.slice(0, 15).map((d) => (
                 <li key={d.id}><Puce teinte={PRIORITE[d.priorite] ?? 'gris'}>{d.priorite}</Puce> {d.numero} · {d.titre}{d.immatriculation ? ` · ${d.immatriculation}` : ''}
-                  {d.delai_depasse && <span className="text-xs text-red-600"> · délai dépassé</span>}</li>
+                  {d.delai_depasse && <span className="text-xs text-danger-texte"> · délai dépassé</span>}</li>
               ))}
             </ul>
           )}
@@ -232,7 +232,7 @@ export const JumeauView = () => {
         {ouvrages.length === 0 ? <SansDonnees detail="Aucun point de chargement, zone d'attente ni dépôt saisi : à créer dans Sites ou Géorepérage." /> : (
           <ul className="grid grid-cols-1 gap-1 text-sm md:grid-cols-2">
             {ouvrages.map((z) => (
-              <li key={z.id}>{z.code} · {z.libelle} <span className="text-xs text-stone-400">({z.type}, {z.statut}) · capacité {z.capacite === null ? 'inconnue' : `${z.capacite} ${z.unite_capacite ?? ''}`}{z.geometrie ? '' : ' · non localisé'}</span></li>
+              <li key={z.id}>{z.code} · {z.libelle} <span className="text-xs text-texte-3">({z.type}, {z.statut}) · capacité {z.capacite === null ? 'inconnue' : `${z.capacite} ${z.unite_capacite ?? ''}`}{z.geometrie ? '' : ' · non localisé'}</span></li>
             ))}
           </ul>
         )}

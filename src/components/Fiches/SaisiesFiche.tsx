@@ -15,6 +15,7 @@ import {
   VUE_FICHES, argsCarburant, argsPointage, depuisBrouillon, erreursCarburant, erreursPointage, idsDuLot, motifImpressionRequis,
   type SaisieCarburant, type SaisiePointage,
 } from './cycleFiche';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Saisies au retour des fiches FP et FC (D-089, D-088 suite), brouillon
 // (enregistrer_brouillon_fiche, controle de version) et actions groupees
@@ -44,7 +45,7 @@ export const BoutonBrouillon = ({ fiche, cle, valeurs }: { fiche: FicheSaisie; c
         setVersion(Number(data));
         setMessage({ ok: true, texte: 'Brouillon enregistré (la fiche passe en saisie en cours).' });
       }}>Enregistrer le brouillon</button>
-      {message && <p role={message.ok ? 'status' : 'alert'} className={`mt-2 text-sm ${message.ok ? 'text-green-700' : 'text-red-700'}`}>{message.texte}</p>}
+      {message && <p role={message.ok ? 'status' : 'alert'} className={`mt-2 text-sm ${message.ok ? 'text-succes-texte' : 'text-danger-texte'}`}>{message.texte}</p>}
     </div>
   );
 };
@@ -207,9 +208,9 @@ const PageLot = ({ titre, children, onExecuter, pret, libelle }: {
   return (
     <div className="space-y-5">
       <FilAriane elements={arianeModule(VUE_FICHES, MODULE, { libelle: titre })} />
-      <h1 className="text-2xl font-black text-stone-900">{titre}</h1>
-      <form aria-label={titre} onSubmit={envoyer} className="space-y-4 rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte">
-        {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Action refusée par le serveur : {erreur}</p>}
+      <h1 className="text-2xl font-black text-texte">{titre}</h1>
+      <form aria-label={titre} onSubmit={envoyer} className="space-y-4 rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
+        {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">Action refusée par le serveur : {erreur}</p>}
         {children}
         <div className="flex justify-end gap-2">
           <a href={routeListe(VUE_FICHES)} className={BOUTON_SECONDAIRE}>Annuler</a>
@@ -257,10 +258,10 @@ export const ActionLot = ({ action }: { action: string }) => {
   if (!LIBELLES_LOT[action]) return <SansDonnees message="Action inconnue" detail={`« ${action} » n'est pas une action groupée des fiches.`} />;
   const titre = LIBELLES_LOT[action];
   if (!peutEcrire) return <SansDonnees message="Action impossible" detail="Droit d'écriture requis." />;
-  if (erreur) return <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>;
-  if (fiches === null) return <p role="status" className="py-8 text-center text-sm text-stone-500">Chargement…</p>;
+  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>;
+  if (fiches === null) return <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>;
   if (fiches.length === 0) return <SansDonnees message="Aucune fiche dans ce lot" detail="Sélectionner des fiches dans la liste." />;
-  const numeros = <p className="text-sm text-stone-600">Fiches : {fiches.map((f) => f.numero).join(', ')}</p>;
+  const numeros = <p className="text-sm text-texte-2">Fiches : {fiches.map((f) => f.numero).join(', ')}</p>;
 
   if (action === 'imprimer') {
     const reimpression = fiches.some((f) => motifImpressionRequis((f as { nb_impressions?: number | null }).nb_impressions));
@@ -272,7 +273,7 @@ export const ActionLot = ({ action }: { action: string }) => {
             return error ? error.message : null;
           }}>
           {numeros}
-          <p className="text-sm text-stone-600">Imprimer avec le bouton de l'aperçu ci-dessous, puis enregistrer l'impression (trace au journal de chaque fiche).</p>
+          <p className="text-sm text-texte-2">Imprimer avec le bouton de l'aperçu ci-dessous, puis enregistrer l'impression (trace au journal de chaque fiche).</p>
           {reimpression && (
             <ChampPage libelle="Motif de réimpression *" aide="Une fiche du lot est déjà imprimée.">
               <textarea value={motif} onChange={(e) => setMotif(e.target.value)} rows={2} className={CHAMP_FENETRE} />
@@ -304,13 +305,13 @@ export const ActionLot = ({ action }: { action: string }) => {
         return error ? error.message : null;
       }}>
       <ChampPage libelle="Agent qui rend les fiches *"><input value={agent} onChange={(e) => setAgent(e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
-      <table className="w-full text-sm">
-        <thead><tr className="border-b border-stone-200 text-left text-stone-500"><th className="py-2">Fiche</th><th className="py-2">État au retour</th></tr></thead>
+      <table className={TABLEAU}>
+        <thead><tr className="border-b border-bordure text-left text-texte-3"><th className={ENTETE_COLONNE}>Fiche</th><th className={ENTETE_COLONNE}>État au retour</th></tr></thead>
         <tbody>
           {fiches.map((f) => (
-            <tr key={f.id} className="border-b border-stone-100">
-              <td className="py-2 font-mono font-semibold">{f.numero}</td>
-              <td className="py-2">
+            <tr key={f.id} className={LIGNE_TABLEAU}>
+              <td className={`${CELLULE} font-mono font-semibold`}>{f.numero}</td>
+              <td className={CELLULE}>
                 <select aria-label={`État au retour de ${f.numero}`} value={retours[f.id] ?? 'complete'} onChange={(e) => setRetours((r) => ({ ...r, [f.id]: e.target.value }))} className={CHAMP_FENETRE}>
                   <option value="complete">Complète</option><option value="incomplete">Incomplète</option>
                   <option value="abimee">Abîmée</option><option value="manquante">Manquante (reste chez l'agent)</option>

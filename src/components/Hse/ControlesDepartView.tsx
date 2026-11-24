@@ -93,46 +93,46 @@ export const ControlesDepartView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-stone-900">Contrôles avant départ</h2>
-        <p className="text-sm text-stone-500">Chaque camion est contrôlé avant son premier départ ; un point bloquant non conforme empêche le départ quand le contrôle est exigé.</p></div>
+      <div><h2 className="text-2xl font-black text-texte">Contrôles avant départ</h2>
+        <p className="text-sm text-texte-3">Chaque camion est contrôlé avant son premier départ ; un point bloquant non conforme empêche le départ quand le contrôle est exigé.</p></div>
       <div className="flex gap-2">
-        <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+        <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-    {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
-    {actifs.length === 0 && <p className="rounded-lg bg-orange-50 p-3 text-sm text-orange-800">Aucun point de contrôle paramétré : l'administrateur définit la liste ci-dessous.</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
+    {actifs.length === 0 && <p className="rounded-lg bg-action-doux p-3 text-sm text-action-doux-texte">Aucun point de contrôle paramétré : l'administrateur définit la liste ci-dessous.</p>}
     <MentionFiche texte="Les contrôles avant départ se saisissent par la fiche FAV (Véhicules et engins) : Imprimer, puis Saisir une fiche. Le contrôle n'est enregistré qu'à la validation par une autre personne."
       imprimer={{ libelle: 'Imprimer une fiche FAV', vers: routeImpressionFicheFlotte('FAV') }} saisir={routeSaisieFiche(VUE_VEHICULES)} />
 
     <Panneau titre="Contrôles des 7 derniers jours">
       {controles === null ? <p>Chargement…</p> : controles.length === 0 ? <SansDonnees message="Aucun contrôle enregistré" /> :
-        <ul className="divide-y divide-stone-100 text-sm">{controles.map((c) => <li key={c.id} className="py-2">
+        <ul className="divide-y divide-bordure text-sm">{controles.map((c) => <li key={c.id} className="py-2">
           <ClipboardCheck className="mr-1 inline h-4 w-4" /><b>{engin.get(c.vehicle_id) ?? '?'}</b> · {quand(c.effectue_le)}{c.driver_id && ` · ${chauffeur.get(c.driver_id) ?? '?'}`}
           {' '}<Puce teinte={RESULTATS_CONTROLE[c.resultat]?.teinte ?? 'gris'}>{RESULTATS_CONTROLE[c.resultat]?.texte ?? c.resultat}</Puce>
-          {releves.filter((x) => x.controle_id === c.id).map((x) => <span key={x.libelle} className="block text-xs text-stone-600">{x.libelle}{x.bloquant ? ' (bloquant)' : ''} : {x.observation}</span>)}
-          {c.note && <span className="block text-xs text-stone-500">{c.note}</span>}
+          {releves.filter((x) => x.controle_id === c.id).map((x) => <span key={x.libelle} className="block text-xs text-texte-2">{x.libelle}{x.bloquant ? ' (bloquant)' : ''} : {x.observation}</span>)}
+          {c.note && <span className="block text-xs text-texte-3">{c.note}</span>}
         </li>)}</ul>}
     </Panneau>
 
     <Panneau titre="Liste des points de contrôle">
       {points.length === 0 ? <SansDonnees message="Aucun point défini" /> :
-        <ul className="space-y-1 text-sm">{points.map((p) => <li key={p.id} className={`flex items-center justify-between gap-2 ${p.actif ? '' : 'text-stone-400'}`}>
+        <ul className="space-y-1 text-sm">{points.map((p) => <li key={p.id} className={`flex items-center justify-between gap-2 ${p.actif ? '' : 'text-texte-3'}`}>
           <span>{p.ordre}. {p.libelle} · {CATEGORIES_POINT[p.categorie] ?? p.categorie} {p.bloquant ? <Puce teinte="rouge">Bloquant</Puce> : <Puce teinte="gris">Non bloquant</Puce>}</span>
-          {estAdmin && <button onClick={() => basculerPoint(p)} disabled={busy || !motif.trim()} title={motif.trim() ? undefined : 'Saisir d\'abord le motif'} className="rounded border border-stone-300 px-2 py-1 text-xs disabled:opacity-50">{p.actif ? 'Retirer' : 'Réactiver'}</button>}
+          {estAdmin && <button onClick={() => basculerPoint(p)} disabled={busy || !motif.trim()} title={motif.trim() ? undefined : 'Saisir d\'abord le motif'} className="rounded border border-bordure-forte px-2 py-1 text-xs disabled:opacity-50">{p.actif ? 'Retirer' : 'Réactiver'}</button>}
         </li>)}</ul>}
       {estAdmin && <div className="mt-3 grid gap-2 sm:grid-cols-4">
-        <input aria-label="Libellé du point" value={nouveauPoint.libelle ?? ''} onChange={(e) => setNouveauPoint({ ...nouveauPoint, libelle: e.target.value })} placeholder="Freins, pneus, feux…" className="rounded border border-stone-300 px-3 py-2 text-sm" />
-        <select aria-label="Catégorie du point" value={nouveauPoint.categorie} onChange={(e) => setNouveauPoint({ ...nouveauPoint, categorie: e.target.value })} className="rounded border border-stone-300 px-3 py-2 text-sm">{Object.entries(CATEGORIES_POINT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <select aria-label="Point bloquant" value={nouveauPoint.bloquant} onChange={(e) => setNouveauPoint({ ...nouveauPoint, bloquant: e.target.value })} className="rounded border border-stone-300 px-3 py-2 text-sm"><option value="true">Bloquant</option><option value="false">Non bloquant</option></select>
-        <button disabled={busy || !nouveauPoint.libelle?.trim()} onClick={ajouterPoint} className="rounded-lg border border-stone-300 px-3 py-2 text-sm disabled:opacity-50">Ajouter le point</button>
+        <input aria-label="Libellé du point" value={nouveauPoint.libelle ?? ''} onChange={(e) => setNouveauPoint({ ...nouveauPoint, libelle: e.target.value })} placeholder="Freins, pneus, feux…" className="rounded border border-bordure-forte px-3 py-2 text-sm" />
+        <select aria-label="Catégorie du point" value={nouveauPoint.categorie} onChange={(e) => setNouveauPoint({ ...nouveauPoint, categorie: e.target.value })} className="rounded border border-bordure-forte px-3 py-2 text-sm">{Object.entries(CATEGORIES_POINT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <select aria-label="Point bloquant" value={nouveauPoint.bloquant} onChange={(e) => setNouveauPoint({ ...nouveauPoint, bloquant: e.target.value })} className="rounded border border-bordure-forte px-3 py-2 text-sm"><option value="true">Bloquant</option><option value="false">Non bloquant</option></select>
+        <button disabled={busy || !nouveauPoint.libelle?.trim()} onClick={ajouterPoint} className="rounded-lg border border-bordure-forte px-3 py-2 text-sm disabled:opacity-50">Ajouter le point</button>
       </div>}
       {estAdmin && <label className="mt-4 block text-sm">Motif (retrait ou réactivation d'un point, exigence au départ) *
-        <input aria-label="Motif du changement" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Conservé au journal" className="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm" />
+        <input aria-label="Motif du changement" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Conservé au journal" className="mt-1 w-full rounded border border-bordure-forte px-3 py-2 text-sm" />
       </label>}
       {estAdmin && <div className="mt-4 flex items-center gap-3 text-sm">
         <span>Contrôle exigé au départ : {exige ? <Puce teinte="vert">Oui</Puce> : <Puce teinte="gris">Non</Puce>}</span>
-        <button onClick={basculerExigence} disabled={busy || !motif.trim()} title={motif.trim() ? undefined : 'Saisir d\'abord le motif'} className="rounded border border-stone-300 px-2 py-1 text-xs disabled:opacity-50">{exige ? 'Lever l\'exigence' : 'Exiger'}</button>
+        <button onClick={basculerExigence} disabled={busy || !motif.trim()} title={motif.trim() ? undefined : 'Saisir d\'abord le motif'} className="rounded border border-bordure-forte px-2 py-1 text-xs disabled:opacity-50">{exige ? 'Lever l\'exigence' : 'Exiger'}</button>
       </div>}
     </Panneau>
   </div>;

@@ -72,32 +72,32 @@ export const GPSTrackingView = () => {
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-stone-900"><MapPinned className="h-6 w-6" /> Suivi GPS</h1>
-          <p className="text-sm text-stone-500">
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-texte"><MapPinned className="h-6 w-6" /> Suivi GPS</h1>
+          <p className="text-sm text-texte-3">
             Dernière position connue de chaque camion. « Récente » : capturée il y a moins de {parametres?.fraicheur_recente_s ?? '…'} s ;
             au-delà de {parametres?.fraicheur_hors_ligne_s ?? '…'} s, le terminal est considéré hors ligne.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-2 text-sm text-stone-600">
+          <label className="flex items-center gap-2 text-sm text-texte-2">
             <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Relire toutes les {cadence} s
           </label>
-          <button type="button" onClick={charger} className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-50">
+          <button type="button" onClick={charger} className="inline-flex items-center gap-1 rounded-lg border border-bordure-forte px-3 py-1.5 text-sm hover:bg-surface-2">
             <RefreshCw className="h-4 w-4" /> Relire
           </button>
         </div>
       </header>
 
-      {erreur && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">Lecture impossible : {erreur}</div>}
+      {erreur && <div className="rounded-xl border border-danger-point/30 bg-danger-doux p-3 text-sm text-danger-texte">Lecture impossible : {erreur}</div>}
 
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setFiltre('tous')}
-          className={`rounded-full border px-3 py-1 text-sm ${filtre === 'tous' ? 'border-stone-800 bg-stone-800 text-white' : 'border-stone-300'}`}>
+          className={`rounded-full border px-3 py-1 text-sm ${filtre === 'tous' ? 'border-texte bg-texte text-surface' : 'border-bordure-forte'}`}>
           Tous ({positions?.length ?? 0})
         </button>
         {ETATS.map((e) => (
           <button key={e} type="button" onClick={() => setFiltre(e)} title={LIBELLES_ETAT_GPS[e]}
-            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm ${filtre === e ? 'border-stone-800' : 'border-stone-300'}`}>
+            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm ${filtre === e ? 'border-stone-800' : 'border-bordure-forte'}`}>
             <span className="h-3 w-3 rounded-full" style={{ backgroundColor: couleurs[e] }} />
             {LIBELLES_ETAT_GPS[e]} ({compte(e)})
           </button>
@@ -107,12 +107,12 @@ export const GPSTrackingView = () => {
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="h-[520px] lg:col-span-2">
           {positions === null && !erreur ? (
-            <div className="flex h-full items-center justify-center rounded-xl border border-stone-200 text-sm text-stone-500">Chargement…</div>
+            <div className="flex h-full items-center justify-center rounded-xl border border-bordure text-sm text-texte-3">Chargement…</div>
           ) : (
             <div className="relative h-full">
               <CarteCommune positions={visibles} couleurs={couleurs} tuilesUrl={tuiles} selection={selection} onSelection={setSelection} zonesValidees />
               {positions && positions.length === 0 && (
-                <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-white/90 p-3 shadow">
+                <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-surface/90 p-3 shadow">
                   <SansDonnees message="Sans données" detail="Aucune position reçue : aucune tablette ou aucun boîtier en service, ou aucun camion visible dans votre périmètre." />
                 </div>
               )}
@@ -122,16 +122,16 @@ export const GPSTrackingView = () => {
         <Panneau titre={choisi ? choisi.immatriculation : 'Camions'}
           action={choisi && <button type="button" onClick={() => setSelection(null)} aria-label="Fermer la fiche"><X className="h-4 w-4" /></button>}>
           {choisi ? <FicheCamion p={choisi} couleurs={couleurs} /> : (
-            <ul className="max-h-[440px] divide-y divide-stone-100 overflow-y-auto text-sm">
-              {visibles.length === 0 && <li className="py-3 text-stone-500">Sans données</li>}
+            <ul className="max-h-[440px] divide-y divide-bordure overflow-y-auto text-sm">
+              {visibles.length === 0 && <li className="py-3 text-texte-3">Sans données</li>}
               {visibles.map((p) => (
                 <li key={p.vehicle_id}>
-                  <button type="button" onClick={() => setSelection(p.vehicle_id)} className="flex w-full items-center justify-between gap-2 py-2 text-left hover:bg-stone-50">
+                  <button type="button" onClick={() => setSelection(p.vehicle_id)} className="flex w-full items-center justify-between gap-2 py-2 text-left hover:bg-surface-2">
                     <span className="flex items-center gap-2">
                       <span className="h-3 w-3 rounded-full" style={{ backgroundColor: couleurs[p.etat_gps] }} />
                       <span className="font-medium">{p.immatriculation}</span>
                     </span>
-                    <span className="text-xs text-stone-500">{formaterAge(p.age_s)}</span>
+                    <span className="text-xs text-texte-3">{formaterAge(p.age_s)}</span>
                   </button>
                 </li>
               ))}
@@ -145,7 +145,7 @@ export const GPSTrackingView = () => {
 };
 
 const Ligne = ({ libelle, children }: { libelle: string; children: ReactNode }) => (
-  <div className="flex justify-between gap-3 py-1"><dt className="text-stone-500">{libelle}</dt><dd className="text-right font-medium text-stone-800">{children}</dd></div>
+  <div className="flex justify-between gap-3 py-1"><dt className="text-texte-3">{libelle}</dt><dd className="text-right font-medium text-texte">{children}</dd></div>
 );
 
 // Fiche contextuelle (CDC 7.2).
@@ -158,9 +158,9 @@ const FicheCamion = ({ p, couleurs }: { p: PositionCamion; couleurs: CouleursCar
       <Puce teinte={TEINTE_FRAICHEUR[p.fraicheur]}>{LIBELLES_FRAICHEUR[p.fraicheur]} · {formaterAge(p.age_s)}</Puce>
     </div>
     {!p.est_actuelle && (
-      <p className="rounded-lg bg-stone-100 p-2 text-xs text-stone-600">Dernière position connue, pas une position actuelle.</p>
+      <p className="rounded-lg bg-surface-2 p-2 text-xs text-texte-2">Dernière position connue, pas une position actuelle.</p>
     )}
-    <dl className="divide-y divide-stone-100">
+    <dl className="divide-y divide-bordure">
       <Ligne libelle="Chauffeur">{p.chauffeur_nom ?? 'aucun service ouvert'}</Ligne>
       <Ligne libelle="Shift">{p.poste_libelle ?? '—'}{p.service_en_cours === false && p.service_id ? ' (service clos)' : ''}</Ligne>
       <Ligne libelle="Site">{p.site_nom ?? '—'}</Ligne>
@@ -180,11 +180,11 @@ const FicheCamion = ({ p, couleurs }: { p: PositionCamion; couleurs: CouleursCar
       <Ligne libelle="État opérationnel">{p.etat_operationnel ?? '—'}</Ligne>
     </dl>
     <div className="flex flex-wrap gap-2 text-xs">
-      <a className="rounded-lg border border-stone-300 px-2 py-1 hover:bg-stone-50" href={routeDetail('vehicles', p.vehicle_id)}>Fiche camion</a>
-      {p.trip_id && <a className="rounded-lg border border-stone-300 px-2 py-1 hover:bg-stone-50" href={routeDetail('trips', p.trip_id)}>Voyage</a>}
-      <a className="rounded-lg border border-stone-300 px-2 py-1 hover:bg-stone-50" href={routeListe('route-history')}>Historique GPS</a>
-      <a className="rounded-lg border border-stone-300 px-2 py-1 hover:bg-stone-50" href={routeListe('incidents')}>Incidents</a>
-      <a className="rounded-lg border border-stone-300 px-2 py-1 hover:bg-stone-50" href={routeListe('maintenance')}>Maintenance</a>
+      <a className="rounded-lg border border-bordure-forte px-2 py-1 hover:bg-surface-2" href={routeDetail('vehicles', p.vehicle_id)}>Fiche camion</a>
+      {p.trip_id && <a className="rounded-lg border border-bordure-forte px-2 py-1 hover:bg-surface-2" href={routeDetail('trips', p.trip_id)}>Voyage</a>}
+      <a className="rounded-lg border border-bordure-forte px-2 py-1 hover:bg-surface-2" href={routeListe('route-history')}>Historique GPS</a>
+      <a className="rounded-lg border border-bordure-forte px-2 py-1 hover:bg-surface-2" href={routeListe('incidents')}>Incidents</a>
+      <a className="rounded-lg border border-bordure-forte px-2 py-1 hover:bg-surface-2" href={routeListe('maintenance')}>Maintenance</a>
     </div>
   </div>
 );

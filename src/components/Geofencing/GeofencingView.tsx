@@ -14,6 +14,7 @@ import {
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { AvisLimite } from '../ui/AvisLimite';
 import { routeDetail } from '../ui/routeur';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Georeperage (D-158, lot 7) : un seul referentiel geographique, celui des
 // Sites et infrastructures (v_zones_site). Zones et voies saisies par liste
@@ -38,7 +39,7 @@ interface Presence { vehicle_id: string; immatriculation: string; zone_id: strin
 interface Lib { id: string; libelle: string }
 interface Importee { id: string; site_id: string; code: string; type: string; libelle: string }
 
-const CHAMP = 'mt-1 w-full rounded border border-stone-300 px-3 py-2';
+const CHAMP = 'mt-1 w-full rounded border border-bordure-forte px-3 py-2';
 const TYPES_GEOREPERAGE = ['zone_attente', 'depot_engins', 'zone_interdite', 'zone_temporaire', 'perimetre_site', 'poste_controle',
   'point_chargement', 'depot_reception', 'pont_bascule', 'station_carburant', 'atelier', 'zone_securite', 'route', 'troncon'];
 const estVoie = (t: string) => t === 'route' || t === 'troncon';
@@ -195,39 +196,39 @@ export default function GeofencingView() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-stone-900">Géorepérage</h1>
-          <p className="text-sm text-stone-500">Zones et voies du référentiel des sites ; entrées et sorties calculées par le serveur sur les positions qualifiées, à l’heure de capture. Un événement est un indice, jamais la preuve d’un chargement ou d’un déchargement.</p>
+          <h1 className="text-2xl font-bold text-texte">Géorepérage</h1>
+          <p className="text-sm text-texte-3">Zones et voies du référentiel des sites ; entrées et sorties calculées par le serveur sur les positions qualifiées, à l’heure de capture. Un événement est un indice, jamais la preuve d’un chargement ou d’un déchargement.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {peutEcrire && <button onClick={() => ouvrir()} className="inline-flex items-center gap-1 rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white"><Plus className="h-4 w-4" /> Zone ou voie</button>}
-          <button onClick={recalculer} disabled={busy} className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Recalculer les événements</button>
+          {peutEcrire && <button onClick={() => ouvrir()} className="inline-flex items-center gap-1 rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte"><Plus className="h-4 w-4" /> Zone ou voie</button>}
+          <button onClick={recalculer} disabled={busy} className="inline-flex items-center gap-1 rounded-lg border border-bordure-forte px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Recalculer les événements</button>
         </div>
       </header>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       <AvisLimite nombre={evenements.length} limite={500} quoi="passages de zone" />
-      {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+      {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
       <div className="grid gap-4 xl:grid-cols-3">
         <div ref={refCarte} className="flex flex-col gap-2 xl:col-span-2">
           {champs && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 p-2 text-sm" aria-label="Outil de dessin">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-action/30 bg-action-doux p-2 text-sm" aria-label="Outil de dessin">
               <button type="button" onClick={basculerDessin} aria-pressed={dessinActif}
-                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-semibold ${dessinActif ? 'bg-orange-700 text-white' : 'border border-orange-700 bg-white text-orange-800'}`}>
+                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-semibold ${dessinActif ? 'bg-action text-action-texte' : 'border border-orange-700 bg-surface text-action-doux-texte'}`}>
                 <PenLine className="h-4 w-4" /> {dessinActif ? 'Terminer le dessin' : 'Dessiner sur la carte'}</button>
               {dessinActif && <>
-                <button type="button" onClick={() => agir({ type: 'annuler' })} disabled={!dessin.passe.length} className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2 py-1.5 disabled:opacity-50"><Undo2 className="h-4 w-4" /> Annuler</button>
-                <button type="button" onClick={() => agir({ type: 'retablir' })} disabled={!dessin.futur.length} className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2 py-1.5 disabled:opacity-50"><Redo2 className="h-4 w-4" /> Rétablir</button>
-                <button type="button" onClick={() => agir({ type: 'effacer' })} disabled={!dessin.sommets.length} className="rounded border border-stone-300 bg-white px-2 py-1.5 disabled:opacity-50">Effacer</button>
-                <span className="text-orange-900">
+                <button type="button" onClick={() => agir({ type: 'annuler' })} disabled={!dessin.passe.length} className="inline-flex items-center gap-1 rounded border border-bordure-forte bg-surface px-2 py-1.5 disabled:opacity-50"><Undo2 className="h-4 w-4" /> Annuler</button>
+                <button type="button" onClick={() => agir({ type: 'retablir' })} disabled={!dessin.futur.length} className="inline-flex items-center gap-1 rounded border border-bordure-forte bg-surface px-2 py-1.5 disabled:opacity-50"><Redo2 className="h-4 w-4" /> Rétablir</button>
+                <button type="button" onClick={() => agir({ type: 'effacer' })} disabled={!dessin.sommets.length} className="rounded border border-bordure-forte bg-surface px-2 py-1.5 disabled:opacity-50">Effacer</button>
+                <span className="text-action-doux-texte">
                   {dessin.sommets.length === 0 ? 'Cliquez sur la carte pour poser le premier point.'
                     : `${dessin.sommets.length} point(s) posé(s)${!estVoie(c('type')) && dessin.sommets.length < 3 ? ' : au moins 3 pour une zone' : ''}.`}
                   {estVoie(c('type')) && dessin.sommets.length > 1 && ` Longueur estimée ${(longueurM(dessin.sommets) / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 3 })} km (référence calculée par PostGIS).`}
                 </span>
               </>}
-              {!dessinActif && <span className="text-orange-900">Tracez la forme sur la carte, ou saisissez ou importez les sommets dans le formulaire ci-dessous.</span>}
+              {!dessinActif && <span className="text-action-doux-texte">Tracez la forme sur la carte, ou saisissez ou importez les sommets dans le formulaire ci-dessous.</span>}
             </div>
           )}
-          {champs && dessinActif && <p className="text-xs text-stone-500">Glissez un point pour le déplacer, clic droit pour le retirer, cliquez un petit rond entre deux points pour en insérer un.</p>}
+          {champs && dessinActif && <p className="text-xs text-texte-3">Glissez un point pour le déplacer, clic droit pour le retirer, cliquez un petit rond entre deux points pour en insérer un.</p>}
           <div className="h-[460px]">
           <CarteCommune positions={[]} couleurs={COULEURS_DEFAUT} tuilesUrl={urlTuiles(tuilesServeur, import.meta.env.VITE_CARTE_TUILES_URL as string | undefined)}
             cadrage={cadrage}>
@@ -251,16 +252,16 @@ export default function GeofencingView() {
               <p>{LIBELLES_TYPES_ZONE[choisie.type] ?? choisie.type} · {choisie.site_nom ?? 'sans site'}</p>
               <p><Puce teinte={choisie.en_vigueur ? 'vert' : 'gris'}>{choisie.en_vigueur ? 'En vigueur' : choisie.statut}</Puce>
                 {choisie.alerte_entree && <> <Puce teinte="rouge">Alerte à l’entrée</Puce></>}{choisie.alerte_sortie && <> <Puce teinte="orange">Alerte à la sortie</Puce></>}</p>
-              <p className="text-stone-600">{choisie.surface_m2 !== null ? `Surface ${(Number(choisie.surface_m2) / 10000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ha` : choisie.longueur_m !== null ? `Longueur ${(Number(choisie.longueur_m) / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km` : 'Sans géométrie'}</p>
-              <p className="text-xs text-stone-500">Validité : {choisie.valide_du ? formaterHeure(choisie.valide_du) : 'sans début'} → {choisie.valide_au ? formaterHeure(choisie.valide_au) : 'sans fin'}</p>
-              {choisie.geofence_zone_id && <p className="text-xs text-stone-500">Reprise de l’ancien référentiel geofence_zones (ligne d’origine conservée).</p>}
+              <p className="text-texte-2">{choisie.surface_m2 !== null ? `Surface ${(Number(choisie.surface_m2) / 10000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ha` : choisie.longueur_m !== null ? `Longueur ${(Number(choisie.longueur_m) / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km` : 'Sans géométrie'}</p>
+              <p className="text-xs text-texte-3">Validité : {choisie.valide_du ? formaterHeure(choisie.valide_du) : 'sans début'} → {choisie.valide_au ? formaterHeure(choisie.valide_au) : 'sans fin'}</p>
+              {choisie.geofence_zone_id && <p className="text-xs text-texte-3">Reprise de l’ancien référentiel geofence_zones (ligne d’origine conservée).</p>}
               {peutEcrire && choisie.statut !== 'archivee' && (
                 <div className="flex flex-wrap gap-2 pt-2">
-                  <button onClick={() => ouvrir(choisie)} className="rounded border border-stone-300 px-2 py-1 text-xs">Modifier</button>
+                  <button onClick={() => ouvrir(choisie)} className="rounded border border-bordure-forte px-2 py-1 text-xs">Modifier</button>
                   {choisie.statut === 'en_service'
-                    ? <button onClick={() => changerStatut(choisie, 'suspendue')} className="rounded border border-stone-300 px-2 py-1 text-xs">Suspendre</button>
-                    : <button onClick={() => changerStatut(choisie, 'en_service')} className="rounded border border-stone-300 px-2 py-1 text-xs">Remettre en service</button>}
-                  <button onClick={() => changerStatut(choisie, 'archivee')} className="rounded border border-red-300 px-2 py-1 text-xs text-red-700">Archiver</button>
+                    ? <button onClick={() => changerStatut(choisie, 'suspendue')} className="rounded border border-bordure-forte px-2 py-1 text-xs">Suspendre</button>
+                    : <button onClick={() => changerStatut(choisie, 'en_service')} className="rounded border border-bordure-forte px-2 py-1 text-xs">Remettre en service</button>}
+                  <button onClick={() => changerStatut(choisie, 'archivee')} className="rounded border border-danger-point/50 px-2 py-1 text-xs text-danger-texte">Archiver</button>
                 </div>
               )}
             </div>
@@ -295,34 +296,34 @@ export default function GeofencingView() {
               <textarea rows={6} value={c('coordonnees')} onChange={(e) => poser('coordonnees', e.target.value)} className={`${CHAMP} font-mono text-xs`} placeholder={'7.6125, -8.4210\n7.6131, -8.4188\n7.6102, -8.4179'} /></label>
             <div className="text-sm">
               <span>Import GeoJSON (une entité)</span>
-              <label className="mt-1 flex cursor-pointer items-center gap-2 rounded border border-dashed border-stone-300 px-3 py-2 text-stone-600">
+              <label className="mt-1 flex cursor-pointer items-center gap-2 rounded border border-dashed border-bordure-forte px-3 py-2 text-texte-2">
                 <Upload className="h-4 w-4" /> Choisir un fichier
                 <input type="file" accept=".geojson,.json,application/geo+json,application/json" className="hidden" onChange={(e) => importer(e.target.files?.[0])} />
               </label>
-              <p className="mt-2 text-xs text-stone-500">{apercu?.geometrie ? (dessinActif ? 'Forme dessinée sur la carte.' : 'Aperçu en bleu sur la carte.') : apercu?.erreur ?? ''}</p>
-              <p className="mt-2 text-xs text-stone-500">Dessin : barre orange au-dessus de la carte.</p>
+              <p className="mt-2 text-xs text-texte-3">{apercu?.geometrie ? (dessinActif ? 'Forme dessinée sur la carte.' : 'Aperçu en bleu sur la carte.') : apercu?.erreur ?? ''}</p>
+              <p className="mt-2 text-xs text-texte-3">Dessin : barre orange au-dessus de la carte.</p>
             </div>
             <label className="text-sm sm:col-span-2 xl:col-span-3">Description<input value={c('description')} onChange={(e) => poser('description', e.target.value)} className={CHAMP} /></label>
             {c('id') && <label className="text-sm sm:col-span-2 xl:col-span-3">Motif de la modification *<input value={c('motif')} onChange={(e) => poser('motif', e.target.value)} className={CHAMP} /></label>}
           </div>
           <div className="mt-3 flex gap-2">
-            <button disabled={busy || !pret} onClick={enregistrer} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
-            <button onClick={fermer} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Annuler</button>
+            <button disabled={busy || !pret} onClick={enregistrer} className="rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Enregistrer</button>
+            <button onClick={fermer} className="rounded-lg border border-bordure-forte px-4 py-2 text-sm">Annuler</button>
           </div>
         </Panneau>
       )}
 
       <Panneau titre={`Zones et voies (${geoZones.length} géolocalisées sur ${zones?.length ?? 0})`}>
         {zones === null ? <p role="status">Chargement…</p> : zones.length === 0 ? <SansDonnees message="Aucun objet au référentiel" detail="Créez les zones (attente, dépôt, interdite…) et les voies de chaque site." /> : (
-          <div className="overflow-x-auto"><table className="w-full text-sm">
-            <thead><tr className="border-b text-left text-stone-500"><th className="py-2 pr-3">Code</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Site</th><th className="py-2 pr-3">Forme</th><th className="py-2 pr-3">État</th><th className="py-2 pr-3">Règles</th></tr></thead>
+          <div className="overflow-x-auto"><table className={TABLEAU}>
+            <thead><tr className="border-b text-left text-texte-3"><th className={ENTETE_COLONNE}>Code</th><th className={ENTETE_COLONNE}>Type</th><th className={ENTETE_COLONNE}>Site</th><th className={ENTETE_COLONNE}>Forme</th><th className={ENTETE_COLONNE}>État</th><th className={ENTETE_COLONNE}>Règles</th></tr></thead>
             <tbody>{zones.map((z) => (
-              <tr key={z.id} onClick={() => setSelection(z.id)} className={`cursor-pointer border-b border-stone-100 ${z.id === selection ? 'bg-blue-50' : ''} ${z.statut === 'archivee' ? 'text-stone-400' : ''}`}>
-                <td className="py-2 pr-3"><span className="font-mono font-semibold">{z.code}</span> {z.libelle}</td>
-                <td className="py-2 pr-3">{LIBELLES_TYPES_ZONE[z.type] ?? z.type}</td><td className="py-2 pr-3">{z.site_nom ?? 'sans site'}</td>
-                <td className="py-2 pr-3 text-xs">{z.geometrie ? z.categorie === 'voie' && z.longueur_m !== null ? `Ligne, ${(Number(z.longueur_m) / 1000).toFixed(2)} km` : z.surface_m2 !== null ? `Polygone, ${(Number(z.surface_m2) / 10000).toFixed(2)} ha` : 'Point' : <span className="text-stone-400">sans géométrie</span>}</td>
-                <td className="py-2 pr-3"><Puce teinte={z.en_vigueur ? 'vert' : z.statut === 'suspendue' ? 'orange' : 'gris'}>{z.en_vigueur ? 'En vigueur' : z.statut === 'en_service' ? 'Hors validité' : z.statut}</Puce></td>
-                <td className="py-2 pr-3 text-xs">{[z.alerte_entree && 'alerte entrée', z.alerte_sortie && 'alerte sortie'].filter(Boolean).join(', ') || '—'}</td>
+              <tr key={z.id} onClick={() => setSelection(z.id)} className={`cursor-pointer border-b border-bordure ${z.id === selection ? 'bg-info-doux' : ''} ${z.statut === 'archivee' ? 'text-texte-3' : ''}`}>
+                <td className={CELLULE}><span className="font-mono font-semibold">{z.code}</span> {z.libelle}</td>
+                <td className={CELLULE}>{LIBELLES_TYPES_ZONE[z.type] ?? z.type}</td><td className={CELLULE}>{z.site_nom ?? 'sans site'}</td>
+                <td className={`${CELLULE} text-xs`}>{z.geometrie ? z.categorie === 'voie' && z.longueur_m !== null ? `Ligne, ${(Number(z.longueur_m) / 1000).toFixed(2)} km` : z.surface_m2 !== null ? `Polygone, ${(Number(z.surface_m2) / 10000).toFixed(2)} ha` : 'Point' : <span className="text-texte-3">sans géométrie</span>}</td>
+                <td className={CELLULE}><Puce teinte={z.en_vigueur ? 'vert' : z.statut === 'suspendue' ? 'orange' : 'gris'}>{z.en_vigueur ? 'En vigueur' : z.statut === 'en_service' ? 'Hors validité' : z.statut}</Puce></td>
+                <td className={`${CELLULE} text-xs`}>{[z.alerte_entree && 'alerte entrée', z.alerte_sortie && 'alerte sortie'].filter(Boolean).join(', ') || '—'}</td>
               </tr>))}
             </tbody>
           </table></div>
@@ -331,34 +332,34 @@ export default function GeofencingView() {
 
       <Panneau titre={`Présences en cours (${presences.length})`}>
         {presences.length === 0 ? <SansDonnees message="Aucune présence en cours" detail="Seule une entrée observée ouvre une présence ; positions réservées à l’exploitation, la direction et l’administrateur (D-151)." /> : (
-          <ul className="divide-y divide-stone-100 text-sm">{presences.map((p) => (
+          <ul className="divide-y divide-bordure text-sm">{presences.map((p) => (
             <li key={`${p.vehicle_id}-${p.zone_id}`} className="flex justify-between py-2"><span><b>{p.immatriculation}</b> dans {p.zone_libelle}</span>
-              <span className="text-xs text-stone-500">depuis {formaterHeure(p.entree_le)} ({formaterDuree(p.duree_s)})</span></li>))}
+              <span className="text-xs text-texte-3">depuis {formaterHeure(p.entree_le)} ({formaterDuree(p.duree_s)})</span></li>))}
           </ul>
         )}
       </Panneau>
 
       <Panneau titre={`Événements géographiques (${evenements.length})`} action={
         <div className="flex flex-wrap gap-2 text-sm">
-          <select aria-label="Filtre zone" value={filtres.zone} onChange={(e) => setFiltres({ ...filtres, zone: e.target.value })} className="rounded border border-stone-300 px-2 py-1">
+          <select aria-label="Filtre zone" value={filtres.zone} onChange={(e) => setFiltres({ ...filtres, zone: e.target.value })} className="rounded border border-bordure-forte px-2 py-1">
             <option value="">Toutes les zones</option>{geoZones.map((z) => <option key={z.id} value={z.id}>{z.code}</option>)}</select>
-          <select aria-label="Filtre type" value={filtres.type} onChange={(e) => setFiltres({ ...filtres, type: e.target.value })} className="rounded border border-stone-300 px-2 py-1">
+          <select aria-label="Filtre type" value={filtres.type} onChange={(e) => setFiltres({ ...filtres, type: e.target.value })} className="rounded border border-bordure-forte px-2 py-1">
             <option value="">Entrées et sorties</option><option value="entree">Entrées</option><option value="sortie">Sorties</option></select>
-          <input aria-label="Filtre camion" placeholder="Camion" value={filtres.camion} onChange={(e) => setFiltres({ ...filtres, camion: e.target.value })} className="w-28 rounded border border-stone-300 px-2 py-1" />
-          <select aria-label="Filtre periode" value={filtres.jours} onChange={(e) => setFiltres({ ...filtres, jours: e.target.value })} className="rounded border border-stone-300 px-2 py-1">
+          <input aria-label="Filtre camion" placeholder="Camion" value={filtres.camion} onChange={(e) => setFiltres({ ...filtres, camion: e.target.value })} className="w-28 rounded border border-bordure-forte px-2 py-1" />
+          <select aria-label="Filtre periode" value={filtres.jours} onChange={(e) => setFiltres({ ...filtres, jours: e.target.value })} className="rounded border border-bordure-forte px-2 py-1">
             <option value="1">24 h</option><option value="7">7 jours</option><option value="31">31 jours</option></select>
         </div>}>
         {evenements.length === 0 ? <SansDonnees message="Sans données" detail="Aucun événement sur la période, ou positions non visibles pour votre rôle (D-151)." /> : (
-          <div className="overflow-x-auto"><table className="w-full text-sm">
-            <thead><tr className="border-b text-left text-stone-500"><th className="py-2 pr-3">Capture</th><th className="py-2 pr-3">Camion</th><th className="py-2 pr-3">Zone</th><th className="py-2 pr-3">Événement</th><th className="py-2 pr-3">Présence</th><th className="py-2 pr-3">Voyage</th></tr></thead>
+          <div className="overflow-x-auto"><table className={TABLEAU}>
+            <thead><tr className="border-b text-left text-texte-3"><th className={ENTETE_COLONNE}>Capture</th><th className={ENTETE_COLONNE}>Camion</th><th className={ENTETE_COLONNE}>Zone</th><th className={ENTETE_COLONNE}>Événement</th><th className={ENTETE_COLONNE}>Présence</th><th className={ENTETE_COLONNE}>Voyage</th></tr></thead>
             <tbody>{evenements.map((e) => (
-              <tr key={e.id} className="border-b border-stone-100">
-                <td className="py-2 pr-3 text-xs">{formaterHeure(e.survenu_le)}{e.incertitude_s !== null && <span className="block text-stone-500">à {formaterDuree(e.incertitude_s)} près</span>}</td>
-                <td className="py-2 pr-3">{e.immatriculation}{e.chauffeur_nom && <span className="block text-xs text-stone-500">{e.chauffeur_nom}</span>}</td>
-                <td className="py-2 pr-3">{e.zone_code} · {e.zone_libelle}</td>
-                <td className="py-2 pr-3"><Puce teinte={e.type === 'entree' ? 'bleu' : 'violet'}>{e.type === 'entree' ? 'Entrée' : 'Sortie'}</Puce>{e.sous_alerte && <> <Puce teinte="rouge">Alerte</Puce></>}</td>
-                <td className="py-2 pr-3 text-xs">{e.type === 'sortie' ? (e.entree_le ? formaterDuree(e.duree_presence_s) : 'entrée non observée') : '—'}</td>
-                <td className="py-2 pr-3 text-xs">{e.trip_id ? <a className="text-blue-700 underline" href={routeDetail('trips', e.trip_id)}>voir</a> : '—'}</td>
+              <tr key={e.id} className={LIGNE_TABLEAU}>
+                <td className={`${CELLULE} text-xs`}>{formaterHeure(e.survenu_le)}{e.incertitude_s !== null && <span className="block text-texte-3">à {formaterDuree(e.incertitude_s)} près</span>}</td>
+                <td className={CELLULE}>{e.immatriculation}{e.chauffeur_nom && <span className="block text-xs text-texte-3">{e.chauffeur_nom}</span>}</td>
+                <td className={CELLULE}>{e.zone_code} · {e.zone_libelle}</td>
+                <td className={CELLULE}><Puce teinte={e.type === 'entree' ? 'bleu' : 'violet'}>{e.type === 'entree' ? 'Entrée' : 'Sortie'}</Puce>{e.sous_alerte && <> <Puce teinte="rouge">Alerte</Puce></>}</td>
+                <td className={`${CELLULE} text-xs`}>{e.type === 'sortie' ? (e.entree_le ? formaterDuree(e.duree_presence_s) : 'entrée non observée') : '—'}</td>
+                <td className={`${CELLULE} text-xs`}>{e.trip_id ? <a className="text-info-texte underline" href={routeDetail('trips', e.trip_id)}>voir</a> : '—'}</td>
               </tr>))}
             </tbody>
           </table></div>

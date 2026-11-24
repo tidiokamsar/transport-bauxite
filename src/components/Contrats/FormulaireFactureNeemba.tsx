@@ -88,8 +88,8 @@ export const FormulaireFactureNeemba = () => {
         </ChampPage>
       </SectionFormulaire>
 
-      <fieldset className="space-y-3 rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte">
-        <legend className="px-1 font-bold text-stone-900">Lignes de la facture</legend>
+      <fieldset className="space-y-3 rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
+        <legend className="px-1 font-bold text-texte">Lignes de la facture</legend>
         {f.lignes.map((l, i) => (
           <div key={i} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2 md:grid-cols-8">
             <label className="text-sm md:col-span-2">Engin
@@ -114,11 +114,11 @@ export const FormulaireFactureNeemba = () => {
             <label className="text-sm">Montant *<input aria-label={`Ligne ${i + 1} montant`} inputMode="decimal" value={l.montant} onChange={(e) => majLigne(i, { montant: e.target.value })} className={CHAMP_FENETRE} /></label>
             <div className="flex items-end gap-1">
               {!l.vehicule && <input aria-label={`Ligne ${i + 1} libellé`} placeholder="Libellé" value={l.libelle} onChange={(e) => majLigne(i, { libelle: e.target.value })} className={CHAMP_FENETRE} />}
-              <button type="button" onClick={() => poser('lignes', f.lignes.filter((_, j) => j !== i))} className="rounded p-2 text-stone-400 hover:text-red-600" aria-label={`Retirer la ligne ${i + 1}`}><Trash2 className="h-4 w-4" /></button>
+              <button type="button" onClick={() => poser('lignes', f.lignes.filter((_, j) => j !== i))} className="rounded p-2 text-texte-3 hover:text-danger-texte" aria-label={`Retirer la ligne ${i + 1}`}><Trash2 className="h-4 w-4" /></button>
             </div>
           </div>
         ))}
-        <button type="button" onClick={() => poser('lignes', [...f.lignes, ligneVide()])} className="flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs"><Plus className="h-3 w-3" /> Ligne</button>
+        <button type="button" onClick={() => poser('lignes', [...f.lignes, ligneVide()])} className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><Plus className="h-3 w-3" /> Ligne</button>
       </fieldset>
     </PageFormulaire>
   );

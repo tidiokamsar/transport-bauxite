@@ -4,6 +4,7 @@ import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { TONNAGE_NON_DEFINITIF } from '../Pilotage/pilotage';
 import { ValeurVerite } from '../ui/Verite';
 import { natureKmDossier, veriteKilometrage } from '../ui/niveauxVerite';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Dossier de rotation (D-121) et controle de pesee (D-122), lus par les
 // fonctions serveur dossier_rotation et dossier_pesee. Le kilometrage n'est
@@ -122,15 +123,15 @@ export const DossierRotation = ({ tripId }: { tripId: string }) => {
           : contributions.length === 0 ? <SansDonnees message="Aucune contribution" detail="Cette rotation n'alimente aucun indicateur de la période, ou vos droits ne le permettent pas." />
             : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm" aria-label="Indicateurs auxquels la rotation contribue">
+                <table className={TABLEAU} aria-label="Indicateurs auxquels la rotation contribue">
                   <thead><tr className="border-b border-bordure text-left text-texte-3">
-                    <th className="py-2">Indicateur</th><th>Période</th><th>Contribution</th><th>Source</th>
+                    <th className={ENTETE_COLONNE}>Indicateur</th><th className={ENTETE_COLONNE}>Période</th><th className={ENTETE_COLONNE}>Contribution</th><th className={ENTETE_COLONNE}>Source</th>
                   </tr></thead>
                   <tbody>{contributions.map((x) => (
-                    <tr key={x.code} className="border-b border-bordure">
-                      <td className="py-1.5"><b>{x.libelle}</b><span className="block text-xs text-texte-3">{x.code}</span>
+                    <tr key={x.code} className={LIGNE_TABLEAU}>
+                      <td className={CELLULE}><b>{x.libelle}</b><span className="block text-xs text-texte-3">{x.code}</span>
                         {TONNAGE_NON_DEFINITIF[x.code] && <span className="block text-xs text-attention-texte">{TONNAGE_NON_DEFINITIF[x.code]}</span>}</td>
-                      <td>{x.periode_debut} au {x.periode_fin}</td><td>{valeur(x.contribution, x.unite)}</td><td className="text-xs">{x.source}</td>
+                      <td className={CELLULE}>{x.periode_debut} au {x.periode_fin}</td><td className={CELLULE}>{valeur(x.contribution, x.unite)}</td><td className={`${CELLULE} text-xs`}>{x.source}</td>
                     </tr>
                   ))}</tbody>
                 </table>

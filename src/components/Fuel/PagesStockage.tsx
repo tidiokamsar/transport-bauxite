@@ -95,7 +95,7 @@ export const FicheStockage = ({ id }: { id: string }) => {
       vue={VUE_STOCKS}
       module={MODULE_STOCKS}
       reference={s?.code ?? 'Stockage'}
-      titre={s ? <>{s.code} <span className="text-lg font-semibold text-stone-500">{s.libelle}</span></> : undefined}
+      titre={s ? <>{s.code} <span className="text-lg font-semibold text-texte-3">{s.libelle}</span></> : undefined}
       statut={s ? (s.actif ? { libelle: 'Actif', teinte: 'vert' } : { libelle: 'Inactif', teinte: 'gris' }) : null}
       resume={s && <>{LIBELLE_TYPE_STOCKAGE[s.type]} · {sites.find((x) => x.id === s.site_id)?.name ?? 'Site'} · stock validé {s.solde_litres === null ? 'sans données' : litres(s.solde_litres)}</>}
       chargement={stock.lignes === null && !stock.erreur}
@@ -128,7 +128,7 @@ export const FicheStockage = ({ id }: { id: string }) => {
         { id: 'relations', libelle: 'Registre', compte: mouvements.lignes?.length ?? null, contenu: (
           <div className="space-y-4">
             <div className="flex justify-end">
-              <button type="button" onClick={exporter} disabled={!mouvements.lignes?.length} className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm disabled:opacity-50">Exporter CSV</button>
+              <button type="button" onClick={exporter} disabled={!mouvements.lignes?.length} className="rounded-lg border border-bordure-forte bg-surface px-3 py-1.5 text-sm disabled:opacity-50">Exporter CSV</button>
             </div>
             <Relation titre="Mouvements" lignes={mouvements.lignes} limite={500} erreur={mouvements.erreur} cle={(m) => m.id} vide="Aucun mouvement"
               lien={(m) => routeDetail(VUE_STOCKS, idRoute('mouvement', m.id))}

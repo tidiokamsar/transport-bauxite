@@ -16,7 +16,7 @@ export const BandeauContexte = ({ nomCamion, nomChauffeur }: { nomCamion: (id: s
     return `${base}${qs ? `?${qs}` : ''}`;
   };
   return (
-    <p role="status" className="flex flex-wrap items-center gap-2 rounded-lg bg-blue-50 p-3 text-sm text-blue-800">
+    <p role="status" className="flex flex-wrap items-center gap-2 rounded-lg bg-info-doux p-3 text-sm text-info-texte">
       Filtré par le contexte :
       {ctx.camion && <b>camion {nomCamion(ctx.camion) ?? 'hors référentiel'}</b>}
       {ctx.chauffeur && <b>chauffeur {nomChauffeur(ctx.chauffeur) ?? 'hors référentiel'}</b>}

@@ -67,33 +67,33 @@ export const ImpressionFichePoste = ({ posteInitial = '', typeInitial = '' }: { 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-stone-900">Imprimer une fiche de poste</h1>
-        <p className="text-stone-500">Feuille de présence (FPR) ou clôture et passation (FCS), préremplie depuis le poste : site, date, shift et chef de poste.</p>
-        <a href={adresseCanonique(`#/${VUE_POSTES}`)} className="text-sm font-medium text-stone-600 hover:underline">Retour au module</a>
+        <h1 className="text-2xl font-black text-texte">Imprimer une fiche de poste</h1>
+        <p className="text-texte-3">Feuille de présence (FPR) ou clôture et passation (FCS), préremplie depuis le poste : site, date, shift et chef de poste.</p>
+        <a href={adresseCanonique(`#/${VUE_POSTES}`)} className="text-sm font-medium text-texte-2 hover:underline">Retour au module</a>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-      {!peutEcrire && <p role="status" className="rounded-lg bg-stone-100 p-3 text-sm text-stone-600">Droit d'écriture sur la planification requis pour imprimer une fiche de poste.</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {!peutEcrire && <p role="status" className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">Droit d'écriture sur la planification requis pour imprimer une fiche de poste.</p>}
       {postes !== null && postes.length === 0 && !erreur && (
         <ReferentielVide>Aucun poste planifié, ouvert ou en cours : planifier ou ouvrir le poste avant d'imprimer ses fiches.</ReferentielVide>
       )}
       <Panneau titre="Feuille à imprimer">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col text-sm font-medium text-stone-700">Fiche *
+          <label className="flex flex-col text-sm font-medium text-texte-2">Fiche *
             <select value={type} onChange={(e) => setType(e.target.value as TypeFichePoste)} className={CHAMP_FENETRE} aria-label="Fiche">
               {Object.entries(FICHES_POSTE).map(([t, f]) => <option key={t} value={t}>{f.code} · {f.libelle}</option>)}
             </select>
           </label>
-          <label className="flex flex-col text-sm font-medium text-stone-700">Poste *
+          <label className="flex flex-col text-sm font-medium text-texte-2">Poste *
             <select value={poste} onChange={(e) => setPoste(e.target.value)} className={CHAMP_FENETRE} aria-label="Poste">
               <option value="">Choisir un poste</option>
               {(postes ?? []).map((p) => <option key={p.id} value={p.id}>{libellePoste(p)}</option>)}
             </select>
           </label>
-          <label className="flex flex-col text-sm font-medium text-stone-700">Chef de poste
+          <label className="flex flex-col text-sm font-medium text-texte-2">Chef de poste
             <input value={agent} onChange={(e) => setAgent(e.target.value)} placeholder="Par défaut : responsable du poste" className={CHAMP_FENETRE} />
           </label>
         </div>
-        <p className="mt-3 text-xs text-stone-500">Une fiche active par poste : une réimpression est une copie identifiée du même numéro. La présence se valide avant la clôture : la clôture est refusée tant qu'un membre de l'équipe n'est pas pointé.</p>
+        <p className="mt-3 text-xs text-texte-3">Une fiche active par poste : une réimpression est une copie identifiée du même numéro. La présence se valide avant la clôture : la clôture est refusée tant qu'un membre de l'équipe n'est pas pointé.</p>
         <button onClick={imprimer} disabled={!peutEcrire || !poste || occupe} className="mt-3 flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
           <Printer className="h-4 w-4" /> Imprimer la fiche
         </button>

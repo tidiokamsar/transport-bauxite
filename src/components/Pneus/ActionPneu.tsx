@@ -157,12 +157,12 @@ const ActionSurPneu = ({ id, action }: { id: string; action: string }) => {
           </Grille>
           {rechapage && (
             <fieldset className="space-y-2">
-              <legend className="text-sm font-medium text-stone-700">Critères d'acceptation de la carcasse</legend>
-              {criteres.erreur && <p role="alert" className="text-sm text-red-700">{criteres.erreur}</p>}
-              {applicables.length === 0 ? <p className="text-sm text-stone-500">Aucun critère applicable paramétré.</p> : applicables.map((c) => (
+              <legend className="text-sm font-medium text-texte-2">Critères d'acceptation de la carcasse</legend>
+              {criteres.erreur && <p role="alert" className="text-sm text-danger-texte">{criteres.erreur}</p>}
+              {applicables.length === 0 ? <p className="text-sm text-texte-3">Aucun critère applicable paramétré.</p> : applicables.map((c) => (
                 <label key={c.code} className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="min-w-[14rem]">{c.libelle} ({c.code}){c.bloquant ? ' · bloquant' : ''} *</span>
-                  <select value={val(`crit.${c.code}`)} onChange={(e) => poser(`crit.${c.code}`)(e.target.value)} className="rounded-lg border border-stone-300 px-2 py-1">
+                  <select value={val(`crit.${c.code}`)} onChange={(e) => poser(`crit.${c.code}`)(e.target.value)} className="rounded-lg border border-bordure-forte px-2 py-1">
                     <option value="">À renseigner</option><option value="oui">Satisfait</option><option value="non">Non satisfait</option>
                   </select>
                 </label>

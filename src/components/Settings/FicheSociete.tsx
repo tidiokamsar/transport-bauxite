@@ -63,31 +63,31 @@ export const FicheSociete = ({ peutEcrire }: { peutEcrire: boolean }) => {
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h2 className="mb-1 text-lg font-bold text-slate-900">Société</h2>
-      <p className="mb-4 text-sm text-slate-500">Identité imprimée sur les factures, notifications et fiches terrain.</p>
+    <div className="rounded-xl border border-bordure bg-surface p-6 shadow-sm">
+      <h2 className="mb-1 text-lg font-bold text-texte">Société</h2>
+      <p className="mb-4 text-sm text-texte-3">Identité imprimée sur les factures, notifications et fiches terrain.</p>
       {!societe ? (
-        <p className="text-sm text-slate-400">{message || 'Chargement...'}</p>
+        <p className="text-sm text-texte-3">{message || 'Chargement...'}</p>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {CHAMPS.map(([k, libelle]) => (
             <label key={k} className={`block text-sm ${k === 'adresse' || k === 'raison_sociale' ? 'sm:col-span-2' : ''}`}>
-              <span className="mb-1 block font-medium text-slate-700">{libelle}{k === 'raison_sociale' ? ' *' : ''}</span>
+              <span className="mb-1 block font-medium text-texte-2">{libelle}{k === 'raison_sociale' ? ' *' : ''}</span>
               <input
                 value={(societe[k] as string | null) ?? ''}
                 onChange={(e) => setSociete({ ...societe, [k]: e.target.value })}
                 disabled={!peutEcrire}
                 placeholder="À saisir"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 disabled:bg-slate-50"
+                className="w-full rounded-lg border border-bordure-forte px-3 py-2 disabled:bg-surface-2"
               />
             </label>
           ))}
-          <p className="text-xs text-slate-400 sm:col-span-2">Dernière modification : {new Date(societe.modifie_le).toLocaleString('fr-FR')}</p>
-          {message && <p className={`rounded-lg p-2 text-sm sm:col-span-2 ${message.startsWith('Erreur') ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>{message}</p>}
+          <p className="text-xs text-texte-3 sm:col-span-2">Dernière modification : {new Date(societe.modifie_le).toLocaleString('fr-FR')}</p>
+          {message && <p className={`rounded-lg p-2 text-sm sm:col-span-2 ${message.startsWith('Erreur') ? 'bg-danger-doux text-danger-texte' : 'bg-succes-doux text-succes-texte'}`}>{message}</p>}
           {peutEcrire && (
             <label className="block text-sm sm:col-span-2">
-              <span className="mb-1 block font-medium text-slate-700">Motif de la modification *</span>
-              <input value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Conservé au journal" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <span className="mb-1 block font-medium text-texte-2">Motif de la modification *</span>
+              <input value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Conservé au journal" className="w-full rounded-lg border border-bordure-forte px-3 py-2" />
             </label>
           )}
           {peutEcrire && (

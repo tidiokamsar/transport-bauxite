@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, HelpCircle, Inbox, Languages, LogOut, MapPin, Menu, Moon, Search, ShieldCheck, Sun } from 'lucide-react';
+import { Bell, ChevronDown, HelpCircle, Inbox, Languages, LogOut, MapPin, Menu, Monitor, Moon, Search, ShieldCheck, Sun } from 'lucide-react';
+import { LIBELLES_THEME, appliquerTheme, ecrireChoixTheme, lireChoixTheme, themeSuivant, type ChoixTheme } from '../../lib/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { supabase } from '../../lib/supabase';
@@ -142,6 +143,16 @@ export const TopBar = ({
     return () => document.removeEventListener('mousedown', fermer);
   }, []);
 
+  const [theme, setTheme] = useState<ChoixTheme>(() => lireChoixTheme());
+  const changerTheme = () => {
+    const t = themeSuivant(theme);
+    setTheme(t);
+    ecrireChoixTheme(t);
+    appliquerTheme(t);
+  };
+  const IconeTheme = theme === 'sombre' ? Moon : theme === 'clair' ? Sun : Monitor;
+  const libelleTheme = `Thème : ${LIBELLES_THEME[theme]} (choisir ${LIBELLES_THEME[themeSuivant(theme)].toLowerCase()})`;
+
   const prenom = profile?.full_name?.trim().split(/\s+/)[0] || 'à vous';
   const shiftInstance = instance && shifts ? shifts.find((s) => s.id === instance.shift_id) : undefined;
   const puce = libelleShiftCourant(
@@ -241,6 +252,17 @@ export const TopBar = ({
         </button>
 
         <button
+          type="button"
+          onClick={changerTheme}
+          className={`${icone} hidden lg:flex`}
+          aria-label={libelleTheme}
+          title={libelleTheme}
+          data-testid="bascule-theme"
+        >
+          <IconeTheme className="h-5 w-5" />
+        </button>
+
+        <button
           onClick={() => setMenu(menu === 'aide' ? null : 'aide')}
           className={`${icone} hidden sm:flex`}
           aria-label="Aide"
@@ -299,6 +321,13 @@ export const TopBar = ({
               className="flex w-full items-center gap-3 px-4 py-3 text-left text-texte-2 hover:bg-surface-2"
             >
               <ShieldCheck className="h-5 w-5" /> Sécurité du compte
+            </button>
+            <button
+              type="button"
+              onClick={changerTheme}
+              className="flex w-full items-center gap-3 px-4 py-3 text-left text-texte-2 hover:bg-surface-2 lg:hidden"
+            >
+              <IconeTheme className="h-5 w-5" /> Thème : {LIBELLES_THEME[theme]}
             </button>
             <button
               onClick={() => setLanguage(language === 'fr' ? 'en' : 'fr')}

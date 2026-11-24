@@ -11,6 +11,7 @@ import { naviguer, useRoute } from '../ui/routeur';
 import { STATUTS_CONSULTATION } from './fournisseurs';
 import { COLONNES_CONSULTATION, LIENS_RUBRIQUES, type Consultation } from './donnees';
 import { MODULE_FOURNISSEURS, VUE_FOURNISSEURS, routeConsultation, routeConsultations, routeNouvelleConsultation, routeReferentiels } from './routes';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Liste des consultations de prix (D-059, D-090). La vue du menu est
 // celle des fournisseurs : la liste vit a l'adresse #/suppliers/consultations
@@ -63,8 +64,8 @@ export const ListeConsultations = () => {
       <FilAriane elements={arianeModule(VUE_FOURNISSEURS, MODULE_FOURNISSEURS, { libelle: 'Consultations' })} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-stone-900">Consultations de prix</h1>
-          <p className="text-stone-500">Demandes de cotation, offres, comparaison et sélection motivée qui prépare le bon de commande</p>
+          <h1 className="text-2xl font-black text-texte">Consultations de prix</h1>
+          <p className="text-texte-3">Demandes de cotation, offres, comparaison et sélection motivée qui prépare le bon de commande</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => exportToCSV(lignesExport(resultat, colonnes), 'consultations-fournisseurs')} disabled={!resultat.length} className={LIENS_RUBRIQUES}>
@@ -79,41 +80,41 @@ export const ListeConsultations = () => {
           )}
         </div>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       <Panneau titre={lignes ? `${resultat.length} consultation${resultat.length > 1 ? 's' : ''}${q || statut ? ` sur ${lignes.length}` : ''}` : undefined}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <div className="relative min-w-[220px] flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-texte-3" />
             <input type="search" value={q} onChange={(e) => changer({ q: e.target.value, page: '' })} placeholder="Numéro, objet" aria-label="Rechercher"
-              className="w-full rounded-lg border border-stone-300 py-2 pl-9 pr-3 text-sm" />
+              className="w-full rounded-lg border border-bordure-forte py-2 pl-9 pr-3 text-sm" />
           </div>
-          <select value={statut} aria-label="Filtrer : Statut" onChange={(e) => changer({ statut: e.target.value, page: '' })} className="rounded-lg border border-stone-300 px-3 py-2 text-sm">
+          <select value={statut} aria-label="Filtrer : Statut" onChange={(e) => changer({ statut: e.target.value, page: '' })} className="rounded-lg border border-bordure-forte px-3 py-2 text-sm">
             <option value="">Statut : tous</option>
             {Object.entries(STATUTS_CONSULTATION).map(([k, s]) => <option key={k} value={k}>{s.texte}</option>)}
           </select>
         </div>
-        {lignes === null && !erreur ? <p role="status" className="py-6 text-center text-sm text-stone-500">Chargement…</p>
+        {lignes === null && !erreur ? <p role="status" className="py-6 text-center text-sm text-texte-3">Chargement…</p>
           : resultat.length === 0 ? <SansDonnees message={q || statut ? 'Aucune consultation ne correspond' : 'Aucune consultation'} detail={q || statut ? undefined : 'Une consultation demande une cotation à plusieurs fournisseurs actifs.'} />
             : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead><tr className="border-b text-left text-stone-500">{colonnes.map((c) => <th key={c.id} className="py-2 pr-3 font-medium">{c.libelle}</th>)}</tr></thead>
+                <table className={TABLEAU}>
+                  <thead><tr className="border-b text-left text-texte-3">{colonnes.map((c) => <th key={c.id} className={ENTETE_COLONNE}>{c.libelle}</th>)}</tr></thead>
                   <tbody>{page.lignes.map((c) => (
-                    <tr key={c.id} className="border-b border-stone-100">
-                      <td className="py-2 pr-3"><a href={routeConsultation(c.id)} aria-label={`Fiche ${c.numero}`} className="font-semibold text-orange-800 hover:underline">{c.numero}</a></td>
-                      <td className="py-2 pr-3">{c.objet}</td>
-                      <td className="py-2 pr-3">{c.warehouse_id ? depots.get(c.warehouse_id) ?? 'Dépôt non visible' : 'À préciser'}</td>
-                      <td className="py-2 pr-3">{c.date_limite ?? <span className="text-stone-400">Non renseignée</span>}</td>
-                      <td className="py-2 pr-3">{new Date(c.cree_le).toLocaleDateString('fr-FR')}</td>
-                      <td className="py-2 pr-3"><Puce teinte={STATUTS_CONSULTATION[c.statut]?.teinte ?? 'gris'}>{STATUTS_CONSULTATION[c.statut]?.texte ?? c.statut}</Puce></td>
+                    <tr key={c.id} className={LIGNE_TABLEAU}>
+                      <td className={CELLULE}><a href={routeConsultation(c.id)} aria-label={`Fiche ${c.numero}`} className="font-semibold text-action-doux-texte hover:underline">{c.numero}</a></td>
+                      <td className={CELLULE}>{c.objet}</td>
+                      <td className={CELLULE}>{c.warehouse_id ? depots.get(c.warehouse_id) ?? 'Dépôt non visible' : 'À préciser'}</td>
+                      <td className={CELLULE}>{c.date_limite ?? <span className="text-texte-3">Non renseignée</span>}</td>
+                      <td className={CELLULE}>{new Date(c.cree_le).toLocaleDateString('fr-FR')}</td>
+                      <td className={CELLULE}><Puce teinte={STATUTS_CONSULTATION[c.statut]?.teinte ?? 'gris'}>{STATUTS_CONSULTATION[c.statut]?.texte ?? c.statut}</Puce></td>
                     </tr>
                   ))}</tbody>
                 </table>
                 {page.pages > 1 && (
                   <div className="mt-3 flex items-center justify-end gap-2 text-sm">
-                    <button type="button" disabled={page.page <= 1} onClick={() => changer({ page: String(page.page - 1) })} className="rounded border border-stone-300 px-2 py-1 disabled:opacity-50">Précédente</button>
+                    <button type="button" disabled={page.page <= 1} onClick={() => changer({ page: String(page.page - 1) })} className="rounded border border-bordure-forte px-2 py-1 disabled:opacity-50">Précédente</button>
                     <span>Page {page.page} / {page.pages}</span>
-                    <button type="button" disabled={page.page >= page.pages} onClick={() => changer({ page: String(page.page + 1) })} className="rounded border border-stone-300 px-2 py-1 disabled:opacity-50">Suivante</button>
+                    <button type="button" disabled={page.page >= page.pages} onClick={() => changer({ page: String(page.page + 1) })} className="rounded border border-bordure-forte px-2 py-1 disabled:opacity-50">Suivante</button>
                   </div>
                 )}
               </div>

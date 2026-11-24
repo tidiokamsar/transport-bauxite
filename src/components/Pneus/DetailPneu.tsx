@@ -36,7 +36,7 @@ interface Cout { categorie: string; montant: number | null; source: string | nul
 interface Episode { numero_episode: number; nature: string; cycle_rechapage: number; debut: string; fin: string | null; intervention_id: string | null }
 interface Indic { cout_total: number | null; km: number | null; heures: number | null; tonnes: number | null; cout_km: number | null; cout_heure: number | null; cout_tonne: number | null }
 
-const LIEN = 'font-semibold text-orange-800 hover:underline';
+const LIEN = 'font-semibold text-action-doux-texte hover:underline';
 const OUVERTES = ['envoyee', 'retournee', 'controlee'];
 const PRIX_SOURCE: Record<string, string> = { bon_commande: 'Bon de commande', facture: 'Facture', saisie: 'Saisie' };
 
@@ -213,7 +213,7 @@ export const DetailPneu = ({ id }: { id: string }) => {
                 { libelle: 'Pression / temp.', valeur: (i) => [nombre(i.pression_bar, 'bar'), nombre(i.temperature_c, '°C')].filter(Boolean).join(' · ') || '—' },
                 { libelle: 'Constats', valeur: (i) => (i.constats?.length ? i.constats.map((c) => `${c.code} (${c.gravite})${c.description ? ` ${c.description}` : ''}`).join(' ; ') : '—') },
                 { libelle: 'Recommandation', valeur: (i) => (i.recommandation ? RECOMMANDATIONS[i.recommandation] : '—') },
-                { libelle: 'Pièces', valeur: (i) => <details><summary className="cursor-pointer text-xs text-orange-800">Voir</summary><ListePieces objetType="pneu_inspection" objetId={i.id} peutDeposer={w} /></details> },
+                { libelle: 'Pièces', valeur: (i) => <details><summary className="cursor-pointer text-xs text-action-doux-texte">Voir</summary><ListePieces objetType="pneu_inspection" objetId={i.id} peutDeposer={w} /></details> },
               ]} />
           ),
         },
@@ -221,7 +221,7 @@ export const DetailPneu = ({ id }: { id: string }) => {
           id: 'interventions', libelle: 'Interventions', compte: interventions.length, contenu: (
             <Relation titre="Interventions (réparation, vulcanisation, expertise, autre)" lignes={itv.lignes ? interventions : null} erreur={itv.erreur}
               vide="Aucune intervention" cle={(i) => i.id} colonnes={[...colonnesItv,
-                { libelle: 'Pièces', valeur: (i: Intervention) => <details><summary className="cursor-pointer text-xs text-orange-800">Voir</summary><ListePieces objetType="pneu_intervention" objetId={i.id} peutDeposer={w} /></details> }]}
+                { libelle: 'Pièces', valeur: (i: Intervention) => <details><summary className="cursor-pointer text-xs text-action-doux-texte">Voir</summary><ListePieces objetType="pneu_intervention" objetId={i.id} peutDeposer={w} /></details> }]}
               note={separe ? 'Vous avez enregistré le retour ou fait le contrôle : la décision revient à un autre approbateur (séparation des tâches).' : undefined} />
           ),
         },

@@ -52,17 +52,17 @@ const ReglagesPneus = ({ droits }: { droits: DroitsPneus }) => {
 
   return (
     <Panneau titre="Blocages et réglages des pneus">
-      <p className="mb-3 text-sm text-stone-500">Lus par les fonctions serveur des pneus (D-091, D-141). Une clé absente : blocage désactivé, surveillance sans seuil. Les blocages sont désactivés par défaut.</p>
-      {lignes.erreur && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{lignes.erreur}</p>}
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-      {message && <p role="status" className="mb-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+      <p className="mb-3 text-sm text-texte-3">Lus par les fonctions serveur des pneus (D-091, D-141). Une clé absente : blocage désactivé, surveillance sans seuil. Les blocages sont désactivés par défaut.</p>
+      {lignes.erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{lignes.erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {message && <p role="status" className="mb-3 rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
       {ecrire && (
         <label className="mb-3 block max-w-md text-sm">Motif de la modification
-          <input value={motif} onChange={(e) => setMotif(e.target.value)} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2" />
+          <input value={motif} onChange={(e) => setMotif(e.target.value)} className="mt-1 w-full rounded-lg border border-bordure-forte px-3 py-2" />
         </label>
       )}
-      {lignes.lignes === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p> : (
-        <ul className="divide-y divide-stone-100">
+      {lignes.lignes === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p> : (
+        <ul className="divide-y divide-bordure">
           {REGLAGES_PNEUS.map((r) => {
             const l = lignes.lignes?.find((x) => x.key === r.cle);
             const brute = l?.value?.value;
@@ -72,26 +72,26 @@ const ReglagesPneus = ({ droits }: { droits: DroitsPneus }) => {
             return (
               <li key={r.cle} className="grid gap-2 py-3 md:grid-cols-[1fr_auto]" aria-label={`Réglage ${r.libelle}`}>
                 <div>
-                  <p className="font-semibold text-stone-900">{r.libelle} <span className="font-mono text-xs text-stone-400">{r.cle}</span></p>
-                  <p className="text-sm text-stone-600">{r.effet}</p>
-                  <p className="flex flex-wrap items-center gap-2 text-xs text-stone-500">Valeur actuelle : <strong>{affichee}</strong>
+                  <p className="font-semibold text-texte">{r.libelle} <span className="font-mono text-xs text-texte-3">{r.cle}</span></p>
+                  <p className="text-sm text-texte-2">{r.effet}</p>
+                  <p className="flex flex-wrap items-center gap-2 text-xs text-texte-3">Valeur actuelle : <strong>{affichee}</strong>
                     {l && l.value?.a_verifier && <ConfirmerDefaut objet="reglage" id={l.id} peut={ecrire} apres={lignes.recharger} />}
                   </p>
                 </div>
                 {ecrire && (
                   <div className="flex items-end gap-2">
                     {r.booleen ? (
-                      <select aria-label={r.libelle} value={saisie} onChange={(e) => setSaisies({ ...saisies, [r.cle]: e.target.value })} className="rounded border border-stone-300 px-3 py-2 text-sm">
+                      <select aria-label={r.libelle} value={saisie} onChange={(e) => setSaisies({ ...saisies, [r.cle]: e.target.value })} className="rounded border border-bordure-forte px-3 py-2 text-sm">
                         <option value="">Choisir</option>
                         <option value="true">Actif</option>
                         <option value="false">Désactivé</option>
                       </select>
                     ) : (
                       <input aria-label={r.libelle} inputMode="decimal" value={saisie} placeholder={r.unite}
-                        onChange={(e) => setSaisies({ ...saisies, [r.cle]: e.target.value })} className="w-28 rounded border border-stone-300 px-3 py-2 text-sm" />
+                        onChange={(e) => setSaisies({ ...saisies, [r.cle]: e.target.value })} className="w-28 rounded border border-bordure-forte px-3 py-2 text-sm" />
                     )}
                     <button type="button" disabled={saisies[r.cle] === undefined} onClick={() => enregistrer(r)}
-                      className="rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">Enregistrer</button>
+                      className="rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Enregistrer</button>
                   </div>
                 )}
               </li>

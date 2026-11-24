@@ -91,31 +91,31 @@ export const ActionsDocument = ({ doc, peutEcrire, onFait, onCopie }: {
   const fini = ['archive', 'remplace', 'annule'].includes(doc.statut);
 
   return (
-    <div className="space-y-3 rounded-lg bg-stone-50 p-3 text-sm">
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+    <div className="space-y-3 rounded-lg bg-surface-2 p-3 text-sm">
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       {estSignable(doc.statut) && (
         <div className="space-y-2">
           <p className="font-semibold">Visa / signature</p>
           <div className="grid gap-2 sm:grid-cols-3">
             <label className="text-xs">Preuve
-              <select value={preuve} onChange={(e) => setPreuve(e.target.value)} className="mt-1 w-full rounded border border-stone-300 px-2 py-1">
+              <select value={preuve} onChange={(e) => setPreuve(e.target.value)} className="mt-1 w-full rounded border border-bordure-forte px-2 py-1">
                 {PREUVES.map((p) => <option key={p.valeur} value={p.valeur}>{p.libelle}</option>)}
               </select>
             </label>
             <label className="text-xs">Cachet (si requis)
-              <select value={cachet} onChange={(e) => setCachet(e.target.value)} className="mt-1 w-full rounded border border-stone-300 px-2 py-1">
+              <select value={cachet} onChange={(e) => setCachet(e.target.value)} className="mt-1 w-full rounded border border-bordure-forte px-2 py-1">
                 <option value="">Aucun</option>
                 {cachetsPossibles.map((c) => <option key={c.id} value={c.id}>{c.libelle}</option>)}
               </select>
             </label>
             <label className="text-xs">Motif (refus, renvoi)
-              <input value={motif} onChange={(e) => setMotif(e.target.value)} className="mt-1 w-full rounded border border-stone-300 px-2 py-1" />
+              <input value={motif} onChange={(e) => setMotif(e.target.value)} className="mt-1 w-full rounded border border-bordure-forte px-2 py-1" />
             </label>
           </div>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => agir('signe')} disabled={enCours} className="rounded-lg bg-green-700 px-3 py-1.5 text-xs font-semibold text-white">Signer / viser</button>
-            <button onClick={() => agir('refuse')} disabled={enCours} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700">Refuser</button>
-            <button onClick={() => agir('retour_correction')} disabled={enCours} className="rounded-lg border border-orange-200 px-3 py-1.5 text-xs font-semibold text-orange-800">Renvoyer en correction</button>
+            <button onClick={() => agir('refuse')} disabled={enCours} className="rounded-lg border border-danger-point/30 px-3 py-1.5 text-xs font-semibold text-danger-texte">Refuser</button>
+            <button onClick={() => agir('retour_correction')} disabled={enCours} className="rounded-lg border border-action/30 px-3 py-1.5 text-xs font-semibold text-action-doux-texte">Renvoyer en correction</button>
           </div>
         </div>
       )}
@@ -126,12 +126,12 @@ export const ActionsDocument = ({ doc, peutEcrire, onFait, onCopie }: {
           <ListePieces objetType="document" objetId={doc.id} peutDeposer={peutEcrire} />
           <div className="flex flex-wrap items-end gap-2">
             <label className="text-xs">Pièce retournée
-              <select value={pieceChoisie} onChange={(e) => setPieceChoisie(e.target.value)} className="mt-1 block min-w-56 rounded border border-stone-300 px-2 py-1">
+              <select value={pieceChoisie} onChange={(e) => setPieceChoisie(e.target.value)} className="mt-1 block min-w-56 rounded border border-bordure-forte px-2 py-1">
                 <option value="">Aucune</option>
                 {pieces.map((p) => <option key={p.id} value={p.id}>{p.nom}</option>)}
               </select>
             </label>
-            <button onClick={rattacher} disabled={enCours} className="rounded-lg bg-orange-800 px-3 py-1.5 text-xs font-semibold text-white">Rattacher le document signé</button>
+            <button onClick={rattacher} disabled={enCours} className="rounded-lg bg-action-survol px-3 py-1.5 text-xs font-semibold text-action-texte">Rattacher le document signé</button>
           </div>
         </div>
       )}
@@ -141,40 +141,40 @@ export const ActionsDocument = ({ doc, peutEcrire, onFait, onCopie }: {
           <button onClick={() => appeler('controler_document_retourne', { p_document: doc.id, p_conforme: true, p_motif: motif.trim() || null }, () => 'Contrôle conforme.')}
             disabled={enCours} className="rounded-lg bg-green-700 px-3 py-1.5 text-xs font-semibold text-white">Contrôle conforme</button>
           <button onClick={() => appeler('controler_document_retourne', { p_document: doc.id, p_conforme: false, p_motif: motif.trim() || null }, () => 'Document renvoyé pour correction.')}
-            disabled={enCours} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700">Refuser le retour</button>
+            disabled={enCours} className="rounded-lg border border-danger-point/30 px-3 py-1.5 text-xs font-semibold text-danger-texte">Refuser le retour</button>
         </div>
       )}
 
       {!estSignable(doc.statut) && !fini && (
         <label className="block text-xs">Motif (contrôle, correction, annulation, réimpression)
-          <input value={motif} onChange={(e) => setMotif(e.target.value)} className="mt-1 w-full rounded border border-stone-300 px-2 py-1" />
+          <input value={motif} onChange={(e) => setMotif(e.target.value)} className="mt-1 w-full rounded border border-bordure-forte px-2 py-1" />
         </label>
       )}
       {doc.statut === 'a_corriger' && (
         <button onClick={() => appeler('corriger_document', { p_document: doc.id, p_motif: motif.trim() },
           (d) => `Nouvelle version : ${(d as { reference?: string } | null)?.reference ?? ''}.`, 'Motif de correction obligatoire (5 caractères au moins).')}
-          disabled={enCours} className="rounded-lg bg-orange-800 px-3 py-1.5 text-xs font-semibold text-white">Corriger : nouvelle version</button>
+          disabled={enCours} className="rounded-lg bg-action-survol px-3 py-1.5 text-xs font-semibold text-action-texte">Corriger : nouvelle version</button>
       )}
       {!fini && (
         <button onClick={() => appeler('annuler_document', { p_document: doc.id, p_motif: motif.trim() }, () => 'Document annulé.',
           "Motif d'annulation obligatoire (5 caractères au moins).")}
-          disabled={enCours} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700">Annuler le document</button>
+          disabled={enCours} className="rounded-lg border border-danger-point/30 px-3 py-1.5 text-xs font-semibold text-danger-texte">Annuler le document</button>
       )}
       {['signe', 'attente_retour', 'retourne', 'controle', 'archive'].includes(doc.statut) && (
         <div className="flex flex-wrap gap-2">
           {(doc.statut === 'signe' || doc.statut === 'controle') && (
             <button onClick={() => appeler('archiver_document', { p_document: doc.id, p_motif: motif.trim() || null }, () => 'Document archivé.')}
-              disabled={enCours} className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold">Archiver</button>
+              disabled={enCours} className="rounded-lg border border-bordure-forte px-3 py-1.5 text-xs font-semibold">Archiver</button>
           )}
           {doc.statut === 'archive' && (
             <label className="text-xs">Motif de réimpression
-              <input value={motif} onChange={(e) => setMotif(e.target.value)} className="mt-1 block rounded border border-stone-300 px-2 py-1" />
+              <input value={motif} onChange={(e) => setMotif(e.target.value)} className="mt-1 block rounded border border-bordure-forte px-2 py-1" />
             </label>
           )}
-          <button onClick={reimprimer} disabled={enCours} className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold">Réimprimer une copie identifiée</button>
+          <button onClick={reimprimer} disabled={enCours} className="rounded-lg border border-bordure-forte px-3 py-1.5 text-xs font-semibold">Réimprimer une copie identifiée</button>
         </div>
       )}
-      {doc.statut === 'archive' && <p className="text-xs text-stone-600">Document archivé. Empreinte finale : {doc.hash_final ?? 'sans donnée'}.</p>}
+      {doc.statut === 'archive' && <p className="text-xs text-texte-2">Document archivé. Empreinte finale : {doc.hash_final ?? 'sans donnée'}.</p>}
       <PdfDocument documentId={doc.id} statut={doc.statut} auto={pdfAuto} />
     </div>
   );

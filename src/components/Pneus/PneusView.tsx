@@ -76,10 +76,10 @@ const EspacesPneus = ({ requete }: { requete: Record<string, string> }) => {
   return (
     <div className="space-y-5">
       <BoutonsFichesPneus />
-      <nav aria-label="Espaces du module Pneus" className="flex flex-wrap gap-1 border-b border-stone-200">
+      <nav aria-label="Espaces du module Pneus" className="flex flex-wrap gap-1 border-b border-bordure">
         {ESPACES_PNEUS.map(([e, libelle]) => (
           <a key={e} href={routeEspace(e)} aria-current={e === espace ? 'page' : undefined} onClick={() => setEspace(e)}
-            className={`-mb-px rounded-t-lg border-b-2 px-3 py-2 text-sm font-semibold ${e === espace ? 'border-orange-600 text-orange-800' : 'border-transparent text-stone-500 hover:text-stone-800'}`}>
+            className={`-mb-px rounded-t-lg border-b-2 px-3 py-2 text-sm font-semibold ${e === espace ? 'border-orange-600 text-action-doux-texte' : 'border-transparent text-texte-3 hover:text-texte'}`}>
             {libelle}
           </a>
         ))}
@@ -92,10 +92,10 @@ const EspacesPneus = ({ requete }: { requete: Record<string, string> }) => {
 // ---------------------------------------------------------------- 1. tableau de bord
 
 const Tuile = ({ libelle, valeur, detail, vers, alerte }: { libelle: string; valeur: ReactNode; detail?: string; vers: string; alerte?: boolean }) => (
-  <a href={vers} className={`block rounded-2xl border bg-white p-4 shadow-carte hover:border-orange-400 ${alerte ? 'border-orange-300' : 'border-stone-200/70'}`}>
-    <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{libelle}</p>
-    <p className="mt-1 text-2xl font-black text-stone-900">{valeur}</p>
-    {detail && <p className="mt-1 text-xs text-stone-500">{detail}</p>}
+  <a href={vers} className={`block rounded-2xl border bg-surface p-4 shadow-carte hover:border-orange-400 ${alerte ? 'border-action/50' : 'border-bordure/70'}`}>
+    <p className="text-xs font-semibold uppercase tracking-wide text-texte-3">{libelle}</p>
+    <p className="mt-1 text-2xl font-black text-texte">{valeur}</p>
+    {detail && <p className="mt-1 text-xs text-texte-3">{detail}</p>}
   </a>
 );
 
@@ -105,8 +105,8 @@ const TableauDeBord = () => {
   const ind = useLecture<{ cout_total: number | null; km: number | null; heures: number | null; tonnes: number | null; cout_km: number | null; cout_heure: number | null; cout_tonne: number | null }>(
     () => supabase.from('v_pneus_indicateurs').select('cout_total, km, heures, tonnes, cout_km, cout_heure, cout_tonne'), 'indicateurs des pneus');
   const p = r.pneus.lignes;
-  if (r.erreur && !p) return <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{r.erreur}</p>;
-  if (!p) return <p role="status" className="py-8 text-center text-sm text-stone-500">Chargement…</p>;
+  if (r.erreur && !p) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{r.erreur}</p>;
+  if (!p) return <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>;
 
   const reels = p.filter((x) => !r.annuleReception.has(x.id));
   const compte = (etat: EtatPneu) => reels.filter((x) => x.status === etat).length;
@@ -131,15 +131,15 @@ const TableauDeBord = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-black text-stone-900"><CircleDot className="h-6 w-6 text-orange-600" /> Pneus : tableau de bord</h1>
-          <p className="text-stone-500">Chaque indicateur ouvre la liste correspondante.</p>
+          <h1 className="flex items-center gap-2 text-2xl font-black text-texte"><CircleDot className="h-6 w-6 text-lien" /> Pneus : tableau de bord</h1>
+          <p className="text-texte-3">Chaque indicateur ouvre la liste correspondante.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Douchette />
           <BoutonScanner contexte="pneu" />
         </div>
       </div>
-      {r.erreur && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{r.erreur}</p>}
+      {r.erreur && <p role="alert" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{r.erreur}</p>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
         <Tuile libelle="Parc" valeur={reels.filter((x) => x.status !== 'retired').length} detail="Hors réformés" vers={reg({ 'f.parc': 'oui' })} />
         <Tuile libelle="Montés" valeur={compte('active')} vers={reg({ 'f.etat': 'active' })} />
@@ -156,7 +156,7 @@ const TableauDeBord = () => {
         <Tuile libelle="Coût / heure" valeur={ind.lignes ? h.valeur : '…'} detail={h.detail} vers={routeEspace('couts')} />
         <Tuile libelle="Coût / tonne" valeur={ind.lignes ? t.valeur : '…'} detail={t.detail} vers={routeEspace('couts')} />
       </div>
-      {(couts.erreur || ind.erreur) && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{couts.erreur} {ind.erreur}</p>}
+      {(couts.erreur || ind.erreur) && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{couts.erreur} {ind.erreur}</p>}
       <Provenance source="v_pneus, v_pneus_couts, v_pneus_indicateurs, alerts (règles D-091), pneus_propositions_immobilisation" heure={new Date()} />
     </div>
   );

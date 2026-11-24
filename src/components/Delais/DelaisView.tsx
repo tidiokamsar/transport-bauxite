@@ -6,6 +6,7 @@ import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { Bandeau, Chargement, MessageErreur } from '../ui/Etats';
 import { BOUTON_PRINCIPAL, CHAMP_FENETRE } from '../ui/Fenetre';
 import { ETAPES_DELAI, groupeParFamille, lireHeures, type DelaiFiche, type EntreeJournalDelai } from './delais';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Delais des fiches par famille et par etape (lot T3, T3-09, D-196 (5),
 // KD-07). Lecture `v_delais_fiches`, ecriture `definir_delai_fiche`
@@ -99,19 +100,19 @@ export const DelaisView = () => {
       <Panneau titre="Délais par famille de fiche">
         {delais === null && !erreur ? <Chargement /> : familles.length === 0 ? <SansDonnees message="Aucune famille active au catalogue des fiches" /> : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className={TABLEAU}>
               <thead><tr className="border-b text-left text-texte-3">
-                <th className="py-2 pr-3">Famille</th>
-                {Object.values(ETAPES_DELAI).map((e) => <th key={e} className="py-2 pr-3">{e}</th>)}
+                <th className={ENTETE_COLONNE}>Famille</th>
+                {Object.values(ETAPES_DELAI).map((e) => <th key={e} className={ENTETE_COLONNE}>{e}</th>)}
               </tr></thead>
               <tbody>
                 {familles.map((f) => (
-                  <tr key={f.code} className="border-b border-bordure">
-                    <td className="py-2 pr-3"><span className="font-mono font-semibold">{f.code.toUpperCase()}</span> {f.nom}</td>
+                  <tr key={f.code} className={LIGNE_TABLEAU}>
+                    <td className={CELLULE}><span className="font-mono font-semibold">{f.code.toUpperCase()}</span> {f.nom}</td>
                     {Object.keys(ETAPES_DELAI).map((etape) => {
                       const d = f.etapes[etape];
                       return (
-                        <td key={etape} className="py-2 pr-3">
+                        <td key={etape} className={CELLULE}>
                           {d?.delai_heures != null ? `${d.delai_heures} h` : <span className="text-texte-3">aucun</span>}
                           {estAdmin && d && (
                             <button onClick={() => { setMessage(''); setEdition({ code: f.code, etape, cle: d.cle, heures: '', motif: '' }); }}
@@ -133,19 +134,19 @@ export const DelaisView = () => {
       <Panneau titre="Journal des modifications">
         {journal === null ? (erreur ? null : <Chargement />) : journal.length === 0 ? <SansDonnees message="Aucune modification" detail="Chaque saisie de délai est inscrite ici avec son motif et son auteur." /> : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className={TABLEAU}>
               <thead><tr className="border-b text-left text-texte-3">
-                <th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Clé</th><th className="py-2 pr-3">Avant</th><th className="py-2 pr-3">Après</th><th className="py-2 pr-3">Motif</th><th className="py-2 pr-3">Auteur</th>
+                <th className={ENTETE_COLONNE}>Date</th><th className={ENTETE_COLONNE}>Clé</th><th className={ENTETE_COLONNE}>Avant</th><th className={ENTETE_COLONNE}>Après</th><th className={ENTETE_COLONNE}>Motif</th><th className={ENTETE_COLONNE}>Auteur</th>
               </tr></thead>
               <tbody>
                 {journal.map((l) => (
-                  <tr key={l.id} className="border-b border-bordure">
-                    <td className="py-2 pr-3 text-xs">{new Date(l.le).toLocaleString('fr-FR')}</td>
-                    <td className="py-2 pr-3 font-mono text-xs">{l.cle}</td>
-                    <td className="py-2 pr-3">{l.avant ?? '—'}</td>
-                    <td className="py-2 pr-3">{l.apres ?? 'aucun'}</td>
-                    <td className="py-2 pr-3">{l.motif}</td>
-                    <td className="py-2 pr-3">{l.auteur ? auteurs.get(l.auteur) ?? 'compte inconnu' : 'service'}</td>
+                  <tr key={l.id} className={LIGNE_TABLEAU}>
+                    <td className={`${CELLULE} text-xs`}>{new Date(l.le).toLocaleString('fr-FR')}</td>
+                    <td className={`${CELLULE} font-mono text-xs`}>{l.cle}</td>
+                    <td className={CELLULE}>{l.avant ?? '—'}</td>
+                    <td className={CELLULE}>{l.apres ?? 'aucun'}</td>
+                    <td className={CELLULE}>{l.motif}</td>
+                    <td className={CELLULE}>{l.auteur ? auteurs.get(l.auteur) ?? 'compte inconnu' : 'service'}</td>
                   </tr>
                 ))}
               </tbody>

@@ -67,12 +67,12 @@ export const ActionInterventionVue = ({ id, action }: { id: string; action: stri
   if (a === 'valider') {
     return (
       <div className="space-y-3">
-        <h1 className="text-2xl font-black text-stone-900">Remise en service</h1>
-        <p className="text-sm text-stone-600">La remise en service se constate sur la fiche FRET : l'imprimer, la faire remplir par le technicien Neemba et viser par le chef de maintenance, la saisir, puis la faire valider par le chef d'exploitation. Cette validation vaut validation de la remise en service de l'intervention.</p>
+        <h1 className="text-2xl font-black text-texte">Remise en service</h1>
+        <p className="text-sm text-texte-2">La remise en service se constate sur la fiche FRET : l'imprimer, la faire remplir par le technicien Neemba et viser par le chef de maintenance, la saisir, puis la faire valider par le chef d'exploitation. Cette validation vaut validation de la remise en service de l'intervention.</p>
         {intervention && (
           <div className="flex flex-wrap gap-2">
-            <a href={routeImpressionRemise(intervention.immobilisation_id)} className="rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white">Imprimer la fiche de remise en service</a>
-            <a href={routeSaisieRemise()} className="rounded-lg border border-stone-200 px-3 py-2 text-sm font-semibold text-stone-700">Saisir une fiche</a>
+            <a href={routeImpressionRemise(intervention.immobilisation_id)} className="rounded-lg bg-action-survol px-3 py-2 text-sm font-semibold text-action-texte">Imprimer la fiche de remise en service</a>
+            <a href={routeSaisieRemise()} className="rounded-lg border border-bordure px-3 py-2 text-sm font-semibold text-texte-2">Saisir une fiche</a>
           </div>
         )}
       </div>
@@ -131,7 +131,7 @@ export const ActionInterventionVue = ({ id, action }: { id: string; action: stri
             <textarea value={champs.rapport} onChange={(e) => poser('rapport', e.target.value)} rows={3} className={CHAMP_FENETRE} />
           </ChampPage>
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-stone-700">Pièces remplacées</legend>
+            <legend className="text-sm font-medium text-texte-2">Pièces remplacées</legend>
             {pieces.map((p, n) => (
               <div key={n} className="flex flex-wrap items-end gap-2">
                 <ChampPage libelle={`Pièce ${n + 1}`}><input value={p.designation} onChange={(e) => majPiece(n, { ...p, designation: e.target.value })} className={`${CHAMP_FENETRE} w-48`} /></ChampPage>
@@ -142,11 +142,11 @@ export const ActionInterventionVue = ({ id, action }: { id: string; action: stri
                     <option value="loueur">Loueur</option><option value="exploitant">Exploitant</option>
                   </select>
                 </ChampPage>
-                <button type="button" onClick={() => setPieces(pieces.filter((_, j) => j !== n))} aria-label={`Retirer la pièce ${n + 1}`} className="rounded p-2 text-stone-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setPieces(pieces.filter((_, j) => j !== n))} aria-label={`Retirer la pièce ${n + 1}`} className="rounded p-2 text-texte-3 hover:text-danger-texte"><Trash2 className="h-4 w-4" /></button>
               </div>
             ))}
-            {!piecesValides(pieces) && <p className="text-xs text-red-700">Chaque pièce saisie porte une quantité positive.</p>}
-            <button type="button" onClick={() => setPieces([...pieces, { ...PIECE_VIDE }])} className="flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs"><Plus className="h-3 w-3" /> Pièce remplacée</button>
+            {!piecesValides(pieces) && <p className="text-xs text-danger-texte">Chaque pièce saisie porte une quantité positive.</p>}
+            <button type="button" onClick={() => setPieces([...pieces, { ...PIECE_VIDE }])} className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><Plus className="h-3 w-3" /> Pièce remplacée</button>
           </fieldset>
         </div>
       </PageAction>

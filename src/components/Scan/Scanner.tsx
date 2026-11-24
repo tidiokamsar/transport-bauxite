@@ -154,11 +154,11 @@ const FenetreScanner = ({ contexte, fermer }: { contexte: ObjetScan; fermer: () 
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
-      <div role="dialog" aria-modal="true" aria-label="Scanner un code" className="max-h-full w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-4 shadow-xl sm:rounded-2xl">
+      <div role="dialog" aria-modal="true" aria-label="Scanner un code" className="max-h-full w-full max-w-lg overflow-y-auto rounded-t-2xl bg-surface p-4 shadow-xl sm:rounded-2xl">
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-stone-900">Scanner {LIBELLE_CONTEXTE[contexte]}</h2>
-            <p className="text-sm text-stone-500">Visez le QR de l’étiquette SIGTB ou un code-barres.</p>
+            <h2 className="text-lg font-bold text-texte">Scanner {LIBELLE_CONTEXTE[contexte]}</h2>
+            <p className="text-sm text-texte-3">Visez le QR de l’étiquette SIGTB ou un code-barres.</p>
           </div>
           <button type="button" onClick={() => { arreterCamera(); fermer(); }} className={classesBouton('fantome', 'sm')} aria-label="Fermer le scanner">
             <X className="h-4 w-4" aria-hidden />
@@ -167,9 +167,9 @@ const FenetreScanner = ({ contexte, fermer }: { contexte: ObjetScan; fermer: () 
 
         <div className={camera === 'active' || camera === 'demarrage' ? 'mb-3' : 'hidden'}>
           <video ref={video} muted playsInline aria-label="Image de la caméra" className="aspect-square w-full rounded-xl bg-stone-900 object-cover" />
-          <p role="status" className="mt-1 text-xs text-stone-500">{camera === 'demarrage' ? 'Ouverture de la caméra…' : 'Caméra active : présentez le code devant l’objectif.'}</p>
+          <p role="status" className="mt-1 text-xs text-texte-3">{camera === 'demarrage' ? 'Ouverture de la caméra…' : 'Caméra active : présentez le code devant l’objectif.'}</p>
         </div>
-        {avis && <p role="status" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{avis}</p>}
+        {avis && <p role="status" className="mb-3 rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{avis}</p>}
         {camera === 'arret' && !avis && (
           <button type="button" onClick={demarrer} className={`${classesBouton('secondaire')} mb-3 w-full`}>
             <Camera className="h-4 w-4" aria-hidden /> Scanner à nouveau
@@ -177,17 +177,17 @@ const FenetreScanner = ({ contexte, fermer }: { contexte: ObjetScan; fermer: () 
         )}
 
         <form onSubmit={valider} aria-label="Saisie manuelle du code" className="space-y-2">
-          <label className="block text-sm font-medium text-stone-700" htmlFor="scan-saisie">
+          <label className="block text-sm font-medium text-texte-2" htmlFor="scan-saisie">
             Code saisi à la main
           </label>
           <input id="scan-saisie" ref={champ} value={saisie} onChange={(e) => setSaisie(e.target.value)} autoComplete="off"
             placeholder={contexte === 'pneu' ? 'PN-000123, numéro de série ou adresse du QR' : 'Code article ou adresse du QR'}
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" />
+            className="w-full rounded-lg border border-bordure-forte px-3 py-2 text-sm" />
           <button type="submit" disabled={recherche || !saisie.trim()} className={`${classesBouton('principal')} w-full`}>
             {recherche ? 'Recherche…' : 'Ouvrir la fiche'}
           </button>
         </form>
-        {message && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{message}</p>}
+        {message && <p role="alert" className="mt-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{message}</p>}
       </div>
     </div>
   );

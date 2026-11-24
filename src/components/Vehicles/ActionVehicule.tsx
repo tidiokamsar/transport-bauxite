@@ -131,7 +131,7 @@ const ProprieteVehicule = ({ commun, vehicule, interditDroit }: {
             {contrats.map((c) => <option key={c.id} value={c.id}>{c.reference} · {c.contrepartie} ({c.statut})</option>)}
           </select>
         </ChampPage>
-        {erreurSaisie && <p className="text-xs text-orange-700 sm:col-span-2">{erreurSaisie}</p>}
+        {erreurSaisie && <p className="text-xs text-action-doux-texte sm:col-span-2">{erreurSaisie}</p>}
       </div>
     </PageAction>
   );

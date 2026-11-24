@@ -76,7 +76,7 @@ const FileControle = ({ onAllerA }: { onAllerA: (vue: string) => void }) => {
   const enCours = liste.filter((d) => !estTermine(d.etat));
   const colonnes = useMemo<ColonneListe<Dossier>[]>(() => [
     { id: 'priorite', libelle: 'Priorité', valeur: (d) => d.priorite_rang, rendu: (d) => <Puce teinte={priorite(d.priorite).teinte}>{priorite(d.priorite).libelle}</Puce> },
-    { id: 'titre', libelle: 'Dossier', valeur: (d) => d.titre, rendu: (d) => <span><b>{d.titre}</b><span className="block text-xs text-stone-500">{d.numero} · {d.type_libelle}</span></span> },
+    { id: 'titre', libelle: 'Dossier', valeur: (d) => d.titre, rendu: (d) => <span><b>{d.titre}</b><span className="block text-xs text-texte-3">{d.numero} · {d.type_libelle}</span></span> },
     { id: 'etat', libelle: 'État', valeur: (d) => etat(d).libelle, rendu: (d) => <Puce teinte={etat(d).teinte}>{etat(d).libelle}</Puce> },
     { id: 'depuis', libelle: 'Survenu le', valeur: (d) => d.detecte_le ?? d.ouvert_le, rendu: (d) => quand(d.detecte_le) },
     { id: 'delai', libelle: 'Prise en charge', valeur: (d) => (d.delai_depasse ? 0 : 1), rendu: (d) => {
@@ -108,9 +108,9 @@ const FileControle = ({ onAllerA }: { onAllerA: (vue: string) => void }) => {
   const synthese = (
     <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7" aria-label="Compteurs du centre de contrôle">
       {compteurs.map(([l, v, k]) => (
-        <div key={k} className={`rounded-2xl border bg-white p-3 shadow-carte ${k === 'critique' && v > 0 ? 'border-red-300' : k === 'delai' && v > 0 ? 'border-orange-300' : 'border-stone-200'}`}>
-          <p className="text-xs text-stone-500">{l}</p>
-          <p className="text-2xl font-black text-stone-900">{lignes ? v : '—'}</p>
+        <div key={k} className={`rounded-2xl border bg-surface p-3 shadow-carte ${k === 'critique' && v > 0 ? 'border-danger-point/50' : k === 'delai' && v > 0 ? 'border-action/50' : 'border-bordure'}`}>
+          <p className="text-xs text-texte-3">{l}</p>
+          <p className="text-2xl font-black text-texte">{lignes ? v : '—'}</p>
         </div>
       ))}
     </section>
@@ -131,7 +131,7 @@ const FileControle = ({ onAllerA }: { onAllerA: (vue: string) => void }) => {
         placeholderRecherche="Rechercher un dossier, un camion, un chauffeur..."
         cle={(d) => d.id}
         libelleOuverture={(d) => `Dossier ${d.numero}`}
-        actions={<a href={routeDetail(VUE_CENTRE, 'regles')} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700">Règles et notifications</a>}
+        actions={<a href={routeDetail(VUE_CENTRE, 'regles')} className="rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm font-medium text-texte-2">Règles et notifications</a>}
         synthese={synthese}
         nomExport="centre-decisions"
         vide={{ message: 'Aucun dossier', detail: 'Aucun événement à qualifier ni alerte dans votre périmètre.' }}
@@ -140,10 +140,10 @@ const FileControle = ({ onAllerA }: { onAllerA: (vue: string) => void }) => {
       />
       <Panneau titre={`Autres décisions en attente (${validations.length})`}>
         {validations.length === 0 ? <SansDonnees message="Aucune autre décision en attente" /> :
-          <ul className="divide-y divide-stone-100 text-sm">{validations.map((v, n) => (
+          <ul className="divide-y divide-bordure text-sm">{validations.map((v, n) => (
             <li key={`${v.objet}-${v.reference}-${n}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span><Puce teinte="violet">{v.categorie}</Puce> {v.objet}{v.reference ? ` · ${v.reference}` : ''}{v.detail ? <span className="text-stone-500"> · {v.detail}</span> : null}</span>
-              {v.ecran && <button type="button" onClick={() => onAllerA(v.ecran!)} className="rounded-lg border border-stone-300 px-3 py-1">Ouvrir</button>}
+              <span><Puce teinte="violet">{v.categorie}</Puce> {v.objet}{v.reference ? ` · ${v.reference}` : ''}{v.detail ? <span className="text-texte-3"> · {v.detail}</span> : null}</span>
+              {v.ecran && <button type="button" onClick={() => onAllerA(v.ecran!)} className="rounded-lg border border-bordure-forte px-3 py-1">Ouvrir</button>}
             </li>))}</ul>}
       </Panneau>
     </div>
@@ -216,7 +216,7 @@ const DetailDossier = ({ id }: { id: string }) => {
       reference={d ? `${d.numero} · ${d.titre}` : 'Dossier'}
       statut={d ? etat(d) : null}
       resume={d && <span className="flex flex-wrap items-center gap-2"><Puce teinte={priorite(d.priorite).teinte}>{priorite(d.priorite).libelle}</Puce>
-        {d.type_libelle}{m !== null && (m < 0 ? <Puce teinte="rouge">Prise en charge dépassée de {-m} min</Puce> : <span className="text-xs text-stone-500">{m} min pour la prise en charge</span>)}</span>}
+        {d.type_libelle}{m !== null && (m < 0 ? <Puce teinte="rouge">Prise en charge dépassée de {-m} min</Puce> : <span className="text-xs text-texte-3">{m} min pour la prise en charge</span>)}</span>}
       actions={actions}
       chargement={lecture.lignes === null && !lecture.erreur}
       erreur={lecture.erreur}
@@ -227,12 +227,12 @@ const DetailDossier = ({ id }: { id: string }) => {
             { titre: 'Fait', champs: [
               ['Origine', d.origine === 'alerte' ? `Alerte D-068${d.alerte_ecran ? ` (écran ${d.alerte_ecran})` : ''}` : `Événement terrain (source ${d.source})`],
               ['Type', d.type_libelle], ['Survenu le', quand(d.detecte_le)], ['Ouvert le', quand(d.ouvert_le)], ['Description', d.description],
-              ['Camion', d.vehicle_id ? <a className="text-orange-700 underline" href={routeDetail('vehicles', d.vehicle_id)}>{d.immatriculation}</a> : null],
+              ['Camion', d.vehicle_id ? <a className="text-action-doux-texte underline" href={routeDetail('vehicles', d.vehicle_id)}>{d.immatriculation}</a> : null],
               ['Chauffeur', d.chauffeur_nom],
-              ['Voyage', d.trip_id ? <a className="text-orange-700 underline" href={routeDetail('trips', d.trip_id)}>{d.trip_reference ?? d.trip_id}</a> : null],
+              ['Voyage', d.trip_id ? <a className="text-action-doux-texte underline" href={routeDetail('trips', d.trip_id)}>{d.trip_reference ?? d.trip_id}</a> : null],
               ['Site', d.site_nom],
               ['Condition levée le', d.condition_levee_le ? `${quand(d.condition_levee_le)}${d.motif_levee ? ` (${d.motif_levee})` : ''} : le dossier reste à clore` : null],
-              ['Événement', d.evenement_id ? <a className="text-orange-700 underline" href={routeDetail('evenements-terrain', d.evenement_id)}>Fiche de l'événement</a> : null],
+              ['Événement', d.evenement_id ? <a className="text-action-doux-texte underline" href={routeDetail('evenements-terrain', d.evenement_id)}>Fiche de l'événement</a> : null],
             ] },
             { titre: 'Traitement', champs: [
               ['Règle', d.regle_libelle ? `${d.regle_libelle}${d.regle_a_confirmer ? ' (valeurs par défaut à confirmer)' : ''}` : 'Aucune règle propre : priorité de la source'],
@@ -252,13 +252,13 @@ const DetailDossier = ({ id }: { id: string }) => {
         { id: 'objets', libelle: 'Objets liés', compte: d.nb_objets, contenu: (
           <Relation titre="Objets créés ou rattachés depuis ce dossier" lignes={objets.lignes} erreur={objets.erreur} cle={(o) => o.id}
             colonnes={[{ libelle: 'Type', valeur: (o) => OBJETS[o.objet_type]?.libelle ?? o.objet_type }, { libelle: 'Le', valeur: (o) => quand(o.cree_le) },
-              { libelle: 'Objet', valeur: (o) => <a className="text-orange-700 underline" href={routeDetail(OBJETS[o.objet_type]?.vue ?? VUE_CENTRE, o.objet_id)}>Ouvrir</a> }]}
+              { libelle: 'Objet', valeur: (o) => <a className="text-action-doux-texte underline" href={routeDetail(OBJETS[o.objet_type]?.vue ?? VUE_CENTRE, o.objet_id)}>Ouvrir</a> }]}
             vide="Aucune action métier engagée" />
         ) },
         { id: 'position', libelle: 'Position', contenu: position.length ? (
           <div className="space-y-2">
             <div className="h-[420px]"><CarteCommune positions={position} couleurs={COULEURS_DEFAUT} /></div>
-            <p className="text-xs text-stone-500">Position jointe par la source, capturée le {quand(d.position_capture_le)} : une position passée, pas une position actuelle.</p>
+            <p className="text-xs text-texte-3">Position jointe par la source, capturée le {quand(d.position_capture_le)} : une position passée, pas une position actuelle.</p>
           </div>
         ) : <SansDonnees message={d.position_fournie ? 'Position non visible avec vos droits' : 'Aucune position jointe'}
               detail={d.position_fournie ? 'Positions réservées à l\'exploitation, à la direction et à l\'administrateur (D-151).' : 'Aucune position n\'est estimée.'} /> },
@@ -271,7 +271,7 @@ const DetailDossier = ({ id }: { id: string }) => {
 
 // 3. Actions -----------------------------------------------------------------------------------------
 const Champ = ({ libelle, children }: { libelle: string; children: ReactNode }) => (
-  <label className="block text-sm"><span className="mb-1 block font-medium text-stone-700">{libelle}</span>{children}</label>
+  <label className="block text-sm"><span className="mb-1 block font-medium text-texte-2">{libelle}</span>{children}</label>
 );
 const Choix = ({ libelle, valeur, onChange, options }: { libelle: string; valeur: string; onChange: (v: string) => void; options: [string, string][] }) => (
   <Champ libelle={libelle}>

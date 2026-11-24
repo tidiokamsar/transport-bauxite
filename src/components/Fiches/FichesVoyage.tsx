@@ -51,29 +51,29 @@ export const FichesVoyage = ({ tripId }: { tripId: string; departSiteId?: string
   return (
     <Panneau titre="Fiche de rotation (FR)">
       {apercu && <ApercuFeuilles ids={[apercu]} onFermer={() => setApercu(null)} />}
-      {erreur && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-stone-500">Fiche :</span>
-        {fr === undefined ? <span className="text-stone-400">…</span> : <LienFiche ficheId={fr?.fiche_id} numero={fr?.numero} etat={fr?.etat ?? null} peutEcrire={peutEcrire} />}
+        <span className="text-texte-3">Fiche :</span>
+        {fr === undefined ? <span className="text-texte-3">…</span> : <LienFiche ficheId={fr?.fiche_id} numero={fr?.numero} etat={fr?.etat ?? null} peutEcrire={peutEcrire} />}
       </div>
       {peutEcrire && (
         <div className="mb-3 flex flex-wrap gap-2">
-          <button onClick={imprimer} disabled={occupe} className="flex items-center gap-2 rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+          <button onClick={imprimer} disabled={occupe} className="flex items-center gap-2 rounded-lg bg-action-survol px-3 py-2 text-sm font-semibold text-action-texte disabled:opacity-50">
             <Printer className="h-4 w-4" /> {fr ? 'Réimprimer la FR (copie, même numéro)' : 'Imprimer la FR du camion'}
           </button>
-          <a href={routeSaisieFiche('trips', fr?.numero)} className="flex items-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">
+          <a href={routeSaisieFiche('trips', fr?.numero)} className="flex items-center gap-2 rounded-lg border border-bordure px-3 py-2 text-sm font-semibold text-texte-2 hover:bg-surface-2">
             <FileText className="h-4 w-4" /> Saisir la FR
           </a>
         </div>
       )}
-      {lignes === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
+      {lignes === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
         : lignes.length === 0 ? <SansDonnees message="Aucune rotation saisie pour ce voyage" detail="La FR s'imprime depuis le Dispatch (lot du poste) ou ici ; sa saisie compte à la validation par une autre personne." />
           : (
             <ul className="space-y-2">
               {lignes.map((l) => (
-                <li key={l.id} className="rounded-lg border border-stone-200 p-2 text-sm">
+                <li key={l.id} className="rounded-lg border border-bordure p-2 text-sm">
                   <LienFiche ficheId={l.fiche_id} numero={l.numero} etat={l.etat} peutEcrire={peutEcrire} />
-                  <span className="text-stone-700"> · rotation {l.rang} · km {l.km_depart ?? '—'} → {l.km_arrivee ?? '—'} · ticket {l.ticket_cbg ?? '—'}</span>
+                  <span className="text-texte-2"> · rotation {l.rang} · km {l.km_depart ?? '—'} → {l.km_arrivee ?? '—'} · ticket {l.ticket_cbg ?? '—'}</span>
                 </li>
               ))}
             </ul>

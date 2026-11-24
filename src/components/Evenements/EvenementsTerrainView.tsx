@@ -170,9 +170,9 @@ const ListeEvenements = () => {
         ['Critiques à qualifier', comptes?.[2] ?? null],
         ['Conditions ouvertes', comptes?.[3] ?? null],
       ] as [string, number | null][]).map(([l, v]) => (
-        <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte">
-          <p className="text-sm text-stone-500">{l}</p>
-          <p className="text-2xl font-black text-stone-900">{v === null ? '—' : v.toLocaleString('fr-FR')}</p>
+        <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
+          <p className="text-sm text-texte-3">{l}</p>
+          <p className="text-2xl font-black text-texte">{v === null ? '—' : v.toLocaleString('fr-FR')}</p>
         </div>
       ))}
     </section>
@@ -246,9 +246,9 @@ const DetailEvenement = ({ id }: { id: string }) => {
                 ['Survenu le (capture)', e.capture_le ? formaterHeure(e.capture_le) : 'non fournie'],
                 ['Reçu le (serveur)', formaterHeure(e.recu_le)],
                 ['Description', e.description],
-                ['Camion', e.vehicle_id ? <a className="text-orange-700 underline" href={routeDetail('vehicles', e.vehicle_id)}>{e.immatriculation}</a> : null],
+                ['Camion', e.vehicle_id ? <a className="text-action-doux-texte underline" href={routeDetail('vehicles', e.vehicle_id)}>{e.immatriculation}</a> : null],
                 ['Chauffeur', e.chauffeur_nom],
-                ['Voyage', e.trip_id ? <a className="text-orange-700 underline" href={routeDetail('trips', e.trip_id)}>{e.trip_reference ?? e.trip_id}</a> : null],
+                ['Voyage', e.trip_id ? <a className="text-action-doux-texte underline" href={routeDetail('trips', e.trip_id)}>{e.trip_reference ?? e.trip_id}</a> : null],
                 ['Appareil', e.appareil_identifiant],
                 ['Site', e.site_nom],
                 ['Incohérences signalées', incoherences.length ? incoherences.join(', ') : null],
@@ -259,17 +259,17 @@ const DetailEvenement = ({ id }: { id: string }) => {
                 ['Qualifié le', e.qualifie_le ? formaterHeure(e.qualifie_le) : null],
                 ['Commentaire', e.commentaire_qualification],
                 ['Motif de rejet', e.motif_rejet],
-                ['Doublon de', e.doublon_de ? <a className="text-orange-700 underline" href={routeDetail(VUE_EVENEMENTS, e.doublon_de)}>événement d'origine</a> : null],
+                ['Doublon de', e.doublon_de ? <a className="text-action-doux-texte underline" href={routeDetail(VUE_EVENEMENTS, e.doublon_de)}>événement d'origine</a> : null],
                 ['Objet métier rattaché', e.objet_type ? `${e.objet_type} ${e.objet_id}` : null],
               ] },
             ]} />
-            <p className="text-xs text-stone-500">Qualification et traitement : <a className="text-orange-700 underline" href={adresseCanonique('#/alerts')}>Centre des décisions</a> (D-160).</p>
+            <p className="text-xs text-texte-3">Qualification et traitement : <a className="text-action-doux-texte underline" href={adresseCanonique('#/alerts')}>Centre des décisions</a> (D-160).</p>
           </div>
         ) },
         { id: 'position', libelle: 'Position', contenu: position.length ? (
           <div className="space-y-2">
             <div className="h-[420px]"><CarteCommune positions={position} couleurs={COULEURS_DEFAUT} /></div>
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-texte-3">
               Position jointe par la source, capturée le {formaterHeure(e.position_capture_le)}
               {e.precision_m !== null ? `, précision ${Number(e.precision_m).toFixed(1)} m` : ', précision non fournie'} : une position passée, pas une position actuelle.
             </p>

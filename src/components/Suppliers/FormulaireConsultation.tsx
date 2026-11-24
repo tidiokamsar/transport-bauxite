@@ -10,6 +10,7 @@ import { poserAnnonce } from '../ui/routeur';
 import { lignesConsultationPourServeur, type LigneConsultationSaisie } from './fournisseurs';
 import { erreursConsultation } from './saisie';
 import { ID_CONSULTATIONS, MODULE_FOURNISSEURS, VUE_FOURNISSEURS, routeConsultation, routeConsultations } from './routes';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Creation d'une consultation de prix en pleine page (D-059, D-090) par
 // creer_consultation : lignes (article du magasin ou designation libre),
@@ -85,27 +86,27 @@ export const FormulaireConsultation = () => {
         </ChampPage>
       </SectionFormulaire>
 
-      <fieldset className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte">
-        <legend className="px-1 font-bold text-stone-900">Lignes demandées</legend>
-        <table className="w-full text-sm">
-          <thead><tr className="border-b text-left text-stone-500"><th className="py-2 pr-2">Article du magasin</th><th className="py-2 pr-2">ou désignation libre</th><th className="py-2 pr-2">Quantité</th><th /></tr></thead>
+      <fieldset className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
+        <legend className="px-1 font-bold text-texte">Lignes demandées</legend>
+        <table className={TABLEAU}>
+          <thead><tr className="border-b text-left text-texte-3"><th className={ENTETE_COLONNE}>Article du magasin</th><th className={ENTETE_COLONNE}>ou désignation libre</th><th className={ENTETE_COLONNE}>Quantité</th><th className={ENTETE_COLONNE} /></tr></thead>
           <tbody>{s.lignes.map((l, i) => (
-            <tr key={i} className="border-b border-stone-100">
-              <td className="py-1 pr-2"><select aria-label={`Article ligne ${i + 1}`} value={l.article} onChange={(e) => poserLigne(i, 'article', e.target.value)} className={CHAMP_FENETRE}>
+            <tr key={i} className={LIGNE_TABLEAU}>
+              <td className={CELLULE}><select aria-label={`Article ligne ${i + 1}`} value={l.article} onChange={(e) => poserLigne(i, 'article', e.target.value)} className={CHAMP_FENETRE}>
                 <option value="">Aucun (hors stock)</option>{articles.map((x) => <option key={x.id} value={x.id}>{x.libelle}</option>)}</select></td>
-              <td className="py-1 pr-2"><input aria-label={`Désignation ligne ${i + 1}`} value={l.designation} onChange={(e) => poserLigne(i, 'designation', e.target.value)} className={CHAMP_FENETRE} /></td>
-              <td className="py-1 pr-2"><input aria-label={`Quantité ligne ${i + 1}`} inputMode="numeric" value={l.quantite} onChange={(e) => poserLigne(i, 'quantite', e.target.value)} className={CHAMP_FENETRE} /></td>
-              <td className="py-1">{s.lignes.length > 1 && (
-                <button type="button" onClick={() => poser('lignes', s.lignes.filter((_, j) => j !== i))} aria-label={`Retirer la ligne ${i + 1}`} className="rounded border border-stone-300 p-2"><Trash2 className="h-3 w-3" /></button>
+              <td className={CELLULE}><input aria-label={`Désignation ligne ${i + 1}`} value={l.designation} onChange={(e) => poserLigne(i, 'designation', e.target.value)} className={CHAMP_FENETRE} /></td>
+              <td className={CELLULE}><input aria-label={`Quantité ligne ${i + 1}`} inputMode="numeric" value={l.quantite} onChange={(e) => poserLigne(i, 'quantite', e.target.value)} className={CHAMP_FENETRE} /></td>
+              <td className={CELLULE}>{s.lignes.length > 1 && (
+                <button type="button" onClick={() => poser('lignes', s.lignes.filter((_, j) => j !== i))} aria-label={`Retirer la ligne ${i + 1}`} className="rounded border border-bordure-forte p-2"><Trash2 className="h-3 w-3" /></button>
               )}</td>
             </tr>
           ))}</tbody>
         </table>
-        <button type="button" onClick={() => poser('lignes', [...s.lignes, LIGNE_VIDE])} className="mt-2 rounded border border-stone-300 px-3 py-1 text-xs">Ajouter une ligne</button>
+        <button type="button" onClick={() => poser('lignes', [...s.lignes, LIGNE_VIDE])} className="mt-2 rounded border border-bordure-forte px-3 py-1 text-xs">Ajouter une ligne</button>
       </fieldset>
 
-      <fieldset className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte">
-        <legend className="px-1 font-bold text-stone-900">Fournisseurs consultés * (actifs seulement)</legend>
+      <fieldset className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
+        <legend className="px-1 font-bold text-texte">Fournisseurs consultés * (actifs seulement)</legend>
         {fournisseurs && fournisseurs.length === 0 ? <SansDonnees message="Aucun fournisseur actif" detail="Créez ou réactivez un fournisseur dans le répertoire." /> : (
           <div className="flex flex-wrap gap-3 text-sm">{(fournisseurs ?? []).map((f) => (
             <label key={f.id} className="flex items-center gap-1">
@@ -113,7 +114,7 @@ export const FormulaireConsultation = () => {
             </label>
           ))}</div>
         )}
-        {s.consultes.length === 1 && <p className="mt-2 text-xs text-orange-700">Un seul fournisseur consulté : pas de mise en concurrence.</p>}
+        {s.consultes.length === 1 && <p className="mt-2 text-xs text-action-doux-texte">Un seul fournisseur consulté : pas de mise en concurrence.</p>}
       </fieldset>
     </PageFormulaire>
   );

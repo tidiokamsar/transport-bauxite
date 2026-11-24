@@ -6,10 +6,15 @@ import {
   Battery, Signal, RefreshCw, Clock, TrendingUp
 } from 'lucide-react';
 
+// Lignes lues (colonnes utilisees par l'ecran ; D-252 : plus de any).
+interface Boitier { id: string; device_id: string; device_type: string; manufacturer: string | null; model: string | null; updated_at: string }
+interface LectureCarburant { device_id: string; fuel_level_liters: number | null; fuel_level_percentage: number | null; tank_capacity_liters: number | null; reading_timestamp: string }
+interface LectureGps { device_id: string; latitude: number | null; longitude: number | null; odometer_km: number | null; speed_kmh: number | null; reading_timestamp: string }
+
 export const IoTDashboardView = () => {
-  const [devices, setDevices] = useState<any[]>([]);
-  const [fuelReadings, setFuelReadings] = useState<any[]>([]);
-  const [gpsReadings, setGpsReadings] = useState<any[]>([]);
+  const [devices, setDevices] = useState<Boitier[]>([]);
+  const [fuelReadings, setFuelReadings] = useState<LectureCarburant[]>([]);
+  const [gpsReadings, setGpsReadings] = useState<LectureGps[]>([]);
   const [loading, setLoading] = useState(true);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
@@ -32,9 +37,9 @@ export const IoTDashboardView = () => {
         supabase.from('iot_gps_readings').select(`*, iot_devices(${COLONNES_BOITIER})`).order('reading_timestamp', { ascending: false }).limit(50),
       ]);
 
-      setDevices(devicesRes.data || []);
-      setFuelReadings(fuelRes.data || []);
-      setGpsReadings(gpsRes.data || []);
+      setDevices((devicesRes.data || []) as unknown as Boitier[]);
+      setFuelReadings((fuelRes.data || []) as unknown as LectureCarburant[]);
+      setGpsReadings((gpsRes.data || []) as unknown as LectureGps[]);
     } catch (error) {
       console.error('Error:', error);
     } finally {
@@ -42,7 +47,7 @@ export const IoTDashboardView = () => {
     }
   };
 
-  const getDeviceStatus = (device: any) => {
+  const getDeviceStatus = (device: Boitier) => {
     const lastUpdate = new Date(device.updated_at);
     const minutesAgo = (new Date().getTime() - lastUpdate.getTime()) / 60000;
 
@@ -66,22 +71,22 @@ export const IoTDashboardView = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Monitoring IoT</h1>
-          <p className="text-slate-600 mt-1">Capteurs GPS et carburant en temps réel</p>
+          <h1 className="text-3xl font-bold text-texte">Monitoring IoT</h1>
+          <p className="text-texte-2 mt-1">Capteurs GPS et carburant en temps réel</p>
         </div>
         <div className="flex gap-3">
-          <label className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg cursor-pointer hover:bg-slate-50">
+          <label className="flex items-center gap-2 px-4 py-2 border border-bordure-forte rounded-lg cursor-pointer hover:bg-surface-2">
             <input
               type="checkbox"
               checked={autoRefresh}
               onChange={(e) => setAutoRefresh(e.target.checked)}
               className="rounded"
             />
-            <span className="text-sm font-medium text-slate-700">Auto-refresh 30s</span>
+            <span className="text-sm font-medium text-texte-2">Auto-refresh 30s</span>
           </label>
           <button
             onClick={fetchData}
-            className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50"
+            className="flex items-center gap-2 px-4 py-2 border border-bordure-forte rounded-lg hover:bg-surface-2"
           >
             <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -135,42 +140,42 @@ export const IoTDashboardView = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-          <h3 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-blue-600" />
+        <div className="bg-surface rounded-xl shadow-sm border border-bordure p-6">
+          <h3 className="text-lg font-semibold text-texte mb-4 flex items-center gap-2">
+            <MapPin className="w-5 h-5 text-info-texte" />
             Trackers GPS
           </h3>
           <div className="space-y-3">
             {gpsDevices.length === 0 ? (
-              <p className="text-sm text-slate-500 text-center py-8">Aucun tracker GPS configuré</p>
+              <p className="text-sm text-texte-3 text-center py-8">Aucun tracker GPS configuré</p>
             ) : (
               gpsDevices.map((device) => {
                 const status = getDeviceStatus(device);
                 const latestGps = gpsReadings.find(r => r.device_id === device.device_id);
 
                 return (
-                  <div key={device.id} className="flex items-start gap-4 p-4 bg-slate-50 rounded-lg">
+                  <div key={device.id} className="flex items-start gap-4 p-4 bg-surface-2 rounded-lg">
                     <div className={`p-3 rounded-lg ${
-                      status.color === 'green' ? 'bg-green-100' :
-                      status.color === 'orange' ? 'bg-orange-100' :
-                      'bg-red-100'
+                      status.color === 'green' ? 'bg-succes-doux' :
+                      status.color === 'orange' ? 'bg-action-doux' :
+                      'bg-danger-doux'
                     }`}>
                       <Signal className={`w-5 h-5 ${
-                        status.color === 'green' ? 'text-green-600' :
-                        status.color === 'orange' ? 'text-orange-600' :
-                        'text-red-600'
+                        status.color === 'green' ? 'text-succes-texte' :
+                        status.color === 'orange' ? 'text-lien' :
+                        'text-danger-texte'
                       }`} />
                     </div>
                     <div className="flex-1">
                       <div className="flex items-start justify-between mb-2">
                         <div>
-                          <p className="font-medium text-slate-900">{device.device_id}</p>
-                          <p className="text-sm text-slate-600">{device.manufacturer} {device.model}</p>
+                          <p className="font-medium text-texte">{device.device_id}</p>
+                          <p className="text-sm text-texte-2">{device.manufacturer} {device.model}</p>
                         </div>
                         <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                          status.color === 'green' ? 'bg-green-100 text-green-700' :
-                          status.color === 'orange' ? 'bg-orange-100 text-orange-700' :
-                          'bg-red-100 text-red-700'
+                          status.color === 'green' ? 'bg-succes-doux text-succes-texte' :
+                          status.color === 'orange' ? 'bg-action-doux text-action-doux-texte' :
+                          'bg-danger-doux text-danger-texte'
                         }`}>
                           {status.status}
                         </span>
@@ -178,24 +183,25 @@ export const IoTDashboardView = () => {
                       {latestGps && (
                         <div className="grid grid-cols-2 gap-2 text-sm">
                           <div>
-                            <p className="text-slate-500">Position</p>
-                            <p className="font-medium text-slate-900">
-                              {latestGps.latitude.toFixed(5)}, {latestGps.longitude.toFixed(5)}
+                            <p className="text-texte-3">Position</p>
+                            <p className="font-medium text-texte">
+                              {latestGps.latitude !== null && latestGps.longitude !== null
+                                ? `${latestGps.latitude.toFixed(5)}, ${latestGps.longitude.toFixed(5)}` : 'Sans position'}
                             </p>
                           </div>
                           <div>
-                            <p className="text-slate-500">Vitesse</p>
-                            <p className="font-medium text-slate-900">{latestGps.speed_kmh || 0} km/h</p>
+                            <p className="text-texte-3">Vitesse</p>
+                            <p className="font-medium text-texte">{latestGps.speed_kmh || 0} km/h</p>
                           </div>
                           <div>
-                            <p className="text-slate-500">Kilométrage</p>
-                            <p className="font-medium text-slate-900">
+                            <p className="text-texte-3">Kilométrage</p>
+                            <p className="font-medium text-texte">
                               {latestGps.odometer_km?.toLocaleString() || 'N/A'} km
                             </p>
                           </div>
                           <div>
-                            <p className="text-slate-500">Dernière mise à jour</p>
-                            <p className="font-medium text-slate-900">
+                            <p className="text-texte-3">Dernière mise à jour</p>
+                            <p className="font-medium text-texte">
                               {new Date(latestGps.reading_timestamp).toLocaleTimeString('fr-FR')}
                             </p>
                           </div>
@@ -209,42 +215,42 @@ export const IoTDashboardView = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-          <h3 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-            <Droplet className="w-5 h-5 text-orange-600" />
+        <div className="bg-surface rounded-xl shadow-sm border border-bordure p-6">
+          <h3 className="text-lg font-semibold text-texte mb-4 flex items-center gap-2">
+            <Droplet className="w-5 h-5 text-lien" />
             Capteurs Carburant
           </h3>
           <div className="space-y-3">
             {fuelDevices.length === 0 ? (
-              <p className="text-sm text-slate-500 text-center py-8">Aucun capteur carburant configuré</p>
+              <p className="text-sm text-texte-3 text-center py-8">Aucun capteur carburant configuré</p>
             ) : (
               fuelDevices.map((device) => {
                 const status = getDeviceStatus(device);
                 const latestFuel = fuelReadings.find(r => r.device_id === device.device_id);
 
                 return (
-                  <div key={device.id} className="flex items-start gap-4 p-4 bg-slate-50 rounded-lg">
+                  <div key={device.id} className="flex items-start gap-4 p-4 bg-surface-2 rounded-lg">
                     <div className={`p-3 rounded-lg ${
-                      status.color === 'green' ? 'bg-green-100' :
-                      status.color === 'orange' ? 'bg-orange-100' :
-                      'bg-red-100'
+                      status.color === 'green' ? 'bg-succes-doux' :
+                      status.color === 'orange' ? 'bg-action-doux' :
+                      'bg-danger-doux'
                     }`}>
                       <Activity className={`w-5 h-5 ${
-                        status.color === 'green' ? 'text-green-600' :
-                        status.color === 'orange' ? 'text-orange-600' :
-                        'text-red-600'
+                        status.color === 'green' ? 'text-succes-texte' :
+                        status.color === 'orange' ? 'text-lien' :
+                        'text-danger-texte'
                       }`} />
                     </div>
                     <div className="flex-1">
                       <div className="flex items-start justify-between mb-2">
                         <div>
-                          <p className="font-medium text-slate-900">{device.device_id}</p>
-                          <p className="text-sm text-slate-600">{device.manufacturer} {device.model}</p>
+                          <p className="font-medium text-texte">{device.device_id}</p>
+                          <p className="text-sm text-texte-2">{device.manufacturer} {device.model}</p>
                         </div>
                         <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                          status.color === 'green' ? 'bg-green-100 text-green-700' :
-                          status.color === 'orange' ? 'bg-orange-100 text-orange-700' :
-                          'bg-red-100 text-red-700'
+                          status.color === 'green' ? 'bg-succes-doux text-succes-texte' :
+                          status.color === 'orange' ? 'bg-action-doux text-action-doux-texte' :
+                          'bg-danger-doux text-danger-texte'
                         }`}>
                           {status.status}
                         </span>
@@ -253,12 +259,12 @@ export const IoTDashboardView = () => {
                         <div className="space-y-3">
                           <div>
                             <div className="flex items-center justify-between text-sm mb-1">
-                              <span className="text-slate-600">Niveau carburant</span>
-                              <span className="font-semibold text-slate-900">
+                              <span className="text-texte-2">Niveau carburant</span>
+                              <span className="font-semibold text-texte">
                                 {latestFuel.fuel_level_percentage?.toFixed(1) || 0}%
                               </span>
                             </div>
-                            <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div className="w-full h-2 bg-bordure rounded-full overflow-hidden">
                               <div
                                 className={`h-full ${
                                   (latestFuel.fuel_level_percentage || 0) > 50 ? 'bg-green-500' :
@@ -271,19 +277,19 @@ export const IoTDashboardView = () => {
                           </div>
                           <div className="grid grid-cols-2 gap-2 text-sm">
                             <div>
-                              <p className="text-slate-500">Niveau</p>
-                              <p className="font-medium text-slate-900">
+                              <p className="text-texte-3">Niveau</p>
+                              <p className="font-medium text-texte">
                                 {latestFuel.fuel_level_liters?.toFixed(1) || 0}L
                               </p>
                             </div>
                             <div>
-                              <p className="text-slate-500">Capacité</p>
-                              <p className="font-medium text-slate-900">
+                              <p className="text-texte-3">Capacité</p>
+                              <p className="font-medium text-texte">
                                 {latestFuel.tank_capacity_liters || 400}L
                               </p>
                             </div>
                           </div>
-                          <div className="text-xs text-slate-500">
+                          <div className="text-xs text-texte-3">
                             <Clock className="w-3 h-3 inline mr-1" />
                             {new Date(latestFuel.reading_timestamp).toLocaleString('fr-FR')}
                           </div>
@@ -298,29 +304,29 @@ export const IoTDashboardView = () => {
         </div>
       </div>
 
-      <div className="bg-gradient-to-r from-slate-50 to-slate-100 rounded-xl border border-slate-200 p-6">
+      <div className="bg-gradient-to-r from-slate-50 to-slate-100 rounded-xl border border-bordure p-6">
         <div className="flex items-start gap-4">
-          <div className="p-3 bg-white rounded-lg shadow-sm">
-            <TrendingUp className="w-6 h-6 text-blue-600" />
+          <div className="p-3 bg-surface rounded-lg shadow-sm">
+            <TrendingUp className="w-6 h-6 text-info-texte" />
           </div>
           <div className="flex-1">
-            <h3 className="text-lg font-semibold text-slate-900 mb-2">Système IoT opérationnel</h3>
-            <p className="text-sm text-slate-700 mb-4">
+            <h3 className="text-lg font-semibold text-texte mb-2">Système IoT opérationnel</h3>
+            <p className="text-sm text-texte-2 mb-4">
               Les capteurs GPS et carburant envoient des données toutes les 30 secondes.
               Les données sont stockées et disponibles pour analyse en temps réel.
             </p>
             <div className="flex flex-wrap gap-3">
               <div className="flex items-center gap-2 text-sm">
                 <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                <span className="text-slate-700">Connexion active</span>
+                <span className="text-texte-2">Connexion active</span>
               </div>
               <div className="flex items-center gap-2 text-sm">
-                <Battery className="w-4 h-4 text-slate-600" />
-                <span className="text-slate-700">Batteries OK</span>
+                <Battery className="w-4 h-4 text-texte-2" />
+                <span className="text-texte-2">Batteries OK</span>
               </div>
               <div className="flex items-center gap-2 text-sm">
-                <Signal className="w-4 h-4 text-slate-600" />
-                <span className="text-slate-700">Signal GSM stable</span>
+                <Signal className="w-4 h-4 text-texte-2" />
+                <span className="text-texte-2">Signal GSM stable</span>
               </div>
             </div>
           </div>

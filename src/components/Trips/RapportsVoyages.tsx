@@ -6,6 +6,7 @@ import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { buildCSV } from '../../lib/exports';
 import { AXES, libelleLigne, lignesCsv, type Axe, type LigneRapportVoyages } from './rapports';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Rapports par camion, chauffeur, site et shift sur une periode (D-066) :
 // rapport_voyages (SECURITY INVOKER, droits et perimetre du lecteur).
@@ -65,28 +66,28 @@ export const RapportsVoyages = () => {
         <SansDonnees message="Sans données" detail="Aucun voyage ni incident sur la période et le périmètre choisis." />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm" aria-label="Rapport de voyages">
+          <table className={TABLEAU} aria-label="Rapport de voyages">
             <thead><tr className="border-b border-bordure text-left text-texte-3">
-              <th className="py-2 pr-3 font-medium">{AXES[axe].libelle}</th>
-              <th className="py-2 pr-3 text-right font-medium">Voyages</th><th className="py-2 pr-3 text-right font-medium">Livrés</th>
-              <th className="py-2 pr-3 text-right font-medium">Annulés</th><th className="py-2 pr-3 text-right font-medium">Tonnes livrées</th>
-              <th className="py-2 pr-3 text-right font-medium">Cycle moyen</th><th className="py-2 pr-3 text-right font-medium">Rotation moyenne</th>
-              <th className="py-2 pr-3 text-right font-medium">Incidents</th><th className="py-2 text-right font-medium">Litiges</th>
+              <th className={ENTETE_COLONNE}>{AXES[axe].libelle}</th>
+              <th className={`${ENTETE_COLONNE} text-right`}>Voyages</th><th className={`${ENTETE_COLONNE} text-right`}>Livrés</th>
+              <th className={`${ENTETE_COLONNE} text-right`}>Annulés</th><th className={`${ENTETE_COLONNE} text-right`}>Tonnes livrées</th>
+              <th className={`${ENTETE_COLONNE} text-right`}>Cycle moyen</th><th className={`${ENTETE_COLONNE} text-right`}>Rotation moyenne</th>
+              <th className={`${ENTETE_COLONNE} text-right`}>Incidents</th><th className={`${ENTETE_COLONNE} text-right`}>Litiges</th>
             </tr></thead>
             <tbody>{lignes.map((l) => (
-              <tr key={l.cle ?? 'aucune'} className="border-b border-bordure last:border-0">
-                <td className="py-2 pr-3 font-semibold text-texte">{libelleLigne(axe, l)}</td>
-                <td className="py-2 pr-3 text-right">{l.voyages}</td>
-                <td className="py-2 pr-3 text-right">{l.livres}</td>
-                <td className="py-2 pr-3 text-right">{l.annules}</td>
-                <td className="py-2 pr-3 text-right">
+              <tr key={l.cle ?? 'aucune'} className={LIGNE_TABLEAU}>
+                <td className={`${CELLULE} font-semibold text-texte`}>{libelleLigne(axe, l)}</td>
+                <td className={`${CELLULE} text-right`}>{l.voyages}</td>
+                <td className={`${CELLULE} text-right`}>{l.livres}</td>
+                <td className={`${CELLULE} text-right`}>{l.annules}</td>
+                <td className={`${CELLULE} text-right`}>
                   {l.tonnes === null ? <span className="text-texte-3">sans pesée</span> : `${formatNombre(Number(l.tonnes), 1)} t`}
                   {l.livres_sans_poids > 0 && <span className="block text-xs text-attention-texte">{l.livres_sans_poids} livré(s) sans poids</span>}
                 </td>
-                <td className="py-2 pr-3 text-right">{duree(l.cycle_moyen_min, l.cycles_mesures)}</td>
-                <td className="py-2 pr-3 text-right">{duree(l.rotation_moyenne_min, l.rotations_mesurees)}</td>
-                <td className="py-2 pr-3 text-right">{l.incidents}</td>
-                <td className="py-2 text-right">{l.litiges}</td>
+                <td className={`${CELLULE} text-right`}>{duree(l.cycle_moyen_min, l.cycles_mesures)}</td>
+                <td className={`${CELLULE} text-right`}>{duree(l.rotation_moyenne_min, l.rotations_mesurees)}</td>
+                <td className={`${CELLULE} text-right`}>{l.incidents}</td>
+                <td className={`${CELLULE} text-right`}>{l.litiges}</td>
               </tr>))}</tbody>
           </table>
           <p className="mt-2 text-xs text-texte-3">{total.voyages} voyage(s), {total.livres} livré(s). Tonnes : accepté, sinon reçu, sinon chargé (D-023). Cycle : arrivée au chargement → livraison ; rotation : arrivée au chargement → arrivée au chargement suivante du même camion (même jour, même shift) ; entre parenthèses le nombre de mesures. Litiges : voyages passés par l'état litige.</p>

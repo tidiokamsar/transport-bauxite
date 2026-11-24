@@ -31,7 +31,7 @@ export const JustificationsFiche = ({ tripId, peutEcrire, alerte }: { tripId: st
     <div className="space-y-2">
       {peutEcrire && lignes && (alerte || enVigueur) && (
         <a href={routeAction(VUE_VOYAGES, tripId, enVigueur ? 'retirer-justification' : 'justifier-absence')}
-          className="inline-block rounded-lg bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-100">
+          className="inline-block rounded-lg bg-action-doux px-3 py-2 text-sm font-semibold text-action-doux-texte hover:bg-action-doux">
           {enVigueur ? 'Retirer la justification' : 'Justifier l\'absence de fiche'}
         </a>
       )}

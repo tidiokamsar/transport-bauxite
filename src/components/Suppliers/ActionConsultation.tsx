@@ -14,6 +14,7 @@ import {
   type ActionConsultation,
 } from './routes';
 import { erreursSaisieOffre, type SaisieOffre } from './saisie';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Actions d'une consultation en pleine page (D-059, D-090, remplace les
 // window.prompt et les saisies en ligne), chacune par sa fonction serveur.
@@ -102,14 +103,14 @@ export const ActionConsultationVue = ({ id, action, requete }: { id: string; act
             <ChampPage libelle="Valable jusqu'au"><input type="date" value={offre.validite} onChange={(e) => setOffre({ ...offre, validite: e.target.value })} className={CHAMP_FENETRE} /></ChampPage>
             <ChampPage libelle="Conditions"><input value={offre.conditions} onChange={(e) => setOffre({ ...offre, conditions: e.target.value })} className={CHAMP_FENETRE} /></ChampPage>
           </div>
-          <table className="w-full text-sm">
-            <thead><tr className="border-b text-left text-stone-500"><th className="py-1 pr-2">Ligne</th><th className="py-1 pr-2">Quantité</th><th className="py-1 pr-2">Prix unitaire (GNF), vide si non chiffré</th></tr></thead>
+          <table className={TABLEAU}>
+            <thead><tr className="border-b text-left text-texte-3"><th className={ENTETE_COLONNE}>Ligne</th><th className={ENTETE_COLONNE}>Quantité</th><th className={ENTETE_COLONNE}>Prix unitaire (GNF), vide si non chiffré</th></tr></thead>
             <tbody>{lignes.map((l) => (
-              <tr key={l.id}><td className="py-1 pr-2">{l.designation}</td><td className="py-1 pr-2">{l.quantite}</td>
-                <td className="py-1 pr-2"><input aria-label={`Prix ${l.designation}`} inputMode="numeric" value={prix[l.id] ?? ''} onChange={(e) => setPrix({ ...prix, [l.id]: e.target.value })} className={CHAMP_FENETRE} /></td></tr>
+              <tr className={LIGNE_TABLEAU} key={l.id}><td className={CELLULE}>{l.designation}</td><td className={CELLULE}>{l.quantite}</td>
+                <td className={CELLULE}><input aria-label={`Prix ${l.designation}`} inputMode="numeric" value={prix[l.id] ?? ''} onChange={(e) => setPrix({ ...prix, [l.id]: e.target.value })} className={CHAMP_FENETRE} /></td></tr>
             ))}</tbody>
           </table>
-          {erreursOffre.length > 0 && <ul className="list-disc pl-5 text-xs text-amber-800">{erreursOffre.map((e) => <li key={e}>{e}</li>)}</ul>}
+          {erreursOffre.length > 0 && <ul className="list-disc pl-5 text-xs text-attention-texte">{erreursOffre.map((e) => <li key={e}>{e}</li>)}</ul>}
         </div>
       ),
     },

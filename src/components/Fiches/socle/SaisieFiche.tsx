@@ -10,6 +10,7 @@ import {
   type ColonneGabarit, type Feuille,
 } from './socle';
 import { adresseCanonique } from '../../ui/routeur';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../../ui/tableau';
 
 // « Saisir une fiche » (D-138, gestes 3 et 4), meme page dans chaque module :
 // le numero est tape ou scanne (douchette : numero puis Entree) ; l'ecran
@@ -289,23 +290,23 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-stone-900">Saisir une fiche</h1>
-        <p className="text-stone-500">Taper ou scanner le numéro imprimé sur la feuille. L'écran reprend les cases du papier.</p>
-        <a href={adresseCanonique(`#/${vue}`)} className="text-sm font-medium text-stone-600 hover:underline">Retour au module</a>
+        <h1 className="text-2xl font-black text-texte">Saisir une fiche</h1>
+        <p className="text-texte-3">Taper ou scanner le numéro imprimé sur la feuille. L'écran reprend les cases du papier.</p>
+        <a href={adresseCanonique(`#/${vue}`)} className="text-sm font-medium text-texte-2 hover:underline">Retour au module</a>
       </div>
       <form onSubmit={(e) => { e.preventDefault(); ouvrir(numero); }} className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col text-sm font-medium text-stone-700">
+        <label className="flex flex-col text-sm font-medium text-texte-2">
           Numéro de la fiche
           <span className="relative">
-            <ScanLine className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+            <ScanLine className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-texte-3" />
             <input autoFocus value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Numéro imprimé, ex. FR-AAMMJJ-NNN"
               className={`${CHAMP_FENETRE} w-64 pl-9 font-mono`} aria-label="Numéro de la fiche" />
           </span>
         </label>
-        <button type="submit" className="rounded-lg bg-orange-800 px-4 py-2 text-sm font-semibold text-white">Ouvrir</button>
+        <button type="submit" className="rounded-lg bg-action-survol px-4 py-2 text-sm font-semibold text-action-texte">Ouvrir</button>
       </form>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-      {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
       {feuille && f && (
         !saisie ? (
@@ -313,22 +314,22 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
         ) : (
           <>
             <Panneau titre={<span className="flex flex-wrap items-center gap-2">{feuille.gabarit?.nom ?? 'Fiche'} n° <span className="font-mono">{f.numero}</span> <EtatFiche etat={f.etat} /></span>}>
-              <p className="mb-3 text-sm text-stone-600">
+              <p className="mb-3 text-sm text-texte-2">
                 {[dateFr(f.date_fiche), f.site, f.cuve && `cuve ${f.cuve}`, f.immobilisation_debut && `immobilisation du ${new Date(f.immobilisation_debut).toLocaleString('fr-FR')}`,
                   f.intervention_numero && `intervention ${f.intervention_numero}`, f.shift && `shift ${f.shift}`, f.engin && `camion ${f.engin}`, f.chauffeur && `chauffeur ${f.chauffeur}`, f.agent && `${f.type === 'carburant' ? 'pompiste' : 'agent'} ${f.agent}`].filter(Boolean).join(' · ')}
                 {' · '}modèle {feuille.gabarit?.code} v{feuille.gabarit?.version}
               </p>
-              {correction && f.motif_renvoi && <p className="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-700">À corriger : {f.motif_renvoi}</p>}
+              {correction && f.motif_renvoi && <p className="mb-3 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">À corriger : {f.motif_renvoi}</p>}
               {releves && (
                 <fieldset className="mb-3 flex flex-wrap gap-3">
-                  <legend className="mb-1 text-sm font-semibold text-stone-700">{releves.titre}</legend>
+                  <legend className="mb-1 text-sm font-semibold text-texte-2">{releves.titre}</legend>
                   {champsSection(releves).map((c) => c.type === 'signature' ? (
-                    <label key={c.cle} className="flex items-center gap-2 self-end text-sm text-stone-700">
+                    <label key={c.cle} className="flex items-center gap-2 self-end text-sm text-texte-2">
                       <input type="checkbox" checked={entete[c.cle] === 'oui'} disabled={!saisissable} onChange={(e) => setEntete((x) => ({ ...x, [c.cle]: e.target.checked ? 'oui' : '' }))} aria-label={c.libelle} />
                       {c.libelle} (présente sur la feuille)
                     </label>
                   ) : (
-                    <label key={c.cle} className="flex flex-col text-sm text-stone-700">{c.libelle}
+                    <label key={c.cle} className="flex flex-col text-sm text-texte-2">{c.libelle}
                       <input value={entete[c.cle] ?? ''} disabled={!saisissable} inputMode={c.type === 'texte' ? undefined : 'decimal'} onChange={(e) => setEntete((x) => ({ ...x, [c.cle]: e.target.value }))}
                         className={`${CHAMP_FENETRE} ${c.type === 'texte' ? 'w-56' : 'w-40'}`} aria-label={c.libelle} />
                     </label>
@@ -345,7 +346,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                     const poser = (v: string | boolean) => setRemise((x) => ({ ...x, [c.cle]: v }));
                     if (c.type === 'choix') {
                       return (
-                        <div key={c.cle} role="radiogroup" aria-label={c.libelle} className="text-sm text-stone-700 sm:col-span-2">
+                        <div key={c.cle} role="radiogroup" aria-label={c.libelle} className="text-sm text-texte-2 sm:col-span-2">
                           <p className="mb-1 font-medium">{c.libelle} *</p>
                           <div className="flex flex-wrap gap-4">{(c.options ?? []).map((o) => (
                             <label key={o.valeur} className="flex items-center gap-1">
@@ -358,7 +359,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                     if (c.type === 'case' || c.type === 'signature') {
                       const obs = c.observation;
                       return (
-                        <div key={c.cle} className="text-sm text-stone-700">
+                        <div key={c.cle} className="text-sm text-texte-2">
                           <label className="flex items-center gap-2 font-medium">
                             <input type="checkbox" checked={val === true} disabled={!saisissable} onChange={(e) => poser(e.target.checked)} aria-label={c.libelle} />
                             {c.libelle}{c.type === 'signature' ? ' (présente sur la feuille)' : ''}
@@ -372,7 +373,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                       );
                     }
                     return (
-                      <label key={c.cle} className={`flex flex-col text-sm font-medium text-stone-700 ${c.type === 'texte_long' ? 'sm:col-span-2' : ''}`}>
+                      <label key={c.cle} className={`flex flex-col text-sm font-medium text-texte-2 ${c.type === 'texte_long' ? 'sm:col-span-2' : ''}`}>
                         {c.libelle}{c.type === 'date_heure' || c.obligatoire ? ' *' : ''}
                         {c.type === 'texte_long' ? (
                           <textarea value={String(val ?? '')} rows={2} disabled={!saisissable} onChange={(e) => poser(e.target.value)} className={CHAMP_FENETRE} />
@@ -387,14 +388,14 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                 </fieldset>
               )}
               {!formulaire && <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead><tr className="border-b border-stone-200 text-left text-stone-500">
-                    {colonnes.map((c) => <th key={c.cle} className="px-1 py-2 font-medium">{c.libelle}</th>)}
+                <table className={TABLEAU}>
+                  <thead><tr className="border-b border-bordure text-left text-texte-3">
+                    {colonnes.map((c) => <th key={c.cle} className={ENTETE_COLONNE}>{c.libelle}</th>)}
                   </tr></thead>
                   <tbody>{lignes.map((l, i) => (
-                    <tr key={i} className="border-b border-stone-100 align-top">
+                    <tr key={i} className={`${LIGNE_TABLEAU} align-top`}>
                       {colonnes.map((c) => (
-                        <td key={c.cle} className="px-1 py-1">
+                        <td key={c.cle} className={CELLULE}>
                           {c.type === 'rang' ? <span className="font-semibold">{l.rang}</span>
                             : c.type === 'voyage' ? (
                               <select value={l.trip_id} disabled={!saisissable} onChange={(e) => maj(i, 'trip_id', e.target.value)} className={`${CHAMP_FENETRE} min-w-32`} aria-label={`${c.libelle} ligne ${l.rang}`}>
@@ -407,7 +408,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                                 {c.options.map((o) => <option key={o.valeur} value={o.valeur}>{o.libelle}</option>)}
                               </select>
                             ) : c.type === 'signature' || c.type === 'case' ? (
-                              <label className="flex items-center gap-1 text-xs text-stone-600">
+                              <label className="flex items-center gap-1 text-xs text-texte-2">
                                 <input type="checkbox" checked={l[c.cle] === 'oui'} disabled={!saisissable} onChange={(e) => maj(i, c.cle, e.target.checked ? 'oui' : '')}
                                   aria-label={`${c.libelle} ligne ${l.rang}`} /> {c.type === 'case' ? 'oui' : 'signée'}
                               </label>
@@ -425,33 +426,33 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                 </table>
               </div>}
               {saisissable && !formulaire && (
-                <button type="button" onClick={() => setLignes((ls) => [...ls, ligneVide(ls.length + 1)])} className="mt-2 flex items-center gap-1 text-sm font-semibold text-orange-800">
+                <button type="button" onClick={() => setLignes((ls) => [...ls, ligneVide(ls.length + 1)])} className="mt-2 flex items-center gap-1 text-sm font-semibold text-action-doux-texte">
                   <Plus className="h-4 w-4" /> {saisie.ajout}
                 </button>
               )}
               {observationsSection && (
-                <label className="mt-3 block text-sm font-medium text-stone-700">{observationsSection.libelle ?? 'Observations'}
+                <label className="mt-3 block text-sm font-medium text-texte-2">{observationsSection.libelle ?? 'Observations'}
                   <textarea value={observations} disabled={!saisissable} onChange={(e) => setObservations(e.target.value)} rows={2} className={CHAMP_FENETRE} />
                 </label>
               )}
               {totaux.length > 0 && (
                 <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm" aria-label="Totaux">
-                  {totaux.map((c) => <div key={c.cle}><dt className="inline text-stone-500">{c.libelle} : </dt><dd className="inline font-semibold text-stone-900">{valeurTotal(c.cle)}</dd></div>)}
+                  {totaux.map((c) => <div key={c.cle}><dt className="inline text-texte-3">{c.libelle} : </dt><dd className="inline font-semibold text-texte">{valeurTotal(c.cle)}</dd></div>)}
                 </dl>
               )}
-              {feuille.notePreremplissage && !feuille.generique?.lignes.length && <p className="mt-2 text-xs text-stone-500">{feuille.notePreremplissage}</p>}
-              <p className="mt-2 text-xs text-stone-500">{saisie.note}</p>
+              {feuille.notePreremplissage && !feuille.generique?.lignes.length && <p className="mt-2 text-xs text-texte-3">{feuille.notePreremplissage}</p>}
+              <p className="mt-2 text-xs text-texte-3">{saisie.note}</p>
             </Panneau>
 
             <Panneau titre={f.type === 'collecte_tickets' ? 'Photos de la feuille et des tickets CBG' : 'Scan ou photo de la feuille'}>
-              {f.type === 'collecte_tickets' && <p className="mb-2 text-xs text-stone-500">Joindre la photo de la feuille signée et celle de chaque ticket CBG relevé. Les photos restent attachées à la fiche, sans extraction automatique.</p>}
+              {f.type === 'collecte_tickets' && <p className="mb-2 text-xs text-texte-3">Joindre la photo de la feuille signée et celle de chaque ticket CBG relevé. Les photos restent attachées à la fiche, sans extraction automatique.</p>}
               <ListePieces objetType="fiche" objetId={f.id} peutDeposer={f.peut_ecrire} />
             </Panneau>
 
             {saisissable && (
               <Panneau>
                 {correction && (
-                  <label className="mb-3 block text-sm font-medium text-stone-700">Motif de la correction *
+                  <label className="mb-3 block text-sm font-medium text-texte-2">Motif de la correction *
                     <textarea value={motif} onChange={(e) => setMotif(e.target.value)} rows={2} className={CHAMP_FENETRE} />
                   </label>
                 )}
@@ -460,38 +461,38 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
                     Enregistrer la saisie
                   </button>
                   {f.type === 'collecte_tickets' && (
-                    <button type="button" onClick={enregistrerBrouillon} disabled={occupe} className="flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 disabled:opacity-50">
+                    <button type="button" onClick={enregistrerBrouillon} disabled={occupe} className="flex items-center gap-1 rounded-lg border border-bordure-forte bg-surface px-4 py-2 text-sm font-semibold text-texte-2 disabled:opacity-50">
                       <Save className="h-4 w-4" /> Enregistrer le brouillon
                     </button>
                   )}
                 </div>
-                {f.brouillon_le && <p className="mt-2 text-xs text-stone-500">Brouillon serveur du {new Date(f.brouillon_le).toLocaleString('fr-FR')}.</p>}
+                {f.brouillon_le && <p className="mt-2 text-xs text-texte-3">Brouillon serveur du {new Date(f.brouillon_le).toLocaleString('fr-FR')}.</p>}
               </Panneau>
             )}
 
             {f.etat_visible === 'saisie' && f.etat !== 'saisie_en_cours' && (
               <Panneau titre={`Contrôle : ${feuille.ecarts.length} écart(s) avec ce que SIGTB connaît`}>
-                {feuille.ecarts.length === 0 ? <p className="text-sm text-stone-600">Aucun écart.</p> : (
-                  <ul className="mb-3 divide-y divide-stone-100 text-sm">
+                {feuille.ecarts.length === 0 ? <p className="text-sm text-texte-2">Aucun écart.</p> : (
+                  <ul className="mb-3 divide-y divide-bordure text-sm">
                     {feuille.ecarts.map((e, i) => (
                       <li key={i} className="py-1.5">
-                        <span className={e.gravite === 'alerte' ? 'font-semibold text-red-700' : 'text-stone-700'}>{e.libelle}</span>
-                        <span className="text-stone-500">{[e.objet, e.attendu && `SIGTB : ${e.attendu}`, e.constate && `fiche : ${e.constate}`].filter(Boolean).map((x) => ` · ${x}`).join('')}</span>
+                        <span className={e.gravite === 'alerte' ? 'font-semibold text-danger-texte' : 'text-texte-2'}>{e.libelle}</span>
+                        <span className="text-texte-3">{[e.objet, e.attendu && `SIGTB : ${e.attendu}`, e.constate && `fiche : ${e.constate}`].filter(Boolean).map((x) => ` · ${x}`).join('')}</span>
                       </li>
                     ))}
                   </ul>
                 )}
-                <p className="mb-3 text-xs text-stone-500">Les écarts sont signalés, jamais corrigés d'office. En attente de validation, les données de la fiche ne comptent pas.</p>
+                <p className="mb-3 text-xs text-texte-3">Les écarts sont signalés, jamais corrigés d'office. En attente de validation, les données de la fiche ne comptent pas.</p>
                 {f.saisie_par_moi ? (
-                  <p role="status" className="text-sm text-stone-600">Vous avez saisi cette fiche : la validation revient à une autre personne.</p>
+                  <p role="status" className="text-sm text-texte-2">Vous avez saisi cette fiche : la validation revient à une autre personne.</p>
                 ) : f.peut_ecrire && (
                   <>
-                    <label className="mb-3 block text-sm font-medium text-stone-700">Motif {feuille.ecarts.length ? '(obligatoire : écarts au contrôle)' : '(obligatoire pour renvoyer)'}
+                    <label className="mb-3 block text-sm font-medium text-texte-2">Motif {feuille.ecarts.length ? '(obligatoire : écarts au contrôle)' : '(obligatoire pour renvoyer)'}
                       <textarea value={motif} onChange={(e) => setMotif(e.target.value)} rows={2} className={CHAMP_FENETRE} />
                     </label>
                     <div className="flex flex-wrap gap-2">
                       <button onClick={() => decider(true)} disabled={occupe} className="rounded-lg bg-green-700 px-5 py-2 text-sm font-bold text-white disabled:opacity-50">Valider</button>
-                      <button onClick={() => decider(false)} disabled={occupe || motif.trim().length < 3} className="rounded-lg bg-red-600 px-5 py-2 text-sm font-bold text-white disabled:opacity-50">Renvoyer à corriger</button>
+                      <button onClick={() => decider(false)} disabled={occupe || motif.trim().length < 3} className="rounded-lg bg-danger px-5 py-2 text-sm font-bold text-white disabled:opacity-50">Renvoyer à corriger</button>
                     </div>
                   </>
                 )}

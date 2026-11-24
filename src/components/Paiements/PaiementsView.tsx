@@ -10,6 +10,7 @@ import { DetailPaiement } from './DetailPaiement';
 import { ActionPaiementVue } from './ActionPaiement';
 import { FormulairePaiement } from './FormulairePaiement';
 import { SituationPaiements } from './SituationPaiements';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Paiements fournisseurs (D-055) au standard des pages (D-090) : SIGTB
 // n'execute aucun paiement. Il enregistre le bon a payer (plafonne au reste
@@ -69,18 +70,18 @@ const ListePaiements = () => {
     <div className="space-y-4">
     <SituationPaiements />
     <Panneau titre="Pièces payables">
-      {erreurPieces ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurPieces}</p>
-        : pieces === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
+      {erreurPieces ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurPieces}</p>
+        : pieces === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
           : pieces.length === 0 ? <SansDonnees message="Aucune facture contrôlée ni bon de commande reçu" /> : (
-            <div className="overflow-x-auto"><table className="w-full text-sm" aria-label="Pièces payables"><thead><tr className="border-b text-left text-stone-500">
-              <th className="py-2 pr-3">Pièce</th><th className="py-2 pr-3">Bénéficiaire</th><th className="py-2 pr-3">Base</th><th className="py-2 pr-3">Engagé</th>
-              <th className="py-2 pr-3">Payé</th><th className="py-2 pr-3">Reste</th><th /></tr></thead>
-            <tbody>{pieces.map((x) => <tr key={`${x.source}-${x.piece_id}`} className="border-b border-stone-100">
-              <td className="py-2 pr-3"><b>{x.piece}</b><span className="block text-xs text-stone-500">{x.source === 'facture_loueur' ? 'Facture du loueur' : 'Bon de commande'} · {x.date_piece}</span></td>
-              <td className="py-2 pr-3">{x.beneficiaire ?? 'Non renseigné'}</td><td className="py-2 pr-3">{montantPaiement(x.base, x.devise)}</td>
-              <td className="py-2 pr-3">{montantPaiement(x.engage, x.devise)}</td><td className="py-2 pr-3">{montantPaiement(x.paye, x.devise)}</td>
-              <td className="py-2 pr-3 font-bold">{montantPaiement(x.reste, x.devise)}</td>
-              <td className="py-2">{peutSaisir && x.reste > 0 && <a href={routeBonAPayer(x)} aria-label={`Proposer un paiement ${x.piece}`} className="rounded border border-stone-300 px-2 py-1 text-xs">Bon à payer</a>}</td>
+            <div className="overflow-x-auto"><table className={TABLEAU} aria-label="Pièces payables"><thead><tr className="border-b text-left text-texte-3">
+              <th className={ENTETE_COLONNE}>Pièce</th><th className={ENTETE_COLONNE}>Bénéficiaire</th><th className={ENTETE_COLONNE}>Base</th><th className={ENTETE_COLONNE}>Engagé</th>
+              <th className={ENTETE_COLONNE}>Payé</th><th className={ENTETE_COLONNE}>Reste</th><th className={ENTETE_COLONNE} /></tr></thead>
+            <tbody>{pieces.map((x) => <tr key={`${x.source}-${x.piece_id}`} className={LIGNE_TABLEAU}>
+              <td className={CELLULE}><b>{x.piece}</b><span className="block text-xs text-texte-3">{x.source === 'facture_loueur' ? 'Facture du loueur' : 'Bon de commande'} · {x.date_piece}</span></td>
+              <td className={CELLULE}>{x.beneficiaire ?? 'Non renseigné'}</td><td className={CELLULE}>{montantPaiement(x.base, x.devise)}</td>
+              <td className={CELLULE}>{montantPaiement(x.engage, x.devise)}</td><td className={CELLULE}>{montantPaiement(x.paye, x.devise)}</td>
+              <td className={`${CELLULE} font-bold`}>{montantPaiement(x.reste, x.devise)}</td>
+              <td className={CELLULE}>{peutSaisir && x.reste > 0 && <a href={routeBonAPayer(x)} aria-label={`Proposer un paiement ${x.piece}`} className="rounded border border-bordure-forte px-2 py-1 text-xs">Bon à payer</a>}</td>
             </tr>)}</tbody></table></div>
           )}
       <Provenance source="v_reste_a_payer (D-055) : base moins avoirs, déductions et part réclamée, moins engagé et payé" heure={heure} />

@@ -39,31 +39,31 @@ export const PanneauCyclesFlotte = ({ siteId }: { siteId: string | null }) => {
   const gpsVisible = (etats ?? []).some((x) => x.positions_visibles);
 
   return (
-    <Panneau titre="Cycles et flotte (aujourd'hui)" action={<a href={routeListe('cycles')} className="text-sm text-blue-700 underline">Détail des cycles</a>}>
-      {erreur && <p role="alert" className="mb-2 text-sm text-red-700">{erreur}</p>}
+    <Panneau titre="Cycles et flotte (aujourd'hui)" action={<a href={routeListe('cycles')} className="text-sm text-info-texte underline">Détail des cycles</a>}>
+      {erreur && <p role="alert" className="mb-2 text-sm text-danger-texte">{erreur}</p>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
-        <div className="rounded-xl border border-stone-200 p-3">
-          <p className="text-xs text-stone-500">Camions en mouvement</p>
+        <div className="rounded-xl border border-bordure p-3">
+          <p className="text-xs text-texte-3">Camions en mouvement</p>
           <p className="text-xl font-black">{etats === null ? '—' : gpsVisible ? compte((x) => x.deplacement === 'mouvement') : 'masqué'}</p>
-          <p className="text-[11px] text-stone-400">positions qualifiées{gpsVisible ? '' : ' (D-151)'}</p>
+          <p className="text-[11px] text-texte-3">positions qualifiées{gpsVisible ? '' : ' (D-151)'}</p>
         </div>
-        <div className="rounded-xl border border-stone-200 p-3">
-          <p className="text-xs text-stone-500">Immobilisés</p>
+        <div className="rounded-xl border border-bordure p-3">
+          <p className="text-xs text-texte-3">Immobilisés</p>
           <p className="text-xl font-black">{etats === null ? '—' : compte((x) => x.etat_operationnel === 'immobilise' || x.etat_operationnel === 'indisponible')}</p>
-          <p className="text-[11px] text-stone-400">immobilisations, statut de flotte</p>
+          <p className="text-[11px] text-texte-3">immobilisations, statut de flotte</p>
         </div>
-        <div className="rounded-xl border border-stone-200 p-3">
-          <p className="text-xs text-stone-500">Disponibles</p>
+        <div className="rounded-xl border border-bordure p-3">
+          <p className="text-xs text-texte-3">Disponibles</p>
           <p className="text-xl font-black">{etats === null ? '—' : compte((x) => x.etat_operationnel === 'disponible')}</p>
-          <p className="text-[11px] text-stone-400">ni voyage, ni poste, ni immobilisation</p>
+          <p className="text-[11px] text-texte-3">ni voyage, ni poste, ni immobilisation</p>
         </div>
         {INDICATEURS.map((code) => {
           const i = kpi?.find((x) => x.indicateur === code);
           return (
-            <div key={code} className="rounded-xl border border-stone-200 p-3" title={i ? `${i.definition}. Formule : ${i.formule}. Source : ${i.source}` : ''}>
-              <p className="text-xs text-stone-500">{i?.indicateur_libelle ?? code}</p>
+            <div key={code} className="rounded-xl border border-bordure p-3" title={i ? `${i.definition}. Formule : ${i.formule}. Source : ${i.source}` : ''}>
+              <p className="text-xs text-texte-3">{i?.indicateur_libelle ?? code}</p>
               <p className="text-xl font-black">{i ? formaterValeur(i.moyenne, i.unite) : '—'}</p>
-              <p className="text-[11px] text-stone-400">{i ? `fiabilité ${i.fiabilite_pct ?? '—'} % (${i.couvertes}/${i.rotations} rotations)` : 'aucune rotation aujourd\'hui'}</p>
+              <p className="text-[11px] text-texte-3">{i ? `fiabilité ${i.fiabilite_pct ?? '—'} % (${i.couvertes}/${i.rotations} rotations)` : 'aucune rotation aujourd\'hui'}</p>
             </div>
           );
         })}

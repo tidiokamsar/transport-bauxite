@@ -20,6 +20,7 @@ import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
 import { ImpressionFiche } from '../Fiches/socle/ImpressionFiche';
 import { ImpressionFicheDemandeNeemba } from './DemandeNeemba';
 import { DocumentOfficielPeriode } from '../Documents/DocumentOfficielPeriode';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
 // Immobilisations des engins loues (D-022, D-025) aux pages standard
 // (D-090) : liste du mois (arrets, duree, imputation), synthese, fiche avec
@@ -68,7 +69,7 @@ const EtatNeemba = () => {
   const { hasPermission } = useAuth();
   return (
     <div className="space-y-4">
-      <a href={adresseCanonique(`#/${VUE_IMMOBILISATIONS}`)} className="text-sm font-semibold text-orange-800 hover:underline">← Immobilisations</a>
+      <a href={adresseCanonique(`#/${VUE_IMMOBILISATIONS}`)} className="text-sm font-semibold text-action-doux-texte hover:underline">← Immobilisations</a>
       <DocumentOfficielPeriode modele="ETAT-NEEMBA" titre="État contradictoire Neemba" unJour={false} siteObligatoire={false}
         peutGenerer={hasPermission('maintenance', 'create') || hasPermission('maintenance', 'edit')}
         description="Heures de marche des fiches validées, immobilisations par imputation, interventions demandées au loueur et factures du loueur contrôlées, engin par engin (engins loués du registre Flotte). Visa du chef de maintenance, puis signature du directeur général avec cachet physique." />
@@ -144,7 +145,7 @@ const ListeImmobilisations = () => {
   const colonnes = useMemo<ColonneListe<Immobilisation>[]>(() => [
     { id: 'engin', libelle: 'Engin', valeur: (i) => immat.get(i.vehicle_id) ?? 'Engin' },
     { id: 'debut', libelle: 'Début', valeur: (i) => i.debut, rendu: (i) => horodatage(i.debut) },
-    { id: 'fin', libelle: 'Fin', valeur: (i) => i.fin, rendu: (i) => (i.fin ? horodatage(i.fin) : <span className="font-medium text-red-700">en cours</span>) },
+    { id: 'fin', libelle: 'Fin', valeur: (i) => i.fin, rendu: (i) => (i.fin ? horodatage(i.fin) : <span className="font-medium text-danger-texte">en cours</span>) },
     { id: 'duree', libelle: 'Durée (mois)', alignement: 'droite', valeur: (i) => Number(heuresDansPeriode(i, du, au, maintenant).toFixed(2)),
       rendu: (i) => formatDuree(heuresDansPeriode(i, du, au, maintenant)) },
     { id: 'cause', libelle: 'Cause', valeur: (i) => CAUSES[i.cause] ?? i.cause },
@@ -164,9 +165,9 @@ const ListeImmobilisations = () => {
   const synthese = (
     <div className="space-y-4">
       <MentionFiche texte={TEXTE_FIMM} />
-      <label className="flex items-center gap-2 text-sm font-medium text-stone-700">
+      <label className="flex items-center gap-2 text-sm font-medium text-texte-2">
         Mois
-        <input type="month" value={mois} onChange={(e) => e.target.value && setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm" />
+        <input type="month" value={mois} onChange={(e) => e.target.value && setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
       </label>
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="Synthèse du mois">
         {[
@@ -176,35 +177,35 @@ const ListeImmobilisations = () => {
           ['Heures à la charge de l\'exploitant', liste ? `${formatNombre(totaux.exploitant, 1)} h` : '—'],
           ['Heures à imputer', liste ? `${formatNombre(totaux.a_determiner, 1)} h` : '—'],
         ].map(([l, v]) => (
-          <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte">
-            <p className="text-sm text-stone-500">{l}</p>
-            <p className="text-2xl font-black text-stone-900">{v}</p>
+          <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
+            <p className="text-sm text-texte-3">{l}</p>
+            <p className="text-2xl font-black text-texte">{v}</p>
           </div>
         ))}
       </section>
       {totaux.a_determiner > 0 && (
-        <p className="rounded-lg bg-orange-50 p-3 text-sm text-orange-900">
+        <p className="rounded-lg bg-action-doux p-3 text-sm text-action-doux-texte">
           {formatNombre(totaux.a_determiner, 1)} h restent à imputer : à trancher avant le rapprochement des heures avec le loueur.
         </p>
       )}
       <Panneau titre="Heures par engin">
         {parEngin.length === 0 ? <SansDonnees message="Sans données" /> : (
-          <table className="w-full text-sm">
+          <table className={TABLEAU}>
             <thead>
-              <tr className="border-b border-stone-200 text-left text-stone-500">
-                <th className="py-2 pr-2 font-medium">Engin</th>
-                <th className="py-2 pr-2 text-right font-medium">Loueur</th>
-                <th className="py-2 pr-2 text-right font-medium">Exploitant</th>
-                <th className="py-2 text-right font-medium">À imputer</th>
+              <tr className="border-b border-bordure text-left text-texte-3">
+                <th className={ENTETE_COLONNE}>Engin</th>
+                <th className={`${ENTETE_COLONNE} text-right`}>Loueur</th>
+                <th className={`${ENTETE_COLONNE} text-right`}>Exploitant</th>
+                <th className={`${ENTETE_COLONNE} text-right`}>À imputer</th>
               </tr>
             </thead>
             <tbody>
               {parEngin.map(([id, l]) => (
-                <tr key={id} className="border-b border-stone-100 last:border-0">
-                  <td className="py-2 pr-2 font-semibold text-stone-900">{immat.get(id) ?? '—'}</td>
-                  <td className="py-2 pr-2 text-right">{formatNombre(l.loueur, 1)} h</td>
-                  <td className="py-2 pr-2 text-right">{formatNombre(l.exploitant, 1)} h</td>
-                  <td className="py-2 text-right">{formatNombre(l.a_determiner, 1)} h</td>
+                <tr key={id} className={LIGNE_TABLEAU}>
+                  <td className={`${CELLULE} font-semibold text-texte`}>{immat.get(id) ?? '—'}</td>
+                  <td className={`${CELLULE} text-right`}>{formatNombre(l.loueur, 1)} h</td>
+                  <td className={`${CELLULE} text-right`}>{formatNombre(l.exploitant, 1)} h</td>
+                  <td className={`${CELLULE} text-right`}>{formatNombre(l.a_determiner, 1)} h</td>
                 </tr>
               ))}
             </tbody>
@@ -229,13 +230,13 @@ const ListeImmobilisations = () => {
       synthese={synthese}
       actions={peutEcrire && (
         <div className="flex flex-wrap gap-2">
-          <a href={routeAction(VUE_IMMOBILISATIONS, 'fiche', 'imprimer')} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+          <a href={routeAction(VUE_IMMOBILISATIONS, 'fiche', 'imprimer')} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
             <Printer className="h-4 w-4" /> Imprimer une fiche d'immobilisation
           </a>
-          <a href={adresseCanonique(`#/${VUE_IMMOBILISATIONS}/${ID_ETAT_NEEMBA}`)} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+          <a href={adresseCanonique(`#/${VUE_IMMOBILISATIONS}/${ID_ETAT_NEEMBA}`)} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
             État contradictoire Neemba
           </a>
-          <a href={routeSaisieRemise()} className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50">
+          <a href={routeSaisieRemise()} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
             Saisir une fiche
           </a>
         </div>

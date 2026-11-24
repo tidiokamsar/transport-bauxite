@@ -112,7 +112,7 @@ export const FormulaireSite = ({ id }: { id?: string }) => {
         {champ('country', 'Pays *')}
         {champ('latitude', 'Latitude (facultative)', { inputMode: 'decimal', placeholder: 'Degrés décimaux, ex. 7.65' })}
         {champ('longitude', 'Longitude (facultative)', { inputMode: 'decimal', placeholder: 'Degrés décimaux, ex. -8.40' })}
-        {erreurCoordonnees && <p className="text-sm text-red-700 sm:col-span-2">{erreurCoordonnees}</p>}
+        {erreurCoordonnees && <p className="text-sm text-danger-texte sm:col-span-2">{erreurCoordonnees}</p>}
       </SectionFormulaire>
 
       <SectionFormulaire titre="Contact">
@@ -129,7 +129,7 @@ export const FormulaireSite = ({ id }: { id?: string }) => {
 
       <SectionFormulaire titre="Capacité et notes">
         {champ('capacity', 'Capacité de stockage (tonnes)', { inputMode: 'decimal', placeholder: 'Vide si inconnue', erreur: erreurCapacite })}
-        <p className="text-sm text-stone-600">Le stock d'un site ne se saisit pas : un solde se calcule à partir des mouvements, et aucune source calculée n'existe encore pour le stock d'un site.</p>
+        <p className="text-sm text-texte-2">Le stock d'un site ne se saisit pas : un solde se calcule à partir des mouvements, et aucune source calculée n'existe encore pour le stock d'un site.</p>
         <ChampPage libelle="Notes" className="sm:col-span-2">
           <textarea value={f.notes} onChange={(e) => poser('notes', e.target.value)} rows={3} className={CHAMP_FENETRE} />
         </ChampPage>

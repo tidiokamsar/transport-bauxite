@@ -116,12 +116,12 @@ export const DetailChauffeur = ({ id }: { id: string }) => {
           </div>
         ) },
         { id: 'infractions', libelle: 'Infractions', compte: siens(infractions.lignes)?.filter((i) => i.statut === 'enregistree').length ?? null,
-          contenu: <section className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte"><InfractionsChauffeur chauffeurId={id} /></section> },
+          contenu: <section className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte"><InfractionsChauffeur chauffeurId={id} /></section> },
         { id: 'tablette', libelle: 'Code tablette', contenu: (
-          <section className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte"><CodeTablette chauffeurId={id} peutModifier={peutModifier} /></section>
+          <section className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte"><CodeTablette chauffeurId={id} peutModifier={peutModifier} /></section>
         ) },
         { id: 'note-geoloc', libelle: 'Note de géolocalisation', contenu: (
-          <section className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-carte"><NoteGeolocalisation chauffeurId={id} peutModifier={peutModifier} /></section>
+          <section className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte"><NoteGeolocalisation chauffeurId={id} peutModifier={peutModifier} /></section>
         ) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={erreurHistorique ? [] : historique} erreur={erreurHistorique} source="drivers (création), habilitations_chauffeur, infractions_chauffeur, sanctions_infraction"

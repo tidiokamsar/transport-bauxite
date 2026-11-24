@@ -90,17 +90,17 @@ const ListePlannings = () => {
   const colonnes = useMemo<ColonneListe<Ligne>[]>(() => [
     { id: 'engin', libelle: 'Engin', valeur: (l) => l.engin,
       rendu: (l) => <><span className="font-semibold">{l.engin ?? 'Non renseigné'}</span>{l.location && <span className="ml-1"><Puce teinte="orange">Au contrat de location {l.location.reference}</Puce></span>}</> },
-    { id: 'planning', libelle: 'Planning', valeur: (l) => l.p.title, rendu: (l) => <>{l.p.title}<span className="block text-xs text-stone-500">{l.p.maintenance_type}</span></> },
+    { id: 'planning', libelle: 'Planning', valeur: (l) => l.p.title, rendu: (l) => <>{l.p.title}<span className="block text-xs text-texte-3">{l.p.maintenance_type}</span></> },
     { id: 'intervalle', libelle: 'Intervalle', valeur: (l) => [km(l.p.interval_km), l.p.interval_days ? `${l.p.interval_days} j` : null].filter(Boolean).join(' ou ') || null },
     { id: 'derniere', libelle: 'Dernière intervention', valeur: (l) => [km(l.p.last_maintenance_km), jour(l.p.last_maintenance_date)].filter(Boolean).join(' · ') || 'Non saisie' },
     { id: 'echeance', libelle: 'Échéance', valeur: (l) => LIBELLE_ECHEANCE[l.e.statut],
-      rendu: (l) => <><PuceEcheance e={l.e} /><span className="block text-xs text-stone-500">{[km(l.p.next_service_km), jour(l.p.next_service_date)].filter(Boolean).join(' ou ')}</span></> },
+      rendu: (l) => <><PuceEcheance e={l.e} /><span className="block text-xs text-texte-3">{[km(l.p.next_service_km), jour(l.p.next_service_date)].filter(Boolean).join(' ou ')}</span></> },
     { id: 'reste', libelle: 'Reste', exportable: false, valeur: (l) => l.e.kmRestants ?? l.e.joursRestants,
       rendu: (l) => (
         <span className="text-xs">
           {l.e.kmRestants !== null && <span className="block">{formatNombre(l.e.kmRestants, 0)} km (relevé du {l.releve ? new Date(l.releve.releve_le).toLocaleDateString('fr-FR') : '?'})</span>}
           {l.e.joursRestants !== null && <span className="block">{l.e.joursRestants} j</span>}
-          {l.e.kmRestants === null && l.p.next_service_km !== null && <span className="block text-stone-400">km : sans relevé compteur</span>}
+          {l.e.kmRestants === null && l.p.next_service_km !== null && <span className="block text-texte-3">km : sans relevé compteur</span>}
           {l.e.kmRestants === null && l.e.joursRestants === null && 'Sans données'}
         </span>
       ) },
@@ -133,7 +133,7 @@ const ListePlannings = () => {
         </a>
       )}
       synthese={(
-        <p role="note" className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        <p role="note" className="flex gap-2 rounded-lg border border-attention-point/30 bg-attention-doux p-3 text-sm text-attention-texte">
           <Info className="mt-0.5 h-4 w-4 flex-shrink-0" />
           <span>Les engins loués à Neemba sont entretenus par le loueur (D-022, D-025) : leur maintenance se suit dans Immobilisations et Interventions Neemba.
             Ce planning ne concerne que les engins entretenus par KOGON. SIGTB ne connaît pas la propriété des engins : un engin est signalé « au contrat de location » seulement si le dossier contractuel le rattache à un tarif de location.</span>

@@ -73,7 +73,7 @@ export const TableauDeBordDispatch = ({
                   onClick={() => onFiltre(vue)}
                   title={i ? `Source : ${i.source}` : undefined}
                   aria-label={i ? `${i.libelle} : ${i.valeur === null ? 'sans données' : `${formatNombre(Number(i.valeur))} ${i.unite}`}` : code}
-                  className="rounded-xl border border-bordure bg-surface p-3 text-left shadow-carte transition hover:border-orange-300 disabled:opacity-60"
+                  className="rounded-xl border border-bordure bg-surface p-3 text-left shadow-carte transition hover:border-action/50 disabled:opacity-60"
                 >
                   <span className="block text-xs text-texte-3">{i?.libelle ?? '…'}</span>
                   {i && i.valeur !== null

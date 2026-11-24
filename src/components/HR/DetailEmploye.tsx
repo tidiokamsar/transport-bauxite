@@ -105,8 +105,8 @@ export const DetailEmploye = ({ id }: { id: string }) => {
             <Relation titre="Présences récentes" lignes={presences.lignes} erreur={presences.erreur} cle={(p) => p.id} vide="Aucun pointage enregistré"
               note="Les 20 plus récentes ; saisie dans RH → Présences."
               colonnes={[{ libelle: 'Date', valeur: (p) => date(p.date) ?? '—' }, { libelle: 'Statut', valeur: (p) => p.status ?? '—' }, { libelle: 'Heures', valeur: (p) => p.hours_worked ?? '—' }]} />
-            <section className="rounded-2xl border border-dashed border-stone-300 bg-white p-4 text-sm text-stone-600">
-              <p className="font-bold text-stone-800">Contrats de travail et documents RH</p>
+            <section className="rounded-2xl border border-dashed border-bordure-forte bg-surface p-4 text-sm text-texte-2">
+              <p className="font-bold text-texte">Contrats de travail et documents RH</p>
               <p className="mt-1">Aucun registre en base pour l'instant (D-094) : ils seront ajoutés dans un lot RH suivant. Aucune donnée n'est supposée.</p>
             </section>
           </div>

@@ -70,9 +70,9 @@ const ListeSites = () => {
         ['Dépôts et entrepôts', String(liste.filter((s) => s.type === 'warehouse' || s.type === 'depot').length)],
         ['Capacité déclarée', `${liste.reduce((n, s) => n + (s.capacity ?? 0), 0).toLocaleString('fr-FR')} t${sansCapacite ? ` (${sansCapacite} sans capacité)` : ''}`],
       ] as [string, string][]).map(([l, v]) => (
-        <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte">
-          <p className="text-sm text-stone-500">{l}</p>
-          <p className="text-2xl font-black text-stone-900">{sites ? v : '—'}</p>
+        <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
+          <p className="text-sm text-texte-3">{l}</p>
+          <p className="text-2xl font-black text-texte">{sites ? v : '—'}</p>
         </div>
       ))}
     </section>

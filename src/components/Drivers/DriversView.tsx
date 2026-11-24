@@ -61,13 +61,13 @@ const ListeChauffeurs = () => {
 
   const colonnes = useMemo<ColonneListe<Chauffeur>[]>(() => [
     { id: 'nom', libelle: 'Chauffeur', valeur: (d) => d.name,
-      rendu: (d) => <span>{d.name}{d.employee_id && <span className="block text-xs font-normal text-stone-500">{d.employee_id}</span>}</span> },
+      rendu: (d) => <span>{d.name}{d.employee_id && <span className="block text-xs font-normal text-texte-3">{d.employee_id}</span>}</span> },
     { id: 'matricule', libelle: 'Matricule', valeur: (d) => d.employee_id, masquee: true },
     { id: 'telephone', libelle: 'Téléphone', valeur: (d) => d.phone },
     { id: 'email', libelle: 'Email', valeur: (d) => d.email, masquee: true },
     { id: 'permis', libelle: 'Permis', valeur: (d) => d.license_number, rendu: (d) => `${d.license_number} · cat. ${d.license_category}` },
     { id: 'expiration', libelle: 'Expiration permis', valeur: (d) => d.license_expiry,
-      rendu: (d) => { const n = joursAvant(d.license_expiry, aujourdhui); return <span className={n < 0 ? 'font-semibold text-red-700' : n <= 30 ? 'font-semibold text-orange-700' : ''}>{new Date(`${d.license_expiry}T00:00:00`).toLocaleDateString('fr-FR')}</span>; } },
+      rendu: (d) => { const n = joursAvant(d.license_expiry, aujourdhui); return <span className={n < 0 ? 'font-semibold text-danger-texte' : n <= 30 ? 'font-semibold text-action-doux-texte' : ''}>{new Date(`${d.license_expiry}T00:00:00`).toLocaleDateString('fr-FR')}</span>; } },
     { id: 'contrat', libelle: 'Contrat', valeur: (d) => CONTRATS_CHAUFFEUR[d.contract_type] ?? d.contract_type },
     { id: 'salaire', libelle: 'Salaire (GNF)', valeur: (d) => d.base_salary, alignement: 'droite', masquee: true,
       rendu: (d) => (d.base_salary === null ? '—' : d.base_salary.toLocaleString('fr-FR')) },
@@ -75,7 +75,7 @@ const ListeChauffeurs = () => {
     { id: 'statut', libelle: 'Statut', valeur: (d) => STATUTS_CHAUFFEUR[d.status]?.libelle ?? d.status,
       rendu: (d) => { const s = STATUTS_CHAUFFEUR[d.status]; return s ? <Puce teinte={s.teinte}>{s.libelle}</Puce> : d.status; } },
     { id: 'note', libelle: noteExigee === false ? 'Note géoloc. (facultative)' : 'Note géoloc. (tablette)', masquee: noteExigee === false, valeur: (d) => { const e = etatNoteDe(d); return e ? LIBELLES_NOTE[e] : 'Non lue'; },
-      rendu: (d) => { const e = etatNoteDe(d); return e === null ? <span className="text-stone-400">—</span>
+      rendu: (d) => { const e = etatNoteDe(d); return e === null ? <span className="text-texte-3">—</span>
         : e === 'signee' ? <Puce teinte="vert">Signée</Puce> : noteExigee === false ? <Puce teinte="gris">{LIBELLES_NOTE[e]}</Puce>
           : <Puce teinte="orange">{LIBELLES_NOTE[e]} : tablette impossible</Puce>; } },
   ], [aujourdhui, etatNoteDe, noteExigee]);
@@ -97,12 +97,12 @@ const ListeChauffeurs = () => {
         ['Suspendus', liste.filter((d) => d.status === 'suspended').length],
         ['Permis à renouveler (30 j)', liste.filter((d) => { const n = joursAvant(d.license_expiry, aujourdhui); return n >= 0 && n <= 30; }).length],
       ] as [string, number][]).map(([l, n]) => (
-        <div key={l} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-carte"><p className="text-sm text-stone-500">{l}</p><p className="text-2xl font-black text-stone-900">{chauffeurs ? n : '—'}</p></div>
+        <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte"><p className="text-sm text-texte-3">{l}</p><p className="text-2xl font-black text-texte">{chauffeurs ? n : '—'}</p></div>
       ))}
-      {erreurNotes && <p className="col-span-2 rounded-lg bg-red-50 p-2 text-sm text-red-700 lg:col-span-4">{erreurNotes}</p>}
+      {erreurNotes && <p className="col-span-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte lg:col-span-4">{erreurNotes}</p>}
       {notes && chauffeurs && noteExigee !== false && (() => {
         const sans = liste.filter((d) => d.status === 'active' && etatNoteDe(d) !== 'signee').length;
-        return sans > 0 && <p className="col-span-2 rounded-lg bg-orange-50 p-2 text-sm text-orange-800 lg:col-span-4">{sans} chauffeur(s) actif(s) sans note de géolocalisation valide : ouverture de service sur tablette impossible (D-151). Filtre « Note géolocalisation ».</p>;
+        return sans > 0 && <p className="col-span-2 rounded-lg bg-action-doux p-2 text-sm text-action-doux-texte lg:col-span-4">{sans} chauffeur(s) actif(s) sans note de géolocalisation valide : ouverture de service sur tablette impossible (D-151). Filtre « Note géolocalisation ».</p>;
       })()}
     </section>
   );

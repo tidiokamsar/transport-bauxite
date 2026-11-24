@@ -9,7 +9,7 @@ import { classesBouton } from './classesBouton';
 
 const css = readFileSync('src/index.css', 'utf-8');
 const bloc = (selecteur: string) => {
-  const debut = css.indexOf(`${selecteur} {`);
+  const debut = css.indexOf(selecteur === ':root' ? ':root,' : `${selecteur} {`);
   return css.slice(debut, css.indexOf('\n  }', debut));
 };
 const variables = (texte: string) => Object.fromEntries(
@@ -52,7 +52,21 @@ describe('charte T4, contrastes AA des tokens', () => {
   it('texte blanc sur le bouton danger >= 4,5:1', () => {
     expect(contraste(BLANC, clair.danger)).toBeGreaterThanOrEqual(4.5);
   });
-  it('mode sombre prepare : texte, action et semantiques AA', () => {
+  // Mode sombre active (D-252) : toutes les paires de texte restent AA.
+  for (const [texte, fond] of paires) {
+    it(`${texte} sur ${fond} >= 4,5:1 (sombre)`, () => {
+      expect(contraste(sombre[texte], sombre[fond])).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+  it('sombre : texte blanc sur le bouton danger >= 4,5:1', () => {
+    expect(contraste(BLANC, sombre.danger)).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(BLANC, sombre['danger-survol'])).toBeGreaterThanOrEqual(4.5);
+  });
+  it('sombre : texte des boutons inverses (bg-texte text-surface) >= 4,5:1', () => {
+    expect(contraste(sombre.surface, sombre.texte)).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(clair.surface, clair.texte)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('mode sombre : texte, action et semantiques AA', () => {
     for (const [t, f] of [['texte', 'fond'], ['texte-2', 'surface'], ['texte-3', 'surface'], ['action-texte', 'action'], ['info-texte', 'info-doux'], ['danger-texte', 'danger-doux'], ['attention-texte', 'attention-doux'], ['succes-texte', 'succes-doux']]) {
       expect(contraste(sombre[t], sombre[f]), `${t}/${f}`).toBeGreaterThanOrEqual(4.5);
     }

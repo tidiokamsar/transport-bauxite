@@ -83,43 +83,43 @@ export const SecuriteCompte = () => {
 
   return <div className="space-y-5">
     <header>
-      <h2 className="text-2xl font-black text-stone-900">Sécurité du compte</h2>
-      <p className="text-sm text-stone-500">Double authentification par application (Google Authenticator, Microsoft Authenticator, Authy…).</p>
+      <h2 className="text-2xl font-black text-texte">Sécurité du compte</h2>
+      <p className="text-sm text-texte-3">Double authentification par application (Google Authenticator, Microsoft Authenticator, Authy…).</p>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
-    {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
     <Panneau titre="Double authentification">
       <p className="mb-3 text-sm">État : {verifies.length > 0 ? <Puce teinte="vert">Activée</Puce> : <Puce teinte="orange">Non activée</Puce>}
-        <span className="ml-2 text-stone-500">Session actuelle : {niveau === 'aal2' ? 'vérifiée en deux étapes' : 'mot de passe seul'}</span></p>
-      {facteurs && verifies.length > 0 && <ul className="mb-3 divide-y divide-stone-100 text-sm">{verifies.map((f) => <li key={f.id} className="flex items-center justify-between py-2">
-        <span className="flex items-center gap-2"><KeyRound className="h-4 w-4 text-stone-500" /> {f.friendly_name ?? 'Application d\'authentification'} · inscrit le {new Date(f.created_at).toLocaleDateString('fr-FR')}</span>
-        <button onClick={() => retirer(f)} className="flex items-center gap-1 rounded border border-stone-300 px-2 py-1 text-xs"><Trash2 className="h-3 w-3" /> Retirer</button></li>)}</ul>}
-      {!inscription && verifies.length === 0 && <button disabled={enCours || facteurs === null} onClick={commencer} className="flex items-center gap-2 rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><ShieldCheck className="h-4 w-4" /> Activer la double authentification</button>}
+        <span className="ml-2 text-texte-3">Session actuelle : {niveau === 'aal2' ? 'vérifiée en deux étapes' : 'mot de passe seul'}</span></p>
+      {facteurs && verifies.length > 0 && <ul className="mb-3 divide-y divide-bordure text-sm">{verifies.map((f) => <li key={f.id} className="flex items-center justify-between py-2">
+        <span className="flex items-center gap-2"><KeyRound className="h-4 w-4 text-texte-3" /> {f.friendly_name ?? 'Application d\'authentification'} · inscrit le {new Date(f.created_at).toLocaleDateString('fr-FR')}</span>
+        <button onClick={() => retirer(f)} className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><Trash2 className="h-3 w-3" /> Retirer</button></li>)}</ul>}
+      {!inscription && verifies.length === 0 && <button disabled={enCours || facteurs === null} onClick={commencer} className="flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50"><ShieldCheck className="h-4 w-4" /> Activer la double authentification</button>}
       {inscription && <div className="space-y-3">
-        <ol className="list-decimal space-y-1 pl-5 text-sm text-stone-700">
+        <ol className="list-decimal space-y-1 pl-5 text-sm text-texte-2">
           <li>Scannez ce code avec votre application d'authentification.</li>
           <li>Saisissez le code à 6 chiffres qu'elle affiche.</li>
         </ol>
-        <img src={urlQrCode(inscription.qr)} alt="QR code d'inscription" className="h-48 w-48 rounded border border-stone-200" />
-        <label className="block text-xs text-stone-500">Clé à saisir si le scan est impossible
-          <input type="password" readOnly value={inscription.secret} onFocus={(e) => { e.currentTarget.type = 'text'; }} className="mt-1 w-full max-w-sm rounded border border-stone-300 px-3 py-2 font-mono text-sm" /></label>
+        <img src={urlQrCode(inscription.qr)} alt="QR code d'inscription" className="h-48 w-48 rounded border border-bordure" />
+        <label className="block text-xs text-texte-3">Clé à saisir si le scan est impossible
+          <input type="password" readOnly value={inscription.secret} onFocus={(e) => { e.currentTarget.type = 'text'; }} className="mt-1 w-full max-w-sm rounded border border-bordure-forte px-3 py-2 font-mono text-sm" /></label>
         <div className="flex items-end gap-2">
-          <label className="text-sm">Code<input aria-label="Code de confirmation" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} className="mt-1 w-36 rounded border border-stone-300 px-3 py-2 font-mono" /></label>
-          <button disabled={enCours || !codeValide(code)} onClick={confirmer} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Confirmer</button>
-          <button onClick={() => setInscription(null)} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">Annuler</button>
+          <label className="text-sm">Code<input aria-label="Code de confirmation" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} className="mt-1 w-36 rounded border border-bordure-forte px-3 py-2 font-mono" /></label>
+          <button disabled={enCours || !codeValide(code)} onClick={confirmer} className="rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50">Confirmer</button>
+          <button onClick={() => setInscription(null)} className="rounded-lg border border-bordure-forte px-4 py-2 text-sm">Annuler</button>
         </div>
       </div>}
     </Panneau>
 
     {estAdmin && <Panneau titre="Exigence pour les opérations sensibles (administrateur)">
-      <p className="mb-3 text-sm text-stone-600">Quand l'exigence est active, le serveur refuse sans session vérifiée en deux étapes : la modification des droits par utilisateur, la rectification d'un ticket de pesée CBG et la signature d'une facture. Activez-la après l'inscription du facteur de chaque compte concerné (administrateur, directeur, chargé de contrats).</p>
-      <p className="mb-3 text-sm text-amber-800">L'activation est une décision du propriétaire : elle n'est acceptée que depuis une session déjà vérifiée en deux étapes, avec un motif conservé au journal.</p>
+      <p className="mb-3 text-sm text-texte-2">Quand l'exigence est active, le serveur refuse sans session vérifiée en deux étapes : la modification des droits par utilisateur, la rectification d'un ticket de pesée CBG et la signature d'une facture. Activez-la après l'inscription du facteur de chaque compte concerné (administrateur, directeur, chargé de contrats).</p>
+      <p className="mb-3 text-sm text-attention-texte">L'activation est une décision du propriétaire : elle n'est acceptée que depuis une session déjà vérifiée en deux étapes, avec un motif conservé au journal.</p>
       <p className="mb-3 text-sm">État : {mfaExige === null ? '…' : mfaExige ? <Puce teinte="vert">Exigée</Puce> : <Puce teinte="gris">Non exigée</Puce>}</p>
       {mfaExige !== null && <label className="mb-3 block text-sm">Motif *
-        <input aria-label="Motif du changement d'exigence" value={motifExigence} onChange={(e) => setMotifExigence(e.target.value)} className="mt-1 w-full max-w-lg rounded border border-stone-300 px-3 py-2 text-sm" /></label>}
-      {mfaExige === false && <button onClick={() => basculerExigence(true)} disabled={verifies.length === 0 || niveau !== 'aal2' || !motifExigence.trim()} title={verifies.length === 0 ? 'Activez d\'abord la double authentification de votre compte' : niveau !== 'aal2' ? 'Reconnectez-vous avec votre second facteur' : !motifExigence.trim() ? 'Motif obligatoire' : undefined} className="flex items-center gap-2 rounded-lg bg-stone-800 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><ShieldCheck className="h-4 w-4" /> Exiger</button>}
-      {mfaExige && <button onClick={() => basculerExigence(false)} disabled={!motifExigence.trim()} title={!motifExigence.trim() ? 'Motif obligatoire' : undefined} className="flex items-center gap-2 rounded-lg border border-stone-300 px-4 py-2 text-sm disabled:opacity-50"><ShieldOff className="h-4 w-4" /> Lever l'exigence</button>}
+        <input aria-label="Motif du changement d'exigence" value={motifExigence} onChange={(e) => setMotifExigence(e.target.value)} className="mt-1 w-full max-w-lg rounded border border-bordure-forte px-3 py-2 text-sm" /></label>}
+      {mfaExige === false && <button onClick={() => basculerExigence(true)} disabled={verifies.length === 0 || niveau !== 'aal2' || !motifExigence.trim()} title={verifies.length === 0 ? 'Activez d\'abord la double authentification de votre compte' : niveau !== 'aal2' ? 'Reconnectez-vous avec votre second facteur' : !motifExigence.trim() ? 'Motif obligatoire' : undefined} className="flex items-center gap-2 rounded-lg bg-texte px-4 py-2 text-sm font-bold text-surface disabled:opacity-50"><ShieldCheck className="h-4 w-4" /> Exiger</button>}
+      {mfaExige && <button onClick={() => basculerExigence(false)} disabled={!motifExigence.trim()} title={!motifExigence.trim() ? 'Motif obligatoire' : undefined} className="flex items-center gap-2 rounded-lg border border-bordure-forte px-4 py-2 text-sm disabled:opacity-50"><ShieldOff className="h-4 w-4" /> Lever l'exigence</button>}
     </Panneau>}
 
     <Delegations />

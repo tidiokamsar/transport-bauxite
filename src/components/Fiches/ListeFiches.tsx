@@ -135,8 +135,8 @@ export const ListeFiches = () => {
       synthese={(
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm" />
-            <select value={site} onChange={(e) => setSite(e.target.value)} aria-label="Site" disabled={verrouille || sites.length === 0} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium shadow-sm">
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
+            <select value={site} onChange={(e) => setSite(e.target.value)} aria-label="Site" disabled={verrouille || sites.length === 0} className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm">
               {sites.length === 0 && <option value="">Aucun site</option>}
               {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
@@ -150,7 +150,7 @@ export const ListeFiches = () => {
             </section>
           )}
           {camionsSansFr !== null && camionsSansFr > 0 && (
-            <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{camionsSansFr} camion(s) avec des voyages du jour sans fiche de rotations.</p>
+            <p role="status" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{camionsSansFr} camion(s) avec des voyages du jour sans fiche de rotations.</p>
           )}
         </div>
       )}
@@ -164,7 +164,7 @@ export const ListeFiches = () => {
         { id: 'etat', libelle: 'État', valeur: (f) => ETATS_FICHE[f.etat]?.libelle ?? f.etat, rendu: (f) => <Puce teinte={ETATS_FICHE[f.etat]?.teinte ?? 'gris'}>{ETATS_FICHE[f.etat]?.libelle ?? f.etat}</Puce> },
         { id: 'documents', libelle: 'Documents', valeur: () => '', rendu: (f) => (
           <a href={avecContexte(routeDetail(VUE_FICHES, f.id, 'documents'), contexte)} onClick={(e) => e.stopPropagation()}
-            className="rounded border border-stone-300 px-2 py-1 text-xs font-semibold text-orange-800">Documents</a>
+            className="rounded border border-bordure-forte px-2 py-1 text-xs font-semibold text-action-doux-texte">Documents</a>
         ) },
         { id: 'impressions', libelle: 'Impressions', valeur: (f) => f.nb_impressions ?? 0, masquee: true },
         { id: 'version', libelle: 'Version', valeur: (f) => f.version, masquee: true },
