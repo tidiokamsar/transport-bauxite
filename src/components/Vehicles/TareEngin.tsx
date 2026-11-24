@@ -68,6 +68,8 @@ export const TareEngin = ({ vehicleId, peutEcrire }: { vehicleId: string; peutEc
   const proposer = async () => {
     const valeur = Number(tare.replace(',', '.'));
     if (!Number.isFinite(valeur) || valeur <= 0) { setErreur('Tare en tonnes attendue (valeur positive).'); return; }
+    // Regle tare_reference_pas_auto_reference : expliquee avant l'envoi plutot que par le message technique.
+    if (tracteur && tracteur === remorque) { setErreur('Le tracteur et la remorque doivent être deux engins différents. Pour un camion enregistré comme un seul engin, laissez les deux champs vides.'); return; }
     setEnCours(true); setErreur(''); setMessage('');
     const { error } = await supabase.rpc('proposer_tare', {
       p_vehicle: vehicleId, p_tare_tonnes: valeur,
@@ -75,7 +77,12 @@ export const TareEngin = ({ vehicleId, peutEcrire }: { vehicleId: string; peutEc
       p_motif: motif.trim() || null,
     });
     setEnCours(false);
-    if (error) { setErreur(error.message); return; }
+    if (error) {
+      setErreur(error.message.includes('tare_reference_pas_auto_reference')
+        ? 'Le tracteur et la remorque doivent être des engins différents de ce camion et entre eux. Pour un camion enregistré comme un seul engin, laissez les deux champs vides.'
+        : error.message);
+      return;
+    }
     setTare(''); setMotif('');
     setMessage('Proposition enregistrée. Elle devient applicable après validation par l’administrateur KOGON.');
     charger();
@@ -123,16 +130,16 @@ export const TareEngin = ({ vehicleId, peutEcrire }: { vehicleId: string; peutEc
             <label className="text-sm">Tare (t)
               <input value={tare} onChange={(e) => setTare(e.target.value)} inputMode="decimal" className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2" />
             </label>
-            <label className="text-sm">Tracteur (optionnel)
+            <label className="text-sm" title="Seulement si le tracteur et la semi-remorque sont enregistrés comme deux engins séparés">Tracteur (optionnel)
               <select value={tracteur} onChange={(e) => setTracteur(e.target.value)} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2">
                 <option value="">Aucun</option>
-                {engins.map((x) => <option key={x.id} value={x.id}>{x.registration}</option>)}
+                {engins.filter((x) => x.id !== vehicleId && x.id !== remorque).map((x) => <option key={x.id} value={x.id}>{x.registration}</option>)}
               </select>
             </label>
             <label className="text-sm">Remorque (optionnel)
               <select value={remorque} onChange={(e) => setRemorque(e.target.value)} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2">
                 <option value="">Aucune</option>
-                {engins.map((x) => <option key={x.id} value={x.id}>{x.registration}</option>)}
+                {engins.filter((x) => x.id !== vehicleId && x.id !== tracteur).map((x) => <option key={x.id} value={x.id}>{x.registration}</option>)}
               </select>
             </label>
             <label className="text-sm">Motif (optionnel)
