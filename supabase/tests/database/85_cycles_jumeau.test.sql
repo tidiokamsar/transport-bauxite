@@ -2,13 +2,15 @@
 -- evenements geographiques, arrivee declaree, ticket CBG), natures
 -- distinguees, phase sans source inconnue, masquage D-151, indicateurs par
 -- dimension avec fiabilite, files d'attente, perimetre de site et droits
--- (migration 20261205100000_jumeau_cycles). Periode vide en production
--- (annee 2001). Tout est annule.
+-- (migration 20261205100000_jumeau_cycles ; sens de AT_LOADING corrige par
+-- D-231, 20261231120000_temps_arrets : arrivee au chargement, route a vide
+-- depuis la livraison precedente ou l'affectation, heures des etapes
+-- enregistrees). Periode vide en production (annee 2001). Tout est annule.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 
-SELECT plan(29);
+SELECT plan(30);
 
 CREATE FUNCTION pg_temp.se_connecter(p_id uuid) RETURNS void
 LANGUAGE sql AS $$
@@ -53,12 +55,15 @@ INSERT INTO public.infrastructures_site (id, site_id, type, code, libelle, geom)
   ('00000000-0000-4000-d162-0000000000c3', '00000000-0000-4000-d162-0000000000a2', 'depot_reception', 'DR-D162', 'Reception D162', NULL);
 
 -- Rotation 1 (camion C1) : cycle complet, etats declares (charge valide),
--- indices GPS au chargement et au retour, ticket CBG.
+-- indices GPS au chargement (ignores pour l'arrivee depuis D-231), ticket CBG.
+-- Rotation 3 (camion C1) : arrivee au chargement suivante (retour de la 1).
 INSERT INTO public.trips (id, reference, planned_date, vehicle_id, departure_site_id, arrival_site_id, etat) VALUES
   ('00000000-0000-4000-d162-000000000101', 'TCYC-D162-1', '2001-03-10', '00000000-0000-4000-d162-0000000000b1',
    '00000000-0000-4000-d162-0000000000a1', '00000000-0000-4000-d162-0000000000a2', 'DELIVERED'),
   ('00000000-0000-4000-d162-000000000102', 'TCYC-D162-2', '2001-03-10', '00000000-0000-4000-d162-0000000000b2',
-   '00000000-0000-4000-d162-0000000000a1', '00000000-0000-4000-d162-0000000000a2', 'IN_TRANSIT');
+   '00000000-0000-4000-d162-0000000000a1', '00000000-0000-4000-d162-0000000000a2', 'IN_TRANSIT'),
+  ('00000000-0000-4000-d162-000000000103', 'TCYC-D162-3', '2001-03-10', '00000000-0000-4000-d162-0000000000b1',
+   '00000000-0000-4000-d162-0000000000a1', '00000000-0000-4000-d162-0000000000a2', 'AT_LOADING');
 INSERT INTO public.trip_events (trip_id, etat_avant, etat_apres, survenu_le, origine) VALUES
   ('00000000-0000-4000-d162-000000000101', 'PLANNED', 'ASSIGNED', '2001-03-10 07:50+00', 'declare'),
   ('00000000-0000-4000-d162-000000000101', 'ASSIGNED', 'AT_LOADING', '2001-03-10 08:10+00', 'declare'),
@@ -71,7 +76,9 @@ INSERT INTO public.trip_events (trip_id, etat_avant, etat_apres, survenu_le, ori
   ('00000000-0000-4000-d162-000000000102', 'ASSIGNED', 'AT_LOADING', '2001-03-10 13:00+00', 'declare'),
   ('00000000-0000-4000-d162-000000000102', 'AT_LOADING', 'LOADING', '2001-03-10 13:30+00', 'declare'),
   ('00000000-0000-4000-d162-000000000102', 'LOADING', 'LOADED', '2001-03-10 13:50+00', 'declare'),
-  ('00000000-0000-4000-d162-000000000102', 'LOADED', 'IN_TRANSIT', '2001-03-10 13:55+00', 'declare');
+  ('00000000-0000-4000-d162-000000000102', 'LOADED', 'IN_TRANSIT', '2001-03-10 13:55+00', 'declare'),
+  ('00000000-0000-4000-d162-000000000103', 'PLANNED', 'ASSIGNED', '2001-03-10 11:00+00', 'declare'),
+  ('00000000-0000-4000-d162-000000000103', 'ASSIGNED', 'AT_LOADING', '2001-03-10 11:50+00', 'declare');
 INSERT INTO public.tickets_pesee_cbg (trip_id, site_id, ticket, brut, tare, mesure_le) VALUES
   ('00000000-0000-4000-d162-000000000101', '00000000-0000-4000-d162-0000000000a2', 'TK-D162-1', 50, 15, '2001-03-10 10:15+00');
 -- Retour a vide : trois positions qualifiees espacees de 5 min (~2,22 km),
@@ -112,29 +119,35 @@ SELECT pg_temp.se_connecter('00000000-0000-4000-d162-000000000001');
 SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE r1 ON COMMIT DROP AS
   SELECT * FROM public.cycles_rotations('2001-03-01', '2001-03-31') WHERE reference = 'TCYC-D162-1';
-SELECT ok((SELECT bornes -> 'arrivee_chargement' ->> 'nature' = 'observee_gps'
-                  AND (bornes -> 'arrivee_chargement' ->> 'le')::timestamptz = '2001-03-10 08:25+00'
-                  AND bornes -> 'depart' ->> 'nature' = 'declaree' AND bornes -> 'fin_chargement' ->> 'nature' = 'validee'
-             FROM r1), 'bornes : arrivee au chargement observee GPS, depart declare, charge valide');
-SELECT ok((SELECT approche_s = 900 AND approche_nature = 'calculee' AND attente_chargement_s = 900 AND chargement_s = 1200
-             FROM r1), 'approche 15 min, attente 15 min, chargement 20 min (sources melangees : calculee)');
+SELECT ok((SELECT bornes -> 'arrivee_chargement' ->> 'nature' = 'declaree'
+                  AND (bornes -> 'arrivee_chargement' ->> 'le')::timestamptz = '2001-03-10 08:10+00'
+                  AND (bornes -> 'debut_route_vide' ->> 'le')::timestamptz = '2001-03-10 07:50+00'
+                  AND bornes -> 'fin_chargement' ->> 'nature' = 'validee'
+             FROM r1), 'D-231 : arrivee au chargement = etape AT_LOADING (pas le GPS), route a vide depuis l''affectation, charge valide');
+SELECT ok((SELECT approche_s = 1200 AND approche_nature = 'declaree' AND attente_chargement_s = 1800 AND attente_chargement_nature = 'declaree'
+                  AND chargement_s = 1200 AND chargement_nature = 'calculee'
+             FROM r1), 'D-231 : route a vide 20 min, attente AT_LOADING -> LOADING 30 min, chargement 20 min (sources melangees : calculee)');
 SELECT ok((SELECT transport_s = 3600 AND attente_dechargement_s = 1200 AND attente_dechargement_nature = 'declaree'
                   AND dechargement_s = 1200 AND affectation_s = 1200 FROM r1),
-  'transport 60 min, attente a destination et dechargement 20 min declares, affectation 20 min');
+  'transport 60 min, attente a destination et dechargement 20 min declares, mise en place 20 min');
 SELECT ok((SELECT bornes -> 'pesee' ->> 'nature' = 'ticket_cbg' AND (bornes -> 'pesee' ->> 'le')::timestamptz = '2001-03-10 10:15+00' FROM r1),
   'pesee : heure du ticket CBG');
-SELECT ok((SELECT retour_s = 4200 AND rotation_s = 9000 AND rotation_nature = 'declaree' AND cycle_s = 13200 AND cycle_nature = 'calculee' FROM r1),
-  'retour 70 min observe, rotation 150 min declaree, cycle 220 min');
+SELECT ok((SELECT retour_s = 4200 AND retour_nature = 'declaree' AND rotation_s = 9000 AND rotation_nature = 'declaree'
+                  AND cycle_s = 13200 AND cycle_nature = 'declaree' FROM r1),
+  'D-231 : retour 70 min jusqu''a l''AT_LOADING suivant, rotation 150 min, cycle 220 min (AT_LOADING a AT_LOADING)');
 SELECT ok((SELECT point_chargement = 'PC-D162 · Chargement D162' AND positions_visibles FROM r1),
   'point de chargement : dernier point de chargement observe');
 SELECT ok((SELECT km_vide BETWEEN 2.1 AND 2.3 AND NOT km_vide_complet AND km_vide_nature = 'estimee_gps_non_facturable' FROM r1),
   'km a vide estimes (~2,22 km), trou non franchi signale, non facturable');
-SELECT ok((SELECT bornes -> 'arrivee_chargement' ->> 'nature' = 'declaree' AND approche_s = 1200 AND approche_nature = 'declaree'
-                  AND attente_chargement_s = 600 AND transport_s IS NULL AND transport_nature = 'inconnue' AND point_chargement IS NULL
+SELECT ok((SELECT (bornes -> 'arrivee_chargement' ->> 'le')::timestamptz = '2001-03-10 13:00+00' AND approche_s IS NULL AND approche_nature = 'inconnue'
+                  AND attente_chargement_s = 1800 AND transport_s IS NULL AND transport_nature = 'inconnue' AND point_chargement IS NULL
              FROM public.cycles_rotations('2001-03-01', '2001-03-31') WHERE reference = 'TCYC-D162-2'),
-  'rotation 2 : arrivee declaree par la tablette ; transport sans source = inconnue, jamais estimee');
+  'rotation 2 : ni affectation ni livraison precedente = route a vide inconnue ; transport sans source = inconnue, jamais estimee');
+SELECT ok((SELECT (bornes -> 'debut_route_vide' ->> 'le')::timestamptz = '2001-03-10 10:40+00' AND approche_s = 4200 AND affectation_s = 3000
+             FROM public.cycles_rotations('2001-03-01', '2001-03-31') WHERE reference = 'TCYC-D162-3'),
+  'D-231 : route a vide depuis la livraison precedente du camion (70 min), mise en place depuis l''affectation (50 min)');
 SELECT is((SELECT array_agg(phase || ':' || statut ORDER BY ordre)::text FROM public.cycle_phases('00000000-0000-4000-d162-000000000101')),
-  '{affectation:mesuree,depart:instant,approche_chargement:mesuree,attente_chargement:mesuree,chargement:mesuree,transport_charge:mesuree,attente_destination:mesuree,pesee:instant,dechargement:mesuree,retour:mesuree}',
+  '{mise_en_place:mesuree,route_vide:mesuree,arrivee_chargement:instant,attente_chargement:mesuree,chargement:mesuree,transport_charge:mesuree,attente_destination:mesuree,pesee:instant,dechargement:mesuree,retour:mesuree}',
   'cycle_phases : dix phases dans l''ordre du cycle');
 SELECT ok((SELECT nature = 'ticket_cbg' AND duree_s IS NULL FROM public.cycle_phases('00000000-0000-4000-d162-000000000101') WHERE phase = 'pesee'),
   'cycle_phases : la pesee est un instant (ticket CBG)');
@@ -143,24 +156,23 @@ RESET ROLE;
 -- 3. Masquage D-151 (lit les voyages, pas les positions) ----------------------------
 SELECT pg_temp.se_connecter('00000000-0000-4000-d162-000000000002');
 SET LOCAL ROLE authenticated;
-SELECT ok((SELECT NOT positions_visibles AND bornes -> 'arrivee_chargement' ->> 'nature' = 'masquee'
-                  AND bornes -> 'arrivee_chargement' ->> 'le' IS NULL AND approche_s IS NULL AND approche_nature = 'masquee'
-                  AND retour_s IS NULL AND cycle_s IS NULL AND point_chargement IS NULL
+SELECT ok((SELECT NOT positions_visibles AND point_chargement IS NULL AND bornes -> 'arrivee_chargement' ->> 'nature' = 'declaree'
+                  AND approche_s = 1200 AND retour_s = 4200 AND cycle_s = 13200
              FROM public.cycles_rotations('2001-03-01', '2001-03-31') WHERE reference = 'TCYC-D162-1'),
-  'D-151 : bornes GPS, durees dependantes et point de chargement masques');
+  'D-151 : point de chargement (indice GPS) masque ; etapes enregistrees visibles');
 SELECT ok((SELECT transport_s = 3600 AND rotation_s = 9000 FROM public.cycles_rotations('2001-03-01', '2001-03-31') WHERE reference = 'TCYC-D162-1'),
   'D-151 : durees declarees visibles');
-SELECT is((SELECT statut FROM public.cycle_phases('00000000-0000-4000-d162-000000000101') WHERE phase = 'retour'), 'masquee',
-  'D-151 : phase de retour masquee dans le detail');
+SELECT is((SELECT statut FROM public.cycle_phases('00000000-0000-4000-d162-000000000101') WHERE phase = 'retour'), 'mesuree',
+  'D-151 : retour borne par des etapes enregistrees, visible dans le detail');
 
 -- 4. Indicateurs (agregats conserves, D-151) ----------------------------------------
 CREATE TEMP TABLE ig ON COMMIT DROP AS SELECT * FROM public.indicateurs_cycles('2001-03-01', '2001-03-31', 'global');
-SELECT ok((SELECT rotations = 2 AND couvertes = 2 AND moyenne = 20.0 AND fiabilite_pct = 100.0 FROM ig WHERE indicateur = 'chargement'),
-  'chargement : 2 rotations couvertes, moyenne 20 min, fiabilite 100 %');
-SELECT ok((SELECT couvertes = 1 AND fiabilite_pct = 50.0 AND moyenne = 60.0 FROM ig WHERE indicateur = 'transport'),
-  'transport : une rotation sur deux couverte, fiabilite 50 %');
-SELECT ok((SELECT couvertes = 2 AND couvertes_calculees = 1 AND couvertes_declarees = 1 AND couvertes_gps = 0 AND moyenne = 17.5 FROM ig WHERE indicateur = 'approche'),
-  'approche : repartition par nature, moyenne 17,5 min (agregat conserve pour un lecteur sans GPS)');
+SELECT ok((SELECT rotations = 3 AND couvertes = 2 AND moyenne = 20.0 AND fiabilite_pct = 66.7 FROM ig WHERE indicateur = 'chargement'),
+  'chargement : 2 rotations couvertes sur 3, moyenne 20 min, fiabilite 66,7 %');
+SELECT ok((SELECT couvertes = 1 AND fiabilite_pct = 33.3 AND moyenne = 60.0 FROM ig WHERE indicateur = 'transport'),
+  'transport : une rotation sur trois couverte, fiabilite 33,3 %');
+SELECT ok((SELECT couvertes = 2 AND couvertes_calculees = 0 AND couvertes_declarees = 2 AND couvertes_gps = 0 AND moyenne = 45.0 FROM ig WHERE indicateur = 'approche'),
+  'route a vide : repartition par nature, moyenne 45 min (agregat conserve pour un lecteur sans GPS)');
 SELECT ok((SELECT couvertes = 1 AND unite = 'km' AND definition IS NOT NULL AND formule IS NOT NULL AND calcule_le IS NOT NULL
                   AND periode_debut = '2001-03-01' FROM ig WHERE indicateur = 'km_vide'),
   'km a vide : unite, definition, formule, periode et heure de calcul');
