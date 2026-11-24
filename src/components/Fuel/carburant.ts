@@ -37,8 +37,9 @@ export const lireNombre = (v: string): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
-/** Montant en GNF ; absent = tiret. */
-export const monnaie = (x: number | null) => (x === null ? '—' : `${formatNombre(Number(x), 2)} GNF`);
+/** Montant dans sa devise (GNF par defaut pour les factures CBG) ; absent = tiret ; devise NULL = « devise inconnue » (D-237). */
+export const monnaie = (x: number | null, devise: string | null = 'GNF') =>
+  (x === null ? '—' : `${formatNombre(Number(x), 2)} ${devise ?? '(devise inconnue)'}`);
 
 const positif = (v: string) => { const n = lireNombre(v); return n !== null && n > 0; };
 const aujourdhuiIso = () => new Date().toISOString().slice(0, 10);
@@ -56,7 +57,7 @@ export const erreursPlein = (f: SaisiePlein, aujourdhui = aujourdhuiIso()): stri
   return e;
 };
 
-export interface SaisieLivraison { reference: string; date: string; site: string; litres: string; prix: string; document: string }
+export interface SaisieLivraison { reference: string; date: string; site: string; litres: string; prix: string; devise: string; document: string }
 export const erreursLivraison = (f: SaisieLivraison): string[] => {
   const e: string[] = [];
   if (!f.reference.trim()) e.push('Référence de la livraison requise.');
@@ -64,6 +65,7 @@ export const erreursLivraison = (f: SaisieLivraison): string[] => {
   if (!f.site) e.push('Site de livraison requis.');
   if (!positif(f.litres)) e.push('Quantité livrée positive requise.');
   if (!positif(f.prix)) e.push('Prix au litre positif requis.');
+  if (!/^[A-Z]{3}$/.test(f.devise)) e.push('Devise du prix au litre requise.');
   return e;
 };
 

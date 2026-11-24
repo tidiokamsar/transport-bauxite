@@ -61,7 +61,7 @@ RESET ROLE;
 -- A : livraison CBG puis reception
 SELECT pg_temp.se_connecter('00000000-0000-4000-9700-000000000001');
 SET LOCAL ROLE authenticated;
-CREATE TEMP TABLE liv AS SELECT public.enregistrer_livraison_cbg('TEST-LIV-REG-1', current_date, '00000000-0000-4000-9700-0000000000a1', 5000, 12000) AS id;
+CREATE TEMP TABLE liv AS SELECT public.enregistrer_livraison_cbg('TEST-LIV-REG-1', current_date, '00000000-0000-4000-9700-0000000000a1', 5000, 12000, p_devise => 'GNF') AS id;
 GRANT SELECT ON liv TO authenticated;
 SELECT throws_ok($$SELECT public.receptionner_livraison_cbg((SELECT id FROM liv), '00000000-0000-4000-9700-0000000000c1', now() - interval '2 hours', 4950, 4950, 'jauge')$$,
   '22023', NULL, 'ecart avec le document CBG sans motif refuse');
