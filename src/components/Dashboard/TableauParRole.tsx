@@ -11,12 +11,14 @@ import { useFiltresTdb } from './useFiltresTdb';
 import { FIABILITE } from '../Pilotage/pilotage';
 import {
   alertesActionnables, cartesDuRole, dureeJours, heureCalcul, periodePrecedente,
-  periodeRaccourci, RACCOURCIS, ROLES_TDB, texteValeur, type Carte, type IndicateurTdb,
+  periodeRaccourci, RACCOURCIS, ROLES_METIERS, ROLES_TDB, roleUtiliseMetiers, texteValeur, type Carte, type IndicateurTdb,
 } from './tableauRole';
 
 // Tableaux de bord par role (D-223 proposee) : Direction generale,
-// Exploitation, Chef de parc, Finances. Indicateurs J1 et J2 de
-// tableau_de_bord_indicateurs (serveur), periode choisie et periode
+// Exploitation, Chef de parc, Finances ; et par metier (D-251 proposee) :
+// Dispatch, Production, Maintenance, Carburant, Pneumatiques, Stocks, Achats,
+// HSE, Supervision. Indicateurs J1 et J2 de tableau_de_bord_indicateurs et,
+// pour une vue metier, de tableau_de_bord_metiers (serveur), periode choisie et periode
 // precedente de meme duree ; filtres periode, site, engin et role dans
 // l'adresse (partageables, conserves au retour). Chaque carte porte sa
 // periode, sa source, sa fiabilite, son niveau de verite et son heure de
@@ -73,7 +75,7 @@ const CarteKpi = ({ carte, periode }: { carte: Carte; periode: string }) => {
   return (
     <CarteIndicateur testId={`carte-${carte.code}`} libelle={i?.libelle ?? carte.def.titre} valeur={valeur}
       periode={i?.nature === 'instantane' ? 'À l\'heure du calcul' : `Période : ${periode}`}
-      source={i?.source ?? 'tableau_de_bord_indicateurs'} heure={i ? new Date(i.calcule_le) : null}
+      source={i?.source ?? (carte.def.metier ? 'tableau_de_bord_metiers' : 'tableau_de_bord_indicateurs')} heure={i ? new Date(i.calcule_le) : null}
       fiabilite={i?.verite ?? 'absent'} detail={detail} />
   );
 };
@@ -86,22 +88,30 @@ export const TableauParRole = () => {
 
   const prec = periodePrecedente(f.debut, f.fin);
   const { debut, fin, site, engin } = f;
-  const cle = `${debut}|${fin}|${site}|${engin}`;
+  // Vue par metier (D-251) : indicateurs de tableau_de_bord_metiers en plus de D-223.
+  const metiers = roleUtiliseMetiers(f.role);
+  const cle = `${debut}|${fin}|${site}|${engin}|${metiers}`;
   const charger = useCallback(async () => {
     const p = periodePrecedente(debut, fin);
     const args = (d: string, a: string) => ({ p_debut: d, p_fin: a, p_site: site || null, p_vehicule: engin || null });
-    const [a, b] = await Promise.all([
+    const sans = Promise.resolve({ data: [] as IndicateurTdb[], error: null });
+    const [a, b, am, bm] = await Promise.all([
       supabase.rpc('tableau_de_bord_indicateurs', args(debut, fin)),
       supabase.rpc('tableau_de_bord_indicateurs', args(p.debut, p.fin)),
+      metiers ? supabase.rpc('tableau_de_bord_metiers', args(debut, fin)) : sans,
+      metiers ? supabase.rpc('tableau_de_bord_metiers', args(p.debut, p.fin)) : sans,
     ]);
+    // Une lecture courante en echec : aucun chiffre ni aucune alerte affirmes (echec).
+    const echec = !!a.error || !!am.error;
     setLu({
-      courants: a.error ? [] : ((a.data ?? []) as IndicateurTdb[]),
-      precedents: b.error ? null : ((b.data ?? []) as IndicateurTdb[]),
-      erreur: [a.error && `Indicateurs indisponibles : ${a.error.message}`, b.error && `Période précédente indisponible : ${b.error.message}`].filter(Boolean).join(' ; '),
-      cle: `${debut}|${fin}|${site}|${engin}`,
-      echec: !!a.error,
+      courants: echec ? [] : ([...(a.data ?? []), ...(am.data ?? [])] as IndicateurTdb[]),
+      precedents: b.error || bm.error ? null : ([...(b.data ?? []), ...(bm.data ?? [])] as IndicateurTdb[]),
+      erreur: [a.error && `Indicateurs indisponibles : ${a.error.message}`, am.error && `Indicateurs métier indisponibles : ${am.error.message}`,
+        (b.error || bm.error) && `Période précédente indisponible : ${(b.error ?? bm.error)?.message}`].filter(Boolean).join(' ; '),
+      cle: `${debut}|${fin}|${site}|${engin}|${metiers}`,
+      echec,
     });
-  }, [debut, fin, site, engin]);
+  }, [debut, fin, site, engin, metiers]);
   useEffect(() => { charger(); }, [charger]);
   useEffect(() => {
     supabase.from('vehicles').select('id, registration').order('registration').limit(500)
@@ -111,7 +121,7 @@ export const TableauParRole = () => {
   const role = ROLES_TDB.find((r) => r.id === f.role) ?? ROLES_TDB[0];
   const chargement = lu.cle !== cle;
   const cartes = lu.courants && !lu.echec ? cartesDuRole(f.role, lu.courants, lu.precedents) : [];
-  const alertes = lu.courants && !lu.echec ? alertesActionnables(lu.courants) : [];
+  const alertes = lu.courants && !lu.echec ? alertesActionnables(lu.courants, f.role) : [];
   const heure = lu.courants ? heureCalcul(lu.courants) : null;
   const periode = f.debut === f.fin ? jourFr(f.debut) : `${jourFr(f.debut)} au ${jourFr(f.fin)}`;
   const objectif = lu.courants?.find((i) => i.code === 'objectif')?.valeur ?? null;
@@ -132,10 +142,15 @@ export const TableauParRole = () => {
         <button type="button" onClick={exporter} disabled={!cartes.length} className={classesBouton('secondaire', 'sm')}><Download className="h-4 w-4" aria-hidden="true" /> Exporter</button>
       </div>
     }>
-      <nav aria-label="Vue par rôle" className="mb-3 flex flex-wrap gap-2">
-        {ROLES_TDB.map((r) => (
-          <button key={r.id} type="button" aria-pressed={r.id === f.role} onClick={() => changer({ role: r.id })}
-            className={classesBouton(r.id === f.role ? 'principal' : 'secondaire', 'sm')}>{r.libelle}</button>
+      <nav aria-label="Vue par rôle" className="mb-3 space-y-2">
+        {[{ titre: 'Direction et fonctions', metier: false }, { titre: 'Métiers', metier: true }].map((g) => (
+          <div key={g.titre} className="flex flex-wrap items-center gap-2">
+            <span className="w-full text-xs font-semibold uppercase tracking-wide text-texte-3 sm:w-44">{g.titre}</span>
+            {ROLES_TDB.filter((r) => ROLES_METIERS.has(r.id) === g.metier).map((r) => (
+              <button key={r.id} type="button" aria-pressed={r.id === f.role} onClick={() => changer({ role: r.id })}
+                className={classesBouton(r.id === f.role ? 'principal' : 'secondaire', 'sm')}>{r.libelle}</button>
+            ))}
+          </div>
         ))}
       </nav>
       <div className="mb-3 flex flex-wrap items-end gap-2 text-sm text-texte-2" role="group" aria-label="Filtres du tableau de bord">
@@ -157,7 +172,7 @@ export const TableauParRole = () => {
       </div>
       <p className="mb-3 text-xs text-texte-3">
         Période : {periode} ({dureeJours(f.debut, f.fin)} j) · comparée au {jourFr(prec.debut)}{prec.debut === prec.fin ? '' : ` au ${jourFr(prec.fin)}`} · {nomSite}{nomEngin ? ` · engin ${nomEngin}` : ''} ·
-        Source : tableau_de_bord_indicateurs (serveur) · {heure ? `calculé le ${new Date(heure).toLocaleString('fr-FR')}` : chargement ? 'calcul en cours' : 'sans données'}
+        Source : tableau_de_bord_indicateurs{metiers ? ' et tableau_de_bord_metiers' : ''} (serveur) · {heure ? `calculé le ${new Date(heure).toLocaleString('fr-FR')}` : chargement ? 'calcul en cours' : 'sans données'}
       </p>
       {f.engin && <p className="mb-3 text-xs text-attention-texte">Filtre engin : un indicateur sans dimension engin (facturation, relevé CBG, cycle) est rendu « sans données » avec son motif, jamais avec une valeur non filtrée.</p>}
       {lu.erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{lu.erreur}</p>}
@@ -186,7 +201,9 @@ export const TableauParRole = () => {
             {lu.echec ? (
               <SansDonnees message="Alertes indisponibles" detail="La lecture des indicateurs a échoué : aucune alerte ne peut être affirmée ni exclue. Voir le message en tête du tableau." />
             ) : alertes.length === 0 ? (
-              <SansDonnees message="Aucune alerte sur la période" detail="Les alertes naissent des compteurs non nuls : voyages sans ticket, écarts CBG, factures en retard, contrôles Neemba, immobilisations." />
+              <SansDonnees message="Aucune alerte sur la période" detail={ROLES_METIERS.has(f.role)
+                ? 'Les alertes de cette vue naissent de ses compteurs non nuls (voir les cartes) ; un compteur sans données ne déclenche aucune alerte.'
+                : 'Les alertes naissent des compteurs non nuls : voyages sans ticket, écarts CBG, factures en retard, contrôles Neemba, immobilisations.'} />
             ) : (
               <ul className="space-y-2">
                 {alertes.map((a) => (
@@ -201,12 +218,12 @@ export const TableauParRole = () => {
                 ))}
               </ul>
             )}
-            <p className="mt-2 text-[11px] text-texte-3">Période : {periode} · source : tableau_de_bord_indicateurs</p>
+            <p className="mt-2 text-[11px] text-texte-3">Période : {periode} · source : tableau_de_bord_indicateurs{metiers ? ', tableau_de_bord_metiers' : ''}</p>
           </section>
         </div>
       )}
 
-      {(f.role === 'dg' || f.role === 'exploitation') && dureeJours(f.debut, f.fin) > 1 && (
+      {(f.role === 'dg' || f.role === 'exploitation' || f.role === 'production') && dureeJours(f.debut, f.fin) > 1 && (
         <div className="mt-4">
           <h3 className="mb-2 text-sm font-bold text-texte">Tonnage jour par jour : retenu et provisoire</h3>
           <Suspense fallback={<div className="h-48 animate-pulse rounded-xl bg-surface-2" />}>
