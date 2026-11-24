@@ -140,7 +140,7 @@ export const DetailFactureNeemba = ({ id }: { id: string }) => {
             absent="Les factures du loueur n'ont pas de journal dédié : l'historique reprend les horodatages enregistrés (saisie, dernier contrôle, notification, régularisations). Un contrôle relancé remplace le précédent."
             source="factures_fournisseur (saisie_le, controle_le, notifiee_le), regularisations_fournisseur (saisi_le)" />
         ) },
-        { id: 'pieces', libelle: 'Pièces jointes', contenu: <OngletPieces objetType={null} objetId={id} peutDeposer={false} libelleObjet="une facture du loueur" /> },
+        { id: 'pieces', libelle: 'Pièces jointes', contenu: <OngletPieces objetType="facture_fournisseur" objetId={id} peutDeposer={peutEcrire} libelleObjet="cette facture du loueur" /> },
       ]}
     />
   );
