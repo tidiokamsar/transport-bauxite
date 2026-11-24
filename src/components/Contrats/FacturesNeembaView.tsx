@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
-import { detailVidePerimetre } from '../../lib/perimetreFinance';
+import { MENTION_PERIMETRE_NEEMBA, detailVidePerimetre } from '../../lib/perimetreFinance';
 import { usePerimetreBorne } from '../../lib/usePerimetreBorne';
 import { Provenance, Puce, ReferentielVide } from '../ui/Panneau';
 import { routeNouveau, useRoute } from '../ui/routeur';
@@ -94,7 +94,7 @@ const ListeFacturesNeemba = () => {
         </a>
       )}
       nomExport="factures-loueur"
-      vide={{ message: 'Aucune facture du loueur', detail: detailVidePerimetre('Saisissez la facture Neemba reçue pour la contrôler.', borne) }}
+      vide={{ message: 'Aucune facture du loueur', detail: detailVidePerimetre('Saisissez la facture Neemba reçue pour la contrôler.', borne, MENTION_PERIMETRE_NEEMBA) }}
       onActualiser={charger}
       provenance={<Provenance source="factures du loueur saisies ; contrôle par le serveur (tarif du contrat, pointages signés, kilomètres des voyages livrés, immobilisations imputées au loueur)" heure={heure} />}
     />

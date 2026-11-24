@@ -88,13 +88,10 @@ SELECT x.piece, x.nombre FROM (
     FROM public.factures a JOIN public.factures o ON o.id = a.facture_origine_id
     LEFT JOIN public.reconciliations r ON r.id = o.reconciliation_id
    WHERE a.type = 'avoir' AND (r.id IS NULL OR (r.site_depart_id IS NULL AND r.site_arrivee_id IS NULL))
-  UNION ALL SELECT 6, 'lignes Neemba sans engin ou d''un engin sans site', count(*)::integer
-    FROM public.factures_fournisseur_lignes l LEFT JOIN public.vehicles v ON v.id = l.vehicle_id
-   WHERE v.id IS NULL OR v.site_id IS NULL
-  UNION ALL SELECT 7, 'factures Neemba sans ligne d''un engin de site', count(*)::integer
-    FROM public.factures_fournisseur ff
-   WHERE NOT EXISTS (SELECT 1 FROM public.factures_fournisseur_lignes l JOIN public.vehicles v ON v.id = l.vehicle_id
-                      WHERE l.facture_id = ff.id AND v.site_id IS NOT NULL)
+  UNION ALL SELECT 6, 'factures Neemba (camions communs a tous les sites : profils globaux seulement)', count(*)::integer
+    FROM public.factures_fournisseur
+  UNION ALL SELECT 7, 'paiements sur facture Neemba (profils globaux seulement)', count(*)::integer
+    FROM public.paiements_fournisseur WHERE facture_fournisseur_id IS NOT NULL
   UNION ALL SELECT 8, 'documents de facture sans site', count(*)::integer
     FROM public.documents WHERE reference_type = 'facture' AND site_id IS NULL
 ) x ORDER BY x.rang;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MENTION_PERIMETRE_FINANCE, detailVidePerimetre, perimetreBorne } from './perimetreFinance';
+import { MENTION_PERIMETRE_FINANCE, MENTION_PERIMETRE_NEEMBA, detailVidePerimetre, perimetreBorne } from './perimetreFinance';
 
 describe('perimetre des pieces financieres (D-225)', () => {
   it('profil global : non borne', () => {
@@ -16,5 +16,6 @@ describe('perimetre des pieces financieres (D-225)', () => {
   it('etat vide : mention ajoutee seulement pour un compte borne', () => {
     expect(detailVidePerimetre('Aucune facture.', false)).toBe('Aucune facture.');
     expect(detailVidePerimetre('Aucune facture.', true)).toBe(`Aucune facture. ${MENTION_PERIMETRE_FINANCE}`);
+    expect(detailVidePerimetre('Aucune facture.', true, MENTION_PERIMETRE_NEEMBA)).toBe(`Aucune facture. ${MENTION_PERIMETRE_NEEMBA}`);
   });
 });

@@ -6,7 +6,9 @@
 -- droit : rien ; ecritures (encaissement, avoir, signature par le director,
 -- emission) inchangees pour un role habilite de son site ; documents de
 -- facture et d'avoir bornes (migration 20261225091000) ; generer_document
--- et ouvrir_reconciliation refusent hors perimetre ; est_facture_client.
+-- et ouvrir_reconciliation refusent hors perimetre ; est_facture_client ;
+-- contre-revue : document_permis (pieces jointes, stockage, PDF), oracle de
+-- generer_document, site des bons a payer, documents financiers sans site.
 -- Jeu isole (octobre 2001), tout est annule.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
@@ -20,7 +22,7 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(61);
+SELECT plan(76);
 
 -- Sites, comptes, droits.
 INSERT INTO public.sites (id, name, type) VALUES
@@ -46,7 +48,9 @@ INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
   ('00000000-0000-4000-b230-000000000002', 'contracts', 'lecture'),
   ('00000000-0000-4000-b230-000000000003', 'invoices', 'aucun'),
   ('00000000-0000-4000-b230-000000000003', 'contracts', 'aucun'),
-  ('00000000-0000-4000-b230-000000000005', 'invoices', 'ecriture')
+  ('00000000-0000-4000-b230-000000000005', 'invoices', 'ecriture'),
+  ('00000000-0000-4000-b230-000000000001', 'maintenance', 'lecture'),
+  ('00000000-0000-4000-b230-000000000002', 'maintenance', 'lecture')
 ON CONFLICT (utilisateur, module) DO UPDATE SET niveau = EXCLUDED.niveau;
 
 -- Factures CBG : fA (site A), fB (site B), f0 (sans reconciliation),
@@ -80,7 +84,7 @@ INSERT INTO public.encaissements (facture_id, date_encaissement, montant, mode) 
 INSERT INTO public.relances (facture_id, niveau, canal) VALUES
   ('00000000-0000-4000-b230-0000000000f2', 1, 'courrier');
 
--- Neemba : engins des sites A et B, un engin sans site ; factures nA (vA),
+-- Neemba : engins marques A et B, un engin sans site ; factures nA (vA),
 -- nB (vB), nM (vA et vB), nS (ligne sans engin).
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, site_id) VALUES
   ('00000000-0000-4000-b230-0000000000b1', 'T230-VA', 'Test', 30, 'tipper', '00000000-0000-4000-b230-0000000000a1'),
@@ -102,7 +106,8 @@ INSERT INTO public.regularisations_fournisseur (facture_id, date_regularisation,
   ('00000000-0000-4000-b230-000000000102', '2001-10-20', 10, 'avoir');
 INSERT INTO public.paiements_fournisseur (numero, facture_fournisseur_id, beneficiaire, devise, objet, montant_propose) VALUES
   ('PF-T230-B', '00000000-0000-4000-b230-000000000102', 'Neemba', 'USD', 'T230', 190),
-  ('PF-T230-A', '00000000-0000-4000-b230-000000000101', 'Neemba', 'USD', 'T230', 100);
+  ('PF-T230-A', '00000000-0000-4000-b230-000000000101', 'Neemba', 'USD', 'T230', 100),
+  ('PF-T230-M', '00000000-0000-4000-b230-000000000103', 'Neemba', 'USD', 'T230', 50);
 
 -- 1. Lecteur global : tout.
 SELECT pg_temp.se_connecter('00000000-0000-4000-b230-000000000001');
@@ -112,7 +117,7 @@ SELECT is((SELECT count(*)::integer FROM public.reconciliations WHERE contrat_id
 SELECT is((SELECT count(*)::integer FROM public.encaissements e JOIN public.factures f ON f.id = e.facture_id WHERE f.contrat_id = '00000000-0000-4000-b230-0000000000c1'), 2, 'global : 2 encaissements');
 SELECT is((SELECT count(*)::integer FROM public.factures_fournisseur WHERE contrat_id = '00000000-0000-4000-b230-0000000000c2'), 4, 'global : 4 factures Neemba');
 SELECT is((SELECT count(*)::integer FROM public.factures_fournisseur_lignes l JOIN public.factures_fournisseur f ON f.id = l.facture_id WHERE f.contrat_id = '00000000-0000-4000-b230-0000000000c2'), 6, 'global : 6 lignes Neemba, y compris sans engin');
-SELECT is((SELECT count(*)::integer FROM public.paiements_fournisseur WHERE numero LIKE 'PF-T230-%'), 2, 'global : 2 paiements fournisseur');
+SELECT is((SELECT count(*)::integer FROM public.paiements_fournisseur WHERE numero LIKE 'PF-T230-%'), 3, 'global : 3 paiements fournisseur');
 SELECT is((SELECT count(*)::integer FROM public.v_creances WHERE contrat_id = '00000000-0000-4000-b230-0000000000c1'), 4, 'global : v_creances, 4 factures emises');
 SELECT is((SELECT count(*)::integer FROM public.etat_creances('2001-10-01', '2001-10-31') WHERE contrat_reference = 'TEST-T230'), 4, 'global : etat_creances, 4 factures');
 SELECT is((SELECT valeur FROM public.command_center('2001-10-01', '2001-10-31') WHERE code = 'creances_solde_usd'), 3200.00::numeric,
@@ -135,13 +140,16 @@ SELECT is((SELECT count(*)::integer FROM public.factures_journal WHERE facture_i
 SELECT is((SELECT array_agg(montant) FROM public.encaissements WHERE facture_id IN ('00000000-0000-4000-b230-0000000000f1', '00000000-0000-4000-b230-0000000000f2')),
   ARRAY[100]::numeric[], 'site A : encaissement de sa facture seulement');
 SELECT is((SELECT count(*)::integer FROM public.relances WHERE facture_id = '00000000-0000-4000-b230-0000000000f2'), 0, 'site A : relance de la facture B invisible');
-SELECT is((SELECT array_agg(numero_fournisseur ORDER BY numero_fournisseur) FROM public.factures_fournisseur WHERE contrat_id = '00000000-0000-4000-b230-0000000000c2'),
-  ARRAY['NEE-T230-A', 'NEE-T230-M']::text[], 'site A : factures Neemba ayant une ligne d''un engin du site A');
-SELECT is((SELECT array_agg(libelle ORDER BY libelle) FROM public.factures_fournisseur_lignes l WHERE l.facture_id IN
+-- Factures Neemba : camions communs a tous les sites (fait metier, PR #225),
+-- aucun rattachement fiable : reservees aux profils globaux, meme quand un
+-- engin porte le site A dans vehicles.site_id.
+SELECT is((SELECT count(*)::integer FROM public.factures_fournisseur WHERE contrat_id = '00000000-0000-4000-b230-0000000000c2'), 0,
+  'site A : aucune facture Neemba (profils globaux seulement), meme avec un engin marque site A');
+SELECT is((SELECT count(*)::integer FROM public.factures_fournisseur_lignes l WHERE l.facture_id IN
     ('00000000-0000-4000-b230-000000000101', '00000000-0000-4000-b230-000000000102', '00000000-0000-4000-b230-000000000103', '00000000-0000-4000-b230-000000000104')),
-  ARRAY['VA', 'VA mixte']::text[], 'site A : lignes Neemba de ses engins seulement (ni VB, ni sans engin, ni engin sans site)');
-SELECT is((SELECT count(*)::integer FROM public.regularisations_fournisseur WHERE facture_id = '00000000-0000-4000-b230-000000000102'), 0, 'site A : regularisation Neemba du site B invisible');
-SELECT is((SELECT array_agg(numero) FROM public.paiements_fournisseur WHERE numero LIKE 'PF-T230-%'), ARRAY['PF-T230-A']::text[], 'site A : paiement de sa facture Neemba seulement');
+  0, 'site A : aucune ligne Neemba, vehicles.site_id n''est pas un rattachement');
+SELECT is((SELECT count(*)::integer FROM public.regularisations_fournisseur WHERE facture_id = '00000000-0000-4000-b230-000000000102'), 0, 'site A : regularisation Neemba invisible');
+SELECT is((SELECT count(*)::integer FROM public.paiements_fournisseur WHERE numero LIKE 'PF-T230-%'), 0, 'site A : aucun paiement sur facture Neemba');
 SELECT is((SELECT array_agg(numero) FROM public.v_creances WHERE contrat_id = '00000000-0000-4000-b230-0000000000c1'), ARRAY['FT-T230-A']::text[], 'site A : v_creances, sa creance seulement');
 SELECT is((SELECT array_agg(numero) FROM public.etat_creances('2001-10-01', '2001-10-31') WHERE contrat_reference = 'TEST-T230'), ARRAY['FT-T230-A']::text[],
   'site A : etat_creances sans site, sa creance seulement');
@@ -202,8 +210,8 @@ SELECT pg_temp.se_connecter('00000000-0000-4000-b230-000000000002');
 SET LOCAL ROLE authenticated;
 SELECT is((SELECT count(*)::integer FROM public.documents WHERE reference_type = 'facture' AND reference_id = '00000000-0000-4000-b230-0000000000e2'), 0,
   'site A : document de l''avoir du site B invisible');
-SELECT is((SELECT count(*)::integer FROM public.documents WHERE reference_type = 'facture' AND reference_id = '00000000-0000-4000-b230-0000000000e1'), 1,
-  'site A : document (sans site) de son propre avoir visible');
+SELECT is((SELECT count(*)::integer FROM public.documents WHERE reference_type = 'facture' AND reference_id = '00000000-0000-4000-b230-0000000000e1'), 0,
+  'site A : document financier sans site (meme de son avoir) reserve aux profils globaux');
 SELECT throws_ok($$SELECT public.generer_document('FACT-CBG', NULL, 'facture', '00000000-0000-4000-b230-0000000000f2')$$, '42501', 'Source hors de votre perimetre de site',
   'site A : generer_document refuse la facture du site B');
 SELECT throws_ok($$SELECT public.generer_document('FACT-CBG', NULL, 'facture', '00000000-0000-4000-b230-0000000000f3')$$, '42501', 'Source hors de votre perimetre de site',
@@ -225,19 +233,69 @@ SELECT lives_ok($$SELECT public.ouvrir_reconciliation('00000000-0000-4000-b230-0
   'global : ouverture sans site toujours permise');
 RESET ROLE;
 
--- 6. Structure : politiques restrictives sur les dix tables.
+-- 6. Contre-revue : chemins de document_permis (B1), oracle de
+-- generer_document (I-a), documents financiers sans site (I-b).
+-- Jeu : document de l'avoir B sans site, piece jointe sur ce document,
+-- etat Neemba « tous sites ».
+CREATE TEMP TABLE t230_doc_b_null AS
+SELECT ((public.document_emettre(d.modele_code, d.modele_version, d.donnees || jsonb_build_object('t230', 'ancien-b'), NULL::uuid, NULL::uuid,
+         'facture', '00000000-0000-4000-b230-0000000000e2'::uuid, NULL::date, NULL::date, 'T230 document B sans site')) ->> 'id')::uuid AS id
+  FROM public.documents d WHERE d.reference_id = '00000000-0000-4000-b230-0000000000e2' AND d.site_id IS NOT NULL;
+INSERT INTO public.pieces_jointes (objet_type, objet_id, module, chemin, nom, type_mime, taille, depose_par)
+SELECT 'document', id, 'invoices', 'document/' || id || '/t230.pdf', 't230.pdf', 'application/pdf', 10, '00000000-0000-4000-b230-000000000005'
+  FROM t230_doc_b_null;
+CREATE TEMP TABLE t230_etat AS
+SELECT ((public.document_emettre(m.code, m.version, jsonb_build_object('t230', 'etat-neemba'), NULL::uuid, NULL::uuid,
+         NULL::text, NULL::uuid, '2001-09-01'::date, '2001-09-30'::date, 'T230 etat tous sites')) ->> 'id')::uuid AS id
+  FROM public.documents_modeles m WHERE m.code = 'ETAT-NEEMBA' AND m.actif ORDER BY m.version DESC LIMIT 1;
+CREATE TEMP TABLE t230_pay AS SELECT id, numero FROM public.paiements_fournisseur WHERE numero LIKE 'PF-T230-%';
+CREATE TEMP TABLE t230_sections AS
+SELECT sections FROM public.documents_modeles WHERE code = 'ORDRE-PAIE' AND actif ORDER BY version DESC LIMIT 1;
+GRANT SELECT ON t230_doc_b_null, t230_etat, t230_pay TO authenticated;
+
+SELECT pg_temp.se_connecter('00000000-0000-4000-b230-000000000002');
+SET LOCAL ROLE authenticated;
+SELECT is(public.document_permis((SELECT id FROM t230_doc_b_null)), false, 'B1 site A : document_permis faux pour le document sans site de l''avoir B');
+CREATE TEMP TABLE t230_doc_a AS
+SELECT ((public.generer_document('FACT-CBG', NULL, 'facture', '00000000-0000-4000-b230-0000000000f1')) ->> 'id')::uuid AS id;
+SELECT is(public.document_permis((SELECT id FROM t230_doc_a)), true, 'B1 site A : document_permis vrai pour le document de sa facture (site A)');
+SELECT is((SELECT count(*)::integer FROM public.pieces_jointes WHERE objet_id = (SELECT id FROM t230_doc_b_null)), 0, 'B1 site A : piece jointe du document B invisible');
+SELECT is(public.piece_stockage_lecture_permis((SELECT 'document/' || id || '/t230.pdf' FROM t230_doc_b_null)), false, 'B1 site A : stockage de la piece refuse');
+SELECT throws_ok(format('SELECT public.document_pdf_contenu(%L)', (SELECT id FROM t230_doc_b_null)), 'P0002', 'Document introuvable', 'B1 site A : contenu PDF refuse');
+SELECT is((SELECT count(*)::integer FROM public.documents WHERE id = (SELECT id FROM t230_doc_b_null)), 0, 'site A : document B sans site invisible en lecture');
+SELECT throws_ok($$SELECT public.generer_document('FACT-CBG', NULL, 'facture', '00000000-0000-4000-b230-0000000000e2')$$, '42501', 'Source hors de votre perimetre de site',
+  'I-a site A : document deja emis d''une piece B, refus 42501 sans numero de document');
+SELECT throws_ok($$SELECT public.generer_document('FACT-CBG', NULL, 'facture', gen_random_uuid())$$, '42501', 'Source hors de votre perimetre de site',
+  'I-a site A : facture inexistante, meme refus');
+SELECT throws_ok($$SELECT public.generer_document('ORDRE-PAIE', NULL, 'paiement_fournisseur', (SELECT id FROM t230_pay WHERE numero = 'PF-T230-B'))$$,
+  '42501', NULL, 'I-a site A : bon a payer du site B, refus 42501');
+SELECT is((SELECT count(*)::integer FROM public.documents WHERE id = (SELECT id FROM t230_etat)), 0, 'I-b site A : etat Neemba tous sites invisible');
+SELECT is(public.document_permis((SELECT id FROM t230_etat)), false, 'I-b site A : document_permis faux pour l''etat Neemba tous sites');
+RESET ROLE;
+SELECT pg_temp.se_connecter('00000000-0000-4000-b230-000000000001');
+SET LOCAL ROLE authenticated;
+SELECT is((SELECT count(*)::integer FROM public.documents WHERE id IN ((SELECT id FROM t230_etat), (SELECT id FROM t230_doc_b_null))), 2,
+  'global : etat Neemba tous sites et document sans site visibles');
+SELECT is(public.document_permis((SELECT id FROM t230_doc_b_null)), true, 'global : document_permis vrai');
+RESET ROLE;
+SELECT is((SELECT o_site FROM public.ordre_paiement_donnees((SELECT id FROM t230_pay WHERE numero = 'PF-T230-B'), (SELECT sections FROM t230_sections))),
+  NULL::uuid, 'I-b : bon a payer d''une facture Neemba sans site (camions communs a tous les sites : profils globaux)');
+SELECT is((SELECT o_site FROM public.ordre_paiement_donnees((SELECT id FROM t230_pay WHERE numero = 'PF-T230-M'), (SELECT sections FROM t230_sections))),
+  NULL::uuid, 'I-b : facture Neemba d''engins de deux sites, bon a payer sans site');
+
+-- 7. Structure : politiques restrictives sur les dix tables.
 SELECT is((SELECT count(*)::integer FROM pg_policies WHERE schemaname = 'public' AND policyname = 'perimetre_site' AND permissive = 'RESTRICTIVE' AND cmd = 'SELECT'
             AND tablename IN ('reconciliations', 'factures', 'facture_lignes', 'factures_journal', 'encaissements', 'relances',
                               'factures_fournisseur', 'factures_fournisseur_lignes', 'regularisations_fournisseur', 'paiements_fournisseur')), 10,
   'politique restrictive perimetre_site sur les dix tables financieres');
-SELECT is((SELECT count(*)::integer FROM pg_policies WHERE schemaname = 'public' AND tablename = 'documents' AND policyname = 'perimetre_site_facture'
-            AND permissive = 'RESTRICTIVE' AND cmd = 'SELECT'), 1, 'politique restrictive perimetre_site_facture sur documents');
+SELECT is((SELECT count(*)::integer FROM pg_policies WHERE schemaname = 'public' AND tablename = 'documents' AND policyname = 'perimetre_site_finance'
+            AND permissive = 'RESTRICTIVE' AND cmd = 'SELECT'), 1, 'politique restrictive perimetre_site_finance sur documents');
 SELECT is((SELECT count(*)::integer FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
-            WHERE p.proname IN ('reconciliation_site_permise', 'facture_site_permise', 'engin_site_permis', 'facture_fournisseur_site_permise', 'paiement_fournisseur_site_permis')
-              AND p.prosecdef AND p.provolatile = 's' AND p.proconfig @> ARRAY['search_path=""']), 5,
-  'cinq fonctions d''aide SECURITY DEFINER, STABLE, search_path vide');
+            WHERE p.proname IN ('reconciliation_site_permise', 'facture_site_permise', 'facture_fournisseur_site_permise', 'paiement_fournisseur_site_permis')
+              AND p.prosecdef AND p.provolatile = 's' AND p.proconfig @> ARRAY['search_path=""']), 4,
+  'quatre fonctions d''aide SECURITY DEFINER, STABLE, search_path vide');
 SELECT is((SELECT count(*)::integer FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
-            WHERE p.proname IN ('reconciliation_site_permise', 'facture_site_permise', 'engin_site_permis', 'facture_fournisseur_site_permise', 'paiement_fournisseur_site_permis')
+            WHERE p.proname IN ('reconciliation_site_permise', 'facture_site_permise', 'facture_fournisseur_site_permise', 'paiement_fournisseur_site_permis')
               AND has_function_privilege('anon', p.oid, 'execute')), 0, 'fonctions d''aide non executables par anon');
 
 SELECT * FROM finish();

@@ -18,10 +18,10 @@ Lecture constatee par `pg_policies` sur la base rejouee (165 migrations). Propri
 | `factures_journal` | module | `facture_id` | borne |
 | `encaissements` | module | `facture_id` | borne |
 | `relances` | module | `facture_id` | borne |
-| `factures_fournisseur` (Neemba) | `has_module_view('contracts') OR is_admin()` ; plus `saisie_module` FOR ALL (statut saisie/controlee) qui ouvrait aussi la lecture | lignes -> `vehicle_id` -> `vehicles.site_id` | borne |
-| `factures_fournisseur_lignes` | idem (lecture + `saisie_module` FOR ALL) | `vehicle_id` -> `vehicles.site_id` | borne |
-| `regularisations_fournisseur` | contracts | `facture_id` -> facture Neemba | borne |
-| `paiements_fournisseur` | invoices ou contracts | `facture_fournisseur_id` -> facture Neemba, ou `purchase_order_id` -> `warehouses.site_id` | borne |
+| `factures_fournisseur` (Neemba) | `has_module_view('contracts') OR is_admin()` ; plus `saisie_module` FOR ALL (statut saisie/controlee) qui ouvrait aussi la lecture | aucun : camions communs a tous les sites (section 2 ter) | profils globaux seulement |
+| `factures_fournisseur_lignes` | idem (lecture + `saisie_module` FOR ALL) | facture Neemba | profils globaux seulement |
+| `regularisations_fournisseur` | contracts | `facture_id` -> facture Neemba | profils globaux seulement |
+| `paiements_fournisseur` | invoices ou contracts | `facture_fournisseur_id` -> facture Neemba (profils globaux), ou `purchase_order_id` -> `warehouses.site_id` | borne |
 | `v_creances` | vue `security_invoker` | factures | bornee par la RLS des factures |
 | `etat_creances(debut, fin, site)` | SECURITY INVOKER ; p_site NULL : aucun bornage propre | reconciliation | borne explicitement (section 2) |
 | `command_center`, `tracabilite_indicateur` | SECURITY INVOKER, lisent `etat_creances` | idem | bornes par lecture |
@@ -37,14 +37,13 @@ Migration `supabase/migrations/20261225090000_perimetre_site_finance.sql` (addit
 
 Principe : une politique **RESTRICTIVE** `perimetre_site` FOR SELECT TO authenticated par table, combinee (ET) avec les politiques permissives existantes, qui ne sont ni supprimees ni modifiees. Les droits de module restent donc exactement les memes ; la restrictive retire seulement les lignes hors perimetre (elle borne aussi la lecture que `saisie_module` FOR ALL ouvrait sur les factures Neemba).
 
-Fonctions d'aide (SECURITY DEFINER, STABLE, `search_path = ''`, EXECUTE retire a PUBLIC et anon, accorde a authenticated et service_role) : elles lisent les tables jointes sans recursion RLS (un avoir lit sa facture d'origine dans la meme table) et sans dependre du droit `vehicles` du lecteur.
+Fonctions d'aide (quatre ; SECURITY DEFINER, STABLE, `search_path = ''`, EXECUTE retire a PUBLIC et anon, accorde a authenticated et service_role) : elles lisent les tables jointes sans recursion RLS (un avoir lit sa facture d'origine dans la meme table) et sans dependre du droit `vehicles` du lecteur.
 
 | Fonction | Regle |
 |---|---|
 | `reconciliation_site_permise(depart, arrivee)` | global, ou `site_permis` du depart ou de l'arrivee non NULL |
 | `facture_site_permise(facture)` | global, ou sites de la reconciliation (avoir : celle de la facture d'origine) |
-| `engin_site_permis(vehicule)` | global, ou engin d'un site permis (engin absent ou sans site : global seulement) |
-| `facture_fournisseur_site_permise(facture)` | global, ou au moins une ligne d'un engin d'un site permis |
+| `facture_fournisseur_site_permise(facture)` | profil global seulement (aucun rattachement fiable d'une facture Neemba a un site, section 2 ter) |
 | `paiement_fournisseur_site_permis(facture_f, bon)` | global, ou facture Neemba permise, ou depot du bon dans un site permis |
 
 | Table | Expression de `perimetre_site` |
@@ -53,7 +52,7 @@ Fonctions d'aide (SECURITY DEFINER, STABLE, `search_path = ''`, EXECUTE retire a
 | `factures` | `facture_site_permise(id)` |
 | `facture_lignes`, `factures_journal`, `encaissements`, `relances` | `facture_site_permise(facture_id)` |
 | `factures_fournisseur` | `facture_fournisseur_site_permise(id)` |
-| `factures_fournisseur_lignes` | `engin_site_permis(vehicle_id)` |
+| `factures_fournisseur_lignes` | `facture_fournisseur_site_permise(facture_id)` |
 | `regularisations_fournisseur` | `facture_fournisseur_site_permise(facture_id)` |
 | `paiements_fournisseur` | `paiement_fournisseur_site_permis(facture_fournisseur_id, purchase_order_id)` |
 
@@ -79,17 +78,41 @@ Migration `supabase/migrations/20261225091000_perimetre_documents_reconciliation
 | M1. `est_facture_client` servait d'oracle (repond pour toute facture) | `AND facture_site_permise(f.id)` : NULL hors perimetre, comme une facture inexistante |
 | M3. Requete de controle : nom des comptes affiche, pas de decompte des pieces non rattachees | Role et identifiant tronque (8 caracteres) seulement ; famille « documents de facture » ajoutee ; seconde partie : reconciliations sans site, factures sans reconciliation (hors clauses), factures de clause, factures d'une reconciliation sans site, avoirs d'origine non rattachee, lignes Neemba sans engin ou d'un engin sans site, factures Neemba sans ligne de site, documents de facture sans site |
 
+### Contre-revue
+
+| Constat | Correction (meme migration 20261225091000, non fusionnee) |
+|---|---|
+| B1 (bloquant). `document_permis` (SECURITY DEFINER) gardait « site NULL ou permis » : un compte du site A obtenait vrai, la ligne de `pieces_jointes`, l'acces au stockage (`piece_stockage_lecture_permis`) et `document_pdf_contenu` pour le document sans site d'un avoir du site B | Regle commune `document_perimetre_finance(reference_type, reference_id, modele_code, site_id)` (SECURITY DEFINER, STABLE) : document d'une facture -> `facture_site_permise` ; document financier sans site -> profil global. Appliquee par la politique restrictive `documents.perimetre_site_finance` (remplace `perimetre_site_facture`) et ajoutee a `document_permis` ; pieces jointes, stockage et PDF passent par `document_permis` |
+| I-a. `generer_document` restait un oracle : la garde venait apres le controle « deja emis » (numero du document revele) et apres `document_donnees` (P0002 pour une facture inexistante) | Garde deplacee des que la source est connue, avant ces etapes : facture (`facture_site_permise`) et bon a payer (`paiement_fournisseur_site_permis` de sa piece) ; refus unique 42501 « Source hors de votre perimetre de site » pour une piece d'un autre site, sans site ou inexistante |
+| I-b. Documents financiers sans site : `ordre_paiement_donnees` ne fixait aucun site pour un paiement sur facture Neemba | Le bon a payer d'une facture Neemba reste sans site (section 2 ter : la regle « site des engins » d'abord codee a ete retiree). Pour FACT-CBG, ETAT-NEEMBA et ORDRE-PAIE, un document sans site (dont l'etat Neemba « tous sites ») n'est lisible, et `document_permis` n'est vrai, que pour un profil global. `generer_document_periode` refusait deja a un compte non global un etat sans site (`site_permis(NULL)`) |
+
+Consequence : un ancien document FACT-CBG sans site (avoir emis avant correction) n'est plus lisible que des profils globaux, meme pour le site de l'avoir ; le regenerer (`corriger_document` apres renvoi en correction) lui donne le site de la facture d'origine.
+
+## 2 ter. Factures Neemba : aucun rattachement a un site (fait metier)
+
+Fait du proprietaire (consigne par la PR #225) : les camions servent tous les sites, a des postes differents ; `vehicles.site_id` peut etre NULL ou ne refleter qu'un site. La premiere version de ce lot rattachait une ligne Neemba au site de son engin : elle masquait a tort des lignes aux comptes de site, ou les rattachait au mauvais site. Regles examinees :
+
+| Regle | Donnee | Retenue |
+|---|---|---|
+| Site de l'engin (`vehicles.site_id`) | non fiable (fait metier) | non, retiree |
+| Sites des voyages ou des pointages de l'engin sur la periode facturee | reelle, mais un camion sert plusieurs sites dans le mois : chaque site verrait la ligne entiere (montant de tous les sites), et une ligne a l'heure sans pointage ou au forfait n'a aucun site | non : fuite des montants des autres sites, ou ligne sans site |
+| Site saisi a la creation de la facture Neemba | aucune colonne ni ecran aujourd'hui ; une facture Neemba couvre la flotte du contrat, pas un site | non dans ce lot (demande au proprietaire s'il veut des factures Neemba par site) |
+| Factures Neemba reservees aux profils globaux | aucune donnee supposee | **oui** |
+
+Consequences : `facture_fournisseur_site_permise` ne vaut que pour un profil global ; lignes, regularisations, paiements sur facture Neemba et bon a payer (ORDRE-PAIE, sans site) suivent ; `engin_site_permis` est retiree. Un paiement sur bon de commande reste rattache au depot du bon (`warehouses.site_id`, donnee physique). Le controle des factures Neemba est donc un travail de compte global (chef de maintenance, charge de contrats, comptable sans site). Ecran : l'etat vide des factures Neemba le dit a un compte de site. `tableau_de_bord_indicateurs` est redefinie dans 20261225091000 : les indicateurs Neemba (factures a controler, ecart) ne sont calcules que pour un profil global sans filtre de site ; sinon valeur NULL et motif « Factures Neemba reservees aux comptes sans site » ou « non rattachees a un site », jamais 0 ni filtre par `vehicles.site_id`. pgTAP 215 adapte (3 assertions reecrites sur la nouvelle regle, meme nombre).
+
 ## 3. Tests
 
-pgTAP `supabase/tests/database/230_perimetre_factures.test.sql`, 61 assertions, jeu isole (octobre 2001), tout annule :
+pgTAP `supabase/tests/database/230_perimetre_factures.test.sql`, 76 assertions, jeu isole (octobre 2001), tout annule :
 
-- lecteur global (accountant sans site) : 7 factures et avoirs, 4 reconciliations, 2 encaissements, 4 factures Neemba, 6 lignes, 2 paiements, 4 creances (v_creances et etat_creances), `command_center` 3 200 USD ;
-- lecteur du site A : sa facture, son avoir et sa facture a signer ; ni facture, avoir, lignes, journal, encaissement, relance du site B ; ni facture sans reconciliation, ni facture d'une reconciliation sans site ; factures Neemba ayant une ligne de son site ; lignes de ses engins seulement (ni site B, ni sans engin, ni engin sans site) ; ni regularisation ni paiement du site B ; `v_creances`, `etat_creances` (sans site : sa creance, solde 800 ; site B : vide), `command_center` (800 USD, 1 facture en retard), `tracabilite_indicateur('creances_solde')` : sa facture seulement ;
+- lecteur global (accountant sans site) : 7 factures et avoirs, 4 reconciliations, 2 encaissements, 4 factures Neemba, 6 lignes, 3 paiements, 4 creances (v_creances et etat_creances), `command_center` 3 200 USD ;
+- lecteur du site A : sa facture, son avoir et sa facture a signer ; ni facture, avoir, lignes, journal, encaissement, relance du site B ; ni facture sans reconciliation, ni facture d'une reconciliation sans site ; aucune facture Neemba, aucune ligne, regularisation ni paiement sur facture Neemba, meme pour un engin marque site A ; `v_creances`, `etat_creances` (sans site : sa creance, solde 800 ; site B : vide), `command_center` (800 USD, 1 facture en retard), `tracabilite_indicateur('creances_solde')` : sa facture seulement ;
 - lecteur sans droit (modules a « aucun ») : aucune facture, aucun encaissement, aucune facture Neemba, `etat_creances` vide, creances de `command_center` NULL (jamais 0) ;
 - ecritures du site A inchangees : encaissement, avoir, signature par le director du site A, emission ; resultats lisibles (journal de signature et d'emission) ;
 - documents (I1) : le document genere de l'avoir B porte le site B ; un document d'avoir sans site (situation d'avant) n'est lisible du site A que si l'avoir est du site A ; le site A ne voit pas le document de l'avoir B ; `generer_document` refuse au site A la facture B et une facture sans site (meme message) ;
 - ouverture (I2) : sans site et sur le site B refusees au site A (42501) ; sur le site A acceptee et lisible ; un global ouvre toujours sans site ;
 - oracle (M1) : `est_facture_client` NULL sur la facture B, vrai sur la sienne ;
+- contre-revue : pour le document sans site d'un avoir du site B, le site A obtient `document_permis` faux, aucune ligne de piece jointe, `piece_stockage_lecture_permis` faux, `document_pdf_contenu` refuse (P0002 comme un document inexistant) ; `document_permis` vrai pour le document de sa facture ; `generer_document` : piece B deja documentee, facture inexistante et bon a payer du site B refuses en 42501 avec le meme message ; etat Neemba « tous sites » invisible et `document_permis` faux pour le site A, visibles pour le global ; bon a payer d'une facture Neemba : sans site (profils globaux) ;
 - structure : dix politiques restrictives et celle de `documents`, cinq fonctions SECURITY DEFINER STABLE a search_path vide, non executables par anon.
 
 Rejeu des tests financiers existants (15, 18, 19, 21, 38, 41, 48, 54, 61, 95, 97, 215, 216 et les autres) : tous verts, sans modification (section 6).
@@ -129,14 +152,15 @@ Fichiers : `src/lib/perimetreFinance.ts` (regle pure, testee), `src/lib/usePerim
 ## 7. Points a relire
 
 1. **Ecritures sans garde de site** (non modifie ici ; traite par la PR separee `secu/ecritures-perimetre-finance`, D-226) : `avancer_facture`, `creer_avoir`, `enregistrer_encaissement`, `relancer`, `controler_facture_fournisseur` et les fonctions de paiement controlent le droit de module, pas le site de la piece. Un compte du site A qui connait l'identifiant d'une piece du site B peut encore agir dessus. A traiter par un lot d'ecriture (garde `facture_site_permise` dans chaque fonction), avec revue.
-2. **En-tete Neemba multi-sites** : une facture Neemba dont une ligne est d'un engin du site A est lisible en entier (montant total facture, ecart total) par le site A, meme si d'autres lignes sont d'autres sites ; seules les lignes sont filtrees. Alternative plus stricte : reserver ces factures aux profils globaux.
+2. **Factures Neemba reservees aux profils globaux** (section 2 ter) : un compte de site avec le droit contrats ne les voit plus. Si le proprietaire veut des factures Neemba par site, il faudra un site saisi a la creation (colonne et ecran nouveaux).
 3. **Moteur documentaire** : les documents de facture sont bornes (section 2 bis). Restent a revoir : `corriger_document` verifie le droit sur `d.site_id` (NULL pour un ancien document d'avoir) sans `facture_site_permise` ; `etat_neemba_donnees` et `ordre_paiement_donnees` (documents Neemba et bons a payer) suivent le site calcule par leur jeu de donnees, non relu dans ce lot.
 4. **Sans site porte** : `factures_carburant_cbg` (module fuel), `comites_contrat`, `comite_actions` (contrats) restent bornes par le module seul.
 5. **Reconciliation sans site** : visible des seuls profils globaux ; depuis 20261225091000, seul un profil global peut encore en ouvrir une. Les reconciliations deja ouvertes sans site en production sont comptees par la requete de controle.
 6. **Factures de clause sans site (I3)** : decision attendue du proprietaire si un director ou un charge de contrats est rattache a un site : soit ces comptes restent globaux, soit un site est porte par le contrat client (nouvelle colonne, hors lot).
 7. **Cout des politiques (M4)** : une fonction SECURITY DEFINER par ligne lue (lecture du profil, de la reconciliation, de la facture d'origine) ; les listes paginees (`requetePaginee`) et `etat_creances` multiplient ces appels. Acceptable au volume actuel ; a mesurer (`EXPLAIN ANALYZE` sous role authenticated) au-dela de quelques milliers de factures ; piste : fonction renvoyant l'ensemble des reconciliations permises, jointe une fois.
 8. **`calculs_clauses` (M2)** : politique de lecture `has_module_view('contracts' ou 'invoices') OR is_admin()`, sans site, alors qu'elle porte des montants proposes et `facture_id`. Aucun site rattachable (contrat sans site) : non borne dans ce lot ; meme decision que le point 6.
+9. **Autres usages de `vehicles.site_id`** : `etat_neemba_donnees` (etat contradictoire Neemba par site) filtre les engins par `v.site_id = p_site` (constate) ; le cout par tonne par site du tableau de bord (`ratios_couts_engin`) est a verifier. Hors lot ; a revoir avec le fait metier (camions communs a tous les sites).
 
 ## 8. Decision proposee D-225
 
-| D-225 | 2026-11-24 | Proposee (branche `secu/perimetre-factures`, non fusionnee, non deployee) | **Perimetre site des pieces financieres en lecture** (constat de deux revues independantes). Migration `20261225090000_perimetre_site_finance` : politique RESTRICTIVE `perimetre_site` FOR SELECT sur `reconciliations`, `factures`, `facture_lignes`, `factures_journal`, `encaissements`, `relances`, `factures_fournisseur`, `factures_fournisseur_lignes`, `regularisations_fournisseur`, `paiements_fournisseur`, en ET avec les politiques de module inchangees ; cinq fonctions d'aide SECURITY DEFINER STABLE (`reconciliation_site_permise`, `facture_site_permise`, `engin_site_permis`, `facture_fournisseur_site_permise`, `paiement_fournisseur_site_permis`). Rattachement : facture -> reconciliation (depart ou arrivee) ; avoir -> reconciliation de la facture d'origine ; ligne Neemba -> site de l'engin ; facture Neemba -> au moins une ligne permise ; paiement -> facture Neemba ou depot du bon. Piece non rattachee : profils globaux seulement. `etat_creances` borne par site meme sans p_site ; `v_creances`, `command_center`, `tracabilite_indicateur` et les fonctions INVOKER bornes par lecture. Aucune ecriture modifiee (garde de site des ecritures : lot suivant). Suite apres revue (20261225091000) : site du document d'un avoir = reconciliation de la facture d'origine ; restrictive `documents.perimetre_site_facture` ; `generer_document` refuse une facture hors perimetre ; `ouvrir_reconciliation` exige pour un compte non global au moins un site, tous permis ; `est_facture_client` borne. Factures de clause et `calculs_clauses` sans site : profils globaux seulement. pgTAP 230 (61 assertions) ; controle d'impact par compte (sans nom) `deploy/vps/controles/perimetre_finance_d225.sql` a lancer au deploiement. Etats vides des ecrans financiers : mention du perimetre pour un compte borne. |
+| D-225 | 2026-11-24 | Proposee (branche `secu/perimetre-factures`, non fusionnee, non deployee) | **Perimetre site des pieces financieres en lecture** (constat de deux revues independantes). Migration `20261225090000_perimetre_site_finance` : politique RESTRICTIVE `perimetre_site` FOR SELECT sur `reconciliations`, `factures`, `facture_lignes`, `factures_journal`, `encaissements`, `relances`, `factures_fournisseur`, `factures_fournisseur_lignes`, `regularisations_fournisseur`, `paiements_fournisseur`, en ET avec les politiques de module inchangees ; quatre fonctions d'aide SECURITY DEFINER STABLE (`reconciliation_site_permise`, `facture_site_permise`, `facture_fournisseur_site_permise`, `paiement_fournisseur_site_permis`). Rattachement : facture -> reconciliation (depart ou arrivee) ; avoir -> reconciliation de la facture d'origine ; piece Neemba -> profils globaux ; paiement sur bon -> depot du bon. Piece non rattachee : profils globaux seulement. `etat_creances` borne par site meme sans p_site ; documents financiers : `document_perimetre_finance` dans la lecture et `document_permis` (pieces jointes, stockage, PDF), site NULL reserve aux profils globaux, bon a payer d'une facture Neemba sans site, `generer_document` sans oracle ; factures Neemba, lignes, regularisations et paiements sur facture Neemba reserves aux profils globaux (camions communs a tous les sites, `vehicles.site_id` non fiable : fait metier PR #225) ; `v_creances`, `command_center`, `tracabilite_indicateur` et les fonctions INVOKER bornes par lecture. Aucune ecriture modifiee (garde de site des ecritures : lot suivant). Suite apres revue (20261225091000) : site du document d'un avoir = reconciliation de la facture d'origine ; restrictive `documents.perimetre_site_facture` ; `generer_document` refuse une facture hors perimetre ; `ouvrir_reconciliation` exige pour un compte non global au moins un site, tous permis ; `est_facture_client` borne. Factures de clause et `calculs_clauses` sans site : profils globaux seulement. pgTAP 230 (76 assertions) ; controle d'impact par compte (sans nom) `deploy/vps/controles/perimetre_finance_d225.sql` a lancer au deploiement. Etats vides des ecrans financiers : mention du perimetre pour un compte borne. |

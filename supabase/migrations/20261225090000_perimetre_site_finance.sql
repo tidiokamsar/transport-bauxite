@@ -17,14 +17,16 @@
   - une facture CBG appartient aux sites de sa reconciliation ; un avoir aux
     sites de la reconciliation de sa facture d'origine ; lignes, journal,
     encaissements et relances suivent leur facture ;
-  - une ligne de facture Neemba appartient au site de son engin
-    (`vehicles.site_id`) ; une facture Neemba est lisible si au moins une de
-    ses lignes l'est ; regularisations et paiements suivent leur facture
-    Neemba (un paiement sur bon de commande suit le depot du bon,
-    `bon_commande_permis`) ;
+  - une facture Neemba n'a pas de site : les camions loues servent tous
+    les sites, a des postes differents (fait metier du proprietaire, PR
+    #225) ; `vehicles.site_id` n'est pas un rattachement fiable et aucune
+    donnee saisie ne rattache la facture a un site. Factures Neemba, lignes,
+    regularisations et paiements sur facture Neemba sont donc reserves aux
+    profils globaux ; un paiement sur bon de commande suit le depot du bon
+    (`warehouses.site_id`) ;
   - une piece sans rattachement (facture sans reconciliation, avoir sans
-    origine rattachee, reconciliation sans site, ligne sans engin, engin
-    sans site, paiement sans piece) n'est lisible que par un profil global
+    origine rattachee, reconciliation sans site, piece Neemba, paiement
+    sans piece) n'est lisible que par un profil global
     (`site_permis(NULL)`, profil sans site ni affectation). Elle n'est
     jamais attribuee a un site par defaut.
 
@@ -47,7 +49,7 @@
   refuser un p_site hors perimetre.
 
   Additive et idempotente : aucune table, aucune donnee. Retour arriere :
-  DROP POLICY perimetre_site sur les dix tables, DROP FUNCTION des cinq
+  DROP POLICY perimetre_site sur les dix tables, DROP FUNCTION des quatre
   fonctions d'aide, reprendre etat_creances de 20261224100000.
 */
 
@@ -82,18 +84,6 @@ AS $fn$
      WHERE f.id = p_facture), false);
 $fn$;
 
-CREATE OR REPLACE FUNCTION public.engin_site_permis(p_vehicule uuid)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = ''
-AS $fn$
-  SELECT public.site_permis(NULL) OR coalesce((
-    SELECT v.site_id IS NOT NULL AND public.site_permis(v.site_id)
-      FROM public.vehicles v WHERE v.id = p_vehicule), false);
-$fn$;
-
 CREATE OR REPLACE FUNCTION public.facture_fournisseur_site_permise(p_facture uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -101,10 +91,10 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $fn$
-  SELECT public.site_permis(NULL) OR EXISTS (
-    SELECT 1 FROM public.factures_fournisseur_lignes l
-      JOIN public.vehicles v ON v.id = l.vehicle_id
-     WHERE l.facture_id = p_facture AND v.site_id IS NOT NULL AND public.site_permis(v.site_id));
+  -- Aucun rattachement fiable a un site (camions communs a tous les sites) :
+  -- profils globaux seulement. Parametre garde pour une regle future fondee
+  -- sur une donnee saisie (site de la facture), sans changer les appelants.
+  SELECT public.site_permis(NULL) AND p_facture IS NOT NULL;
 $fn$;
 
 CREATE OR REPLACE FUNCTION public.paiement_fournisseur_site_permis(p_facture_fournisseur uuid, p_bon uuid)
@@ -126,7 +116,7 @@ DO $do$
 DECLARE f text;
 BEGIN
   FOREACH f IN ARRAY ARRAY[
-    'reconciliation_site_permise(uuid, uuid)', 'facture_site_permise(uuid)', 'engin_site_permis(uuid)',
+    'reconciliation_site_permise(uuid, uuid)', 'facture_site_permise(uuid)',
     'facture_fournisseur_site_permise(uuid)', 'paiement_fournisseur_site_permis(uuid, uuid)']
   LOOP
     EXECUTE format('REVOKE EXECUTE ON FUNCTION public.%s FROM PUBLIC, anon', f);
@@ -147,7 +137,7 @@ BEGIN
     ('encaissements',               'public.facture_site_permise(facture_id)'),
     ('relances',                    'public.facture_site_permise(facture_id)'),
     ('factures_fournisseur',        'public.facture_fournisseur_site_permise(id)'),
-    ('factures_fournisseur_lignes', 'public.engin_site_permis(vehicle_id)'),
+    ('factures_fournisseur_lignes', 'public.facture_fournisseur_site_permise(facture_id)'),
     ('regularisations_fournisseur', 'public.facture_fournisseur_site_permise(facture_id)'),
     ('paiements_fournisseur',       'public.paiement_fournisseur_site_permis(facture_fournisseur_id, purchase_order_id)')
   ) AS t(tbl, expr)

@@ -34,6 +34,6 @@ test.describe('Perimetre site des pieces financieres', () => {
     await simulerApi(page, { profiles: PROFIL_SITE, sites: [SITE], factures_fournisseur: [], contrats: [] });
     await aller(page, 'Contrôle factures Neemba');
     await expect(page.getByText('Aucune facture du loueur')).toBeVisible();
-    await expect(page.getByText(MENTION)).toBeVisible();
+    await expect(page.getByText(/factures Neemba ne sont rattachées à aucun site/)).toBeVisible();
   });
 });
