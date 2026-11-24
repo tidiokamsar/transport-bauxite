@@ -95,6 +95,7 @@ export const LISTE_BLANCHE_INITIALE: readonly string[] = [
   'declarer_evenement_terrain',
   'declarer_pause',
   'declarer_arrivee',
+  'declarer_evenement_compte',
 ];
 
 export const TAILLE_LOT = 50;
