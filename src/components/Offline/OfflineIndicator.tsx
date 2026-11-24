@@ -13,6 +13,7 @@ const LIBELLES: Record<StatutFile, string> = {
   refuse: 'Refusée par le serveur',
   a_arbitrer: 'À arbitrer',
   abandonne: 'Abandonnée',
+  remplacee: 'Corrigée par une nouvelle saisie',
 };
 
 const icone = (status: StatutFile) => {

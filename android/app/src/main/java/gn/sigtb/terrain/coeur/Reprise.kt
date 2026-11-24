@@ -37,6 +37,9 @@ object Reprise {
         val prefixe = message?.substringBefore(" :")?.trim()
         return when {
             http == null -> ClasseEchec.TEMPORAIRE
+            // D-210 : refus de version des portes de synchronisation (PT426, HTTP 426) ; le prefixe
+            // suffit si un intermediaire change le statut HTTP.
+            http == 426 || prefixe == MiseAJour.PREFIXE_REFUS -> ClasseEchec.VERSION_REFUSEE
             code in CODES_JETON_REFUSE -> ClasseEchec.JETON_REFUSE
             code == "54000" || prefixe == "lot_trop_grand" || http == 413 -> ClasseEchec.LOT_TROP_GRAND
             prefixe == "appareil_inactif" || prefixe == "appareil_non_associe" ||
@@ -47,7 +50,6 @@ object Reprise {
             // Un 401 sans code SIGTB vient de la passerelle (cle publique absente ou refusee) :
             // ce n'est pas une revocation, la tablette ne s'arrete pas pour autant.
             http == 401 -> ClasseEchec.PASSERELLE
-            http == 426 -> ClasseEchec.VERSION_REFUSEE
             http == 404 || http == 408 || http == 429 || http >= 500 -> ClasseEchec.TEMPORAIRE
             else -> ClasseEchec.DEFINITIF
         }

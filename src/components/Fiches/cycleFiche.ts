@@ -199,3 +199,61 @@ export const depuisBrouillon = <V extends Record<string, unknown>>(fiche: { brou
   return r;
 };
 
+// ---------------------------------------------------------------- Arguments serveur (D-210)
+// Une seule traduction saisie -> arguments, partagee par le formulaire
+// d'origine et par sa correction depuis la page des saisies hors connexion ;
+// et la traduction inverse, pour pre-remplir le formulaire avec les valeurs
+// d'une saisie refusee (aucune valeur ajoutee : un argument absent reste vide).
+
+/** Arguments de saisir_pointage_fiche. */
+export const argsPointage = (ficheId: string, v: SaisiePointage): Record<string, unknown> => ({
+  p_fiche_id: ficheId, p_vehicle_id: v.vehicle_id, p_index_debut: nombreSaisi(v.index_debut), p_index_fin: nombreSaisi(v.index_fin),
+  p_heures_productives: nombreSaisi(v.heures_productives),
+  p_periode_debut: v.periode_debut ? new Date(v.periode_debut).toISOString() : null,
+  p_periode_fin: v.periode_fin ? new Date(v.periode_fin).toISOString() : null,
+  p_operateur: v.operateur.trim() || null, p_observations: v.observations.trim() || null, p_motif_correction: v.motif.trim() || null,
+});
+
+/** Arguments de saisir_ligne_carburant ; `correction` : ligne deja saisie (motif transmis). */
+export const argsCarburant = (ficheId: string, v: SaisieCarburant, correction: boolean): Record<string, unknown> => {
+  const ligne: Record<string, unknown> = { vehicle_id: v.vehicle_id, litres: nombreSaisi(v.litres), distribue_le: new Date(v.distribue_le).toISOString(),
+    destinataire_confirme: v.destinataire_confirme };
+  (['index_pompe_debut', 'index_pompe_fin', 'compteur_km', 'horametre'] as const).forEach((k) => { if (v[k] !== '') ligne[k] = nombreSaisi(v[k]); });
+  if (v.destinataire_nom.trim()) ligne.destinataire_nom = v.destinataire_nom.trim();
+  if (v.observations.trim()) ligne.observations = v.observations.trim();
+  return { p_fiche_id: ficheId, p_rang: Number(v.rang), p_ligne: ligne, p_motif_correction: correction ? v.motif.trim() : null };
+};
+
+const texte = (x: unknown): string => (typeof x === 'string' ? x : typeof x === 'number' && Number.isFinite(x) ? String(x) : '');
+
+/** ISO 8601 vers la valeur d'un champ datetime-local (heure du poste) ; vide si illisible. */
+export const versChampDateHeure = (x: unknown): string => {
+  if (typeof x !== 'string' || !x) return '';
+  const d = new Date(x);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
+/** Saisie de pointage reconstituee depuis les arguments d'une saisie en file. */
+export const pointageDepuisArgs = (a: Record<string, unknown>): SaisiePointage => ({
+  vehicle_id: texte(a.p_vehicle_id), index_debut: texte(a.p_index_debut), index_fin: texte(a.p_index_fin),
+  heures_productives: texte(a.p_heures_productives), periode_debut: versChampDateHeure(a.p_periode_debut),
+  periode_fin: versChampDateHeure(a.p_periode_fin), operateur: texte(a.p_operateur), observations: texte(a.p_observations),
+  motif: texte(a.p_motif_correction),
+});
+
+/** Distribution de carburant reconstituee ; `correction` vrai si l'originale portait un motif de correction. */
+export const carburantDepuisArgs = (a: Record<string, unknown>): { valeurs: SaisieCarburant; correction: boolean } => {
+  const l = (a.p_ligne && typeof a.p_ligne === 'object' ? a.p_ligne : {}) as Record<string, unknown>;
+  return {
+    valeurs: {
+      rang: texte(a.p_rang), vehicle_id: texte(l.vehicle_id), distribue_le: versChampDateHeure(l.distribue_le), litres: texte(l.litres),
+      index_pompe_debut: texte(l.index_pompe_debut), index_pompe_fin: texte(l.index_pompe_fin), compteur_km: texte(l.compteur_km),
+      horametre: texte(l.horametre), destinataire_confirme: l.destinataire_confirme === true, destinataire_nom: texte(l.destinataire_nom),
+      observations: texte(l.observations), motif: texte(a.p_motif_correction),
+    },
+    correction: typeof a.p_motif_correction === 'string' && a.p_motif_correction.trim() !== '',
+  };
+};
+

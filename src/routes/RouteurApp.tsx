@@ -83,6 +83,7 @@ const ShiftsView = lazy(() => import('../components/Shifts/ShiftsView').then(m =
 const InfrastructuresView = lazy(() => import('../components/Sites/InfrastructuresView').then(m => ({ default: m.InfrastructuresView })));
 const PlansSiteView = lazy(() => import('../components/PlansSite/PlansSiteView').then(m => ({ default: m.PlansSiteView })));
 const DelaisView = lazy(() => import('../components/Delais/DelaisView').then(m => ({ default: m.DelaisView })));
+const VersionsApplicationView = lazy(() => import('../components/Settings/VersionsApplicationView').then(m => ({ default: m.VersionsApplicationView })));
 const PredictiveMaintenanceView = lazy(() => import('../components/Analyses/AnalysesFlotte').then(m => ({ default: m.FiabiliteEnginsView })));
 const DriverBehaviorAnalyticsView = lazy(() => import('../components/Analyses/AnalysesFlotte').then(m => ({ default: m.PerformanceChauffeursView })));
 const TCOAnalysisView = lazy(() => import('../components/Analyses/AnalysesFlotte').then(m => ({ default: m.CoutTonneView })));
@@ -164,6 +165,7 @@ const ECRANS: Record<string, Rendu> = {
   infrastructures: () => <InfrastructuresView />,
   'plans-site': () => <PlansSiteView />,
   delais: () => <DelaisView />,
+  'versions-application': () => <VersionsApplicationView />,
   shifts: () => <ShiftsView />,
   'fleet-health': () => (
     <OngletsVue onglets={[

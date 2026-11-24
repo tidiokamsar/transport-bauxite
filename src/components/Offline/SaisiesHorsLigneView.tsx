@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
-import { offlineManager, ABANDON_PERMIS, type OfflineTransaction } from '../../lib/offline';
+import { offlineManager, ABANDON_PERMIS, peutCorriger, type OfflineTransaction } from '../../lib/offline';
 import {
   LIBELLES_ETAT, documentAssistance, etatAffiche, nomFichierAssistance, trierJournal, type EtatAffiche,
 } from '../../lib/saisiesHorsLigne';
@@ -12,12 +12,16 @@ import { Bandeau, MessageErreur } from '../ui/Etats';
 import { Panneau, SansDonnees } from '../ui/Panneau';
 import { classesBouton } from '../ui/classesBouton';
 import { useEnLigne } from '../ui/horsConnexion';
+import { effacerAnnonce, lireAnnonce, routeDetail, useRoute } from '../ui/routeur';
+import { CorrectionSaisieView } from './CorrectionSaisieView';
 
 // Saisies hors connexion du compte connecte (T6-07, doc 22 section 11) :
 // file locale de CE compte seulement (TD-13), etat de chaque saisie, motif du
 // serveur, relance manuelle, abandon confirme et trace (jamais supprime),
 // export pour l'assistance. Aucune saisie n'est presentee comme validee :
-// une saisie acceptee par le serveur quitte la file.
+// une saisie acceptee par le serveur quitte la file. Une saisie refusee ou a
+// arbitrer se corrige (D-210) : /mon-compte/saisies-hors-ligne/<id> ouvre son
+// formulaire pre-rempli, l'envoi cree une nouvelle saisie liee a l'originale.
 
 const TEINTES: Record<EtatAffiche, TeinteStatut> = {
   en_attente: 'attention',
@@ -26,6 +30,7 @@ const TEINTES: Record<EtatAffiche, TeinteStatut> = {
   refusee: 'danger',
   a_arbitrer: 'danger',
   abandonnee: 'annule',
+  corrigee: 'annule',
 };
 
 const FILTRES: { id: 'toutes' | EtatAffiche; libelle: string }[] = [
@@ -35,12 +40,21 @@ const FILTRES: { id: 'toutes' | EtatAffiche; libelle: string }[] = [
   { id: 'refusee', libelle: 'Refusées' },
   { id: 'a_arbitrer', libelle: 'À arbitrer' },
   { id: 'abandonnee', libelle: 'Abandonnées' },
+  { id: 'corrigee', libelle: 'Corrigées' },
 ];
 
 const BOUTON = classesBouton('secondaire');
 
 export const SaisiesHorsLigneView = () => {
+  const route = useRoute();
+  if (route.vue === 'saisies-hors-ligne' && route.mode === 'detail' && route.id) return <CorrectionSaisieView id={route.id} />;
+  return <JournalSaisies />;
+};
+
+const JournalSaisies = () => {
   const enLigne = useEnLigne();
+  const [annonce] = useState(lireAnnonce);
+  useEffect(() => { effacerAnnonce(); }, []);
   const [journal, setJournal] = useState<OfflineTransaction[]>(() => offlineManager.getJournal());
   const [filtre, setFiltre] = useState<(typeof FILTRES)[number]['id']>('toutes');
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
@@ -122,15 +136,17 @@ export const SaisiesHorsLigneView = () => {
           Hors connexion : les saisies restent sur ce poste et partiront au retour du réseau. Rien n'est validé tant que le serveur n'a pas répondu.
         </Bandeau>
       )}
+      {annonce && <Bandeau niveau="info">{annonce}</Bandeau>}
       {message && (message.ok ? <Bandeau niveau="info">{message.texte}</Bandeau> : <MessageErreur>{message.texte}</MessageErreur>)}
 
       <Panneau titre="Synthèse">
-        <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5" data-testid="synthese-saisies">
+        <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-6" data-testid="synthese-saisies">
           <div><dt className="text-texte-3">En attente</dt><dd className="text-xl font-bold text-texte">{statut.enAttente}</dd></div>
           <div><dt className="text-texte-3">Envoyées, accusé attendu</dt><dd className="text-xl font-bold text-texte">{statut.envoye}</dd></div>
           <div><dt className="text-texte-3">Refusées</dt><dd className="text-xl font-bold text-texte">{statut.refuse}</dd></div>
           <div><dt className="text-texte-3">À arbitrer</dt><dd className="text-xl font-bold text-texte">{statut.aArbitrer}</dd></div>
           <div><dt className="text-texte-3">Abandonnées</dt><dd className="text-xl font-bold text-texte">{statut.abandonnees}</dd></div>
+          <div><dt className="text-texte-3">Corrigées</dt><dd className="text-xl font-bold text-texte">{statut.remplacees}</dd></div>
         </dl>
         <p className="mt-3 text-xs text-texte-3">
           Dernière synchronisation de ce compte sur ce poste : {diag.derniereSynchro ? formaterDateCopie(diag.derniereSynchro) : 'aucune'}.
@@ -164,14 +180,27 @@ export const SaisiesHorsLigneView = () => {
                       {t.abandonneLe && ` · abandonnée le ${formaterDateCopie(t.abandonneLe)}`}
                     </p>
                     <p className="break-all text-xs text-texte-3">Identifiant client {t.clientId}</p>
+                    {t.corrigeDe && <p className="break-all text-xs text-texte-3">Corrige la saisie {t.corrigeDe}</p>}
+                    {t.remplaceePar && (
+                      <p className="break-all text-xs text-texte-3">
+                        Corrigée le {t.remplaceeLe ? formaterDateCopie(t.remplaceeLe) : 'date inconnue'} par la saisie {t.remplaceePar}
+                      </p>
+                    )}
                     {t.error && <p className="text-sm text-danger-texte">Motif du serveur : {t.error}</p>}
                   </div>
-                  {ABANDON_PERMIS.includes(t.status) && (
-                    <button type="button" onClick={() => { void abandonner(t); }} className={`${BOUTON} shrink-0`}
-                      aria-label={`Abandonner la saisie ${t.clientId}`}>
-                      Abandonner
-                    </button>
-                  )}
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    {peutCorriger(t) && (
+                      <a href={routeDetail('saisies-hors-ligne', t.id)} className={BOUTON} aria-label={`Corriger la saisie ${t.clientId}`}>
+                        Corriger
+                      </a>
+                    )}
+                    {ABANDON_PERMIS.includes(t.status) && (
+                      <button type="button" onClick={() => { void abandonner(t); }} className={BOUTON}
+                        aria-label={`Abandonner la saisie ${t.clientId}`}>
+                        Abandonner
+                      </button>
+                    )}
+                  </div>
                 </li>
               );
             })}
@@ -180,6 +209,7 @@ export const SaisiesHorsLigneView = () => {
       </Panneau>
       <p className="text-xs text-texte-3">
         Seules les saisies de votre compte sont affichées et exportées. Une saisie envoyée sans accusé ne peut pas être abandonnée : le serveur a pu l'enregistrer.
+        Une saisie refusée se corrige par une nouvelle saisie liée à l'originale ; l'originale reste ici, à l'état « corrigée ».
       </p>
     </div>
   );

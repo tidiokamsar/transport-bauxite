@@ -13,6 +13,7 @@ import { TopBar } from './components/Layout/TopBar';
 import { BandeauDemonstration } from './components/Layout/BandeauDemonstration';
 import { SiteProvider } from './contexts/SiteContext';
 import OfflineIndicator from './components/Offline/OfflineIndicator';
+import { GardeVersion } from './components/Offline/GardeVersion';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
 import { Embleme } from './components/Brand/Marque';
 import { EVENEMENT_ALLER_A } from './components/ui/navigation';
@@ -120,6 +121,7 @@ const MainApp = () => {
         </main>
         </div>
         <OfflineIndicator />
+        <GardeVersion />
         <HoteConfirmation />
       </div>
     </ErrorBoundary>

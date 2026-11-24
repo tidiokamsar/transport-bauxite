@@ -99,6 +99,16 @@ export const ListeFiches = () => {
   const nom = (l: Nom[], id: string | null) => (id ? l.find((x) => x.id === id)?.libelle ?? null : null);
   const tableau = useMemo(() => tableauDeBordFiches(fiches ?? []), [fiches]);
   const contexte = { ...ctx, date, site };
+  // Lignes memorisees : la copie de lecture (D-210) n'est reecrite qu'a une nouvelle lecture.
+  const lignes = useMemo(
+    () => (fiches ? fiches.filter((f) => f.type !== 'rotations' || correspondRessources({ camion: ctx.camion, chauffeur: ctx.chauffeur })(f)) : null),
+    [fiches, ctx.camion, ctx.chauffeur],
+  );
+  const nomSite = sites.find((s) => s.id === site)?.name ?? 'site choisi';
+  const contexteCopie = useMemo(() => (site ? {
+    cle: `${date}|${site}|${ctx.camion ?? ''}|${ctx.chauffeur ?? ''}`,
+    libelle: `fiches du ${date.split('-').reverse().join('/')}, ${nomSite}`,
+  } : undefined), [date, site, ctx.camion, ctx.chauffeur, nomSite]);
   const vers = (action: string, lignes: FicheListe[]) => naviguer(avecContexte(routeLot(action, lignes.map((l) => l.id)), contexte));
 
   return (
@@ -106,7 +116,8 @@ export const ListeFiches = () => {
       vue={VUE_FICHES}
       titre="Fiches terrain"
       sousTitre="Préparer, imprimer, remettre aux agents, recevoir, saisir, contrôler et valider (cycle D-089)"
-      lignes={fiches ? fiches.filter((f) => f.type !== 'rotations' || correspondRessources({ camion: ctx.camion, chauffeur: ctx.chauffeur })(f)) : null}
+      lignes={lignes}
+      contexteCopie={contexteCopie}
       erreur={erreur}
       cle={(f) => f.id}
       libelleOuverture={(f) => `Fiche ${f.numero}`}

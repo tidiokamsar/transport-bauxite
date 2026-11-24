@@ -46,6 +46,7 @@ import gn.sigtb.terrain.BuildConfig
 import gn.sigtb.terrain.PhotoPrete
 import gn.sigtb.terrain.coeur.Codes
 import gn.sigtb.terrain.coeur.Diagnostic
+import gn.sigtb.terrain.coeur.MiseAJour
 import gn.sigtb.terrain.coeur.Niveau
 import gn.sigtb.terrain.coeur.StatutDeclaration
 import gn.sigtb.terrain.reseau.ChauffeurAffecte
@@ -83,7 +84,9 @@ fun ApplicationTerrain(vm: TerrainViewModel, actions: ActionsSysteme) {
                     Bandeau("Jeton refuse par le serveur (tablette revoquee, suspendue, remplacee ou jeton expire) : " +
                         "plus aucun envoi ni collecte. Contacter l'administrateur.", ROUGE)
                 }
-                etat.versionMinRequise?.let { Bandeau("Mise a jour de l'application requise : $it", ROUGE) }
+                MiseAJour.contenu(etat.versionMinRequise, BuildConfig.VERSION_NAME, BuildConfig.SIGTB_URL)?.let { c ->
+                    CarteMiseAJour(c) { actions.ouvrirLien(c.lien) }
+                }
                 message?.let { m ->
                     Card(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -122,6 +125,20 @@ fun GrosBouton(texte: String, actif: Boolean = true, couleur: Color? = null, onC
 @Composable
 fun BoutonSecondaire(texte: String, onClick: () -> Unit) {
     OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().height(60.dp)) { Text(texte, fontSize = 18.sp) }
+}
+
+/** Etat « Mise a jour requise » (D-210) : motif du serveur, consigne de conservation, lien de l'APK. */
+@Composable
+fun CarteMiseAJour(c: MiseAJour.Contenu, ouvrir: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().background(ROUGE).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(c.titre, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(c.motif, color = Color.White, fontSize = 18.sp)
+            Text(c.consigne, color = Color.White, fontSize = 16.sp)
+            Button(onClick = ouvrir, modifier = Modifier.fillMaxWidth()) { Text(c.libelleLien, fontSize = 18.sp) }
+            Text(c.lien, color = Color.White, fontSize = 13.sp)
+        }
+    }
 }
 
 @Composable
