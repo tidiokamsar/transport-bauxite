@@ -6,7 +6,7 @@ A lire en premier a chaque reprise de session.
 |---|---|
 | Mandat | Transformation autonome du 2026-11-23 ; seules les operations reelles irreversibles, les depenses, les engagements contractuels et le deploiement en production attendent une autorisation |
 | Methode | Un agent par lot, chacun dans sa copie git (worktree) avec plages de migrations et de tests reservees ; relecture independante par agent avant toute fusion touchant RLS, SECURITY DEFINER, argent ou migration ; rejeu complet seul avant fusion ; fusion par la coordination |
-| Production | DEPLOYEE : `820c13a` (08:30 UTC), `7dc90b2` (19:05 UTC), puis `0932023` le 2026-11-23 22:22 UTC (restes T3, T4, T6, plans de site, lien APK ; 160 migrations ; restauration IDENTIQUE). PREMIERE SAISIE REELLE constatee (engin KG001, 21:58 UTC) : tout deploiement suivant attend l'accord du proprietaire |
+| Production | DEPLOYEE : derniere version `d8ca379` le 2026-11-24 01:02 UTC (161 migrations, restauration IDENTIQUE). Donnees reelles depuis le 2026-11-23 21:58 UTC : tout deploiement suivant attend l'accord du proprietaire |
 | CI GitHub | Ne demarre pas (compte bloque pour facturation, D-015) : seule la CI locale fait foi |
 
 ## Livraisons fusionnees (2026-11-23)
@@ -24,7 +24,7 @@ A lire en premier a chaque reprise de session.
 | #189 | Carte toujours affichee, cadrage Sangaredi | D-199 | e2e |
 | #190 | T6 PWA, file hors ligne IndexedDB par compte, APK de debug | D-198 | vitest 441, e2e hors ligne, 43 tests Android |
 
-Dernier rejeu complet : 160 migrations, 108 fichiers pgTAP verts.
+Dernier rejeu complet : 161 migrations, 109 fichiers pgTAP verts.
 
 ## En cours
 
@@ -33,6 +33,8 @@ Dernier rejeu complet : 160 migrations, 108 fichiers pgTAP verts.
 | T5 couts et pilotage | FUSIONNE (PR #192, D-197) et DEPLOYE |
 | T4 routes, pages, charte graphique | FUSIONNE et DEPLOYE (PR #195, #196, #199 ; D-201 a D-203) |
 | T3, T6 restes ; plans de site ; lien APK | FUSIONNE et DEPLOYE (PR #198, #200, #201, #202 ; D-204 a D-207) |
+| Plans dans le Dispatch, ecrans Dispatch/Voyages, tablette | FUSIONNE et DEPLOYE (PR #207, #210, #212 ; D-209 a D-211) |
+| Reenregistrement d'appareil, application Android, refonte visuelle, tableaux de bord | EN COURS (D-220 a D-223) |
 
 ## Restes identifies (a planifier)
 

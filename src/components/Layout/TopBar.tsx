@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, CalendarDays, ChevronDown, HelpCircle, Inbox, Languages, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { Bell, ChevronDown, HelpCircle, Inbox, Languages, LogOut, MapPin, Menu, Moon, Search, ShieldCheck, Sun } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { supabase } from '../../lib/supabase';
@@ -7,8 +7,14 @@ import { DeconnexionDialog } from './DeconnexionDialog';
 import { libelleShiftCourant, type EtatPoste } from '../Dispatch/controle';
 import { adresseAide, aGuide, LIENS_AIDE } from '../Aide/aide';
 import { useRoute } from '../ui/routeur';
+import { useSite } from '../../contexts/SiteContext';
+import { versionAffichee } from '../../lib/versionAffichee';
+import { onMiseAJour } from '../../lib/miseAJour';
+import OfflineIndicator from '../Offline/OfflineIndicator';
 
-// Barre superieure, maquette du proprietaire (2026-11-09). Date, shift et
+// Barre superieure (refonte visuelle, D-222 proposee : salutation, recherche,
+// site courant, etat du reseau, shift, version, validations, alertes, aide,
+// compte), d'apres la maquette du proprietaire (2026-11-09). Date, shift et
 // nombre d'alertes actives (table alerts) sont lus en base ; sans donnee, la
 // puce l'indique au lieu d'inventer. D-087 : un shift n'est « en cours » que
 // si une instance (postes) est ouverte ou en cours ; sinon la puce dit la
@@ -45,11 +51,21 @@ const jourLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).pa
 export const TopBar = ({
   sousTitre,
   onAllerA,
+  onOuvrirMenu,
+  onRecherche,
 }: {
   sousTitre: string;
   onAllerA: (vue: string) => void;
+  /** Ouvre le menu lateral en tiroir (sous 1024 px). */
+  onOuvrirMenu?: () => void;
+  /** Ouvre la recherche globale (Ctrl K). */
+  onRecherche?: () => void;
 }) => {
   const { profile, user } = useAuth();
+  const { sites, siteId, choisirSite } = useSite();
+  const version = versionAffichee();
+  const [nouvelleVersion, setNouvelleVersion] = useState(false);
+  useEffect(() => onMiseAJour(setNouvelleVersion), []);
   const route = useRoute();
   const { language, setLanguage } = useLanguage();
   const [maintenant, setMaintenant] = useState(() => new Date());
@@ -136,89 +152,124 @@ export const TopBar = ({
   const reference = shiftInstance ?? null;
   const jour = reference ? minutes(reference.start_time) < minutes(reference.end_time) : maintenant.getHours() >= 6 && maintenant.getHours() < 18;
   const IconeShift = jour ? Sun : Moon;
-  const date = maintenant.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const date = maintenant.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const icone = 'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-texte-2 transition hover:bg-surface-2 hover:text-texte';
+  const pastille = 'absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold tabular-nums text-white ring-2 ring-surface';
 
   return (
-    <header className="relative z-30 flex flex-shrink-0 items-center justify-between gap-2 sm:gap-4 border-b border-stone-200/70 bg-white/80 px-4 sm:px-8 py-3 sm:py-4 backdrop-blur">
-      <div className="min-w-0">
-        <h1 className="truncate text-lg sm:text-2xl font-bold text-stone-900">Bonjour, {prenom}</h1>
-        <p className="hidden truncate text-stone-500 sm:block">{sousTitre}</p>
+    <header className="relative z-30 flex h-14 shrink-0 items-center gap-1.5 border-b border-bordure bg-surface px-2 sm:h-16 sm:gap-2 sm:px-4 lg:px-6">
+      {onOuvrirMenu && (
+        <button type="button" onClick={onOuvrirMenu} className={`${icone} lg:hidden`} aria-label="Ouvrir le menu">
+          <Menu className="h-6 w-6" />
+        </button>
+      )}
+      <div className="min-w-[7rem] flex-1 px-1">
+        <h1 className="truncate text-base font-bold tracking-tight text-texte sm:text-lg">Bonjour, {prenom}</h1>
+        <p className="hidden truncate text-xs text-texte-3 sm:block">
+          {sousTitre}<span className="hidden lg:inline"> · <span className="capitalize">{date}</span></span>
+        </p>
       </div>
 
-      <div ref={zoneMenu} className="relative flex items-center gap-3">
-        <span className="hidden items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2.5 font-semibold text-stone-800 shadow-sm lg:flex">
-          <CalendarDays className="h-5 w-5 text-stone-500" />
-          <span className="capitalize">{date}</span>
-        </span>
+      <div ref={zoneMenu} className="relative flex items-center gap-1 sm:gap-1.5">
+        {onRecherche && (
+          <button type="button" onClick={onRecherche}
+            className="hidden min-h-10 items-center gap-2 rounded-md border border-bordure bg-surface-2 px-3 text-sm text-texte-3 transition hover:border-bordure-forte hover:text-texte md:flex 2xl:w-64">
+            <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="sr-only 2xl:not-sr-only 2xl:flex-1 2xl:text-left">Rechercher...</span>
+            <kbd className="hidden rounded border border-bordure bg-surface px-1.5 py-0.5 font-sans text-xs text-texte-3 2xl:inline">Ctrl K</kbd>
+          </button>
+        )}
 
-        <span className="hidden items-center gap-3 rounded-xl border border-orange-100 bg-orange-50/70 px-4 py-1.5 shadow-sm xl:flex">
-          <IconeShift className={`h-6 w-6 ${puce.actif ? 'text-orange-400' : 'text-stone-300'}`} />
+        <label className="hidden min-h-10 items-center gap-1.5 rounded-md border border-bordure px-2 text-sm hover:border-bordure-forte sm:flex" title="Site courant : filtre les écrans et les indicateurs">
+          <MapPin className="h-4 w-4 shrink-0 text-lien" aria-hidden="true" />
+          <select
+            aria-label="Site courant"
+            value={siteId ?? ''}
+            onChange={(e) => choisirSite(e.target.value || null)}
+            className="max-w-[7rem] cursor-pointer appearance-none truncate bg-transparent py-2 pr-1 font-semibold text-texte focus:outline-none lg:max-w-[12rem]"
+          >
+            <option value="">Tous les sites</option>
+            {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-texte-3" aria-hidden="true" />
+        </label>
+
+        <OfflineIndicator variante="entete" />
+
+        <span className="hidden min-h-10 items-center gap-2 rounded-md border border-bordure px-2.5 lg:flex">
+          <IconeShift className={`h-5 w-5 ${puce.actif ? 'text-attention-point' : 'text-texte-3'}`} aria-hidden="true" />
           {shifts && shifts.length > 0 ? (
-            <button type="button" onClick={() => onAllerA('dispatch')} className="text-left leading-tight" title="Le shift n'est en cours que s'il est ouvert (Dispatch, onglet Shift)">
-              <span className="block font-semibold text-stone-900">{puce.titre}</span>
-              <span className="block text-sm text-stone-500">{puce.detail}</span>
+            <button type="button" onClick={() => onAllerA('dispatch')} className="text-left text-sm leading-tight" title="Le shift n'est en cours que s'il est ouvert (Dispatch, onglet Shift)">
+              <span className="block font-semibold text-texte">{puce.titre}</span>
+              <span className="hidden text-xs text-texte-3 xl:block">{puce.detail}</span>
             </button>
           ) : (
-            <button type="button" onClick={() => onAllerA('shifts')} className="text-sm text-stone-500 underline underline-offset-2 hover:text-stone-800">{puce.titre}</button>
+            <button type="button" onClick={() => onAllerA('shifts')} className="text-sm text-texte-2 underline underline-offset-2 hover:text-texte">{puce.titre}</button>
           )}
         </span>
+
+        <span
+          data-testid="version-entete"
+          title={nouvelleVersion ? `${version.detail}. Une nouvelle version est prête : voir le bandeau.` : version.detail}
+          className="relative hidden min-h-10 items-center whitespace-nowrap rounded-md px-2 font-mono text-xs text-texte-3 md:inline-flex"
+        >
+          v{version.numero}<span className="hidden xl:inline">{version.commit ? ` · ${version.commit}` : ''}</span>
+          {nouvelleVersion && <span className="absolute right-0.5 top-1.5 h-2 w-2 rounded-full bg-action" aria-hidden="true" />}
+          {nouvelleVersion && <span className="sr-only"> (nouvelle version disponible)</span>}
+        </span>
+
+        <span className="mx-0.5 hidden h-6 w-px bg-bordure sm:block" aria-hidden="true" />
 
         <button
           onClick={() => onAllerA('mes-validations')}
-          className="relative rounded-xl p-2.5 text-stone-700 transition hover:bg-stone-100"
+          className={icone}
           aria-label={aTraiter ? `${aTraiter} validations en attente` : 'Validations en attente'}
           title={aTraiter === null ? 'Validations indisponibles' : `${aTraiter} élément(s) à traiter${parCategorie ? ` : ${parCategorie}` : ''}`}
         >
-          <Inbox className="h-6 w-6" />
-          {!!aTraiter && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-action px-1 text-[11px] font-bold text-white ring-2 ring-white">
-              {aTraiter > 99 ? '99+' : aTraiter}
-            </span>
-          )}
+          <Inbox className="h-5 w-5" />
+          {!!aTraiter && <span className={`${pastille} bg-action`}>{aTraiter > 99 ? '99+' : aTraiter}</span>}
         </button>
 
         <button
           onClick={() => onAllerA('alerts')}
-          className="relative rounded-xl p-2.5 text-stone-700 transition hover:bg-stone-100"
+          className={icone}
           aria-label={alertes ? `${alertes} alertes actives` : 'Alertes'}
           title={alertes === null ? 'Alertes indisponibles' : `${alertes} alerte(s) active(s)`}
         >
-          <Bell className="h-6 w-6" />
-          {!!alertes && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold text-white ring-2 ring-white">
-              {alertes > 99 ? '99+' : alertes}
-            </span>
-          )}
+          <Bell className="h-5 w-5" />
+          {!!alertes && <span className={`${pastille} bg-danger`}>{alertes > 99 ? '99+' : alertes}</span>}
         </button>
 
         <button
           onClick={() => setMenu(menu === 'aide' ? null : 'aide')}
-          className="rounded-xl p-2.5 text-stone-700 transition hover:bg-stone-100"
+          className={`${icone} hidden sm:flex`}
           aria-label="Aide"
+          aria-expanded={menu === 'aide'}
         >
-          <HelpCircle className="h-6 w-6" />
+          <HelpCircle className="h-5 w-5" />
         </button>
 
         <button
           onClick={() => setMenu(menu === 'profil' ? null : 'profil')}
-          className="flex items-center gap-2 rounded-full p-0.5 pr-2 transition hover:bg-stone-100"
+          className="ml-0.5 flex min-h-10 items-center gap-1.5 rounded-md p-0.5 pr-1 transition hover:bg-surface-2"
           aria-label="Menu utilisateur"
+          aria-expanded={menu === 'profil'}
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-orange-600 to-bauxite-700 text-lg font-bold text-white">
+          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-menu-haut text-sm font-bold text-white">
             {(profile?.full_name?.trim().charAt(0) || '?').toUpperCase()}
           </span>
-          <ChevronDown className="h-4 w-4 text-stone-600" />
+          <ChevronDown className="hidden h-4 w-4 text-texte-3 sm:block" />
         </button>
 
         {menu === 'aide' && (
-          <div className="absolute right-14 top-14 z-50 w-80 rounded-2xl border border-stone-200 bg-white p-4 text-sm text-stone-600 shadow-xl">
-            <p className="font-semibold text-stone-900">Aide</p>
+          <div className="absolute right-12 top-12 z-50 w-80 max-w-[calc(100vw-1rem)] rounded-lg border border-bordure bg-surface p-4 text-sm text-texte-2 shadow-flottant">
+            <p className="font-semibold text-texte">Aide</p>
             <a href={adresseAide(route.vue || 'dashboard')} target="_blank" rel="noopener" className="mt-2 block font-semibold text-lien underline underline-offset-2">
               {aGuide(route.vue || 'dashboard') ? `Guide : ${sousTitre}` : 'Centre d\'aide'}
             </a>
             <ul className="mt-2 space-y-1">
               {LIENS_AIDE.map((l) => (
-                <li key={l.page}><a href={l.page} target="_blank" rel="noopener" className="text-stone-700 underline underline-offset-2 hover:text-stone-900">{l.libelle}</a></li>
+                <li key={l.page}><a href={l.page} target="_blank" rel="noopener" className="text-texte-2 underline underline-offset-2 hover:text-texte">{l.libelle}</a></li>
               ))}
             </ul>
             <p className="mt-2">Recherche rapide : Ctrl K.</p>
@@ -228,23 +279,30 @@ export const TopBar = ({
         )}
 
         {menu === 'profil' && (
-          <div className="absolute right-0 top-14 z-50 w-72 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl">
-            <div className="border-b border-stone-100 px-4 py-3">
-              <p className="truncate font-semibold text-stone-900">{profile?.full_name}</p>
-              <p className="truncate text-sm text-stone-500">{user?.email}</p>
+          <div className="absolute right-0 top-12 z-50 w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-bordure bg-surface shadow-flottant">
+            <div className="border-b border-bordure px-4 py-3">
+              <p className="truncate font-semibold text-texte">{profile?.full_name}</p>
+              <p className="truncate text-sm text-texte-3">{user?.email}</p>
               <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-lien">
                 {LIBELLES_ROLE[profile?.role ?? ''] ?? profile?.role}
               </p>
             </div>
+            <p className="border-b border-bordure px-4 py-2 font-mono text-xs text-texte-3" data-testid="version-compte">{version.detail}</p>
+            <button
+              onClick={() => setMenu('aide')}
+              className="flex w-full items-center gap-3 px-4 py-3 text-left text-texte-2 hover:bg-surface-2 sm:hidden"
+            >
+              <HelpCircle className="h-5 w-5" /> Aide
+            </button>
             <button
               onClick={() => { setMenu(null); onAllerA('securite-compte'); }}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left text-stone-700 hover:bg-stone-50"
+              className="flex w-full items-center gap-3 px-4 py-3 text-left text-texte-2 hover:bg-surface-2"
             >
               <ShieldCheck className="h-5 w-5" /> Sécurité du compte
             </button>
             <button
               onClick={() => setLanguage(language === 'fr' ? 'en' : 'fr')}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left text-stone-700 hover:bg-stone-50"
+              className="flex w-full items-center gap-3 px-4 py-3 text-left text-texte-2 hover:bg-surface-2"
             >
               <Languages className="h-5 w-5" /> {language === 'fr' ? 'Langue : français' : 'Language: English'}
             </button>
@@ -253,7 +311,7 @@ export const TopBar = ({
                 setMenu(null);
                 setDeconnexion(true);
               }}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left font-semibold text-red-600 hover:bg-red-50"
+              className="flex w-full items-center gap-3 border-t border-bordure px-4 py-3 text-left font-semibold text-danger-texte hover:bg-danger-doux"
             >
               <LogOut className="h-5 w-5" /> Se déconnecter
             </button>

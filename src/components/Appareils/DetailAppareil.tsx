@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Ban, Link2, PauseCircle, PlayCircle, Repeat, Unlink } from 'lucide-react';
+import { Ban, KeyRound, Link2, PauseCircle, PlayCircle, Repeat, Unlink } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Historique } from '../ui/Historique';
@@ -9,7 +9,8 @@ import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements
 import { lire, trouver, type Lecture } from '../ui/lecture';
 import { routeAction, routeDetail } from '../ui/routeur';
 import {
-  COLONNES_APPAREIL, VUE_APPAREILS, actionPermise, dateHeure, etatCommunication, libelleType, statutAppareil,
+  ACTION_REENREGISTRER, COLONNES_APPAREIL, VUE_APPAREILS, actionPermise, dateHeure, etatCommunication, libelleType,
+  refusReenregistrement, statutAppareil,
   type ActionAppareil, type Appareil,
 } from './appareils';
 
@@ -69,6 +70,8 @@ export const DetailAppareil = ({ id }: { id: string }) => {
   const visible = (act: ActionAppareil) => Boolean(a && peutGerer && actionPermise(act, a));
   const statut = a ? statutAppareil(a.statut) : null;
   const communication = a ? etatCommunication(a.derniere_communication) : null;
+  // Reenregistrement (D-220) : invitation liee a l'appareil ; refuse par le serveur si suspendu ou remplace.
+  const refusReenr = a ? refusReenregistrement(a.statut) : null;
 
   const historique: EvenementHistorique[] | null = journal.lignes && fusionnerHistoriques(journal.lignes.map((e) => ({
     id: `appareils_evenements-${e.id}`, le: e.le, libelle: EVENEMENTS[e.evenement] ?? e.evenement,
@@ -91,6 +94,7 @@ export const DetailAppareil = ({ id }: { id: string }) => {
         { id: 'dissocier', libelle: 'Dissocier', icone: <Unlink className="h-4 w-4" />, visible: visible('dissocier'), vers: routeAction(VUE_APPAREILS, id, 'dissocier') },
         { id: 'suspendre', libelle: 'Suspendre', icone: <PauseCircle className="h-4 w-4" />, visible: visible('suspendre'), vers: routeAction(VUE_APPAREILS, id, 'suspendre') },
         { id: 'reactiver', libelle: 'Réactiver', icone: <PlayCircle className="h-4 w-4" />, visible: visible('reactiver'), vers: routeAction(VUE_APPAREILS, id, 'reactiver') },
+        { id: ACTION_REENREGISTRER, libelle: 'Réenregistrer (nouveau code)', icone: <KeyRound className="h-4 w-4" />, visible: Boolean(a && peutGerer && refusReenr === null), vers: routeAction(VUE_APPAREILS, id, ACTION_REENREGISTRER) },
         { id: 'revoquer', libelle: 'Révoquer', icone: <Ban className="h-4 w-4" />, visible: visible('revoquer'), ton: 'danger', vers: routeAction(VUE_APPAREILS, id, 'revoquer') },
       ]}
       onglets={!a ? [] : [
@@ -99,7 +103,8 @@ export const DetailAppareil = ({ id }: { id: string }) => {
             { titre: 'Identification', champs: [['Identifiant matériel', a.identifiant_materiel], ['Type', libelleType(a.type_appareil)],
               ['Modèle', a.model], ['Fabricant', a.manufacturer], ['Numéro de série', a.numero_serie]] },
             { titre: 'État', champs: [['Statut', statut && <Puce teinte={statut.teinte}>{statut.libelle}</Puce>], ['Motif du dernier changement', a.motif_statut],
-              ['Révoqué le', dateHeure(a.revoque_le)], ['Camion', a.immatriculation], ['Associé depuis', dateHeure(a.associe_depuis)], ['Site', a.site_nom]] },
+              ['Révoqué le', dateHeure(a.revoque_le)], ['Camion', a.immatriculation], ['Associé depuis', dateHeure(a.associe_depuis)], ['Site', a.site_nom],
+              ['Réenregistrement', refusReenr ?? "Possible : action « Réenregistrer (nouveau code) », puis bouton « Reenregistrer avec un nouveau code » de l'application"]] },
             { titre: 'Communication', champs: [['Dernière communication', a.derniere_communication
                 ? <>{dateHeure(a.derniere_communication)} {communication && <Puce teinte={communication.teinte}>{communication.libelle}</Puce>}</> : null],
               ['Batterie', a.niveau_batterie == null ? null : `${Number(a.niveau_batterie).toLocaleString('fr-FR')} %`],

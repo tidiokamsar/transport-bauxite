@@ -1,28 +1,28 @@
 import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  LogIn, AlertCircle, Eye, EyeOff, Mail, Lock, Target, Truck, Layers, BarChart3,
-  ShieldCheck, HelpCircle,
+  LogIn, AlertCircle, Eye, EyeOff, Mail, Lock, CalendarDays, Route, Scale, Receipt, ShieldCheck, HelpCircle,
 } from 'lucide-react';
-import { Embleme, NOM_PRODUIT } from '../Brand/Marque';
+import { Embleme, NOM_PRODUIT, DESCRIPTION_PRODUIT } from '../Brand/Marque';
 import { TelechargementAndroid } from './TelechargementAndroid';
 import { CLE_SOUVENIR, supabase } from '../../lib/supabase';
+import { versionAffichee } from '../../lib/versionAffichee';
 
-// Page de connexion, maquette du proprietaire (2026-11-09, D-018).
+// Page de connexion (refonte visuelle, D-222 proposee ; maquette du
+// proprietaire du 2026-11-09, D-018) : panneau graphite de la marque avec la
+// photo de chantier, formulaire sur carte claire. La chaine decrite est
+// celle du jalon J1, sans promesse de « temps reel » ni chiffre affiche.
 // La connexion Microsoft 365 n'apparait que si elle est configuree cote
 // serveur (fournisseur Azure de GoTrue) : VITE_AUTH_MICROSOFT=true.
 
-const ATOUTS = [
-  { icone: Target, texte: 'Planification\nde la production' },
-  { icone: Truck, texte: 'Suivi de flotte\nen temps réel' },
-  { icone: Layers, texte: 'Gestion\ndes voyages' },
-  { icone: BarChart3, texte: 'Coûts &\nperformance' },
-  { icone: ShieldCheck, texte: 'Sécurité &\ntraçabilité' },
+const CHAINE = [
+  { icone: CalendarDays, texte: 'Planning, postes et dispatch' },
+  { icone: Route, texte: 'Rotations et relevés kilométriques' },
+  { icone: Scale, texte: 'Tickets de pesée et rapprochement' },
+  { icone: Receipt, texte: 'Facturation justifiée par pièce' },
 ];
 
 const MICROSOFT_ACTIF = import.meta.env.VITE_AUTH_MICROSOFT === 'true';
-
-const FONDU_PHOTO = 'linear-gradient(to top, black 62%, transparent 100%), linear-gradient(to left, transparent 0%, black 30%)';
 
 const lireSouvenir = () => {
   try {
@@ -42,7 +42,7 @@ const LogoMicrosoft = () => (
 );
 
 const champ =
-  'w-full rounded-xl border border-stone-300 bg-white py-3.5 pl-12 text-stone-800 placeholder-stone-400 transition focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30';
+  'min-h-12 w-full rounded-md border border-bordure-forte bg-surface py-3 pl-11 text-texte shadow-sm placeholder:text-texte-3 transition focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/25';
 
 export const LoginPage = () => {
   const { signIn } = useAuth();
@@ -52,6 +52,7 @@ export const LoginPage = () => {
   const [souvenir, setSouvenir] = useState(lireSouvenir);
   const [aide, setAide] = useState<'oubli' | 'aide' | null>(null);
   const [formData, setFormData] = useState({ email: '', password: '' });
+  const version = versionAffichee();
 
   const enregistrerSouvenir = () => {
     try {
@@ -85,79 +86,69 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#2a1209] text-white">
-      {/* Ciel de poussiere et photo de mine */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_85%_0%,#e07a35_0%,#8a3a17_38%,#3a170b_72%,#2a1209_100%)]" />
-      <img
-        src="/images/connexion-tombereau.webp"
-        alt=""
-        aria-hidden="true"
-        style={{ maskImage: FONDU_PHOTO, WebkitMaskImage: FONDU_PHOTO, maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }}
-        className="absolute bottom-0 left-0 h-[48%] w-full object-cover object-left-bottom lg:w-[66%]"
-      />
-      <div className="absolute inset-y-0 right-0 hidden w-[44%] bg-gradient-to-l from-[#3a170b] via-[#3a170b]/70 to-transparent lg:block" />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/25" />
+    <div className="flex min-h-screen flex-col bg-fond lg:flex-row">
+      {/* Panneau de marque : graphite, photo de chantier assombrie. */}
+      <section className="relative overflow-hidden bg-menu-haut text-white lg:flex lg:w-[46%] lg:flex-col xl:w-1/2">
+        <img
+          src="/images/connexion-tombereau.webp"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover object-left-bottom opacity-35"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-menu-haut/70 via-menu-haut/60 to-menu-bas" aria-hidden="true" />
+        <div className="absolute inset-x-0 top-0 h-1 bg-menu-accent" aria-hidden="true" />
 
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-[1500px] flex-col gap-10 px-6 py-8 lg:flex-row lg:items-center lg:justify-between lg:px-14">
-        <section className="flex max-w-3xl flex-col lg:min-h-[86vh]">
-          <div className="flex items-center gap-4">
-            <Embleme className="h-16 w-16 rounded-2xl shadow-2xl sm:h-20 sm:w-20" />
+        <div className="relative z-10 flex flex-1 flex-col px-6 py-6 sm:px-10 lg:px-12 lg:py-10">
+          <div className="flex items-center gap-3">
+            <Embleme className="h-11 w-11 rounded-lg sm:h-12 sm:w-12" />
             <div>
-              <p className="text-4xl font-black tracking-tight sm:text-5xl">{NOM_PRODUIT}</p>
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-white/90 sm:text-lg">Transport de bauxite</p>
+              <p className="text-2xl font-bold tracking-tight">{NOM_PRODUIT}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-menu-texte-2">Transport de bauxite</p>
             </div>
           </div>
 
-          <h1 className="texte-relief mt-10 text-3xl font-black leading-tight sm:text-5xl">
-            Le système de pilotage du transport de <span className="text-orange-400">bauxite</span>
-          </h1>
-          <p className="texte-relief mt-4 hidden max-w-2xl text-xl text-stone-100 sm:block">
-            Planifiez, suivez et optimisez l'ensemble de vos opérations de transport minier.
-          </p>
-
-          <ul className="mt-8 hidden grid-cols-5 gap-2 md:grid">
-            {ATOUTS.map(({ icone: Icone, texte }) => (
-              <li
-                key={texte}
-                className="flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-black/25 px-2 py-4 text-center backdrop-blur-sm"
-              >
-                <Icone className="h-9 w-9 text-orange-100" strokeWidth={1.5} />
-                <span className="whitespace-pre-line text-sm leading-tight text-white/90">{texte}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-auto hidden pt-10 lg:block">
-            <p className="max-w-md border-l-4 border-orange-500 bg-black/35 px-4 py-2 text-lg leading-snug backdrop-blur-sm">
-              De la fosse à la livraison,<br />une chaîne optimale, maîtrisée et traçable.
+          <div className="mt-10 hidden max-w-xl lg:block">
+            <p className="text-3xl font-bold leading-tight tracking-tight xl:text-4xl">{DESCRIPTION_PRODUIT}</p>
+            <p className="mt-4 text-base text-menu-texte">
+              De la planification du poste à l'encaissement : chaque tonne et chaque montant remontent à leurs rotations, relevés et tickets.
             </p>
+            <ul className="mt-8 space-y-3">
+              {CHAINE.map(({ icone: Icone, texte }) => (
+                <li key={texte} className="flex items-center gap-3 text-sm text-menu-texte">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white/10 text-menu-accent">
+                    <Icone className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  {texte}
+                </li>
+              ))}
+            </ul>
           </div>
-        </section>
 
-        <section className="w-full max-w-xl lg:w-[38%]">
-          <div className="rounded-[2rem] bg-white/95 px-7 py-9 text-stone-900 shadow-2xl backdrop-blur-md sm:px-12">
-            <div className="mb-7 flex flex-col items-center text-center">
-              <Embleme className="mb-5 h-20 w-20 rounded-2xl shadow-lg" />
-              <h2 className="text-3xl font-black">
-                Connexion à <span className="text-orange-500">{NOM_PRODUIT}</span>
-              </h2>
-              <p className="mt-2 text-stone-600">Accédez à votre espace d'exploitation</p>
-            </div>
+          <p className="mt-auto hidden pt-10 font-mono text-xs text-menu-texte-2 lg:block" title={version.detail}>v{version.court}</p>
+        </div>
+      </section>
+
+      {/* Formulaire */}
+      <section className="flex flex-1 items-start justify-center px-4 py-8 sm:items-center sm:px-8 lg:py-12">
+        <div className="w-full max-w-md">
+          <div className="rounded-xl border border-bordure bg-surface px-6 py-8 shadow-flottant sm:px-9">
+            <h1 className="text-2xl font-bold tracking-tight text-texte">Connexion à {NOM_PRODUIT}</h1>
+            <p className="mt-1 text-sm text-texte-3">Accédez à votre espace d'exploitation.</p>
 
             {error && (
-              <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4">
-                <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-600" />
-                <p className="text-sm font-medium text-red-700">{error}</p>
+              <div role="alert" className="mt-5 flex items-start gap-3 rounded-lg bg-danger-doux p-3 ring-1 ring-inset ring-danger-point/30">
+                <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-danger-texte" aria-hidden="true" />
+                <p className="text-sm font-medium text-danger-texte">{error}</p>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="mt-6 space-y-5">
               <div>
-                <label htmlFor="connexion-email" className="mb-2 flex items-center gap-2 text-sm font-semibold text-stone-800">
-                  <Mail className="h-4 w-4" /> Adresse e-mail
+                <label htmlFor="connexion-email" className="mb-1.5 block text-sm font-semibold text-texte-2">
+                  Adresse e-mail
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-400" />
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-texte-3" aria-hidden="true" />
                   <input
                     id="connexion-email"
                     type="email"
@@ -172,11 +163,11 @@ export const LoginPage = () => {
               </div>
 
               <div>
-                <label htmlFor="connexion-mdp" className="mb-2 flex items-center gap-2 text-sm font-semibold text-stone-800">
-                  <Lock className="h-4 w-4" /> Mot de passe
+                <label htmlFor="connexion-mdp" className="mb-1.5 block text-sm font-semibold text-texte-2">
+                  Mot de passe
                 </label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-400" />
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-texte-3" aria-hidden="true" />
                   <input
                     id="connexion-mdp"
                     type={showPassword ? 'text' : 'password'}
@@ -191,34 +182,35 @@ export const LoginPage = () => {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-700"
+                    className="absolute right-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-texte-3 hover:bg-surface-2 hover:text-texte"
                   >
                     {showPassword ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
                   </button>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3 text-sm">
-                <label className="flex cursor-pointer items-center gap-2 text-stone-700">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                <label className="flex min-h-10 cursor-pointer items-center gap-2 text-texte-2">
                   <input
                     type="checkbox"
                     checked={souvenir}
                     onChange={(e) => setSouvenir(e.target.checked)}
-                    className="h-5 w-5 rounded accent-orange-500"
+                    className="h-5 w-5 rounded accent-action"
                   />
                   Se souvenir de moi
                 </label>
                 <button
                   type="button"
                   onClick={() => setAide(aide === 'oubli' ? null : 'oubli')}
-                  className="font-medium text-orange-600 underline underline-offset-2 hover:text-orange-700"
+                  aria-expanded={aide === 'oubli'}
+                  className="min-h-10 font-medium text-lien underline underline-offset-2 hover:text-action-survol"
                 >
                   Mot de passe oublié ?
                 </button>
               </div>
 
               {aide === 'oubli' && (
-                <p className="rounded-xl bg-orange-50 p-3 text-sm text-orange-900">
+                <p className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">
                   La réinitialisation par e-mail n'est pas encore activée. Demandez à l'administrateur de la
                   plateforme de vous attribuer un nouveau mot de passe.
                 </p>
@@ -227,16 +219,16 @@ export const LoginPage = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-3 rounded-xl bg-action hover:bg-action-survol px-6 py-4 text-lg font-bold text-white shadow-lg transition hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex min-h-12 w-full items-center justify-center gap-3 rounded-md bg-action px-6 py-3 text-base font-bold text-action-texte shadow-sm transition hover:bg-action-survol disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <>
-                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true" />
                     <span>Connexion en cours...</span>
                   </>
                 ) : (
                   <>
-                    <LogIn className="h-6 w-6" />
+                    <LogIn className="h-5 w-5" aria-hidden="true" />
                     <span>Se connecter</span>
                   </>
                 )}
@@ -245,38 +237,39 @@ export const LoginPage = () => {
 
             {MICROSOFT_ACTIF && (
               <>
-                <div className="my-5 flex items-center gap-4 text-sm text-stone-500">
-                  <span className="h-px flex-1 bg-stone-200" />ou<span className="h-px flex-1 bg-stone-200" />
+                <div className="my-5 flex items-center gap-4 text-sm text-texte-3">
+                  <span className="h-px flex-1 bg-bordure" />ou<span className="h-px flex-1 bg-bordure" />
                 </div>
                 <button
                   type="button"
                   onClick={connexionMicrosoft}
-                  className="flex w-full items-center justify-center gap-3 rounded-xl border border-orange-300 bg-white px-6 py-3.5 font-semibold text-stone-800 transition hover:bg-orange-50"
+                  className="flex min-h-12 w-full items-center justify-center gap-3 rounded-md border border-bordure-forte bg-surface px-6 py-3 font-semibold text-texte transition hover:bg-surface-2"
                 >
                   <LogoMicrosoft /> Se connecter avec Microsoft 365
                 </button>
               </>
             )}
 
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-4 text-sm text-stone-600">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-bordure pt-5 text-sm text-texte-3">
               <span className="flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-orange-600" /> Connexion sécurisée (HTTPS)
+                <ShieldCheck className="h-4 w-4 text-succes-texte" aria-hidden="true" /> Connexion sécurisée (HTTPS)
               </span>
-              <span className="h-4 w-px bg-stone-300" />
-              <button type="button" onClick={() => setAide(aide === 'aide' ? null : 'aide')} className="flex items-center gap-1.5 hover:text-stone-900">
-                <HelpCircle className="h-4 w-4" /> Besoin d'aide ?
+              <button type="button" onClick={() => setAide(aide === 'aide' ? null : 'aide')} aria-expanded={aide === 'aide'}
+                className="flex min-h-10 items-center gap-1.5 hover:text-texte">
+                <HelpCircle className="h-4 w-4" aria-hidden="true" /> Besoin d'aide ?
               </button>
             </div>
             {aide === 'aide' && (
-              <p className="mt-4 rounded-xl bg-stone-50 p-3 text-center text-sm text-stone-600">
+              <p className="mt-3 rounded-lg bg-surface-2 p-3 text-center text-sm text-texte-2">
                 Les comptes sont créés par l'administrateur de la plateforme. En cas de problème d'accès,
                 contactez-le.
               </p>
             )}
             <TelechargementAndroid />
           </div>
-        </section>
-      </div>
+          <p className="mt-4 text-center font-mono text-xs text-texte-3 lg:hidden" title={version.detail}>v{version.court}</p>
+        </div>
+      </section>
     </div>
   );
 };

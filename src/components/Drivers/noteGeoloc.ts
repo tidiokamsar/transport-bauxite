@@ -31,6 +31,12 @@ export const lireVersionEnVigueur = async (): Promise<string | null> => {
   return typeof v === 'string' && v.trim() ? v.trim() : null;
 };
 
+/** Note exigee pour ouvrir un service sur tablette (D-151, facultative depuis D-212) ; null si illisible. */
+export const lireNoteExigee = async (): Promise<boolean | null> => {
+  const { data, error } = await supabase.rpc('geoloc_note_exigee');
+  return error ? null : Boolean(data);
+};
+
 /** Note active la plus recente d'un chauffeur (non annulee). */
 export const noteActive = (notes: NoteGeoloc[], driverId: string): NoteGeoloc | null =>
   notes.filter((n) => n.driver_id === driverId && !n.annulee_le)

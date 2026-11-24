@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Inbox } from 'lucide-react';
 import { Badge, type TeinteStatut } from './Badge';
 
 // Briques d'interface de la charte SIGTB (maquettes du 2026-11-09 ; tokens
@@ -15,10 +16,10 @@ export const Panneau = ({
   children: ReactNode;
   className?: string;
 }) => (
-  <section className={`min-w-0 rounded-2xl border border-bordure bg-surface p-4 shadow-carte sm:p-5 ${className}`}>
+  <section className={`min-w-0 rounded-xl border border-bordure bg-surface p-4 shadow-carte sm:p-5 ${className}`}>
     {(titre || action) && (
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        {titre && <h2 className="text-lg font-bold text-texte">{titre}</h2>}
+        {titre && <h2 className="text-base font-semibold tracking-tight text-texte">{titre}</h2>}
         {action}
       </header>
     )}
@@ -55,7 +56,10 @@ export const BandeauNonRepris = ({ children }: { children: ReactNode }) => (
 
 /** Etat vide : dit pourquoi ; `action` propose ce qui le resout (D-078). */
 export const SansDonnees = ({ message = 'Sans données', detail, action }: { message?: string; detail?: string; action?: ReactNode }) => (
-  <div className="flex h-full min-h-[120px] flex-col items-center justify-center rounded-xl border border-dashed border-bordure-forte bg-surface-2/60 p-6 text-center">
+  <div className="flex h-full min-h-[120px] flex-col items-center justify-center rounded-lg border border-dashed border-bordure-forte bg-surface-2/60 p-6 text-center">
+    <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-texte-3 ring-1 ring-bordure" aria-hidden="true">
+      <Inbox className="h-4 w-4" />
+    </span>
     <p className="text-sm font-semibold text-texte-2">{message}</p>
     {detail && <p className="mt-1 max-w-sm text-xs text-texte-3">{detail}</p>}
     {action && <div className="mt-3 text-sm">{action}</div>}

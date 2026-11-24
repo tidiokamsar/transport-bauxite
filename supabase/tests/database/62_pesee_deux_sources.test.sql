@@ -145,7 +145,7 @@ SELECT throws_ok($$SELECT public.importer_releve_cbg_v2('CBG-D810-ERR', '2001-10
 SELECT throws_ok($$SELECT public.importer_releve_cbg_v2('CBG-D810-ERR', '2001-10-01', '2001-10-31', '00000000-0000-4000-d810-0000000000a2', 'x.csv',
   'pas-une-empreinte', '[{"ticket":"K810-1","date":"2001-10-03","net":"40"}]')$$, '22023', NULL, 'import refuse sans empreinte SHA-256');
 CREATE TEMP TABLE imp AS SELECT public.importer_releve_cbg_v2('CBG-D810-10', '2001-10-01', '2001-10-31', '00000000-0000-4000-d810-0000000000a2',
-  'releve-octobre.csv', repeat('a', 64),
+  'releve-octobre.csv', encode(sha256('d810-a'::bytea), 'hex'),
   '[{"ticket":"K810-1","date":"2001-10-03","immatriculation":"KG 0001 A","brut":"60","tare":"20"},
     {"ticket":"K810-2","date":"2001-10-03","immatriculation":"KG-0002-A","net":"43"},
     {"ticket":"K810-3","date":"2001-10-04","immatriculation":"KG-0002-A","net":"40.2"},
@@ -159,10 +159,10 @@ CREATE TEMP TABLE imp AS SELECT public.importer_releve_cbg_v2('CBG-D810-10', '20
 GRANT SELECT ON imp TO authenticated;
 SELECT is((SELECT (rapport ->> 'acceptees', rapport ->> 'rejetees', rapport ->> 'doublons_inter_releves')::text FROM imp), '(9,1,0)',
   'rapport d''import : lignes acceptees, rejetees, doublons');
-SELECT ok((SELECT empreinte_sha256 = repeat('a', 64) AND lignes_rejetees @> '[{"motif":"Ligne vide"}]' AND piece_id IS NULL
+SELECT ok((SELECT empreinte_sha256 = encode(sha256('d810-a'::bytea), 'hex') AND lignes_rejetees @> '[{"motif":"Ligne vide"}]' AND piece_id IS NULL
   FROM public.releves_cbg WHERE reference = 'CBG-D810-10'), 'empreinte et lignes rejetees conservees, piece a venir');
 SELECT throws_ok($$SELECT public.importer_releve_cbg_v2('CBG-D810-10-BIS', '2001-10-01', '2001-10-31', '00000000-0000-4000-d810-0000000000a2',
-  'copie.csv', repeat('a', 64), '[{"ticket":"K810-1","date":"2001-10-03","net":"40"}]')$$, '23505', NULL, 'meme fichier : re-import refuse');
+  'copie.csv', encode(sha256('d810-a'::bytea), 'hex'), '[{"ticket":"K810-1","date":"2001-10-03","net":"40"}]')$$, '23505', NULL, 'meme fichier : re-import refuse');
 SELECT throws_ok($$UPDATE public.releves_cbg_lignes SET net = 1 WHERE ticket = 'K810-2'$$, '42501', NULL, 'valeur officielle CBG non modifiable');
 
 -- Rapprochement : plusieurs constats par ligne, aucune cascade
@@ -192,7 +192,7 @@ SELECT is((SELECT count(*)::int FROM public.anomalies_pesee WHERE releve_id = (S
 
 -- Doublon inter-releves et annulation motivee
 CREATE TEMP TABLE imp2 AS SELECT public.importer_releve_cbg_v2('CBG-D810-10-B', '2001-10-03', '2001-10-03', '00000000-0000-4000-d810-0000000000a2',
-  'complement.csv', repeat('b', 64), '[{"ticket":"K810-2","date":"2001-10-03","immatriculation":"KG-0002-A","net":"43"}]') AS rapport;
+  'complement.csv', encode(sha256('d810-b'::bytea), 'hex'), '[{"ticket":"K810-2","date":"2001-10-03","immatriculation":"KG-0002-A","net":"43"}]') AS rapport;
 GRANT SELECT ON imp2 TO authenticated;
 SELECT is((SELECT (rapport ->> 'doublons_inter_releves')::int FROM imp2), 1, 'ticket deja present dans un autre releve : marque, pas rejete');
 SELECT throws_ok($$SELECT public.annuler_releve_cbg((SELECT (rapport ->> 'releve_id')::uuid FROM imp2), 'Releve en double')$$, '42501', NULL,
@@ -212,7 +212,7 @@ RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-d810-000000000001');
 SET LOCAL ROLE authenticated;
 SELECT lives_ok($$SELECT public.importer_releve_cbg_v2('CBG-D810-10-C', '2001-10-03', '2001-10-03', '00000000-0000-4000-d810-0000000000a2',
-  'complement.csv', repeat('b', 64), '[{"ticket":"K810-2","date":"2001-10-03","net":"43"}]')$$, 'apres annulation, le fichier se reimporte');
+  'complement.csv', encode(sha256('d810-b'::bytea), 'hex'), '[{"ticket":"K810-2","date":"2001-10-03","net":"43"}]')$$, 'apres annulation, le fichier se reimporte');
 RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-d810-000000000002');
 SET LOCAL ROLE authenticated;
@@ -290,7 +290,7 @@ RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-d810-000000000001');
 SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE imp3 AS SELECT public.importer_releve_cbg_v2('CBG-D810-10-D', '2001-10-03', '2001-10-05', '00000000-0000-4000-d810-0000000000a2',
-  'contradictoire.csv', repeat('c', 64), '[{"ticket":"K810-1","date":"2001-10-03","net":"41"},{"ticket":"K810-Z","date":"2001-10-05","net":"0"}]') AS rapport;
+  'contradictoire.csv', encode(sha256('d810-c'::bytea), 'hex'), '[{"ticket":"K810-1","date":"2001-10-03","net":"41"},{"ticket":"K810-Z","date":"2001-10-05","net":"0"}]') AS rapport;
 GRANT SELECT ON imp3 TO authenticated;
 SELECT is((SELECT (rapport ->> 'incompletes')::int FROM imp3), 1, 'poids nul : ligne incomplete');
 RESET ROLE;
