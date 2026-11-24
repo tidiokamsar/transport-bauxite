@@ -3,7 +3,7 @@
 Date : 2026-11-24 (UTC). Branche `fix/revue-d251-d253`. Perimetre reduit sur
 ordre du proprietaire (budget) : I1, I2, I3 seulement ; M1 a M4 non traites.
 
-Migration : `supabase/migrations/20261228090000_corrections_revue_d251_d253.sql`
+Migration : `supabase/migrations/20261228100000_corrections_revue_d251_d253.sql`
 (CREATE OR REPLACE, memes signatures, memes droits).
 
 | Constat | Correction |
