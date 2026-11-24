@@ -122,7 +122,7 @@ export const DetailPaiement = ({ id }: { id: string }) => {
             peutGenerer={peutOrdonner}
             condition={['approuve', 'execute'].includes(p.statut) ? null : "L'ordre de paiement se génère sur un bon à payer approuvé (ou exécuté), rapproché de sa facture contrôlée ou de sa commande reçue."} />
         ) },
-        { id: 'pieces', libelle: 'Pièces jointes', contenu: <OngletPieces objetType={null} objetId={id} peutDeposer={false} libelleObjet="un paiement fournisseur" /> },
+        { id: 'pieces', libelle: 'Pièces jointes', contenu: <OngletPieces objetType="paiement_fournisseur" objetId={id} peutDeposer={droits.saisir} libelleObjet="ce paiement fournisseur" /> },
       ]}
     />
   );
