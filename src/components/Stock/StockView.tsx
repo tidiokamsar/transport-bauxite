@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BookmarkPlus, Plus, Printer, RefreshCw, ScanLine, Warehouse } from 'lucide-react';
+import { BookmarkPlus, Plus, Printer, QrCode, RefreshCw, ScanLine, Warehouse } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatNombre } from '../Dashboard/indicateurs';
@@ -25,6 +25,9 @@ import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { ImpressionFicheStock } from './ImpressionFicheStock';
 import { TEXTE_FICHES_MAGASIN, routeImpressionFicheStock } from './typesFichesStock';
 import { MentionFiche } from '../Fiches/socle/RenvoiFiche';
+import { EtiquettesStock } from './EtiquettesStock';
+import { BoutonScanner } from '../Scan/Scanner';
+import { routeEtiquettesArticles } from '../Scan/codesScan';
 
 // Registre des stocks magasin (D-044, D-067) au standard des pages (D-090) :
 // listes des articles, mouvements, reservations et depots (onglets), lots et
@@ -44,6 +47,10 @@ export const StockView = () => {
   }
   if (route.mode === 'action' && route.id === 'fiche' && route.action === 'imprimer') {
     return <ImpressionFicheStock typeInitial={route.requete.type ?? ''} />;
+  }
+  // D-219 : etiquettes QR des articles (#/stock/etiquettes/imprimer, ?article=<id> pour une seule).
+  if (route.mode === 'action' && route.id === 'etiquettes' && route.action === 'imprimer') {
+    return <EtiquettesStock article={route.requete.article || undefined} />;
   }
   const cible = lireIdRouteStock(route.id ?? '');
   if (!cible) return <SansDonnees message="Fiche introuvable" detail="Adresse de fiche inconnue dans le registre des stocks." />;
@@ -235,6 +242,8 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
     <>
       {peutEcrire && <a href={routeImpressionFicheStock()} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-3 py-2 text-sm font-bold text-white shadow"><Printer className="h-4 w-4" /> Imprimer une fiche</a>}
       <a href={routeSaisieFiche(VUE_STOCK)} className={BOUTON}><ScanLine className="h-4 w-4" /> Saisir une fiche</a>
+      <BoutonScanner contexte="article" />
+      <a href={routeEtiquettesArticles()} className={BOUTON}><QrCode className="h-4 w-4" /> Étiquettes QR</a>
       {peutEcrire && <>
       <a href={saisie('reservation')} className={BOUTON}><BookmarkPlus className="h-4 w-4" /> Réserver</a>
       <a href={saisie('article')} className={BOUTON}><Plus className="h-4 w-4" /> Article</a>

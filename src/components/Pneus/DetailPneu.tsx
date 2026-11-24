@@ -7,6 +7,7 @@ import { ListePieces } from '../ui/PiecesJointes';
 import { Provenance, Puce } from '../ui/Panneau';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { adresseCanonique, routeModifier } from '../ui/routeur';
+import { routeEtiquettesPneus } from '../Scan/codesScan';
 import { MOTIF_ANNULATION_RECEPTION, TYPES_OPERATION, etatAffiche, texteKm, type EtatPneu } from './pneus';
 import {
   CATEGORIES_COUT, COLONNES_INTERVENTION, DECISIONS_REMISE, LIBELLE_GRAVITE, MODULE_PNEUS, NATURES_INSPECTION, RECOMMANDATIONS,
@@ -87,6 +88,8 @@ export const DetailPneu = ({ id }: { id: string }) => {
     a('proposer-immobilisation', 'Proposer une immobilisation', w && etat === 'active' && !proposition, 'danger'),
     a('decider-immobilisation', 'Décider l\'immobilisation', droits.decisionImmobilisation && Boolean(proposition), 'danger'),
     a('reformer', 'Réformer', w && (etat === 'stored' || etat === 'damaged'), 'danger'),
+    // D-219 : etiquette QR unitaire (lecture seule, aucune ecriture).
+    { id: 'etiquette-qr', libelle: 'Imprimer l\'étiquette QR', visible: Boolean(t) && !annule, vers: routeEtiquettesPneus(id) },
     { id: 'corriger', libelle: 'Corriger', visible: w && etat !== 'retired', vers: routeModifier(VUE_PNEUS, id) },
   ];
 
