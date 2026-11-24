@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { DeclarerProbleme } from './DeclarerProbleme';
 import { supabase } from '../../lib/supabase';
 import { CarteCommune } from '../Carte/CarteCommune';
 import { COULEURS_DEFAUT, formaterHeure, type PositionCamion } from '../Carte/carte';
@@ -7,7 +10,7 @@ import { Informations, OngletPieces, PageDetail } from '../ui/PageDetail';
 import { PageListe } from '../ui/PageListe';
 import { Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { lire, trouver, type Lecture } from '../ui/lecture';
-import { adresseCanonique, routeDetail, useRoute } from '../ui/routeur';
+import { adresseCanonique, routeDetail, routeNouveau, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import type { DefinitionServeur } from '../ui/listeServeur';
 import { requetePaginee } from '../ui/requeteListe';
@@ -58,6 +61,7 @@ interface Evenement {
   condition_levee_le: string | null;
   motif_levee: string | null;
   nb_pieces: number;
+  auteur: string | null;
 }
 
 interface LigneJournal { id: string; action: string; motif: string | null; auteur: string | null; le: string; apres: Record<string, unknown> | null }
@@ -76,7 +80,7 @@ const GRAVITES: Record<string, { libelle: string; teinte: TeintePuce }> = {
   information: { libelle: 'Information', teinte: 'gris' },
 };
 const SOURCES: Record<string, string> = {
-  chauffeur: 'Chauffeur (tablette)', gps: 'GPS', dispatch: 'Dispatch', voyage: 'Voyage', maintenance: 'Maintenance',
+  chauffeur: 'Chauffeur (tablette ou téléphone)', gps: 'GPS', dispatch: 'Dispatch', voyage: 'Voyage', maintenance: 'Maintenance',
   hse: 'HSE', georeperage: 'Géorepérage', systeme: 'Système',
 };
 const ACTIONS: Record<string, string> = {
@@ -89,6 +93,7 @@ const COLONNES = '*';
 
 export const EvenementsTerrainView = () => {
   const route = useRoute();
+  if (route.vue === VUE_EVENEMENTS && route.mode === 'nouveau') return <DeclarerProbleme vue={VUE_EVENEMENTS} />;
   if (route.vue === VUE_EVENEMENTS && route.mode === 'detail' && route.id) return <DetailEvenement id={route.id} />;
   return <ListeEvenements />;
 };
@@ -191,6 +196,11 @@ const ListeEvenements = () => {
       cle={(e) => e.id}
       libelleOuverture={(e) => `Fiche ${e.type_libelle} ${e.immatriculation ?? ''}`}
       synthese={synthese}
+      actions={(
+        <a href={routeNouveau(VUE_EVENEMENTS)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
+          <Plus className="h-4 w-4" /> Déclarer un problème
+        </a>
+      )}
       nomExport="evenements-terrain"
       vide={{ message: 'Aucun événement', detail: 'Aucune déclaration de tablette ni détection GPS dans votre périmètre.' }}
       onActualiser={charger}
@@ -200,6 +210,7 @@ const ListeEvenements = () => {
 };
 
 const DetailEvenement = ({ id }: { id: string }) => {
+  const { user } = useAuth();
   const [lecture, setLecture] = useState<Lecture<Evenement>>({ lignes: null, erreur: '' });
   const [journal, setJournal] = useState<Lecture<LigneJournal>>({ lignes: null, erreur: '' });
 
@@ -280,7 +291,8 @@ const DetailEvenement = ({ id }: { id: string }) => {
               : 'La source n\'a pas joint de position récente ; aucune position n\'est estimée.'} />
         ) },
         { id: 'photos', libelle: 'Photos', compte: e.nb_pieces, contenu: (
-          <OngletPieces objetType="evenement_operationnel" objetId={e.id} peutDeposer={false} libelleObjet="cet événement" />
+          <OngletPieces objetType="evenement_operationnel" objetId={e.id} libelleObjet="cet événement"
+            peutDeposer={Boolean(user && e.auteur === user.id && e.statut === 'a_qualifier')} />
         ) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={journal.erreur} source="evenements_operationnels_journal (append-only)" />
