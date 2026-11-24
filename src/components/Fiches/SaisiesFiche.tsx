@@ -12,7 +12,7 @@ import { naviguer, poserAnnonce, routeDetail, routeListe, useRoute } from '../ui
 import { FicheImprimable, type ContexteImpression } from './FicheImprimable';
 import type { Fiche } from './fiches';
 import {
-  VUE_FICHES, depuisBrouillon, erreursCarburant, erreursPointage, idsDuLot, motifImpressionRequis, nombreSaisi,
+  VUE_FICHES, argsCarburant, argsPointage, depuisBrouillon, erreursCarburant, erreursPointage, idsDuLot, motifImpressionRequis,
   type SaisieCarburant, type SaisiePointage,
 } from './cycleFiche';
 
@@ -49,13 +49,79 @@ export const BoutonBrouillon = ({ fiche, cle, valeurs }: { fiche: FicheSaisie; c
   );
 };
 
+export type Engin = { id: string; registration: string; site_id: string | null };
+
 const useEngins = (siteId: string) => {
-  const [engins, setEngins] = useState<{ id: string; registration: string; site_id: string | null }[]>([]);
+  const [engins, setEngins] = useState<Engin[]>([]);
   useEffect(() => {
     supabase.from('vehicles').select('id, registration, site_id').order('registration')
-      .then(({ data }) => setEngins(((data ?? []) as { id: string; registration: string; site_id: string | null }[]).filter((e) => e.site_id === null || e.site_id === siteId)));
+      .then(({ data }) => setEngins(((data ?? []) as Engin[]).filter((e) => e.site_id === null || e.site_id === siteId)));
   }, [siteId]);
   return engins;
+};
+
+type Poser<S> = <K extends keyof S>(cle: K, valeur: S[K]) => void;
+
+/**
+ * Champs du pointage (FP), communs au formulaire d'origine et a la correction
+ * d'une saisie refusee depuis la page des saisies hors connexion (D-210).
+ */
+export const ChampsPointage = ({ valeurs, poser, erreurs, engins, enginFige }: {
+  valeurs: SaisiePointage; poser: Poser<SaisiePointage>; erreurs: Record<string, string>; engins: Engin[]; enginFige: boolean;
+}) => {
+  const champ = (cle: keyof SaisiePointage, libelle: string, type = 'text') => (
+    <ChampPage libelle={libelle} erreur={erreurs[cle]}><input type={type} value={valeurs[cle]} onChange={(e) => poser(cle, e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
+  );
+  return (
+    <>
+      <ChampPage libelle="Engin *" erreur={erreurs.vehicle_id}>
+        <select value={valeurs.vehicle_id} onChange={(e) => poser('vehicle_id', e.target.value)} disabled={enginFige} className={CHAMP_FENETRE}>
+          <option value="">Choisir</option>
+          {engins.map((e) => <option key={e.id} value={e.id}>{e.registration}</option>)}
+        </select>
+      </ChampPage>
+      {champ('operateur', 'Opérateur')}
+      {champ('index_debut', 'Horamètre début *')}
+      {champ('index_fin', 'Horamètre fin *')}
+      {champ('heures_productives', 'Heures productives')}
+      {champ('periode_debut', 'Début de période', 'datetime-local')}
+      {champ('periode_fin', 'Fin de période', 'datetime-local')}
+      {champ('observations', 'Observations')}
+      {champ('motif', 'Motif de correction (pointage déjà saisi)')}
+    </>
+  );
+};
+
+/** Champs d'une distribution de carburant (FC), communs au formulaire d'origine et a la correction (D-210). */
+export const ChampsCarburant = ({ valeurs, poser, erreurs, engins, correction }: {
+  valeurs: SaisieCarburant; poser: Poser<SaisieCarburant>; erreurs: Record<string, string>; engins: Engin[]; correction: boolean;
+}) => {
+  const champ = (cle: Exclude<keyof SaisieCarburant, 'destinataire_confirme'>, libelle: string, type = 'text') => (
+    <ChampPage libelle={libelle} erreur={erreurs[cle]}><input type={type} value={valeurs[cle]} onChange={(e) => poser(cle, e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
+  );
+  return (
+    <>
+      {champ('rang', 'Numéro de ligne *', 'number')}
+      <ChampPage libelle="Engin destinataire *" erreur={erreurs.vehicle_id}>
+        <select value={valeurs.vehicle_id} onChange={(e) => poser('vehicle_id', e.target.value)} className={CHAMP_FENETRE}>
+          <option value="">Choisir</option>
+          {engins.map((e) => <option key={e.id} value={e.id}>{e.registration}</option>)}
+        </select>
+      </ChampPage>
+      {champ('distribue_le', 'Date et heure *', 'datetime-local')}
+      {champ('litres', 'Litres *')}
+      {champ('index_pompe_debut', 'Index pompe début')}
+      {champ('index_pompe_fin', 'Index pompe fin')}
+      {champ('compteur_km', 'Compteur (km)')}
+      {champ('horametre', 'Horamètre')}
+      {champ('destinataire_nom', 'Nom du destinataire')}
+      <ChampPage libelle="Destinataire">
+        <span className="flex items-center gap-2"><input type="checkbox" checked={valeurs.destinataire_confirme} onChange={(e) => poser('destinataire_confirme', e.target.checked)} /> Réception confirmée par le destinataire</span>
+      </ChampPage>
+      {champ('observations', 'Observations')}
+      {correction && champ('motif', 'Motif de correction *')}
+    </>
+  );
 };
 
 const VIDE_FP: SaisiePointage = { vehicle_id: '', index_debut: '', index_fin: '', heures_productives: '', periode_debut: '', periode_fin: '', operateur: '', observations: '', motif: '' };
@@ -66,41 +132,19 @@ export const SaisiePointagePage = ({ fiche }: { fiche: FicheSaisie }) => {
   const { valeurs, poser, modifie } = useSaisie(initial);
   const engins = useEngins(fiche.site_id);
   const erreurs = erreursPointage(valeurs);
-  const champ = (cle: keyof SaisiePointage, libelle: string, type = 'text') => (
-    <ChampPage libelle={libelle} erreur={erreurs[cle]}><input type={type} value={valeurs[cle]} onChange={(e) => poser(cle, e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
-  );
   return (
     <PageFormulaire vue={VUE_FICHES} module={MODULE} titre={`Saisir un pointage de la fiche ${fiche.numero}`} reference={fiche.numero} id={fiche.id}
       description="Heures moteur (horamètre) et heures productives sont distinctes. Un pointage déjà saisi se corrige avec un motif, tracé au journal de la fiche."
       modifie={modifie} erreurs={Object.values(erreurs)} libelleSoumettre="Enregistrer le pointage" fonctionHorsLigne="saisir_pointage_fiche"
       onSoumettre={async () => {
-        const { error, file, clientId } = await saisirHorsLigne('saisir_pointage_fiche', {
-          p_fiche_id: fiche.id, p_vehicle_id: valeurs.vehicle_id, p_index_debut: nombreSaisi(valeurs.index_debut), p_index_fin: nombreSaisi(valeurs.index_fin),
-          p_heures_productives: nombreSaisi(valeurs.heures_productives),
-          p_periode_debut: valeurs.periode_debut ? new Date(valeurs.periode_debut).toISOString() : null,
-          p_periode_fin: valeurs.periode_fin ? new Date(valeurs.periode_fin).toISOString() : null,
-          p_operateur: valeurs.operateur.trim() || null, p_observations: valeurs.observations.trim() || null, p_motif_correction: valeurs.motif.trim() || null,
-        });
+        const { error, file, clientId } = await saisirHorsLigne('saisir_pointage_fiche', argsPointage(fiche.id, valeurs));
         if (file) return { erreur: messageFile(clientId) };
         if (error) return { erreur: error.message };
         poserAnnonce('Pointage enregistré.');
         return { vers: routeDetail(VUE_FICHES, fiche.id) };
       }}>
       <SectionFormulaire titre="Pointage">
-        <ChampPage libelle="Engin *" erreur={erreurs.vehicle_id}>
-          <select value={valeurs.vehicle_id} onChange={(e) => poser('vehicle_id', e.target.value)} disabled={!!fiche.vehicle_id} className={CHAMP_FENETRE}>
-            <option value="">Choisir</option>
-            {engins.map((e) => <option key={e.id} value={e.id}>{e.registration}</option>)}
-          </select>
-        </ChampPage>
-        {champ('operateur', 'Opérateur')}
-        {champ('index_debut', 'Horamètre début *')}
-        {champ('index_fin', 'Horamètre fin *')}
-        {champ('heures_productives', 'Heures productives')}
-        {champ('periode_debut', 'Début de période', 'datetime-local')}
-        {champ('periode_fin', 'Fin de période', 'datetime-local')}
-        {champ('observations', 'Observations')}
-        {champ('motif', 'Motif de correction (pointage déjà saisi)')}
+        <ChampsPointage valeurs={valeurs} poser={poser} erreurs={erreurs} engins={engins} enginFige={!!fiche.vehicle_id} />
         <BoutonBrouillon fiche={fiche} cle="pointage" valeurs={valeurs} />
       </SectionFormulaire>
     </PageFormulaire>
@@ -119,46 +163,20 @@ export const SaisieCarburantPage = ({ fiche }: { fiche: FicheSaisie }) => {
   }, [fiche.id]);
   const correction = rangs.includes(Number(valeurs.rang));
   const erreurs = erreursCarburant(valeurs, correction);
-  const champ = (cle: Exclude<keyof SaisieCarburant, 'destinataire_confirme'>, libelle: string, type = 'text') => (
-    <ChampPage libelle={libelle} erreur={erreurs[cle]}><input type={type} value={valeurs[cle]} onChange={(e) => poser(cle, e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
-  );
   return (
     <PageFormulaire vue={VUE_FICHES} module={MODULE} titre={`Saisir une distribution de la fiche ${fiche.numero}`} reference={fiche.numero} id={fiche.id}
       description="La sortie de stock n'est écrite qu'à la validation de la fiche, une seule fois (D-089). La cuve est celle de la fiche."
       modifie={modifie} erreurs={Object.values(erreurs)} libelleSoumettre={correction ? 'Corriger la distribution' : 'Enregistrer la distribution'}
       fonctionHorsLigne="saisir_ligne_carburant"
       onSoumettre={async () => {
-        const ligne: Record<string, unknown> = { vehicle_id: valeurs.vehicle_id, litres: nombreSaisi(valeurs.litres), distribue_le: new Date(valeurs.distribue_le).toISOString(),
-          destinataire_confirme: valeurs.destinataire_confirme };
-        (['index_pompe_debut', 'index_pompe_fin', 'compteur_km', 'horametre'] as const).forEach((k) => { if (valeurs[k] !== '') ligne[k] = nombreSaisi(valeurs[k]); });
-        if (valeurs.destinataire_nom.trim()) ligne.destinataire_nom = valeurs.destinataire_nom.trim();
-        if (valeurs.observations.trim()) ligne.observations = valeurs.observations.trim();
-        const { error, file, clientId } = await saisirHorsLigne('saisir_ligne_carburant', { p_fiche_id: fiche.id, p_rang: Number(valeurs.rang), p_ligne: ligne, p_motif_correction: correction ? valeurs.motif.trim() : null });
+        const { error, file, clientId } = await saisirHorsLigne('saisir_ligne_carburant', argsCarburant(fiche.id, valeurs, correction));
         if (file) return { erreur: messageFile(clientId) };
         if (error) return { erreur: error.message };
         poserAnnonce('Distribution enregistrée.');
         return { vers: routeDetail(VUE_FICHES, fiche.id) };
       }}>
       <SectionFormulaire titre="Distribution">
-        {champ('rang', 'Numéro de ligne *', 'number')}
-        <ChampPage libelle="Engin destinataire *" erreur={erreurs.vehicle_id}>
-          <select value={valeurs.vehicle_id} onChange={(e) => poser('vehicle_id', e.target.value)} className={CHAMP_FENETRE}>
-            <option value="">Choisir</option>
-            {engins.map((e) => <option key={e.id} value={e.id}>{e.registration}</option>)}
-          </select>
-        </ChampPage>
-        {champ('distribue_le', 'Date et heure *', 'datetime-local')}
-        {champ('litres', 'Litres *')}
-        {champ('index_pompe_debut', 'Index pompe début')}
-        {champ('index_pompe_fin', 'Index pompe fin')}
-        {champ('compteur_km', 'Compteur (km)')}
-        {champ('horametre', 'Horamètre')}
-        {champ('destinataire_nom', 'Nom du destinataire')}
-        <ChampPage libelle="Destinataire">
-          <span className="flex items-center gap-2"><input type="checkbox" checked={valeurs.destinataire_confirme} onChange={(e) => poser('destinataire_confirme', e.target.checked)} /> Réception confirmée par le destinataire</span>
-        </ChampPage>
-        {champ('observations', 'Observations')}
-        {correction && champ('motif', 'Motif de correction *')}
+        <ChampsCarburant valeurs={valeurs} poser={poser} erreurs={erreurs} engins={engins} correction={correction} />
         <BoutonBrouillon fiche={fiche} cle="carburant" valeurs={valeurs} />
       </SectionFormulaire>
     </PageFormulaire>

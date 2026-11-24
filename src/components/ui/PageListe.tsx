@@ -13,7 +13,7 @@ import {
 import { memoriserRequeteListe, naviguer, routeDetail, useRoute } from './routeur';
 import { Chargement, MessageErreur } from './Etats';
 import { classesBouton } from './classesBouton';
-import { useCopieLecture } from './horsConnexion';
+import { useCopieLecture, type ContexteCopie } from './horsConnexion';
 import { formaterDateCopie } from '../../lib/copiesLecture';
 
 // Liste standard d'un module (D-090, bibliotheque D-077 « DataTable ») :
@@ -67,6 +67,12 @@ export interface PageListeProps<T> {
   vide: { message: string; detail?: string };
   provenance?: ReactNode;
   onActualiser?: () => void;
+  /**
+   * Contexte de la liste (date, site choisi...) quand elle en depend (D-210) :
+   * la copie de lecture n'est gardee et relue que pour ce contexte, et son
+   * libelle est affiche avec elle.
+   */
+  contexteCopie?: ContexteCopie;
 }
 
 export interface SourceServeur<T> {
@@ -142,9 +148,10 @@ const INTERACTIF = 'button, a, input, select, textarea, label, summary';
 export const PageListe = <T,>({
   vue, titre, sousTitre, lignes: lignesModule = null, limite = LIMITE_SERVEUR, serveur, erreur: erreurModule, colonnes, filtres: filtresModule = [],
   recherche, placeholderRecherche = 'Rechercher', cle, libelleOuverture, ouvrir, actions, actionsGroupees, synthese, nomExport, vide, provenance, onActualiser,
+  contexteCopie,
 }: PageListeProps<T>) => {
-  // Hors connexion, liste non lue : derniere copie locale datee (T6-05, referentiels seulement).
-  const copie = useCopieLecture(vue, serveur ? undefined : lignesModule);
+  // Hors connexion, liste non lue : derniere copie locale datee (T6-05, D-210 : listes de la doc 22 section 8.2).
+  const copie = useCopieLecture(vue, serveur ? undefined : lignesModule, contexteCopie);
   const lignesClient = copie ? copie.lignes : lignesModule;
   const route = useRoute();
   const etat = etatDepuisRequete(route.vue === vue && route.mode === 'liste' ? route.requete : {});
@@ -238,7 +245,7 @@ export const PageListe = <T,>({
       {erreur && <MessageErreur>{erreur}</MessageErreur>}
       {copie && (
         <p role="status" data-testid="copie-lecture" className="rounded-lg bg-attention-doux p-3 text-sm font-medium text-attention-texte">
-          Hors connexion, données du {formaterDateCopie(copie.copieLe)} : copie locale de cette liste, elle n'est pas actualisée.
+          Hors connexion, données du {formaterDateCopie(copie.copieLe)} : copie locale de cette liste{copie.libelleContexte ? ` (${copie.libelleContexte})` : ''}, elle n'est pas actualisée. Ce n'est pas un affichage en direct.
         </p>
       )}
       {avisLimite && <p role="status" className="rounded-lg bg-attention-doux p-3 text-sm font-medium text-attention-texte">{avisLimite}</p>}

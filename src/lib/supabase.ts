@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { ENTETE_VERSION, VERSION_PWA } from './versionApplication';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -51,8 +52,11 @@ const stockageSession = {
   },
 };
 
+// Version de la PWA dans chaque requete (D-210) : controlee par les portes de
+// synchronisation contre la version minimale fixee par l'administrateur.
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: { storage: stockageSession, persistSession: true },
+  global: { headers: { [ENTETE_VERSION]: VERSION_PWA } },
 });
 
 export type UserRole =

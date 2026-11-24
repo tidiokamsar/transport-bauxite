@@ -18,6 +18,7 @@
 import { supabase } from './supabase';
 import { FileHorsLigne } from './fileHorsLigne';
 import { copiesLecture } from './copiesLecture';
+import { PLATEFORME_PWA, VERSION_PWA, refusDepuisControle, refusDepuisErreur, signalerRefusVersion } from './versionApplication';
 import type { AccuseSync } from './accusesSync';
 import {
   magasinLocalStorage, magasinMemoire, ouvrirMagasinIndexedDb, reprendreFileLocalStorage, type MagasinFile,
@@ -25,7 +26,8 @@ import {
 
 export { interpreterAccuse, type AccuseSync, type DecisionAccuse } from './accusesSync';
 export {
-  ABANDON_PERMIS, LISTE_BLANCHE_INITIALE, type OfflineTransaction, type StatutFile, type DiagnosticFile, type ResultatAbandon,
+  ABANDON_PERMIS, CORRECTION_PERMISE, LISTE_BLANCHE_INITIALE, type OfflineTransaction, type StatutFile, type DiagnosticFile,
+  type ResultatAbandon, type ResultatCorrection,
 } from './fileHorsLigne';
 
 const CANAL = 'sigtb-file-hors-ligne';
@@ -64,7 +66,12 @@ export const offlineManager = new FileHorsLigne({
   magasin: navigateur ? ouvrirMagasin() : Promise.resolve(magasinMemoire()),
   envoyerLot: async (operations) => {
     const { data, error } = await supabase.rpc('synchroniser_saisies_mobile', { p_operations: operations });
-    if (error) throw new Error(error.message);
+    if (error) {
+      // Version refusee (D-210) : rien n'est traite, les saisies restent en file ; ecran bloquant.
+      const refus = refusDepuisErreur(error.message, error.hint);
+      if (refus) signalerRefusVersion(refus);
+      throw new Error(error.message);
+    }
     return Array.isArray(data) ? (data as AccuseSync[]) : [];
   },
   chargerListe: async () => {
@@ -150,4 +157,16 @@ export async function saisirHorsLigne(
 export function etatHorsLigne() {
   const s = offlineManager.getQueueStatus();
   return { enLigne: s.isOnline, fileActive: s.fileActive, enAttente: s.enAttente + s.envoye, aArbitrer: s.aArbitrer, refuse: s.refuse };
+}
+
+/**
+ * Controle de la version de la PWA contre la version minimale du serveur
+ * (D-210). Publie le refus (ecran bloquant) ou le leve si la version est
+ * acceptee ; sans reponse du serveur, rien ne change.
+ */
+export async function controlerVersionApplication(): Promise<void> {
+  const { data, error } = await supabase.rpc('verifier_version_application', { p_plateforme: PLATEFORME_PWA, p_version: VERSION_PWA });
+  if (error) return;
+  offlineManager.marquerContact();
+  signalerRefusVersion(refusDepuisControle(data));
 }

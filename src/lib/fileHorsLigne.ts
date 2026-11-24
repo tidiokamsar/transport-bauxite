@@ -13,6 +13,11 @@
  *   un conflit a arbitrer reste affiche jusqu'a son abandon par la personne ;
  * - abandon (T6-07) : jamais de suppression ; l'operation passe a l'etat
  *   « abandonne », n'est plus envoyee et reste tracee sur le poste ;
+ * - correction (D-210) : une operation refusee ou a arbitrer se corrige par
+ *   une NOUVELLE operation (nouvel identifiant client) qui porte le lien
+ *   `corrigeDe` vers l'originale, transmis au serveur (`corrige_client_id`) ;
+ *   l'originale garde ses valeurs et son motif, passe a l'etat « remplacee »
+ *   et reste tracee sur le poste ;
  * - TD-13 : chaque operation est rattachee au compte qui l'a saisie. Seul ce
  *   compte la voit et l'envoie ; a la deconnexion, la file est conservee sur
  *   le poste et repart a la prochaine connexion du meme compte.
@@ -26,13 +31,19 @@ import type { MagasinFile } from './stockageHorsLigne';
  * envoye : lot parti, accuse pas encore recu (renvoye tel quel si la reponse se perd).
  * refuse, a_arbitrer : accuse serveur, motif conserve.
  * abandonne : abandon explicite de la personne (T6-07) ; jamais envoyee, conservee pour la trace.
+ * remplacee : corrigee par une nouvelle saisie (D-210) ; jamais renvoyee, conservee pour la trace.
  */
-export type StatutFile = 'en_attente' | 'envoye' | 'refuse' | 'a_arbitrer' | 'abandonne';
+export type StatutFile = 'en_attente' | 'envoye' | 'refuse' | 'a_arbitrer' | 'abandonne' | 'remplacee';
 
 /** Etats dont l'abandon est permis : rien n'est parti, ou le serveur a deja repondu. */
 export const ABANDON_PERMIS: readonly StatutFile[] = ['en_attente', 'refuse', 'a_arbitrer'];
 
 export type ResultatAbandon = { ok: true } | { ok: false; motif: string };
+
+/** Etats dont la correction est permise : le serveur a repondu par un refus (D-210). */
+export const CORRECTION_PERMISE: readonly StatutFile[] = ['refuse', 'a_arbitrer'];
+
+export type ResultatCorrection = { ok: true; correction: OfflineTransaction } | { ok: false; motif: string };
 
 export interface OfflineTransaction {
   id: string;
@@ -50,6 +61,12 @@ export interface OfflineTransaction {
   statutAvantAbandon?: StatutFile;
   /** Compte (auth.uid) qui a saisi l'operation (TD-13). Absent : reprise d'une file anterieure, rattachee au premier compte connecte. */
   compte?: string;
+  /** Correction (D-210) : identifiant client de l'operation corrigee. */
+  corrigeDe?: string;
+  /** Operation corrigee (D-210) : identifiant client de sa correction, heure et etat au moment de la correction. */
+  remplaceePar?: string;
+  remplaceeLe?: number;
+  statutAvantRemplacement?: StatutFile;
 }
 
 /**
@@ -77,6 +94,8 @@ export interface OperationEnvoyee {
   fonction: string;
   args: Record<string, unknown>;
   capture_le: string;
+  /** Lien de correction (D-210), controle par le serveur. */
+  corrige_client_id?: string;
 }
 
 export interface DependancesFile {
@@ -185,9 +204,9 @@ export class FileHorsLigne {
     return this.compte ? this.toutes.filter((t) => t.compte === this.compte) : [];
   }
 
-  /** Operations du compte encore en cours (hors abandons, conserves pour la trace). */
+  /** Operations du compte encore en cours (hors abandons et saisies corrigees, conserves pour la trace). */
   private actives(): OfflineTransaction[] {
-    return this.miennes().filter((t) => t.status !== 'abandonne');
+    return this.miennes().filter((t) => t.status !== 'abandonne' && t.status !== 'remplacee');
   }
 
   private aEnvoyer(): OfflineTransaction[] {
@@ -297,6 +316,7 @@ export class FileHorsLigne {
       try {
         accuses = await this.deps.envoyerLot(lot.map((t) => ({
           client_id: t.clientId, fonction: t.fonction, args: t.args, capture_le: new Date(t.timestamp).toISOString(),
+          ...(t.corrigeDe ? { corrige_client_id: t.corrigeDe } : {}),
         })));
       } catch (e) {
         // Reponse perdue ou lot refuse en bloc : les operations restent
@@ -346,6 +366,7 @@ export class FileHorsLigne {
       refuse: n('refuse'),
       aArbitrer: n('a_arbitrer'),
       abandonnees: this.miennes().filter((t) => t.status === 'abandonne').length,
+      remplacees: this.miennes().filter((t) => t.status === 'remplacee').length,
       confirmeesSession: this.confirmeesSession,
       isOnline: this.enLigne,
       isSyncing: this.enEnvoi,
@@ -394,6 +415,50 @@ export class FileHorsLigne {
     t.abandonneLe = this.maintenant();
     await this.persister([t]);
     return { ok: true };
+  }
+
+  /** Operation du compte (abandons et saisies corrigees compris), ou null. */
+  public trouver(id: string): OfflineTransaction | null {
+    const t = this.miennes().find((x) => x.id === id);
+    return t ? { ...t, args: JSON.parse(JSON.stringify(t.args)) as Record<string, unknown> } : null;
+  }
+
+  /**
+   * Correction d'une operation refusee ou a arbitrer (D-210, doc 22 section
+   * 11) : nouvelle operation, nouvel identifiant client, meme fonction, lien
+   * `corrigeDe` vers l'originale. L'originale n'est jamais reecrite ni
+   * supprimee : ses valeurs et son motif restent, elle passe a l'etat
+   * « remplacee ». La correction est ecrite AVANT l'originale : une coupure
+   * entre les deux laisse l'originale refusee (corrigeable a nouveau, le
+   * serveur refuserait une seconde correction) et jamais une originale
+   * remplacee sans correction.
+   */
+  public async corriger(id: string, args: Record<string, unknown>): Promise<ResultatCorrection> {
+    await this.pret;
+    const t = this.miennes().find((x) => x.id === id);
+    if (!t) return { ok: false, motif: 'Saisie introuvable dans la file de ce compte.' };
+    if (!CORRECTION_PERMISE.includes(t.status)) {
+      return { ok: false, motif: t.status === 'remplacee'
+        ? 'Saisie déjà corrigée : corriger la saisie qui la remplace.'
+        : 'Seule une saisie refusée ou à arbitrer par le serveur se corrige.' };
+    }
+    if (!this.listeBlanche.has(t.fonction)) return { ok: false, motif: `Saisie hors ligne non autorisee : ${t.fonction}` };
+    if (this.enEnvoi) return { ok: false, motif: "Envoi en cours : reessayez a la fin de l'envoi." };
+    const clientId = this.nouvelId();
+    const correction: OfflineTransaction = {
+      id: clientId, clientId, timestamp: this.maintenant(), fonction: t.fonction, args: JSON.parse(JSON.stringify(args)) as Record<string, unknown>,
+      status: 'en_attente', retryCount: 0, compte: t.compte, corrigeDe: t.clientId,
+    };
+    const m = await this.deps.magasin;
+    await m.ecrire([correction]);
+    this.toutes.push(correction);
+    t.statutAvantRemplacement = t.status;
+    t.status = 'remplacee';
+    t.remplaceePar = clientId;
+    t.remplaceeLe = this.maintenant();
+    await this.persister([t]);
+    if (this.enLigne) void this.syncQueue();
+    return { ok: true, correction: { ...correction } };
   }
 
   public onConnectionChange(callback: (etat: EtatConnexion) => void) {

@@ -6,7 +6,7 @@
 
 import type { DiagnosticFile, OfflineTransaction, StatutFile } from './fileHorsLigne';
 
-export type EtatAffiche = 'en_attente' | 'en_cours' | 'envoyee' | 'refusee' | 'a_arbitrer' | 'abandonnee';
+export type EtatAffiche = 'en_attente' | 'en_cours' | 'envoyee' | 'refusee' | 'a_arbitrer' | 'abandonnee' | 'corrigee';
 
 export const LIBELLES_ETAT: Record<EtatAffiche, string> = {
   en_attente: 'En attente d\'envoi',
@@ -15,6 +15,7 @@ export const LIBELLES_ETAT: Record<EtatAffiche, string> = {
   refusee: 'Refusée par le serveur',
   a_arbitrer: 'À arbitrer',
   abandonnee: 'Abandonnée (conservée sur ce poste)',
+  corrigee: 'Corrigée par une nouvelle saisie (conservée sur ce poste)',
 };
 
 /** Etat affiche : une saisie « envoye » est « en cours d'envoi » tant que l'envoi tourne. */
@@ -25,11 +26,12 @@ export function etatAffiche(statut: StatutFile, envoiEnCours: boolean): EtatAffi
     case 'refuse': return 'refusee';
     case 'a_arbitrer': return 'a_arbitrer';
     case 'abandonne': return 'abandonnee';
+    case 'remplacee': return 'corrigee';
   }
 }
 
 /** Ordre d'affichage : ce qui demande une action d'abord, les abandons a la fin. */
-const RANG: Record<StatutFile, number> = { a_arbitrer: 0, refuse: 1, en_attente: 2, envoye: 3, abandonne: 4 };
+const RANG: Record<StatutFile, number> = { a_arbitrer: 0, refuse: 1, en_attente: 2, envoye: 3, remplacee: 4, abandonne: 5 };
 
 export function trierJournal(journal: OfflineTransaction[]): OfflineTransaction[] {
   return [...journal].sort((a, b) => RANG[a.status] - RANG[b.status] || b.timestamp - a.timestamp);
@@ -69,6 +71,10 @@ export function documentAssistance(
       envoyee_le: iso(t.envoyeLe),
       accuse_le: iso(t.accuseLe),
       abandonnee_le: iso(t.abandonneLe),
+      corrige_client_id: t.corrigeDe ?? null,
+      remplacee_par: t.remplaceePar ?? null,
+      remplacee_le: iso(t.remplaceeLe),
+      statut_avant_remplacement: t.statutAvantRemplacement ?? null,
       valeurs: t.args,
     })),
   };
