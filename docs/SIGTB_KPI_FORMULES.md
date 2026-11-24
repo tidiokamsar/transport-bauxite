@@ -31,7 +31,7 @@ Toute modification d'une formule passe par une migration additive et met ce docu
 | Code | Formule et regle | Source | Unite | Nature | Verite |
 |---|---|---|---|---|---|
 | `voyages_livres` | nombre de voyages livres, acceptes, clotures ou en litige, date prevue dans la periode, site de depart | `trips` | voyages | periode | calcule |
-| `tonnes_livrees` | somme du tonnage retenu, sinon provisoire, des voyages livres ; sans poids non comptes (fiabilite partielle) | `v_tonnage_voyages` (D-192) | t | periode | provisoire |
+| `tonnes_livrees` | somme du tonnage retenu, sinon provisoire, des voyages livres ; sans poids non comptes (fiabilite partielle). Melange retenu et provisoire : conserve tel quel (D-256) car il alimente la realisation des objectifs (D-023), la cloture de journee et `litres_par_tonne` ; toujours etiquete provisoire, jamais presente comme retenu | `v_tonnage_voyages` (D-192) | t | periode | provisoire |
 | `tonnes_acceptees` | somme de `accepted_tonnage` des voyages acceptes ou clotures | `trips` | t | periode | provisoire |
 | `objectif` | somme des tonnes cibles des objectifs actifs de journee (ou du shift) | `objectifs_production` (D-023) | t | periode | calcule |
 | `realisation` | 100 x tonnes livrees / objectif | idem | % | periode | provisoire |
@@ -89,12 +89,14 @@ Population : voyages dont la date prevue est dans la periode, site de depart = s
 
 ### 4.2 Production
 
-Population : voyages livres de `v_tonnage_voyages` (D-192), lignes de reconciliation exclues ecartees ; tonnage = retenu, sinon provisoire.
+Population : voyages livres de `v_tonnage_voyages` (D-192), lignes de reconciliation exclues ecartees. Retenu et provisoire ne sont jamais additionnes (D-223, D-256) : un indicateur sur le retenu, un indicateur provisoire separe.
 
 | Code | Formule et regle | Source | Unite | Nature | Verite |
 |---|---|---|---|---|---|
-| `prod_tonnes_par_voyage` | somme des tonnes / voyages pesés ; partielle si des voyages sont sans poids | `v_tonnage_voyages` | t/voyage | periode | provisoire si un voyage est provisoire, sinon valide |
-| `prod_tonnes_par_jour` | somme des tonnes / nombre de jours ayant au moins un voyage pese | `v_tonnage_voyages` | t/jour | periode | idem |
+| `prod_tonnes_par_voyage` | somme des tonnes retenues / voyages retenus ; partielle si des voyages sont provisoires ou sans poids (non comptes, au detail) ; masque sans lecture de la reconciliation | `v_tonnage_voyages` | t/voyage | periode | valide |
+| `prod_tonnes_par_jour` | somme des tonnes retenues / jours ayant au moins un voyage retenu | `v_tonnage_voyages` | t/jour | periode | valide |
+| `prod_tonnes_par_voyage_provisoire` | somme des tonnes provisoires (voyages non retenus) / ces voyages ; sans lecture de la reconciliation : « tonnage livre », nomme comme tel | `v_tonnage_voyages` | t/voyage | periode | provisoire |
+| `prod_tonnes_par_jour_provisoire` | somme des tonnes provisoires / jours ayant au moins un voyage provisoire | `v_tonnage_voyages` | t/jour | periode | provisoire |
 | `prod_voyages_sans_poids` | voyages livres sans ticket, pesee ni releve | `v_tonnage_voyages` | voyages | periode | calcule |
 | `prod_objectifs_atteints` | 100 x objectifs de journee actifs echus (jusqu'a aujourd'hui) dont les tonnes livrees atteignent la cible / objectifs de journee echus ; sans objet avec un filtre engin | `objectifs_production`, `v_realisation_objectifs` | % | periode | provisoire |
 
@@ -106,6 +108,8 @@ Population : voyages livres de `v_tonnage_voyages` (D-192), lignes de reconcilia
 | `maint_do` | 100 x (1 - somme des arrets toutes causes / somme des heures requises) | idem | % | periode | calcule |
 | `maint_mtbf` | somme des heures de marche des engins ayant eu une panne / nombre de pannes commencees dans la periode | idem | h | periode | calcule |
 | `maint_mttr` | moyenne des durees des pannes cloturees, ponderee par le nombre de pannes cloturees de chaque engin | idem | h | periode | calcule |
+
+D-256 : `disponibilite_engins` borne les engins par `vehicles.site_id`, rattachement non fiable (les camions servent tous les sites). `maint_dm`, `maint_do`, `maint_mtbf` et `maint_mttr` sont donc `partielle`, motif au detail, des qu'un site est filtre ou que le lecteur n'est pas global.
 | `maint_ot_ouverts` | ordres de travail ouverts ou en cours, non annules, site de l'ordre | `maintenance_orders` | ordres | instantane | calcule |
 | `maint_ot_en_retard` | ordres ouverts ou en cours dont la date planifiee est passee (sans date : jamais en retard) | `maintenance_orders` | ordres | instantane | calcule |
 | `maint_ot_clotures` | ordres termines dont la date de fin est dans la periode | `maintenance_orders` | ordres | periode | calcule |
