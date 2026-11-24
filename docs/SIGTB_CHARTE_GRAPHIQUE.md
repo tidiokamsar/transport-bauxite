@@ -1,6 +1,6 @@
 # Charte graphique SIGTB (reference courte)
 
-Etat du code au lot T4 (branche `transfo/t4-charte`). Specification complete : `docs/transformation-directrice-sigtb/18_DESIGN_SYSTEM.md`. Ce document decrit ce qui est **code** ; en cas d'ecart, le code et son test (`src/components/ui/charte.test.ts`) font foi.
+Etat du code au lot T4 (branche `transfo/t4-charte`), mis a jour par la refonte visuelle (branche `transfo/refonte-visuelle`, D-222 proposee, compte rendu `docs/transformation-directrice-sigtb/livraisons/REFONTE_VISUELLE.md`). Specification complete : `docs/transformation-directrice-sigtb/18_DESIGN_SYSTEM.md`. Ce document decrit ce qui est **code** ; en cas d'ecart, le code et son test (`src/components/ui/charte.test.ts`) font foi.
 
 ## 1. Principe
 
@@ -10,18 +10,18 @@ Un composant n'utilise pas une teinte brute (`bg-green-50`, `text-stone-500`) ma
 
 | Classe Tailwind | Variable | Clair | Usage |
 |---|---|---|---|
-| `bg-fond` | `--fond` | `#f6f3f0` | Fond de l'espace de travail (`.fond-topo`, `body`) |
+| `bg-fond` | `--fond` | `#f0f1f3` | Fond de l'espace de travail (`body`, shell) ; ancien sable `#f6f3f0` |
 | `bg-surface` | `--surface` | `#ffffff` | Panneaux, cartes, tableaux, champs |
-| `bg-surface-2` | `--surface-2` | `#f5f5f4` | En-tetes de tableau, zones secondaires, survol |
-| `border-bordure` / `border-bordure-forte` | `--bordure`, `--bordure-forte` | `#e7e5e4` / `#d6d3d1` | Bordures ; champs et separateurs |
-| `text-texte` | `--texte` | `#1c1917` | Texte principal |
-| `text-texte-2` | `--texte-2` | `#57534e` | Libelles, texte secondaire (7,09:1 sur le fond) |
-| `text-texte-3` | `--texte-3` | `#6e6762` | Mentions de source, aide, `Provenance` (5,03:1 sur le fond, 5,56:1 sur blanc) |
+| `bg-surface-2` | `--surface-2` | `#f6f6f5` | En-tetes de tableau, lignes alternees, zones secondaires, survol |
+| `border-bordure` / `border-bordure-forte` | `--bordure`, `--bordure-forte` | `#e4e4e2` / `#d1d0cd` | Bordures ; champs et separateurs |
+| `text-texte` | `--texte` | `#181716` | Texte principal (15,84:1 sur le fond) |
+| `text-texte-2` | `--texte-2` | `#524f4b` | Libelles, en-tetes de colonnes, texte secondaire (7,21:1 sur le fond, 7,53:1 sur `surface-2`) |
+| `text-texte-3` | `--texte-3` | `#69645f` | Mentions de source, aide, `Provenance` (5,18:1 sur le fond, 5,85:1 sur blanc, 5,41:1 sur `surface-2`) |
 | `bg-action` / `hover:bg-action-survol` | `--action`, `--action-survol` | `#ad4212` / `#8a3616` | Bouton principal, element actif du menu (texte blanc 5,89:1 et 8,02:1) |
 | `bg-action-doux` + `text-action-doux-texte` | | `#fff5ed` / `#8a3616` | Selection, barre d'actions groupees (7,46:1) |
 | `text-lien` | `--lien` | `#ad4212` | Liens, references cliquables (5,89:1) |
 | `ring-focus` | `--focus` | `#ec6b1b` | Anneau de focus (`:focus-visible` global, 2 px, decale de 2 px) |
-| `from-menu-haut via-menu-milieu to-menu-bas` | `--menu-*` | `#3d1f15` a `#24120b` | Menu lateral |
+| `bg-menu-haut`, `text-menu-texte`, `text-menu-texte-2`, `bg-menu-survol`, `bg-menu-accent` | `--menu-*` | graphite `#1c1b1a`, texte `#e7e5e4` (13,70:1), titres `#a19d98` (6,38:1), survol `#2c2a28`, accent `#f6853a` (6,83:1) | Menu lateral (refonte : graphite au lieu du degrade brun `#3d1f15` a `#24120b`) |
 | `bg-danger` / `hover:bg-danger-survol` | `--danger` | `#b91c1c` / `#991b1b` | Bouton danger (texte blanc 6,47:1) |
 
 ## 3. Teintes semantiques des statuts (`Badge`)
@@ -80,10 +80,14 @@ Exemples :
 | `SansDonnees` | `Panneau.tsx` | Etat vide, avec `action` optionnelle qui le resout |
 | `Panneau`, `Provenance`, `ReferentielVide`, `BandeauNonRepris` | `Panneau.tsx` | Sur roles |
 | `PageListe`, `PageDetail`, `PageFormulaire`, `PageAction`, `Fenetre`, `Historique`, `PiecesJointes`, `AvisLimite` | | Sur roles |
+| `EnTetePage`, `FilAriane` | `EnTetePage.tsx` | En-tete de page commun : fil d'Ariane, titre h1, sous-titre, statut, actions a droite, filet (refonte) |
+| `CarteIndicateur` | `CarteIndicateur.tsx` | Indicateur avec periode, source, fiabilite (`BadgeVerite`) et heure obligatoires ; `null` = « Sans données » (refonte) |
+| `CONTENEUR_TABLEAU`, `TABLEAU`, `ENTETE_COLONNE`, `LIGNE_TABLEAU`, `CELLULE` | `tableau.ts` | Tableau : en-tete fixe, libelles en petites capitales, lignes alternees, chiffres a chasse fixe (refonte) |
+| `SqueletteTableau` | `Etats.tsx` | Chargement d'un tableau (lignes grisees, annonce « Chargement… ») (refonte) |
 
 ## 6. Typographie et densite
 
-Pile systeme inchangee (`Segoe UI`, Roboto, ...), aucune police telechargee. Echelle : titre de page `text-2xl` gras, section `text-lg`, corps `text-sm`, mention `text-xs` (minimum ; `text-[11px]` retire des composants communs). Chiffres en `tabular-nums` dans `Verite`. Cibles : boutons `md` 40 px, terrain `lg` 48 px ; telephone : champs 16 px et cibles 40 px (`index.css`).
+Pile systeme inchangee (`Segoe UI`, Roboto, ...), aucune police telechargee. Echelle (refonte) : titre de page `text-xl sm:text-2xl` `font-bold tracking-tight` (plus de `font-black`), titre de panneau `text-base font-semibold`, titre de groupe et en-tete de colonne `text-xs` en petites capitales, corps `text-sm`, mention `text-xs` (minimum ; `text-[11px]` retire des composants communs). Chiffres en `tabular-nums` dans `Verite`. Cibles : boutons `md` 40 px, terrain `lg` 48 px ; telephone : champs 16 px et cibles 40 px (`index.css`).
 
 ## 7. Mode sombre (prepare, non active)
 

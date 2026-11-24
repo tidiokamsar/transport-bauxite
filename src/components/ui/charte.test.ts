@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CLASSES_VERITE, NIVEAUX_VERITE } from './niveauxVerite';
+import { classesBouton } from './classesBouton';
 
 // Charte T4 : les contrastes des tokens de src/index.css restent AA
 // (WCAG 2.1, 4,5:1 pour le texte normal), et la grammaire de verite reste
@@ -32,7 +33,8 @@ describe('charte T4, contrastes AA des tokens', () => {
   const paires: [string, string][] = [
     ['action-texte', 'action'], ['action-texte', 'action-survol'], ['action-doux-texte', 'action-doux'], ['lien', 'surface'],
     ['texte', 'fond'], ['texte-2', 'fond'], ['texte-3', 'fond'], ['texte-3', 'surface'], ['texte-3', 'surface-2'], ['texte-2', 'surface-2'],
-    ['menu-texte', 'menu-haut'], ['menu-texte', 'menu-bas'],
+    ['menu-texte', 'menu-haut'], ['menu-texte', 'menu-bas'], ['menu-texte', 'menu-survol'], ['menu-texte-2', 'menu-haut'], ['menu-texte-2', 'menu-bas'],
+    ['texte-2', 'surface'], ['lien', 'surface-2'], ['lien', 'action-doux'], ['texte', 'action-doux'],
     ...(['neutre', 'info', 'attention', 'controle', 'succes', 'danger', 'annule'] as const).map((t) => [`${t}-texte`, `${t}-doux`] as [string, string]),
     ...Object.keys(NIVEAUX_VERITE).map((n) => [`verite-${n}-texte`, `verite-${n}-doux`] as [string, string]),
   ];
@@ -43,6 +45,10 @@ describe('charte T4, contrastes AA des tokens', () => {
       expect(contraste(clair[texte], clair[fond])).toBeGreaterThanOrEqual(4.5);
     });
   }
+  it('refonte : barre et icone actives du menu >= 3:1 (objet graphique, WCAG 1.4.11)', () => {
+    expect(contraste(clair['menu-accent'], clair['menu-survol'])).toBeGreaterThanOrEqual(3);
+    expect(contraste(clair['menu-accent'], clair['menu-haut'])).toBeGreaterThanOrEqual(3);
+  });
   it('texte blanc sur le bouton danger >= 4,5:1', () => {
     expect(contraste(BLANC, clair.danger)).toBeGreaterThanOrEqual(4.5);
   });
@@ -70,5 +76,15 @@ describe('charte T4, niveaux de verite', () => {
   });
   it('seuls officiel, valide et calcule peuvent entrer dans un total facturable', () => {
     expect(Object.entries(NIVEAUX_VERITE).filter(([, d]) => d.facturable).map(([n]) => n).sort()).toEqual(['calcule', 'officiel', 'valide']);
+  });
+});
+
+describe('refonte visuelle, boutons historiques', () => {
+  it('BOUTON_* de Fenetre.tsx egaux a classesBouton (une seule definition visuelle)', () => {
+    const source = readFileSync('src/components/ui/Fenetre.tsx', 'utf-8');
+    const constante = (nom: string) => new RegExp(`export const ${nom} = '([^']+)'`).exec(source)?.[1];
+    expect(constante('BOUTON_PRINCIPAL')).toBe(classesBouton('principal'));
+    expect(constante('BOUTON_SECONDAIRE')).toBe(classesBouton('secondaire'));
+    expect(constante('BOUTON_DANGER')).toBe(classesBouton('danger'));
   });
 });

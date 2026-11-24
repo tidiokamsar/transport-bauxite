@@ -66,7 +66,10 @@ export default {
         texte: { DEFAULT: role('texte'), 2: role('texte-2'), 3: role('texte-3') },
         focus: role('focus'),
         lien: role('lien'),
-        menu: { haut: role('menu-haut'), milieu: role('menu-milieu'), bas: role('menu-bas'), texte: role('menu-texte') },
+        menu: {
+          haut: role('menu-haut'), milieu: role('menu-milieu'), bas: role('menu-bas'), texte: role('menu-texte'),
+          'texte-2': role('menu-texte-2'), survol: role('menu-survol'), accent: role('menu-accent'),
+        },
         action: {
           DEFAULT: role('action'),
           survol: role('action-survol'),
@@ -87,7 +90,10 @@ export default {
         sans: ['"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        carte: '0 1px 2px rgba(54, 26, 18, 0.06), 0 4px 16px rgba(54, 26, 18, 0.06)',
+        // Refonte visuelle : ombre courte et nette (cartes bordees), au lieu
+        // du halo diffus de l'ancienne charte.
+        carte: '0 1px 2px rgba(24, 23, 22, 0.05), 0 1px 3px rgba(24, 23, 22, 0.04)',
+        flottant: '0 10px 30px -8px rgba(24, 23, 22, 0.25), 0 2px 6px rgba(24, 23, 22, 0.08)',
       },
     },
   },

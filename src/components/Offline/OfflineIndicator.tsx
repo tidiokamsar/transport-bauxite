@@ -3,7 +3,7 @@ import { demanderConfirmation } from '../ui/confirmation';
 import { Wifi, WifiOff, RefreshCw, AlertCircle, Clock, Send, X, Ban } from 'lucide-react';
 import { offlineManager, ABANDON_PERMIS, type OfflineTransaction, type StatutFile } from '../../lib/offline';
 import { routeListe } from '../ui/routeur';
-import { appliquerMiseAJour, motifReportMiseAJour, onMiseAJour } from '../../lib/miseAJour';
+import { VoyantReseau } from '../Layout/EtatReseau';
 
 // Libelles des etats de la file (D-154). Aucun etat ne dit « synchronise » :
 // une operation confirmee par le serveur quitte la file.
@@ -18,11 +18,11 @@ const LIBELLES: Record<StatutFile, string> = {
 
 const icone = (status: StatutFile) => {
   switch (status) {
-    case 'en_attente': return <Clock className="w-4 h-4 text-orange-600" />;
-    case 'envoye': return <Send className="w-4 h-4 text-blue-600" />;
-    case 'refuse': return <Ban className="w-4 h-4 text-red-600" />;
-    case 'a_arbitrer': return <AlertCircle className="w-4 h-4 text-red-600" />;
-    case 'abandonne': return <X className="w-4 h-4 text-gray-500" />;
+    case 'en_attente': return <Clock className="w-4 h-4 text-attention-texte" />;
+    case 'envoye': return <Send className="w-4 h-4 text-info-texte" />;
+    case 'refuse': return <Ban className="w-4 h-4 text-danger-texte" />;
+    case 'a_arbitrer': return <AlertCircle className="w-4 h-4 text-danger-texte" />;
+    case 'abandonne': return <X className="w-4 h-4 text-texte-3" />;
   }
 };
 
@@ -46,21 +46,25 @@ const LIBELLES_STOCKAGE: Record<string, string> = {
   chargement: 'chargement',
 };
 
-export default function OfflineIndicator() {
+/**
+ * `entete` (shell, refonte visuelle) : le bouton de la file est pose dans
+ * l'en-tete et son detail s'ouvre en dessous ; sans rien a signaler, le
+ * voyant reseau prend sa place. `flottant` : bouton en bas a droite (ancien
+ * rendu, conserve pour un usage hors shell).
+ */
+export default function OfflineIndicator({ variante = 'flottant' }: { variante?: 'flottant' | 'entete' }) {
+  const enTete = variante === 'entete';
   const [connexion, setConnexion] = useState({ enLigne: navigator.onLine, fileActive: false });
   const [queue, setQueue] = useState<OfflineTransaction[]>([]);
   const [showDetails, setShowDetails] = useState(false);
-  const [miseAJour, setMiseAJour] = useState(false);
 
   useEffect(() => {
     const unsubscribeConnection = offlineManager.onConnectionChange(setConnexion);
     const unsubscribeSync = offlineManager.onSyncUpdate(setQueue);
-    const unsubscribeMaj = onMiseAJour(setMiseAJour);
     void offlineManager.chargerListeBlanche();
     return () => {
       unsubscribeConnection();
       unsubscribeSync();
-      unsubscribeMaj();
     };
   }, []);
 
@@ -71,11 +75,11 @@ export default function OfflineIndicator() {
   // meme si le navigateur annonce « en ligne ».
   const fileActive = connexion.fileActive || status.fileActive;
   const toutConfirme = connexion.enLigne && !fileActive;
-  const couleur = toutConfirme ? 'bg-green-600 hover:bg-green-700' : aTraiter > 0 ? 'bg-red-600 hover:bg-red-700' : 'bg-orange-600 hover:bg-orange-700';
+  // Teintes de la charte (refonte visuelle) : texte blanc AA sur chaque fond.
+  const couleur = toutConfirme ? 'bg-menu-haut hover:bg-menu-survol' : aTraiter > 0 ? 'bg-danger hover:bg-danger-survol' : 'bg-action hover:bg-action-survol';
   const libelle = !connexion.enLigne ? 'Hors ligne' : toutConfirme ? 'En ligne' : aTraiter > 0 ? 'Saisies à traiter' : 'Saisies non confirmées';
 
   const diag = offlineManager.diagnostic();
-  const motifReport = motifReportMiseAJour({ envoye: status.envoye, enEnvoi: status.isSyncing });
   // Abandon trace (T6-07) : jamais de suppression ; la saisie reste visible
   // dans la page « Saisies hors connexion ».
   const abandonner = async (t: OfflineTransaction) => {
@@ -87,10 +91,10 @@ export default function OfflineIndicator() {
 
   return (
     <>
-    {(!connexion.enLigne || miseAJour) && (
-      <div className="fixed left-1/2 top-2 z-50 flex w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-2">
+    {!connexion.enLigne && (
+      <div className="fixed left-1/2 top-[4.5rem] z-50 flex w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-2">
         {!connexion.enLigne && (
-          <div role="status" data-testid="bandeau-hors-ligne" className="rounded-lg border border-orange-300 bg-orange-50 px-4 py-2 text-sm text-orange-900 shadow">
+          <div role="status" data-testid="bandeau-hors-ligne" className="rounded-lg border border-attention-point/60 bg-attention-doux px-4 py-2 text-sm text-attention-texte shadow-flottant">
             <strong>Hors connexion.</strong>{' '}
             {diag.dernierContact
               ? <>Données du {formaterCopie(diag.dernierContact)} au plus tard (dernier contact avec le serveur) : elles ne sont pas actualisées.</>
@@ -98,40 +102,29 @@ export default function OfflineIndicator() {
             {' '}Seules les saisies de fiches et les déclarations terrain sont mises en file ; les décisions exigent une connexion.
           </div>
         )}
-        {miseAJour && (
-          <div role="status" data-testid="bandeau-mise-a-jour" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-300 bg-blue-50 px-4 py-2 text-sm text-blue-900 shadow">
-            <span>
-              Nouvelle version disponible.{' '}
-              {motifReport ?? 'Rechargez après avoir enregistré vos saisies en cours.'}
-            </span>
-            <button
-              type="button"
-              onClick={appliquerMiseAJour}
-              disabled={motifReport !== null}
-              className="rounded bg-blue-600 px-3 py-1 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Recharger
-            </button>
-          </div>
-        )}
       </div>
     )}
-    <div className="fixed bottom-4 right-4 z-50">
+    {/* Bouton de la file : seulement quand il y a quelque chose a dire (hors
+        connexion, saisies en file) ; sinon, dans l'en-tete, le voyant reseau. */}
+    {enTete && toutConfirme && status.total === 0 && !showDetails && <VoyantReseau />}
+    {(!toutConfirme || status.total > 0 || showDetails) && (
+    <div className={enTete ? 'relative' : 'fixed bottom-4 right-4 z-50'}>
       <button
         type="button"
         onClick={() => setShowDetails(!showDetails)}
         aria-expanded={showDetails}
-        className={`flex items-center gap-2 px-4 py-2 rounded-lg shadow-lg transition-all text-white ${couleur}`}
+        className={`flex items-center gap-2 text-white transition-colors ${enTete ? 'min-h-10 rounded-md px-2.5 py-1.5 text-sm' : 'min-h-11 rounded-lg px-4 py-2 shadow-flottant'} ${couleur}`}
       >
         {connexion.enLigne ? <Wifi className="w-5 h-5" /> : <WifiOff className="w-5 h-5" />}
-        <span className="font-medium">{libelle}</span>
+        <span className={`font-medium ${enTete ? 'hidden lg:inline' : ''}`}>{libelle}</span>
+        {enTete && <span className="sr-only lg:hidden">{libelle}</span>}
         {status.total > 0 && (
-          <span className="px-2 py-1 bg-white bg-opacity-20 rounded text-sm font-bold">{status.total}</span>
+          <span className="rounded bg-white/20 px-1.5 py-0.5 text-sm font-bold tabular-nums">{status.total}</span>
         )}
       </button>
 
       {showDetails && (
-        <div className="absolute bottom-full right-0 mb-2 w-96 max-w-[calc(100vw-2rem)] bg-white rounded-lg shadow-2xl border border-gray-200 overflow-hidden">
+        <div className={`absolute right-0 z-50 w-96 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-bordure bg-surface text-texte shadow-flottant ${enTete ? 'top-full mt-2' : 'bottom-full mb-2'}`}>
           <div className={`px-4 py-3 text-white ${couleur.split(' ')[0]}`}>
             <div className="flex items-center justify-between">
               <span className="font-semibold">
@@ -148,38 +141,38 @@ export default function OfflineIndicator() {
             </p>
           </div>
 
-          <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
+          <div className="px-4 py-3 bg-surface-2 border-b border-bordure">
             <div className="grid grid-cols-4 gap-2 text-center text-xs">
-              <div><div className="text-xl font-bold text-orange-600">{status.enAttente}</div><div className="text-gray-600">En attente</div></div>
-              <div><div className="text-xl font-bold text-blue-600">{status.envoye}</div><div className="text-gray-600">Envoyées</div></div>
-              <div><div className="text-xl font-bold text-red-600">{status.refuse}</div><div className="text-gray-600">Refusées</div></div>
-              <div><div className="text-xl font-bold text-red-700">{status.aArbitrer}</div><div className="text-gray-600">À arbitrer</div></div>
+              <div><div className="text-xl font-bold text-attention-texte">{status.enAttente}</div><div className="text-texte-2">En attente</div></div>
+              <div><div className="text-xl font-bold text-info-texte">{status.envoye}</div><div className="text-texte-2">Envoyées</div></div>
+              <div><div className="text-xl font-bold text-danger-texte">{status.refuse}</div><div className="text-texte-2">Refusées</div></div>
+              <div><div className="text-xl font-bold text-danger-texte">{status.aArbitrer}</div><div className="text-texte-2">À arbitrer</div></div>
             </div>
-            <dl className="mt-2 grid grid-cols-2 gap-x-2 text-xs text-gray-600" data-testid="diagnostic-file">
+            <dl className="mt-2 grid grid-cols-2 gap-x-2 text-xs text-texte-2" data-testid="diagnostic-file">
               <dt>Dernière synchronisation</dt>
               <dd className="text-right">{diag.derniereSynchro ? formaterCopie(diag.derniereSynchro) : 'aucune sur ce poste'}</dd>
               <dt>Stockage de la file</dt>
               <dd className="text-right">{LIBELLES_STOCKAGE[diag.stockage] ?? diag.stockage}</dd>
             </dl>
             {diag.autresComptes > 0 && (
-              <p className="text-xs text-gray-600 mt-2">
+              <p className="text-xs text-texte-2 mt-2">
                 {diag.autresComptes} saisie(s) non envoyée(s) d'un autre compte restent sur ce poste ; elles partiront à la reconnexion de ce compte.
               </p>
             )}
             {status.confirmeesSession > 0 && (
-              <p className="text-xs text-gray-600 mt-2 text-center">
+              <p className="text-xs text-texte-2 mt-2 text-center">
                 {status.confirmeesSession} saisie(s) acceptée(s) par le serveur depuis l'ouverture de la page.
               </p>
             )}
           </div>
 
           {connexion.enLigne && aEnvoyer > 0 && (
-            <div className="px-4 py-3 border-b border-gray-200 bg-gray-50">
+            <div className="px-4 py-3 border-b border-bordure bg-surface-2">
               <button
                 type="button"
                 onClick={() => { void offlineManager.syncQueue(); }}
                 disabled={status.isSyncing}
-                className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-action text-action-texte rounded-md hover:bg-action-survol disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <RefreshCw className={`w-4 h-4 ${status.isSyncing ? 'animate-spin' : ''}`} />
                 <span className="text-sm font-medium">{status.isSyncing ? 'Envoi en cours' : 'Envoyer maintenant'}</span>
@@ -187,34 +180,34 @@ export default function OfflineIndicator() {
             </div>
           )}
 
-          <div className="px-4 py-2 border-b border-gray-200 text-sm">
-            <a href={routeListe('saisies-hors-ligne')} onClick={() => setShowDetails(false)} className="font-medium text-blue-700 underline">
+          <div className="px-4 py-2 border-b border-bordure text-sm">
+            <a href={routeListe('saisies-hors-ligne')} onClick={() => setShowDetails(false)} className="font-medium text-lien underline">
               Voir toutes mes saisies hors connexion
             </a>
-            {status.abandonnees > 0 && <span className="text-xs text-gray-600"> ({status.abandonnees} abandonnée(s), conservées)</span>}
+            {status.abandonnees > 0 && <span className="text-xs text-texte-2"> ({status.abandonnees} abandonnée(s), conservées)</span>}
           </div>
 
           <div className="max-h-96 overflow-y-auto">
             {queue.length === 0 ? (
-              <div className="px-4 py-8 text-center text-gray-500">
+              <div className="px-4 py-8 text-center text-texte-3">
                 <p className="text-sm">Aucune saisie en file sur ce poste.</p>
               </div>
             ) : (
-              <ul className="divide-y divide-gray-200">
+              <ul className="divide-y divide-bordure">
                 {queue.map((t) => (
-                  <li key={t.id} className={`px-4 py-3 ${t.status === 'refuse' || t.status === 'a_arbitrer' ? 'bg-red-50' : ''}`}>
+                  <li key={t.id} className={`px-4 py-3 ${t.status === 'refuse' || t.status === 'a_arbitrer' ? 'bg-danger-doux' : ''}`}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                           {icone(t.status)}
-                          <span className="font-medium text-sm text-gray-900">{t.fonction.replace(/_/g, ' ')}</span>
+                          <span className="font-medium text-sm text-texte">{t.fonction.replace(/_/g, ' ')}</span>
                         </div>
-                        <p className="text-xs text-gray-600">{LIBELLES[t.status]} · saisie {depuis(t.timestamp)}</p>
-                        <p className="text-xs text-gray-500 break-all">Identifiant client {t.clientId}</p>
-                        {t.error && <p className="text-xs text-red-700 mt-1">{t.error}</p>}
+                        <p className="text-xs text-texte-2">{LIBELLES[t.status]} · saisie {depuis(t.timestamp)}</p>
+                        <p className="text-xs text-texte-3 break-all">Identifiant client {t.clientId}</p>
+                        {t.error && <p className="text-xs text-danger-texte mt-1">{t.error}</p>}
                       </div>
                       {(t.status === 'refuse' || t.status === 'a_arbitrer') && ABANDON_PERMIS.includes(t.status) && (
-                        <button type="button" onClick={() => { void abandonner(t); }} className="text-xs text-gray-700 underline whitespace-nowrap">
+                        <button type="button" onClick={() => { void abandonner(t); }} className="text-xs text-texte-2 underline whitespace-nowrap">
                           Abandonner
                         </button>
                       )}
@@ -227,6 +220,7 @@ export default function OfflineIndicator() {
         </div>
       )}
     </div>
+    )}
     </>
   );
 }

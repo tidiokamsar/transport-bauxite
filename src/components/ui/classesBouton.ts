@@ -1,16 +1,18 @@
-// Classes des boutons de la charte (lot T4, doc 18 section 6.1), hors du
-// fichier composant (rafraichissement rapide de Vite).
+// Classes des boutons de la charte (lot T4, doc 18 section 6.1 ; refonte
+// visuelle D-222 proposee : angles plus droits, hauteur tactile 40 px en
+// taille md), hors du fichier composant (rafraichissement rapide de Vite).
 
-export type VarianteBouton = 'principal' | 'secondaire' | 'danger' | 'fantome' | 'lien';
+export type VarianteBouton = 'principal' | 'secondaire' | 'danger' | 'danger-contour' | 'fantome' | 'lien';
 export type TailleBouton = 'sm' | 'md' | 'lg';
 
-const BASE = 'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
+const BASE = 'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
 
 const VARIANTES: Record<VarianteBouton, string> = {
-  principal: 'bg-action font-bold text-action-texte shadow-sm hover:bg-action-survol',
-  secondaire: 'border border-bordure-forte bg-surface text-texte-2 hover:bg-surface-2',
-  danger: 'bg-danger font-bold text-white hover:bg-danger-survol',
-  fantome: 'text-texte-2 hover:bg-surface-2',
+  principal: 'bg-action text-action-texte shadow-sm hover:bg-action-survol',
+  secondaire: 'border border-bordure-forte bg-surface text-texte-2 shadow-sm hover:border-texte-3/40 hover:bg-surface-2 hover:text-texte',
+  danger: 'bg-danger text-white shadow-sm hover:bg-danger-survol',
+  'danger-contour': 'border border-danger-point/50 bg-surface text-danger-texte shadow-sm hover:bg-danger-doux',
+  fantome: 'text-texte-2 hover:bg-surface-2 hover:text-texte',
   lien: 'text-lien underline-offset-2 hover:underline',
 };
 

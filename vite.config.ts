@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -35,9 +36,24 @@ const precacheServiceWorker = (): Plugin => {
   };
 };
 
+// Identite de la construction affichee dans l'en-tete (refonte visuelle,
+// D-222 proposee) : commit court et date UTC du build, lus au moment de la
+// construction ; « inconnu » hors depot git, jamais une valeur supposee.
+const commitCourt = (() => {
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || 'inconnu';
+  } catch {
+    return 'inconnu';
+  }
+})();
+const CONSTRUCTION = { commit: commitCourt, date: new Date().toISOString().slice(0, 10) };
+
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), precacheServiceWorker()],
+  define: {
+    __SIGTB_CONSTRUCTION__: JSON.stringify(CONSTRUCTION),
+  },
   optimizeDeps: {
     exclude: ['lucide-react'],
   },
