@@ -135,7 +135,7 @@ SELECT is(public.saisir_carburant((SELECT id FROM fc), NULL, 'CBG',
 SELECT is((SELECT sum(total_cost) FROM public.fuel_transactions WHERE notes LIKE 'Fiche FC-%'), NULL::numeric, 'cout non invente avant livraison CBG');
 
 CREATE TEMP TABLE liv1 AS SELECT public.enregistrer_livraison_cbg('CBG-LIV-TEST-1', current_date,
-  '00000000-0000-4000-8e00-0000000000a1', 1000, 12000, 'BL-TEST-1') AS id;
+  '00000000-0000-4000-8e00-0000000000a1', 1000, 12000, 'BL-TEST-1', p_devise => 'GNF') AS id;
 SELECT is((SELECT montant FROM public.livraisons_carburant_cbg WHERE id = (SELECT id FROM liv1)), 12000000::numeric, 'montant livraison calcule depuis volume et prix saisis');
 CREATE TEMP TABLE fac1 AS SELECT public.enregistrer_facture_carburant_cbg('CBG-FAC-TEST-1', current_date,
   12000000, ARRAY[(SELECT id FROM liv1)]) AS id;
@@ -143,7 +143,7 @@ SELECT is(public.controler_facture_carburant_cbg((SELECT id FROM fac1)), 'confor
 SELECT is((SELECT statut FROM public.factures_carburant_cbg WHERE id = (SELECT id FROM fac1)), 'conforme', 'statut conforme enregistre');
 SELECT is((SELECT count(*)::int FROM public.journal_factures_carburant_cbg WHERE facture_id = (SELECT id FROM fac1)), 2, 'saisie et controle journalises');
 CREATE TEMP TABLE liv2 AS SELECT public.enregistrer_livraison_cbg('CBG-LIV-TEST-2', current_date,
-  '00000000-0000-4000-8e00-0000000000a1', 500, 14000, 'BL-TEST-2') AS id;
+  '00000000-0000-4000-8e00-0000000000a1', 500, 14000, 'BL-TEST-2', p_devise => 'GNF') AS id;
 CREATE TEMP TABLE fac2 AS SELECT public.enregistrer_facture_carburant_cbg('CBG-FAC-TEST-2', current_date,
   6900000, ARRAY[(SELECT id FROM liv2)]) AS id;
 SELECT is(public.controler_facture_carburant_cbg((SELECT id FROM fac2)), 'a_examiner', 'ecart facture signale sans correction automatique');

@@ -395,10 +395,10 @@ SELECT pg_temp.agir(pg_temp.a(1));
 SELECT public.decider_inventaire_carburant(pg_temp.v('inv0'), true, NULL);
 SELECT pg_temp.agir(pg_temp.a(6));
 SELECT pg_temp.garder('liv1', public.enregistrer_livraison_cbg('DEMO-BL-GO-S001', current_date - 15, pg_temp.s(1), 16000, 11500,
-  'Bon de livraison CBG DEMO-BL-GO-S001 (exemple)', 'Livraison gasoil (exemple)'));
+  'Bon de livraison CBG DEMO-BL-GO-S001 (exemple)', 'Livraison gasoil (exemple)', p_devise => 'GNF'));
 SELECT public.receptionner_livraison_cbg(pg_temp.v('liv1'), pg_temp.demo_id(268, 1), pg_temp.j(15, '10:30'), 16000, 16000, 'jauge', NULL);
 SELECT pg_temp.garder('liv2', public.enregistrer_livraison_cbg('DEMO-BL-GO-S002', current_date - 8, pg_temp.s(1), 12000, 11500,
-  'Bon de livraison CBG DEMO-BL-GO-S002 (exemple)', 'Livraison gasoil (exemple)'));
+  'Bon de livraison CBG DEMO-BL-GO-S002 (exemple)', 'Livraison gasoil (exemple)', p_devise => 'GNF'));
 SELECT public.receptionner_livraison_cbg(pg_temp.v('liv2'), pg_temp.demo_id(268, 1), pg_temp.j(8, '05:30'), 12000, 11950, 'jauge',
   'Ecart de 50 L constate a la jauge (exemple)');
 CREATE TEMP TABLE carburant_demo (i int, engin int, litres numeric, compteur numeric);

@@ -102,9 +102,9 @@ SELECT ok((SELECT vehicle_id IS NULL AND statut = 'non_calculable' AND quantite 
   'ligne du loueur sans engin : listee, non repartie');
 
 -- 2. Carburant, pneus, maintenance, couts saisis, budget
-SELECT ok((SELECT statut = 'non_calculable' AND quantite = 250 AND montant IS NULL AND raison LIKE 'methode de valorisation%'
+SELECT ok((SELECT statut = 'non_calculable' AND quantite = 250 AND montant IS NULL AND raison LIKE '1 distribution(s) sans CMUP (250.00 L sur 250.00 L)%'
              FROM c WHERE registration = 'T121-L1' AND poste = 'carburant'),
-  'L1 : 250 L distribues, cout non calculable (methode non decidee)');
+  'L1 : 250 L distribues d''une cuve sans livraison valorisee : non calculable (CMUP inconnu, D-237)');
 SELECT is((SELECT concat_ws('|', statut, montant) FROM c WHERE registration = 'T121-K1' AND poste = 'carburant'),
   'sans_objet|0', 'K1 : aucune distribution : sans objet');
 SELECT is((SELECT concat_ws('|', statut, montant, devise, base, quantite) FROM c WHERE registration = 'T121-L1' AND poste = 'couts_directs'),
@@ -116,7 +116,7 @@ SELECT is((SELECT count(*)::integer FROM c WHERE poste = 'budget' AND nature = '
 SELECT is((SELECT count(*)::integer FROM c WHERE nature = 'estime'), 0, 'aucune valeur estimee produite');
 
 -- 3. Totaux et ratios
-SELECT ok((SELECT total_reel IS NULL AND postes_non_calculables = 1 AND raison_total LIKE 'carburant : methode%' FROM r WHERE registration = 'T121-L1'),
+SELECT ok((SELECT total_reel IS NULL AND postes_non_calculables = 1 AND raison_total LIKE 'carburant : 1 distribution(s) sans CMUP%' FROM r WHERE registration = 'T121-L1'),
   'L1 : un poste inconnu (carburant) : total NULL et poste liste');
 SELECT is((SELECT concat_ws('|', devise, total_reel, rotations, cout_rotation) FROM r WHERE registration = 'T121-K1'),
   'GNF|125.00|2|62.50', 'K1 : total par devise (cout repris d''un bon de commande compte, D-082) et cout par rotation terminee');
@@ -146,7 +146,7 @@ INSERT INTO public.factures_fournisseur_lignes (facture_id, vehicle_id, libelle,
 INSERT INTO public.costs (date, vehicle_id, description, amount, devise, site_id) VALUES
   ('2001-06-10', '00000000-0000-4000-b121-0000000000b1', 'Reparation juin T121', 80, 'USD', '00000000-0000-4000-b121-0000000000a1');
 SET LOCAL ROLE authenticated;
-SELECT ok((SELECT total_reel IS NULL AND raison_total LIKE 'montants HT%' FROM public.ratios_couts_engin('2001-06-01', '2001-06-30') WHERE registration = 'T121-L1'),
+SELECT ok((SELECT total_reel IS NULL AND raison_total LIKE 'bases de montant differentes%' FROM public.ratios_couts_engin('2001-06-01', '2001-06-30') WHERE registration = 'T121-L1'),
   'location HT et couts TTC : total non publie (aucune addition de bases differentes)');
 SELECT ok((SELECT devise IS NULL AND total_reel IS NULL AND raison_total = 'aucun cout mesure sur la periode'
              FROM public.ratios_couts_engin('2001-06-01', '2001-06-30') WHERE registration = 'T121-K1'),
