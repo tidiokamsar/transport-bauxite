@@ -259,6 +259,52 @@ Le camion est celui de l'association de la tablette à l'heure de capture (`P000
 
 Camion : association de la tablette à `capture_le` (`P0001 appareil_non_associe`) ; chauffeur : service ouvert à `capture_le` (`P0001 service_non_ouvert` sinon) ; voyage : voyage affecté (`ASSIGNED`) du camion et du chauffeur s'il existe. Résultat calculé par le serveur (règle D-054 commune au bureau). Réponse par la porte : `resultat.valeur` = `{ "controle_id": "uuid", "evenement_id": "uuid", "resultat": "conforme" | "reserves" | "non_conforme", "deja_recu": false }`. Un contrôle `non_conforme` produit l'alerte `controle_non_conforme` comme au bureau et, si `controle_depart_exige` est vrai, interdit le départ au chargement jusqu'à un nouveau contrôle conforme ou avec réserves.
 
+### 7.4 Défauts ouverts et fiche de relève camion (D-232, développé, non déployé)
+
+**Défauts ouverts.** Chaque point `non_conforme` d'un contrôle (bureau, fiche FAV ou tablette) ouvre un défaut du camion ; un défaut déjà ouvert pour le même point est reconstaté (pas de doublon). Il reste ouvert jusqu'à sa levée au bureau. La tablette le lit, sans écrire, dans `appareil_points_controle_depart` (champ ajouté `defauts_ouverts`), `appareil_listes_terrain` (champ ajouté `defauts_ouverts`) et `appareil_derniere_releve` :
+
+```json
+"defauts_ouverts": [ { "id": "uuid", "point_id": "uuid", "libelle": "Freins", "bloquant": true,
+  "observation": "Pédale molle", "constate_le": "...", "derniere_observation": "Toujours molle",
+  "dernier_constat_le": "...", "nb_constats": 2 } ]
+```
+
+Tableau vide si aucun défaut ouvert. Un point de nouveau `conforme` ne lève pas le défaut.
+
+**Lecture de la dernière relève** (chauffeur entrant ; jeton) : `POST /rest/v1/rpc/appareil_derniere_releve` `{}`. Réponse :
+
+```json
+{ "serveur_le": "...", "vehicule": { "id": "uuid", "immatriculation": "RC-1234-A", "type": "tipper" },
+  "derniere_releve": { "id": "uuid", "capture_le": "...", "recu_le": "...",
+    "chauffeur": { "id": "uuid", "nom": "..." }, "compteur": { "valeur": 120400, "unite": "km" },
+    "niveau_carburant": "moitie", "declaratif": true, "defauts_constates": ["uuid"],
+    "remarque": "texte ou null", "incoherences": [] },
+  "defauts_ouverts": [ ... ] }
+```
+
+`derniere_releve` : `null` si aucune ; dernière par `capture_le`, toutes tablettes du camion. Hors ligne : `appareil_listes_terrain` ajoute `derniere_releve` (même objet) et `niveaux_carburant` (`reserve`, `quart`, `moitie`, `trois_quarts`, `plein`, avec libellés), sans retirer de champ. Toujours afficher compteur et niveau comme déclarés par le chauffeur précédent.
+
+**Déclaration de la relève** (chauffeur sortant ; porte 7.1 seulement, appel direct refusé `42501`) :
+
+```json
+{ "client_id": "uuid-op", "fonction": "appareil_declarer_releve", "capture_le": "2026-11-24T17:55:00Z",
+  "params": { "client_id": "uuid-releve", "capture_le": "2026-11-24T17:55:00Z",
+              "compteur": 120400, "unite_compteur": "km", "niveau_carburant": "moitie",
+              "defauts_constates": ["uuid-defaut"], "remarque": "texte ou absent" } }
+```
+
+| Paramètre | Règle |
+|---|---|
+| `client_id` (obligatoire) | UUID de la relève ; idempotence (appareil, `client_id`) : un renvoi rend la même relève, `deja_recu: true` |
+| `capture_le` (obligatoire) | Heure de la relève ; refusée au-delà de `gps_tolerance_futur_secondes` dans le futur |
+| `compteur` (obligatoire) | Fini (NaN et Infinity refusés), positif ou nul ; déclaratif |
+| `unite_compteur` (obligatoire) | `km` ou `heure` |
+| `niveau_carburant` | Facultatif : `reserve`, `quart`, `moitie`, `trois_quarts`, `plein` ; autre valeur `22023` ; estimation, jamais convertie en litres |
+| `defauts_constates` | Facultatif : identifiants des défauts ouverts lus sur la tablette (100 au plus, doublons retirés) ; un identifiant inconnu ou d'un autre camion : `22023` ; un défaut levé entre-temps est accepté et renvoyé dans `defauts_deja_leves` |
+| `remarque` | Facultative, 2 000 caractères au plus |
+
+Camion : association de la tablette à `capture_le` (`P0001 appareil_non_associe`) ; chauffeur : service ouvert à `capture_le` (`P0001 service_non_ouvert` sinon). Réponse par la porte : `resultat.valeur` = `{ "releve_id": "uuid", "evenement_id": "uuid", "deja_recu": false, "incoherences": [], "defauts_deja_leves": [] }`. `incoherences` : `compteur_inferieur_a_la_releve_precedente` (avec `valeur_precedente`), `service_sur_un_autre_camion` ; consignées, jamais refusées ni corrigées. La relève n'alimente ni `releves_compteur` (facturation) ni le carburant.
+
 ## 8. Photos et justificatifs (lot 8)
 
 **Implémenté pour la tablette (D-159)** : type d'objet `evenement_operationnel`, trois temps sous le jeton d'appareil :
