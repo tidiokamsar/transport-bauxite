@@ -102,6 +102,8 @@ export const LISTE_BLANCHE_INITIALE: readonly string[] = [
   'saisir_fiche_pesee_agent',
   'saisir_releve_compteur',
   'inspecter_pneu_detail',
+  // D-231 : debut ou fin d'arret declare par un compte.
+  'declarer_arret_compte',
 ];
 
 export const TAILLE_LOT = 50;

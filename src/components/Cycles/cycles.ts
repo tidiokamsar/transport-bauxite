@@ -109,10 +109,10 @@ export interface FileAttente {
   calcule_le: string;
 }
 
-/** Phases d'une rotation, dans l'ordre du cycle (colonnes de `cycles_rotations`). */
+/** Phases d'une rotation, dans l'ordre du cycle (colonnes de `cycles_rotations`). D-231 : AT_LOADING = arrivée au chargement ; mise en place = affectation -> arrivée ; route à vide = livraison précédente (ou affectation) -> arrivée. */
 export const PHASES_ROTATION: { cle: string; libelle: string }[] = [
-  { cle: 'affectation', libelle: 'Affectation' },
-  { cle: 'approche', libelle: 'Approche' },
+  { cle: 'affectation', libelle: 'Mise en place' },
+  { cle: 'approche', libelle: 'Route à vide' },
   { cle: 'attente_chargement', libelle: 'Attente chargement' },
   { cle: 'chargement', libelle: 'Chargement' },
   { cle: 'transport', libelle: 'Transport chargé' },

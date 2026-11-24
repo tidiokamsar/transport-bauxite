@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { useAuth } from '../../contexts/AuthContext';
+import { CodesTemps } from './CodesTemps';
 
 // Referentiels (D-064) : devises et unites tenues par l'administrateur,
 // codes reellement saisis confrontes au referentiel (codes_utilises), et
@@ -61,6 +63,7 @@ const TableCodes = ({ titre, lignes, fonction, placeholder, onChange }: {
 };
 
 export const Referentiels = () => {
+  const { profile } = useAuth();
   const [devises, setDevises] = useState<Code[]>([]);
   const [unites, setUnites] = useState<Code[]>([]);
   const [utilises, setUtilises] = useState<Utilise[] | null>(null);
@@ -92,6 +95,9 @@ export const Referentiels = () => {
         <TableCodes titre="Devises" lignes={devises} fonction="enregistrer_devise" placeholder="GNF" onChange={charger} />
         <TableCodes titre="Unités de mesure" lignes={unites} fonction="enregistrer_unite" placeholder="tonne" onChange={charger} />
       </div>
+
+      {/* D-231 : catalogue des codes de temps et d'arrets (ecriture administrateur). */}
+      <CodesTemps admin={profile?.role === 'admin'} />
 
       <Panneau titre="Codes saisis dans les données">
         <p className="mb-3 text-sm text-texte-3">Devises et unités réellement présentes dans les contrats, factures, paiements et coûts. Un code hors référentiel est signalé, jamais corrigé automatiquement.</p>

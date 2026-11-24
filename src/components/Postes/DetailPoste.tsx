@@ -15,6 +15,7 @@ import {
 import { TEXTE_FICHES_POSTE, routeImpressionFichePoste } from './typesFichesPoste';
 import { MentionFiche } from '../Fiches/socle/RenvoiFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
+import { TempsPoste } from './TempsPoste';
 
 // Fiche d'un poste (D-048, D-090) : consignes et bilan, equipe et presence,
 // evenements, historique (journal des etats du poste et evenements
@@ -150,6 +151,8 @@ export const DetailPoste = ({ id }: { id: string }) => {
               ]} />
           </div>
         ) },
+        // D-231 : rapport de poste par categorie de temps et arrets declares.
+        { id: 'temps', libelle: 'Temps et arrêts', contenu: <TempsPoste posteId={id} siteId={p.site_id} /> },
         { id: 'fiches', libelle: 'Fiches terrain', contenu: (p && <FichesLiees titre="Fiches du poste" colonne="poste_id" valeur={id} siteId={p.site_id} types={['incident', 'securite', 'environnement']} />) },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={journal.erreur || evenements.erreur} source="postes_journal (états du poste), postes_evenements ; à défaut de journal, horodatages du poste" />
