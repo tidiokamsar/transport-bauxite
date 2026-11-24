@@ -8,6 +8,11 @@ import android.provider.Settings
 import gn.sigtb.terrain.coeur.ActionOperation
 import gn.sigtb.terrain.coeur.ClasseEchec
 import gn.sigtb.terrain.coeur.Codes
+import gn.sigtb.terrain.coeur.ContexteSaisie
+import gn.sigtb.terrain.coeur.Corrections
+import gn.sigtb.terrain.coeur.MiseAJourIntegree
+import gn.sigtb.terrain.coeur.SaisiesTerrain
+import gn.sigtb.terrain.coeur.TypeSaisie
 import gn.sigtb.terrain.coeur.DecisionCollecte
 import gn.sigtb.terrain.coeur.Drapeau
 import gn.sigtb.terrain.coeur.FileEnvoi
@@ -99,6 +104,7 @@ class Terrain(
                     EtatLocal(
                         appareilId = r.valeur.appareilId, etatAppareil = "en_attente",
                         jetonExpireMs = r.valeur.jetonExpireMs, serviceDemande = it.serviceDemande,
+                        profil = it.profil,
                     )
                 }
                 rafraichirConfiguration()
@@ -149,9 +155,60 @@ class Terrain(
                 is ResultatApi.Echec -> traiterEchec(c)
             }
         }
+        if (etat.courant.etatAppareil == "actif") actualiserListes(id)
         lireParametresGps(id)
         renouvelerJetonSiBesoin(id)
         return true
+    }
+
+    /**
+     * Listes de choix des saisies (D-221), copiees avec leur heure. Un echec laisse la copie
+     * precedente en place (affichee avec sa date) et le motif est consigne, jamais masque.
+     */
+    suspend fun actualiserListes(id: IdentiteAppareil? = identite()): Boolean {
+        if (id == null) return false
+        return when (val r = api.listesTerrain(id)) {
+            is ResultatApi.Succes -> { etat.maj { it.copy(listes = r.valeur, listesErreur = null) }; true }
+            is ResultatApi.Echec -> {
+                etat.maj { it.copy(listesErreur = if (r.http == null) "Pas de reseau" else r.message) }
+                // 404 : fonction pas encore deployee sur ce serveur ; pas une erreur de la tablette.
+                if (r.http != null && r.http != 404) traiterEchec(r)
+                false
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ mise a jour integree (D-221)
+
+    /**
+     * Lit la fiche publiee et retient la proposition si une version plus recente existe. Rien
+     * n'est telecharge ici : l'installation est demandee par une personne (ecran Mise a jour).
+     */
+    suspend fun verifierMiseAJour(): String? {
+        return when (val r = api.ficheMiseAJour()) {
+            is ResultatApi.Succes -> {
+                val fiche = MiseAJourIntegree.lireFiche(r.valeur)
+                val p = MiseAJourIntegree.proposer(fiche, BuildConfig.VERSION_NAME, BuildConfig.SIGTB_URL)
+                etat.maj {
+                    it.copy(
+                        majFiche = p?.fiche, majAdresse = p?.adresseApk, majVerifieeMs = maintenant(),
+                        majMessage = when {
+                            fiche == null -> "Fiche de version illisible ou incomplete : aucune mise a jour proposee"
+                            p == null && (MiseAJourIntegree.comparer(fiche.version, BuildConfig.VERSION_NAME) ?: 0) > 0 ->
+                                "Adresse de l'APK refusee (hors du serveur SIGTB) : aucune mise a jour proposee"
+                            p == null -> "Application a jour (version publiee ${fiche.version})"
+                            else -> "Version ${p.fiche.version} disponible"
+                        },
+                    )
+                }
+                null
+            }
+            is ResultatApi.Echec -> {
+                val m = if (r.http == null) "Pas de reseau : verification impossible" else r.message
+                etat.maj { it.copy(majVerifieeMs = maintenant(), majMessage = m) }
+                m
+            }
+        }
     }
 
     /**
@@ -421,19 +478,22 @@ class Terrain(
         ResultatEnvoi.A_REESSAYER
     }
 
-    // ------------------------------------------------------------------ declarations
+    // ------------------------------------------------------------------ declarations et saisies
 
-    /** Enregistre une declaration dans la file locale ; l'envoi suit des que possible. */
-    suspend fun creerDeclaration(type: TypeDeclaration, observation: String?, photos: List<PhotoPrete>) {
+    /**
+     * Declaration ou saisie prete a mettre en file. Position jointe seulement si elle est recente
+     * (2 min) ; sinon aucune, jamais estimee. Camion, voyage et chauffeur sont ceux de la tablette ;
+     * le serveur les fixe de nouveau a partir de son association et du service ouvert.
+     */
+    private fun nouvelleLigne(type: String, observation: String?, valeurs: String?, corrige: String?): DeclarationLocale? {
         val s = etat.courant
-        val appareil = s.appareilId ?: return
+        val appareil = s.appareilId ?: return null
         val now = maintenant()
-        // Position jointe seulement si elle est recente (2 min) ; sinon aucune, jamais estimee.
-        val recente = s.derniereCaptureMs?.let { now - it <= 120_000 } == true
-        val decl = DeclarationLocale(
+        val recente = s.derniereCaptureMs?.let { now - it in 0L..120_000L } == true
+        return DeclarationLocale(
             clientId = UUID.randomUUID().toString(),
             appareilId = appareil,
-            type = type.code,
+            type = type,
             observation = observation?.trim()?.takeIf { it.isNotEmpty() },
             captureLe = now,
             latitude = if (recente) s.derniereLatitude else null,
@@ -443,32 +503,83 @@ class Terrain(
             tripId = s.tripIdEnCours,
             driverId = s.driverId,
             statut = StatutDeclaration.EN_ATTENTE,
+            valeurs = valeurs,
+            corrigeClientId = corrige,
         )
-        val dao = base.declarations()
-        dao.inserer(decl)
-        photos.forEach { p ->
-            dao.insererPhoto(
-                PhotoLocale(
-                    clientId = UUID.randomUUID().toString(), declarationClientId = decl.clientId,
-                    cheminFichier = p.fichier.absolutePath, sha256 = p.sha256, taille = p.taille,
-                    typeMime = "image/jpeg", statut = StatutPhoto.EN_ATTENTE,
-                ),
-            )
-        }
-        Planificateur.envoyerBientot(context)
     }
 
-    private fun parametres(d: DeclarationLocale, type: TypeDeclaration): String = ParametresDeclaration.json(
-        type = type,
-        clientId = d.clientId,
-        captureLe = ApiTerrainHttp.iso(d.captureLe),
-        description = d.observation,
-        latitude = d.latitude,
-        longitude = d.longitude,
-        positionCaptureLe = d.positionCaptureLe?.let { ApiTerrainHttp.iso(it) },
-        tripId = d.tripId,
-        driverId = d.driverId,
-    )
+    private fun photosDe(decl: DeclarationLocale, photos: List<PhotoPrete>): List<PhotoLocale> = photos.map { p ->
+        PhotoLocale(
+            clientId = UUID.randomUUID().toString(), declarationClientId = decl.clientId,
+            cheminFichier = p.fichier.absolutePath, sha256 = p.sha256, taille = p.taille,
+            typeMime = "image/jpeg", statut = StatutPhoto.EN_ATTENTE,
+        )
+    }
+
+    /**
+     * Ecrit la ligne et ses photos dans la file (une transaction) ; une correction marque en meme
+     * temps l'originale « remplacee » (D-210). Renvoie un message d'erreur ou null.
+     */
+    private suspend fun mettreEnFile(decl: DeclarationLocale, photos: List<PhotoPrete>): String? {
+        val dao = base.declarations()
+        val lignesPhotos = photosDe(decl, photos)
+        val origine = decl.corrigeClientId
+        if (origine != null) {
+            val o = dao.parId(origine) ?: return "Saisie d'origine introuvable sur la tablette"
+            if (!Corrections.peutCorriger(o.statut, o.objetServeurId, o.remplaceePar, o.codeRefus)) {
+                return "Cette saisie n'est plus corrigeable (deja corrigee ou acceptee)"
+            }
+            if (!Corrections.memeFonction(o.type, decl.type)) return "Une correction garde le type de la saisie d'origine"
+            try {
+                dao.insererCorrection(decl, lignesPhotos)
+            } catch (e: IllegalStateException) {
+                return "Cette saisie n'est plus corrigeable (deja corrigee ou acceptee)"
+            }
+        } else {
+            dao.insererAvecPhotos(decl, lignesPhotos)
+        }
+        Planificateur.envoyerBientot(context)
+        return null
+    }
+
+    /** Declaration simple (panne, pause...) ; `corrige` : saisie refusee que celle-ci corrige. */
+    suspend fun creerDeclaration(type: TypeDeclaration, observation: String?, photos: List<PhotoPrete>, corrige: String? = null): String? {
+        val decl = nouvelleLigne(type.code, observation, null, corrige) ?: return "Tablette non enregistree"
+        return mettreEnFile(decl, photos)
+    }
+
+    /**
+     * Saisie structuree (D-221) : validee comme le serveur le ferait, puis mise en file avec les
+     * valeurs telles que saisies. Renvoie un message d'erreur ou null.
+     */
+    suspend fun creerSaisie(
+        type: TypeSaisie, champs: Map<String, String>, observation: String?, photos: List<PhotoPrete>, corrige: String? = null,
+    ): String? {
+        val erreurs = SaisiesTerrain.valider(type, champs)
+        if (erreurs.isNotEmpty()) return erreurs.values.first()
+        val decl = nouvelleLigne(type.code, observation, SaisiesTerrain.encoderChamps(champs), corrige) ?: return "Tablette non enregistree"
+        return mettreEnFile(decl, photos)
+    }
+
+    /** Operation de la porte pour une ligne de la file ; null si le type est inconnu de cette version. */
+    private fun operation(d: DeclarationLocale): OperationTerrain? {
+        val capture = ApiTerrainHttp.iso(d.captureLe)
+        val positionLe = d.positionCaptureLe?.let { ApiTerrainHttp.iso(it) }
+        TypeSaisie.depuisCode(d.type)?.let { t ->
+            val params = SaisiesTerrain.parametres(
+                t, SaisiesTerrain.decoderChamps(d.valeurs), d.clientId, capture, d.observation,
+                ContexteSaisie(d.latitude, d.longitude, positionLe, d.tripId, d.driverId),
+            )
+            return OperationTerrain(d.clientId, t.fonction, capture, params, d.corrigeClientId)
+        }
+        val type = TypeDeclaration.depuisCode(d.type) ?: return null
+        val params = ParametresDeclaration.json(
+            type = type, clientId = d.clientId, captureLe = capture, description = d.observation,
+            latitude = d.latitude, longitude = d.longitude, positionCaptureLe = positionLe,
+            tripId = d.tripId, driverId = d.driverId,
+        )
+        return OperationTerrain(d.clientId, type.fonction, capture, params, d.corrigeClientId)
+    }
 
     /** Porte `appareil_synchroniser` (D-159), authentifiee par l'en-tete X-SIGTB-Jeton. */
     suspend fun envoyerDeclarations(): ResultatEnvoi = verrouDeclarations.withLock {
@@ -477,16 +588,23 @@ class Terrain(
         val dao = base.declarations()
         val attente = dao.enAttente(50)
         var resultat = ResultatEnvoi.TERMINE
-        if (attente.isNotEmpty()) {
-            val ops = attente.mapNotNull { d ->
-                val type = TypeDeclaration.depuisCode(d.type) ?: return@mapNotNull null
-                OperationTerrain(d.clientId, type.fonction, ApiTerrainHttp.iso(d.captureLe), parametres(d, type))
+        // Type inconnu de cette version (base ecrite par une version plus recente) : signale, jamais envoye en boucle.
+        val envoyables = attente.filter { d ->
+            val ok = operation(d) != null
+            if (!ok) {
+                // Jamais recue par le serveur : non corrigeable par lien (code local operation_invalide).
+                dao.majStatut(d.clientId, StatutDeclaration.ERREUR_DEFINITIVE, "Type de saisie inconnu de cette version (${d.type})", null, maintenant())
+                dao.noterCodeRefus(d.clientId, "operation_invalide")
             }
+            ok
+        }
+        if (envoyables.isNotEmpty()) {
+            val ops = envoyables.mapNotNull { operation(it) }
             when (val r = api.synchroniser(id, ops)) {
                 is ResultatApi.Succes -> {
                     val parClient = r.valeur.associateBy { it.clientId }
                     val now = maintenant()
-                    for (d in attente) {
+                    for (d in envoyables) {
                         val rep = parClient[d.clientId]
                         when (StatutsSynchronisation.interpreter(rep?.statut, rep?.reessayable == true, rep?.statutOrigine)) {
                             ActionOperation.SYNCHRONISEE -> {
@@ -494,8 +612,14 @@ class Terrain(
                                 val statut = if (aPhotos) StatutDeclaration.PIECES_EN_ATTENTE else StatutDeclaration.SYNCHRONISEE
                                 dao.majStatut(d.clientId, statut, null, rep?.objetId, now)
                             }
-                            ActionOperation.A_ARBITRER -> dao.majStatut(d.clientId, StatutDeclaration.A_ARBITRER, rep?.message, null, now)
-                            ActionOperation.ERREUR_DEFINITIVE -> dao.majStatut(d.clientId, StatutDeclaration.ERREUR_DEFINITIVE, rep?.message, null, now)
+                            ActionOperation.A_ARBITRER -> {
+                                dao.majStatut(d.clientId, StatutDeclaration.A_ARBITRER, rep?.message, null, now)
+                                dao.noterCodeRefus(d.clientId, rep?.code)
+                            }
+                            ActionOperation.ERREUR_DEFINITIVE -> {
+                                dao.majStatut(d.clientId, StatutDeclaration.ERREUR_DEFINITIVE, rep?.message, null, now)
+                                dao.noterCodeRefus(d.clientId, rep?.code)
+                            }
                             ActionOperation.A_RENVOYER -> { dao.noterTentative(d.clientId, rep?.message, now); resultat = ResultatEnvoi.A_REESSAYER }
                         }
                     }

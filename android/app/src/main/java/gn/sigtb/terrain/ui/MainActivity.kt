@@ -86,6 +86,10 @@ class MainActivity : ComponentActivity() {
                     vm.signalerErreur("Aucun navigateur pour ouvrir $adresse")
                 }
             },
+            ouvrirAutorisationInstallation = {
+                val i = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
+                try { startActivity(i) } catch (e: Exception) { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+            },
             prendrePhoto = { rappel ->
                 val f = Photos.nouveauFichierBrut(this)
                 photoEnCours = f
@@ -109,4 +113,6 @@ class ActionsSysteme(
     val prendrePhoto: ((PhotoPrete?) -> Unit) -> Unit,
     /** Ouvre une adresse dans le navigateur du telephone (telechargement de l'APK, D-210). */
     val ouvrirLien: (String) -> Unit = {},
+    /** Page Android « Installer des applications inconnues » de SIGTB Terrain (mise a jour integree, D-221). */
+    val ouvrirAutorisationInstallation: () -> Unit = {},
 )

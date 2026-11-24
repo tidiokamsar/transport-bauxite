@@ -1,6 +1,7 @@
 package gn.sigtb.terrain.reseau
 
 import gn.sigtb.terrain.coeur.AccuseLot
+import gn.sigtb.terrain.coeur.ListesTerrain
 import java.io.File
 
 /**
@@ -27,6 +28,12 @@ interface ApiTerrain {
     suspend fun enregistrerPiece(identite: IdentiteAppareil, piece: DemandePiece): ResultatApi<PieceEnregistree>
     suspend fun televerserPiece(identite: IdentiteAppareil, cheminServeur: String, fichier: File, typeMime: String): ResultatApi<Unit>
     suspend fun confirmerPiece(identite: IdentiteAppareil, pieceId: String): ResultatApi<Unit>
+
+    /** Listes de choix des saisies structurees (`appareil_listes_terrain`, D-221). */
+    suspend fun listesTerrain(identite: IdentiteAppareil): ResultatApi<ListesTerrain>
+
+    /** Fiche de la version publiee (`/telechargements/sigtb-terrain.json`, D-207) : texte brut, sans jeton. */
+    suspend fun ficheMiseAJour(): ResultatApi<String>
 }
 
 sealed class ResultatApi<out T> {
@@ -103,12 +110,16 @@ data class ServiceChauffeur(
     val serveurLeMs: Long?,
 )
 
-/** Operation de la porte `appareil_synchroniser` ; `params` deja serialises en JSON. */
+/**
+ * Operation de la porte `appareil_synchroniser` ; `params` deja serialises en JSON.
+ * `corrigeClientId` : saisie refusee que cette operation corrige (D-210), sinon null.
+ */
 data class OperationTerrain(
     val clientId: String,
     val fonction: String,
     val captureLe: String,
     val paramsJson: String,
+    val corrigeClientId: String? = null,
 )
 
 data class ReponseOperation(
@@ -118,6 +129,8 @@ data class ReponseOperation(
     val reessayable: Boolean,
     val objetId: String?,
     val message: String?,
+    /** Code de l'accuse (SQLSTATE, operation_interdite, correction_invalide...). */
+    val code: String? = null,
 )
 
 data class DemandePiece(
