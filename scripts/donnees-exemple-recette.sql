@@ -932,7 +932,9 @@ BEGIN
       EXECUTE format('SELECT count(*) FROM demo_avant a WHERE a.t = %L::regclass AND NOT EXISTS
                         (SELECT 1 FROM %s x WHERE md5(x::text) = a.h)', r.t, r.t) INTO n;
     END IF;
-    IF n > 0 AND r.t <> 'public.sigtb_demonstration'::regclass THEN
+    -- alertes_actualisation : ligne unique d'horodatage du dernier calcul des
+    -- alertes, mise a jour par le systeme ; ni donnee metier ni donnee reelle.
+    IF n > 0 AND r.t <> 'public.sigtb_demonstration'::regclass AND r.t <> 'public.alertes_actualisation'::regclass THEN
       v_erreurs := v_erreurs || format('%s : %s ligne(s) preexistante(s) modifiee(s) ou supprimee(s) ; ', r.t, n);
     END IF;
     IF v_id_uuid THEN
@@ -943,7 +945,7 @@ BEGIN
     ELSE
       EXECUTE format('SELECT count(*) FROM %s x WHERE NOT EXISTS (SELECT 1 FROM demo_avant a WHERE a.t = %L::regclass AND a.h = md5(x::text))',
                      r.t, r.t) INTO n;
-      IF n > 0 AND NOT (r.t::text = ANY (ARRAY['sigtb_demonstration', 'public.sigtb_demonstration', 'incidents_journal', 'public.incidents_journal', 'interventions_journal', 'public.interventions_journal'])) THEN
+      IF n > 0 AND NOT (r.t::text = ANY (ARRAY['sigtb_demonstration', 'public.sigtb_demonstration', 'incidents_journal', 'public.incidents_journal', 'interventions_journal', 'public.interventions_journal', 'alertes_actualisation', 'public.alertes_actualisation'])) THEN
         v_erreurs := v_erreurs || format('%s : %s ligne(s) creee(s) sans identifiant uuid (purge impossible) ; ', r.t, n);
       END IF;
     END IF;
