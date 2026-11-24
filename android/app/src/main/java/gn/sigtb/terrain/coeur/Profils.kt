@@ -3,8 +3,12 @@ package gn.sigtb.terrain.coeur
 /** Action proposee a l'accueil (gros bouton). */
 enum class ActionAccueil(val libelle: String, val saisie: TypeSaisie? = null) {
     SERVICE("Mon service (chauffeur)"),
-    /** Etape suivante du voyage engage (D-213), a confirmer par le pointeur. */
-    ETAPE("Etape du voyage"),
+    /** Ma mission : voyage engage, etape suivante (D-213), voyages suivants du poste (D-215). */
+    ETAPE("Ma mission"),
+    /** Consignes du dispatch, bouton « J'ai lu » (D-215). */
+    CONSIGNES("Consignes du bureau"),
+    /** Demande d'aide au bureau (D-215). */
+    AIDE("Demander de l'aide"),
     TICKET("Ticket de pesee", TypeSaisie.TICKET_PESEE),
     COMPTEUR("Releve de compteur", TypeSaisie.RELEVE_COMPTEUR),
     CARBURANT("Carburant recu", TypeSaisie.CARBURANT),
@@ -20,8 +24,8 @@ enum class ActionAccueil(val libelle: String, val saisie: TypeSaisie? = null) {
  */
 enum class Profil(val code: String, val libelle: String, val description: String, val actions: List<ActionAccueil>) {
     CHAUFFEUR(
-        "chauffeur", "Chauffeur", "Service, etapes du voyage, ticket de pesee, kilometres, carburant, incidents",
-        listOf(ActionAccueil.SERVICE, ActionAccueil.ETAPE, ActionAccueil.TICKET, ActionAccueil.COMPTEUR, ActionAccueil.CARBURANT,
+        "chauffeur", "Chauffeur", "Service, ma mission, consignes, aide, ticket de pesee, kilometres, carburant, incidents",
+        listOf(ActionAccueil.SERVICE, ActionAccueil.ETAPE, ActionAccueil.CONSIGNES, ActionAccueil.AIDE, ActionAccueil.TICKET, ActionAccueil.COMPTEUR, ActionAccueil.CARBURANT,
             ActionAccueil.DECLARER, ActionAccueil.IMMOBILISATION, ActionAccueil.MES_SAISIES),
     ),
     POINTEUR(

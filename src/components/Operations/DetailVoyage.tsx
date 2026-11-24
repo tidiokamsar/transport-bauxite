@@ -17,6 +17,7 @@ import { TonnageVerite, ValeurVerite } from '../ui/Verite';
 import { natureKmDossier, veriteKilometrage } from '../ui/niveauxVerite';
 import { IncidentVoyage } from '../Trips/IncidentVoyage';
 import { EtapesDeclarees } from '../Trips/EtapesDeclarees';
+import { ConsignesChauffeur } from '../Trips/ConsignesChauffeur';
 import { DossierRotation } from '../Trips/DossierRotation';
 import { StatutAdministratifVoyage } from '../Trips/StatutAdministratifVoyage';
 import { EcartsRotationVoyage } from '../Trips/EcartsRotation';
@@ -197,6 +198,8 @@ export const DetailVoyage = ({ id }: { id: string }) => {
               <div className="space-y-4">
                 {/* D-213 : etapes declarees par la tablette du camion, a confirmer ou rejeter. */}
                 <EtapesDeclarees tripId={id} onModifie={charger} masquerSiVide />
+                {/* D-215 : consignes du dispatch vers la tablette du camion, lu / non lu. */}
+                <ConsignesChauffeur tripId={id} peutEcrire={peutEcrire && !termine} />
                 {peutEcrire && !suspendu && etapes.length > 0 && (
                   <section aria-label="Étape suivante" className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
                     <h2 className="mb-2 text-sm font-semibold text-texte-2">Étape suivante</h2>
