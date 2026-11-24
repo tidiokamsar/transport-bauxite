@@ -176,7 +176,7 @@ export const DetailOrdre = ({ id }: { id: string }) => {
           <Historique evenements={historique} erreur={pieces.erreur} source="maintenance_orders (horodatages de création, démarrage, fin, annulation, modification), stock_movements"
             absent="Les ordres de travail ne tiennent pas de journal des modifications : seuls les horodatages enregistrés sur l'ordre et les mouvements de pièces sont affichés (la dernière modification écrase la précédente)." />
         ) },
-        { id: 'pieces', libelle: 'Pièces jointes', contenu: <OngletPieces objetType={null} objetId={id} peutDeposer={false} libelleObjet="un ordre de travail" /> },
+        { id: 'pieces', libelle: 'Pièces jointes', contenu: <OngletPieces objetType="ordre_travail" objetId={id} peutDeposer={droits.maintenance} libelleObjet="cet ordre de travail" /> },
       ]}
     />
   );
