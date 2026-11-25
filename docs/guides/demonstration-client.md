@@ -1,4 +1,5 @@
 # Parcours de demonstration au DG
+n> Version de presentation mise en forme pour le DG : `docs/guides/demonstration-client.pdf` (source `demonstration-client.html`).
 
 Ce parcours presente SIGTB a partir du jeu d'exemple Sangaredi (`docs/guides/donnees-exemple-recette.md`). Toutes les donnees sont fictives et portent la mention « (exemple) » ; le bandeau « DONNEES DE DEMONSTRATION » est visible.
 
