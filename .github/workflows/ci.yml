@@ -20,6 +20,9 @@ jobs:
       - name: Installer les dependances
         run: npm ci
 
+      - name: Audit des dependances de production
+        run: npm audit --audit-level=high
+
       - name: Typecheck, lint et comparaison aux baselines
         run: bash scripts/ci-qualite.sh
 
