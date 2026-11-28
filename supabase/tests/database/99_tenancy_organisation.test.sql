@@ -17,7 +17,7 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(18);
+SELECT plan(20);
 
 -- Fabrique : deux organisations, deux sites, trois profils (admin A, agent A, agent B).
 INSERT INTO public.organisations (id, raison_sociale, statut) VALUES
@@ -94,8 +94,23 @@ SELECT pg_temp.se_connecter('00000000-0000-4000-e000-000000000102');
 SET LOCAL ROLE authenticated;
 SELECT is(public.site_permis('00000000-0000-4000-e000-000000000011'), true,
           'site_permis : site du profil toujours permis');
-SELECT is(public.site_permis('00000000-0000-4000-e000-000000000022'), true,
-          'regle D-038 inchangee : l''affectation en cours rend le site permis, y compris cross-org — c''est exactement la situation que le Lot 2b barrera');
+SELECT is(public.site_permis('00000000-0000-4000-e000-000000000022'), false,
+          'lot 2b : le site d''une autre organisation reste refuse malgre l''affectation (site_permis borne organisation)');
+
+-- Le garde du Lot 2b refuse l''affectation cross-org faite via la fonction
+-- officielle, par un administrateur de l''organisation A.
+SELECT pg_temp.se_connecter('00000000-0000-4000-e000-000000000101');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok(
+  $$SELECT public.affecter_site('00000000-0000-4000-e000-000000000102',
+            '00000000-0000-4000-e000-000000000022', current_date, NULL, 'tentative cross-org')$$,
+  NULL,
+  'affecter_site : le site appartient a une autre organisation');
+SELECT is((SELECT count(*) FROM public.affectations_sites
+            WHERE utilisateur = '00000000-0000-4000-e000-000000000102'
+              AND site_id = '00000000-0000-4000-e000-000000000022'),
+          1::bigint,
+          'une seule affectation cross-org : celle inseree en observation ; le refus de la fonction n''a rien ajoute');
 
 -- Meme cas pour un profil SANS site, affecte cross-org.
 RESET ROLE;
@@ -113,8 +128,8 @@ SELECT lives_ok(
   'affectation cross-org d''un profil sans site : passe (observation)');
 SELECT pg_temp.se_connecter('00000000-0000-4000-e000-000000000104');
 SET LOCAL ROLE authenticated;
-SELECT is(public.site_permis('00000000-0000-4000-e000-000000000022'), true,
-          'regle D-038 inchangee : affectation en cours rend le site permis (situation que le Lot 2b barrera)');
+SELECT is(public.site_permis('00000000-0000-4000-e000-000000000022'), false,
+          'lot 2b : un profil d''organisation A ne lit jamais un site de l''organisation B, meme affecte');
 
 -- 12-13. journal append-only : modifier ou effacer echoue. La tentative se fait
 -- en role proprietaire : pour un simple connecte, la RLS masque les lignes et
