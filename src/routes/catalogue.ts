@@ -12,7 +12,7 @@
 
 export type Pilier =
   | 'accueil' | 'pilotage' | 'operations' | 'flotte' | 'maintenance'
-  | 'carburant' | 'achats' | 'finance' | 'rh-hse' | 'admin';
+  | 'carburant' | 'achats' | 'finance' | 'rh-hse' | 'admin' | 'editeur';
 
 /** Dix sections du menu (doc 19 section 3, KD-10), dans l'ordre des jalons. */
 export const PILIERS: { id: Pilier; libelle: string; segment: string }[] = [
@@ -26,6 +26,7 @@ export const PILIERS: { id: Pilier; libelle: string; segment: string }[] = [
   { id: 'finance', libelle: 'Contrats et finance', segment: 'finance' },
   { id: 'rh-hse', libelle: 'RH et HSE', segment: 'rh-hse' },
   { id: 'admin', libelle: 'Administration', segment: 'admin' },
+  { id: 'editeur', libelle: 'Publisher Center', segment: 'editeur' },
 ];
 
 /** Droit de lecture : tout compte connecte, ou l'un des modules cites (has_module_view). */
@@ -159,6 +160,11 @@ export const ROUTES: DefRoute[] = [
   d('delais', '/admin/delais', 'admin', 'Délais des fiches', ['settings']),
   // Version minimale d'application (D-210 proposee)
   d('versions-application', '/admin/versions-application', 'admin', 'Versions minimales d\'application', ['settings']),
+  // 11. Publisher Center (programme SIGTB ENTERPRISE) : reserve aux comptes
+  // de l'editeur (module 'editeur', attribue seulement aux comptes de
+  // comptes_editeur ; le moteur de licences fait le reste).
+  d('editeur-licences', '/editeur/licences', 'editeur', 'Licences', ['editeur']),
+  d('editeur-catalogue', '/editeur/catalogue', 'editeur', 'Catalogue', ['editeur']),
   // Hors menu, adresse conservee (doc 20 section 3.11)
   d('iot-dashboard', '/plus-tard/capteurs', 'pilotage', 'Capteurs IoT (plus tard)', ['reports'], { horsMenu: 'plus-tard' }),
   d('fuel-sensors', '/plus-tard/jauges', 'carburant', 'Jauges connectées (plus tard)', ['fuel'], { horsMenu: 'plus-tard' }),
