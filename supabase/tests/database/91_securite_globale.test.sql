@@ -19,7 +19,11 @@ SELECT is((SELECT string_agg(p.oid::regprocedure::text, ', ' ORDER BY 1) FROM pg
               AND p.proname NOT LIKE 'appareil\_%'
               AND p.proname NOT IN ('declarer_arrivee', 'declarer_evenement_terrain', 'declarer_pause',
                                     'is_admin', 'has_module_write',
-                                    'piece_stockage_depot_permis', 'piece_stockage_lecture_permis')
+                                    'piece_stockage_depot_permis', 'piece_stockage_lecture_permis',
+                                    -- SIGTB ENTERPRISE : service public de verification
+                                    -- d'un document officiel (mandat section 17) :
+                                    -- rend les faits de fiabilite, jamais les donnees.
+                                    'verifier_document')
               AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')),
   NULL, 'aucune fonction de public executable sans compte hors liste blanche');
 
