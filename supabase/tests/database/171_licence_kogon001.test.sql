@@ -21,7 +21,7 @@ LANGUAGE sql AS $$
   SELECT id FROM public.organisations WHERE raison_sociale = 'Kogon Mining SARL' LIMIT 1;
 $$;
 
-SELECT plan(9);
+SELECT plan(11);
 
 -- 1-2. La licence semee par la migration existe, active, en un seul exemplaire.
 SELECT ok((SELECT pg_temp.org_kogon()) IS NOT NULL,
@@ -61,5 +61,21 @@ SELECT lives_ok($$SELECT public.signer_licence(
 SELECT is((SELECT statut FROM public.licences WHERE code = 'KOGON-001'), 'active',
           'KOGON-001 : toujours active apres re-signature');
 
+-- 10-11. Licence de l'organisation de demonstration (recette seulement).
+SELECT ok((SELECT count(*) = 0
+             FROM public.organisations o
+            WHERE o.raison_sociale LIKE '%(exemple)%'
+              AND NOT EXISTS (SELECT 1 FROM public.licences l WHERE l.organisation = o.id)),
+          'l''organisation de demonstration possede une licence (si elle existe)');
+SELECT ok((SELECT count(*) = 0
+             FROM public.organisations o
+            WHERE o.raison_sociale LIKE '%(exemple)%'
+              AND NOT EXISTS (SELECT 1 FROM public.licences l
+                               WHERE l.organisation = o.id AND 'trips' = ANY (l.modules))),
+          'la licence de demonstration couvre trips');
+
 SELECT * FROM finish();
 ROLLBACK;
+-- Lot 5 (suite) : l'organisation de demonstration (si presente) possede sa
+-- licence signee et son perimetre couvre les modules de la demonstration.
+-- (La demonstration est propre a la recette : en production, no-op.)
