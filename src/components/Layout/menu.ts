@@ -5,8 +5,8 @@ import {
   CircleDot, Package, ShoppingCart, Banknote, UserCog, Bell, Gauge,
   Cog, FileStack, Brain, MapPinned, Radio, TrendingUp, Radar,
   Target, Calculator, Activity, AlertTriangle, CalendarDays, Route, Waypoints,
-  ShieldAlert, Briefcase, Timer, ClipboardList, Scale, Wallet, Handshake, Receipt, Building, BadgeCheck, ClipboardCheck, Inbox, Armchair, Clock, Smartphone, Map as IconeCarte, Hourglass, type LucideIcon,
-, KeyRound } from 'lucide-react';
+  ShieldAlert, Briefcase, Timer, ClipboardList, Scale, Wallet, Handshake, Receipt, Building, BadgeCheck, ClipboardCheck, Inbox, Armchair, Clock, Smartphone, Map as IconeCarte, Hourglass, KeyRound, type LucideIcon,
+} from 'lucide-react';
 import { NOM_PRODUIT } from '../Brand/Marque';
 import { ANCIENNES_VUES, PILIERS, ROUTES, libelleDeVue, type Pilier } from '../../routes/catalogue';
 
