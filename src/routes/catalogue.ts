@@ -165,6 +165,7 @@ export const ROUTES: DefRoute[] = [
   // comptes_editeur ; le moteur de licences fait le reste).
   d('editeur-licences', '/editeur/licences', 'editeur', 'Licences', ['editeur']),
   d('editeur-catalogue', '/editeur/catalogue', 'editeur', 'Catalogue', ['editeur']),
+  d('editeur-support', '/editeur/support', 'editeur', 'Support et versions', ['editeur']),
   // Hors menu, adresse conservee (doc 20 section 3.11)
   d('iot-dashboard', '/plus-tard/capteurs', 'pilotage', 'Capteurs IoT (plus tard)', ['reports'], { horsMenu: 'plus-tard' }),
   d('fuel-sensors', '/plus-tard/jauges', 'carburant', 'Jauges connectées (plus tard)', ['fuel'], { horsMenu: 'plus-tard' }),
