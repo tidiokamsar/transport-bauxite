@@ -32,6 +32,9 @@ Statuts : À auditer · À réaliser · En cours · Implémenté · Testé · Va
 
 ## Journal des travaux
 
+- 2026-11-28 — DEPLOIEMENT PRODUCTION : `1f79802` déployé selon la procédure standard (dépôt `/opt/sigtb/depot/066dba6` + correctif `1f79802`, sauvegarde `sigtb-20261128T214507Z.dump`, 6 migrations `2027010*` appliquées, pgTAP serveur 133 fichiers OK 0 échec, release front `1f79802` servie, `7ced30a` conservée). Scan `verifier_tenancy` production : 3 constats (12 profils rattachés, 1 constaté). Licences actives : KOGON-001, LIC-DEMO-EXEMPLE. Fumée OK. Journal Hébergement VPS mis à jour (commit `505d672`). Fusion main faite sans PR (facturation GitHub bloque CreatePullRequest) ; branche durcissement Codex déjà intégrée via lot-01.
+- 2026-11-28 — Lots 6-8 :
+
 - 2026-11-28 — Lots 6-8 : verifier_document public (cliquet mise à jour : décision section 17), Support Center (acces 1-72 h bornés, jamais de compte partagé), Update Management (versions/deploiements), gabarits commerciaux (10 documents, à valider juridiquement). Écran éditeur Support et versions.
 - 2026-11-28 — Lot 5 : KOGON-001 (17 modules, contrat CONT-KOGON-001) + LIC-DEMO-EXEMPLE ; fumée de démonstration sur recette OK (menu, voyages, factures).
 - 2026-11-28 — Lots 3-4 : moteur de licences signé (HMAC coffre versionné, re-signature à chaque mutation, anti-falsification), porte niveau 1 dans has_module_view ; Publisher Center (écrans éditeur).
