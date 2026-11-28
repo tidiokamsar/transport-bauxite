@@ -43,7 +43,7 @@ describe('table des routes (lot T4)', () => {
   });
 
   it('dix sections de menu, chacune avec au moins une entree ; Sites, Shifts, Infrastructures en Administration (KD-10)', () => {
-    expect(PILIERS).toHaveLength(10);
+    expect(PILIERS).toHaveLength(11);
     for (const p of PILIERS) expect(ROUTES.some((r) => r.pilier === p.id && !r.horsMenu), p.id).toBe(true);
     for (const v of ['sites', 'shifts', 'infrastructures']) expect(routeDeVue(v)?.pilier).toBe('admin');
     expect(routeDeVue('tires')?.pilier).toBe('flotte');

@@ -17,21 +17,26 @@ const fichiersDe = (racine: string, dossier = racine): string[] =>
 // et une version derivee de leur contenu.
 const precacheServiceWorker = (): Plugin => {
   let sortie = 'dist';
+  let racine = process.cwd();
   return {
     name: 'sigtb-precache-service-worker',
     apply: 'build',
     configResolved(config) {
       sortie = resolve(config.root, config.build.outDir);
+      racine = config.root;
     },
     closeBundle() {
       const cheminSw = join(sortie, 'sw.js');
+      // Le hook de fermeture n'est pas garanti après la copie de publicDir.
+      // Lire le modèle source évite de dépendre de l'ordre interne de Vite.
+      const modele = readFileSync(join(racine, 'public', 'sw.js'), 'utf8');
       const fichiers = fichiersDe(sortie);
       const liste = listePrecache(fichiers);
       const empreintes = fichiers
         .filter((f) => listePrecache([f]).length > 0)
         .map((f): [string, string] => [f.replace(/\\/g, '/'), createHash('sha256').update(readFileSync(join(sortie, f))).digest('hex')]);
       const version = versionPrecache(empreintes, (t) => createHash('sha256').update(t).digest('hex'));
-      writeFileSync(cheminSw, injecterPrecache(readFileSync(cheminSw, 'utf8'), version, liste));
+      writeFileSync(cheminSw, injecterPrecache(modele, version, liste));
     },
   };
 };
@@ -51,6 +56,12 @@ const CONSTRUCTION = { commit: commitCourt, date: new Date().toISOString().slice
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), precacheServiceWorker()],
+  // Les artefacts web distribués ne doivent pas contenir de source maps.
+  // Les builds de diagnostic doivent utiliser une configuration séparée et
+  // ne jamais être publiés sur le serveur de production.
+  build: {
+    sourcemap: false,
+  },
   define: {
     __SIGTB_CONSTRUCTION__: JSON.stringify(CONSTRUCTION),
   },

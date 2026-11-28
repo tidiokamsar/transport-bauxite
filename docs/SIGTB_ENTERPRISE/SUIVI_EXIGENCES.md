@@ -1,0 +1,42 @@
+# SIGTB ENTERPRISE — SUIVI DES EXIGENCES (mis à jour au 2026-11-28)
+
+Statuts : À auditer · À réaliser · En cours · Implémenté · Testé · Validé · Bloqué. Règle : jamais « Validé » sans preuve datée.
+
+| Exigence (partie du mandat) | Statut | Preuve / reste à faire |
+|---|---|---|
+| I. Vision, ne pas reconstruire | Implémenté | Le programme travaille sur le code existant ; aucun refonte |
+| II.3-4 Audit complet + livrables | **Testé** | docs/SIGTB_ENTERPRISE/AUDIT_LOT1_2026-11-28.md (faits mesurés en prod et dans le code) |
+| III.5-6 Migration KOGON sans perte | À réaliser | Séquence 5.4 prête ; rien appliqué |
+| IV.6 Publisher Center | **Implémenté** | Pilier 'editeur' (Licences, Catalogue, Support et versions) réservé au module 'editeur' ; écrans : src/components/Editeur/* |
+| IV.7 Administration client autonome | Implémenté (socle) | Écran Administration existant (comptes, droits par utilisateur et module, périmètres, référentiels) |
+| V.8 Moteur de licences | **Implémenté + Testé** | 20270107090000 : modules_catalogue (22 codes réels), 5 formules, licences/activations/journal_licences (append-only), coffre HMAC invisible ; 23 assertions pgTAP |
+| V.8.2 Signature cryptographique | **Implémenté + Testé** | HMAC-SHA256 par coffre serveur (versionné) ; toute mutation re-signe ; ligne altérée hors fonctions = signature_invalide (test 18) |
+| V.8.3 Cache + période de grâce | **Implémenté + Testé** | vérification à la lecture (pas de dépendance cron) ; grace_jours par licence, états permis/grace/expiree testés |
+| VI.9 Formules (DEMO→DEDICATED) | **Implémenté** | 5 formules semées, compositions éditables sans code ; tarifs à décider (propriétaire) |
+| VI.10 Catalogue modules | **Implémenté** | modules_catalogue semés avec les 21 codes réels de production + editeur ; commercialisable=false pour iot/esg/ai_analytics/client_portal |
+| VII.11 Autorisation 3 niveaux | **Implémenté + Testé** | Niveau 1 : porte licence dans has_module_view (OID préservé, parenthésage corrigé) ; niveaux 2-3 existants |
+| VIII.12 Isolation multi-entreprises | **Implémenté + Testé** | 2a observation (18 assertions) puis 2b ACTIVATION : site_permis borné organisation (109 tables au passage), garde affecter_site 42501 + journal REFUS, bornes restrictives sites/organisations, liaison profil→organisation par déclencheur |
+| IX.13 Protection PI | **Implémenté (base)** | Dépôt privé, sourcemaps off, backend non distribué, coffre invisible (RLS deny-all), cliquet de sécurité étendu ; fusion branche Codex en attente CI |
+| IX.14 Protection mobile | Implémenté (base) | Keystore externe, pas de secret dans l'APK, jetons par appareil |
+| X.15 Journal anti-falsification | **Implémenté (métier)** | journal_tenancy, journal_licences append-only ; export hors site = R6 (décision propriétaire) |
+| X.16 Corrections contrôlées | Implémenté | Correction = nouvel événement motivé (règle produit) |
+| X.17 Vérification documents | **Implémenté + Testé** | verifier_document(numero) public : rend les faits de fiabilité (empreinte, statut, version), jamais les données ; QR côté impression à brancher |
+| XI.18-21 Sécurité, surveillance, sauvegardes | Partiel | MFA prévu (D-040), sauvegardes quotidiennes vérifiées ; centre de sécurité et copies hors site à faire |
+| XII.22 Update Management Center | **Implémenté** | versions_editeur + deploiements_versions + publier_version/consigner_deploiement ; déploiement automatique interdit sans recette (règle du mandat) |
+| XIII.23 Support Center | **Implémenté + Testé** | demandes_support, interventions_support (acces 1-72 h, motivés, journalisés, support_actif_pour), résolution par l'éditeur ; écran éditeur |
+| XIV.24 Modèle de données et API | En cours | Inventaire fait ; conventions Lot 2 respectées (migrations additives, SECURITY DEFINER search_path vide, journaux append-only) |
+| XV.25-27 Tests | À réaliser (nouveaux) | pgTAP de séparation inter-clients, OWASP ASVS/MASVS ; CI bloquée (facturation) |
+| XVI.28 Contrats commerciaux | **Bloqué (gabarits prêts)** | docs/commercial/DOCUMENTS_COMMERCIAUX_SIGTB.md (10 gabarits) ; validation juridique au droit guinéen (propriétaire) |
+| XVII.29-31 Ordre des lots, rapport, suivi | En cours | Ce tableau + audit ; Lots 2-8 planifiés |
+| CI/CD | **Bloqué** | Compte GitHub verrouillé (facturation) — action propriétaire |
+
+## Journal des travaux
+
+- 2026-11-28 — Lots 6-8 : verifier_document public (cliquet mise à jour : décision section 17), Support Center (acces 1-72 h bornés, jamais de compte partagé), Update Management (versions/deploiements), gabarits commerciaux (10 documents, à valider juridiquement). Écran éditeur Support et versions.
+- 2026-11-28 — Lot 5 : KOGON-001 (17 modules, contrat CONT-KOGON-001) + LIC-DEMO-EXEMPLE ; fumée de démonstration sur recette OK (menu, voyages, factures).
+- 2026-11-28 — Lots 3-4 : moteur de licences signé (HMAC coffre versionné, re-signature à chaque mutation, anti-falsification), porte niveau 1 dans has_module_view ; Publisher Center (écrans éditeur).
+- 2026-11-28 — Lot 2b : activation tenancy (site_permis borné, garde affecter_site, bornes restrictives) ; 187 migrations puis 190 OK.
+- 2026-11-28 — Lot 1 :
+
+- 2026-11-28 — Lot 2a : migration 20270105090000_tenancy_organisation.sql (mode observation) testée localement (130 fichiers pgTAP OK, dont test 99 : 18 assertions) puis appliquée sur la RECETTE uniquement ; premier scan verifier_tenancy : 3 constats journalisés (profils sans organisation, périmètres traversant les organisations, sites sans organisation). Production non touchée. Branche lot-02/tenancy-organisation.
+- 2026-11-28 — Lot 1 : audit exécuté et consigné (AUDIT_LOT1_2026-11-28.md) ; aucune modification de production ; aucun droit KOGON touché ; sauvegardes vérifiées (27/11 03:45).
