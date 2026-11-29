@@ -107,11 +107,17 @@ const analyser = (chemin) => {
       const v = litteral(n.initializer);
       if (v !== null) ajouter(v, fichier, ligneDe(n), `propriete ${n.name.getText()}`);
     } else if (ts.isJsxExpression(n) && n.parent && (ts.isJsxElement(n.parent) || ts.isJsxFragment(n.parent)) && n.expression) {
-      // Chaines directement entre accolades, y compris les branches d'un ternaire ou d'un `&&`.
+      // Chaines directement entre accolades : branches d'un ternaire, partie rendue d'un `&&`,
+      // les deux cotes d'un `||`, d'un `??` ou d'une concatenation. Une chaine comparee
+      // (`etat !== 'en_ligne'`) est une condition, pas un texte affiche : elle n'est pas comptee.
+      const K = ts.SyntaxKind;
       const feuilles = (e) => {
         if (ts.isConditionalExpression(e)) { feuilles(e.whenTrue); feuilles(e.whenFalse); }
-        else if (ts.isBinaryExpression(e)) { feuilles(e.left); feuilles(e.right); }
-        else if (ts.isParenthesizedExpression(e)) feuilles(e.expression);
+        else if (ts.isBinaryExpression(e)) {
+          const op = e.operatorToken.kind;
+          if (op === K.AmpersandAmpersandToken) feuilles(e.right);
+          else if (op === K.BarBarToken || op === K.QuestionQuestionToken || op === K.PlusToken) { feuilles(e.left); feuilles(e.right); }
+        } else if (ts.isParenthesizedExpression(e)) feuilles(e.expression);
         else { const v = litteral(e); if (v !== null) ajouter(v, fichier, ligneDe(e), 'expression'); }
       };
       feuilles(n.expression);
@@ -136,7 +142,8 @@ const compter = (re) => {
     occurrences: trouves.length,
     fichiers: new Set(trouves.map((c) => c.fichier)).size,
     dans_le_menu: libellesMenu.filter((l) => re.test(l)),
-    exemples: trouves.slice(0, 3).map((c) => `${c.fichier}:${c.ligne} « ${c.texte.slice(0, 110)} »`),
+    // Les chaines les plus courtes d'abord : l'exemple montre le terme sans coupure.
+    exemples: [...trouves].sort((a, b) => a.texte.length - b.texte.length).slice(0, 3).map((c) => `${c.fichier}:${c.ligne} « ${c.texte.slice(0, 110)} »`),
   };
 };
 

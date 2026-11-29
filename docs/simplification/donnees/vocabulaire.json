@@ -1,77 +1,68 @@
 {
   "methode": "compte dans le code (statique) : chaines affichees relevees dans l'arbre syntaxique de src/ (hors tests) ; minimum, les textes produits par le serveur ne sont pas vus",
-  "genere_le": "2026-11-29T06:21:27.369Z",
-  "fichiers_lus": 485,
-  "chaines_affichees": 9850,
-  "libelles_du_menu": 83,
+  "genere_le": "2026-11-29T10:43:22.896Z",
+  "fichiers_lus": 491,
+  "chaines_affichees": 9862,
+  "libelles_du_menu": 84,
   "termes": [
+    {
+      "terme": "immobilisation",
+      "proposition": "Engin à l'arrêt (panne)",
+      "occurrences": 121,
+      "fichiers": 46,
+      "dans_le_menu": ["Immobilisations"],
+      "exemples": [
+        "src/components/Analyses/AnalysesFlotte.tsx:297 « Immobilisé »",
+        "src/components/Dispatch/RessourcesDispatch.tsx:23 « Immobilisé »",
+        "src/components/Vehicles/flotte.ts:34 « Immobilisé »"
+      ]
+    },
     {
       "terme": "rotation",
       "proposition": "Voyage (un seul mot pour voyage et rotation)",
       "occurrences": 117,
-      "fichiers": 52,
-      "dans_le_menu": [
-        "Voyages & Rotations",
-        "Charge par rotation"
-      ],
+      "fichiers": 53,
+      "dans_le_menu": ["Voyages & Rotations","Charge par rotation"],
       "exemples": [
-        "src/components/Analyses/AnalysesFlotte.tsx:398 « Par rotation »",
-        "src/components/Analyses/AnalysesFlotte.tsx:414 « … ratios publiés seulement si numérateur et dénominateur sont mesurés : km validés, heures productives des fic »",
-        "src/components/Auth/LoginPage.tsx:113 « De la planification du poste à l'encaissement : chaque tonne et chaque montant remontent à leurs rotations, re »"
-      ]
-    },
-    {
-      "terme": "immobilisation",
-      "proposition": "Engin à l'arrêt (panne)",
-      "occurrences": 110,
-      "fichiers": 43,
-      "dans_le_menu": [
-        "Immobilisations"
-      ],
-      "exemples": [
-        "src/components/Analyses/AnalysesFlotte.tsx:192 « … heures requises = postes du site (horaires des shifts) ; arrêts = immobilisations intersectées avec ces heur »",
-        "src/components/Analyses/AnalysesFlotte.tsx:297 « Immobilisé »",
-        "src/components/Analyses/AnalysesFlotte.tsx:306 « flotte, immobilisations ouvertes, disponibilité opérationnelle sur les heures des postes (30 jours), voyages l »"
+        "src/components/Cycles/CyclesView.tsx:186 « Rotation »",
+        "src/components/Fiches/PagesFiche.tsx:110 « Rotation »",
+        "src/components/Fiches/PeseeFichesKogon.tsx:178 « Rotation »"
       ]
     },
     {
       "terme": "serveur / fonction serveur",
       "proposition": "Le système (ne pas nommer la technique)",
-      "occurrences": 106,
-      "fichiers": 82,
+      "occurrences": 107,
+      "fichiers": 83,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Appareils/AppareilsView.tsx:106 « registre des appareils (v_appareils) ; dernière communication et batterie transmises par l'appareil, heure du  »",
-        "src/components/Appareils/DetailAppareil.tsx:120 « Un appareil n'est associé qu'à un camion à la fois ; un camion n'a qu'une tablette et un boîtier GPS actifs (c »",
-        "src/components/Appareils/InvitationAppareil.tsx:129 « Invitation refusée par le serveur : »"
-      ]
-    },
-    {
-      "terme": "shift",
-      "proposition": "Poste (jour ou nuit) : un seul mot pour shift et poste",
-      "occurrences": 103,
-      "fichiers": 39,
-      "dans_le_menu": [
-        "Shifts"
-      ],
-      "exemples": [
-        "src/components/Analyses/AnalysesFlotte.tsx:192 « … heures requises = postes du site (horaires des shifts) ; arrêts = immobilisations intersectées avec ces heur »",
-        "src/components/Cycles/cycles.ts:26 « Shift »",
-        "src/components/Dispatch/controle.ts:58 « Shifts indisponibles »"
+        "src/components/Dashboard/TableauParRole.tsx:175 « (serveur) · »",
+        "src/components/PlansSite/CalagePlan.tsx:236 « Erreur (serveur) »",
+        "src/components/Offline/SaisiesHorsLigneView.tsx:189 « Motif du serveur : »"
       ]
     },
     {
       "terme": "clôture / clôturer",
       "proposition": "Fin de poste, fin de mois",
-      "occurrences": 100,
+      "occurrences": 102,
       "fichiers": 44,
-      "dans_le_menu": [
-        "Contrôles et clôtures"
-      ],
+      "dans_le_menu": ["Contrôles et clôtures"],
       "exemples": [
-        "src/components/Contrats/ActionContrat.tsx:144 « Suppression réservée à un élément jamais utilisé d'un contrat brouillon : le serveur contrôle les dépendances  »",
-        "src/components/Contrats/DetailContrat.tsx:222 « Clôturée »",
-        "src/components/Contrats/DocumentRapport.tsx:44 « non clôturée »"
+        "src/components/Decisions/centreControle.ts:45 « Clôturé »",
+        "src/components/Decisions/ReglesControle.tsx:130 « Clôture »",
+        "src/components/Dispatch/controle.ts:34 « Clôturé »"
+      ]
+    },
+    {
+      "terme": "shift",
+      "proposition": "Poste (jour ou nuit) : un seul mot pour shift et poste",
+      "occurrences": 99,
+      "fichiers": 39,
+      "dans_le_menu": ["Shifts"],
+      "exemples": [
+        "src/components/Cycles/cycles.ts:26 « Shift »",
+        "src/components/Dispatch/DispatchView.tsx:371 « Shift »",
+        "src/components/Dispatch/DispatchView.tsx:429 « Shift »"
       ]
     },
     {
@@ -79,63 +70,47 @@
       "proposition": "Différence constatée",
       "occurrences": 93,
       "fichiers": 38,
-      "dans_le_menu": [
-        "Anomalies et écarts"
-      ],
+      "dans_le_menu": ["Anomalies et écarts"],
       "exemples": [
-        "src/components/Analyses/AnalysesFlotte.tsx:226 « Écart chargé / reçu »",
-        "src/components/Contrats/ActionFactureNeemba.tsx:90 « Notifier l'écart au loueur »",
-        "src/components/Contrats/ActionFactureNeemba.tsx:91 « Le contrôle est relancé avant la notification : sans écart, la facture passe « Conforme » ; sinon la lettre de »"
+        "src/components/Contrats/ActionFactureNeemba.tsx:205 « Écart »",
+        "src/components/Contrats/DetailFactureNeemba.tsx:126 « Écart »",
+        "src/components/Dashboard/DashboardView.tsx:401 « Écart »"
       ]
     },
     {
       "terme": "journal (journal des événements, journalisé)",
       "proposition": "Historique",
-      "occurrences": 82,
-      "fichiers": 58,
-      "dans_le_menu": [
-        "Journal des événements"
-      ],
+      "occurrences": 81,
+      "fichiers": 57,
+      "dans_le_menu": ["Journal des événements"],
       "exemples": [
-        "src/components/Analyses/AnalysesFlotte.tsx:217 « Voyages, tonnes, temps de cycle et qualité des pesées, depuis le journal des voyages »",
-        "src/components/Analyses/AnalysesFlotte.tsx:240 « voyages du mois et leur journal (arrivée au chargement → fin de déchargement ; début → fin de chargement) »",
-        "src/components/Appareils/DetailAppareil.tsx:129 « Journal »"
+        "src/components/Appareils/DetailAppareil.tsx:129 « Journal »",
+        "src/components/Dispatch/pagesDispatch.ts:18 « Journal »",
+        "src/components/Editeur/EditeurLicencesView.tsx:166 « Journal »"
       ]
     },
     {
       "terme": "provisoire / retenu (tonnage)",
       "proposition": "Tonnage estimé / tonnage confirmé par CBG",
-      "occurrences": 52,
-      "fichiers": 25,
+      "occurrences": 54,
+      "fichiers": 27,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Analyses/AnalysesFlotte.tsx:398 « Par tonne retenue »",
-        "src/components/Analyses/AnalysesFlotte.tsx:414 « … ratios publiés seulement si numérateur et dénominateur sont mesurés : km validés, heures productives des fic »",
-        "src/components/Contrats/DetailContrat.tsx:191 « Clauses chiffrées (pénalités, bonus, retenues) »"
+        "src/components/Dashboard/TendanceTonnage.tsx:44 « Retenu »",
+        "src/components/Pilotage/TonnageProvisoireRetenu.tsx:53 « Retenu »",
+        "src/components/ui/niveauxVerite.ts:55 « Retenu »"
       ]
     },
     {
       "terme": "périmètre",
       "proposition": "Vos sites (sites que vous avez le droit de voir)",
-      "occurrences": 42,
-      "fichiers": 29,
+      "occurrences": 45,
+      "fichiers": 31,
       "dans_le_menu": [],
       "exemples": [
         "src/components/Dispatch/PanneauSimulation.tsx:142 « Périmètre »",
-        "src/components/Documents/DocumentOfficielPeriode.tsx:73 « Tous les sites de mon périmètre »",
-        "src/components/Documents/DocumentOfficielPeriode.tsx:74 « Aucun site dans votre périmètre »"
-      ]
-    },
-    {
-      "terme": "rapprochement / rapprocher",
-      "proposition": "Comparaison des tickets CBG et des relevés du terrain",
-      "occurrences": 38,
-      "fichiers": 20,
-      "dans_le_menu": [],
-      "exemples": [
-        "src/components/Contrats/ActionFactureNeemba.tsx:217 « . Nous vous demandons d'en procéder à la régularisation par avoir, ou d'accepter sa déduction sur le prochain  »",
-        "src/components/Dispatch/TableauDeBordDispatch.tsx:90 « . Tonnes validées : relevé officiel CBG rapproché (D-081) ; la pesée KOGON n'est jamais une pesée officielle. »",
-        "src/components/Facturation/ActionReconciliation.tsx:101 « Le ticket initial reste conservé dans l'historique ; la rectification motivée est tracée, puis le rapprochemen »"
+        "src/components/Planning/ClotureProduction.tsx:148 « Périmètre : »",
+        "src/components/Planning/ClotureProduction.tsx:171 « Périmètre : »"
       ]
     },
     {
@@ -143,13 +118,23 @@
       "proposition": "Contrôle du mois avant facture",
       "occurrences": 37,
       "fichiers": 19,
-      "dans_le_menu": [
-        "Réconciliation mensuelle"
-      ],
+      "dans_le_menu": ["Réconciliation mensuelle"],
       "exemples": [
+        "src/components/Trips/statutAdministratif.ts:57 « Réconciliation »",
         "src/components/Contrats/DetailContrat.tsx:218 « Réconciliations »",
-        "src/components/Contrats/DetailRapportPerformance.tsx:85 « Réconciliations et factures »",
-        "src/components/Contrats/DetailRapportPerformance.tsx:87 « Réconciliations figées »"
+        "src/components/Reports/EtatMensuelProduction.tsx:39 « Hors réconciliation »"
+      ]
+    },
+    {
+      "terme": "rapprochement / rapprocher",
+      "proposition": "Comparaison des tickets CBG et des relevés du terrain",
+      "occurrences": 37,
+      "fichiers": 20,
+      "dans_le_menu": [],
+      "exemples": [
+        "src/components/Fiches/PeseeRapprochement.tsx:139 « Rapprocher »",
+        "src/components/Fiches/PeseeRelevesCbg.tsx:110 « Rapprocher »",
+        "src/components/Trips/statutAdministratif.ts:13 « Rapprochée »"
       ]
     },
     {
@@ -157,14 +142,11 @@
       "proposition": "Problème à vérifier",
       "occurrences": 37,
       "fichiers": 19,
-      "dans_le_menu": [
-        "Anomalies et écarts",
-        "Anomalies"
-      ],
+      "dans_le_menu": ["Anomalies et écarts","Anomalies"],
       "exemples": [
-        "src/components/Evenements/declarations.ts:25 « Anomalie de sécurité »",
-        "src/components/Evenements/declarations.ts:27 « Autre anomalie »",
-        "src/components/Evenements/DeclarerProbleme.tsx:56 « Panne, problème technique, accident ou anomalie sur un camion. La déclaration est transmise à l'exploitation e »"
+        "src/components/Paiements/PaiementsView.tsx:65 « Anomalie »",
+        "src/components/Pneus/EspacesPneus.tsx:94 « anomalie »",
+        "src/components/Facturation/DetailReconciliation.tsx:177 « Anomalies »"
       ]
     },
     {
@@ -172,27 +154,19 @@
       "proposition": "Durée d'un tour (aller, chargement, retour)",
       "occurrences": 34,
       "fichiers": 24,
-      "dans_le_menu": [
-        "Cycles et files d'attente"
-      ],
-      "exemples": [
-        "src/components/Analyses/AnalysesFlotte.tsx:217 « Voyages, tonnes, temps de cycle et qualité des pesées, depuis le journal des voyages »",
-        "src/components/Analyses/AnalysesFlotte.tsx:225 « Cycle moyen »",
-        "src/components/Cycles/cycles.ts:122 « Cycle »"
-      ]
+      "dans_le_menu": ["Cycles et files d'attente"],
+      "exemples": ["src/components/Cycles/cycles.ts:122 « Cycle »","src/components/Fiches/PagesFiche.tsx:102 « Cycle »","src/components/Pneus/DetailPneu.tsx:232 « Cycle »"]
     },
     {
       "terme": "dispatch",
       "proposition": "Affectation des camions",
       "occurrences": 33,
       "fichiers": 23,
-      "dans_le_menu": [
-        "Dispatch"
-      ],
+      "dans_le_menu": ["Dispatch"],
       "exemples": [
-        "src/components/Dashboard/DerniersVoyages.tsx:71 « Créer un voyage au Dispatch »",
         "src/components/Dashboard/tableauRole.ts:194 « Dispatch »",
-        "src/components/Dispatch/DispatchView.tsx:420 « Dispatch »"
+        "src/components/Dispatch/DispatchView.tsx:420 « Dispatch »",
+        "src/components/Dispatch/FenetreDecision.tsx:119 « Dispatch »"
       ]
     },
     {
@@ -202,57 +176,45 @@
       "fichiers": 19,
       "dans_le_menu": [],
       "exemples": [
-        "src/App.tsx:27 « Chargement du module… »",
-        "src/components/Documents/DocumentOfficielObjet.tsx:59 « Génération réservée à un compte ayant l'écriture sur le module. »",
-        "src/components/Documents/DocumentOfficielPeriode.tsx:81 « Génération réservée à un compte ayant l'écriture sur le module. »"
+        "src/components/Editeur/EditeurCatalogueView.tsx:46 « Module »",
+        "src/components/Editeur/EditeurSupportView.tsx:71 « Module »",
+        "src/components/Fiches/CatalogueFichesView.tsx:180 « Module »"
       ]
     },
     {
       "terme": "référentiel",
       "proposition": "Listes de base (sites, engins, chauffeurs)",
-      "occurrences": 28,
+      "occurrences": 27,
       "fichiers": 19,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Dispatch/RessourcesDispatch.tsx:100 « Aucun point de chargement au référentiel du site. »",
-        "src/components/Dispatch/RessourcesDispatch.tsx:107 « Aucune route fermée au référentiel. »",
-        "src/components/Fiches/PeseeRelevesCbg.tsx:107 « site hors référentiel »"
+        "src/components/Settings/Referentiels.tsx:106 « Référentiel »",
+        "src/components/Suppliers/ListeConsultations.tsx:75 « Référentiels »",
+        "src/components/Suppliers/SuppliersView.tsx:130 « Référentiels »"
       ]
     },
     {
       "terme": "avoir (facture)",
       "proposition": "Facture d'annulation",
-      "occurrences": 24,
+      "occurrences": 23,
       "fichiers": 15,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Contrats/ActionFactureNeemba.tsx:217 « . Nous vous demandons d'en procéder à la régularisation par avoir, ou d'accepter sa déduction sur le prochain  »",
-        "src/components/Contrats/ClausesCalculees.tsx:96 « à déduire (avoir ou ligne négative) »",
-        "src/components/Contrats/ClausesCalculees.tsx:110 « émise : avoir »"
+        "src/components/Contrats/DocumentRapport.tsx:48 « Avoir »",
+        "src/components/Facturation/FactureImprimable.tsx:57 « AVOIR »",
+        "src/components/Facturation/DossierFinancier.tsx:132 « Avoirs »"
       ]
     },
     {
       "terme": "pointage",
       "proposition": "Heures de l'engin (terme du métier, à conserver)",
-      "occurrences": 24,
+      "occurrences": 23,
       "fichiers": 16,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Contrats/DetailFactureNeemba.tsx:128 « unité et tarif de chaque engin dans la version du contrat en vigueur à la fin de la période : heures de marche »",
-        "src/components/Contrats/EngagementsView.tsx:101 « mesures du terrain : immobilisations (disponibilité), journal des voyages (temps), pesées et capacité (remplis »",
-        "src/components/Contrats/FacturesNeembaView.tsx:99 « factures du loueur saisies ; contrôle par le serveur (tarif du contrat, pointages signés, kilomètres des voyag »"
-      ]
-    },
-    {
-      "terme": "SIMULATED / simulation",
-      "proposition": "Essai (sans effet)",
-      "occurrences": 22,
-      "fichiers": 6,
-      "dans_le_menu": [],
-      "exemples": [
-        "src/components/Dispatch/DispatchView.tsx:579 « simulation »",
-        "src/components/Dispatch/pagesDispatch.ts:14 « Simulation »",
-        "src/components/Dispatch/PanneauSimulation.tsx:27 « . Résultats étiquetés SIMULATED, jamais mêlés aux indicateurs réels. »"
+        "src/components/Fiches/SaisiesFiche.tsx:147 « Pointage »",
+        "src/components/Fiches/fiches.ts:18 « Pointage des engins »",
+        "src/components/MonTravail/espaces.ts:89 « Pointage des engins »"
       ]
     },
     {
@@ -260,13 +222,23 @@
       "proposition": "Permis et autorisations des chauffeurs",
       "occurrences": 21,
       "fichiers": 7,
-      "dans_le_menu": [
-        "Habilitations chauffeurs"
-      ],
+      "dans_le_menu": ["Habilitations chauffeurs"],
       "exemples": [
-        "src/components/Dispatch/DispatchView.tsx:570 « voyages du shift, flotte, immobilisations, habilitations et chauffeurs ; recommandation par règles fixes (cami »",
-        "src/components/Drivers/DetailChauffeur.tsx:63 « Habilitation délivrée : … »",
-        "src/components/Drivers/DetailChauffeur.tsx:64 « Habilitation révoquée : … »"
+        "src/components/Drivers/HabilitationsView.tsx:88 « Habilitation »",
+        "src/components/Drivers/DetailChauffeur.tsx:112 « Habilitations »",
+        "src/components/Drivers/HabilitationsView.tsx:96 « Saisie habilitation »"
+      ]
+    },
+    {
+      "terme": "SIMULATED / simulation",
+      "proposition": "Essai (sans effet)",
+      "occurrences": 20,
+      "fichiers": 5,
+      "dans_le_menu": [],
+      "exemples": [
+        "src/components/Dispatch/PanneauSimulation.tsx:285 « SIMULATED »",
+        "src/components/Dispatch/pagesDispatch.ts:14 « Simulation »",
+        "src/components/Dispatch/PanneauSimulation.tsx:420 « Simulation »"
       ]
     },
     {
@@ -274,13 +246,11 @@
       "proposition": "Objectifs prévus au contrat",
       "occurrences": 18,
       "fichiers": 6,
-      "dans_le_menu": [
-        "Engagements et rapport"
-      ],
+      "dans_le_menu": ["Engagements et rapport"],
       "exemples": [
-        "src/components/Contrats/ContratsView.tsx:79 « Contrats, avenants, tarifs et engagements ; chaque modification est tracée »",
+        "src/components/Contrats/DocumentRapport.tsx:15 « Engagement »",
         "src/components/Contrats/DetailContrat.tsx:167 « Engagements »",
-        "src/components/Contrats/DetailContrat.tsx:168 « + Ajouter un engagement »"
+        "src/components/Contrats/EngagementsView.tsx:99 « Aucun engagement »"
       ]
     },
     {
@@ -290,9 +260,9 @@
       "fichiers": 11,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Fiches/CatalogueFichesView.tsx:152 « Synchronisation : lot idempotent par client_id (D-103) · Audit : journal append-only du cycle (D-089) »",
         "src/components/IoT/IoTDashboardView.tsx:138 « hors ligne »",
-        "src/components/Offline/OfflineIndicator.tsx:86 « Abandonner cette saisie ? Elle n'a pas été acceptée par le serveur ( … ) et ne sera jamais envoyée. Elle reste »"
+        "src/components/Offline/OfflineIndicator.tsx:131 « Hors ligne »",
+        "src/lib/etatReseau.ts:31 « Hors connexion »"
       ]
     },
     {
@@ -300,13 +270,11 @@
       "proposition": "Alertes à traiter",
       "occurrences": 13,
       "fichiers": 10,
-      "dans_le_menu": [
-        "Centre des décisions"
-      ],
+      "dans_le_menu": ["Centre des décisions"],
       "exemples": [
-        "src/components/Dashboard/DashboardView.tsx:318 « – Centre de Contrôle Opérationnel »",
-        "src/components/Decisions/CentreDecisionsView.tsx:109 « Compteurs du centre de contrôle »",
-        "src/components/Decisions/CentreDecisionsView.tsx:123 « Centre des décisions »"
+        "src/components/Dispatch/DispatchView.tsx:445 « Centre de contrôle »",
+        "src/components/Decisions/CentreDecisionsView.tsx:123 « Centre des décisions »",
+        "src/components/Evenements/EvenementsTerrainView.tsx:277 « Centre des décisions »"
       ]
     },
     {
@@ -317,8 +285,8 @@
       "dans_le_menu": [],
       "exemples": [
         "src/components/Planning/PagesObjectif.tsx:266 « Ventiler »",
-        "src/components/Planning/PagesObjectif.tsx:286 « Ventilation par destination et contrat »",
-        "src/components/Planning/PagesObjectif.tsx:287 « Non ventilé : l'objectif vaut pour toutes les destinations et tous les contrats »"
+        "src/components/Planning/VentilationObjectif.tsx:51 « Ventiler »",
+        "src/components/Planning/VentilationObjectif.tsx:80 « … t non ventilées. »"
       ]
     },
     {
@@ -328,9 +296,9 @@
       "fichiers": 3,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Documents/CachetsAdmin.tsx:238 « Délégations de signature (administrateur) »",
-        "src/components/Documents/CachetsAdmin.tsx:261 « La délégation couvre le rôle indiqué jusqu'à sa date de fin ; chaque signature reste tracée au nom du délégué, »",
-        "src/components/Documents/CachetsAdmin.tsx:264 « Aucune délégation »"
+        "src/components/Settings/pagesAdmin.ts:12 « Délégations »",
+        "src/components/Documents/CachetsAdmin.tsx:264 « Aucune délégation »",
+        "src/components/Settings/Delegations.tsx:134 « Aucune délégation »"
       ]
     },
     {
@@ -340,9 +308,9 @@
       "fichiers": 3,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Trips/StatutAdministratifVoyage.tsx:33 « Statut administratif : chargement… »",
-        "src/components/Trips/StatutAdministratifVoyage.tsx:34 « Statut administratif indisponible : »",
-        "src/components/Trips/StatutAdministratifVoyage.tsx:35 « Statut administratif : non lisible avec vos droits. »"
+        "src/components/Trips/StatutAdministratifVoyage.tsx:44 « Statut administratif »",
+        "src/components/Trips/StatutAdministratifVoyage.tsx:45 « Statut administratif »",
+        "src/components/Trips/TripsView.tsx:285 « Statut administratif »"
       ]
     },
     {
@@ -350,13 +318,11 @@
       "proposition": "Zones du site",
       "occurrences": 8,
       "fichiers": 6,
-      "dans_le_menu": [
-        "Géorepérage"
-      ],
+      "dans_le_menu": ["Géorepérage"],
       "exemples": [
-        "src/components/Decisions/ReglesControle.tsx:212 « Vide = toute source (chauffeur, gps, georeperage...). »",
         "src/components/Geofencing/GeofencingView.tsx:199 « Géorepérage »",
-        "src/components/Geofencing/GeofencingView.tsx:257 « Reprise de l’ancien référentiel geofence_zones (ligne d’origine conservée). »"
+        "src/components/PlansSite/ImportZonesPanel.tsx:101 « Géorepérage »",
+        "src/components/PlansSite/PistesDistances.tsx:74 « Géorepérage »"
       ]
     },
     {
@@ -366,9 +332,9 @@
       "fichiers": 5,
       "dans_le_menu": [],
       "exemples": [
+        "src/components/PlansSite/CalagePlan.tsx:283 « La validation revient à une autre personne (séparation des tâches). »",
         "src/components/MonTravail/MonTravailView.tsx:106 « mes_validations (droits, périmètre de site et séparation des tâches appliqués par le serveur), lecture seule »",
-        "src/components/Notifications/MesValidationsView.tsx:85 « mes_validations (droits, périmètre de site et séparation des tâches appliqués par le serveur), lecture seule »",
-        "src/components/PlansSite/CalagePlan.tsx:283 « La validation revient à une autre personne (séparation des tâches). »"
+        "src/components/Notifications/MesValidationsView.tsx:85 « mes_validations (droits, périmètre de site et séparation des tâches appliqués par le serveur), lecture seule »"
       ]
     },
     {
@@ -379,8 +345,8 @@
       "dans_le_menu": [],
       "exemples": [
         "src/components/Documents/DocumentImprimable.tsx:118 « Gabarit vierge »",
-        "src/components/Documents/DocumentImprimable.tsx:270 « Gabarit vierge, sans numéro »",
-        "src/components/Documents/DocumentsFiche.tsx:76 « Gabarit vierge (sans numéro) »"
+        "src/components/Fiches/CatalogueFichesView.tsx:188 « Gabarit vierge »",
+        "src/components/Documents/DocumentImprimable.tsx:270 « Gabarit vierge, sans numéro »"
       ]
     },
     {
@@ -388,13 +354,11 @@
       "proposition": "Espace éditeur (hors application du client)",
       "occurrences": 4,
       "fichiers": 4,
-      "dans_le_menu": [
-        "Publisher Center"
-      ],
+      "dans_le_menu": ["Publisher Center"],
       "exemples": [
-        "src/components/Editeur/EditeurCatalogueView.tsx:35 « Publisher Center — Catalogue »",
+        "src/routes/catalogue.ts:29 « Publisher Center »",
         "src/components/Editeur/EditeurLicencesView.tsx:108 « Publisher Center — Licences »",
-        "src/components/Editeur/EditeurSupportView.tsx:59 « Publisher Center — Support et versions »"
+        "src/components/Editeur/EditeurCatalogueView.tsx:35 « Publisher Center — Catalogue »"
       ]
     },
     {
@@ -404,9 +368,9 @@
       "fichiers": 3,
       "dans_le_menu": [],
       "exemples": [
+        "src/components/Vehicles/ImprimerFicheEngin.tsx:112 « Une feuille par poste : horamètre, heures productives, arrêts. »",
         "src/components/Fiches/SaisiesFiche.tsx:138 « Heures moteur (horamètre) et heures productives sont distinctes. Un pointage déjà saisi se corrige avec un mot »",
-        "src/components/Vehicles/fichesFlotte.ts:21 « Une feuille numérotée par engin de chargement et par poste. L'opérateur y note l'horamètre au début et à la fi »",
-        "src/components/Vehicles/ImprimerFicheEngin.tsx:112 « Une feuille par poste : horamètre, heures productives, arrêts. »"
+        "src/components/Vehicles/fichesFlotte.ts:21 « Une feuille numérotée par engin de chargement et par poste. L'opérateur y note l'horamètre au début et à la fi »"
       ]
     },
     {
@@ -414,13 +378,11 @@
       "proposition": "Suivi des paiements du client",
       "occurrences": 3,
       "fichiers": 3,
-      "dans_le_menu": [
-        "Recouvrement"
-      ],
+      "dans_le_menu": ["Recouvrement"],
       "exemples": [
-        "src/components/Facturation/DetailCreance.tsx:220 « Malgré nos précédentes relances, ce montant reste impayé. Nous vous mettons en demeure de le régler sous huit  »",
+        "src/components/Facturation/RecouvrementView.tsx:90 « Recouvrement »",
         "src/components/Facturation/DetailFacture.tsx:157 « Recouvrement de cette facture »",
-        "src/components/Facturation/RecouvrementView.tsx:90 « Recouvrement »"
+        "src/components/Facturation/DetailCreance.tsx:220 « Malgré nos précédentes relances, ce montant reste impayé. Nous vous mettons en demeure de le régler sous huit  »"
       ]
     },
     {
@@ -442,8 +404,8 @@
       "fichiers": 2,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Dispatch/FenetreDecision.tsx:184 « Tare de référence absente : le motif saisi ci-dessous vaut dérogation journalisée. Aucune tare ne sera inventé »",
-        "src/components/Dispatch/PanneauRecommandations.tsx:125 « dérogation tare »"
+        "src/components/Dispatch/PanneauRecommandations.tsx:125 « dérogation tare »",
+        "src/components/Dispatch/FenetreDecision.tsx:184 « Tare de référence absente : le motif saisi ci-dessous vaut dérogation journalisée. Aucune tare ne sera inventé »"
       ]
     },
     {
@@ -451,14 +413,8 @@
       "proposition": "Vue d'ensemble de la journée",
       "occurrences": 2,
       "fichiers": 2,
-      "dans_le_menu": [
-        "Pilotage",
-        "Centre de pilotage"
-      ],
-      "exemples": [
-        "src/components/Pilotage/CentrePilotageView.tsx:117 « Centre de pilotage »",
-        "src/routes/catalogue.ts:20 « Pilotage »"
-      ]
+      "dans_le_menu": ["Pilotage","Centre de pilotage"],
+      "exemples": ["src/routes/catalogue.ts:20 « Pilotage »","src/components/Pilotage/CentrePilotageView.tsx:117 « Centre de pilotage »"]
     },
     {
       "terme": "source A / source B",
@@ -477,9 +433,7 @@
       "occurrences": 1,
       "fichiers": 1,
       "dans_le_menu": [],
-      "exemples": [
-        "src/components/Fuel/StocksCarburantView.tsx:138 « CMUP (TTC / L) »"
-      ]
+      "exemples": ["src/components/Fuel/StocksCarburantView.tsx:138 « CMUP (TTC / L) »"]
     },
     {
       "terme": "niveau de vérité / vérité",
@@ -487,74 +441,62 @@
       "occurrences": 1,
       "fichiers": 1,
       "dans_le_menu": [],
-      "exemples": [
-        "src/components/Fiches/TicketsCbgView.tsx:99 « Niveaux de vérité des poids »"
-      ]
+      "exemples": ["src/components/Fiches/TicketsCbgView.tsx:99 « Niveaux de vérité des poids »"]
     },
     {
       "terme": "jumeau numérique",
       "proposition": "Carte du site en direct",
       "occurrences": 1,
       "fichiers": 1,
-      "dans_le_menu": [
-        "Jumeau numérique"
-      ],
-      "exemples": [
-        "src/components/Jumeau/JumeauView.tsx:122 « Jumeau numérique »"
-      ]
+      "dans_le_menu": ["Jumeau numérique"],
+      "exemples": ["src/components/Jumeau/JumeauView.tsx:122 « Jumeau numérique »"]
     }
   ],
   "marques_techniques": [
     {
       "famille": "renvoi a une decision interne (D-123)",
-      "occurrences": 86,
-      "fichiers": 60,
+      "occurrences": 93,
+      "fichiers": 62,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Analyses/AnalysesFlotte.tsx:390 « factures du loueur contrôlées (HT) ; distributions validées ; montages de pneus ; sorties de stock et ordres d »",
-        "src/components/Contrats/ActionContrat.tsx:105 « . L'événement est enregistré avec son motif (fonction serveur, D-065). »",
-        "src/components/Contrats/FacturesNeembaView.tsx:89 « Aucun contrat de location : saisissez le contrat Neemba (nature « Location ») et ses tarifs par engin (à l'heu »"
+        "src/components/Facturation/ActionReconciliation.tsx:76 « t (net CBG, D-148). »",
+        "src/components/Shifts/ShiftsView.tsx:80 « work_shifts (D-078) »",
+        "src/components/Decisions/ReglesControle.tsx:209 « Alerte (règle D-068) »"
       ]
     },
     {
       "famille": "code de fiche (FR, FP, FC, FKM, FCBG...)",
       "occurrences": 94,
-      "fichiers": 42,
+      "fichiers": 43,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Dispatch/ImpressionFichesPoste.tsx:28 « Imprimer les FR du poste »",
-        "src/components/Documents/DocumentsVoyage.tsx:42 « Générer la fiche de rotation (FR) »",
-        "src/components/Fiches/FichesVoyage.tsx:52 « Fiche de rotation (FR) »"
+        "src/components/MonTravail/espaces.ts:119 « Fiche FTC »",
+        "src/components/MonTravail/espaces.ts:127 « Fiche FST »",
+        "src/components/MonTravail/espaces.ts:130 « Fiche FDEM »"
       ]
     },
     {
       "famille": "nom de table, de vue ou de fonction (snake_case)",
-      "occurrences": 192,
-      "fichiers": 115,
+      "occurrences": 178,
+      "fichiers": 110,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Analyses/AnalysesFlotte.tsx:116 « classes_causes_arret (version en vigueur par cause) »",
-        "src/components/Analyses/AnalysesFlotte.tsx:321 « v_cout_engin_ratios »",
-        "src/components/Analyses/AnalysesFlotte.tsx:405 « v_cout_engin_ratios »"
+        "src/components/Tracking/RouteHistoryView.tsx:158 « positions_gps »",
+        "src/components/Tracking/RouteHistoryView.tsx:173 « positions_gps »",
+        "src/components/Documents/PageDocument.tsx:120 « documents_journal »"
       ]
     },
     {
       "famille": "code d'etat en anglais (PLANNED, IN_TRANSIT...)",
-      "occurrences": 7,
-      "fichiers": 3,
+      "occurrences": 5,
+      "fichiers": 1,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Dispatch/PanneauSimulation.tsx:27 « . Résultats étiquetés SIMULATED, jamais mêlés aux indicateurs réels. »",
-        "src/components/Dispatch/PanneauSimulation.tsx:95 « simulation_scenarios et simulation_resultats (D-165) : scénarios et résultats SIMULATED, lecture sous RLS (sit »",
+        "src/components/Dispatch/PanneauSimulation.tsx:285 « SIMULATED »",
+        "src/components/Dispatch/PanneauSimulation.tsx:453 « Résultats (SIMULATED, immuables) »",
         "src/components/Dispatch/PanneauSimulation.tsx:274 « gris : référence sans hypothèse · violet : scénario (SIMULATED) »"
       ]
     },
-    {
-      "famille": "reference au cahier des charges (CDC, lot, T4...)",
-      "occurrences": 0,
-      "fichiers": 0,
-      "dans_le_menu": [],
-      "exemples": []
-    }
+    {"famille":"reference au cahier des charges (CDC, lot, T4...)","occurrences":0,"fichiers":0,"dans_le_menu":[],"exemples":[]}
   ]
 }

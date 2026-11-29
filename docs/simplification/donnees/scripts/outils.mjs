@@ -16,9 +16,19 @@ export const fichiers = (dossier, filtre) => readdirSync(dossier).flatMap((n) =>
 
 export const rel = (p) => relative(RACINE, p).replaceAll('\\', '/');
 export const lireTexte = (p) => readFileSync(p, 'utf-8');
+/** JSON indente, ou les petits objets et tableaux (160 caracteres au plus) tiennent sur une ligne. */
+const formater = (valeur, retrait = '') => {
+  if (valeur === undefined) return 'null';
+  const court = JSON.stringify(valeur);
+  if (valeur === null || typeof valeur !== 'object' || court.length <= 160) return court;
+  const suite = `${retrait}  `;
+  if (Array.isArray(valeur)) return `[\n${valeur.map((v) => `${suite}${formater(v, suite)}`).join(',\n')}\n${retrait}]`;
+  return `{\n${Object.entries(valeur).filter(([, v]) => v !== undefined).map(([k, v]) => `${suite}${JSON.stringify(k)}: ${formater(v, suite)}`).join(',\n')}\n${retrait}}`;
+};
+
 export const ecrireJson = (nom, objet) => {
   const cible = join(DONNEES, nom);
-  writeFileSync(cible, `${JSON.stringify(objet, null, 2)}\n`);
+  writeFileSync(cible, `${formater(objet)}\n`);
   return rel(cible);
 };
 

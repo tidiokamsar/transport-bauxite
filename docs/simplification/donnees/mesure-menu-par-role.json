@@ -1,11 +1,11 @@
 {
   "methode": "mesure (execute) : front reel construit, API simulee, un compte par role avec la matrice role x module de matrice-roles.json ; ecran 1440 x 900",
-  "mesure_le": "2026-11-29T06:36:05.045Z",
-  "source_matrice": "base rejouee dans un conteneur jetable : 192 migrations appliquees sur 192 (0 echec), derniere 20270112100000_tarifs_formules.sql, commit c4a3d39 ; table public.role_permissions et enum public.user_role",
+  "mesure_le": "2026-11-29T10:35:38.270Z",
+  "source_matrice": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 194 passent, 0 echouent ; depot : 194 fichiers de migration, dernier 20270113090000_mon_poste_atelier.sql, commit dd73d5d ; table public.role_permissions et enum public.user_role",
   "par_role": {
     "admin": {
       "sections_visibles": 11,
-      "entrees_menu_visibles": 72,
+      "entrees_menu_visibles": 73,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -38,6 +38,7 @@
         "Kilométrage",
         "Pesée CBG",
         "Événements terrain",
+        "Carte des événements",
         "Anomalies et écarts",
         "Journal des événements",
         "Contrôles et clôtures",
@@ -93,6 +94,7 @@
         "Catalogue",
         "Support et versions"
       ],
+      "hauteur_du_menu_en_zones_visibles": 4.5,
       "mon_travail": {
         "espaces_proposes": 6,
         "espaces": [
@@ -103,15 +105,16 @@
           "Pneus",
           "Maintenance"
         ],
-        "tuiles_de_l_espace_affiche": 8,
+        "espace_affiche_a_l_arrivee": "Espace Production",
+        "tuiles_de_l_espace_affiche": 9,
         "actions_rapides": 8,
-        "liens_et_boutons_de_la_page": 26,
+        "liens_et_boutons_de_la_page": 27,
         "hauteur_en_ecrans_1440x900": 1.6
       }
     },
     "director": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 69,
+      "entrees_menu_visibles": 70,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -143,6 +146,7 @@
         "Kilométrage",
         "Pesée CBG",
         "Événements terrain",
+        "Carte des événements",
         "Anomalies et écarts",
         "Journal des événements",
         "Contrôles et clôtures",
@@ -195,6 +199,7 @@
         "Délais des fiches",
         "Versions minimales d'application"
       ],
+      "hauteur_du_menu_en_zones_visibles": 4.3,
       "mon_travail": {
         "espaces_proposes": 6,
         "espaces": [
@@ -205,15 +210,16 @@
           "Pneus",
           "Maintenance"
         ],
-        "tuiles_de_l_espace_affiche": 8,
+        "espace_affiche_a_l_arrivee": "Espace Production",
+        "tuiles_de_l_espace_affiche": 9,
         "actions_rapides": 7,
-        "liens_et_boutons_de_la_page": 25,
+        "liens_et_boutons_de_la_page": 26,
         "hauteur_en_ecrans_1440x900": 1.6
       }
     },
     "operations_manager": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 51,
+      "entrees_menu_visibles": 52,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -245,6 +251,7 @@
         "Kilométrage",
         "Pesée CBG",
         "Événements terrain",
+        "Carte des événements",
         "Anomalies et écarts",
         "Journal des événements",
         "Contrôles et clôtures",
@@ -279,6 +286,7 @@
         "Infrastructures et fermetures",
         "Plans de site"
       ],
+      "hauteur_du_menu_en_zones_visibles": 3.3,
       "mon_travail": {
         "espaces_proposes": 5,
         "espaces": [
@@ -288,15 +296,16 @@
           "Pneus",
           "Maintenance"
         ],
-        "tuiles_de_l_espace_affiche": 8,
+        "espace_affiche_a_l_arrivee": "Espace Production",
+        "tuiles_de_l_espace_affiche": 9,
         "actions_rapides": 3,
-        "liens_et_boutons_de_la_page": 19,
+        "liens_et_boutons_de_la_page": 20,
         "hauteur_en_ecrans_1440x900": 1.1
       }
     },
     "fleet_manager": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 51,
+      "entrees_menu_visibles": 52,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -328,6 +337,7 @@
         "Kilométrage",
         "Pesée CBG",
         "Événements terrain",
+        "Carte des événements",
         "Anomalies et écarts",
         "Journal des événements",
         "Contrôles et clôtures",
@@ -362,6 +372,7 @@
         "Infrastructures et fermetures",
         "Plans de site"
       ],
+      "hauteur_du_menu_en_zones_visibles": 3.3,
       "mon_travail": {
         "espaces_proposes": 5,
         "espaces": [
@@ -371,15 +382,16 @@
           "Pneus",
           "Maintenance"
         ],
-        "tuiles_de_l_espace_affiche": 8,
+        "espace_affiche_a_l_arrivee": "Espace Production",
+        "tuiles_de_l_espace_affiche": 9,
         "actions_rapides": 3,
-        "liens_et_boutons_de_la_page": 19,
+        "liens_et_boutons_de_la_page": 20,
         "hauteur_en_ecrans_1440x900": 1.1
       }
     },
     "maintenance_chief": {
       "sections_visibles": 6,
-      "entrees_menu_visibles": 16,
+      "entrees_menu_visibles": 17,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -395,6 +407,7 @@
         "Ma licence",
         "Centre de pilotage",
         "Événements terrain",
+        "Carte des événements",
         "Véhicules et engins",
         "Documents",
         "Appareils",
@@ -406,6 +419,7 @@
         "Stocks",
         "Moyens généraux et patrimoine"
       ],
+      "hauteur_du_menu_en_zones_visibles": 1.2,
       "mon_travail": {
         "espaces_proposes": 3,
         "espaces": [
@@ -413,6 +427,7 @@
           "Pneus",
           "Maintenance"
         ],
+        "espace_affiche_a_l_arrivee": "Espace Magasin",
         "tuiles_de_l_espace_affiche": 1,
         "actions_rapides": 1,
         "liens_et_boutons_de_la_page": 7,
@@ -421,7 +436,7 @@
     },
     "logistician": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 58,
+      "entrees_menu_visibles": 59,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -453,6 +468,7 @@
         "Kilométrage",
         "Pesée CBG",
         "Événements terrain",
+        "Carte des événements",
         "Anomalies et écarts",
         "Journal des événements",
         "Contrôles et clôtures",
@@ -494,6 +510,7 @@
         "Infrastructures et fermetures",
         "Plans de site"
       ],
+      "hauteur_du_menu_en_zones_visibles": 3.7,
       "mon_travail": {
         "espaces_proposes": 5,
         "espaces": [
@@ -503,15 +520,16 @@
           "Pneus",
           "Maintenance"
         ],
-        "tuiles_de_l_espace_affiche": 8,
+        "espace_affiche_a_l_arrivee": "Espace Production",
+        "tuiles_de_l_espace_affiche": 9,
         "actions_rapides": 4,
-        "liens_et_boutons_de_la_page": 20,
+        "liens_et_boutons_de_la_page": 21,
         "hauteur_en_ecrans_1440x900": 1.1
       }
     },
     "accountant": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 61,
+      "entrees_menu_visibles": 62,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -543,6 +561,7 @@
         "Kilométrage",
         "Pesée CBG",
         "Événements terrain",
+        "Carte des événements",
         "Anomalies et écarts",
         "Journal des événements",
         "Contrôles et clôtures",
@@ -587,6 +606,7 @@
         "Infrastructures et fermetures",
         "Plans de site"
       ],
+      "hauteur_du_menu_en_zones_visibles": 3.9,
       "mon_travail": {
         "espaces_proposes": 4,
         "espaces": [
@@ -595,15 +615,16 @@
           "Pneus",
           "Maintenance"
         ],
-        "tuiles_de_l_espace_affiche": 4,
+        "espace_affiche_a_l_arrivee": "Espace Production",
+        "tuiles_de_l_espace_affiche": 5,
         "actions_rapides": 1,
-        "liens_et_boutons_de_la_page": 12,
+        "liens_et_boutons_de_la_page": 13,
         "hauteur_en_ecrans_1440x900": 1.4
       }
     },
     "driver": {
       "sections_visibles": 8,
-      "entrees_menu_visibles": 37,
+      "entrees_menu_visibles": 38,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -629,6 +650,7 @@
         "Kilométrage",
         "Pesée CBG",
         "Événements terrain",
+        "Carte des événements",
         "Anomalies et écarts",
         "Journal des événements",
         "Contrôles et clôtures",
@@ -653,6 +675,7 @@
         "Infrastructures et fermetures",
         "Plans de site"
       ],
+      "hauteur_du_menu_en_zones_visibles": 2.5,
       "mon_travail": {
         "espaces_proposes": 3,
         "espaces": [
@@ -660,15 +683,16 @@
           "Pneus",
           "Maintenance"
         ],
-        "tuiles_de_l_espace_affiche": 4,
+        "espace_affiche_a_l_arrivee": "Espace Production",
+        "tuiles_de_l_espace_affiche": 5,
         "actions_rapides": 0,
-        "liens_et_boutons_de_la_page": 9,
+        "liens_et_boutons_de_la_page": 10,
         "hauteur_en_ecrans_1440x900": 0.9
       }
     },
     "contract_manager": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 69,
+      "entrees_menu_visibles": 70,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -700,6 +724,7 @@
         "Kilométrage",
         "Pesée CBG",
         "Événements terrain",
+        "Carte des événements",
         "Anomalies et écarts",
         "Journal des événements",
         "Contrôles et clôtures",
@@ -752,6 +777,7 @@
         "Délais des fiches",
         "Versions minimales d'application"
       ],
+      "hauteur_du_menu_en_zones_visibles": 4.3,
       "mon_travail": {
         "espaces_proposes": 5,
         "espaces": [
@@ -761,9 +787,10 @@
           "Pneus",
           "Maintenance"
         ],
-        "tuiles_de_l_espace_affiche": 8,
+        "espace_affiche_a_l_arrivee": "Espace Production",
+        "tuiles_de_l_espace_affiche": 9,
         "actions_rapides": 8,
-        "liens_et_boutons_de_la_page": 24,
+        "liens_et_boutons_de_la_page": 25,
         "hauteur_en_ecrans_1440x900": 1.5
       }
     }

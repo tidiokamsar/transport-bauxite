@@ -77,6 +77,13 @@ const jeuCommun = (): Jeu => ({
     { id: 'v9', registration: 'RC-1009', vehicle_type: 'tipper', status: 'immobilized', statut_operationnel: 'immobilise', site_id: SITE_MINE },
     { id: 'l1', registration: 'CAT-980L-01', vehicle_type: 'loader', status: 'active', statut_operationnel: 'disponible', site_id: SITE_MINE },
   ],
+  v_vehicules: [
+    { id: 'v1', registration: 'RC-1001', brand_model: 'Camion de test', vehicle_type: 'tipper', status: 'active', statut_operationnel: 'en_mission', site_id: SITE_MINE, propriete: 'loue' },
+    { id: 'v2', registration: 'RC-1002', brand_model: 'Camion de test', vehicle_type: 'tipper', status: 'active', statut_operationnel: 'disponible', site_id: SITE_MINE, propriete: 'loue' },
+    { id: 'v9', registration: 'RC-1009', brand_model: 'Camion de test', vehicle_type: 'tipper', status: 'immobilized', statut_operationnel: 'immobilise', site_id: SITE_MINE, propriete: 'loue' },
+    { id: 'l1', registration: 'CAT-980L-01', brand_model: 'Chargeuse de test', vehicle_type: 'loader', status: 'active', statut_operationnel: 'disponible', site_id: SITE_MINE, propriete: 'loue' },
+  ],
+  tare_references: [],
   drivers: [
     { id: 'c1', name: 'Alpha Test', status: 'active', license_expiry: '2099-01-01' },
     { id: 'c2', name: 'Bah Test', status: 'active', license_expiry: '2099-01-01' },
@@ -152,10 +159,14 @@ const instrumenter = async (page: Page): Promise<Compteurs> => {
   await page.addInitScript(() => {
     const fenetre = window as unknown as { __sigtbMesure?: (type: string, detail: string) => void };
     const envoyer = (type: string, detail: string) => { try { fenetre.__sigtbMesure?.(type, detail); } catch { /* page en cours de fermeture */ } };
+    // Un champ est identifie par l'element lui-meme (numero d'ordre dans ce document) : son libelle peut
+    // changer pendant la saisie, et l'adresse peut changer entre la frappe et l'evenement de validation.
+    const documentCourant = `${Date.now()}-${Math.round(performance.now() * 1000)}`;
+    const numeros = new WeakMap<Element, number>();
+    let suivant = 0;
     const nom = (el: Element) => {
-      const champ = el as HTMLInputElement;
-      const libelle = champ.getAttribute('aria-label') ?? champ.labels?.[0]?.textContent ?? champ.getAttribute('placeholder') ?? champ.name ?? '';
-      return `${location.pathname}|${el.tagName}|${libelle.replace(/\s+/g, ' ').trim().slice(0, 60)}`;
+      if (!numeros.has(el)) { suivant += 1; numeros.set(el, suivant); }
+      return `${documentCourant}|${el.tagName}|${numeros.get(el)}`;
     };
     document.addEventListener('click', (e) => { if (e.isTrusted) envoyer('clic', ''); }, true);
     const saisie = (e: Event) => {
@@ -190,8 +201,8 @@ const instrumenter = async (page: Page): Promise<Compteurs> => {
 interface MesureEcran {
   hauteur_en_ecrans: number; largeur_document: number; deborde_la_page: boolean; elements_coupes_a_droite: number;
   zones_a_defilement_horizontal: number; plus_grand_defilement: number;
-  interactifs: number; cibles_sous_44: number; cibles_sous_44_hauteur: number; cibles_sous_24: number;
-  par_type_sous_44: Record<string, number>; onglets: number; tableaux: number; colonnes_max: number;
+  interactifs: number; cibles_sous_44: number; cibles_de_40_a_43: number; cibles_sous_40: number; cibles_sous_44_hauteur: number; cibles_sous_24: number;
+  par_type_sous_44: Record<string, number>; onglets: number; tableaux: number; colonnes_max: number; lignes_de_donnees: number;
   champs: number; titres: number; mots: number; actions: string[];
 }
 
@@ -236,12 +247,16 @@ const mesurerEcran = (page: Page, selecteur = '#contenu-principal') => page.eval
     plus_grand_defilement: Math.round(Math.max(1, ...defilables.map((d) => d.scrollWidth / Math.max(1, d.clientWidth))) * 10) / 10,
     interactifs: interactifs.length,
     cibles_sous_44: petits.length,
+    cibles_de_40_a_43: petits.filter((el) => { const r = boite(el); return Math.min(r.width, r.height) >= 40; }).length,
+    cibles_sous_40: petits.filter((el) => { const r = boite(el); return Math.min(r.width, r.height) < 40; }).length,
     cibles_sous_44_hauteur: interactifs.filter((el) => boite(el).height < 44).length,
     cibles_sous_24: interactifs.filter((el) => { const r = boite(el); return r.width < 24 || r.height < 24; }).length,
     par_type_sous_44: parType,
     onglets: [...zone.querySelectorAll('[role=tab]')].filter(visible).length,
     tableaux: tableaux.length,
     colonnes_max: Math.max(0, ...tableaux.map((t) => t.querySelectorAll('thead th').length)),
+    // Lignes de liste affichees (cartes sur telephone, lignes de tableau) : 0 = ecran mesure sans donnee.
+    lignes_de_donnees: zone.querySelectorAll('ul[aria-label="Lignes"] > li, table tbody tr').length,
     champs: [...zone.querySelectorAll('input:not([type=hidden]), select, textarea')].filter(visible).length,
     titres: [...zone.querySelectorAll('h1, h2, h3')].filter(visible).length,
     mots: ((zone as HTMLElement).innerText ?? '').split(/\s+/).filter(Boolean).length,
@@ -543,7 +558,7 @@ const PARCOURS: Parcours[] = [
       parMenu('Véhicules et engins', /\/flotte\/engins/),
       { nom: 'Filtrer les véhicules sur le statut', faire: async (page) => {
         const filtre = page.getByLabel('Filtrer : Statut');
-        const options = await filtre.locator('option').allInnerTexts();
+        const options = (await filtre.locator('option').allTextContents()).map((o) => o.trim());
         const disponible = options.find((o) => /dispon/i.test(o));
         if (!disponible) throw new Error(`Filtre Statut sans valeur « disponible » (valeurs : ${options.join(', ')})`);
         await filtre.selectOption({ label: disponible });
@@ -699,6 +714,23 @@ const PARCOURS: Parcours[] = [
     ],
   },
   {
+    id: 'N', scenario: 'Notifications : cloche des alertes de la barre du haut', variante: 'rôle sans droit de lecture des rapports (chauffeur)',
+    role: 'driver', ecran: 'bureau',
+    etapes: [
+      ouvrirAccueil,
+      { nom: 'Cliquer la cloche des alertes', faire: async (page) => {
+        await page.getByRole('button', { name: /^(\d+ alertes actives|Alertes)$/ }).click();
+        await expect(page).toHaveURL(/\/pilotage\/controle/);
+      } },
+      { nom: 'Vérifier que la cloche ouvre un écran lisible par ce rôle', faire: async (page) => {
+        await attendreCalme(page);
+        if (await page.getByRole('heading', { name: 'Accès non autorisé' }).count()) {
+          throw new Error('La cloche, affichée à tous les rôles, ouvre la page « Accès non autorisé » pour ce rôle (le Centre des décisions exige la lecture du module reports).');
+        }
+      } },
+    ],
+  },
+  {
     id: 'R', scenario: 'Raccourci : recherche globale (Ctrl K)', variante: 'chercher un camion par son immatriculation et l\'ouvrir',
     role: 'operations_manager', ecran: 'bureau',
     etapes: [
@@ -707,7 +739,8 @@ const PARCOURS: Parcours[] = [
         await page.keyboard.press('Control+k');
         const champ = page.getByRole('dialog', { name: 'Recherche globale' }).getByLabel('Rechercher');
         await champ.fill('RC-1001');
-        await expect(page.getByRole('dialog', { name: 'Recherche globale' }).getByText('RC-1001').first()).toBeVisible();
+        await expect(page.getByRole('dialog', { name: 'Recherche globale' }).getByRole('button', { name: /RC-1001/ }).first()).toBeVisible();
+        await page.screenshot({ path: join(CAPTURES, 'recherche-resultats.jpg'), type: 'jpeg', quality: 55 }).catch(() => undefined);
         await champ.press('Enter');
         await expect(page.getByRole('dialog', { name: 'Recherche globale' })).toHaveCount(0);
       } },
@@ -719,6 +752,9 @@ const PARCOURS: Parcours[] = [
     ],
   },
 ];
+
+/** Codes de couleur du terminal dans les messages d'erreur de Playwright. */
+const COULEURS = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 
 test('B. parcours des cinq scenarios', async ({ browser }) => {
   test.skip(!MATRICE, 'matrice-roles.json absente : lancer extraire-base-rejouee.sh');
@@ -754,7 +790,7 @@ test('B. parcours des cinq scenarios', async ({ browser }) => {
         await e.faire(page);
         await page.waitForTimeout(250);
       } catch (erreur) {
-        bloque = { etape: e.nom, motif: String(erreur instanceof Error ? erreur.message : erreur).replace(/\u001b\[[0-9;]*m/g, '').split('\n').slice(0, 3).join(' ').slice(0, 500) };
+        bloque = { etape: e.nom, motif: String(erreur instanceof Error ? erreur.message : erreur).replace(COULEURS, '').split('\n').slice(0, 3).join(' ').slice(0, 500) };
       }
       const apres = releve(compteurs);
       etapes.push({ rang: i + 1, etape: e.nom, execute: !bloque, ...difference(avant, apres), adresse: new URL(page.url()).pathname });
@@ -779,13 +815,16 @@ test('B. parcours des cinq scenarios', async ({ browser }) => {
 
 // ─── C. Ecrans des operations quotidiennes sur telephone (375 x 812) ────────
 
-const ECRANS: { nom: string; adresse: string }[] = [
-  { nom: 'Mon travail', adresse: '/mon-travail' },
+/** `repere` : action principale de l'ecran, dont on mesure la distance au haut de la page (en ecrans de 812 px). */
+const ECRANS: { nom: string; adresse: string; capture?: string; repere?: { nom: string; selecteur: string } }[] = [
+  { nom: 'Mon travail', adresse: '/mon-travail', capture: 'mon-travail' },
   { nom: 'Tableau de bord', adresse: '/tableau-de-bord' },
   { nom: 'Mes validations', adresse: '/validations' },
-  { nom: 'Dispatch', adresse: '/operations/dispatch' },
+  { nom: 'Dispatch', adresse: '/operations/dispatch', capture: 'dispatch', repere: { nom: 'premier bouton Accepter une affectation', selecteur: 'button[aria-label^="Accepter VYG"]' } },
   { nom: 'Voyages & Rotations (liste)', adresse: '/operations/voyages' },
-  { nom: 'Voyage (fiche)', adresse: '/operations/voyages/t4' },
+  { nom: 'Voyage (fiche)', adresse: '/operations/voyages/t4', capture: 'voyage', repere: { nom: 'bloc Étape suivante', selecteur: 'section[aria-label="Étape suivante"]' } },
+  { nom: 'Mon poste (chef de poste)', adresse: '/operations/mon-poste' },
+  { nom: 'Carte des événements', adresse: '/operations/carte-evenements' },
   { nom: 'Postes de travail', adresse: '/operations/postes' },
   { nom: 'Kilométrage', adresse: '/operations/kilometrage' },
   { nom: 'Pesée CBG', adresse: '/operations/pesee' },
@@ -808,13 +847,17 @@ test('C. ecrans quotidiens sur telephone', async ({ browser }) => {
   test.setTimeout(1_800_000);
   const { contexte, page } = await nouvellePage(browser, TELEPHONE);
   await preparerApi(page, jeuDuRole('admin'));
+  mkdirSync(CAPTURES, { recursive: true });
   const ecrans: unknown[] = [];
   for (const e of ECRANS) {
     await page.goto(e.adresse);
     await attendreCalme(page);
     const refuse = await page.getByRole('heading', { name: /Accès non autorisé|Introuvable/ }).count();
     const m = await mesurerEcran(page);
-    ecrans.push({ ecran: e.nom, adresse: e.adresse, affiche: refuse === 0, ...m });
+    if (e.capture) await page.screenshot({ path: join(CAPTURES, `telephone-${e.capture}.jpg`), type: 'jpeg', quality: 55 }).catch(() => undefined);
+    const position = e.repere ? await page.locator(e.repere.selecteur).first().evaluate((el) => Math.round((el.getBoundingClientRect().top / window.innerHeight) * 10) / 10).catch(() => null) : undefined;
+    ecrans.push({ ecran: e.nom, adresse: e.adresse, affiche: refuse === 0, ...m,
+      ...(e.repere ? { action_principale: e.repere.nom, action_principale_a_n_ecrans_du_haut: position } : {}) });
   }
   // Le menu en tiroir et la barre du haut, mesures une fois.
   await page.goto('/mon-travail');
@@ -836,6 +879,8 @@ test('C. ecrans quotidiens sur telephone', async ({ browser }) => {
       elements_coupes_a_droite: 'elements visibles dont le bord droit depasse 375 px hors d\'une zone a defilement (contenu coupe)',
       zones_a_defilement_horizontal: 'blocs (tableaux, barres d\'onglets) qui demandent un defilement horizontal ; plus_grand_defilement = largeur du contenu / largeur visible',
       cibles_sous_44: 'liens, boutons, onglets et champs actifs dont la largeur ou la hauteur est inferieure a 44 px (case a cocher : mesuree avec son libelle)',
+      cibles_de_40_a_43: 'parmi les cibles sous 44 px, celles dont la plus petite dimension vaut 40 a 43 px (hauteur standard des boutons et champs de l\'application)',
+      cibles_sous_40: 'parmi les cibles sous 44 px, celles dont la plus petite dimension est inferieure a 40 px',
       cibles_sous_24: 'meme mesure au seuil de 24 px',
     },
     mesure_le: new Date().toISOString(), ecrans, barre_du_haut: barre, menu_tiroir: { ...tiroir, hauteur_de_la_liste_en_ecrans: hauteurTiroir },
@@ -844,23 +889,35 @@ test('C. ecrans quotidiens sur telephone', async ({ browser }) => {
 
 // ─── D. Formulaires rendus (telephone) ──────────────────────────────────────
 
-interface DefFormulaire { nom: string; adresse: string; fiche?: { code: string; numero: string; generique?: boolean; extra?: Record<string, unknown> } }
+interface DefFormulaire {
+  nom: string; adresse: string;
+  fiche?: { code: string; numero: string; generique?: boolean; extra?: Record<string, unknown> };
+  /** Ecran de saisie sans balise form : mesure dans la zone de contenu. */
+  contenu?: boolean;
+  /** Formulaire atteint par un geste dans l'ecran (pas par son adresse). */
+  acces?: (page: Page) => Promise<void>;
+  capture?: string;
+}
 const FORMULAIRES: DefFormulaire[] = [
   { nom: 'Nouveau voyage', adresse: '/operations/voyages/nouveau' },
-  { nom: 'Affectation modifiée (Dispatch)', adresse: '/operations/dispatch/t1/modifiee' },
+  { nom: 'Affectation modifiée (Dispatch)', adresse: '/operations/dispatch', acces: async (page) => {
+    await page.getByRole('button', { name: 'Modifier VYG-M-002' }).click();
+    await expect(page.getByRole('form', { name: 'Modifier l\'affectation' })).toBeVisible();
+  } },
   { nom: 'Étape du voyage (arrivée au chargement)', adresse: '/operations/voyages/t4/etape?vers=AT_LOADING' },
-  { nom: 'Fiche de rotation FR (saisie)', adresse: '/operations/voyages/fiche/saisir?numero=FR-000000-001', fiche: { code: 'FR', numero: 'FR-000000-001', extra: { vehicle_id: 'v1', engin: 'RC-1001' } } },
+  { nom: 'Fiche de rotation FR (saisie)', adresse: '/operations/voyages/fiche/saisir?numero=FR-000000-001', fiche: { code: 'FR', numero: 'FR-000000-001', extra: { vehicle_id: 'v1', engin: 'RC-1001' } }, capture: 'fiche-fr' },
   { nom: 'Relevé de pesée de l\'agent FCBG (saisie)', adresse: '/operations/pesee/fiche/saisir?numero=FCBG-000000-001', fiche: { code: 'FCBG', numero: 'FCBG-000000-001' } },
   { nom: 'Relevé kilométrique FKM (saisie)', adresse: '/operations/kilometrage/fiche/saisir?numero=FKM-000000-001', fiche: { code: 'FKM', numero: 'FKM-000000-001', generique: true } },
   { nom: 'Pointage des engins FP (saisie)', adresse: '/flotte/engins/fiche/saisir?numero=FP-000000-001', fiche: { code: 'FP', numero: 'FP-000000-001', generique: true, extra: { vehicle_id: 'l1', engin: 'CAT-980L-01' } } },
   { nom: 'Distribution de carburant FC (saisie)', adresse: '/carburant/distribution/fiche/saisir?numero=FC-000000-001', fiche: { code: 'FC', numero: 'FC-000000-001', extra: { module: 'fuel', stockage_id: 's1', cuve: 'CUVE-01' } } },
-  { nom: 'Fiche de distribution FC (impression)', adresse: '/carburant/distribution/fiche/imprimer' },
+  { nom: 'Fiche de distribution FC (impression)', adresse: '/carburant/distribution/fiche/imprimer', contenu: true },
   { nom: 'Livraison de carburant CBG', adresse: '/carburant/livraisons/nouveau' },
   { nom: 'Réception en cuve FCL (saisie)', adresse: '/carburant/cuves/fiche/saisir?numero=FCL-000000-001', fiche: { code: 'FCL', numero: 'FCL-000000-001', generique: true, extra: { module: 'fuel', stockage_id: 's1', cuve: 'CUVE-01' } } },
   { nom: 'Immobilisation FIMM (saisie)', adresse: '/maintenance/immobilisations/fiche/saisir?numero=FIMM-000000-001', fiche: { code: 'FIMM', numero: 'FIMM-000000-001', generique: true } },
   { nom: 'Immobilisation (ancienne déclaration directe)', adresse: '/maintenance/immobilisations/nouveau' },
   { nom: 'Ordre de travail', adresse: '/maintenance/ordres/nouveau' },
   { nom: 'Déclarer un problème', adresse: '/operations/evenements/nouveau' },
+  { nom: 'Signaler une panne à l\'atelier', adresse: '/maintenance/demandes/nouveau' },
   { nom: 'Ouvrir un poste', adresse: '/operations/postes/nouveau' },
   { nom: 'Coût', adresse: '/finance/couts/nouveau' },
   { nom: 'Facture Neemba', adresse: '/finance/factures-neemba/nouveau' },
@@ -875,8 +932,8 @@ const FORMULAIRES: DefFormulaire[] = [
 
 interface MesureFormulaire {
   conteneur: string; champs: number; obligatoires: number; facultatifs: number; desactives: number; preremplis: number;
-  listes: number; texte: number; cases: number; fichiers: number; hauteur_en_ecrans: number; cibles_sous_44: number; interactifs: number;
-  zones_a_defilement_horizontal: number; plus_grand_defilement: number; libelles: string[];
+  listes: number; texte: number; cases: number; fichiers: number; hauteur_en_ecrans: number; cibles_sous_44: number; cibles_sous_40: number; interactifs: number;
+  zones_a_defilement_horizontal: number; plus_grand_defilement: number; lignes_de_grille: number; libelles: string[];
 }
 
 const mesurerFormulaire = (page: Page, dansMain: boolean) => page.evaluate((main): MesureFormulaire => {
@@ -884,10 +941,17 @@ const mesurerFormulaire = (page: Page, dansMain: boolean) => page.evaluate((main
   const hv = window.innerHeight;
   const visible = (el: Element) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none'; };
   const controles = ([...zone.querySelectorAll('input:not([type=hidden]), select, textarea')] as (HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement)[]).filter(visible);
+  // Texte du libelle sans le contenu du champ qu'il englobe (options d'une liste, texte saisi).
+  const texteSansChamp = (label: Element | null | undefined) => {
+    if (!label) return null;
+    const copie = label.cloneNode(true) as Element;
+    copie.querySelectorAll('select, input, textarea').forEach((x) => x.remove());
+    return copie.textContent;
+  };
   const libelle = (c: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) =>
-    (c.getAttribute('aria-label') ?? c.labels?.[0]?.innerText ?? c.closest('label')?.innerText ?? c.getAttribute('placeholder') ?? c.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 70);
+    (c.getAttribute('aria-label') ?? texteSansChamp(c.labels?.[0]) ?? texteSansChamp(c.closest('label')) ?? c.getAttribute('placeholder') ?? c.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 70);
   const requis = (c: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => {
-    const texte = (c.labels?.[0]?.innerText ?? c.closest('label')?.innerText ?? '').trim();
+    const texte = (texteSansChamp(c.labels?.[0]) ?? texteSansChamp(c.closest('label')) ?? '').trim();
     return c.required || c.getAttribute('aria-required') === 'true' || /\*/.test(texte) || /\*\s*$/.test(c.getAttribute('aria-label') ?? '');
   };
   const actifs = controles.filter((c) => !c.disabled);
@@ -910,17 +974,20 @@ const mesurerFormulaire = (page: Page, dansMain: boolean) => page.evaluate((main
     texte: actifs.filter((c) => !(c instanceof HTMLSelectElement) && !estCase(c) && (c as HTMLInputElement).type !== 'file').length,
     cases: actifs.filter(estCase).length,
     fichiers: actifs.filter((c) => (c as HTMLInputElement).type === 'file').length,
-    hauteur_en_ecrans: Math.round((zone.getBoundingClientRect().height / hv) * 10) / 10,
+    hauteur_en_ecrans: Math.round(((zone.tagName === 'FORM' ? zone.getBoundingClientRect().height : zone.scrollHeight) / hv) * 10) / 10,
     cibles_sous_44: interactifs.filter((el) => { const r = boite(el); return r.width < 44 || r.height < 44; }).length,
+    cibles_sous_40: interactifs.filter((el) => { const r = boite(el); return r.width < 40 || r.height < 40; }).length,
     interactifs: interactifs.length,
     zones_a_defilement_horizontal: defilables.length,
     plus_grand_defilement: Math.round(Math.max(1, ...defilables.map((d) => d.scrollWidth / Math.max(1, d.clientWidth))) * 10) / 10,
+    lignes_de_grille: [...zone.querySelectorAll('table tbody tr')].filter((tr) => tr.querySelector('input, select')).length,
     libelles: actifs.map((c) => `${libelle(c)}${requis(c) ? ' [obligatoire]' : ''}${prerempli(c) ? ' [prérempli]' : ''}`),
   };
 }, dansMain);
 
 test('D. formulaires rendus sur telephone', async ({ browser }) => {
   test.setTimeout(1_800_000);
+  mkdirSync(CAPTURES, { recursive: true });
   const formulaires: unknown[] = [];
   for (const f of FORMULAIRES) {
     if (f.fiche && !gabarit(f.fiche.code)) {
@@ -932,6 +999,13 @@ test('D. formulaires rendus sur telephone', async ({ browser }) => {
     if (f.fiche) await simulerFiche(page, f.fiche.code, f.fiche.numero, f.fiche.extra, f.fiche.generique);
     await page.goto(f.adresse);
     await attendreCalme(page);
+    if (f.acces) {
+      try { await f.acces(page); } catch (erreur) {
+        formulaires.push({ formulaire: f.nom, adresse: f.adresse, rendu: false, motif: `formulaire non atteint : ${String(erreur instanceof Error ? erreur.message : erreur).split('\n')[0].slice(0, 200)}` });
+        await contexte.close().catch(() => undefined);
+        continue;
+      }
+    }
     const titre = (await page.locator('#contenu-principal h1, #contenu-principal h2').first().innerText().catch(() => '')).trim();
     const aUnFormulaire = (await page.locator('#contenu-principal form').count()) > 0;
     if (f.fiche) {
@@ -942,14 +1016,15 @@ test('D. formulaires rendus sur telephone', async ({ browser }) => {
         await contexte.close().catch(() => undefined);
         continue;
       }
-    } else if (!aUnFormulaire) {
+    } else if (!aUnFormulaire && !f.contenu) {
       const texte = (await page.locator('#contenu-principal').innerText().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 300);
       formulaires.push({ formulaire: f.nom, adresse: f.adresse, rendu: false, titre, motif: 'aucun formulaire a cette adresse', texte_affiche: texte });
       await contexte.close().catch(() => undefined);
       continue;
     }
-    const m = await mesurerFormulaire(page, Boolean(f.fiche));
-    formulaires.push({ formulaire: f.nom, adresse: f.adresse, rendu: true, titre, gabarit: f.fiche ? `${f.fiche.code} v${gabarit(f.fiche.code)?.version}` : undefined, ...m });
+    const m = await mesurerFormulaire(page, Boolean(f.fiche) || Boolean(f.contenu));
+    if (f.capture) await page.screenshot({ path: join(CAPTURES, `telephone-${f.capture}.jpg`), type: 'jpeg', quality: 55 }).catch(() => undefined);
+    formulaires.push({ formulaire: f.nom, adresse: new URL(page.url()).pathname, rendu: true, titre, gabarit: f.fiche ? `${f.fiche.code} v${gabarit(f.fiche.code)?.version}` : undefined, ...m });
     await contexte.close().catch(() => undefined);
   }
   ecrire('mesure-formulaires.json', {

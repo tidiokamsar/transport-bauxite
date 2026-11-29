@@ -1,380 +1,302 @@
 {
-  "source": "base rejouee dans un conteneur jetable : 192 migrations appliquees sur 192 (0 echec), derniere 20270112100000_tarifs_formules.sql, commit c4a3d39 ; vue public.v_fiches_gabarits",
-  "extrait_le": "2026-11-29T06:31:26.690Z",
+  "source": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 194 passent, 0 echouent ; depot : 194 fichiers de migration, dernier 20270113090000_mon_poste_atelier.sql, commit dd73d5d ; vue public.v_fiches_gabarits",
+  "extrait_le": "2026-11-29T10:31:24.456Z",
   "resume": [
     {
       "code": "FACC",
       "type_fiche": "accident",
       "version": 3,
       "nom": "Rapport d'accident",
-      "types_de_sections": [
-        "entete",
-        "formulaire",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","formulaire","observations","consignes","signatures"],
       "champs_entete_preremplis": 6,
       "champs_releves": 0,
+      "champs_formulaire": 11,
       "colonnes_par_ligne": 0,
+      "marques_obligatoires": 4,
       "libelles_colonnes": [],
+      "libelles_formulaire": [
+        "Date et heure de l'accident",
+        "Lieu précis",
+        "Engin impliqué (immatriculation)",
+        "Chauffeur (nom)",
+        "Circonstances (déroulé des faits)",
+        "Tiers impliqués (nom, véhicule, assurance)",
+        "Blessés (nombre, noms, nature des blessures)",
+        "Dégâts matériels constatés",
+        "Mesures immédiates prises",
+        "Témoins (nom, contact)",
+        "Gravité"
+      ],
       "lignes_libres": [],
-      "observations": true,
-      "signatures": 0
+      "observations": true
     },
     {
       "code": "FAV",
       "type_fiche": "controle_avant_depart",
       "version": 3,
       "nom": "Contrôle avant utilisation",
-      "types_de_sections": [
-        "entete",
-        "releves",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","releves","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 5,
       "champs_releves": 4,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 3,
-      "libelles_colonnes": [
-        "Point de contrôle",
-        "Résultat",
-        "Observation (obligatoire si non conforme)"
-      ],
-      "lignes_libres": [
-        4
-      ],
-      "observations": true,
-      "signatures": 0
+      "marques_obligatoires": 2,
+      "libelles_colonnes": ["Point de contrôle","Résultat","Observation (obligatoire si non conforme)"],
+      "libelles_formulaire": [],
+      "lignes_libres": [4],
+      "observations": true
     },
     {
       "code": "FC",
       "type_fiche": "carburant",
       "version": 3,
       "nom": "Distribution de carburant",
-      "types_de_sections": [
-        "entete",
-        "releves",
-        "grille",
-        "totaux",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","releves","grille","totaux","observations","consignes","signatures"],
       "champs_entete_preremplis": 6,
       "champs_releves": 2,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 6,
-      "libelles_colonnes": [
-        "Heure",
-        "Engin (immatriculation)",
-        "Chauffeur ou opérateur",
-        "Compteur (km) ou horamètre (h)",
-        "Litres",
-        "Signature du bénéficiaire"
-      ],
-      "lignes_libres": [
-        14
-      ],
-      "observations": true,
-      "signatures": 0
+      "marques_obligatoires": 0,
+      "libelles_colonnes": ["Heure","Engin (immatriculation)","Chauffeur ou opérateur","Compteur (km) ou horamètre (h)","Litres","Signature du bénéficiaire"],
+      "libelles_formulaire": [],
+      "lignes_libres": [14],
+      "observations": true
     },
     {
       "code": "FCBG",
       "type_fiche": "collecte_tickets",
       "version": 3,
       "nom": "Relevé de pesée de l'agent KOGON",
-      "types_de_sections": [
-        "entete",
-        "grille",
-        "releves",
-        "totaux",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","grille","releves","totaux","observations","consignes","signatures"],
       "champs_entete_preremplis": 5,
       "champs_releves": 3,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 9,
-      "libelles_colonnes": [
-        "Heure de pesée",
-        "Immatriculation",
-        "Chauffeur (si connu)",
-        "N° ticket CBG",
-        "Brut (t)",
-        "Tare (t)",
-        "Net (t)",
-        "Observation",
-        "Anomalie déclarée"
-      ],
-      "lignes_libres": [
-        16
-      ],
-      "observations": true,
-      "signatures": 0
+      "marques_obligatoires": 0,
+      "libelles_colonnes": ["Heure de pesée","Immatriculation","Chauffeur (si connu)","N° ticket CBG","Brut (t)","Tare (t)","Net (t)","Observation","Anomalie déclarée"],
+      "libelles_formulaire": [],
+      "lignes_libres": [16],
+      "observations": true
     },
     {
       "code": "FCL",
       "type_fiche": "livraison_carburant",
       "version": 2,
       "nom": "Livraison CBG et réception en cuve",
-      "types_de_sections": [
-        "entete",
-        "formulaire",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","formulaire","observations","consignes","signatures"],
       "champs_entete_preremplis": 5,
       "champs_releves": 0,
+      "champs_formulaire": 13,
       "colonnes_par_ligne": 0,
+      "marques_obligatoires": 6,
       "libelles_colonnes": [],
+      "libelles_formulaire": [
+        "N° du bon de livraison CBG",
+        "Camion-citerne CBG (immatriculation)",
+        "Chauffeur CBG (nom)",
+        "Date et heure de la réception",
+        "Scellés intacts à l'arrivée",
+        "Litres annoncés sur le bon",
+        "Jauge de la cuve avant dépotage (L)",
+        "Jauge de la cuve après dépotage (L)",
+        "Température (°C), si notée",
+        "Mesure des litres reçus",
+        "Litres mesurés reçus en cuve",
+        "Litres acceptés",
+        "Motif de l'écart (si litres mesurés ou acceptés différents du bon)"
+      ],
       "lignes_libres": [],
-      "observations": true,
-      "signatures": 0
+      "observations": true
     },
     {
       "code": "FCS",
       "type_fiche": "cloture_poste",
       "version": 3,
       "nom": "Clôture et passation de poste",
-      "types_de_sections": [
-        "entete",
-        "formulaire",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","formulaire","observations","consignes","signatures"],
       "champs_entete_preremplis": 5,
       "champs_releves": 0,
+      "champs_formulaire": 9,
       "colonnes_par_ligne": 0,
+      "marques_obligatoires": 1,
       "libelles_colonnes": [],
+      "libelles_formulaire": [
+        "Événements du poste (heure, nature, engin)",
+        "Engins immobilisés en fin de poste (immatriculation, cause)",
+        "Consignes pour le poste suivant (même « rien à signaler »)",
+        "Rapport du chef de poste",
+        "Voyages non terminés à la clôture : motif",
+        "Chef de poste sortant (nom)",
+        "Signature du chef de poste sortant",
+        "Chef de poste entrant (nom)",
+        "Signature du chef de poste entrant (passation reçue)"
+      ],
       "lignes_libres": [],
-      "observations": true,
-      "signatures": 0
+      "observations": true
     },
     {
       "code": "FDEM",
       "type_fiche": "demande_approvisionnement",
       "version": 3,
       "nom": "Demande de matériel ou d'approvisionnement",
-      "types_de_sections": [
-        "entete",
-        "releves",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","releves","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 4,
       "champs_releves": 2,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 6,
-      "libelles_colonnes": [
-        "Article (code ou désignation)",
-        "Quantité",
-        "Unité",
-        "Engin concerné",
-        "Besoin ou motif",
-        "Délai souhaité"
-      ],
-      "lignes_libres": [
-        10
-      ],
-      "observations": true,
-      "signatures": 0
+      "marques_obligatoires": 3,
+      "libelles_colonnes": ["Article (code ou désignation)","Quantité","Unité","Engin concerné","Besoin ou motif","Délai souhaité"],
+      "libelles_formulaire": [],
+      "lignes_libres": [10],
+      "observations": true
     },
     {
       "code": "FER",
       "type_fiche": "ecart_rotation",
       "version": 2,
       "nom": "Écart de rotation",
-      "types_de_sections": [
-        "entete",
-        "releves",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","releves","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 4,
       "champs_releves": 5,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 6,
-      "libelles_colonnes": [
-        "Heure du constat",
-        "Type d'écart",
-        "Prévu ou déclaré",
-        "Constaté",
-        "Observation",
-        "Pièce (n° de ticket, bon, photo)"
-      ],
-      "lignes_libres": [
-        6
-      ],
-      "observations": true,
-      "signatures": 0
+      "marques_obligatoires": 2,
+      "libelles_colonnes": ["Heure du constat","Type d'écart","Prévu ou déclaré","Constaté","Observation","Pièce (n° de ticket, bon, photo)"],
+      "libelles_formulaire": [],
+      "lignes_libres": [6],
+      "observations": true
     },
     {
       "code": "FEV",
       "type_fiche": "evenement",
       "version": 2,
       "nom": "Constat d'événement",
-      "types_de_sections": [
-        "entete",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 5,
       "champs_releves": 0,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 8,
-      "libelles_colonnes": [
-        "Heure",
-        "Catégorie",
-        "Lieu",
-        "Engin",
-        "Chauffeur (nom)",
-        "Description",
-        "Gravité",
-        "Mesure immédiate prise"
-      ],
-      "lignes_libres": [
-        6
-      ],
-      "observations": true,
-      "signatures": 0
+      "marques_obligatoires": 5,
+      "libelles_colonnes": ["Heure","Catégorie","Lieu","Engin","Chauffeur (nom)","Description","Gravité","Mesure immédiate prise"],
+      "libelles_formulaire": [],
+      "lignes_libres": [6],
+      "observations": true
     },
     {
       "code": "FIMM",
       "type_fiche": "immobilisation",
       "version": 3,
       "nom": "Immobilisation",
-      "types_de_sections": [
-        "entete",
-        "formulaire",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","formulaire","observations","consignes","signatures"],
       "champs_entete_preremplis": 5,
       "champs_releves": 0,
+      "champs_formulaire": 8,
       "colonnes_par_ligne": 0,
+      "marques_obligatoires": 4,
       "libelles_colonnes": [],
+      "libelles_formulaire": [
+        "Date et heure du début de l'arrêt",
+        "Cause",
+        "Imputation",
+        "Constat : panne, symptôme ou motif de l'arrêt",
+        "Lieu de l'arrêt",
+        "Compteur (km) ou horamètre (h) à l'arrêt",
+        "Référence Neemba (si connue)",
+        "Signalé par (conducteur ou opérateur)"
+      ],
       "lignes_libres": [],
-      "observations": true,
-      "signatures": 0
+      "observations": true
     },
     {
       "code": "FINV",
       "type_fiche": "inventaire",
       "version": 3,
       "nom": "Inventaire de magasin",
-      "types_de_sections": [
-        "entete",
-        "releves",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","releves","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 4,
       "champs_releves": 1,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 4,
-      "libelles_colonnes": [
-        "Article (code)",
-        "Lot ou n° de série (article suivi)",
-        "Quantité comptée",
-        "Observation"
-      ],
-      "lignes_libres": [
-        20
-      ],
-      "observations": true,
-      "signatures": 0
+      "marques_obligatoires": 2,
+      "libelles_colonnes": ["Article (code)","Lot ou n° de série (article suivi)","Quantité comptée","Observation"],
+      "libelles_formulaire": [],
+      "lignes_libres": [20],
+      "observations": true
     },
     {
       "code": "FJC",
       "type_fiche": "inventaire_cuve",
       "version": 2,
       "nom": "Inventaire de cuve",
-      "types_de_sections": [
-        "entete",
-        "formulaire",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","formulaire","observations","consignes","signatures"],
       "champs_entete_preremplis": 6,
       "champs_releves": 0,
+      "champs_formulaire": 7,
       "colonnes_par_ligne": 0,
+      "marques_obligatoires": 3,
       "libelles_colonnes": [],
+      "libelles_formulaire": [
+        "Date et heure de la mesure",
+        "Méthode",
+        "Hauteur lue (cm)",
+        "Volume mesuré (L)",
+        "Température (°C), si notée",
+        "Index de la pompe au moment de la mesure",
+        "Distribution arrêtée pendant la mesure"
+      ],
       "lignes_libres": [],
-      "observations": true,
-      "signatures": 0
+      "observations": true
     },
     {
       "code": "FKM",
       "type_fiche": "releve_kilometrique",
       "version": 3,
       "nom": "Relevé kilométrique hors rotation",
-      "types_de_sections": [
-        "entete",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 6,
       "champs_releves": 0,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 4,
-      "libelles_colonnes": [
-        "Heure",
-        "Compteur (km)",
-        "Contexte",
-        "Observation"
-      ],
-      "lignes_libres": [
-        8
-      ],
-      "observations": true,
-      "signatures": 0
+      "marques_obligatoires": 3,
+      "libelles_colonnes": ["Heure","Compteur (km)","Contexte","Observation"],
+      "libelles_formulaire": [],
+      "lignes_libres": [8],
+      "observations": true
     },
     {
       "code": "FM",
       "type_fiche": "intervention_loueur",
       "version": 3,
       "nom": "Demande d'intervention à Neemba",
-      "types_de_sections": [
-        "entete",
-        "formulaire",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","formulaire","observations","consignes","signatures"],
       "champs_entete_preremplis": 6,
       "champs_releves": 0,
+      "champs_formulaire": 6,
       "colonnes_par_ligne": 0,
+      "marques_obligatoires": 3,
       "libelles_colonnes": [],
+      "libelles_formulaire": [
+        "Date et heure de la demande",
+        "Canal",
+        "Interlocuteur Neemba joint",
+        "Panne constatée et intervention demandée",
+        "Référence Neemba de la demande (n° d'appel ou de ticket)",
+        "Délai contractuel de prise en charge (h), s'il est fixé au contrat"
+      ],
       "lignes_libres": [],
-      "observations": true,
-      "signatures": 0
+      "observations": true
     },
     {
       "code": "FP",
       "type_fiche": "pointage_engins",
       "version": 3,
       "nom": "Pointage d'engin",
-      "types_de_sections": [
-        "entete",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 6,
       "champs_releves": 0,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 8,
+      "marques_obligatoires": 0,
       "libelles_colonnes": [
         "Opérateur",
         "Index horamètre début (h)",
@@ -385,27 +307,21 @@
         "Cause de l'arrêt",
         "Observations"
       ],
-      "lignes_libres": [
-        5
-      ],
-      "observations": true,
-      "signatures": 0
+      "libelles_formulaire": [],
+      "lignes_libres": [5],
+      "observations": true
     },
     {
       "code": "FPM",
       "type_fiche": "mouvement_pneu",
       "version": 2,
       "nom": "Mouvement de pneu",
-      "types_de_sections": [
-        "entete",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 5,
       "champs_releves": 0,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 10,
+      "marques_obligatoires": 3,
       "libelles_colonnes": [
         "Heure",
         "N° du pneu lu (code SIGTB ou série)",
@@ -418,28 +334,21 @@
         "Rechapeur",
         "Motif"
       ],
-      "lignes_libres": [
-        8
-      ],
-      "observations": true,
-      "signatures": 0
+      "libelles_formulaire": [],
+      "lignes_libres": [8],
+      "observations": true
     },
     {
       "code": "FPN",
       "type_fiche": "intervention_pneumatique",
       "version": 3,
       "nom": "Inspection pneumatique",
-      "types_de_sections": [
-        "entete",
-        "releves",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","releves","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 5,
       "champs_releves": 3,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 10,
+      "marques_obligatoires": 1,
       "libelles_colonnes": [
         "Position",
         "N° du pneu lu (code SIGTB ou série)",
@@ -452,58 +361,37 @@
         "Gravité du constat",
         "Recommandation"
       ],
-      "lignes_libres": [
-        4
-      ],
-      "observations": true,
-      "signatures": 0
+      "libelles_formulaire": [],
+      "lignes_libres": [4],
+      "observations": true
     },
     {
       "code": "FPR",
       "type_fiche": "presence_poste",
       "version": 2,
       "nom": "Feuille de présence du poste",
-      "types_de_sections": [
-        "entete",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 5,
       "champs_releves": 0,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 8,
-      "libelles_colonnes": [
-        "Nom et prénom",
-        "Fonction",
-        "Heure d'arrivée",
-        "Heure de départ",
-        "Absent",
-        "Motif d'absence",
-        "Remplace (nom)",
-        "Signature"
-      ],
-      "lignes_libres": [
-        20
-      ],
-      "observations": true,
-      "signatures": 0
+      "marques_obligatoires": 1,
+      "libelles_colonnes": ["Nom et prénom","Fonction","Heure d'arrivée","Heure de départ","Absent","Motif d'absence","Remplace (nom)","Signature"],
+      "libelles_formulaire": [],
+      "lignes_libres": [20],
+      "observations": true
     },
     {
       "code": "FR",
       "type_fiche": "rotations",
       "version": 3,
       "nom": "Rotations camion",
-      "types_de_sections": [
-        "entete",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 7,
       "champs_releves": 0,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 10,
+      "marques_obligatoires": 0,
       "libelles_colonnes": [
         "Voyage",
         "Départ à vide",
@@ -516,77 +404,64 @@
         "N° ticket CBG",
         "Observations"
       ],
-      "lignes_libres": [
-        3
-      ],
-      "observations": true,
-      "signatures": 0
+      "libelles_formulaire": [],
+      "lignes_libres": [3],
+      "observations": true
     },
     {
       "code": "FRE",
       "type_fiche": "entree_magasin",
       "version": 3,
       "nom": "Réception de commande",
-      "types_de_sections": [
-        "entete",
-        "releves",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","releves","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 4,
       "champs_releves": 3,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 5,
-      "libelles_colonnes": [
-        "Article (code ou désignation du bon)",
-        "Quantité reçue",
-        "Quantité refusée",
-        "Motif du refus",
-        "Lots, n° de série ou n° des pneus"
-      ],
-      "lignes_libres": [
-        12
-      ],
-      "observations": true,
-      "signatures": 0
+      "marques_obligatoires": 1,
+      "libelles_colonnes": ["Article (code ou désignation du bon)","Quantité reçue","Quantité refusée","Motif du refus","Lots, n° de série ou n° des pneus"],
+      "libelles_formulaire": [],
+      "lignes_libres": [12],
+      "observations": true
     },
     {
       "code": "FRET",
       "type_fiche": "retour_atelier",
       "version": 3,
       "nom": "Remise en service",
-      "types_de_sections": [
-        "entete",
-        "formulaire",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","formulaire","observations","consignes","signatures"],
       "champs_entete_preremplis": 6,
       "champs_releves": 0,
+      "champs_formulaire": 10,
       "colonnes_par_ligne": 0,
+      "marques_obligatoires": 0,
       "libelles_colonnes": [],
+      "libelles_formulaire": [
+        "Date et heure de fin des travaux",
+        "Compteur (km) ou horamètre (h) à la remise",
+        "Essais réalisés",
+        "Pièces remplacées",
+        "Réserves éventuelles",
+        "Décision",
+        "Technicien Neemba (nom)",
+        "Signature du technicien Neemba",
+        "Chef de maintenance (nom)",
+        "Visa du chef de maintenance"
+      ],
       "lignes_libres": [],
-      "observations": true,
-      "signatures": 0
+      "observations": true
     },
     {
       "code": "FRS",
       "type_fiche": "retour_stock",
       "version": 2,
       "nom": "Retour en stock",
-      "types_de_sections": [
-        "entete",
-        "releves",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","releves","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 4,
       "champs_releves": 1,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 8,
+      "marques_obligatoires": 4,
       "libelles_colonnes": [
         "Article (code)",
         "Quantité",
@@ -597,102 +472,57 @@
         "Rapporté par (nom)",
         "Signature"
       ],
-      "lignes_libres": [
-        10
-      ],
-      "observations": true,
-      "signatures": 0
+      "libelles_formulaire": [],
+      "lignes_libres": [10],
+      "observations": true
     },
     {
       "code": "FST",
       "type_fiche": "sortie_magasin",
       "version": 3,
       "nom": "Sortie de stock",
-      "types_de_sections": [
-        "entete",
-        "releves",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","releves","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 4,
       "champs_releves": 1,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 9,
-      "libelles_colonnes": [
-        "Heure",
-        "Article (code)",
-        "Quantité",
-        "Engin destinataire",
-        "Ordre de travail",
-        "Réservation (n°)",
-        "Remis à (nom)",
-        "Lots ou n° de série",
-        "Signature du receveur"
-      ],
-      "lignes_libres": [
-        12
-      ],
-      "observations": true,
-      "signatures": 0
+      "marques_obligatoires": 2,
+      "libelles_colonnes": ["Heure","Article (code)","Quantité","Engin destinataire","Ordre de travail","Réservation (n°)","Remis à (nom)","Lots ou n° de série","Signature du receveur"],
+      "libelles_formulaire": [],
+      "lignes_libres": [12],
+      "observations": true
     },
     {
       "code": "FTC",
       "type_fiche": "transfert_cuves",
       "version": 2,
       "nom": "Transfert entre cuves",
-      "types_de_sections": [
-        "entete",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 6,
       "champs_releves": 0,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 7,
-      "libelles_colonnes": [
-        "Heure",
-        "Cuve destination (code)",
-        "Index pompe début",
-        "Index pompe fin",
-        "Litres transférés",
-        "Visa du receveur",
-        "Observation"
-      ],
-      "lignes_libres": [
-        6
-      ],
-      "observations": true,
-      "signatures": 0
+      "marques_obligatoires": 3,
+      "libelles_colonnes": ["Heure","Cuve destination (code)","Index pompe début","Index pompe fin","Litres transférés","Visa du receveur","Observation"],
+      "libelles_formulaire": [],
+      "lignes_libres": [6],
+      "observations": true
     },
     {
       "code": "FTR",
       "type_fiche": "transfert_magasin",
       "version": 3,
       "nom": "Transfert entre magasins",
-      "types_de_sections": [
-        "entete",
-        "releves",
-        "grille",
-        "observations",
-        "consignes",
-        "signatures"
-      ],
+      "types_de_sections": ["entete","releves","grille","observations","consignes","signatures"],
       "champs_entete_preremplis": 4,
       "champs_releves": 2,
+      "champs_formulaire": 0,
       "colonnes_par_ligne": 4,
-      "libelles_colonnes": [
-        "Article (code)",
-        "Quantité",
-        "Lots ou n° de série",
-        "Observation"
-      ],
-      "lignes_libres": [
-        12
-      ],
-      "observations": true,
-      "signatures": 0
+      "marques_obligatoires": 2,
+      "libelles_colonnes": ["Article (code)","Quantité","Lots ou n° de série","Observation"],
+      "libelles_formulaire": [],
+      "lignes_libres": [12],
+      "observations": true
     }
   ],
   "gabarits": [
@@ -703,121 +533,41 @@
       "nom": "Rapport d'accident",
       "orientation": "portrait",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "engin",
-            "chauffeur",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","engin","chauffeur","agent"]},
         {
           "type": "formulaire",
           "titre": "Accident",
           "champs": [
-            {
-              "cle": "survenu_le",
-              "type": "date_heure",
-              "libelle": "Date et heure de l'accident",
-              "obligatoire": true
-            },
-            {
-              "cle": "lieu",
-              "type": "texte",
-              "libelle": "Lieu précis",
-              "obligatoire": true
-            },
-            {
-              "cle": "engin",
-              "type": "texte",
-              "libelle": "Engin impliqué (immatriculation)"
-            },
-            {
-              "cle": "chauffeur",
-              "type": "texte",
-              "libelle": "Chauffeur (nom)"
-            },
-            {
-              "cle": "circonstances",
-              "type": "texte_long",
-              "libelle": "Circonstances (déroulé des faits)",
-              "obligatoire": true
-            },
-            {
-              "cle": "tiers",
-              "type": "texte_long",
-              "libelle": "Tiers impliqués (nom, véhicule, assurance)"
-            },
-            {
-              "cle": "blesses",
-              "type": "texte_long",
-              "libelle": "Blessés (nombre, noms, nature des blessures)"
-            },
-            {
-              "cle": "degats",
-              "type": "texte_long",
-              "libelle": "Dégâts matériels constatés"
-            },
-            {
-              "cle": "mesures",
-              "type": "texte_long",
-              "libelle": "Mesures immédiates prises"
-            },
-            {
-              "cle": "temoins",
-              "type": "texte_long",
-              "libelle": "Témoins (nom, contact)"
-            },
+            {"cle":"survenu_le","type":"date_heure","libelle":"Date et heure de l'accident","obligatoire":true},
+            {"cle":"lieu","type":"texte","libelle":"Lieu précis","obligatoire":true},
+            {"cle":"engin","type":"texte","libelle":"Engin impliqué (immatriculation)"},
+            {"cle":"chauffeur","type":"texte","libelle":"Chauffeur (nom)"},
+            {"cle":"circonstances","type":"texte_long","libelle":"Circonstances (déroulé des faits)","obligatoire":true},
+            {"cle":"tiers","type":"texte_long","libelle":"Tiers impliqués (nom, véhicule, assurance)"},
+            {"cle":"blesses","type":"texte_long","libelle":"Blessés (nombre, noms, nature des blessures)"},
+            {"cle":"degats","type":"texte_long","libelle":"Dégâts matériels constatés"},
+            {"cle":"mesures","type":"texte_long","libelle":"Mesures immédiates prises"},
+            {"cle":"temoins","type":"texte_long","libelle":"Témoins (nom, contact)"},
             {
               "cle": "gravite",
               "type": "choix",
               "libelle": "Gravité",
               "options": [
-                {
-                  "valeur": "minor",
-                  "libelle": "Mineure"
-                },
-                {
-                  "valeur": "moderate",
-                  "libelle": "Modérée"
-                },
-                {
-                  "valeur": "severe",
-                  "libelle": "Grave"
-                },
-                {
-                  "valeur": "critical",
-                  "libelle": "Critique"
-                }
+                {"valeur":"minor","libelle":"Mineure"},
+                {"valeur":"moderate","libelle":"Modérée"},
+                {"valeur":"severe","libelle":"Grave"},
+                {"valeur":"critical","libelle":"Critique"}
               ],
               "obligatoire": true
             }
           ]
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Un rapport par accident. Heure réelle de l'accident. Décrire les faits sans interprétation. Aucune gravité n'est cochée d'avance. Joindre les photos et le constat amiable au scan de la fiche. Ne rien effacer : barrer et parapher. Rien ne compte avant la validation dans SIGTB par une autre personne."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "redacteur",
-              "libelle": "Rédacteur"
-            },
-            {
-              "role": "chef_exploitation",
-              "libelle": "Visa du chef d'exploitation"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"redacteur","libelle":"Rédacteur"},{"role":"chef_exploitation","libelle":"Visa du chef d'exploitation"}]}
       ]
     },
     {
@@ -827,40 +577,15 @@
       "nom": "Contrôle avant utilisation",
       "orientation": "portrait",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "engin",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","engin","agent"]},
         {
           "type": "releves",
           "titre": "Prise de poste",
           "champs": [
-            {
-              "cle": "heure",
-              "type": "texte",
-              "libelle": "Heure du contrôle (HH:MM)"
-            },
-            {
-              "cle": "conducteur",
-              "type": "texte",
-              "libelle": "Conducteur ou opérateur"
-            },
-            {
-              "cle": "compteur_km",
-              "type": "compteur",
-              "libelle": "Compteur (km, camion)"
-            },
-            {
-              "cle": "horametre",
-              "type": "compteur",
-              "libelle": "Horamètre (h, engin)"
-            }
+            {"cle":"heure","type":"texte","libelle":"Heure du contrôle (HH:MM)"},
+            {"cle":"conducteur","type":"texte","libelle":"Conducteur ou opérateur"},
+            {"cle":"compteur_km","type":"compteur","libelle":"Compteur (km, camion)"},
+            {"cle":"horametre","type":"compteur","libelle":"Horamètre (h, engin)"}
           ]
         },
         {
@@ -869,66 +594,25 @@
           "titre": "Points de contrôle",
           "prevues": "points_controle_depart",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "point",
-              "type": "texte",
-              "libelle": "Point de contrôle",
-              "obligatoire": true
-            },
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"point","type":"texte","libelle":"Point de contrôle","obligatoire":true},
             {
               "cle": "resultat",
               "type": "texte",
               "libelle": "Résultat",
-              "options": [
-                {
-                  "valeur": "conforme",
-                  "libelle": "Conforme"
-                },
-                {
-                  "valeur": "non_conforme",
-                  "libelle": "Non conforme"
-                },
-                {
-                  "valeur": "sans_objet",
-                  "libelle": "Sans objet"
-                }
-              ],
+              "options": [{"valeur":"conforme","libelle":"Conforme"},{"valeur":"non_conforme","libelle":"Non conforme"},{"valeur":"sans_objet","libelle":"Sans objet"}],
               "obligatoire": true
             },
-            {
-              "cle": "observation",
-              "type": "texte",
-              "libelle": "Observation (obligatoire si non conforme)"
-            }
+            {"cle":"observation","type":"texte","libelle":"Observation (obligatoire si non conforme)"}
           ],
           "lignes_libres": 4
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Contrôler chaque point avant de prendre le poste. Non conforme : écrire l'observation. Un point bloquant non conforme interdit le départ : prévenir le chef de poste. Ne rien effacer : barrer et parapher."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "conducteur",
-              "libelle": "Conducteur ou opérateur"
-            },
-            {
-              "role": "chef_poste",
-              "libelle": "Visa du chef de poste"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"conducteur","libelle":"Conducteur ou opérateur"},{"role":"chef_poste","libelle":"Visa du chef de poste"}]}
       ]
     },
     {
@@ -938,31 +622,13 @@
       "nom": "Distribution de carburant",
       "orientation": "paysage",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "cuve",
-            "poste",
-            "pompiste"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","cuve","poste","pompiste"]},
         {
           "type": "releves",
           "titre": "Compteur de la pompe",
           "champs": [
-            {
-              "cle": "index_pompe_debut",
-              "type": "index",
-              "libelle": "Index pompe en début de poste"
-            },
-            {
-              "cle": "index_pompe_fin",
-              "type": "index",
-              "libelle": "Index pompe en fin de poste"
-            }
+            {"cle":"index_pompe_debut","type":"index","libelle":"Index pompe en début de poste"},
+            {"cle":"index_pompe_fin","type":"index","libelle":"Index pompe en fin de poste"}
           ]
         },
         {
@@ -970,78 +636,23 @@
           "type": "grille",
           "titre": "Distributions aux engins",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "heure",
-              "type": "heure",
-              "libelle": "Heure"
-            },
-            {
-              "cle": "engin",
-              "type": "engin",
-              "libelle": "Engin (immatriculation)"
-            },
-            {
-              "cle": "beneficiaire",
-              "type": "texte",
-              "libelle": "Chauffeur ou opérateur"
-            },
-            {
-              "cle": "compteur",
-              "type": "compteur",
-              "libelle": "Compteur (km) ou horamètre (h)"
-            },
-            {
-              "cle": "litres",
-              "type": "litres",
-              "libelle": "Litres"
-            },
-            {
-              "cle": "signature",
-              "type": "signature",
-              "libelle": "Signature du bénéficiaire"
-            }
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"heure","type":"heure","libelle":"Heure"},
+            {"cle":"engin","type":"engin","libelle":"Engin (immatriculation)"},
+            {"cle":"beneficiaire","type":"texte","libelle":"Chauffeur ou opérateur"},
+            {"cle":"compteur","type":"compteur","libelle":"Compteur (km) ou horamètre (h)"},
+            {"cle":"litres","type":"litres","libelle":"Litres"},
+            {"cle":"signature","type":"signature","libelle":"Signature du bénéficiaire"}
           ],
           "lignes_libres": 14
         },
-        {
-          "type": "totaux",
-          "champs": [
-            {
-              "cle": "total_litres",
-              "libelle": "Total des litres distribués"
-            },
-            {
-              "cle": "ecart_index",
-              "libelle": "Index fin moins index début"
-            }
-          ]
-        },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"totaux","champs":[{"cle":"total_litres","libelle":"Total des litres distribués"},{"cle":"ecart_index","libelle":"Index fin moins index début"}]},
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Une ligne par plein. Heure au format HH:MM. Chaque bénéficiaire signe sa ligne. Relever l'index de la pompe au début et à la fin du poste. Aucun prix sur la fiche : les prix viennent des bons de livraison. Ne rien effacer : barrer et parapher."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "pompiste",
-              "libelle": "Pompiste"
-            },
-            {
-              "role": "chef_poste",
-              "libelle": "Visa du chef de poste"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"pompiste","libelle":"Pompiste"},{"role":"chef_poste","libelle":"Visa du chef de poste"}]}
       ]
     },
     {
@@ -1051,71 +662,22 @@
       "nom": "Relevé de pesée de l'agent KOGON",
       "orientation": "paysage",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "poste",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","poste","agent"]},
         {
           "cle": "pesees",
           "type": "grille",
           "titre": "Pesées CBG relevées",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "heure",
-              "type": "heure",
-              "libelle": "Heure de pesée"
-            },
-            {
-              "cle": "immatriculation",
-              "type": "engin",
-              "libelle": "Immatriculation"
-            },
-            {
-              "cle": "chauffeur",
-              "type": "texte",
-              "libelle": "Chauffeur (si connu)"
-            },
-            {
-              "cle": "ticket",
-              "type": "ticket",
-              "libelle": "N° ticket CBG"
-            },
-            {
-              "cle": "brut",
-              "type": "poids",
-              "libelle": "Brut (t)"
-            },
-            {
-              "cle": "tare",
-              "type": "poids",
-              "libelle": "Tare (t)"
-            },
-            {
-              "cle": "net",
-              "type": "poids",
-              "libelle": "Net (t)"
-            },
-            {
-              "cle": "observation",
-              "type": "texte",
-              "libelle": "Observation"
-            },
-            {
-              "cle": "anomalie",
-              "type": "texte",
-              "libelle": "Anomalie déclarée"
-            }
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"heure","type":"heure","libelle":"Heure de pesée"},
+            {"cle":"immatriculation","type":"engin","libelle":"Immatriculation"},
+            {"cle":"chauffeur","type":"texte","libelle":"Chauffeur (si connu)"},
+            {"cle":"ticket","type":"ticket","libelle":"N° ticket CBG"},
+            {"cle":"brut","type":"poids","libelle":"Brut (t)"},
+            {"cle":"tare","type":"poids","libelle":"Tare (t)"},
+            {"cle":"net","type":"poids","libelle":"Net (t)"},
+            {"cle":"observation","type":"texte","libelle":"Observation"},
+            {"cle":"anomalie","type":"texte","libelle":"Anomalie déclarée"}
           ],
           "lignes_libres": 16
         },
@@ -1123,57 +685,18 @@
           "type": "releves",
           "titre": "Signatures relevées sur la feuille",
           "champs": [
-            {
-              "cle": "pesee_agent_signe",
-              "type": "signature",
-              "libelle": "Signature de l'agent KOGON"
-            },
-            {
-              "cle": "pesee_chef_poste",
-              "type": "texte",
-              "libelle": "Chef de poste (nom)"
-            },
-            {
-              "cle": "pesee_visa_chef",
-              "type": "signature",
-              "libelle": "Visa du chef de poste"
-            }
+            {"cle":"pesee_agent_signe","type":"signature","libelle":"Signature de l'agent KOGON"},
+            {"cle":"pesee_chef_poste","type":"texte","libelle":"Chef de poste (nom)"},
+            {"cle":"pesee_visa_chef","type":"signature","libelle":"Visa du chef de poste"}
           ]
         },
-        {
-          "type": "totaux",
-          "champs": [
-            {
-              "cle": "nombre_pesees",
-              "libelle": "Pesées relevées"
-            },
-            {
-              "cle": "total_net",
-              "libelle": "Total net relevé (t)"
-            }
-          ]
-        },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"totaux","champs":[{"cle":"nombre_pesees","libelle":"Pesées relevées"},{"cle":"total_net","libelle":"Total net relevé (t)"}]},
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Une ligne par pesée CBG, recopiée du ticket imprimé par CBG : heure, camion, numéro du ticket, brut, tare et net en tonnes. L'agent KOGON ne pèse pas et ne corrige pas le ticket CBG : il le relève. Écrire toute anomalie constatée (ticket illisible, camion différent, pesée contestée). Photographier la feuille et les tickets CBG. Ne rien effacer : barrer et parapher."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "agent_kogon",
-              "libelle": "Agent KOGON"
-            },
-            {
-              "role": "chef_poste",
-              "libelle": "Visa du chef de poste"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"agent_kogon","libelle":"Agent KOGON"},{"role":"chef_poste","libelle":"Visa du chef de poste"}]}
       ]
     },
     {
@@ -1183,136 +706,40 @@
       "nom": "Livraison CBG et réception en cuve",
       "orientation": "portrait",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "cuve_reception",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","cuve_reception","agent"]},
         {
           "type": "formulaire",
           "titre": "Réception de la livraison CBG",
           "champs": [
-            {
-              "cle": "bon_livraison",
-              "type": "texte",
-              "libelle": "N° du bon de livraison CBG",
-              "obligatoire": true
-            },
-            {
-              "cle": "citerne",
-              "type": "texte",
-              "libelle": "Camion-citerne CBG (immatriculation)"
-            },
-            {
-              "cle": "livreur",
-              "type": "texte",
-              "libelle": "Chauffeur CBG (nom)"
-            },
-            {
-              "cle": "reception_le",
-              "type": "date_heure",
-              "libelle": "Date et heure de la réception",
-              "obligatoire": true
-            },
-            {
-              "cle": "scelles",
-              "type": "case",
-              "libelle": "Scellés intacts à l'arrivée",
-              "observation": "scelles_observation"
-            },
-            {
-              "cle": "litres_annonces",
-              "type": "compteur",
-              "libelle": "Litres annoncés sur le bon",
-              "obligatoire": true
-            },
-            {
-              "cle": "jauge_avant",
-              "type": "compteur",
-              "libelle": "Jauge de la cuve avant dépotage (L)"
-            },
-            {
-              "cle": "jauge_apres",
-              "type": "compteur",
-              "libelle": "Jauge de la cuve après dépotage (L)"
-            },
-            {
-              "cle": "temperature",
-              "type": "compteur",
-              "libelle": "Température (°C), si notée"
-            },
+            {"cle":"bon_livraison","type":"texte","libelle":"N° du bon de livraison CBG","obligatoire":true},
+            {"cle":"citerne","type":"texte","libelle":"Camion-citerne CBG (immatriculation)"},
+            {"cle":"livreur","type":"texte","libelle":"Chauffeur CBG (nom)"},
+            {"cle":"reception_le","type":"date_heure","libelle":"Date et heure de la réception","obligatoire":true},
+            {"cle":"scelles","type":"case","libelle":"Scellés intacts à l'arrivée","observation":"scelles_observation"},
+            {"cle":"litres_annonces","type":"compteur","libelle":"Litres annoncés sur le bon","obligatoire":true},
+            {"cle":"jauge_avant","type":"compteur","libelle":"Jauge de la cuve avant dépotage (L)"},
+            {"cle":"jauge_apres","type":"compteur","libelle":"Jauge de la cuve après dépotage (L)"},
+            {"cle":"temperature","type":"compteur","libelle":"Température (°C), si notée"},
             {
               "cle": "methode",
               "type": "choix",
               "libelle": "Mesure des litres reçus",
-              "options": [
-                {
-                  "valeur": "jauge",
-                  "libelle": "Jauge"
-                },
-                {
-                  "valeur": "pige",
-                  "libelle": "Pige"
-                },
-                {
-                  "valeur": "compteur",
-                  "libelle": "Compteur"
-                },
-                {
-                  "valeur": "autre",
-                  "libelle": "Autre"
-                }
-              ],
+              "options": [{"valeur":"jauge","libelle":"Jauge"},{"valeur":"pige","libelle":"Pige"},{"valeur":"compteur","libelle":"Compteur"},{"valeur":"autre","libelle":"Autre"}],
               "obligatoire": true
             },
-            {
-              "cle": "litres_mesures",
-              "type": "compteur",
-              "libelle": "Litres mesurés reçus en cuve",
-              "obligatoire": true
-            },
-            {
-              "cle": "litres_acceptes",
-              "type": "compteur",
-              "libelle": "Litres acceptés",
-              "obligatoire": true
-            },
-            {
-              "cle": "motif_ecart",
-              "type": "texte_long",
-              "libelle": "Motif de l'écart (si litres mesurés ou acceptés différents du bon)"
-            }
+            {"cle":"litres_mesures","type":"compteur","libelle":"Litres mesurés reçus en cuve","obligatoire":true},
+            {"cle":"litres_acceptes","type":"compteur","libelle":"Litres acceptés","obligatoire":true},
+            {"cle":"motif_ecart","type":"texte_long","libelle":"Motif de l'écart (si litres mesurés ou acceptés différents du bon)"}
           ]
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Une feuille par livraison. Aucun prix sur la fiche : le prix vient du bon CBG, saisi dans « Livraisons et factures CBG ». Jauger avant et après le dépotage. Litres acceptés au plus égaux aux litres mesurés ; tout écart avec le bon se motive. La réception n'entre au registre qu'à la validation dans SIGTB."
         },
         {
           "type": "signatures",
-          "cases": [
-            {
-              "role": "livreur",
-              "libelle": "Chauffeur CBG"
-            },
-            {
-              "role": "receptionnaire",
-              "libelle": "Réceptionnaire KOGON"
-            },
-            {
-              "role": "logisticien",
-              "libelle": "Visa du logisticien"
-            }
-          ]
+          "cases": [{"role":"livreur","libelle":"Chauffeur CBG"},{"role":"receptionnaire","libelle":"Réceptionnaire KOGON"},{"role":"logisticien","libelle":"Visa du logisticien"}]
         }
       ]
     },
@@ -1323,93 +750,28 @@
       "nom": "Clôture et passation de poste",
       "orientation": "portrait",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "poste",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","poste","agent"]},
         {
           "type": "formulaire",
           "titre": "Clôture et passation du poste",
           "champs": [
-            {
-              "cle": "evenements",
-              "type": "texte_long",
-              "libelle": "Événements du poste (heure, nature, engin)"
-            },
-            {
-              "cle": "engins_immobilises",
-              "type": "texte_long",
-              "libelle": "Engins immobilisés en fin de poste (immatriculation, cause)"
-            },
-            {
-              "cle": "consignes_sortie",
-              "type": "texte_long",
-              "libelle": "Consignes pour le poste suivant (même « rien à signaler »)",
-              "obligatoire": true
-            },
-            {
-              "cle": "rapport",
-              "type": "texte_long",
-              "libelle": "Rapport du chef de poste"
-            },
-            {
-              "cle": "motif_voyages_non_termines",
-              "type": "texte_long",
-              "libelle": "Voyages non terminés à la clôture : motif"
-            },
-            {
-              "cle": "chef_sortant",
-              "type": "texte",
-              "libelle": "Chef de poste sortant (nom)",
-              "saisie_seule": true
-            },
-            {
-              "cle": "chef_sortant_signe",
-              "type": "signature",
-              "libelle": "Signature du chef de poste sortant",
-              "saisie_seule": true
-            },
-            {
-              "cle": "chef_entrant",
-              "type": "texte",
-              "libelle": "Chef de poste entrant (nom)",
-              "saisie_seule": true
-            },
-            {
-              "cle": "chef_entrant_signe",
-              "type": "signature",
-              "libelle": "Signature du chef de poste entrant (passation reçue)",
-              "saisie_seule": true
-            }
+            {"cle":"evenements","type":"texte_long","libelle":"Événements du poste (heure, nature, engin)"},
+            {"cle":"engins_immobilises","type":"texte_long","libelle":"Engins immobilisés en fin de poste (immatriculation, cause)"},
+            {"cle":"consignes_sortie","type":"texte_long","libelle":"Consignes pour le poste suivant (même « rien à signaler »)","obligatoire":true},
+            {"cle":"rapport","type":"texte_long","libelle":"Rapport du chef de poste"},
+            {"cle":"motif_voyages_non_termines","type":"texte_long","libelle":"Voyages non terminés à la clôture : motif"},
+            {"cle":"chef_sortant","type":"texte","libelle":"Chef de poste sortant (nom)","saisie_seule":true},
+            {"cle":"chef_sortant_signe","type":"signature","libelle":"Signature du chef de poste sortant","saisie_seule":true},
+            {"cle":"chef_entrant","type":"texte","libelle":"Chef de poste entrant (nom)","saisie_seule":true},
+            {"cle":"chef_entrant_signe","type":"signature","libelle":"Signature du chef de poste entrant (passation reçue)","saisie_seule":true}
           ]
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Remplie par le chef de poste sortant, signée par le chef de poste entrant à la passation. La présence de l'équipe se pointe d'abord par la feuille de présence (FPR). Voyages non terminés : écrire le motif. Le poste n'est clos qu'à la validation dans SIGTB par une autre personne. Ne rien effacer : barrer et parapher."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "chef_sortant",
-              "libelle": "Chef de poste sortant"
-            },
-            {
-              "role": "chef_entrant",
-              "libelle": "Chef de poste entrant (passation)"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"chef_sortant","libelle":"Chef de poste sortant"},{"role":"chef_entrant","libelle":"Chef de poste entrant (passation)"}]}
       ]
     },
     {
@@ -1419,98 +781,33 @@
       "nom": "Demande de matériel ou d'approvisionnement",
       "orientation": "portrait",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","agent"]},
         {
           "type": "releves",
           "titre": "Demandeur",
-          "champs": [
-            {
-              "cle": "service_demandeur",
-              "type": "texte",
-              "libelle": "Service ou engin demandeur"
-            },
-            {
-              "cle": "demandeur",
-              "type": "texte",
-              "libelle": "Demandeur (nom)"
-            }
-          ]
+          "champs": [{"cle":"service_demandeur","type":"texte","libelle":"Service ou engin demandeur"},{"cle":"demandeur","type":"texte","libelle":"Demandeur (nom)"}]
         },
         {
           "cle": "demandes",
           "type": "grille",
           "titre": "Articles demandés",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "article",
-              "type": "texte",
-              "libelle": "Article (code ou désignation)",
-              "obligatoire": true
-            },
-            {
-              "cle": "quantite",
-              "type": "compteur",
-              "libelle": "Quantité",
-              "obligatoire": true
-            },
-            {
-              "cle": "unite",
-              "type": "texte",
-              "libelle": "Unité"
-            },
-            {
-              "cle": "engin",
-              "type": "engin",
-              "libelle": "Engin concerné"
-            },
-            {
-              "cle": "besoin",
-              "type": "texte",
-              "libelle": "Besoin ou motif",
-              "obligatoire": true
-            },
-            {
-              "cle": "delai",
-              "type": "texte",
-              "libelle": "Délai souhaité"
-            }
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"article","type":"texte","libelle":"Article (code ou désignation)","obligatoire":true},
+            {"cle":"quantite","type":"compteur","libelle":"Quantité","obligatoire":true},
+            {"cle":"unite","type":"texte","libelle":"Unité"},
+            {"cle":"engin","type":"engin","libelle":"Engin concerné"},
+            {"cle":"besoin","type":"texte","libelle":"Besoin ou motif","obligatoire":true},
+            {"cle":"delai","type":"texte","libelle":"Délai souhaité"}
           ],
           "lignes_libres": 10
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Aucun prix sur la demande : l'acheteur établit le bon de commande. Un article disponible en magasin se sert par une sortie de stock (FST)."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "demandeur",
-              "libelle": "Demandeur"
-            },
-            {
-              "role": "chef_service",
-              "libelle": "Visa du chef de service"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"demandeur","libelle":"Demandeur"},{"role":"chef_service","libelle":"Visa du chef de service"}]}
       ]
     },
     {
@@ -1520,44 +817,16 @@
       "nom": "Écart de rotation",
       "orientation": "paysage",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","agent"]},
         {
           "type": "releves",
           "titre": "Rotation concernée",
           "champs": [
-            {
-              "cle": "voyage",
-              "type": "texte",
-              "libelle": "Référence du voyage"
-            },
-            {
-              "cle": "camion",
-              "type": "texte",
-              "libelle": "Camion (immatriculation)"
-            },
-            {
-              "cle": "chauffeur",
-              "type": "texte",
-              "libelle": "Chauffeur"
-            },
-            {
-              "cle": "origine",
-              "type": "texte",
-              "libelle": "Lieu de chargement"
-            },
-            {
-              "cle": "destination",
-              "type": "texte",
-              "libelle": "Destination prévue"
-            }
+            {"cle":"voyage","type":"texte","libelle":"Référence du voyage"},
+            {"cle":"camion","type":"texte","libelle":"Camion (immatriculation)"},
+            {"cle":"chauffeur","type":"texte","libelle":"Chauffeur"},
+            {"cle":"origine","type":"texte","libelle":"Lieu de chargement"},
+            {"cle":"destination","type":"texte","libelle":"Destination prévue"}
           ]
         },
         {
@@ -1565,109 +834,39 @@
           "type": "grille",
           "titre": "Écarts constatés",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "heure",
-              "type": "heure",
-              "libelle": "Heure du constat"
-            },
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"heure","type":"heure","libelle":"Heure du constat"},
             {
               "cle": "type_ecart",
               "type": "texte",
               "libelle": "Type d'écart",
               "options": [
-                {
-                  "valeur": "rotation_non_effectuee",
-                  "libelle": "Rotation non effectuée"
-                },
-                {
-                  "valeur": "camion_different",
-                  "libelle": "Camion différent"
-                },
-                {
-                  "valeur": "chauffeur_different",
-                  "libelle": "Chauffeur différent"
-                },
-                {
-                  "valeur": "destination_differente",
-                  "libelle": "Destination différente"
-                },
-                {
-                  "valeur": "ticket_manquant",
-                  "libelle": "Ticket CBG manquant"
-                },
-                {
-                  "valeur": "ticket_double",
-                  "libelle": "Ticket CBG en double"
-                },
-                {
-                  "valeur": "kilometrage_incoherent",
-                  "libelle": "Kilométrage incohérent"
-                },
-                {
-                  "valeur": "retard_important",
-                  "libelle": "Retard important"
-                },
-                {
-                  "valeur": "chargement_refuse",
-                  "libelle": "Chargement refusé"
-                },
-                {
-                  "valeur": "autre",
-                  "libelle": "Autre (préciser)"
-                }
+                {"valeur":"rotation_non_effectuee","libelle":"Rotation non effectuée"},
+                {"valeur":"camion_different","libelle":"Camion différent"},
+                {"valeur":"chauffeur_different","libelle":"Chauffeur différent"},
+                {"valeur":"destination_differente","libelle":"Destination différente"},
+                {"valeur":"ticket_manquant","libelle":"Ticket CBG manquant"},
+                {"valeur":"ticket_double","libelle":"Ticket CBG en double"},
+                {"valeur":"kilometrage_incoherent","libelle":"Kilométrage incohérent"},
+                {"valeur":"retard_important","libelle":"Retard important"},
+                {"valeur":"chargement_refuse","libelle":"Chargement refusé"},
+                {"valeur":"autre","libelle":"Autre (préciser)"}
               ],
               "obligatoire": true
             },
-            {
-              "cle": "attendu",
-              "type": "texte",
-              "libelle": "Prévu ou déclaré"
-            },
-            {
-              "cle": "constate",
-              "type": "texte",
-              "libelle": "Constaté",
-              "obligatoire": true
-            },
-            {
-              "cle": "observation",
-              "type": "texte",
-              "libelle": "Observation"
-            },
-            {
-              "cle": "piece",
-              "type": "texte",
-              "libelle": "Pièce (n° de ticket, bon, photo)"
-            }
+            {"cle":"attendu","type":"texte","libelle":"Prévu ou déclaré"},
+            {"cle":"constate","type":"texte","libelle":"Constaté","obligatoire":true},
+            {"cle":"observation","type":"texte","libelle":"Observation"},
+            {"cle":"piece","type":"texte","libelle":"Pièce (n° de ticket, bon, photo)"}
           ],
           "lignes_libres": 6
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Une ligne par écart. Noter ce qui est lu ou vu, jamais une estimation. « Autre » : préciser en observation. Ticket en double : noter le numéro du ticket dans « Constaté ». Le voyage n'est pas corrigé par cette fiche : l'écart est tracé à la validation dans SIGTB par une autre personne, puis traité avec une décision motivée."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "agent",
-              "libelle": "Agent qui constate"
-            },
-            {
-              "role": "chef",
-              "libelle": "Visa du chef d'exploitation"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"agent","libelle":"Agent qui constate"},{"role":"chef","libelle":"Visa du chef d'exploitation"}]}
       ]
     },
     {
@@ -1677,131 +876,52 @@
       "nom": "Constat d'événement",
       "orientation": "paysage",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "poste",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","poste","agent"]},
         {
           "cle": "evenements",
           "type": "grille",
           "titre": "Événements constatés",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "heure",
-              "type": "heure",
-              "libelle": "Heure",
-              "obligatoire": true
-            },
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"heure","type":"heure","libelle":"Heure","obligatoire":true},
             {
               "cle": "categorie",
               "type": "texte",
               "libelle": "Catégorie",
               "options": [
-                {
-                  "valeur": "securite",
-                  "libelle": "Sécurité"
-                },
-                {
-                  "valeur": "incident",
-                  "libelle": "Incident"
-                },
-                {
-                  "valeur": "environnement",
-                  "libelle": "Environnement"
-                },
-                {
-                  "valeur": "observation",
-                  "libelle": "Observation"
-                }
+                {"valeur":"securite","libelle":"Sécurité"},
+                {"valeur":"incident","libelle":"Incident"},
+                {"valeur":"environnement","libelle":"Environnement"},
+                {"valeur":"observation","libelle":"Observation"}
               ],
               "obligatoire": true
             },
-            {
-              "cle": "lieu",
-              "type": "texte",
-              "libelle": "Lieu",
-              "obligatoire": true
-            },
-            {
-              "cle": "engin",
-              "type": "engin",
-              "libelle": "Engin"
-            },
-            {
-              "cle": "chauffeur",
-              "type": "texte",
-              "libelle": "Chauffeur (nom)"
-            },
-            {
-              "cle": "description",
-              "type": "texte",
-              "libelle": "Description",
-              "obligatoire": true
-            },
+            {"cle":"lieu","type":"texte","libelle":"Lieu","obligatoire":true},
+            {"cle":"engin","type":"engin","libelle":"Engin"},
+            {"cle":"chauffeur","type":"texte","libelle":"Chauffeur (nom)"},
+            {"cle":"description","type":"texte","libelle":"Description","obligatoire":true},
             {
               "cle": "gravite",
               "type": "texte",
               "libelle": "Gravité",
               "options": [
-                {
-                  "valeur": "minor",
-                  "libelle": "Mineure"
-                },
-                {
-                  "valeur": "moderate",
-                  "libelle": "Modérée"
-                },
-                {
-                  "valeur": "severe",
-                  "libelle": "Grave"
-                },
-                {
-                  "valeur": "critical",
-                  "libelle": "Critique"
-                }
+                {"valeur":"minor","libelle":"Mineure"},
+                {"valeur":"moderate","libelle":"Modérée"},
+                {"valeur":"severe","libelle":"Grave"},
+                {"valeur":"critical","libelle":"Critique"}
               ],
               "obligatoire": true
             },
-            {
-              "cle": "mesure",
-              "type": "texte",
-              "libelle": "Mesure immédiate prise"
-            }
+            {"cle":"mesure","type":"texte","libelle":"Mesure immédiate prise"}
           ],
           "lignes_libres": 6
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Une ligne par événement. Heure lue, jamais estimée. Cocher une catégorie et une gravité (aucune n'est cochée d'avance). Un accident avec blessé, tiers ou dégâts fait aussi l'objet d'un rapport d'accident (FACC). Ne rien effacer : barrer et parapher. Rien ne compte avant la validation dans SIGTB par une autre personne."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "agent",
-              "libelle": "Agent"
-            },
-            {
-              "role": "chef_poste",
-              "libelle": "Visa du chef de poste"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"agent","libelle":"Agent"},{"role":"chef_poste","libelle":"Visa du chef de poste"}]}
       ]
     },
     {
@@ -1811,55 +931,23 @@
       "nom": "Immobilisation",
       "orientation": "portrait",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "engin",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","engin","agent"]},
         {
           "type": "formulaire",
           "titre": "Arrêt de l'engin",
           "champs": [
-            {
-              "cle": "debut",
-              "type": "date_heure",
-              "libelle": "Date et heure du début de l'arrêt",
-              "obligatoire": true
-            },
+            {"cle":"debut","type":"date_heure","libelle":"Date et heure du début de l'arrêt","obligatoire":true},
             {
               "cle": "cause",
               "type": "choix",
               "libelle": "Cause",
               "options": [
-                {
-                  "valeur": "panne",
-                  "libelle": "Panne"
-                },
-                {
-                  "valeur": "maintenance_planifiee",
-                  "libelle": "Maintenance planifiée"
-                },
-                {
-                  "valeur": "pneumatique",
-                  "libelle": "Pneumatique"
-                },
-                {
-                  "valeur": "accident",
-                  "libelle": "Accident"
-                },
-                {
-                  "valeur": "attente_piece",
-                  "libelle": "Attente de pièce"
-                },
-                {
-                  "valeur": "autre",
-                  "libelle": "Autre"
-                }
+                {"valeur":"panne","libelle":"Panne"},
+                {"valeur":"maintenance_planifiee","libelle":"Maintenance planifiée"},
+                {"valeur":"pneumatique","libelle":"Pneumatique"},
+                {"valeur":"accident","libelle":"Accident"},
+                {"valeur":"attente_piece","libelle":"Attente de pièce"},
+                {"valeur":"autre","libelle":"Autre"}
               ],
               "obligatoire": true
             },
@@ -1867,71 +955,22 @@
               "cle": "imputation",
               "type": "choix",
               "libelle": "Imputation",
-              "options": [
-                {
-                  "valeur": "loueur",
-                  "libelle": "Neemba (loueur)"
-                },
-                {
-                  "valeur": "exploitant",
-                  "libelle": "KOGON (exploitant)"
-                },
-                {
-                  "valeur": "a_determiner",
-                  "libelle": "À déterminer"
-                }
-              ],
+              "options": [{"valeur":"loueur","libelle":"Neemba (loueur)"},{"valeur":"exploitant","libelle":"KOGON (exploitant)"},{"valeur":"a_determiner","libelle":"À déterminer"}],
               "obligatoire": true
             },
-            {
-              "cle": "description",
-              "type": "texte_long",
-              "libelle": "Constat : panne, symptôme ou motif de l'arrêt",
-              "obligatoire": true
-            },
-            {
-              "cle": "lieu",
-              "type": "texte",
-              "libelle": "Lieu de l'arrêt"
-            },
-            {
-              "cle": "compteur",
-              "type": "compteur",
-              "libelle": "Compteur (km) ou horamètre (h) à l'arrêt"
-            },
-            {
-              "cle": "reference_loueur",
-              "type": "texte",
-              "libelle": "Référence Neemba (si connue)"
-            },
-            {
-              "cle": "signale_par",
-              "type": "texte",
-              "libelle": "Signalé par (conducteur ou opérateur)"
-            }
+            {"cle":"description","type":"texte_long","libelle":"Constat : panne, symptôme ou motif de l'arrêt","obligatoire":true},
+            {"cle":"lieu","type":"texte","libelle":"Lieu de l'arrêt"},
+            {"cle":"compteur","type":"compteur","libelle":"Compteur (km) ou horamètre (h) à l'arrêt"},
+            {"cle":"reference_loueur","type":"texte","libelle":"Référence Neemba (si connue)"},
+            {"cle":"signale_par","type":"texte","libelle":"Signalé par (conducteur ou opérateur)"}
           ]
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Une feuille par arrêt d'engin. Heure réelle du début de l'arrêt. Cocher une seule cause et une seule imputation ; « À déterminer » si elle n'est pas connue. L'engin n'est déclaré immobilisé qu'à la validation dans SIGTB. Ne rien effacer : barrer et parapher."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "conducteur",
-              "libelle": "Conducteur ou opérateur"
-            },
-            {
-              "role": "chef_maintenance",
-              "libelle": "Visa du chef de maintenance"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"conducteur","libelle":"Conducteur ou opérateur"},{"role":"chef_maintenance","libelle":"Visa du chef de maintenance"}]}
       ]
     },
     {
@@ -1941,82 +980,27 @@
       "nom": "Inventaire de magasin",
       "orientation": "portrait",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "agent"
-          ]
-        },
-        {
-          "type": "releves",
-          "titre": "Magasin",
-          "champs": [
-            {
-              "cle": "magasin",
-              "type": "texte",
-              "libelle": "Magasin compté (code)"
-            }
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","agent"]},
+        {"type":"releves","titre":"Magasin","champs":[{"cle":"magasin","type":"texte","libelle":"Magasin compté (code)"}]},
         {
           "cle": "comptage",
           "type": "grille",
           "titre": "Comptage",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "article",
-              "type": "texte",
-              "libelle": "Article (code)",
-              "obligatoire": true
-            },
-            {
-              "cle": "lot",
-              "type": "texte",
-              "libelle": "Lot ou n° de série (article suivi)"
-            },
-            {
-              "cle": "quantite_comptee",
-              "type": "compteur",
-              "libelle": "Quantité comptée",
-              "obligatoire": true
-            },
-            {
-              "cle": "observation",
-              "type": "texte",
-              "libelle": "Observation"
-            }
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"article","type":"texte","libelle":"Article (code)","obligatoire":true},
+            {"cle":"lot","type":"texte","libelle":"Lot ou n° de série (article suivi)"},
+            {"cle":"quantite_comptee","type":"compteur","libelle":"Quantité comptée","obligatoire":true},
+            {"cle":"observation","type":"texte","libelle":"Observation"}
           ],
           "lignes_libres": 20
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Compter sans regarder le registre. Article suivi : une ligne par lot ou numéro de série. Les écarts sont calculés par SIGTB au contrôle et ne sont ajustés qu'à la validation par une autre personne, avec motif."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "compteur",
-              "libelle": "Compteur"
-            },
-            {
-              "role": "controleur",
-              "libelle": "Contrôleur"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"compteur","libelle":"Compteur"},{"role":"controleur","libelle":"Contrôleur"}]}
       ]
     },
     {
@@ -2026,103 +1010,34 @@
       "nom": "Inventaire de cuve",
       "orientation": "portrait",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "poste",
-            "cuve_jaugee",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","poste","cuve_jaugee","agent"]},
         {
           "type": "formulaire",
           "titre": "Jaugeage de la cuve",
           "champs": [
-            {
-              "cle": "mesure_le",
-              "type": "date_heure",
-              "libelle": "Date et heure de la mesure",
-              "obligatoire": true
-            },
+            {"cle":"mesure_le","type":"date_heure","libelle":"Date et heure de la mesure","obligatoire":true},
             {
               "cle": "methode",
               "type": "choix",
               "libelle": "Méthode",
-              "options": [
-                {
-                  "valeur": "jauge",
-                  "libelle": "Jauge"
-                },
-                {
-                  "valeur": "pige",
-                  "libelle": "Pige"
-                },
-                {
-                  "valeur": "compteur",
-                  "libelle": "Compteur"
-                },
-                {
-                  "valeur": "autre",
-                  "libelle": "Autre"
-                }
-              ],
+              "options": [{"valeur":"jauge","libelle":"Jauge"},{"valeur":"pige","libelle":"Pige"},{"valeur":"compteur","libelle":"Compteur"},{"valeur":"autre","libelle":"Autre"}],
               "obligatoire": true
             },
-            {
-              "cle": "hauteur",
-              "type": "compteur",
-              "libelle": "Hauteur lue (cm)"
-            },
-            {
-              "cle": "volume",
-              "type": "compteur",
-              "libelle": "Volume mesuré (L)",
-              "obligatoire": true
-            },
-            {
-              "cle": "temperature",
-              "type": "compteur",
-              "libelle": "Température (°C), si notée"
-            },
-            {
-              "cle": "index_pompe",
-              "type": "compteur",
-              "libelle": "Index de la pompe au moment de la mesure"
-            },
-            {
-              "cle": "distribution_arretee",
-              "type": "case",
-              "libelle": "Distribution arrêtée pendant la mesure"
-            }
+            {"cle":"hauteur","type":"compteur","libelle":"Hauteur lue (cm)"},
+            {"cle":"volume","type":"compteur","libelle":"Volume mesuré (L)","obligatoire":true},
+            {"cle":"temperature","type":"compteur","libelle":"Température (°C), si notée"},
+            {"cle":"index_pompe","type":"compteur","libelle":"Index de la pompe au moment de la mesure"},
+            {"cle":"distribution_arretee","type":"case","libelle":"Distribution arrêtée pendant la mesure"}
           ]
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Une feuille par cuve et par mesure. Arrêter la distribution pendant la mesure. Noter la hauteur lue et le volume correspondant (barème de la cuve). Aucune correction de stock sur le terrain : l'écart est constaté puis décidé au registre."
         },
         {
           "type": "signatures",
-          "cases": [
-            {
-              "role": "agent",
-              "libelle": "Agent qui mesure"
-            },
-            {
-              "role": "temoin",
-              "libelle": "Témoin"
-            },
-            {
-              "role": "logisticien",
-              "libelle": "Visa du logisticien"
-            }
-          ]
+          "cases": [{"role":"agent","libelle":"Agent qui mesure"},{"role":"temoin","libelle":"Témoin"},{"role":"logisticien","libelle":"Visa du logisticien"}]
         }
       ]
     },
@@ -2133,88 +1048,32 @@
       "nom": "Relevé kilométrique hors rotation",
       "orientation": "portrait",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "engin",
-            "chauffeur",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","engin","chauffeur","agent"]},
         {
           "cle": "releves",
           "type": "grille",
           "titre": "Relevés du compteur hors rotation",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "heure",
-              "type": "heure",
-              "libelle": "Heure",
-              "obligatoire": true
-            },
-            {
-              "cle": "compteur",
-              "type": "km",
-              "libelle": "Compteur (km)",
-              "obligatoire": true
-            },
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"heure","type":"heure","libelle":"Heure","obligatoire":true},
+            {"cle":"compteur","type":"km","libelle":"Compteur (km)","obligatoire":true},
             {
               "cle": "contexte",
               "type": "texte",
               "libelle": "Contexte",
-              "options": [
-                {
-                  "valeur": "atelier",
-                  "libelle": "Atelier"
-                },
-                {
-                  "valeur": "repositionnement",
-                  "libelle": "Repositionnement"
-                },
-                {
-                  "valeur": "autre",
-                  "libelle": "Autre"
-                }
-              ],
+              "options": [{"valeur":"atelier","libelle":"Atelier"},{"valeur":"repositionnement","libelle":"Repositionnement"},{"valeur":"autre","libelle":"Autre"}],
               "obligatoire": true
             },
-            {
-              "cle": "observation",
-              "type": "texte",
-              "libelle": "Observation"
-            }
+            {"cle":"observation","type":"texte","libelle":"Observation"}
           ],
           "lignes_libres": 8
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Un relevé par ligne, dans l'ordre des heures : heure, compteur lu au tableau de bord, contexte. Les relevés d'une rotation se notent sur la fiche de rotation (FR), pas ici. Ne rien effacer : barrer et parapher."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "chauffeur",
-              "libelle": "Chauffeur"
-            },
-            {
-              "role": "chef_poste",
-              "libelle": "Visa du chef de poste"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"chauffeur","libelle":"Chauffeur"},{"role":"chef_poste","libelle":"Visa du chef de poste"}]}
       ]
     },
     {
@@ -2224,99 +1083,37 @@
       "nom": "Demande d'intervention à Neemba",
       "orientation": "portrait",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "engin",
-            "immobilisation",
-            "intervention"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","engin","immobilisation","intervention"]},
         {
           "type": "formulaire",
           "titre": "Demande d'intervention",
           "champs": [
-            {
-              "cle": "quand",
-              "type": "date_heure",
-              "libelle": "Date et heure de la demande",
-              "obligatoire": true
-            },
+            {"cle":"quand","type":"date_heure","libelle":"Date et heure de la demande","obligatoire":true},
             {
               "cle": "canal",
               "type": "choix",
               "libelle": "Canal",
               "options": [
-                {
-                  "valeur": "telephone",
-                  "libelle": "Téléphone"
-                },
-                {
-                  "valeur": "courriel",
-                  "libelle": "Courriel"
-                },
-                {
-                  "valeur": "courrier",
-                  "libelle": "Courrier"
-                },
-                {
-                  "valeur": "portail",
-                  "libelle": "Portail Neemba"
-                },
-                {
-                  "valeur": "sur_place",
-                  "libelle": "Sur place"
-                }
+                {"valeur":"telephone","libelle":"Téléphone"},
+                {"valeur":"courriel","libelle":"Courriel"},
+                {"valeur":"courrier","libelle":"Courrier"},
+                {"valeur":"portail","libelle":"Portail Neemba"},
+                {"valeur":"sur_place","libelle":"Sur place"}
               ],
               "obligatoire": true
             },
-            {
-              "cle": "interlocuteur",
-              "type": "texte",
-              "libelle": "Interlocuteur Neemba joint"
-            },
-            {
-              "cle": "description",
-              "type": "texte_long",
-              "libelle": "Panne constatée et intervention demandée",
-              "obligatoire": true
-            },
-            {
-              "cle": "reference",
-              "type": "texte",
-              "libelle": "Référence Neemba de la demande (n° d'appel ou de ticket)"
-            },
-            {
-              "cle": "delai_contractuel_heures",
-              "type": "compteur",
-              "libelle": "Délai contractuel de prise en charge (h), s'il est fixé au contrat"
-            }
+            {"cle":"interlocuteur","type":"texte","libelle":"Interlocuteur Neemba joint"},
+            {"cle":"description","type":"texte_long","libelle":"Panne constatée et intervention demandée","obligatoire":true},
+            {"cle":"reference","type":"texte","libelle":"Référence Neemba de la demande (n° d'appel ou de ticket)"},
+            {"cle":"delai_contractuel_heures","type":"compteur","libelle":"Délai contractuel de prise en charge (h), s'il est fixé au contrat"}
           ]
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Imprimée depuis l'immobilisation ouverte. Noter l'heure réelle de la demande et le canal utilisé. Le délai contractuel se recopie du contrat Neemba ; s'il n'est pas connu, laisser vide (le retard ne sera pas évalué). La demande n'est enregistrée qu'à la validation dans SIGTB."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "demandeur",
-              "libelle": "Demandeur (chef de maintenance)"
-            },
-            {
-              "role": "neemba",
-              "libelle": "Accusé Neemba (si sur place)"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"demandeur","libelle":"Demandeur (chef de maintenance)"},{"role":"neemba","libelle":"Accusé Neemba (si sur place)"}]}
       ]
     },
     {
@@ -2326,91 +1123,30 @@
       "nom": "Pointage d'engin",
       "orientation": "paysage",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "poste",
-            "engin",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","poste","engin","agent"]},
         {
           "cle": "pointage",
           "type": "grille",
           "titre": "Horamètre et arrêts de l'engin",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "operateur",
-              "type": "texte",
-              "libelle": "Opérateur"
-            },
-            {
-              "cle": "index_debut",
-              "type": "compteur",
-              "libelle": "Index horamètre début (h)"
-            },
-            {
-              "cle": "index_fin",
-              "type": "compteur",
-              "libelle": "Index horamètre fin (h)"
-            },
-            {
-              "cle": "heures_productives",
-              "type": "compteur",
-              "libelle": "Heures productives (si notées)"
-            },
-            {
-              "cle": "arret_debut",
-              "type": "heure",
-              "libelle": "Arrêt : début"
-            },
-            {
-              "cle": "arret_fin",
-              "type": "heure",
-              "libelle": "Arrêt : fin"
-            },
-            {
-              "cle": "arret_cause",
-              "type": "texte",
-              "libelle": "Cause de l'arrêt"
-            },
-            {
-              "cle": "observations",
-              "type": "texte",
-              "libelle": "Observations"
-            }
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"operateur","type":"texte","libelle":"Opérateur"},
+            {"cle":"index_debut","type":"compteur","libelle":"Index horamètre début (h)"},
+            {"cle":"index_fin","type":"compteur","libelle":"Index horamètre fin (h)"},
+            {"cle":"heures_productives","type":"compteur","libelle":"Heures productives (si notées)"},
+            {"cle":"arret_debut","type":"heure","libelle":"Arrêt : début"},
+            {"cle":"arret_fin","type":"heure","libelle":"Arrêt : fin"},
+            {"cle":"arret_cause","type":"texte","libelle":"Cause de l'arrêt"},
+            {"cle":"observations","type":"texte","libelle":"Observations"}
           ],
           "lignes_libres": 5
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Ligne 1 : opérateur, index de l'horamètre au début et à la fin du poste, heures productives si elles sont notées, premier arrêt. Lignes suivantes : un arrêt par ligne (heure de début, heure de fin, cause), sans index. Un seul engin par feuille. Ne rien effacer : barrer et parapher. Le pointage ne compte qu'après validation dans SIGTB."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "operateur",
-              "libelle": "Opérateur"
-            },
-            {
-              "role": "chef_poste",
-              "libelle": "Visa du chef de poste"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"operateur","libelle":"Opérateur"},{"role":"chef_poste","libelle":"Visa du chef de poste"}]}
       ]
     },
     {
@@ -2420,135 +1156,49 @@
       "nom": "Mouvement de pneu",
       "orientation": "paysage",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "engin",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","engin","agent"]},
         {
           "cle": "mouvements",
           "type": "grille",
           "titre": "Mouvements",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "heure",
-              "type": "heure",
-              "libelle": "Heure",
-              "obligatoire": true
-            },
-            {
-              "cle": "pneu",
-              "type": "texte",
-              "libelle": "N° du pneu lu (code SIGTB ou série)",
-              "obligatoire": true
-            },
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"heure","type":"heure","libelle":"Heure","obligatoire":true},
+            {"cle":"pneu","type":"texte","libelle":"N° du pneu lu (code SIGTB ou série)","obligatoire":true},
             {
               "cle": "mouvement",
               "type": "texte",
               "libelle": "Mouvement",
               "options": [
-                {
-                  "valeur": "montage",
-                  "libelle": "Montage"
-                },
-                {
-                  "valeur": "demontage",
-                  "libelle": "Démontage"
-                },
-                {
-                  "valeur": "permutation",
-                  "libelle": "Permutation"
-                },
-                {
-                  "valeur": "rechapage",
-                  "libelle": "Envoi au rechapage"
-                },
-                {
-                  "valeur": "rebut",
-                  "libelle": "Rebut"
-                }
+                {"valeur":"montage","libelle":"Montage"},
+                {"valeur":"demontage","libelle":"Démontage"},
+                {"valeur":"permutation","libelle":"Permutation"},
+                {"valeur":"rechapage","libelle":"Envoi au rechapage"},
+                {"valeur":"rebut","libelle":"Rebut"}
               ],
               "obligatoire": true
             },
-            {
-              "cle": "engin",
-              "type": "engin",
-              "libelle": "Engin"
-            },
-            {
-              "cle": "position",
-              "type": "texte",
-              "libelle": "Position (montage : posée ; permutation : nouvelle)"
-            },
-            {
-              "cle": "compteur",
-              "type": "compteur",
-              "libelle": "Km ou horamètre relevé"
-            },
-            {
-              "cle": "sculpture",
-              "type": "compteur",
-              "libelle": "Sculpture (mm)"
-            },
+            {"cle":"engin","type":"engin","libelle":"Engin"},
+            {"cle":"position","type":"texte","libelle":"Position (montage : posée ; permutation : nouvelle)"},
+            {"cle":"compteur","type":"compteur","libelle":"Km ou horamètre relevé"},
+            {"cle":"sculpture","type":"compteur","libelle":"Sculpture (mm)"},
             {
               "cle": "etat_demontage",
               "type": "texte",
               "libelle": "État au démontage",
-              "options": [
-                {
-                  "valeur": "reutilisable",
-                  "libelle": "Réutilisable"
-                },
-                {
-                  "valeur": "a_decider",
-                  "libelle": "À décider"
-                }
-              ]
+              "options": [{"valeur":"reutilisable","libelle":"Réutilisable"},{"valeur":"a_decider","libelle":"À décider"}]
             },
-            {
-              "cle": "prestataire",
-              "type": "texte",
-              "libelle": "Rechapeur"
-            },
-            {
-              "cle": "motif",
-              "type": "texte",
-              "libelle": "Motif"
-            }
+            {"cle":"prestataire","type":"texte","libelle":"Rechapeur"},
+            {"cle":"motif","type":"texte","libelle":"Motif"}
           ],
           "lignes_libres": 8
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Une ligne par mouvement, dans l'ordre des heures. Lire le numéro sur le pneu. Démontage : motif et état (réutilisable ou à décider). Rebut : motif. Envoi au rechapage : rechapeur ; si des critères d'acceptation sont paramétrés, l'envoi se fait depuis Pneus. Une position occupée ne reçoit pas de second pneu. Compteur relevé, jamais estimé. Rien ne compte avant la validation dans SIGTB par une autre personne."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "mecanicien",
-              "libelle": "Mécanicien"
-            },
-            {
-              "role": "chef_maintenance",
-              "libelle": "Visa du chef de maintenance"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"mecanicien","libelle":"Mécanicien"},{"role":"chef_maintenance","libelle":"Visa du chef de maintenance"}]}
       ]
     },
     {
@@ -2558,35 +1208,14 @@
       "nom": "Inspection pneumatique",
       "orientation": "paysage",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "engin",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","engin","agent"]},
         {
           "type": "releves",
           "titre": "Relevés de l'inspection",
           "champs": [
-            {
-              "cle": "heure",
-              "type": "heure",
-              "libelle": "Heure de l'inspection (HH:MM)"
-            },
-            {
-              "cle": "compteur",
-              "type": "compteur",
-              "libelle": "Compteur (km) ou horamètre (h) relevé"
-            },
-            {
-              "cle": "inspecteur",
-              "type": "texte",
-              "libelle": "Inspecteur (nom)"
-            }
+            {"cle":"heure","type":"heure","libelle":"Heure de l'inspection (HH:MM)"},
+            {"cle":"compteur","type":"compteur","libelle":"Compteur (km) ou horamètre (h) relevé"},
+            {"cle":"inspecteur","type":"texte","libelle":"Inspecteur (nom)"}
           ]
         },
         {
@@ -2594,134 +1223,45 @@
           "type": "grille",
           "titre": "Pneus inspectés",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "position",
-              "type": "texte",
-              "libelle": "Position",
-              "obligatoire": true
-            },
-            {
-              "cle": "pneu",
-              "type": "texte",
-              "libelle": "N° du pneu lu (code SIGTB ou série)"
-            },
-            {
-              "cle": "sculpture_ext",
-              "type": "compteur",
-              "libelle": "Sculpture ext. (mm)"
-            },
-            {
-              "cle": "sculpture_centre",
-              "type": "compteur",
-              "libelle": "Sculpture centre (mm)"
-            },
-            {
-              "cle": "sculpture_int",
-              "type": "compteur",
-              "libelle": "Sculpture int. (mm)"
-            },
-            {
-              "cle": "pression",
-              "type": "compteur",
-              "libelle": "Pression (bar)"
-            },
-            {
-              "cle": "temperature",
-              "type": "compteur",
-              "libelle": "Température (°C)"
-            },
-            {
-              "cle": "constat",
-              "type": "texte",
-              "libelle": "Constat"
-            },
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"position","type":"texte","libelle":"Position","obligatoire":true},
+            {"cle":"pneu","type":"texte","libelle":"N° du pneu lu (code SIGTB ou série)"},
+            {"cle":"sculpture_ext","type":"compteur","libelle":"Sculpture ext. (mm)"},
+            {"cle":"sculpture_centre","type":"compteur","libelle":"Sculpture centre (mm)"},
+            {"cle":"sculpture_int","type":"compteur","libelle":"Sculpture int. (mm)"},
+            {"cle":"pression","type":"compteur","libelle":"Pression (bar)"},
+            {"cle":"temperature","type":"compteur","libelle":"Température (°C)"},
+            {"cle":"constat","type":"texte","libelle":"Constat"},
             {
               "cle": "gravite_constat",
               "type": "texte",
               "libelle": "Gravité du constat",
-              "options": [
-                {
-                  "valeur": "info",
-                  "libelle": "Info"
-                },
-                {
-                  "valeur": "majeur",
-                  "libelle": "Majeur"
-                },
-                {
-                  "valeur": "critique",
-                  "libelle": "Critique"
-                }
-              ]
+              "options": [{"valeur":"info","libelle":"Info"},{"valeur":"majeur","libelle":"Majeur"},{"valeur":"critique","libelle":"Critique"}]
             },
             {
               "cle": "recommandation",
               "type": "texte",
               "libelle": "Recommandation",
               "options": [
-                {
-                  "valeur": "aucune",
-                  "libelle": "Aucune"
-                },
-                {
-                  "valeur": "surveiller",
-                  "libelle": "Surveiller"
-                },
-                {
-                  "valeur": "permuter",
-                  "libelle": "Permuter"
-                },
-                {
-                  "valeur": "demonter",
-                  "libelle": "Démonter"
-                },
-                {
-                  "valeur": "reparer",
-                  "libelle": "Réparer"
-                },
-                {
-                  "valeur": "rechaper",
-                  "libelle": "Rechaper"
-                },
-                {
-                  "valeur": "reformer",
-                  "libelle": "Réformer"
-                },
-                {
-                  "valeur": "immobiliser",
-                  "libelle": "Immobiliser"
-                }
+                {"valeur":"aucune","libelle":"Aucune"},
+                {"valeur":"surveiller","libelle":"Surveiller"},
+                {"valeur":"permuter","libelle":"Permuter"},
+                {"valeur":"demonter","libelle":"Démonter"},
+                {"valeur":"reparer","libelle":"Réparer"},
+                {"valeur":"rechaper","libelle":"Rechaper"},
+                {"valeur":"reformer","libelle":"Réformer"},
+                {"valeur":"immobiliser","libelle":"Immobiliser"}
               ]
             }
           ],
           "lignes_libres": 4
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Une feuille par engin. Lire le numéro sur le pneu (code SIGTB ou numéro de série), ne pas le recopier d'une autre feuille. Mesurer la sculpture à froid ; pression et température seulement si mesurées. Tout constat porte sa gravité. Ne rien effacer : barrer et parapher. Rien ne compte avant la validation dans SIGTB par une autre personne."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "inspecteur",
-              "libelle": "Inspecteur"
-            },
-            {
-              "role": "chef_maintenance",
-              "libelle": "Visa du chef de maintenance"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"inspecteur","libelle":"Inspecteur"},{"role":"chef_maintenance","libelle":"Visa du chef de maintenance"}]}
       ]
     },
     {
@@ -2731,109 +1271,41 @@
       "nom": "Feuille de présence du poste",
       "orientation": "paysage",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "poste",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","poste","agent"]},
         {
           "cle": "presence",
           "type": "grille",
           "titre": "Présence",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "nom",
-              "type": "texte",
-              "libelle": "Nom et prénom",
-              "obligatoire": true
-            },
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"nom","type":"texte","libelle":"Nom et prénom","obligatoire":true},
             {
               "cle": "fonction",
               "type": "texte",
               "libelle": "Fonction",
               "options": [
-                {
-                  "valeur": "chauffeur",
-                  "libelle": "Chauffeur"
-                },
-                {
-                  "valeur": "conducteur_engin",
-                  "libelle": "Conducteur d'engin"
-                },
-                {
-                  "valeur": "agent",
-                  "libelle": "Agent"
-                },
-                {
-                  "valeur": "mecanicien",
-                  "libelle": "Mécanicien"
-                },
-                {
-                  "valeur": "autre",
-                  "libelle": "Autre"
-                }
+                {"valeur":"chauffeur","libelle":"Chauffeur"},
+                {"valeur":"conducteur_engin","libelle":"Conducteur d'engin"},
+                {"valeur":"agent","libelle":"Agent"},
+                {"valeur":"mecanicien","libelle":"Mécanicien"},
+                {"valeur":"autre","libelle":"Autre"}
               ]
             },
-            {
-              "cle": "arrivee",
-              "type": "heure",
-              "libelle": "Heure d'arrivée"
-            },
-            {
-              "cle": "depart",
-              "type": "heure",
-              "libelle": "Heure de départ"
-            },
-            {
-              "cle": "absent",
-              "type": "case",
-              "libelle": "Absent"
-            },
-            {
-              "cle": "motif_absence",
-              "type": "texte",
-              "libelle": "Motif d'absence"
-            },
-            {
-              "cle": "remplace",
-              "type": "texte",
-              "libelle": "Remplace (nom)"
-            },
-            {
-              "cle": "signature",
-              "type": "signature",
-              "libelle": "Signature"
-            }
+            {"cle":"arrivee","type":"heure","libelle":"Heure d'arrivée"},
+            {"cle":"depart","type":"heure","libelle":"Heure de départ"},
+            {"cle":"absent","type":"case","libelle":"Absent"},
+            {"cle":"motif_absence","type":"texte","libelle":"Motif d'absence"},
+            {"cle":"remplace","type":"texte","libelle":"Remplace (nom)"},
+            {"cle":"signature","type":"signature","libelle":"Signature"}
           ],
           "lignes_libres": 20
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Une ligne par personne. Heures lues, jamais déduites. Absent : cocher et écrire le motif. Remplacement : écrire le nom de la personne remplacée. Visée par le chef de poste ; rien ne compte avant la validation dans SIGTB."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "chef_poste",
-              "libelle": "Visa du chef de poste"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"chef_poste","libelle":"Visa du chef de poste"}]}
       ]
     },
     {
@@ -2843,110 +1315,32 @@
       "nom": "Rotations camion",
       "orientation": "paysage",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "poste",
-            "engin",
-            "chauffeur",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","poste","engin","chauffeur","agent"]},
         {
           "cle": "rotations",
           "type": "grille",
           "titre": "Rotations du camion",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "voyage",
-              "type": "voyage",
-              "libelle": "Voyage"
-            },
-            {
-              "cle": "depart_vide",
-              "type": "heure",
-              "libelle": "Départ à vide"
-            },
-            {
-              "cle": "arrivee_chargement",
-              "type": "heure",
-              "libelle": "Arrivée chargement",
-              "etat_voyage": "AT_LOADING"
-            },
-            {
-              "cle": "depart_charge",
-              "type": "heure",
-              "libelle": "Départ chargé",
-              "etat_voyage": "IN_TRANSIT"
-            },
-            {
-              "cle": "arrivee_depot",
-              "type": "heure",
-              "libelle": "Arrivée dépôt",
-              "etat_voyage": "AT_DESTINATION"
-            },
-            {
-              "cle": "dechargement",
-              "type": "heure",
-              "libelle": "Déchargement",
-              "etat_voyage": "DELIVERED"
-            },
-            {
-              "cle": "km_depart",
-              "type": "km",
-              "heure": "depart_charge",
-              "moment": "depart_charge",
-              "libelle": "Compteur départ (km)"
-            },
-            {
-              "cle": "km_arrivee",
-              "type": "km",
-              "heure": "arrivee_depot",
-              "moment": "arrivee_depot",
-              "libelle": "Compteur arrivée (km)"
-            },
-            {
-              "cle": "ticket_cbg",
-              "type": "ticket",
-              "libelle": "N° ticket CBG"
-            },
-            {
-              "cle": "observations",
-              "type": "texte",
-              "libelle": "Observations"
-            }
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"voyage","type":"voyage","libelle":"Voyage"},
+            {"cle":"depart_vide","type":"heure","libelle":"Départ à vide"},
+            {"cle":"arrivee_chargement","type":"heure","libelle":"Arrivée chargement","etat_voyage":"AT_LOADING"},
+            {"cle":"depart_charge","type":"heure","libelle":"Départ chargé","etat_voyage":"IN_TRANSIT"},
+            {"cle":"arrivee_depot","type":"heure","libelle":"Arrivée dépôt","etat_voyage":"AT_DESTINATION"},
+            {"cle":"dechargement","type":"heure","libelle":"Déchargement","etat_voyage":"DELIVERED"},
+            {"cle":"km_depart","type":"km","heure":"depart_charge","moment":"depart_charge","libelle":"Compteur départ (km)"},
+            {"cle":"km_arrivee","type":"km","heure":"arrivee_depot","moment":"arrivee_depot","libelle":"Compteur arrivée (km)"},
+            {"cle":"ticket_cbg","type":"ticket","libelle":"N° ticket CBG"},
+            {"cle":"observations","type":"texte","libelle":"Observations"}
           ],
           "lignes_libres": 3
         },
-        {
-          "type": "observations",
-          "libelle": "Observations générales"
-        },
+        {"type":"observations","libelle":"Observations générales"},
         {
           "type": "consignes",
           "texte": "Heures au format HH:MM. Ne rien effacer : barrer et parapher. Noter le numéro du ticket CBG, pas le poids : le poids officiel vient du relevé CBG."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "agent",
-              "libelle": "Agent de terrain ou chauffeur"
-            },
-            {
-              "role": "chef_poste",
-              "libelle": "Visa du chef de poste"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"agent","libelle":"Agent de terrain ou chauffeur"},{"role":"chef_poste","libelle":"Visa du chef de poste"}]}
       ]
     },
     {
@@ -2956,34 +1350,14 @@
       "nom": "Réception de commande",
       "orientation": "portrait",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","agent"]},
         {
           "type": "releves",
           "titre": "Commande reçue",
           "champs": [
-            {
-              "cle": "bon_commande",
-              "type": "texte",
-              "libelle": "N° du bon de commande"
-            },
-            {
-              "cle": "bon_livraison",
-              "type": "texte",
-              "libelle": "N° du bon de livraison"
-            },
-            {
-              "cle": "fournisseur",
-              "type": "texte",
-              "libelle": "Fournisseur (lu sur le bon de livraison)"
-            }
+            {"cle":"bon_commande","type":"texte","libelle":"N° du bon de commande"},
+            {"cle":"bon_livraison","type":"texte","libelle":"N° du bon de livraison"},
+            {"cle":"fournisseur","type":"texte","libelle":"Fournisseur (lu sur le bon de livraison)"}
           ]
         },
         {
@@ -2991,61 +1365,21 @@
           "type": "grille",
           "titre": "Articles reçus",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "article",
-              "type": "texte",
-              "libelle": "Article (code ou désignation du bon)",
-              "obligatoire": true
-            },
-            {
-              "cle": "recue",
-              "type": "compteur",
-              "libelle": "Quantité reçue"
-            },
-            {
-              "cle": "refusee",
-              "type": "compteur",
-              "libelle": "Quantité refusée"
-            },
-            {
-              "cle": "motif_refus",
-              "type": "texte",
-              "libelle": "Motif du refus"
-            },
-            {
-              "cle": "lots",
-              "type": "texte",
-              "libelle": "Lots, n° de série ou n° des pneus"
-            }
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"article","type":"texte","libelle":"Article (code ou désignation du bon)","obligatoire":true},
+            {"cle":"recue","type":"compteur","libelle":"Quantité reçue"},
+            {"cle":"refusee","type":"compteur","libelle":"Quantité refusée"},
+            {"cle":"motif_refus","type":"texte","libelle":"Motif du refus"},
+            {"cle":"lots","type":"texte","libelle":"Lots, n° de série ou n° des pneus"}
           ],
           "lignes_libres": 12
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Compter avant de signer. Aucun prix : il vient du bon de commande. Refus : quantité et motif. Article suivi : un lot ou un numéro de série par unité (A12=3 ; S1, S2). Pneus : un numéro par pneu."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "magasinier",
-              "libelle": "Magasinier (réception)"
-            },
-            {
-              "role": "livreur",
-              "libelle": "Livreur"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"magasinier","libelle":"Magasinier (réception)"},{"role":"livreur","libelle":"Livreur"}]}
       ]
     },
     {
@@ -3055,113 +1389,34 @@
       "nom": "Remise en service",
       "orientation": "portrait",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "engin",
-            "immobilisation",
-            "intervention"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","engin","immobilisation","intervention"]},
         {
           "type": "formulaire",
           "titre": "Remise en service",
           "champs": [
-            {
-              "cle": "fin_travaux",
-              "type": "date_heure",
-              "libelle": "Date et heure de fin des travaux"
-            },
-            {
-              "cle": "compteur",
-              "type": "compteur",
-              "libelle": "Compteur (km) ou horamètre (h) à la remise"
-            },
-            {
-              "cle": "essais_realises",
-              "type": "case",
-              "libelle": "Essais réalisés",
-              "observation": "essais_observation"
-            },
-            {
-              "cle": "pieces_remplacees",
-              "type": "texte_long",
-              "libelle": "Pièces remplacées"
-            },
-            {
-              "cle": "reserves",
-              "type": "texte_long",
-              "libelle": "Réserves éventuelles"
-            },
+            {"cle":"fin_travaux","type":"date_heure","libelle":"Date et heure de fin des travaux"},
+            {"cle":"compteur","type":"compteur","libelle":"Compteur (km) ou horamètre (h) à la remise"},
+            {"cle":"essais_realises","type":"case","libelle":"Essais réalisés","observation":"essais_observation"},
+            {"cle":"pieces_remplacees","type":"texte_long","libelle":"Pièces remplacées"},
+            {"cle":"reserves","type":"texte_long","libelle":"Réserves éventuelles"},
             {
               "cle": "decision",
               "type": "choix",
               "libelle": "Décision",
-              "options": [
-                {
-                  "valeur": "apte",
-                  "libelle": "Apte"
-                },
-                {
-                  "valeur": "apte_reserves",
-                  "libelle": "Apte avec réserves"
-                },
-                {
-                  "valeur": "inapte",
-                  "libelle": "Inapte"
-                }
-              ]
+              "options": [{"valeur":"apte","libelle":"Apte"},{"valeur":"apte_reserves","libelle":"Apte avec réserves"},{"valeur":"inapte","libelle":"Inapte"}]
             },
-            {
-              "cle": "technicien",
-              "type": "texte",
-              "libelle": "Technicien Neemba (nom)",
-              "saisie_seule": true
-            },
-            {
-              "cle": "technicien_signe",
-              "type": "signature",
-              "libelle": "Signature du technicien Neemba",
-              "saisie_seule": true
-            },
-            {
-              "cle": "chef_maintenance",
-              "type": "texte",
-              "libelle": "Chef de maintenance (nom)",
-              "saisie_seule": true
-            },
-            {
-              "cle": "visa_chef",
-              "type": "signature",
-              "libelle": "Visa du chef de maintenance",
-              "saisie_seule": true
-            }
+            {"cle":"technicien","type":"texte","libelle":"Technicien Neemba (nom)","saisie_seule":true},
+            {"cle":"technicien_signe","type":"signature","libelle":"Signature du technicien Neemba","saisie_seule":true},
+            {"cle":"chef_maintenance","type":"texte","libelle":"Chef de maintenance (nom)","saisie_seule":true},
+            {"cle":"visa_chef","type":"signature","libelle":"Visa du chef de maintenance","saisie_seule":true}
           ]
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Remplie par le technicien Neemba et le chef de maintenance, visée par le chef de maintenance. Heure de fin réelle des travaux. Relever le compteur ou l'horamètre à la remise. « Apte avec réserves » : écrire les réserves. L'engin ne redevient disponible qu'après validation dans SIGTB par le chef d'exploitation. Ne rien effacer : barrer et parapher."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "technicien_neemba",
-              "libelle": "Technicien Neemba"
-            },
-            {
-              "role": "chef_maintenance",
-              "libelle": "Visa du chef de maintenance"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"technicien_neemba","libelle":"Technicien Neemba"},{"role":"chef_maintenance","libelle":"Visa du chef de maintenance"}]}
       ]
     },
     {
@@ -3171,114 +1426,37 @@
       "nom": "Retour en stock",
       "orientation": "paysage",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "agent"
-          ]
-        },
-        {
-          "type": "releves",
-          "titre": "Magasin",
-          "champs": [
-            {
-              "cle": "magasin",
-              "type": "texte",
-              "libelle": "Magasin de retour (code)"
-            }
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","agent"]},
+        {"type":"releves","titre":"Magasin","champs":[{"cle":"magasin","type":"texte","libelle":"Magasin de retour (code)"}]},
         {
           "cle": "retours",
           "type": "grille",
           "titre": "Retours",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "article",
-              "type": "texte",
-              "libelle": "Article (code)",
-              "obligatoire": true
-            },
-            {
-              "cle": "quantite",
-              "type": "compteur",
-              "libelle": "Quantité",
-              "obligatoire": true
-            },
-            {
-              "cle": "sortie_origine",
-              "type": "texte",
-              "libelle": "Sortie d'origine (n° FST et ligne, ou n° de mouvement)",
-              "obligatoire": true
-            },
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"article","type":"texte","libelle":"Article (code)","obligatoire":true},
+            {"cle":"quantite","type":"compteur","libelle":"Quantité","obligatoire":true},
+            {"cle":"sortie_origine","type":"texte","libelle":"Sortie d'origine (n° FST et ligne, ou n° de mouvement)","obligatoire":true},
             {
               "cle": "etat",
               "type": "texte",
               "libelle": "État de l'article",
-              "options": [
-                {
-                  "valeur": "reutilisable",
-                  "libelle": "Réutilisable"
-                },
-                {
-                  "valeur": "hors_usage",
-                  "libelle": "Hors d'usage"
-                }
-              ],
+              "options": [{"valeur":"reutilisable","libelle":"Réutilisable"},{"valeur":"hors_usage","libelle":"Hors d'usage"}],
               "obligatoire": true
             },
-            {
-              "cle": "engin",
-              "type": "engin",
-              "libelle": "Engin d'origine"
-            },
-            {
-              "cle": "lots",
-              "type": "texte",
-              "libelle": "Lots ou n° de série"
-            },
-            {
-              "cle": "rapporte_par",
-              "type": "texte",
-              "libelle": "Rapporté par (nom)"
-            },
-            {
-              "cle": "signature",
-              "type": "signature",
-              "libelle": "Signature"
-            }
+            {"cle":"engin","type":"engin","libelle":"Engin d'origine"},
+            {"cle":"lots","type":"texte","libelle":"Lots ou n° de série"},
+            {"cle":"rapporte_par","type":"texte","libelle":"Rapporté par (nom)"},
+            {"cle":"signature","type":"signature","libelle":"Signature"}
           ],
           "lignes_libres": 10
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Chaque retour cite sa sortie d'origine (ex. FST-261122-001/2). Hors d'usage : l'article est tracé, il ne revient pas en stock disponible. Rien n'entre au registre avant la validation dans SIGTB."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "magasinier",
-              "libelle": "Magasinier"
-            },
-            {
-              "role": "rapporteur",
-              "libelle": "Personne qui rapporte"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"magasinier","libelle":"Magasinier"},{"role":"rapporteur","libelle":"Personne qui rapporte"}]}
       ]
     },
     {
@@ -3288,107 +1466,32 @@
       "nom": "Sortie de stock",
       "orientation": "paysage",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "agent"
-          ]
-        },
-        {
-          "type": "releves",
-          "titre": "Magasin",
-          "champs": [
-            {
-              "cle": "magasin",
-              "type": "texte",
-              "libelle": "Magasin (code)"
-            }
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","agent"]},
+        {"type":"releves","titre":"Magasin","champs":[{"cle":"magasin","type":"texte","libelle":"Magasin (code)"}]},
         {
           "cle": "sorties",
           "type": "grille",
           "titre": "Sorties",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "heure",
-              "type": "heure",
-              "libelle": "Heure"
-            },
-            {
-              "cle": "article",
-              "type": "texte",
-              "libelle": "Article (code)",
-              "obligatoire": true
-            },
-            {
-              "cle": "quantite",
-              "type": "compteur",
-              "libelle": "Quantité",
-              "obligatoire": true
-            },
-            {
-              "cle": "engin",
-              "type": "engin",
-              "libelle": "Engin destinataire"
-            },
-            {
-              "cle": "ordre_travail",
-              "type": "texte",
-              "libelle": "Ordre de travail"
-            },
-            {
-              "cle": "reservation",
-              "type": "texte",
-              "libelle": "Réservation (n°)"
-            },
-            {
-              "cle": "beneficiaire",
-              "type": "texte",
-              "libelle": "Remis à (nom)"
-            },
-            {
-              "cle": "lots",
-              "type": "texte",
-              "libelle": "Lots ou n° de série"
-            },
-            {
-              "cle": "signature",
-              "type": "signature",
-              "libelle": "Signature du receveur"
-            }
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"heure","type":"heure","libelle":"Heure"},
+            {"cle":"article","type":"texte","libelle":"Article (code)","obligatoire":true},
+            {"cle":"quantite","type":"compteur","libelle":"Quantité","obligatoire":true},
+            {"cle":"engin","type":"engin","libelle":"Engin destinataire"},
+            {"cle":"ordre_travail","type":"texte","libelle":"Ordre de travail"},
+            {"cle":"reservation","type":"texte","libelle":"Réservation (n°)"},
+            {"cle":"beneficiaire","type":"texte","libelle":"Remis à (nom)"},
+            {"cle":"lots","type":"texte","libelle":"Lots ou n° de série"},
+            {"cle":"signature","type":"signature","libelle":"Signature du receveur"}
           ],
           "lignes_libres": 12
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Une ligne par article sorti. Engin ou ordre de travail : sans eux, la pièce ne s'impute à aucun coût. Le receveur signe. Rien ne sort du registre avant la validation dans SIGTB."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "magasinier",
-              "libelle": "Magasinier"
-            },
-            {
-              "role": "chef",
-              "libelle": "Visa du chef"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"magasinier","libelle":"Magasinier"},{"role":"chef","libelle":"Visa du chef"}]}
       ]
     },
     {
@@ -3398,89 +1501,29 @@
       "nom": "Transfert entre cuves",
       "orientation": "paysage",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "poste",
-            "cuve",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","poste","cuve","agent"]},
         {
           "cle": "transferts",
           "type": "grille",
           "titre": "Transferts",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "heure",
-              "type": "heure",
-              "libelle": "Heure",
-              "obligatoire": true
-            },
-            {
-              "cle": "destination",
-              "type": "texte",
-              "libelle": "Cuve destination (code)",
-              "obligatoire": true
-            },
-            {
-              "cle": "index_debut",
-              "type": "compteur",
-              "libelle": "Index pompe début"
-            },
-            {
-              "cle": "index_fin",
-              "type": "compteur",
-              "libelle": "Index pompe fin"
-            },
-            {
-              "cle": "litres",
-              "type": "litres",
-              "libelle": "Litres transférés",
-              "obligatoire": true
-            },
-            {
-              "cle": "signature",
-              "type": "signature",
-              "libelle": "Visa du receveur"
-            },
-            {
-              "cle": "observation",
-              "type": "texte",
-              "libelle": "Observation"
-            }
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"heure","type":"heure","libelle":"Heure","obligatoire":true},
+            {"cle":"destination","type":"texte","libelle":"Cuve destination (code)","obligatoire":true},
+            {"cle":"index_debut","type":"compteur","libelle":"Index pompe début"},
+            {"cle":"index_fin","type":"compteur","libelle":"Index pompe fin"},
+            {"cle":"litres","type":"litres","libelle":"Litres transférés","obligatoire":true},
+            {"cle":"signature","type":"signature","libelle":"Visa du receveur"},
+            {"cle":"observation","type":"texte","libelle":"Observation"}
           ],
           "lignes_libres": 6
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
+        {"type":"observations","libelle":"Observations"},
         {
           "type": "consignes",
           "texte": "Une ligne par transfert depuis la cuve source. Écrire le code de la cuve destination. Relever l'index de la pompe avant et après. Le transfert n'est pas une consommation. Il n'entre au registre qu'à la validation dans SIGTB."
         },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "agent",
-              "libelle": "Agent"
-            },
-            {
-              "role": "logisticien",
-              "libelle": "Visa du logisticien"
-            }
-          ]
-        }
+        {"type":"signatures","cases":[{"role":"agent","libelle":"Agent"},{"role":"logisticien","libelle":"Visa du logisticien"}]}
       ]
     },
     {
@@ -3490,29 +1533,13 @@
       "nom": "Transfert entre magasins",
       "orientation": "portrait",
       "sections": [
-        {
-          "type": "entete",
-          "champs": [
-            "fiche",
-            "date",
-            "site",
-            "agent"
-          ]
-        },
+        {"type":"entete","champs":["fiche","date","site","agent"]},
         {
           "type": "releves",
           "titre": "Magasins",
           "champs": [
-            {
-              "cle": "magasin_source",
-              "type": "texte",
-              "libelle": "Magasin expéditeur (code)"
-            },
-            {
-              "cle": "magasin_destination",
-              "type": "texte",
-              "libelle": "Magasin destinataire (code)"
-            }
+            {"cle":"magasin_source","type":"texte","libelle":"Magasin expéditeur (code)"},
+            {"cle":"magasin_destination","type":"texte","libelle":"Magasin destinataire (code)"}
           ]
         },
         {
@@ -3520,57 +1547,17 @@
           "type": "grille",
           "titre": "Articles transférés",
           "colonnes": [
-            {
-              "cle": "rang",
-              "type": "rang",
-              "libelle": "N°"
-            },
-            {
-              "cle": "article",
-              "type": "texte",
-              "libelle": "Article (code)",
-              "obligatoire": true
-            },
-            {
-              "cle": "quantite",
-              "type": "compteur",
-              "libelle": "Quantité",
-              "obligatoire": true
-            },
-            {
-              "cle": "lots",
-              "type": "texte",
-              "libelle": "Lots ou n° de série"
-            },
-            {
-              "cle": "observation",
-              "type": "texte",
-              "libelle": "Observation"
-            }
+            {"cle":"rang","type":"rang","libelle":"N°"},
+            {"cle":"article","type":"texte","libelle":"Article (code)","obligatoire":true},
+            {"cle":"quantite","type":"compteur","libelle":"Quantité","obligatoire":true},
+            {"cle":"lots","type":"texte","libelle":"Lots ou n° de série"},
+            {"cle":"observation","type":"texte","libelle":"Observation"}
           ],
           "lignes_libres": 12
         },
-        {
-          "type": "observations",
-          "libelle": "Observations"
-        },
-        {
-          "type": "consignes",
-          "texte": "Le magasinier expéditeur et le magasinier destinataire signent. Rien ne bouge au registre avant la validation dans SIGTB."
-        },
-        {
-          "type": "signatures",
-          "cases": [
-            {
-              "role": "expediteur",
-              "libelle": "Magasinier expéditeur"
-            },
-            {
-              "role": "destinataire",
-              "libelle": "Magasinier destinataire"
-            }
-          ]
-        }
+        {"type":"observations","libelle":"Observations"},
+        {"type":"consignes","texte":"Le magasinier expéditeur et le magasinier destinataire signent. Rien ne bouge au registre avant la validation dans SIGTB."},
+        {"type":"signatures","cases":[{"role":"expediteur","libelle":"Magasinier expéditeur"},{"role":"destinataire","libelle":"Magasinier destinataire"}]}
       ]
     }
   ]

@@ -6,19 +6,24 @@
 #   - gabarits des fiches de saisie (public.v_fiches_gabarits), si la vue existe.
 #
 # Usage :
-#   bash scripts/rejeu-migrations.sh --garder      # affiche le nom du conteneur
-#   bash docs/simplification/donnees/scripts/extraire-base-rejouee.sh <conteneur>
+#   bash scripts/rejeu-migrations.sh --garder      # affiche le bilan et le nom du conteneur
+#   bash docs/simplification/donnees/scripts/extraire-base-rejouee.sh <conteneur> "<bilan du rejeu>"
 #   docker rm -f <conteneur>
+#
+# Le bilan est la ligne affichee par le rejeu (« Migrations : 194 passent,
+# 0 echouent ») : il est recopie tel quel dans le champ `source`. Sans ce
+# second argument, le bilan est relu dans test-results/rejeu-migrations.txt
+# (attention : Playwright vide test-results au debut de chaque execution).
 #
 # Ecrit docs/simplification/donnees/matrice-roles.json et gabarits-fiches.json.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 
 NOM="${1:?nom du conteneur du rejeu (scripts/rejeu-migrations.sh --garder)}"
+BILAN="${2:-}"
 cd "$(dirname "$0")/../../../.."
 # Dossier relatif : MSYS_NO_PATHCONV empeche la conversion de /tmp pour node.
-mkdir -p test-results
-TMP="test-results/extraction-base-$$"
+TMP="docs/simplification/donnees/.extraction-$$"
 mkdir -p "$TMP"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -34,12 +39,13 @@ else
   echo "null" > "$TMP/gabarits.json"
 fi
 
-# Migrations reellement appliquees dans ce conteneur (rapport du rejeu).
-RAPPORT="test-results/rejeu-migrations.txt"
-NB_OK=$(grep -c '^OK ' "$RAPPORT")
-NB_TOTAL=$(ls supabase/migrations/*.sql | wc -l | tr -d ' ')
-NB_ECHECS=$(grep -c '^ECHEC ' "$RAPPORT" || true)
-DERNIERE=$(grep '^OK ' "$RAPPORT" | tail -1 | awk '{print $2}')
+if [ -z "$BILAN" ]; then
+  RAPPORT="test-results/rejeu-migrations.txt"
+  NB_TOTAL=$(ls supabase/migrations/*.sql | wc -l | tr -d ' ')
+  BILAN="$(grep -c '^OK ' "$RAPPORT") migrations appliquees sur $NB_TOTAL ($(grep -c '^ECHEC ' "$RAPPORT" || true) echec), derniere $(grep '^OK ' "$RAPPORT" | tail -1 | awk '{print $2}')"
+fi
+NB_FICHIERS=$(ls supabase/migrations/*.sql | wc -l | tr -d ' ')
+DERNIER_FICHIER=$(ls supabase/migrations/*.sql | sort | tail -1 | xargs basename)
 SHA=$(git rev-parse --short HEAD)
 
-node docs/simplification/donnees/scripts/ecrire-base-rejouee.mjs "$TMP" "$NB_OK" "$NB_TOTAL" "$NB_ECHECS" "$DERNIERE" "$SHA"
+node docs/simplification/donnees/scripts/ecrire-base-rejouee.mjs "$TMP" "$BILAN" "$NB_FICHIERS" "$DERNIER_FICHIER" "$SHA"

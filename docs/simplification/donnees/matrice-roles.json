@@ -1,17 +1,7 @@
 {
-  "source": "base rejouee dans un conteneur jetable : 192 migrations appliquees sur 192 (0 echec), derniere 20270112100000_tarifs_formules.sql, commit c4a3d39 ; table public.role_permissions et enum public.user_role",
-  "extrait_le": "2026-11-29T06:31:26.690Z",
-  "roles": [
-    "admin",
-    "director",
-    "operations_manager",
-    "fleet_manager",
-    "maintenance_chief",
-    "logistician",
-    "accountant",
-    "driver",
-    "contract_manager"
-  ],
+  "source": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 194 passent, 0 echouent ; depot : 194 fichiers de migration, dernier 20270113090000_mon_poste_atelier.sql, commit dd73d5d ; table public.role_permissions et enum public.user_role",
+  "extrait_le": "2026-11-29T10:31:24.456Z",
+  "roles": ["admin","director","operations_manager","fleet_manager","maintenance_chief","logistician","accountant","driver","contract_manager"],
   "roles_presents_dans_la_matrice": [
     "accountant",
     "admin",
@@ -50,2273 +40,257 @@
     "vehicles"
   ],
   "droits": [
-    {
-      "role": "accountant",
-      "module": "ai_analytics",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "client_portal",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "contracts",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "costs",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "accountant",
-      "module": "dashboard",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "drivers",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "esg",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "fuel",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "geofencing",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "gps_tracking",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "hr",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "accountant",
-      "module": "invoices",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "accountant",
-      "module": "iot",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "maintenance",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "planning",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "purchases",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": true
-    },
-    {
-      "role": "accountant",
-      "module": "reports",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "settings",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "stock",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "trips",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "accountant",
-      "module": "vehicles",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "admin",
-      "module": "ai_analytics",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "client_portal",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "contracts",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "costs",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "dashboard",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "drivers",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "esg",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "fuel",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "geofencing",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "gps_tracking",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "hr",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "invoices",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "iot",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "maintenance",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "planning",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "purchases",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "reports",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "settings",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "stock",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "trips",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "admin",
-      "module": "vehicles",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "contract_manager",
-      "module": "ai_analytics",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "client_portal",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "contracts",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "costs",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "dashboard",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "drivers",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "esg",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "fuel",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "geofencing",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "gps_tracking",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "hr",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "invoices",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "iot",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "maintenance",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "planning",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "purchases",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "reports",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "settings",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "stock",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "trips",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": false
-    },
-    {
-      "role": "contract_manager",
-      "module": "vehicles",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "director",
-      "module": "ai_analytics",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "client_portal",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "contracts",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "costs",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "dashboard",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "drivers",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "esg",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "fuel",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "geofencing",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "gps_tracking",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "hr",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "invoices",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "iot",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "maintenance",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "planning",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "purchases",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "reports",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "settings",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "director",
-      "module": "stock",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "trips",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "director",
-      "module": "vehicles",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "dispatcher",
-      "module": "ai_analytics",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "client_portal",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "contracts",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "costs",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "dashboard",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "drivers",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "esg",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "fuel",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "geofencing",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "gps_tracking",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "hr",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "invoices",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "iot",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "maintenance",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "planning",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "purchases",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "reports",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "settings",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "stock",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "trips",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": false
-    },
-    {
-      "role": "dispatcher",
-      "module": "vehicles",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "ai_analytics",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "client_portal",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "contracts",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "costs",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "dashboard",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "drivers",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "esg",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "fuel",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "geofencing",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "gps_tracking",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "hr",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "invoices",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "iot",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "maintenance",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "planning",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "purchases",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "reports",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "settings",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "stock",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "trips",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "driver",
-      "module": "vehicles",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "ai_analytics",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "client_portal",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "contracts",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "costs",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "dashboard",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "drivers",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "esg",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "fuel",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "geofencing",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "gps_tracking",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "hr",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "invoices",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "iot",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "maintenance",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "planning",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "purchases",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "reports",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "settings",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "stock",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "trips",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": false
-    },
-    {
-      "role": "fleet_manager",
-      "module": "vehicles",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "ai_analytics",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "client_portal",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "contracts",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "costs",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "dashboard",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "drivers",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "esg",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "fuel",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "geofencing",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "gps_tracking",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "hr",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "invoices",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "iot",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "maintenance",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "planning",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "purchases",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "reports",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "settings",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "stock",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "trips",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "logistician",
-      "module": "vehicles",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "ai_analytics",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "client_portal",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "contracts",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "costs",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "dashboard",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "drivers",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "esg",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "fuel",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "geofencing",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "gps_tracking",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "hr",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "invoices",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "iot",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "maintenance",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "planning",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "purchases",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "reports",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "settings",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "stock",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "trips",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "maintenance_chief",
-      "module": "vehicles",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "manager",
-      "module": "ai_analytics",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "client_portal",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "contracts",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "costs",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "dashboard",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "drivers",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "esg",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "fuel",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "geofencing",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "gps_tracking",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "hr",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "invoices",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "iot",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "maintenance",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "planning",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "purchases",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "reports",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "settings",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "manager",
-      "module": "stock",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "trips",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "manager",
-      "module": "vehicles",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": true
-    },
-    {
-      "role": "mechanic",
-      "module": "ai_analytics",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "client_portal",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "contracts",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "costs",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "dashboard",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "drivers",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "esg",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "fuel",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "geofencing",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "gps_tracking",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "hr",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "invoices",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "iot",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "maintenance",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "planning",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "purchases",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "reports",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "settings",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "stock",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "trips",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "mechanic",
-      "module": "vehicles",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "ai_analytics",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "client_portal",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "contracts",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "costs",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "dashboard",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "drivers",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "esg",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "fuel",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "geofencing",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "gps_tracking",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "hr",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "invoices",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "iot",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "maintenance",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "planning",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "purchases",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "reports",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "settings",
-      "can_view": false,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "stock",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": false,
-      "can_delete": false,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "trips",
-      "can_view": true,
-      "can_create": true,
-      "can_edit": true,
-      "can_delete": true,
-      "can_approve": false
-    },
-    {
-      "role": "operations_manager",
-      "module": "vehicles",
-      "can_view": true,
-      "can_create": false,
-      "can_edit": true,
-      "can_delete": false,
-      "can_approve": false
-    }
+    {"role":"accountant","module":"ai_analytics","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"client_portal","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"contracts","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"costs","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"accountant","module":"dashboard","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"drivers","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"esg","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"fuel","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"geofencing","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"gps_tracking","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"hr","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"accountant","module":"invoices","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"accountant","module":"iot","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"maintenance","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"planning","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"purchases","can_view":true,"can_create":false,"can_edit":true,"can_delete":false,"can_approve":true},
+    {"role":"accountant","module":"reports","can_view":true,"can_create":true,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"settings","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"stock","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"trips","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"accountant","module":"vehicles","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"admin","module":"ai_analytics","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"client_portal","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"contracts","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"costs","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"dashboard","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"drivers","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"esg","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"fuel","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"geofencing","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"gps_tracking","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"hr","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"invoices","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"iot","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"maintenance","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"planning","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"purchases","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"reports","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"settings","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"stock","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"trips","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"admin","module":"vehicles","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"contract_manager","module":"ai_analytics","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"client_portal","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"contracts","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":false},
+    {"role":"contract_manager","module":"costs","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"dashboard","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"drivers","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"esg","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"fuel","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"geofencing","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"gps_tracking","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"hr","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"invoices","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"iot","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"maintenance","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"planning","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":false},
+    {"role":"contract_manager","module":"purchases","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"reports","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"settings","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"stock","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"contract_manager","module":"trips","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":false},
+    {"role":"contract_manager","module":"vehicles","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"director","module":"ai_analytics","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"client_portal","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"contracts","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":true},
+    {"role":"director","module":"costs","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"dashboard","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"drivers","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"esg","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"fuel","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"geofencing","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"gps_tracking","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"hr","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"invoices","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"iot","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"maintenance","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"planning","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"purchases","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"reports","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"settings","can_view":true,"can_create":false,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"director","module":"stock","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"trips","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"director","module":"vehicles","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"dispatcher","module":"ai_analytics","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"client_portal","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"contracts","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"costs","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"dashboard","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"drivers","can_view":true,"can_create":false,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"esg","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"fuel","can_view":true,"can_create":true,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"geofencing","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"gps_tracking","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"hr","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"invoices","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"iot","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"maintenance","can_view":true,"can_create":true,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"planning","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":false},
+    {"role":"dispatcher","module":"purchases","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"reports","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"settings","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"stock","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"dispatcher","module":"trips","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":false},
+    {"role":"dispatcher","module":"vehicles","can_view":true,"can_create":false,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"ai_analytics","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"client_portal","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"contracts","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"costs","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"dashboard","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"drivers","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"esg","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"fuel","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"geofencing","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"gps_tracking","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"hr","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"invoices","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"iot","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"maintenance","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"planning","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"purchases","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"reports","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"settings","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"stock","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"trips","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"driver","module":"vehicles","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"ai_analytics","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"client_portal","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"contracts","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"costs","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"dashboard","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"drivers","can_view":true,"can_create":false,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"esg","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"fuel","can_view":true,"can_create":true,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"geofencing","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"gps_tracking","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"hr","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"invoices","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"iot","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"maintenance","can_view":true,"can_create":true,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"planning","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":false},
+    {"role":"fleet_manager","module":"purchases","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"reports","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"settings","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"stock","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"fleet_manager","module":"trips","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":false},
+    {"role":"fleet_manager","module":"vehicles","can_view":true,"can_create":false,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"ai_analytics","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"client_portal","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"contracts","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"costs","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"dashboard","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"drivers","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"esg","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"fuel","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"geofencing","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"gps_tracking","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"hr","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"invoices","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"iot","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"maintenance","can_view":true,"can_create":true,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"planning","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"purchases","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"reports","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"settings","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"stock","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"trips","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"logistician","module":"vehicles","can_view":true,"can_create":false,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"ai_analytics","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"client_portal","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"contracts","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"costs","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"dashboard","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"drivers","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"esg","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"fuel","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"geofencing","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"gps_tracking","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"hr","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"invoices","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"iot","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"maintenance","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"planning","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"purchases","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"reports","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"settings","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"stock","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"trips","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"maintenance_chief","module":"vehicles","can_view":true,"can_create":false,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"manager","module":"ai_analytics","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"client_portal","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"contracts","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":true},
+    {"role":"manager","module":"costs","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"dashboard","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"drivers","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"esg","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"fuel","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"geofencing","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"gps_tracking","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"hr","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"invoices","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"iot","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"maintenance","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"planning","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"purchases","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"reports","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"settings","can_view":true,"can_create":false,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"manager","module":"stock","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"trips","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"manager","module":"vehicles","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":true},
+    {"role":"mechanic","module":"ai_analytics","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"client_portal","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"contracts","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"costs","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"dashboard","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"drivers","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"esg","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"fuel","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"geofencing","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"gps_tracking","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"hr","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"invoices","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"iot","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"maintenance","can_view":true,"can_create":true,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"planning","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"purchases","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"reports","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"settings","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"stock","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"trips","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"mechanic","module":"vehicles","can_view":true,"can_create":false,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"ai_analytics","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"client_portal","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"contracts","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"costs","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"dashboard","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"drivers","can_view":true,"can_create":false,"can_edit":true,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"esg","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"fuel","can_view":true,"can_create":true,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"geofencing","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"gps_tracking","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"hr","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"invoices","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"iot","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"maintenance","can_view":true,"can_create":true,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"planning","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":false},
+    {"role":"operations_manager","module":"purchases","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"reports","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"settings","can_view":false,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"stock","can_view":true,"can_create":false,"can_edit":false,"can_delete":false,"can_approve":false},
+    {"role":"operations_manager","module":"trips","can_view":true,"can_create":true,"can_edit":true,"can_delete":true,"can_approve":false},
+    {"role":"operations_manager","module":"vehicles","can_view":true,"can_create":false,"can_edit":true,"can_delete":false,"can_approve":false}
   ]
 }
