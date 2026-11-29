@@ -1,7 +1,7 @@
 {
   "methode": "compte dans le code (statique) : catalogue des routes + matrice role x module extraite d'une base rejouee",
-  "genere_le": "2026-11-29T06:10:28.512Z",
-  "source_matrice": "base rejouee dans un conteneur jetable : 56 migrations appliquees sur 192 (0 echec), derniere 20261120120000_archive_tables_sans_politique.sql, commit 88bed97 ; table public.role_permissions et enum public.user_role",
+  "genere_le": "2026-11-29T06:31:43.043Z",
+  "source_matrice": "base rejouee dans un conteneur jetable : 192 migrations appliquees sur 192 (0 echec), derniere 20270112100000_tarifs_formules.sql, commit c4a3d39 ; table public.role_permissions et enum public.user_role",
   "menu": {
     "sections": 11,
     "entrees_au_menu": 72,
