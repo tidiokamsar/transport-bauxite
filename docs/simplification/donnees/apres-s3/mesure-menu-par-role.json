@@ -1,13 +1,13 @@
 {
   "methode": "mesure (execute) : front reel construit, API simulee, un compte par role avec la matrice role x module de matrice-roles.json ; ecran 1440 x 900",
-  "mesure_le": "2026-11-29T20:32:59.589Z",
+  "mesure_le": "2026-11-29T21:08:03.043Z",
   "source_matrice": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 197 passent, 0 echouent ; depot : 197 fichiers de migration, dernier 20270114090000_previsions_optimisation.sql, commit 05c6cbc ; table public.role_permissions et enum public.user_role",
   "par_role": {
     "admin": {
       "sections_visibles": 2,
       "entrees_menu_visibles": 8,
       "sections": [
-        "Suivi et contrôle\n50",
+        "Suivi et contrôle\n51",
         "Administration et avancé\n14"
       ],
       "entrees": [
@@ -33,10 +33,10 @@
         "Paramètres"
       ],
       "niveaux_replies_a_l_arrivee": {
-        "niveau_2": 50,
+        "niveau_2": 51,
         "niveau_3": 14
       },
-      "entrees_menu_tous_niveaux_deplies": 72,
+      "entrees_menu_tous_niveaux_deplies": 73,
       "hauteur_du_menu_tous_niveaux_deplies": 4.6,
       "mon_travail": {
         "espaces_proposes": 10,
@@ -63,7 +63,7 @@
       "sections_visibles": 2,
       "entrees_menu_visibles": 8,
       "sections": [
-        "Suivi et contrôle\n48",
+        "Suivi et contrôle\n49",
         "Administration et avancé\n15"
       ],
       "entrees": [
@@ -89,11 +89,11 @@
         "Mes validations"
       ],
       "niveaux_replies_a_l_arrivee": {
-        "niveau_2": 48,
+        "niveau_2": 49,
         "niveau_3": 15
       },
-      "entrees_menu_tous_niveaux_deplies": 71,
-      "hauteur_du_menu_tous_niveaux_deplies": 4.5,
+      "entrees_menu_tous_niveaux_deplies": 72,
+      "hauteur_du_menu_tous_niveaux_deplies": 4.6,
       "mon_travail": {
         "espaces_proposes": 10,
         "espaces": [
@@ -119,7 +119,7 @@
       "sections_visibles": 2,
       "entrees_menu_visibles": 9,
       "sections": [
-        "Suivi et contrôle\n36",
+        "Suivi et contrôle\n37",
         "Administration et avancé\n10"
       ],
       "entrees": [
@@ -147,10 +147,10 @@
         "Mes validations"
       ],
       "niveaux_replies_a_l_arrivee": {
-        "niveau_2": 36,
+        "niveau_2": 37,
         "niveau_3": 10
       },
-      "entrees_menu_tous_niveaux_deplies": 55,
+      "entrees_menu_tous_niveaux_deplies": 56,
       "hauteur_du_menu_tous_niveaux_deplies": 3.6,
       "mon_travail": {
         "espaces_proposes": 8,
@@ -175,7 +175,7 @@
       "sections_visibles": 2,
       "entrees_menu_visibles": 9,
       "sections": [
-        "Suivi et contrôle\n35",
+        "Suivi et contrôle\n36",
         "Administration et avancé\n10"
       ],
       "entrees": [
@@ -187,7 +187,7 @@
         "Ordres de travail",
         "Chauffeurs",
         "Pneus",
-        "Mes validations"
+        "Pneus sur le terrain"
       ],
       "hauteur_du_menu_en_zones_visibles": 1,
       "niveau_1_entrees": 9,
@@ -200,13 +200,13 @@
         "Ordres de travail",
         "Chauffeurs",
         "Pneus",
-        "Mes validations"
+        "Pneus sur le terrain"
       ],
       "niveaux_replies_a_l_arrivee": {
-        "niveau_2": 35,
+        "niveau_2": 36,
         "niveau_3": 10
       },
-      "entrees_menu_tous_niveaux_deplies": 54,
+      "entrees_menu_tous_niveaux_deplies": 55,
       "hauteur_du_menu_tous_niveaux_deplies": 3.6,
       "mon_travail": {
         "espaces_proposes": 7,
@@ -230,7 +230,7 @@
       "sections_visibles": 2,
       "entrees_menu_visibles": 9,
       "sections": [
-        "Suivi et contrôle\n8",
+        "Suivi et contrôle\n9",
         "Administration et avancé\n2"
       ],
       "entrees": [
@@ -258,10 +258,10 @@
         "Mes validations"
       ],
       "niveaux_replies_a_l_arrivee": {
-        "niveau_2": 8,
+        "niveau_2": 9,
         "niveau_3": 2
       },
-      "entrees_menu_tous_niveaux_deplies": 19,
+      "entrees_menu_tous_niveaux_deplies": 20,
       "hauteur_du_menu_tous_niveaux_deplies": 1.5,
       "mon_travail": {
         "espaces_proposes": 4,
@@ -282,7 +282,7 @@
       "sections_visibles": 2,
       "entrees_menu_visibles": 9,
       "sections": [
-        "Suivi et contrôle\n42",
+        "Suivi et contrôle\n44",
         "Administration et avancé\n11"
       ],
       "entrees": [
@@ -292,9 +292,9 @@
         "Réceptions, cuves et inventaires",
         "Distribution aux engins",
         "Carburant sur le terrain",
+        "Magasin sur le terrain",
         "Stocks",
-        "Voyages & Rotations",
-        "Mes validations"
+        "Voyages & Rotations"
       ],
       "hauteur_du_menu_en_zones_visibles": 1,
       "niveau_1_entrees": 9,
@@ -305,16 +305,16 @@
         "Réceptions, cuves et inventaires",
         "Distribution aux engins",
         "Carburant sur le terrain",
+        "Magasin sur le terrain",
         "Stocks",
-        "Voyages & Rotations",
-        "Mes validations"
+        "Voyages & Rotations"
       ],
       "niveaux_replies_a_l_arrivee": {
-        "niveau_2": 42,
+        "niveau_2": 44,
         "niveau_3": 11
       },
-      "entrees_menu_tous_niveaux_deplies": 62,
-      "hauteur_du_menu_tous_niveaux_deplies": 4,
+      "entrees_menu_tous_niveaux_deplies": 64,
+      "hauteur_du_menu_tous_niveaux_deplies": 4.1,
       "mon_travail": {
         "espaces_proposes": 8,
         "espaces": [
@@ -338,7 +338,7 @@
       "sections_visibles": 2,
       "entrees_menu_visibles": 9,
       "sections": [
-        "Suivi et contrôle\n46",
+        "Suivi et contrôle\n47",
         "Administration et avancé\n8"
       ],
       "entrees": [
@@ -366,10 +366,10 @@
         "Mes validations"
       ],
       "niveaux_replies_a_l_arrivee": {
-        "niveau_2": 46,
+        "niveau_2": 47,
         "niveau_3": 8
       },
-      "entrees_menu_tous_niveaux_deplies": 63,
+      "entrees_menu_tous_niveaux_deplies": 64,
       "hauteur_du_menu_tous_niveaux_deplies": 4.1,
       "mon_travail": {
         "espaces_proposes": 8,
@@ -394,7 +394,7 @@
       "sections_visibles": 2,
       "entrees_menu_visibles": 7,
       "sections": [
-        "Suivi et contrôle\n26",
+        "Suivi et contrôle\n27",
         "Administration et avancé\n7"
       ],
       "entrees": [
@@ -418,10 +418,10 @@
         "Mes validations"
       ],
       "niveaux_replies_a_l_arrivee": {
-        "niveau_2": 26,
+        "niveau_2": 27,
         "niveau_3": 7
       },
-      "entrees_menu_tous_niveaux_deplies": 40,
+      "entrees_menu_tous_niveaux_deplies": 41,
       "hauteur_du_menu_tous_niveaux_deplies": 2.8,
       "mon_travail": {
         "espaces_proposes": 6,
@@ -444,7 +444,7 @@
       "sections_visibles": 2,
       "entrees_menu_visibles": 9,
       "sections": [
-        "Suivi et contrôle\n47",
+        "Suivi et contrôle\n48",
         "Administration et avancé\n15"
       ],
       "entrees": [
@@ -472,11 +472,11 @@
         "Mes validations"
       ],
       "niveaux_replies_a_l_arrivee": {
-        "niveau_2": 47,
+        "niveau_2": 48,
         "niveau_3": 15
       },
-      "entrees_menu_tous_niveaux_deplies": 71,
-      "hauteur_du_menu_tous_niveaux_deplies": 4.5,
+      "entrees_menu_tous_niveaux_deplies": 72,
+      "hauteur_du_menu_tous_niveaux_deplies": 4.6,
       "mon_travail": {
         "espaces_proposes": 8,
         "espaces": [

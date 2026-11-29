@@ -1,6 +1,6 @@
 {
   "methode": "mesure (execute) : front reel construit, API simulee, compte admin, fenetre 375 x 812 ; champs comptes dans le formulaire affiche a l'ouverture (les champs conditionnels non affiches ne sont pas comptes) ; fiches : gabarit reel lu dans la base rejouee (gabarits-fiches.json), nombre de lignes propose par l'ecran a l'ouverture",
-  "mesure_le": "2026-11-29T20:51:49.958Z",
+  "mesure_le": "2026-11-29T21:15:06.052Z",
   "source_gabarits": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 197 passent, 0 echouent ; depot : 197 fichiers de migration, dernier 20270114090000_previsions_optimisation.sql, commit 05c6cbc ; vue public.v_fiches_gabarits",
   "formulaires": [
     {

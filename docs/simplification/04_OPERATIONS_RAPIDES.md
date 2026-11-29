@@ -30,7 +30,7 @@ ce document).
 | Champs avancés repliés | `src/components/ui/PlusDOptions.tsx` | « Plus d'options » dans une section de formulaire ; rien n'est retiré, une valeur saisie reste envoyée. |
 | Sections repliables | `src/components/ui/PanneauRepliable.tsx` | Mon travail sur téléphone : seule « À faire maintenant » est dépliée à l'arrivée ; tout reste déplié au-delà de 768 px. |
 | Cibles tactiles | `src/index.css` (`cible-tactile`, `cible-tactile-sm`, `cible-telephone`), `ui/classesBouton.ts`, `ui/Fenetre.tsx`, `ui/PageDetail.tsx`, `ui/PageListe.tsx`, `ui/PiecesJointes.tsx`, `ui/InfoBulle.tsx`, `Layout/OngletsVue.tsx`, `Layout/Sidebar.tsx`, `Layout/TopBar.tsx` | 44 px au moins sur téléphone pour les boutons, champs, onglets, puces de filtre, cases, lignes de liste et liens d'action ; hauteurs de bureau inchangées (40 px, 32 px en petite taille). |
-| Navigation | `src/routes/catalogue.ts`, `src/routes/niveaux.ts`, `src/routes/RouteurApp.tsx` | Sept routes (page d'entrée et six écrans) ; « Saisies rapides » au niveau 1 de l'administrateur, du responsable des opérations, du responsable de flotte, du logisticien et du chauffeur. |
+| Navigation | `src/routes/catalogue.ts`, `src/routes/niveaux.ts`, `src/routes/RouteurApp.tsx` | Sept routes (page d'entrée et six écrans) ; « Saisies rapides » au niveau 1 de l'administrateur, du responsable des opérations, du responsable de flotte, du logisticien et du chauffeur. À la demande de la session mobile : « Pneus sur le terrain » au menu (niveau 1 du responsable de flotte, niveau 2 « Parc et maintenance » sinon) et « Magasin sur le terrain » au niveau 1 du logisticien. Pour rester à huit écrans quotidiens : « Véhicules et engins » passe au niveau 2 du responsable des opérations (tuile « Véhicules disponibles » dans Mon travail), « Documents » et « Achats » au niveau 2 du responsable de flotte et du logisticien, « Mes validations » au niveau 2 de ces deux rôles (toujours dans la barre du haut et sous « À faire maintenant »). |
 | Raccourcis | `MonTravail/MonTravailView.tsx`, `MonTravail/espaces.ts`, `Vehicles/DetailVehicule.tsx`, `Operations/DetailVoyage.tsx` | Bloc « Saisies rapides » en tête de Mon travail (rôles de terrain) ; tuiles des espaces Production, Parc et Carburant ; bloc sur la fiche du camion ; lien depuis l'étape suivante du voyage. |
 
 ## 2. Opérations rapides
@@ -144,12 +144,15 @@ Lecture honnête :
   parce que la méthode de l'audit compte une liste déroulante pour un geste
   alors qu'elle demande deux touchers sur téléphone : la saisie rapide
   remplace deux listes par deux touchers sur des boutons de 48 px, garde la
-  photo sur le même écran (un changement d'écran de moins) et n'a aucune
-  cible sous 44 px sur ses trois champs. Le gain se lit surtout dans l'accès
-  (tuile de Mon travail, fiche du camion) et sur le téléphone.
-- **Carburant (4a)** : 26 gestes au lieu de 27 ; seule la fiche de
-  distribution imprimée est préremplie (poste) : la règle de la fiche est
-  gardée, la saisie directe reste une décision (section 9).
+  photo sur le même écran (un changement d'écran de moins). Le gain se lit
+  surtout dans l'accès (tuile de Mon travail, fiche du camion) et sur le
+  téléphone ; les cibles encore sous 44 px de cet écran sont les liens du
+  fil d'Ariane et le bouton de scan (tableau 5.3).
+- **Carburant (4a)** : 26 gestes au lieu de 27. Seule l'impression de la
+  fiche de distribution gagne (cuve et poste préremplis : 3 champs sur 4 au
+  tableau 5.3) ; dans le parcours, une liste reste choisie à la main parce
+  que le poste ouvert se lit après l'ouverture de l'écran. La règle de la
+  fiche est gardée, la saisie directe reste une décision (section 9).
 
 ### 5.2 Tous les parcours
 
@@ -186,40 +189,40 @@ Un champ replié sous « Plus d'options » n'est pas compté à l'ouverture (il
 n'est pas affiché), comme dans l'audit.
 
 <!-- debut:s3-formulaires -->
-| Formulaire | Champs à l'ouverture, avant → après | Préremplis, avant → après | Restant à saisir, avant → après | Écart | Cibles sous 44 px, avant → après |
-| --- | --- | --- | --- | --- | --- |
-| Nouveau voyage | 8 → 8 | 1 → 1 | 7 → 7 | 0 | 9 / 10 → 1 / 10 |
-| Affectation modifiée (Dispatch) | 4 → 4 | 3 → 3 | 1 → 1 | 0 | 4 / 5 → 0 / 5 |
-| Étape du voyage (arrivée au chargement) | 2 → 2 | 1 → 1 | 1 → 1 | 0 | 3 / 4 → 1 / 4 |
-| Fiche de rotation FR (saisie) | 13 → 13 | 1 → 1 | 12 → 12 | 0 | 16 / 17 → 15 / 17 |
-| Relevé de pesée de l'agent FCBG (saisie) | 33 → 33 | 1 → 1 | 32 → 32 | 0 | 37 / 38 → 37 / 38 |
-| Relevé kilométrique FKM (saisie) | 15 → 15 | 1 → 1 | 14 → 14 | 0 | 18 / 19 → 15 / 19 |
-| Pointage des engins FP (saisie) | 27 → 27 | 1 → 1 | 26 → 26 | 0 | 30 / 31 → 30 / 31 |
-| Distribution de carburant FC (saisie) | 23 → 23 | 1 → 1 | 22 → 22 | 0 | 27 / 28 → 26 / 28 |
-| Fiche de distribution FC (impression) | 4 → 4 | 1 → 3 | 3 → 1 | -2 | 5 / 5 → 4 / 6 |
-| Livraison de carburant CBG | 7 → 7 | 1 → 1 | 6 → 6 | 0 | 9 / 9 → 5 / 9 |
-| Réception en cuve sur le terrain (D-241) | 7 → 7 | 2 → 2 | 5 → 5 | 0 | 4 / 10 → 4 / 11 |
-| Réception en cuve FCL (saisie) | 20 → 20 | 1 → 1 | 19 → 19 | 0 | 21 / 23 → 21 / 23 |
-| Immobilisation FIMM (saisie) | 18 → 18 | 1 → 1 | 17 → 17 | 0 | 19 / 21 → 19 / 21 |
-| Immobilisation (ancienne déclaration directe) | - → - | - → - | - → - | - | - → - |
-| Ordre de travail | 14 → 14 | 2 → 2 | 12 → 12 | 0 | 15 / 16 → 8 / 16 |
-| Déclarer un problème | 4 → 4 | 1 → 1 | 3 → 3 | 0 | 5 / 6 → 1 / 6 |
-| Signaler une panne à l'atelier | 6 → 6 | 1 → 1 | 5 → 5 | 0 | 3 / 9 → 1 / 9 |
-| Ouvrir un poste | 4 → 4 | 1 → 2 | 3 → 2 | -1 | 5 / 6 → 1 / 6 |
-| Coût | 11 → 11 | 1 → 1 | 10 → 10 | 0 | 13 / 13 → 5 / 13 |
-| Facture Neemba | 13 → 13 | 1 → 1 | 12 → 12 | 0 | 17 / 17 → 11 / 17 |
-| Réconciliation | 6 → 6 | 1 → 3 | 5 → 3 | -2 | 8 / 8 → 2 / 8 |
-| Paiement fournisseur | - → - | - → - | - → - | - | - → - |
-| Véhicule ou engin | 9 → 9 | 0 → 0 | 9 → 9 | 0 | 11 / 11 → 7 / 11 |
-| Chauffeur | 17 → 17 | 2 → 2 | 15 → 15 | 0 | 18 / 19 → 13 / 19 |
-| Bon de commande | 9 → 9 | 1 → 1 | 8 → 8 | 0 | 12 / 12 → 7 / 12 |
-| Objectif de production | 9 → 9 | 1 → 1 | 8 → 8 | 0 | 10 / 11 → 6 / 11 |
-| Compte utilisateur | 9 → 9 | 2 → 2 | 7 → 7 | 0 | 12 / 12 → 7 / 12 |
-| Déclarer un chargement (saisie rapide) | - → 5 | - → 3 | - → 2 | - | - → 7 / 10 |
-| Relevé kilométrique (saisie rapide) | - → 2 | - → 1 | - → 1 | - | - → 4 / 10 |
-| Signaler une panne (saisie rapide) | - → 3 | - → 1 | - → 2 | - | - → 3 / 21 |
+| Formulaire | Champs à l'ouverture, avant → après (repliés) | Préremplis, avant → après | Restant à saisir, avant → après | Écart | Restant à saisir, site choisi en haut | Cibles sous 44 px, avant → après |
+| --- | --- | --- | --- | --- | --- | --- |
+| Nouveau voyage | 8 → 6 (+ 2) | 1 → 1 | 7 → 5 | -2 | 3 | 9 / 10 → 1 / 8 |
+| Affectation modifiée (Dispatch) | 4 → 4 | 3 → 3 | 1 → 1 | 0 | 1 | 4 / 5 → 0 / 5 |
+| Étape du voyage (arrivée au chargement) | 2 → 2 | 1 → 1 | 1 → 1 | 0 | 1 | 3 / 4 → 1 / 4 |
+| Fiche de rotation FR (saisie) | 13 → 13 | 1 → 1 | 12 → 12 | 0 | 12 | 16 / 17 → 15 / 17 |
+| Relevé de pesée de l'agent FCBG (saisie) | 33 → 33 | 1 → 1 | 32 → 32 | 0 | 32 | 37 / 38 → 37 / 38 |
+| Relevé kilométrique FKM (saisie) | 15 → 15 | 1 → 1 | 14 → 14 | 0 | 14 | 18 / 19 → 15 / 19 |
+| Pointage des engins FP (saisie) | 27 → 27 | 1 → 1 | 26 → 26 | 0 | 26 | 30 / 31 → 30 / 31 |
+| Distribution de carburant FC (saisie) | 23 → 23 | 1 → 1 | 22 → 22 | 0 | 22 | 27 / 28 → 26 / 28 |
+| Fiche de distribution FC (impression) | 4 → 4 | 1 → 3 | 3 → 1 | -2 | 1 | 5 / 5 → 4 / 6 |
+| Livraison de carburant CBG | 7 → 7 | 1 → 1 | 6 → 6 | 0 | 5 | 9 / 9 → 5 / 9 |
+| Réception en cuve sur le terrain (D-241) | 7 → 7 | 2 → 2 | 5 → 5 | 0 | 5 | 4 / 10 → 4 / 11 |
+| Réception en cuve FCL (saisie) | 20 → 20 | 1 → 1 | 19 → 19 | 0 | 19 | 21 / 23 → 21 / 23 |
+| Immobilisation FIMM (saisie) | 18 → 18 | 1 → 1 | 17 → 17 | 0 | 17 | 19 / 21 → 19 / 21 |
+| Immobilisation (ancienne déclaration directe) | - → - | - → - | - → - | - | - | - → - |
+| Ordre de travail | 14 → 6 (+ 8) | 2 → 2 | 12 → 4 | -8 | 4 | 15 / 16 → 2 / 8 |
+| Déclarer un problème | 4 → 4 | 1 → 1 | 3 → 3 | 0 | 3 | 5 / 6 → 1 / 6 |
+| Signaler une panne à l'atelier | 6 → 6 | 1 → 1 | 5 → 5 | 0 | 5 | 3 / 9 → 1 / 9 |
+| Ouvrir un poste | 4 → 4 | 1 → 2 | 3 → 2 | -1 | 1 | 5 / 6 → 1 / 6 |
+| Coût | 11 → 7 (+ 4) | 1 → 1 | 10 → 6 | -4 | 5 | 13 / 13 → 3 / 9 |
+| Facture Neemba | 13 → 13 | 1 → 1 | 12 → 12 | 0 | 12 | 17 / 17 → 11 / 17 |
+| Réconciliation | 6 → 4 (+ 2) | 1 → 3 | 5 → 1 | -4 | 1 | 8 / 8 → 2 / 6 |
+| Paiement fournisseur | - → - | - → - | - → - | - | - | - → - |
+| Véhicule ou engin | 9 → 5 (+ 4) | 0 → 0 | 9 → 5 | -4 | 4 | 11 / 11 → 3 / 7 |
+| Chauffeur | 17 → 10 (+ 7) | 2 → 2 | 15 → 8 | -7 | 7 | 18 / 19 → 7 / 12 |
+| Bon de commande | 9 → 9 | 1 → 1 | 8 → 8 | 0 | 8 | 12 / 12 → 7 / 12 |
+| Objectif de production | 9 → 9 | 1 → 1 | 8 → 8 | 0 | 7 | 10 / 11 → 6 / 11 |
+| Compte utilisateur | 9 → 9 | 2 → 2 | 7 → 7 | 0 | 7 | 12 / 12 → 7 / 12 |
+| Déclarer un chargement (saisie rapide) | - → 5 | - → 3 | - → 2 | - | 2 | - → 7 / 10 |
+| Relevé kilométrique (saisie rapide) | - → 2 | - → 1 | - → 1 | - | 1 | - → 4 / 10 |
+| Signaler une panne (saisie rapide) | - → 3 | - → 1 | - → 2 | - | 2 | - → 3 / 21 |
 
-Sur les 25 formulaires rendus avant et après : 292 → 292 champs à l'ouverture, 30 → 35 préremplis, 262 → 257 restant à saisir ; cibles sous 44 px 331 / 360 → 247 / 362.
+Sur les 25 formulaires rendus avant et après : 292 → 265 champs à l'ouverture, 30 → 35 préremplis, 262 → 230 restant à saisir ; cibles sous 44 px 331 / 360 → 229 / 335 ; 27 champs facultatifs repliés sous « Plus d'options » ; avec un site choisi en haut de l'écran : 222 restant à saisir.
 
 Sources : audit, `docs/simplification/donnees/*.json` ; après S1, `donnees/apres-s1/` ; après S3, `donnees/apres-s3/` (mesuré le 2026-11-29). Généré par `comparer-s3.mjs`.
 <!-- fin:s3-formulaires -->
@@ -296,6 +299,16 @@ de bord de 9,8 à 10,3 écrans), parce que chaque cible est plus haute.
 Sources : audit, `docs/simplification/donnees/*.json` ; après S1, `donnees/apres-s1/` ; après S3, `donnees/apres-s3/` (mesuré le 2026-11-29). Généré par `comparer-s3.mjs`.
 <!-- fin:s3-menu -->
 
+### 5.6 Captures
+
+`docs/simplification/captures/apres-s3/` : fin de chaque parcours
+(`parcours-2c.jpg` : chargement enregistré, justificatif déposé, départ et
+relevé proposés ; `parcours-Pb.jpg`, `parcours-Kb.jpg`), saisies rapides au
+téléphone (`telephone-saisie-chargement.jpg`, `telephone-saisie-releve-km.jpg`,
+`telephone-saisie-panne.jpg`) et écrans quotidiens (`telephone-mon-travail.jpg`,
+`telephone-voyage.jpg`...), à comparer aux captures de même nom de l'audit
+(`captures/`) et du lot S1 (`captures/apres-s1/`).
+
 ## 6. Contrôles
 
 Exécutés le 2026-11-29 sur la branche (poste Windows 11, Chromium de
@@ -307,6 +320,7 @@ Playwright 1.64.1).
 | `bash scripts/ci-qualite.sh` | 0 erreur de lint, 9 avertissements (baseline 9) ; ordre des migrations conforme (aucune migration ajoutée) ; 0 écriture directe |
 | `npx vitest run` | 123 fichiers, 857 tests verts, 2 à faire ; garde des actions mortes verte (tables et fonctions appelées présentes dans les migrations) ; nouveaux : `operationsRapides.test.ts`, `contexteSaisie.test.ts` |
 | E2E des écrans touchés (`saisies-rapides`, `navigation-niveaux`, `espaces-metier`) | 21 verts sur 21 |
+| Après fusion de `origin/main` (`4f2f02f`, script SQL du jeu d'exemple seulement) et ajout des saisies terrain au niveau 1 : `navigation-niveaux`, `espaces-metier`, `saisies-rapides`, `routes`, `mes-validations`, `pneus`, `stocks-magasin`, `voyages`, `postes`, `rapports` | 45 verts sur 45 |
 | Suite E2E complète (`E2E_PORT=5545 E2E_OUT_DIR=dist-e2e-s3`) | 281 tests : 256 verts, 23 sautés, 2 en échec : `fiches.spec.ts:163` (saisie FC au gabarit) et `hors-ligne.spec.ts:67` (coquille précachée), les deux échecs déjà constatés sur `origin/main` avant les lots S1 et S2 (documents 02 et 03, section Contrôles) ; même nature d'erreur ici |
 
 Nouveau test E2E : `e2e/saisies-rapides.spec.ts` (8 tests, téléphone
@@ -338,8 +352,20 @@ responsable des opérations).
 ```bash
 MESURE_PARCOURS=1 MESURE_DOSSIER=apres-s3 E2E_PORT=5546 E2E_OUT_DIR=dist-e2e-s3m \
   npx playwright test e2e/mesure-parcours.spec.ts -g "A\. |B\. |C\. |D\. "
+# Formulaires avec un site choisi dans la barre du haut (colonne « site choisi » du tableau 5.3)
+MESURE_SITE_CHOISI=1 MESURE_PARCOURS=1 MESURE_DOSSIER=apres-s3 E2E_PORT=5546 E2E_OUT_DIR=dist-e2e-s3m \
+  npx playwright test e2e/mesure-parcours.spec.ts -g "D\. "
 node docs/simplification/donnees/scripts/comparer-s3.mjs
 ```
+
+Méthode du bloc D complétée par ce lot : un champ d'un bloc replié (« Plus
+d'options ») n'est pas compté à l'ouverture, il est compté à part
+(`champs_replies`). Aucun formulaire de l'audit n'avait de champ dans un bloc
+replié (vérifié sur `origin/main` : aucun `<details>` dans ces formulaires),
+la référence n'est donc pas changée. Le jeu de mesure a deux sites et aucun
+site choisi : le site n'y est pas prérempli ; la colonne « site choisi »
+montre l'effet quand le site est choisi en haut de l'écran (ou, en
+production, quand un seul site existe).
 
 ## 9. Décision proposée D-262
 
@@ -376,7 +402,13 @@ opérations rapides, formulaires intelligents et téléphone.**
    `cible-telephone`), sans changer le bureau ; Mon travail ne déplie à
    l'arrivée que « À faire maintenant » ; les saisies rapides gardent leur
    action principale fixée en bas, au pouce.
-5. Aucune migration, aucun droit, rôle, licence ni matrice modifié ; la
+5. **Menu.** « Saisies rapides » entre au niveau 1 des rôles de terrain ;
+   « Pneus sur le terrain » (niveau 1 du responsable de flotte, au menu pour
+   tous les comptes qui lisent la flotte) et « Magasin sur le terrain »
+   (niveau 1 du logisticien) aussi, à la demande de la session mobile. Le
+   niveau 1 reste de 4 à 8 écrans par rôle ; ce qui en sort reste au
+   niveau 2.
+6. Aucune migration, aucun droit, rôle, licence ni matrice modifié ; la
    navigation par niveaux (D-260) et le vocabulaire (D-261) sont repris.
 
 Points pour le propriétaire : la saisie directe des pleins et des pointages

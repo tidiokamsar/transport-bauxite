@@ -1,6 +1,6 @@
 {
   "methode": "mesure (execute) : front reel construit, API simulee, compte admin, fenetre 375 x 812 ; champs comptes dans le formulaire affiche a l'ouverture (les champs conditionnels non affiches ne sont pas comptes) ; fiches : gabarit reel lu dans la base rejouee (gabarits-fiches.json), nombre de lignes propose par l'ecran a l'ouverture",
-  "mesure_le": "2026-11-29T20:45:54.520Z",
+  "mesure_le": "2026-11-29T21:10:07.621Z",
   "source_gabarits": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 197 passent, 0 echouent ; depot : 197 fichiers de migration, dernier 20270114090000_previsions_optimisation.sql, commit 05c6cbc ; vue public.v_fiches_gabarits",
   "formulaires": [
     {
@@ -635,25 +635,29 @@
       "rendu": true,
       "titre": "Déclarer un chargement",
       "conteneur": "zone de contenu",
-      "champs": 1,
+      "champs": 5,
       "champs_replies": 0,
       "obligatoires": 0,
-      "facultatifs": 1,
+      "facultatifs": 5,
       "desactives": 0,
-      "preremplis": 0,
+      "preremplis": 3,
       "listes": 0,
-      "texte": 1,
+      "texte": 4,
       "cases": 0,
-      "fichiers": 0,
-      "hauteur_en_ecrans": 0.9,
-      "cibles_sous_44": 3,
-      "cibles_sous_40": 2,
-      "interactifs": 4,
+      "fichiers": 1,
+      "hauteur_en_ecrans": 1.9,
+      "cibles_sous_44": 7,
+      "cibles_sous_40": 3,
+      "interactifs": 10,
       "zones_a_defilement_horizontal": 0,
       "plus_grand_defilement": 1,
       "lignes_de_grille": 0,
       "libelles": [
-        "Immatriculation du camion"
+        "Fichier à joindre",
+        "Arrivé au chargement [prérempli]",
+        "Début du chargement [prérempli]",
+        "Fin du chargement [prérempli]",
+        "Observation (facultatif)"
       ]
     },
     {

@@ -1181,9 +1181,9 @@ const FORMULAIRES: DefFormulaire[] = [
   { nom: 'Déclarer un problème', adresse: '/operations/evenements/nouveau' },
   { nom: 'Signaler une panne à l\'atelier', adresse: '/maintenance/demandes/nouveau' },
   // Lot S3 (D-262 proposee) : saisies rapides, ouvertes depuis la fiche du camion (camion dans l'adresse).
-  { nom: 'Déclarer un chargement (saisie rapide)', adresse: '/saisie-rapide/chargement?camion=v1', contenu: true, capture: 'saisie-chargement' },
-  { nom: 'Relevé kilométrique (saisie rapide)', adresse: '/saisie-rapide/releve-km?camion=v1', contenu: true, capture: 'saisie-releve-km' },
-  { nom: 'Signaler une panne (saisie rapide)', adresse: '/saisie-rapide/panne?camion=v1', contenu: true, capture: 'saisie-panne' },
+  { nom: 'Déclarer un chargement (saisie rapide)', adresse: '/saisie-rapide/chargement?camion=v1', contenu: true, capture: 'saisie-chargement', acces: async (page) => { await expect(page.locator('[data-voyage="t4"]')).toBeVisible({ timeout: 30_000 }); } },
+  { nom: 'Relevé kilométrique (saisie rapide)', adresse: '/saisie-rapide/releve-km?camion=v1', contenu: true, capture: 'saisie-releve-km', acces: async (page) => { await expect(page.getByLabel('Compteur (km) *')).toBeVisible({ timeout: 30_000 }); } },
+  { nom: 'Signaler une panne (saisie rapide)', adresse: '/saisie-rapide/panne?camion=v1', contenu: true, capture: 'saisie-panne', acces: async (page) => { await expect(page.getByLabel('Ce que vous constatez *')).toBeVisible({ timeout: 30_000 }); } },
   { nom: 'Ouvrir un poste', adresse: '/operations/postes/nouveau' },
   { nom: 'Coût', adresse: '/finance/couts/nouveau' },
   { nom: 'Facture Neemba', adresse: '/finance/factures-neemba/nouveau' },
