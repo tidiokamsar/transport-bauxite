@@ -3,10 +3,12 @@ import { AlertTriangle, ArrowRight, Inbox, Plus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
-import { libelleRole } from '../../routes/niveaux';
+import { libelleRole, quotidienDuRole } from '../../routes/niveaux';
 import { compter, type Compte } from './compteurs';
 import { SECTIONS, indicateursVisibles, type Indicateur, type SectionId } from './sections';
-import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
+import { Provenance, Puce, SansDonnees } from '../ui/Panneau';
+import { PanneauRepliable } from '../ui/PanneauRepliable';
+import { BoutonsSaisieRapide } from '../OperationsRapides/BoutonsSaisieRapide';
 import { routeListe, routeNouveau } from '../ui/routeur';
 import { libelleAge, lienAction, teinteAge, type ElementValidation } from '../Notifications/validations';
 import { routeDeVue } from '../../routes/catalogue';
@@ -26,6 +28,9 @@ import { EspacesMetier } from './EspacesMetier';
 // « En cours », « Terminé aujourd'hui » et « À surveiller » (compteurs exacts
 // avec le lien de leur ecran, sections.ts). Aucun compteur invente : un
 // compteur illisible affiche « - » et son motif.
+// Lot S3 (D-262 proposee) : saisies rapides en tete pour les roles de
+// terrain (ceux qui ont « Saisies rapides » au niveau 1 du menu) ; sur
+// telephone, seule « À faire maintenant » est depliee a l'arrivee.
 
 /** Actions rapides : creation en pleine page, affichee seulement avec le droit d'ecriture du module. */
 const ACTIONS_RAPIDES: { vue: string; module: string; libelle: string }[] = [
@@ -46,7 +51,7 @@ const PLAFOND = 8;
 const quand = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'date inconnue');
 
 const Lien = ({ vers, children, libelle }: { vers: string; children: ReactNode; libelle?: string }) => (
-  <a href={vers} aria-label={libelle} className="inline-flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs font-medium text-texte-2 hover:bg-surface-2">{children}</a>
+  <a href={vers} aria-label={libelle} className="inline-flex min-h-11 items-center gap-1 rounded border border-bordure-forte px-3 py-1 text-xs font-medium md:min-h-0 md:px-2 text-texte-2 hover:bg-surface-2">{children}</a>
 );
 
 /** Une ligne de compteur : nombre exact (ou « - » avec le motif) et lien vers l'ecran. */
@@ -138,10 +143,12 @@ export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }
         </p>
       </div>
 
+      {quotidienDuRole(profile?.role).includes('saisies-rapides') && <BoutonsSaisieRapide />}
+
       <EspacesMetier validations={validations === null || erreurValidations ? null : validations.length} />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <Panneau titre={`À faire maintenant (${validations?.length ?? 0})`} action={canAccessModule('mes-validations') && <Lien vers={routeListe('mes-validations')}>Tout voir <ArrowRight className="h-3 w-3" /></Lien>}>
+        <PanneauRepliable ouvert titre={`À faire maintenant (${validations?.length ?? 0})`} action={canAccessModule('mes-validations') && <Lien vers={routeListe('mes-validations')}>Tout voir <ArrowRight className="h-3 w-3" /></Lien>}>
           {erreurValidations && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurValidations}</p>}
           {validations === null ? <p role="status">Chargement…</p> : plusAnciens.length === 0 ? <SansDonnees message="Rien n'attend votre décision" /> : (
             <ul className="divide-y divide-bordure text-sm">
@@ -155,23 +162,23 @@ export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }
                       <span className="block text-xs text-texte-3">{e.categorie} · depuis le {quand(e.depuis)} <Puce teinte={teinteAge(e.age_heures)}>{libelleAge(e.age_heures)}</Puce></span>
                     </span>
                     {lien ? <Lien vers={lien} libelle={libelle}>Ouvrir</Lien>
-                      : <button type="button" onClick={() => onAllerA(e.ecran)} aria-label={libelle} className="rounded border border-bordure-forte px-2 py-1 text-xs">Ouvrir l'écran</button>}
+                      : <button type="button" onClick={() => onAllerA(e.ecran)} aria-label={libelle} className="min-h-11 rounded border border-bordure-forte px-3 py-1 text-xs md:min-h-0 md:px-2">Ouvrir l'écran</button>}
                   </li>
                 );
               })}
             </ul>
           )}
           <Provenance source="mes_validations (droits, périmètre de site et séparation des tâches appliqués par le serveur), lecture seule" heure={heure} />
-        </Panneau>
+        </PanneauRepliable>
 
         {SECTIONS.filter((x) => x.id !== 'surveiller').map((x) => (
-          <Panneau key={x.id} titre={x.titre}>
+          <PanneauRepliable key={x.id} titre={x.titre}>
             <ListeIndicateurs section={x.id} indicateurs={indicateurs} comptes={comptes} />
             <Provenance source={SOURCE_INDICATEURS} heure={heureIndicateurs} />
-          </Panneau>
+          </PanneauRepliable>
         ))}
 
-        <Panneau titre="À surveiller" action={voitAlertes && <Lien vers={routeListe('alerts')}>Centre des décisions <ArrowRight className="h-3 w-3" /></Lien>}>
+        <PanneauRepliable titre="À surveiller" action={voitAlertes && <Lien vers={routeListe('alerts')}>Centre des décisions <ArrowRight className="h-3 w-3" /></Lien>}>
           <ListeIndicateurs section="surveiller" indicateurs={indicateurs} comptes={comptes} />
           <Provenance source={SOURCE_INDICATEURS} heure={heureIndicateurs} />
         {voitAlertes && (
@@ -191,19 +198,19 @@ export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }
             <Provenance source={`alerts (statuts active et prise en compte, ${PLAFOND} plus récentes), calculées par actualiser_alertes`} heure={heure} />
           </div>
         )}
-        </Panneau>
+        </PanneauRepliable>
       </div>
 
       {actions.length > 0 && (
-        <Panneau titre="Actions rapides" action={canAccessModule('quick-actions') && <Lien vers={routeListe('quick-actions')}>Toutes les actions <ArrowRight className="h-3 w-3" /></Lien>}>
+        <PanneauRepliable titre="Actions rapides" action={canAccessModule('quick-actions') && <Lien vers={routeListe('quick-actions')}>Toutes les actions <ArrowRight className="h-3 w-3" /></Lien>}>
           <div className="flex flex-wrap gap-2">
             {actions.map((a) => (
-              <a key={a.vue} href={routeNouveau(a.vue)} className="inline-flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium text-texte-2 shadow-sm hover:bg-surface-2">
+              <a key={a.vue} href={routeNouveau(a.vue)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium text-texte-2 shadow-sm hover:bg-surface-2">
                 <Plus className="h-4 w-4" aria-hidden="true" />{a.libelle}
               </a>
             ))}
           </div>
-        </Panneau>
+        </PanneauRepliable>
       )}
 
       {canAccessModule('mon-poste') && (

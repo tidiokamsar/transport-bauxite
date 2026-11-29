@@ -165,13 +165,13 @@ export const ListePieces = ({
                     <span className="ml-auto flex gap-1">
                       {e !== 'inachevee' && (
                         <button onClick={() => telecharger(p)} disabled={occupe} aria-label={`Télécharger ${p.nom}`}
-                          className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs disabled:opacity-50">
+                          className="cible-telephone flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs disabled:opacity-50">
                           <Download className="h-3 w-3" /> Télécharger
                         </button>
                       )}
                       {peutDeposer && e !== 'annulee' && annulation?.id !== p.id && (
                         <button onClick={() => setAnnulation({ id: p.id, motif: '' })} disabled={occupe} aria-label={`Annuler ${p.nom}`}
-                          className="rounded border border-bordure-forte px-2 py-1 text-xs text-danger-texte disabled:opacity-50">
+                          className="cible-telephone rounded border border-bordure-forte px-2 py-1 text-xs text-danger-texte disabled:opacity-50">
                           Annuler
                         </button>
                       )}
@@ -201,10 +201,10 @@ export const ListePieces = ({
           <label className="grow text-xs text-texte-2">Fichier à joindre
             <input ref={champFichier} type="file" accept={accepte(objetType)} disabled={occupe}
               onChange={(ev) => choisir(ev.target.files?.[0] ?? null)}
-              className="mt-1 block w-full text-sm" />
+              className="cible-telephone mt-1 block w-full text-sm" />
           </label>
           <button onClick={deposer} disabled={occupe || !fichier}
-            className="flex items-center gap-1 rounded-lg bg-action px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
+            className="cible-telephone flex items-center gap-1 rounded-lg bg-action px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
             <Upload className="h-3 w-3" /> Joindre
           </button>
         </div>
@@ -260,7 +260,7 @@ export const BoutonPieces = ({
   return (
     <>
       <button onClick={() => setOuvert(true)} aria-label={`Pièces ${titre}`}
-        className="flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs">
+        className="cible-telephone flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs">
         <Paperclip className="h-3 w-3" /> Pièces
       </button>
       {ouvert && <AttachmentModal objetType={objetType} objetId={objetId} titre={titre} peutDeposer={peutDeposer} onFermer={() => setOuvert(false)} />}

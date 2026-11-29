@@ -5,6 +5,9 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
 import { ReferentielVide } from '../ui/Panneau';
 import { useSaisie } from '../ui/pages';
+import { PlusDOptions } from '../ui/PlusDOptions';
+import { usePreremplir } from '../ui/contexteSaisie';
+import { valeurUnique } from '../../lib/contexteSaisie';
 import { poserAnnonce, routeDetail, routeListe } from '../ui/routeur';
 import { BASES, VUE_RECONCILIATION, bornesMoisCalendaires } from './facturation';
 import { erreursOuvertureReconciliation } from './reconciliation';
@@ -28,7 +31,11 @@ export const FormulaireReconciliation = () => {
   const [contrats, setContrats] = useState<{ id: string; reference: string; contrepartie: string }[] | null>(null);
   const [sites, setSites] = useState<{ id: string; name: string }[]>([]);
   const [erreurChargement, setErreurChargement] = useState('');
-  const { valeurs: f, poser, modifie } = useSaisie({ contrat: '', mois: moisPrecedent(), base: '', tolerance: '', depart: '', arrivee: '' });
+  const saisie = useSaisie({ contrat: '', mois: moisPrecedent(), base: '', tolerance: '', depart: '', arrivee: '' });
+  const { valeurs: f, poser, modifie } = saisie;
+  // Lot S3 (D-262 proposee) : seul contrat client et seule base admise preremplis ; trajet replie quand il est facultatif.
+  const basesAdmises = Object.keys(BASES).filter((k) => k === 'recu').map((id) => ({ id }));
+  usePreremplir(saisie, contrats ? { contrat: valeurUnique(contrats), base: valeurUnique(basesAdmises) } : null);
 
   useEffect(() => {
     Promise.all([
@@ -85,6 +92,7 @@ export const FormulaireReconciliation = () => {
         </ChampPage>
       </SectionFormulaire>
       <SectionFormulaire titre={borne ? 'Trajet (au moins un de vos sites autorisés)' : 'Trajet (facultatif)'}>
+        <PlusDOptions nombre={borne ? undefined : 2} ouvert={borne} libelle="Limiter à un trajet">
         <ChampPage libelle="Site de départ">
           <select value={f.depart} onChange={(e) => poser('depart', e.target.value)} className={CHAMP_FENETRE}>
             <option value="">Tous</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -95,6 +103,7 @@ export const FormulaireReconciliation = () => {
             <option value="">Tous</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </ChampPage>
+        </PlusDOptions>
       </SectionFormulaire>
     </PageFormulaire>
   );

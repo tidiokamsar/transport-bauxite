@@ -156,7 +156,7 @@ const useEcranEtroit = () => {
 };
 
 const BOUTON_OUTIL = classesBouton('secondaire');
-const CHAMP_OUTIL = 'min-h-10 rounded-md border border-bordure-forte bg-surface text-sm text-texte shadow-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20';
+const CHAMP_OUTIL = 'cible-tactile rounded-md border border-bordure-forte bg-surface text-sm text-texte shadow-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20';
 const BOUTON_PAGE = classesBouton('secondaire', 'sm');
 const INTERACTIF = 'button, a, input, select, textarea, label, summary';
 
@@ -335,7 +335,7 @@ export const PageListe = <T,>({
                   <fieldset key={f.id} className="space-y-1">
                     <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-texte-2">{f.libelle} (l'un ou l'autre)</legend>
                     {f.options.map((o) => (
-                      <label key={o.valeur} className="flex items-center gap-2 text-texte">
+                      <label key={o.valeur} className="cible-telephone flex items-center gap-2 text-texte">
                         <input type="checkbox" checked={valeursFiltre(etat.filtres[f.id]).includes(o.valeur)}
                           onChange={() => changer({ filtres: { ...etat.filtres, [f.id]: basculerValeur(etat.filtres[f.id], o.valeur) } })} />
                         {o.libelle}
@@ -352,7 +352,7 @@ export const PageListe = <T,>({
             <fieldset className="absolute right-0 z-20 mt-1 w-56 space-y-1 rounded-lg border border-bordure bg-surface p-3 text-sm shadow-flottant">
               <legend className="sr-only">Colonnes affichées</legend>
               {colonnes.map((c, i) => (
-                <label key={c.id} className="flex items-center gap-2 text-texte">
+                <label key={c.id} className="cible-telephone flex items-center gap-2 text-texte">
                   <input type="checkbox" checked={!masquees.has(c.id)} disabled={i === 0} onChange={() => basculerColonne(c.id)} />
                   {c.libelle}
                 </label>
@@ -381,7 +381,7 @@ export const PageListe = <T,>({
               <li key={`${f.id}-${v}`}>
                 <button type="button" onClick={() => changer({ filtres: { ...etat.filtres, [f.id]: basculerValeur(etat.filtres[f.id], v) } })}
                   aria-label={`Retirer le filtre ${f.libelle} : ${libelleValeur(f, v)}`}
-                  className="inline-flex items-center gap-1 rounded-full border border-bordure-forte bg-surface-2 px-2.5 py-1 text-xs font-medium text-texte-2 hover:bg-action-doux hover:text-texte">
+                  className="cible-telephone inline-flex items-center gap-1 rounded-full border border-bordure-forte bg-surface-2 px-2.5 py-1 text-xs font-medium text-texte-2 hover:bg-action-doux hover:text-texte">
                   {f.libelle} : {libelleValeur(f, v)} <X className="h-3 w-3" aria-hidden="true" />
                 </button>
               </li>
@@ -413,9 +413,9 @@ export const PageListe = <T,>({
                 <li key={id} className="rounded-lg border border-bordure bg-surface p-3 text-sm shadow-carte">
                   <div className="flex items-start gap-2">
                     {selectionVisible && (
-                      <input type="checkbox" className="mt-1 h-5 w-5" aria-label={`Sélectionner ${libelleOuverture(l)}`} checked={selection.has(id)} onChange={() => basculer(l)} />
+                      <label className="cible-telephone -m-2 shrink-0 justify-center"><input type="checkbox" className="h-5 w-5" aria-label={`Sélectionner ${libelleOuverture(l)}`} checked={selection.has(id)} onChange={() => basculer(l)} /></label>
                     )}
-                    <button type="button" onClick={() => ouvrirLigne(l)} aria-label={libelleOuverture(l)} className="min-w-0 flex-1 break-words text-left font-semibold text-lien hover:underline">
+                    <button type="button" onClick={() => ouvrirLigne(l)} aria-label={libelleOuverture(l)} className="cible-telephone min-w-0 flex-1 break-words text-left font-semibold text-lien hover:underline">
                       {premiere ? (premiere.rendu ? premiere.rendu(l) : (premiere.valeur(l) ?? '—')) : libelleOuverture(l)}
                     </button>
                   </div>
@@ -489,7 +489,7 @@ export const PageListe = <T,>({
           <nav aria-label="Pagination" className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-texte-2">
             <span className="tabular-nums">{page.debut.toLocaleString('fr-FR')} à {page.fin.toLocaleString('fr-FR')} sur {total.toLocaleString('fr-FR')}</span>
             <div className="flex flex-wrap items-center gap-2">
-              <select value={etat.taille} aria-label="Lignes par page" onChange={(e) => changer({ taille: Number(e.target.value) })} className={`${CHAMP_OUTIL} min-h-8 px-2 py-1`}>
+              <select value={etat.taille} aria-label="Lignes par page" onChange={(e) => changer({ taille: Number(e.target.value) })} className={`${CHAMP_OUTIL} px-2 py-1`}>
                 {TAILLES_PAGE.map((t) => <option key={t} value={t}>{t} par page</option>)}
               </select>
               <button type="button" disabled={page.page <= 1} onClick={() => changer({ page: page.page - 1 }, true)} className={BOUTON_PAGE}>Précédente</button>

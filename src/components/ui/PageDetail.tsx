@@ -66,7 +66,7 @@ export const PageDetail = ({
   const choisir = (id: string) => naviguer({ vue, mode: 'detail', id: route.id ?? '', requete: id === onglets[0]?.id ? {} : { onglet: id } }, { remplacer: true });
 
   const retour = (
-    <button type="button" onClick={() => naviguer(routeListe(vue))} className="inline-flex min-h-8 items-center gap-1 rounded-md text-sm font-medium text-texte-2 hover:text-texte">
+    <button type="button" onClick={() => naviguer(routeListe(vue))} className="cible-tactile-sm inline-flex items-center gap-1 rounded-md text-sm font-medium text-texte-2 hover:text-texte">
       <ArrowLeft className="h-4 w-4" /> Retour à la liste
     </button>
   );
@@ -108,7 +108,7 @@ export const PageDetail = ({
         {onglets.map((o) => (
           <button key={o.id} type="button" role="tab" aria-selected={o.id === actif?.id} aria-controls={`onglet-${o.id}`} id={`tab-${o.id}`}
             onClick={() => choisir(o.id)}
-            className={`inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${o.id === actif?.id ? 'bg-surface text-texte shadow-carte ring-1 ring-bordure' : 'text-texte-3 hover:bg-surface/70 hover:text-texte'}`}>
+            className={`cible-tactile inline-flex shrink-0 items-center whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${o.id === actif?.id ? 'bg-surface text-texte shadow-carte ring-1 ring-bordure' : 'text-texte-3 hover:bg-surface/70 hover:text-texte'}`}>
             {o.libelle}{o.compte != null && <span className="ml-1.5 rounded-full bg-fond px-1.5 text-xs tabular-nums text-texte-2">{o.compte}</span>}
           </button>
         ))}

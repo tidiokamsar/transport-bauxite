@@ -70,6 +70,16 @@ export const ROUTES: DefRoute[] = [
   // Lot S1 (D-260 proposee) : liste complete des ecrans autorises, ouverte par
   // le lien « Tous les modules » du menu (navigation par niveaux, niveaux.ts).
   d('tous-les-modules', '/tous-les-modules', 'accueil', 'Tous les modules', 'connecte', { horsMenu: 'cache' }),
+  // Lot S3 (D-262 proposee) : saisies rapides du terrain, un ecran court par
+  // operation (niveau 1 des roles de terrain, Mon travail, fiche du camion).
+  // Droit de lecture du module de la saisie ; l'ecriture reste au serveur.
+  d('saisies-rapides', '/saisie-rapide', 'accueil', 'Saisies rapides', 'connecte', { horsMenu: 'cache' }),
+  d('saisie-chargement', '/saisie-rapide/chargement', 'operations', 'Déclarer un chargement', ['trips'], { horsMenu: 'cache', parent: 'saisies-rapides' }),
+  d('saisie-dechargement', '/saisie-rapide/dechargement', 'operations', 'Déclarer un déchargement', ['trips'], { horsMenu: 'cache', parent: 'saisies-rapides' }),
+  d('saisie-releve-km', '/saisie-rapide/releve-km', 'operations', 'Relevé kilométrique rapide', ['trips'], { horsMenu: 'cache', parent: 'saisies-rapides' }),
+  d('saisie-panne', '/saisie-rapide/panne', 'maintenance', 'Signaler une panne', ['maintenance', 'vehicles'], { horsMenu: 'cache', parent: 'saisies-rapides' }),
+  d('saisie-plein', '/saisie-rapide/pleins', 'carburant', 'Enregistrer les pleins du poste', ['fuel'], { horsMenu: 'cache', parent: 'saisies-rapides' }),
+  d('saisie-pointage', '/saisie-rapide/pointage', 'flotte', 'Pointer les heures des engins', ['vehicles'], { horsMenu: 'cache', parent: 'saisies-rapides' }),
   d('introuvable', '/introuvable', 'accueil', 'Page introuvable', 'connecte', { horsMenu: 'cache' }),
   // 2. Pilotage
   d('centre-pilotage', '/pilotage/commandement', 'pilotage', 'Centre de pilotage', ['dashboard']),
@@ -113,7 +123,8 @@ export const ROUTES: DefRoute[] = [
   d('documents', '/flotte/documents', 'flotte', 'Documents', ['vehicles']),
   d('appareils', '/flotte/appareils', 'flotte', 'Appareils', ['vehicles']),
   d('tires', '/flotte/pneus', 'flotte', 'Pneus', ['vehicles']),
-  d('terrain-pneus', '/flotte/pneus-terrain', 'flotte', 'Pneus sur le terrain', ['vehicles'], { horsMenu: 'cache' }),
+  // Lot S3 (demande de la session mobile) : au menu (niveau 1 du chef de parc, niveau 2 sinon).
+  d('terrain-pneus', '/flotte/pneus-terrain', 'flotte', 'Pneus sur le terrain', ['vehicles']),
   // GPS de la tablette (D-147) : entrees remises au menu.
   d('gps-tracking', '/flotte/suivi-gps', 'flotte', 'Suivi GPS', ['gps_tracking']),
   d('fleet-intelligence', '/flotte/intelligence', 'flotte', 'Intelligence flotte', ['gps_tracking']),

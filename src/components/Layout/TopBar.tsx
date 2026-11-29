@@ -161,7 +161,7 @@ export const TopBar = ({
   const jour = reference ? minutes(reference.start_time) < minutes(reference.end_time) : maintenant.getHours() >= 6 && maintenant.getHours() < 18;
   const IconeShift = jour ? Sun : Moon;
   const date = maintenant.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const icone = 'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-texte-2 transition hover:bg-surface-2 hover:text-texte';
+  const icone = 'cible-telephone relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-texte-2 transition hover:bg-surface-2 hover:text-texte';
   const pastille = 'absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold tabular-nums text-white ring-2 ring-surface';
 
   return (
@@ -283,7 +283,7 @@ export const TopBar = ({
 
         <button
           onClick={() => setMenu(menu === 'profil' ? null : 'profil')}
-          className="ml-0.5 flex min-h-10 items-center gap-1.5 rounded-md p-0.5 pr-1 transition hover:bg-surface-2"
+          className="ml-0.5 flex cible-tactile items-center gap-1.5 rounded-md p-0.5 pr-1 transition hover:bg-surface-2"
           aria-label="Menu utilisateur"
           aria-expanded={menu === 'profil'}
         >

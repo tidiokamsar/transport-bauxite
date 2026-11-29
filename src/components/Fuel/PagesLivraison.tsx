@@ -13,6 +13,8 @@ import { SANS_SITE } from '../ui/referentiels';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
 import { useSaisie } from '../ui/pages';
+import { useContexteSaisie, usePreremplir } from '../ui/contexteSaisie';
+import { LIBELLE_ORIGINE, SANS_VALEUR, type ValeurDeduite } from '../../lib/contexteSaisie';
 import { ecrireRoute, poserAnnonce, routeAction, routeDetail, routeListe } from '../ui/routeur';
 import {
   LIBELLE_STATUT_DECISION, LIBELLE_STATUT_FACTURE_CBG, MODULE_LIVRAISONS, VUE_LIVRAISONS, VUE_STOCKS, controleFactureInterdit, erreursFactureCbg,
@@ -162,14 +164,25 @@ export const FormulaireLivraison = () => {
   const peutEcrire = useEcriture();
   const [sites, setSites] = useState<{ id: string; name: string }[] | null>(null);
   const [erreurChargement, setErreurChargement] = useState('');
-  const { valeurs: f, poser, modifie } = useSaisie({ reference: '', date: aujourdhui(), site: '', litres: '', prix: '', devise: '', document: '' });
+  const saisie = useSaisie({ reference: '', date: aujourdhui(), site: '', litres: '', prix: '', devise: '', document: '' });
+  const { valeurs: f, poser, modifie } = saisie;
+  // Lot S3 (D-262 proposee) : site repris du contexte, devise de la derniere livraison enregistree.
+  const contexte = useContexteSaisie();
+  const [devise, setDevise] = useState<ValeurDeduite | null>(null);
 
   useEffect(() => {
     supabase.from('sites').select('id, name').order('name').then(({ data, error }) => {
       setErreurChargement(error ? `Sites indisponibles : ${error.message}` : '');
       setSites((data ?? []) as { id: string; name: string }[]);
     });
+    supabase.from('livraisons_carburant_cbg').select('devise').not('devise', 'is', null).order('date_livraison', { ascending: false }).limit(1)
+      .then(({ data, error }) => {
+        const d = !error ? ((data ?? []) as { devise: string | null }[])[0]?.devise ?? '' : '';
+        setDevise(d && DEVISES_COUT.includes(d) ? { valeur: d, origine: 'derniere' } : SANS_VALEUR);
+      });
   }, []);
+  usePreremplir(saisie, contexte.pret && devise ? { site: contexte.site, devise } : null);
+  const aide = (d: ValeurDeduite | undefined, v: string) => (d?.origine && d.valeur === v ? LIBELLE_ORIGINE[d.origine] : undefined);
 
   const erreurs = [...(!peutEcrire ? ['Droit d\'écriture sur le carburant requis.'] : []), ...erreursLivraison(f)];
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
@@ -203,7 +216,7 @@ export const FormulaireLivraison = () => {
         <ChampPage libelle="Date *">
           <input type="date" value={f.date} onChange={(e) => poser('date', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
-        <ChampPage libelle="Site *">
+        <ChampPage libelle="Site *" aide={aide(contexte.site, f.site)}>
           <select value={f.site} onChange={(e) => poser('site', e.target.value)} className={CHAMP_FENETRE}>
             <option value="">Choisir un site</option>
             {(sites ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -218,7 +231,7 @@ export const FormulaireLivraison = () => {
         <ChampPage libelle="Prix facturé par litre, TTC *">
           <input inputMode="decimal" value={f.prix} onChange={(e) => poser('prix', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
-        <ChampPage libelle="Devise du prix *">
+        <ChampPage libelle="Devise du prix *" aide={aide(devise ?? undefined, f.devise)}>
           <select value={f.devise} onChange={(e) => poser('devise', e.target.value)} className={CHAMP_FENETRE}>
             <option value="">Choisir</option>{DEVISES_COUT.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>

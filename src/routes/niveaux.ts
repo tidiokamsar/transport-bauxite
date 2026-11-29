@@ -50,17 +50,19 @@ export const estRoleConnu = (role: string | null | undefined): role is RoleConnu
  * Niveau 1 : ecrans quotidiens du role, dans l'ordre d'affichage, apres
  * « Mon travail ». Un ecran hors menu (horsMenu: 'cache') peut y figurer :
  * il est alors au menu pour ce role seulement (Mon poste, demandes a
- * l'atelier, carburant sur le terrain).
+ * l'atelier, carburant sur le terrain, saisies rapides du lot S3).
  */
 export const QUOTIDIEN_PAR_ROLE: Record<RoleConnu, string[]> = {
-  admin: ['mes-validations', 'dashboard', 'dispatch', 'trips', 'reconciliation', 'settings'],
+  admin: ['mes-validations', 'saisies-rapides', 'dashboard', 'dispatch', 'trips', 'reconciliation', 'settings'],
   director: ['dashboard', 'centre-pilotage', 'alerts', 'reports', 'tco-analysis', 'invoices', 'mes-validations'],
-  operations_manager: ['planification', 'mon-poste-chef', 'dispatch', 'trips', 'tickets-cbg', 'evenements-terrain', 'vehicles', 'mes-validations'],
-  fleet_manager: ['vehicles', 'immobilisations', 'interventions-loueur', 'maintenance', 'drivers', 'tires', 'documents', 'mes-validations'],
+  operations_manager: ['saisies-rapides', 'planification', 'mon-poste-chef', 'dispatch', 'trips', 'tickets-cbg', 'evenements-terrain', 'mes-validations'],
+  // Lot S3 (demande de la session mobile) : saisies de terrain des pneus et du magasin au niveau 1 ; Mes validations reste
+  // dans la barre du haut, sous « À faire maintenant » de Mon travail et au niveau 2 (Validations et contrôles).
+  fleet_manager: ['saisies-rapides', 'vehicles', 'immobilisations', 'interventions-loueur', 'maintenance', 'drivers', 'tires', 'terrain-pneus'],
   maintenance_chief: ['demandes-atelier', 'maintenance', 'immobilisations', 'interventions-loueur', 'preventive', 'vehicles', 'stock', 'mes-validations'],
-  logistician: ['livraisons-cbg', 'fuel-stocks', 'fuel', 'terrain-carburant', 'stock', 'purchases', 'trips', 'mes-validations'],
+  logistician: ['saisies-rapides', 'livraisons-cbg', 'fuel-stocks', 'fuel', 'terrain-carburant', 'terrain-magasin', 'stock', 'trips'],
   accountant: ['reconciliation', 'tickets-cbg', 'invoices', 'recouvrement', 'paiements', 'factures-neemba', 'costs', 'mes-validations'],
-  driver: ['trips', 'postes', 'kilometrage', 'vehicles', 'mes-validations'],
+  driver: ['trips', 'saisies-rapides', 'postes', 'kilometrage', 'vehicles', 'mes-validations'],
   contract_manager: ['contrats', 'engagements', 'reconciliation', 'invoices', 'factures-neemba', 'evaluation-loueur', 'comites', 'mes-validations'],
 };
 
@@ -75,7 +77,7 @@ export const SUIVI_ET_CONTROLE: GroupeNiveau[] = [
   { id: 'problemes', libelle: 'Problèmes et anomalies', vues: ['evenements-terrain', 'carte-evenements', 'operations-anomalies', 'fuel-anomalies', 'incidents', 'alerts'] },
   { id: 'facturation', libelle: 'Mois à facturer', vues: ['tickets-cbg', 'reconciliation', 'invoices', 'recouvrement', 'factures-neemba', 'paiements'] },
   { id: 'transport', libelle: 'Transport', vues: ['planification', 'postes', 'dispatch', 'trips', 'kilometrage', 'operations-charge', 'operations-messages'] },
-  { id: 'parc', libelle: 'Parc et maintenance', vues: ['vehicles', 'drivers', 'habilitations', 'documents', 'tires', 'gps-tracking', 'immobilisations', 'interventions-loueur', 'maintenance', 'preventive'] },
+  { id: 'parc', libelle: 'Parc et maintenance', vues: ['vehicles', 'drivers', 'habilitations', 'documents', 'tires', 'terrain-pneus', 'gps-tracking', 'immobilisations', 'interventions-loueur', 'maintenance', 'preventive'] },
   { id: 'carburant-stocks', libelle: 'Carburant et stocks', vues: ['fuel', 'livraisons-cbg', 'fuel-stocks', 'fuel-dashboard', 'stock', 'purchases', 'moyens-generaux'] },
   { id: 'contrats', libelle: 'Contrats et coûts', vues: ['contrats', 'engagements', 'comites', 'evaluation-loueur', 'budgets', 'costs'] },
   { id: 'personnel', libelle: 'Personnel', vues: ['hr-employees', 'hr-attendance'] },

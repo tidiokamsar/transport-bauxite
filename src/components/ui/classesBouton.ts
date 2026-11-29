@@ -17,8 +17,8 @@ const VARIANTES: Record<VarianteBouton, string> = {
 };
 
 const TAILLES: Record<TailleBouton, string> = {
-  sm: 'min-h-8 px-3 py-1 text-sm',
-  md: 'min-h-10 px-4 py-2 text-sm',
+  sm: 'cible-tactile-sm px-3 py-1 text-sm',
+  md: 'cible-tactile px-4 py-2 text-sm',
   lg: 'min-h-12 px-5 py-3 text-base',
 };
 

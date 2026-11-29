@@ -98,8 +98,21 @@ const A_QUALIFIER: DefCompteur = {
 };
 // D-240 (lot M7) : demandes d'intervention interne a l'atelier KOGON.
 const DEMANDE_ATELIER: Tuile = {
-  id: 'demande-atelier', libelle: "Signaler une panne à l'atelier", aide: "Demande d'intervention interne (D-240)", vers: routeNouveau('demandes-atelier'), vue: 'demandes-atelier',
+  id: 'demande-atelier', libelle: 'Signaler une panne', aide: "Demande à l'atelier, avec photo, en un écran", vers: routeListe('saisie-panne'), vue: 'saisie-panne',
   compteur: { table: 'demandes_atelier', libelle: "demandes à l'atelier non traitées (visibles par vous)", filtres: [{ op: 'in', col: 'statut', val: ['nouvelle', 'prise_en_charge'] }] },
+};
+// Lot S3 (D-262 proposee) : saisies rapides du terrain, un ecran court chacune.
+const CHARGER: Tuile = {
+  id: 'charger', libelle: 'Déclarer un chargement', aide: 'Arrivée, début et fin du chargement, photo, en un écran', vers: routeListe('saisie-chargement'), vue: 'saisie-chargement', ecriture: 'trips',
+  compteur: { table: 'trips', libelle: 'voyages du jour affectés, à charger', filtres: [{ op: 'aujourdhui', col: 'planned_date' }, { op: 'in', col: 'etat', val: ['ASSIGNED', 'AT_LOADING', 'LOADING'] }], colonneSite: 'departure_site_id' },
+};
+const DECHARGER: Tuile = {
+  id: 'decharger', libelle: 'Déclarer un déchargement', aide: 'Départ, arrivée, déchargement, photo du ticket CBG', vers: routeListe('saisie-dechargement'), vue: 'saisie-dechargement', ecriture: 'trips',
+  compteur: { table: 'trips', libelle: 'camions chargés ou en route, à décharger', filtres: [{ op: 'in', col: 'etat', val: ['LOADED', 'WEIGHED_OUT', 'IN_TRANSIT', 'AT_DESTINATION', 'UNLOADING'] }], colonneSite: 'arrival_site_id' },
+};
+const RELEVE_KM: Tuile = {
+  id: 'km-rapide', libelle: 'Relevé kilométrique', aide: 'Compteur du camion, moment du voyage déduit', vers: routeListe('saisie-releve-km'), vue: 'saisie-releve-km', ecriture: 'trips',
+  sansCompteur: 'Action sans compteur : relevé du compteur d\'un camion, moment déduit de son voyage.',
 };
 const nouveauObjet = (vue: string, objet: string) => ecrireRoute({ vue, mode: 'nouveau', requete: { objet } });
 const SCANNER = 'Action sans compteur : ouvre la caméra pour lire une étiquette QR.';
@@ -163,13 +176,16 @@ export const ESPACES: Espace[] = [
     id: 'production', libelle: 'Production', module: 'trips', tableauDeBord: 'production',
     description: 'Pointeur : poste du jour, rotations, étapes à confirmer, fiches du poste, relevés et tickets.',
     tuiles: [
+      CHARGER,
+      DECHARGER,
+      RELEVE_KM,
       { id: 'postes', libelle: 'Poste du jour', aide: 'Postes ouverts, équipe et consignes', vers: routeListe('postes'), vue: 'postes', compteur: POSTES_DU_JOUR },
       { id: 'rotations', libelle: 'Rotations en cours', aide: 'Voyages entre chargement et déchargement', vers: routeListe('trips'), vue: 'trips',
         compteur: { table: 'trips', libelle: 'rotations en cours', filtres: [{ op: 'in', col: 'etat', val: ETATS_ROTATION_EN_COURS }] } },
       { id: 'etapes', libelle: 'Étapes à confirmer', aide: 'Déclarées par les tablettes (D-213)', vers: routeListe('mes-validations'), vue: 'mes-validations', compteur: ETAPES_A_CONFIRMER },
       { id: 'fr', libelle: 'Saisir une fiche FR', aide: 'Fiche de rotation du poste', vers: routeSaisieFiche('trips'), vue: 'trips', ecriture: 'trips', compteur: fichesASaisir('rotations', 'FR') },
-      { id: 'fp', libelle: 'Saisir une fiche FP', aide: 'Pointage des engins', vers: routeSaisieFiche('vehicles'), vue: 'vehicles', ecriture: 'trips', compteur: fichesASaisir('pointage_engins', 'FP') },
-      { id: 'km', libelle: 'Relevé kilométrique', aide: 'Compteurs des voyages', vers: routeListe('kilometrage'), vue: 'kilometrage', ecriture: 'trips', compteur: fichesASaisir('releve_kilometrique', 'FKM') },
+      { id: 'fp', libelle: 'Saisir une fiche FP', aide: 'Pointage des engins : fiches du jour, numéro déjà rempli', vers: routeListe('saisie-pointage'), vue: 'saisie-pointage', ecriture: 'maintenance', compteur: fichesASaisir('pointage_engins', 'FP') },
+      { id: 'km', libelle: 'Kilométrage des voyages', aide: 'Relevés, distances, fiches hors rotation à saisir', vers: routeListe('kilometrage'), vue: 'kilometrage', ecriture: 'trips', compteur: fichesASaisir('releve_kilometrique', 'FKM') },
       { id: 'ticket', libelle: 'Ticket CBG', aide: 'Relevé de pesée de l\'agent (FCBG)', vers: routeSaisieFiche('tickets-cbg'), vue: 'tickets-cbg', ecriture: 'trips', compteur: fichesASaisir('collecte_tickets', 'FCBG') },
       { id: 'probleme', libelle: 'Déclarer un problème', aide: 'Panne, accident, anomalie (D-216)', vers: routeNouveau('evenements-terrain'), vue: 'evenements-terrain', compteur: A_QUALIFIER },
       DEMANDE_ATELIER,
@@ -219,13 +235,14 @@ export const ESPACES: Espace[] = [
       INTERVENTIONS,
       { id: 'demandes', libelle: "Demandes à l'atelier", aide: 'Pannes signalées par le terrain (D-240)', vers: routeListe('demandes-atelier'), vue: 'demandes-atelier',
         compteur: DEMANDE_ATELIER.compteur },
+      DEMANDE_ATELIER,
     ],
   },
   {
     id: 'carburant', libelle: 'Carburant', module: 'fuel', tableauDeBord: 'carburant',
     description: 'Pompiste : distribution, réception CBG, inventaire de cuve, transfert.',
     tuiles: [
-      { id: 'fc', libelle: 'Distribution (FC)', aide: 'Saisir la fiche de distribution', vers: routeSaisieFiche('fuel'), vue: 'fuel', ecriture: 'fuel', compteur: fichesASaisir('carburant', 'FC') },
+      { id: 'fc', libelle: 'Distribution (FC)', aide: 'Fiches de distribution du jour, numéro déjà rempli', vers: routeListe('saisie-plein'), vue: 'saisie-plein', ecriture: 'fuel', compteur: fichesASaisir('carburant', 'FC') },
       { id: 'reception', libelle: 'Réception CBG', aide: 'Livraison de carburant', vers: routeNouveau('livraisons-cbg'), vue: 'livraisons-cbg', ecriture: 'fuel', compteur: fichesASaisir('livraison_carburant', 'FCL') },
       { id: 'inventaire', libelle: 'Inventaire de cuve', aide: 'Jaugeage (FJC)', vers: nouveauObjet('fuel-stocks', 'inventaire'), vue: 'fuel-stocks', ecriture: 'fuel', compteur: fichesASaisir('inventaire_cuve', 'FJC') },
       { id: 'transfert', libelle: 'Transfert entre cuves', aide: 'Fiche FTC', vers: nouveauObjet('fuel-stocks', 'transfert'), vue: 'fuel-stocks', ecriture: 'fuel', compteur: fichesASaisir('transfert_cuves', 'FTC') },

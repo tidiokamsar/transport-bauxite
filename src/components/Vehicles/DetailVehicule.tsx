@@ -19,6 +19,7 @@ import { routeAction, routeDetail, routeModifier } from '../ui/routeur';
 import { routeEtiquettesEngins } from '../Scan/codesScan';
 import type { Vehicle } from '../../types/vehicle';
 import { TexteErreur } from '../ui/Etats';
+import { BoutonsSaisieRapide } from '../OperationsRapides/BoutonsSaisieRapide';
 import {
   COLONNES_VEHICULE, TYPES_DOCUMENT, TYPES_VEHICULE, VUE_VEHICULES, actionsStatut, etatEcheance, libellePropriete, libelleStatut,
   resumeCoutCarburant, type StatutOperationnel,
@@ -124,6 +125,8 @@ export const DetailVehicule = ({ id }: { id: string }) => {
       onglets={!v ? [] : [
         { id: 'informations', libelle: 'Informations', contenu: (
           <div className="space-y-4">
+            {/* Lot S3 (D-262 proposee) : saisies rapides de ce camion (camion repris dans chaque saisie). */}
+            {!reforme && <BoutonsSaisieRapide camion={id} titre="Saisies rapides pour cet engin" />}
             <Informations groupes={[
               { titre: 'Identification', champs: [['Immatriculation', v.registration], ['Marque et modèle', v.brand_model], ['Type', TYPES_VEHICULE[v.vehicle_type] ?? v.vehicle_type],
                 ['Capacité', `${v.capacity_tonnes} t`], ['Année', v.year], ['Châssis', v.chassis_number],

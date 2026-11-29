@@ -30,6 +30,7 @@ test.use({ trace: 'off' });
 const DONNEES = join(process.cwd(), 'docs', 'simplification', 'donnees');
 const CAPTURES = join(process.cwd(), 'docs', 'simplification', 'captures');
 const DOSSIER = process.env.MESURE_DOSSIER ?? '';
+const SITE_CHOISI = process.env.MESURE_SITE_CHOISI === '1';
 const SORTIE = DOSSIER ? join(DONNEES, DOSSIER) : DONNEES;
 const CAPTURES_SORTIE = DOSSIER ? join(CAPTURES, DOSSIER) : CAPTURES;
 const ecrire = (nom: string, objet: unknown) => {
@@ -497,6 +498,16 @@ const joindre: Etape = { nom: 'Joindre un justificatif au voyage (onglet Documen
   await panneau.getByRole('button', { name: 'Joindre', exact: true }).click();
   await expect(panneau.getByText(/déposée/i).first()).toBeVisible();
 } };
+/** Lot S3 : bouton du bloc « Saisies rapides » de Mon travail (roles de terrain). */
+const saisieRapide = (libelle: RegExp, attendu: RegExp): Etape => ({ nom: `Mon travail : saisie rapide ${libelle.source}`, faire: async (page) => {
+  const lien = page.getByRole('region', { name: 'Saisies rapides' }).getByRole('link', { name: libelle });
+  if (!(await lien.count())) throw new Error(`Aucune saisie rapide ${libelle.source} dans Mon travail pour ce rôle.`);
+  await lien.first().click();
+  await expect(page).toHaveURL(attendu);
+} });
+const TRIPS_COMMUNS = () => jeuCommun().trips;
+/** Voyage charge du camion RC-1002 (releve au depart charge). */
+const VOYAGE_CHARGE = () => voyage('t5', 'VYG-M-005', 'LOADED', { vehicle_id: 'v2', driver_id: 'c2' });
 
 /** Formulaire « Enregistrer une livraison CBG » : seuls les champs obligatoires encore vides sont remplis. */
 const remplirLivraison = async (page: Page) => {
@@ -616,6 +627,123 @@ const PARCOURS: Parcours[] = [
       } },
       ...chargement,
       joindre,
+    ],
+  },
+  // Lot S3 (D-262 proposee) : le meme chargement par la saisie rapide, en un ecran.
+  {
+    id: '2c', scenario: '2. Agent de terrain : choisir un camion, enregistrer un chargement, observation, justificatif', variante: 'depuis Mon travail (saisie rapide Déclarer un chargement, lot S3), sur téléphone',
+    role: 'logistician', ecran: 'telephone',
+    preparer: async (page, jeu) => { await simulerAvancement(page, jeu); await simulerDepotPiece(page); },
+    etapes: [
+      ouvrirAccueil,
+      saisieRapide(/Déclarer un chargement/, /\/saisie-rapide\/chargement/),
+      { nom: 'Choisir le camion (camions affectés à charger) : son voyage du jour est repris', faire: async (page) => {
+        await page.getByRole('list', { name: 'Camions' }).getByRole('button', { name: /RC-1001/ }).click();
+        await expect(page.locator('[data-voyage="t4"]')).toContainText('VYG-M-004');
+      } },
+      { nom: 'Joindre la photo du justificatif (au premier plan de l\'écran)', faire: async (page) => {
+        const bloc = page.getByRole('region', { name: '3. Photo du justificatif' });
+        await bloc.getByLabel('Fichier à joindre').setInputFiles(PDF);
+        await bloc.getByRole('button', { name: 'Joindre', exact: true }).click();
+        await expect(bloc.getByText(/déposée/i).first()).toBeVisible();
+      } },
+      { nom: 'Observation, puis enregistrer les trois étapes (heures préremplies)', faire: async (page) => {
+        const bloc = page.getByRole('region', { name: '4. Heures et observation' });
+        await bloc.getByLabel('Observation (facultatif)').fill('Chargement complet, piste humide (observation de test)');
+        await page.getByRole('button', { name: /Enregistrer le chargement/ }).click();
+        await expect(page.getByRole('status').filter({ hasText: 'Enregistré' })).toBeVisible();
+      } },
+    ],
+  },
+  // Lot S3 : signaler une panne, page d'origine (D-240) puis saisie rapide ; mesure a partir du formulaire ouvert.
+  {
+    id: 'Pa', scenario: 'P. Signaler une panne avec une photo', variante: 'page « Signaler une panne à l\'atelier » (D-240), formulaire ouvert, sur téléphone',
+    role: 'logistician', ecran: 'telephone',
+    preparer: async (page) => { await capturerRpc(page, 'creer_demande_atelier', 'd1'); await simulerDepotPiece(page); },
+    extra: { v_demandes_atelier: [{ id: 'd1', numero: 'DIA-2026-00001', vehicle_id: 'v1', immatriculation: 'RC-1001', site_nom: 'Mine (test)', categorie: 'freinage', gravite: 'elevee',
+      immobilisant: false, description: 'Freins (test)', constate_le: ilYaHeures(0), position_fournie: false, latitude: null, longitude: null, precision_m: null, demande_par: ADMIN,
+      demande_par_nom: 'Compte de mesure', demande_le: ilYaHeures(0), statut: 'nouvelle', pris_en_charge_par_nom: null, pris_en_charge_le: null, ordre_travail_id: null,
+      ordre_travail_numero: null, traite_par_nom: null, traite_le: null, motif: null, version: 1, nb_pieces: 0, evenement_id: null }] },
+    etapes: [
+      { nom: 'Ouvrir le formulaire (camion repris de l\'adresse)', faire: async (page) => {
+        await page.goto('/maintenance/demandes/nouveau?camion=v1');
+        await expect(page.getByRole('form')).toBeVisible({ timeout: 60_000 });
+      } },
+      { nom: 'Catégorie, gravité, description, envoyer', faire: async (page) => {
+        const form = page.getByRole('form');
+        await form.getByLabel('Catégorie *').selectOption('freinage');
+        await form.getByLabel('Gravité *').selectOption('elevee');
+        await form.getByLabel('Description *').fill('Freins qui chauffent dans la descente (test)');
+        await form.getByRole('button', { name: 'Envoyer la demande' }).click();
+        await expect(page).toHaveURL(/\/maintenance\/demandes\/d1/);
+      } },
+      { nom: 'Joindre la photo depuis la fiche de la demande', faire: async (page) => {
+        await page.getByLabel('Fichier à joindre').setInputFiles(PDF);
+        await page.getByRole('button', { name: 'Joindre', exact: true }).click();
+        await expect(page.getByText(/déposée/i).first()).toBeVisible();
+      } },
+    ],
+  },
+  {
+    id: 'Pb', scenario: 'P. Signaler une panne avec une photo', variante: 'saisie rapide « Signaler une panne » (lot S3), écran ouvert, sur téléphone',
+    role: 'logistician', ecran: 'telephone',
+    preparer: async (page) => { await capturerRpc(page, 'creer_demande_atelier', 'd1'); await simulerDepotPiece(page); },
+    etapes: [
+      { nom: 'Ouvrir l\'écran (camion repris de l\'adresse)', faire: async (page) => {
+        await page.goto('/saisie-rapide/panne?camion=v1');
+        await expect(page.locator('[data-camion-choisi="v1"]')).toBeVisible({ timeout: 60_000 });
+      } },
+      { nom: 'Catégorie et gravité en un toucher, description, envoyer', faire: async (page) => {
+        await page.getByRole('button', { name: 'Freinage' }).click();
+        await page.getByRole('button', { name: 'Élevée' }).click();
+        await page.getByLabel('Ce que vous constatez *').fill('Freins qui chauffent dans la descente (test)');
+        await page.getByRole('button', { name: 'Envoyer à l\'atelier' }).click();
+        await expect(page.getByRole('region', { name: '3. Photo de la panne' })).toBeVisible();
+      } },
+      { nom: 'Joindre la photo sur le même écran', faire: async (page) => {
+        const bloc = page.getByRole('region', { name: '3. Photo de la panne' });
+        await bloc.getByLabel('Fichier à joindre').setInputFiles(PDF);
+        await bloc.getByRole('button', { name: 'Joindre', exact: true }).click();
+        await expect(bloc.getByText(/déposée/i).first()).toBeVisible();
+      } },
+    ],
+  },
+  // Lot S3 : releve kilometrique au depart charge, ecran Kilometrage puis saisie rapide.
+  {
+    id: 'Ka', scenario: 'K. Relevé kilométrique au départ chargé', variante: 'menu, écran Kilométrage (relevés du voyage), sur téléphone',
+    role: 'operations_manager', ecran: 'telephone', extra: { trips: [...TRIPS_COMMUNS(), VOYAGE_CHARGE()], v_releves_compteur: [] },
+    preparer: async (page) => { await capturerRpc(page, 'saisir_releve_compteur', 'r1'); await capturerRpc(page, 'dernier_compteur_engin', { valeur: 120000, source: 'fiche', releve_le: null }); },
+    etapes: [
+      ouvrirAccueil,
+      parMenu('Kilométrage', /\/operations\/kilometrage/, true),
+      { nom: 'Ouvrir les relevés du voyage du camion', faire: async (page) => {
+        await page.getByRole('button', { name: 'Relevés VYG-M-005' }).click();
+        await expect(page.getByLabel('Départ chargé compteur')).toBeVisible();
+      } },
+      { nom: 'Compteur et heure réelle du relevé (heure proposée : 08:00 du jour prévu), enregistrer', faire: async (page) => {
+        await page.getByLabel('Départ chargé compteur').fill('120450');
+        await page.getByLabel('Départ chargé heure').fill(`${jour()}T00:05`);
+        await page.getByRole('button', { name: 'Enregistrer' }).first().click();
+        await expect(page.getByText('Relevé enregistré.')).toBeVisible();
+      } },
+    ],
+  },
+  {
+    id: 'Kb', scenario: 'K. Relevé kilométrique au départ chargé', variante: 'depuis Mon travail (saisie rapide Relevé kilométrique, lot S3), sur téléphone',
+    role: 'operations_manager', ecran: 'telephone', extra: { trips: [...TRIPS_COMMUNS(), VOYAGE_CHARGE()], v_releves_compteur: [] },
+    preparer: async (page) => { await capturerRpc(page, 'saisir_releve_compteur', 'r1'); await capturerRpc(page, 'dernier_compteur_engin', { valeur: 120000, source: 'fiche', releve_le: null }); },
+    etapes: [
+      ouvrirAccueil,
+      saisieRapide(/Relevé kilométrique/, /\/saisie-rapide\/releve-km/),
+      { nom: 'Choisir le camion : voyage du jour et moment « départ chargé » déduits', faire: async (page) => {
+        await page.getByRole('list', { name: 'Camions' }).getByRole('button', { name: /RC-1002/ }).click();
+        await expect(page.getByRole('button', { name: 'Départ chargé' })).toHaveAttribute('aria-pressed', 'true');
+      } },
+      { nom: 'Compteur au clavier numérique (heure présente préremplie), enregistrer', faire: async (page) => {
+        await page.getByLabel('Compteur (km) *').fill('120450');
+        await page.getByRole('button', { name: 'Enregistrer le relevé' }).click();
+        await expect(page.getByRole('region', { name: '3. Photo du compteur' })).toBeVisible();
+      } },
     ],
   },
   {
@@ -1052,6 +1180,10 @@ const FORMULAIRES: DefFormulaire[] = [
   { nom: 'Ordre de travail', adresse: '/maintenance/ordres/nouveau' },
   { nom: 'Déclarer un problème', adresse: '/operations/evenements/nouveau' },
   { nom: 'Signaler une panne à l\'atelier', adresse: '/maintenance/demandes/nouveau' },
+  // Lot S3 (D-262 proposee) : saisies rapides, ouvertes depuis la fiche du camion (camion dans l'adresse).
+  { nom: 'Déclarer un chargement (saisie rapide)', adresse: '/saisie-rapide/chargement?camion=v1', contenu: true, capture: 'saisie-chargement', acces: async (page) => { await expect(page.locator('[data-voyage="t4"]')).toBeVisible({ timeout: 30_000 }); } },
+  { nom: 'Relevé kilométrique (saisie rapide)', adresse: '/saisie-rapide/releve-km?camion=v1', contenu: true, capture: 'saisie-releve-km', acces: async (page) => { await expect(page.getByLabel('Compteur (km) *')).toBeVisible({ timeout: 30_000 }); } },
+  { nom: 'Signaler une panne (saisie rapide)', adresse: '/saisie-rapide/panne?camion=v1', contenu: true, capture: 'saisie-panne', acces: async (page) => { await expect(page.getByLabel('Ce que vous constatez *')).toBeVisible({ timeout: 30_000 }); } },
   { nom: 'Ouvrir un poste', adresse: '/operations/postes/nouveau' },
   { nom: 'Coût', adresse: '/finance/couts/nouveau' },
   { nom: 'Facture Neemba', adresse: '/finance/factures-neemba/nouveau' },
@@ -1067,13 +1199,18 @@ const FORMULAIRES: DefFormulaire[] = [
 interface MesureFormulaire {
   conteneur: string; champs: number; obligatoires: number; facultatifs: number; desactives: number; preremplis: number;
   listes: number; texte: number; cases: number; fichiers: number; hauteur_en_ecrans: number; cibles_sous_44: number; cibles_sous_40: number; interactifs: number;
-  zones_a_defilement_horizontal: number; plus_grand_defilement: number; lignes_de_grille: number; libelles: string[];
+  zones_a_defilement_horizontal: number; plus_grand_defilement: number; lignes_de_grille: number; libelles: string[]; champs_replies: number;
 }
 
 const mesurerFormulaire = (page: Page, dansMain: boolean) => page.evaluate((main): MesureFormulaire => {
   const zone = (main ? null : document.querySelector('#contenu-principal form')) ?? document.querySelector('#contenu-principal') ?? document.body;
   const hv = window.innerHeight;
-  const visible = (el: Element) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  // Lot S3 : un champ d'un bloc replie (<details> ferme, « Plus d'options ») n'est pas affiche a
+  // l'ouverture ; Chromium lui donne pourtant une boite (content-visibility). Il est compte a part.
+  // Aucun des formulaires de l'audit n'avait de champ dans un bloc replie : la reference ne change pas.
+  const replie = (el: Element) => { const d = el.parentElement?.closest('details'); return !!d && !d.open && !el.closest('summary'); };
+  const visible = (el: Element) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && !replie(el); };
+  const champsReplies = [...zone.querySelectorAll('input:not([type=hidden]), select, textarea')].filter(replie).length;
   const controles = ([...zone.querySelectorAll('input:not([type=hidden]), select, textarea')] as (HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement)[]).filter(visible);
   // Texte du libelle sans le contenu du champ qu'il englobe (options d'une liste, texte saisi).
   const texteSansChamp = (label: Element | null | undefined) => {
@@ -1100,6 +1237,7 @@ const mesurerFormulaire = (page: Page, dansMain: boolean) => page.evaluate((main
   return {
     conteneur: zone.tagName === 'FORM' ? `form « ${zone.getAttribute('aria-label') ?? ''} »` : 'zone de contenu',
     champs: actifs.length,
+    champs_replies: champsReplies,
     obligatoires: actifs.filter(requis).length,
     facultatifs: actifs.filter((c) => !requis(c)).length,
     desactives: controles.length - actifs.length,
@@ -1130,6 +1268,8 @@ test('D. formulaires rendus sur telephone', async ({ browser }) => {
     }
     const { contexte, page } = await nouvellePage(browser, TELEPHONE);
     await preparerApi(page, jeuDuRole('admin'));
+    // Lot S3 : MESURE_SITE_CHOISI=1 rejoue le bloc avec un site choisi dans la barre du haut (preremplissage du site).
+    if (SITE_CHOISI) await page.addInitScript((site) => { localStorage.setItem('sigtb.site', site); }, SITE_MINE);
     if (f.fiche) await simulerFiche(page, f.fiche.code, f.fiche.numero, f.fiche.extra, f.fiche.generique);
     await page.goto(f.adresse);
     await attendreCalme(page);
@@ -1161,7 +1301,7 @@ test('D. formulaires rendus sur telephone', async ({ browser }) => {
     formulaires.push({ formulaire: f.nom, adresse: new URL(page.url()).pathname, rendu: true, titre, gabarit: f.fiche ? `${f.fiche.code} v${gabarit(f.fiche.code)?.version}` : undefined, ...m });
     await contexte.close().catch(() => undefined);
   }
-  ecrire('mesure-formulaires.json', {
+  ecrire(SITE_CHOISI ? 'mesure-formulaires-site-choisi.json' : 'mesure-formulaires.json', {
     methode: 'mesure (execute) : front reel construit, API simulee, compte admin, fenetre 375 x 812 ; champs comptes dans le formulaire affiche a l\'ouverture (les champs conditionnels non affiches ne sont pas comptes) ; fiches : gabarit reel lu dans la base rejouee (gabarits-fiches.json), nombre de lignes propose par l\'ecran a l\'ouverture',
     mesure_le: new Date().toISOString(), source_gabarits: GABARITS?.source ?? null, formulaires,
   });

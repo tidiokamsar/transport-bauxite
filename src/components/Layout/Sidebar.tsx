@@ -101,7 +101,7 @@ export const Sidebar = ({
           aria-label={rail ? libelle : undefined}
           title={rail ? libelle : undefined}
           data-vue={vue}
-          className={`group relative flex min-h-10 w-full items-center gap-3 rounded-md text-left text-sm transition-colors ${
+          className={`group relative flex cible-tactile w-full items-center gap-3 rounded-md text-left text-sm transition-colors ${
             rail ? 'justify-center px-0 py-2.5' : 'px-3 py-2'
           } ${
             actif
@@ -133,7 +133,7 @@ export const Sidebar = ({
         <div className="border-t border-white/5 pt-2">
           <button type="button" onClick={() => ouvrirDepuisRail(n)} aria-label={`${LIBELLES_NIVEAU[n]} (${nombre[n]} écrans) : déplier le menu`}
             title={`${LIBELLES_NIVEAU[n]} (${nombre[n]} écrans)`}
-            className="relative flex min-h-10 w-full items-center justify-center rounded-md py-2.5 text-menu-texte-2 hover:bg-menu-survol/70 hover:text-white">
+            className="relative flex cible-tactile w-full items-center justify-center rounded-md py-2.5 text-menu-texte-2 hover:bg-menu-survol/70 hover:text-white">
             <Icone className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
             {contientActif && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-menu-accent" aria-hidden="true" />}
           </button>
@@ -147,7 +147,7 @@ export const Sidebar = ({
           onClick={() => basculer(n)}
           aria-expanded={ouvert}
           aria-controls={`niveau-menu-${n}`}
-          className="flex min-h-10 w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-semibold text-menu-texte-2 transition-colors hover:text-menu-texte"
+          className="flex cible-tactile w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-semibold text-menu-texte-2 transition-colors hover:text-menu-texte"
         >
           <Icone className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1 leading-tight">{LIBELLES_NIVEAU[n]}</span>
@@ -169,7 +169,7 @@ export const Sidebar = ({
       aria-current={catalogueActif ? 'page' : undefined}
       aria-label={rail ? 'Tous les modules' : undefined}
       title={rail ? 'Tous les modules' : 'Liste complète des écrans autorisés, avec un filtre'}
-      className={`flex min-h-10 w-full items-center gap-3 rounded-md text-left text-sm transition-colors ${rail ? 'justify-center px-0 py-2.5' : 'px-3 py-2'} ${
+      className={`flex cible-tactile w-full items-center gap-3 rounded-md text-left text-sm transition-colors ${rail ? 'justify-center px-0 py-2.5' : 'px-3 py-2'} ${
         catalogueActif ? 'bg-menu-survol font-semibold text-white' : 'text-menu-texte-2 hover:bg-menu-survol/70 hover:text-white'
       }`}
     >
@@ -198,7 +198,7 @@ export const Sidebar = ({
           <button
             type="button"
             onClick={onFermer}
-            className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-menu-texte hover:bg-menu-survol lg:hidden"
+            className="cible-telephone ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-menu-texte hover:bg-menu-survol lg:hidden"
             aria-label="Fermer le menu"
           >
             <X className="h-5 w-5" />
@@ -209,12 +209,12 @@ export const Sidebar = ({
           <button
             type="button"
             onClick={() => { onFermer?.(); onRecherche?.(); }}
-            className="flex min-h-10 w-full items-center gap-3 rounded-md bg-white/5 px-3 py-2 text-sm text-menu-texte transition hover:bg-menu-survol"
+            className="flex cible-tactile w-full items-center gap-3 rounded-md bg-white/5 px-3 py-2 text-sm text-menu-texte transition hover:bg-menu-survol"
           >
             <Search className="h-4 w-4 text-menu-accent" aria-hidden="true" />
             <span className="flex-1 text-left">Rechercher...</span>
           </button>
-          <label className="flex min-h-10 items-center gap-2 rounded-md bg-white/5 px-3 sm:hidden">
+          <label className="flex cible-tactile items-center gap-2 rounded-md bg-white/5 px-3 sm:hidden">
             <MapPin className="h-4 w-4 shrink-0 text-menu-accent" aria-hidden="true" />
             <span className="sr-only">Site</span>
             <select

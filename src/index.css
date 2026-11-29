@@ -261,6 +261,23 @@
   .texte-relief {
     text-shadow: 0 2px 12px rgba(20, 8, 4, 0.45);
   }
+
+  /* Cibles tactiles (lot S3 du mandat de simplification, D-262 proposee ;
+     audit : 87 % des cibles sous 44 px sur telephone). Hauteur minimale des
+     boutons, champs, onglets et puces des composants communs : 44 px sur
+     telephone (moins de 768 px), inchangee au-dela (40 px, 32 px en petite
+     taille). Couche « components » : une classe utilitaire posee par un
+     ecran (min-h-[48px] des saisies de terrain) reste prioritaire. */
+  .cible-tactile { min-height: 2.5rem; }
+  .cible-tactile-sm { min-height: 2rem; }
+  /* .cible-telephone : agrandie sur telephone seulement (liens d'action,
+     puces, boutons de ligne), sans effet au-dela de 768 px. */
+  @media (max-width: 767px) {
+    .cible-tactile,
+    .cible-tactile-sm { min-height: 2.75rem; }
+    .cible-telephone { min-height: 2.75rem; min-width: 2.75rem; }
+    label.cible-telephone { display: flex; align-items: center; }
+  }
 }
 
 /* Impression des fiches terrain (D-028) : seule la zone d'impression sort,

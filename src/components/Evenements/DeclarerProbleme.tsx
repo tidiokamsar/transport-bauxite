@@ -6,7 +6,7 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
 import { useCopieLecture } from '../ui/horsConnexion';
 import { useSaisie } from '../ui/pages';
-import { poserAnnonce, routeDetail, routeListe } from '../ui/routeur';
+import { poserAnnonce, routeDetail, routeListe, useRoute } from '../ui/routeur';
 import {
   DESCRIPTION_MAX, DESCRIPTION_REQUISE, FONCTION_DECLARATION, TYPES_DECLARABLES, argsDeclaration, erreursDeclaration, heureLocale,
   type SaisieDeclaration,
@@ -28,7 +28,9 @@ const MODULE = 'Exploitation';
 export const DeclarerProbleme = ({ vue }: { vue: string }) => {
   // Identifiant de la declaration, fixe pour ce formulaire : un renvoi ne cree pas de doublon.
   const [clientId] = useState(() => crypto.randomUUID());
-  const initial = useMemo<SaisieDeclaration>(() => ({ type: '', vehicle_id: '', survenu_le: heureLocale(Date.now()), description: '' }), []);
+  // Lot S3 (D-262 proposee) : camion repris du contexte (fiche du camion, voyage : ?camion=).
+  const camionContexte = useRoute().requete.camion ?? '';
+  const initial = useMemo<SaisieDeclaration>(() => ({ type: '', vehicle_id: camionContexte, survenu_le: heureLocale(Date.now()), description: '' }), [camionContexte]);
   const { valeurs, poser, modifie } = useSaisie(initial);
   const [camions, setCamions] = useState<Camion[] | null>(null);
   const [erreurCamions, setErreurCamions] = useState('');

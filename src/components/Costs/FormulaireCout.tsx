@@ -4,7 +4,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
 import { useSaisie } from '../ui/pages';
-import { poserAnnonce, routeDetail, routeListe } from '../ui/routeur';
+import { poserAnnonce, routeDetail, routeListe, useRoute } from '../ui/routeur';
+import { PlusDOptions } from '../ui/PlusDOptions';
+import { useContexteSaisie, usePreremplir } from '../ui/contexteSaisie';
 import { DEVISES_COUT, MODES_COUT, MODULE_COUTS, SAISIE_COUT_VIDE, VUE_COUTS, erreursDepense } from './couts';
 
 // Nouvelle depense en pleine page (D-058, D-090) par enregistrer_cout. Pas
@@ -22,7 +24,14 @@ export const FormulaireCout = () => {
   const [pieces, setPieces] = useState<PieceReprise[]>([]);
   const [erreurPieces, setErreurPieces] = useState('');
   const [erreurChargement, setErreurChargement] = useState('');
-  const { valeurs: f, poser, modifie } = useSaisie({ ...SAISIE_COUT_VIDE, date: aujourdhui() });
+  // Lot S3 (D-262 proposee) : engin repris du contexte (?camion=), site du contexte ;
+  // piece et reglement replies sous « Plus d'options ».
+  const camion = useRoute().requete.camion ?? '';
+  const saisie = useSaisie({ ...SAISIE_COUT_VIDE, date: aujourdhui(), vehicule: camion });
+  const { valeurs: f, poser, modifie } = saisie;
+  const contexte = useContexteSaisie();
+  usePreremplir(saisie, refs && contexte.pret
+    ? { site: refs.sites.some((s) => s.id === contexte.site.valeur) ? contexte.site : { valeur: '', origine: null } } : null);
 
   useEffect(() => {
     Promise.all([
@@ -109,6 +118,7 @@ export const FormulaireCout = () => {
         </ChampPage>
       </SectionFormulaire>
       <SectionFormulaire titre="Pièce et règlement">
+        <PlusDOptions nombre={4} ouvert={Boolean(f.reference || f.mode || f.piece || f.notes)}>
         <ChampPage libelle="Référence de la pièce">
           <input value={f.reference} onChange={(e) => poser('reference', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
@@ -125,6 +135,7 @@ export const FormulaireCout = () => {
         <ChampPage libelle="Notes">
           <input value={f.notes} onChange={(e) => poser('notes', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
+        </PlusDOptions>
       </SectionFormulaire>
     </PageFormulaire>
   );
