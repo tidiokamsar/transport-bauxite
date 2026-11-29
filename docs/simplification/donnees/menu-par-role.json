@@ -1,0 +1,2464 @@
+{
+  "methode": "compte dans le code (statique) : catalogue des routes + matrice role x module extraite d'une base rejouee",
+  "genere_le": "2026-11-29T06:10:28.512Z",
+  "source_matrice": "base rejouee dans un conteneur jetable : 56 migrations appliquees sur 192 (0 echec), derniere 20261120120000_archive_tables_sans_politique.sql, commit 88bed97 ; table public.role_permissions et enum public.user_role",
+  "menu": {
+    "sections": 11,
+    "entrees_au_menu": 72,
+    "routes_declarees": 97,
+    "routes_hors_menu": 25,
+    "routes_hors_menu_par_motif": {
+      "cache": 21,
+      "non-repris": 2,
+      "plus-tard": 2
+    },
+    "par_section": [
+      {
+        "section": "Accueil",
+        "entrees": 4,
+        "detail": [
+          {
+            "vue": "mon-travail",
+            "libelle": "Mon travail",
+            "chemin": "/mon-travail",
+            "droit": "connecte"
+          },
+          {
+            "vue": "dashboard",
+            "libelle": "Tableau de bord",
+            "chemin": "/tableau-de-bord",
+            "droit": "connecte"
+          },
+          {
+            "vue": "mes-validations",
+            "libelle": "Mes validations",
+            "chemin": "/validations",
+            "droit": [
+              "dashboard"
+            ]
+          },
+          {
+            "vue": "ma-licence",
+            "libelle": "Ma licence",
+            "chemin": "/ma-licence",
+            "droit": "connecte"
+          }
+        ]
+      },
+      {
+        "section": "Pilotage",
+        "entrees": 7,
+        "detail": [
+          {
+            "vue": "centre-pilotage",
+            "libelle": "Centre de pilotage",
+            "chemin": "/pilotage/commandement",
+            "droit": [
+              "dashboard"
+            ]
+          },
+          {
+            "vue": "alerts",
+            "libelle": "Centre des décisions",
+            "chemin": "/pilotage/controle",
+            "droit": [
+              "reports"
+            ]
+          },
+          {
+            "vue": "reports",
+            "libelle": "Rapports",
+            "chemin": "/pilotage/rapports",
+            "droit": [
+              "reports"
+            ]
+          },
+          {
+            "vue": "fleet-health",
+            "libelle": "Analyses de la flotte",
+            "chemin": "/pilotage/analyses/flotte",
+            "droit": [
+              "reports"
+            ]
+          },
+          {
+            "vue": "tco-analysis",
+            "libelle": "Coût par engin",
+            "chemin": "/pilotage/analyses/cout-tonne",
+            "droit": [
+              "reports"
+            ]
+          },
+          {
+            "vue": "cycles",
+            "libelle": "Cycles et files d'attente",
+            "chemin": "/pilotage/cycles",
+            "droit": [
+              "trips"
+            ]
+          },
+          {
+            "vue": "jumeau-numerique",
+            "libelle": "Jumeau numérique",
+            "chemin": "/pilotage/jumeau",
+            "droit": [
+              "trips",
+              "gps_tracking"
+            ]
+          }
+        ]
+      },
+      {
+        "section": "Opérations",
+        "entrees": 12,
+        "detail": [
+          {
+            "vue": "planification",
+            "libelle": "Planification",
+            "chemin": "/operations/planification",
+            "droit": [
+              "planning"
+            ]
+          },
+          {
+            "vue": "postes",
+            "libelle": "Postes de travail",
+            "chemin": "/operations/postes",
+            "droit": [
+              "trips"
+            ]
+          },
+          {
+            "vue": "dispatch",
+            "libelle": "Dispatch",
+            "chemin": "/operations/dispatch",
+            "droit": [
+              "trips"
+            ]
+          },
+          {
+            "vue": "trips",
+            "libelle": "Voyages & Rotations",
+            "chemin": "/operations/voyages",
+            "droit": [
+              "trips"
+            ]
+          },
+          {
+            "vue": "kilometrage",
+            "libelle": "Kilométrage",
+            "chemin": "/operations/kilometrage",
+            "droit": [
+              "trips"
+            ]
+          },
+          {
+            "vue": "tickets-cbg",
+            "libelle": "Pesée CBG",
+            "chemin": "/operations/pesee",
+            "droit": [
+              "trips"
+            ]
+          },
+          {
+            "vue": "evenements-terrain",
+            "libelle": "Événements terrain",
+            "chemin": "/operations/evenements",
+            "droit": [
+              "trips",
+              "maintenance",
+              "gps_tracking"
+            ]
+          },
+          {
+            "vue": "operations-anomalies",
+            "libelle": "Anomalies et écarts",
+            "chemin": "/operations/anomalies",
+            "droit": [
+              "trips",
+              "invoices"
+            ]
+          },
+          {
+            "vue": "operations-journal",
+            "libelle": "Journal des événements",
+            "chemin": "/operations/journal",
+            "droit": [
+              "trips"
+            ]
+          },
+          {
+            "vue": "operations-controles",
+            "libelle": "Contrôles et clôtures",
+            "chemin": "/operations/controles",
+            "droit": [
+              "trips"
+            ]
+          },
+          {
+            "vue": "operations-charge",
+            "libelle": "Charge par rotation",
+            "chemin": "/operations/charge",
+            "droit": [
+              "trips"
+            ]
+          },
+          {
+            "vue": "operations-messages",
+            "libelle": "Messages des chauffeurs",
+            "chemin": "/operations/messages",
+            "droit": [
+              "trips"
+            ]
+          }
+        ]
+      },
+      {
+        "section": "Flotte",
+        "entrees": 10,
+        "detail": [
+          {
+            "vue": "vehicles",
+            "libelle": "Véhicules et engins",
+            "chemin": "/flotte/engins",
+            "droit": [
+              "vehicles"
+            ]
+          },
+          {
+            "vue": "drivers",
+            "libelle": "Chauffeurs",
+            "chemin": "/flotte/chauffeurs",
+            "droit": [
+              "drivers"
+            ]
+          },
+          {
+            "vue": "habilitations",
+            "libelle": "Habilitations chauffeurs",
+            "chemin": "/flotte/habilitations",
+            "droit": [
+              "drivers"
+            ]
+          },
+          {
+            "vue": "documents",
+            "libelle": "Documents",
+            "chemin": "/flotte/documents",
+            "droit": [
+              "vehicles"
+            ]
+          },
+          {
+            "vue": "appareils",
+            "libelle": "Appareils",
+            "chemin": "/flotte/appareils",
+            "droit": [
+              "vehicles"
+            ]
+          },
+          {
+            "vue": "tires",
+            "libelle": "Pneus",
+            "chemin": "/flotte/pneus",
+            "droit": [
+              "vehicles"
+            ]
+          },
+          {
+            "vue": "gps-tracking",
+            "libelle": "Suivi GPS",
+            "chemin": "/flotte/suivi-gps",
+            "droit": [
+              "gps_tracking"
+            ]
+          },
+          {
+            "vue": "fleet-intelligence",
+            "libelle": "Intelligence flotte",
+            "chemin": "/flotte/intelligence",
+            "droit": [
+              "gps_tracking"
+            ]
+          },
+          {
+            "vue": "route-history",
+            "libelle": "Historique des trajets",
+            "chemin": "/flotte/historique-trajets",
+            "droit": [
+              "gps_tracking"
+            ]
+          },
+          {
+            "vue": "geofencing",
+            "libelle": "Géorepérage",
+            "chemin": "/flotte/georeperage",
+            "droit": [
+              "gps_tracking"
+            ]
+          }
+        ]
+      },
+      {
+        "section": "Maintenance",
+        "entrees": 4,
+        "detail": [
+          {
+            "vue": "immobilisations",
+            "libelle": "Immobilisations",
+            "chemin": "/maintenance/immobilisations",
+            "droit": [
+              "maintenance"
+            ]
+          },
+          {
+            "vue": "interventions-loueur",
+            "libelle": "Interventions Neemba",
+            "chemin": "/maintenance/interventions",
+            "droit": [
+              "maintenance"
+            ]
+          },
+          {
+            "vue": "maintenance",
+            "libelle": "Ordres de travail",
+            "chemin": "/maintenance/ordres",
+            "droit": [
+              "maintenance"
+            ]
+          },
+          {
+            "vue": "preventive",
+            "libelle": "Préventif",
+            "chemin": "/maintenance/preventif",
+            "droit": [
+              "maintenance"
+            ]
+          }
+        ]
+      },
+      {
+        "section": "Carburant",
+        "entrees": 5,
+        "detail": [
+          {
+            "vue": "fuel",
+            "libelle": "Distribution aux engins",
+            "chemin": "/carburant/distribution",
+            "droit": [
+              "fuel"
+            ]
+          },
+          {
+            "vue": "livraisons-cbg",
+            "libelle": "Livraisons et factures CBG",
+            "chemin": "/carburant/livraisons",
+            "droit": [
+              "fuel"
+            ]
+          },
+          {
+            "vue": "fuel-stocks",
+            "libelle": "Réceptions, cuves et inventaires",
+            "chemin": "/carburant/cuves",
+            "droit": [
+              "fuel"
+            ]
+          },
+          {
+            "vue": "fuel-dashboard",
+            "libelle": "Analyse carburant",
+            "chemin": "/carburant/analyse",
+            "droit": [
+              "fuel"
+            ]
+          },
+          {
+            "vue": "fuel-anomalies",
+            "libelle": "Anomalies",
+            "chemin": "/carburant/anomalies",
+            "droit": [
+              "fuel"
+            ]
+          }
+        ]
+      },
+      {
+        "section": "Achats et stocks",
+        "entrees": 4,
+        "detail": [
+          {
+            "vue": "stock",
+            "libelle": "Stocks",
+            "chemin": "/achats/stocks",
+            "droit": [
+              "stock"
+            ]
+          },
+          {
+            "vue": "purchases",
+            "libelle": "Achats",
+            "chemin": "/achats/commandes",
+            "droit": [
+              "purchases"
+            ]
+          },
+          {
+            "vue": "suppliers",
+            "libelle": "Fournisseurs",
+            "chemin": "/achats/fournisseurs",
+            "droit": [
+              "purchases"
+            ]
+          },
+          {
+            "vue": "moyens-generaux",
+            "libelle": "Moyens généraux et patrimoine",
+            "chemin": "/achats/moyens-generaux",
+            "droit": [
+              "stock"
+            ]
+          }
+        ]
+      },
+      {
+        "section": "Contrats et finance",
+        "entrees": 11,
+        "detail": [
+          {
+            "vue": "contrats",
+            "libelle": "Dossier contractuel",
+            "chemin": "/finance/contrats",
+            "droit": [
+              "contracts"
+            ]
+          },
+          {
+            "vue": "engagements",
+            "libelle": "Engagements et rapport",
+            "chemin": "/finance/engagements",
+            "droit": [
+              "contracts"
+            ]
+          },
+          {
+            "vue": "comites",
+            "libelle": "Comités de contrat",
+            "chemin": "/finance/comites",
+            "droit": [
+              "contracts"
+            ]
+          },
+          {
+            "vue": "reconciliation",
+            "libelle": "Réconciliation mensuelle",
+            "chemin": "/finance/rapprochements",
+            "droit": [
+              "invoices"
+            ]
+          },
+          {
+            "vue": "invoices",
+            "libelle": "Facturation",
+            "chemin": "/finance/factures",
+            "droit": [
+              "invoices"
+            ]
+          },
+          {
+            "vue": "recouvrement",
+            "libelle": "Recouvrement",
+            "chemin": "/finance/recouvrement",
+            "droit": [
+              "invoices"
+            ]
+          },
+          {
+            "vue": "factures-neemba",
+            "libelle": "Contrôle factures Neemba",
+            "chemin": "/finance/factures-neemba",
+            "droit": [
+              "contracts"
+            ]
+          },
+          {
+            "vue": "evaluation-loueur",
+            "libelle": "Évaluation Neemba",
+            "chemin": "/finance/evaluation-neemba",
+            "droit": [
+              "contracts"
+            ]
+          },
+          {
+            "vue": "paiements",
+            "libelle": "Paiements fournisseurs",
+            "chemin": "/finance/paiements",
+            "droit": [
+              "invoices"
+            ]
+          },
+          {
+            "vue": "budgets",
+            "libelle": "Budgets et comptabilité",
+            "chemin": "/finance/budgets",
+            "droit": [
+              "costs",
+              "invoices",
+              "reports",
+              "contracts"
+            ]
+          },
+          {
+            "vue": "costs",
+            "libelle": "Coûts",
+            "chemin": "/finance/couts",
+            "droit": [
+              "costs"
+            ]
+          }
+        ]
+      },
+      {
+        "section": "RH et HSE",
+        "entrees": 5,
+        "detail": [
+          {
+            "vue": "hr-employees",
+            "libelle": "Employés",
+            "chemin": "/rh-hse/employes",
+            "droit": [
+              "hr"
+            ]
+          },
+          {
+            "vue": "hr-attendance",
+            "libelle": "Présences",
+            "chemin": "/rh-hse/presences",
+            "droit": [
+              "hr"
+            ]
+          },
+          {
+            "vue": "controles-depart",
+            "libelle": "Contrôles avant départ",
+            "chemin": "/rh-hse/controles-depart",
+            "droit": [
+              "trips"
+            ]
+          },
+          {
+            "vue": "incidents",
+            "libelle": "Incidents",
+            "chemin": "/rh-hse/incidents",
+            "droit": [
+              "reports"
+            ]
+          },
+          {
+            "vue": "hse-prevention",
+            "libelle": "Prévention HSE",
+            "chemin": "/rh-hse/prevention",
+            "droit": [
+              "trips"
+            ]
+          }
+        ]
+      },
+      {
+        "section": "Administration",
+        "entrees": 7,
+        "detail": [
+          {
+            "vue": "settings",
+            "libelle": "Paramètres",
+            "chemin": "/admin/parametres",
+            "droit": [
+              "settings"
+            ]
+          },
+          {
+            "vue": "sites",
+            "libelle": "Sites",
+            "chemin": "/admin/sites",
+            "droit": [
+              "settings"
+            ]
+          },
+          {
+            "vue": "shifts",
+            "libelle": "Shifts",
+            "chemin": "/admin/shifts",
+            "droit": [
+              "settings",
+              "planning",
+              "trips"
+            ]
+          },
+          {
+            "vue": "infrastructures",
+            "libelle": "Infrastructures et fermetures",
+            "chemin": "/admin/infrastructures",
+            "droit": [
+              "trips"
+            ]
+          },
+          {
+            "vue": "plans-site",
+            "libelle": "Plans de site",
+            "chemin": "/admin/plans",
+            "droit": [
+              "settings",
+              "trips"
+            ]
+          },
+          {
+            "vue": "delais",
+            "libelle": "Délais des fiches",
+            "chemin": "/admin/delais",
+            "droit": [
+              "settings"
+            ]
+          },
+          {
+            "vue": "versions-application",
+            "libelle": "Versions minimales d'application",
+            "chemin": "/admin/versions-application",
+            "droit": [
+              "settings"
+            ]
+          }
+        ]
+      },
+      {
+        "section": "Publisher Center",
+        "entrees": 3,
+        "detail": [
+          {
+            "vue": "editeur-licences",
+            "libelle": "Licences",
+            "chemin": "/editeur/licences",
+            "droit": [
+              "editeur"
+            ]
+          },
+          {
+            "vue": "editeur-catalogue",
+            "libelle": "Catalogue",
+            "chemin": "/editeur/catalogue",
+            "droit": [
+              "editeur"
+            ]
+          },
+          {
+            "vue": "editeur-support",
+            "libelle": "Support et versions",
+            "chemin": "/editeur/support",
+            "droit": [
+              "editeur"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "roles": [
+    "admin",
+    "director",
+    "operations_manager",
+    "fleet_manager",
+    "maintenance_chief",
+    "logistician",
+    "accountant",
+    "driver",
+    "contract_manager"
+  ],
+  "modules": [
+    "ai_analytics",
+    "client_portal",
+    "contracts",
+    "costs",
+    "dashboard",
+    "drivers",
+    "esg",
+    "fuel",
+    "geofencing",
+    "gps_tracking",
+    "hr",
+    "invoices",
+    "iot",
+    "maintenance",
+    "planning",
+    "purchases",
+    "reports",
+    "settings",
+    "stock",
+    "trips",
+    "vehicles"
+  ],
+  "par_role": {
+    "admin": {
+      "sections_visibles": 11,
+      "entrees_menu_visibles": 72,
+      "routes_accessibles_total": 97,
+      "modules_lus": 21,
+      "modules_ecrits": 21,
+      "mon_travail": {
+        "espaces": 6,
+        "tuiles_total": 31,
+        "actions_rapides": 8,
+        "detail_espaces": [
+          {
+            "espace": "Production",
+            "tuiles": [
+              "Poste du jour",
+              "Rotations en cours",
+              "Étapes à confirmer",
+              "Saisir une fiche FR",
+              "Saisir une fiche FP",
+              "Relevé kilométrique",
+              "Ticket CBG",
+              "Déclarer un problème"
+            ]
+          },
+          {
+            "espace": "Chef de poste",
+            "tuiles": [
+              "Vue du poste",
+              "Présences (FPR)",
+              "Fiches à contrôler",
+              "Mes validations",
+              "Étapes à confirmer",
+              "Clôture du poste (FCS)",
+              "Consignes aux chauffeurs"
+            ]
+          },
+          {
+            "espace": "Carburant",
+            "tuiles": [
+              "Distribution (FC)",
+              "Réception CBG",
+              "Inventaire de cuve",
+              "Transfert entre cuves"
+            ]
+          },
+          {
+            "espace": "Magasin",
+            "tuiles": [
+              "Scanner un article",
+              "Sortie de stock",
+              "Réception",
+              "Inventaire",
+              "Demande d'approvisionnement"
+            ]
+          },
+          {
+            "espace": "Pneus",
+            "tuiles": [
+              "Scanner un pneu",
+              "Inspection (FPN)",
+              "Déclarer un dommage"
+            ]
+          },
+          {
+            "espace": "Maintenance",
+            "tuiles": [
+              "Immobilisations ouvertes",
+              "Interventions Neemba",
+              "Ordres de travail",
+              "Remise en service (FRET)"
+            ]
+          }
+        ],
+        "detail_actions_rapides": [
+          "Ouvrir un poste",
+          "Créer un ordre de travail",
+          "Enregistrer une livraison de carburant",
+          "Préparer une réconciliation",
+          "Saisir une facture Neemba",
+          "Créer un bon de commande",
+          "Ajouter un engin",
+          "Ajouter un chauffeur"
+        ]
+      },
+      "detail_menu": [
+        {
+          "section": "Accueil",
+          "entrees": [
+            "Mon travail",
+            "Tableau de bord",
+            "Mes validations",
+            "Ma licence"
+          ]
+        },
+        {
+          "section": "Pilotage",
+          "entrees": [
+            "Centre de pilotage",
+            "Centre des décisions",
+            "Rapports",
+            "Analyses de la flotte",
+            "Coût par engin",
+            "Cycles et files d'attente",
+            "Jumeau numérique"
+          ]
+        },
+        {
+          "section": "Opérations",
+          "entrees": [
+            "Planification",
+            "Postes de travail",
+            "Dispatch",
+            "Voyages & Rotations",
+            "Kilométrage",
+            "Pesée CBG",
+            "Événements terrain",
+            "Anomalies et écarts",
+            "Journal des événements",
+            "Contrôles et clôtures",
+            "Charge par rotation",
+            "Messages des chauffeurs"
+          ]
+        },
+        {
+          "section": "Flotte",
+          "entrees": [
+            "Véhicules et engins",
+            "Chauffeurs",
+            "Habilitations chauffeurs",
+            "Documents",
+            "Appareils",
+            "Pneus",
+            "Suivi GPS",
+            "Intelligence flotte",
+            "Historique des trajets",
+            "Géorepérage"
+          ]
+        },
+        {
+          "section": "Maintenance",
+          "entrees": [
+            "Immobilisations",
+            "Interventions Neemba",
+            "Ordres de travail",
+            "Préventif"
+          ]
+        },
+        {
+          "section": "Carburant",
+          "entrees": [
+            "Distribution aux engins",
+            "Livraisons et factures CBG",
+            "Réceptions, cuves et inventaires",
+            "Analyse carburant",
+            "Anomalies"
+          ]
+        },
+        {
+          "section": "Achats et stocks",
+          "entrees": [
+            "Stocks",
+            "Achats",
+            "Fournisseurs",
+            "Moyens généraux et patrimoine"
+          ]
+        },
+        {
+          "section": "Contrats et finance",
+          "entrees": [
+            "Dossier contractuel",
+            "Engagements et rapport",
+            "Comités de contrat",
+            "Réconciliation mensuelle",
+            "Facturation",
+            "Recouvrement",
+            "Contrôle factures Neemba",
+            "Évaluation Neemba",
+            "Paiements fournisseurs",
+            "Budgets et comptabilité",
+            "Coûts"
+          ]
+        },
+        {
+          "section": "RH et HSE",
+          "entrees": [
+            "Employés",
+            "Présences",
+            "Contrôles avant départ",
+            "Incidents",
+            "Prévention HSE"
+          ]
+        },
+        {
+          "section": "Administration",
+          "entrees": [
+            "Paramètres",
+            "Sites",
+            "Shifts",
+            "Infrastructures et fermetures",
+            "Plans de site",
+            "Délais des fiches",
+            "Versions minimales d'application"
+          ]
+        },
+        {
+          "section": "Publisher Center",
+          "entrees": [
+            "Licences",
+            "Catalogue",
+            "Support et versions"
+          ]
+        }
+      ]
+    },
+    "director": {
+      "sections_visibles": 10,
+      "entrees_menu_visibles": 69,
+      "routes_accessibles_total": 94,
+      "modules_lus": 21,
+      "modules_ecrits": 20,
+      "mon_travail": {
+        "espaces": 6,
+        "tuiles_total": 31,
+        "actions_rapides": 7,
+        "detail_espaces": [
+          {
+            "espace": "Production",
+            "tuiles": [
+              "Poste du jour",
+              "Rotations en cours",
+              "Étapes à confirmer",
+              "Saisir une fiche FR",
+              "Saisir une fiche FP",
+              "Relevé kilométrique",
+              "Ticket CBG",
+              "Déclarer un problème"
+            ]
+          },
+          {
+            "espace": "Chef de poste",
+            "tuiles": [
+              "Vue du poste",
+              "Présences (FPR)",
+              "Fiches à contrôler",
+              "Mes validations",
+              "Étapes à confirmer",
+              "Clôture du poste (FCS)",
+              "Consignes aux chauffeurs"
+            ]
+          },
+          {
+            "espace": "Carburant",
+            "tuiles": [
+              "Distribution (FC)",
+              "Réception CBG",
+              "Inventaire de cuve",
+              "Transfert entre cuves"
+            ]
+          },
+          {
+            "espace": "Magasin",
+            "tuiles": [
+              "Scanner un article",
+              "Sortie de stock",
+              "Réception",
+              "Inventaire",
+              "Demande d'approvisionnement"
+            ]
+          },
+          {
+            "espace": "Pneus",
+            "tuiles": [
+              "Scanner un pneu",
+              "Inspection (FPN)",
+              "Déclarer un dommage"
+            ]
+          },
+          {
+            "espace": "Maintenance",
+            "tuiles": [
+              "Immobilisations ouvertes",
+              "Interventions Neemba",
+              "Ordres de travail",
+              "Remise en service (FRET)"
+            ]
+          }
+        ],
+        "detail_actions_rapides": [
+          "Ouvrir un poste",
+          "Créer un ordre de travail",
+          "Enregistrer une livraison de carburant",
+          "Préparer une réconciliation",
+          "Créer un bon de commande",
+          "Ajouter un engin",
+          "Ajouter un chauffeur"
+        ]
+      },
+      "detail_menu": [
+        {
+          "section": "Accueil",
+          "entrees": [
+            "Mon travail",
+            "Tableau de bord",
+            "Mes validations",
+            "Ma licence"
+          ]
+        },
+        {
+          "section": "Pilotage",
+          "entrees": [
+            "Centre de pilotage",
+            "Centre des décisions",
+            "Rapports",
+            "Analyses de la flotte",
+            "Coût par engin",
+            "Cycles et files d'attente",
+            "Jumeau numérique"
+          ]
+        },
+        {
+          "section": "Opérations",
+          "entrees": [
+            "Planification",
+            "Postes de travail",
+            "Dispatch",
+            "Voyages & Rotations",
+            "Kilométrage",
+            "Pesée CBG",
+            "Événements terrain",
+            "Anomalies et écarts",
+            "Journal des événements",
+            "Contrôles et clôtures",
+            "Charge par rotation",
+            "Messages des chauffeurs"
+          ]
+        },
+        {
+          "section": "Flotte",
+          "entrees": [
+            "Véhicules et engins",
+            "Chauffeurs",
+            "Habilitations chauffeurs",
+            "Documents",
+            "Appareils",
+            "Pneus",
+            "Suivi GPS",
+            "Intelligence flotte",
+            "Historique des trajets",
+            "Géorepérage"
+          ]
+        },
+        {
+          "section": "Maintenance",
+          "entrees": [
+            "Immobilisations",
+            "Interventions Neemba",
+            "Ordres de travail",
+            "Préventif"
+          ]
+        },
+        {
+          "section": "Carburant",
+          "entrees": [
+            "Distribution aux engins",
+            "Livraisons et factures CBG",
+            "Réceptions, cuves et inventaires",
+            "Analyse carburant",
+            "Anomalies"
+          ]
+        },
+        {
+          "section": "Achats et stocks",
+          "entrees": [
+            "Stocks",
+            "Achats",
+            "Fournisseurs",
+            "Moyens généraux et patrimoine"
+          ]
+        },
+        {
+          "section": "Contrats et finance",
+          "entrees": [
+            "Dossier contractuel",
+            "Engagements et rapport",
+            "Comités de contrat",
+            "Réconciliation mensuelle",
+            "Facturation",
+            "Recouvrement",
+            "Contrôle factures Neemba",
+            "Évaluation Neemba",
+            "Paiements fournisseurs",
+            "Budgets et comptabilité",
+            "Coûts"
+          ]
+        },
+        {
+          "section": "RH et HSE",
+          "entrees": [
+            "Employés",
+            "Présences",
+            "Contrôles avant départ",
+            "Incidents",
+            "Prévention HSE"
+          ]
+        },
+        {
+          "section": "Administration",
+          "entrees": [
+            "Paramètres",
+            "Sites",
+            "Shifts",
+            "Infrastructures et fermetures",
+            "Plans de site",
+            "Délais des fiches",
+            "Versions minimales d'application"
+          ]
+        }
+      ]
+    },
+    "operations_manager": {
+      "sections_visibles": 10,
+      "entrees_menu_visibles": 51,
+      "routes_accessibles_total": 66,
+      "modules_lus": 14,
+      "modules_ecrits": 6,
+      "mon_travail": {
+        "espaces": 5,
+        "tuiles_total": 19,
+        "actions_rapides": 3,
+        "detail_espaces": [
+          {
+            "espace": "Production",
+            "tuiles": [
+              "Poste du jour",
+              "Rotations en cours",
+              "Étapes à confirmer",
+              "Saisir une fiche FR",
+              "Saisir une fiche FP",
+              "Relevé kilométrique",
+              "Ticket CBG",
+              "Déclarer un problème"
+            ]
+          },
+          {
+            "espace": "Carburant",
+            "tuiles": [
+              "Distribution (FC)",
+              "Réception CBG",
+              "Inventaire de cuve",
+              "Transfert entre cuves"
+            ]
+          },
+          {
+            "espace": "Magasin",
+            "tuiles": [
+              "Scanner un article"
+            ]
+          },
+          {
+            "espace": "Pneus",
+            "tuiles": [
+              "Scanner un pneu",
+              "Déclarer un dommage"
+            ]
+          },
+          {
+            "espace": "Maintenance",
+            "tuiles": [
+              "Immobilisations ouvertes",
+              "Interventions Neemba",
+              "Ordres de travail",
+              "Remise en service (FRET)"
+            ]
+          }
+        ],
+        "detail_actions_rapides": [
+          "Ouvrir un poste",
+          "Créer un ordre de travail",
+          "Enregistrer une livraison de carburant"
+        ]
+      },
+      "detail_menu": [
+        {
+          "section": "Accueil",
+          "entrees": [
+            "Mon travail",
+            "Tableau de bord",
+            "Mes validations",
+            "Ma licence"
+          ]
+        },
+        {
+          "section": "Pilotage",
+          "entrees": [
+            "Centre de pilotage",
+            "Centre des décisions",
+            "Rapports",
+            "Analyses de la flotte",
+            "Coût par engin",
+            "Cycles et files d'attente",
+            "Jumeau numérique"
+          ]
+        },
+        {
+          "section": "Opérations",
+          "entrees": [
+            "Planification",
+            "Postes de travail",
+            "Dispatch",
+            "Voyages & Rotations",
+            "Kilométrage",
+            "Pesée CBG",
+            "Événements terrain",
+            "Anomalies et écarts",
+            "Journal des événements",
+            "Contrôles et clôtures",
+            "Charge par rotation",
+            "Messages des chauffeurs"
+          ]
+        },
+        {
+          "section": "Flotte",
+          "entrees": [
+            "Véhicules et engins",
+            "Chauffeurs",
+            "Habilitations chauffeurs",
+            "Documents",
+            "Appareils",
+            "Pneus",
+            "Suivi GPS",
+            "Intelligence flotte",
+            "Historique des trajets",
+            "Géorepérage"
+          ]
+        },
+        {
+          "section": "Maintenance",
+          "entrees": [
+            "Immobilisations",
+            "Interventions Neemba",
+            "Ordres de travail",
+            "Préventif"
+          ]
+        },
+        {
+          "section": "Carburant",
+          "entrees": [
+            "Distribution aux engins",
+            "Livraisons et factures CBG",
+            "Réceptions, cuves et inventaires",
+            "Analyse carburant",
+            "Anomalies"
+          ]
+        },
+        {
+          "section": "Achats et stocks",
+          "entrees": [
+            "Stocks",
+            "Moyens généraux et patrimoine"
+          ]
+        },
+        {
+          "section": "Contrats et finance",
+          "entrees": [
+            "Budgets et comptabilité"
+          ]
+        },
+        {
+          "section": "RH et HSE",
+          "entrees": [
+            "Contrôles avant départ",
+            "Incidents",
+            "Prévention HSE"
+          ]
+        },
+        {
+          "section": "Administration",
+          "entrees": [
+            "Shifts",
+            "Infrastructures et fermetures",
+            "Plans de site"
+          ]
+        }
+      ]
+    },
+    "fleet_manager": {
+      "sections_visibles": 10,
+      "entrees_menu_visibles": 51,
+      "routes_accessibles_total": 66,
+      "modules_lus": 14,
+      "modules_ecrits": 6,
+      "mon_travail": {
+        "espaces": 5,
+        "tuiles_total": 19,
+        "actions_rapides": 3,
+        "detail_espaces": [
+          {
+            "espace": "Production",
+            "tuiles": [
+              "Poste du jour",
+              "Rotations en cours",
+              "Étapes à confirmer",
+              "Saisir une fiche FR",
+              "Saisir une fiche FP",
+              "Relevé kilométrique",
+              "Ticket CBG",
+              "Déclarer un problème"
+            ]
+          },
+          {
+            "espace": "Carburant",
+            "tuiles": [
+              "Distribution (FC)",
+              "Réception CBG",
+              "Inventaire de cuve",
+              "Transfert entre cuves"
+            ]
+          },
+          {
+            "espace": "Magasin",
+            "tuiles": [
+              "Scanner un article"
+            ]
+          },
+          {
+            "espace": "Pneus",
+            "tuiles": [
+              "Scanner un pneu",
+              "Déclarer un dommage"
+            ]
+          },
+          {
+            "espace": "Maintenance",
+            "tuiles": [
+              "Immobilisations ouvertes",
+              "Interventions Neemba",
+              "Ordres de travail",
+              "Remise en service (FRET)"
+            ]
+          }
+        ],
+        "detail_actions_rapides": [
+          "Ouvrir un poste",
+          "Créer un ordre de travail",
+          "Enregistrer une livraison de carburant"
+        ]
+      },
+      "detail_menu": [
+        {
+          "section": "Accueil",
+          "entrees": [
+            "Mon travail",
+            "Tableau de bord",
+            "Mes validations",
+            "Ma licence"
+          ]
+        },
+        {
+          "section": "Pilotage",
+          "entrees": [
+            "Centre de pilotage",
+            "Centre des décisions",
+            "Rapports",
+            "Analyses de la flotte",
+            "Coût par engin",
+            "Cycles et files d'attente",
+            "Jumeau numérique"
+          ]
+        },
+        {
+          "section": "Opérations",
+          "entrees": [
+            "Planification",
+            "Postes de travail",
+            "Dispatch",
+            "Voyages & Rotations",
+            "Kilométrage",
+            "Pesée CBG",
+            "Événements terrain",
+            "Anomalies et écarts",
+            "Journal des événements",
+            "Contrôles et clôtures",
+            "Charge par rotation",
+            "Messages des chauffeurs"
+          ]
+        },
+        {
+          "section": "Flotte",
+          "entrees": [
+            "Véhicules et engins",
+            "Chauffeurs",
+            "Habilitations chauffeurs",
+            "Documents",
+            "Appareils",
+            "Pneus",
+            "Suivi GPS",
+            "Intelligence flotte",
+            "Historique des trajets",
+            "Géorepérage"
+          ]
+        },
+        {
+          "section": "Maintenance",
+          "entrees": [
+            "Immobilisations",
+            "Interventions Neemba",
+            "Ordres de travail",
+            "Préventif"
+          ]
+        },
+        {
+          "section": "Carburant",
+          "entrees": [
+            "Distribution aux engins",
+            "Livraisons et factures CBG",
+            "Réceptions, cuves et inventaires",
+            "Analyse carburant",
+            "Anomalies"
+          ]
+        },
+        {
+          "section": "Achats et stocks",
+          "entrees": [
+            "Stocks",
+            "Moyens généraux et patrimoine"
+          ]
+        },
+        {
+          "section": "Contrats et finance",
+          "entrees": [
+            "Budgets et comptabilité"
+          ]
+        },
+        {
+          "section": "RH et HSE",
+          "entrees": [
+            "Contrôles avant départ",
+            "Incidents",
+            "Prévention HSE"
+          ]
+        },
+        {
+          "section": "Administration",
+          "entrees": [
+            "Shifts",
+            "Infrastructures et fermetures",
+            "Plans de site"
+          ]
+        }
+      ]
+    },
+    "maintenance_chief": {
+      "sections_visibles": 6,
+      "entrees_menu_visibles": 16,
+      "routes_accessibles_total": 20,
+      "modules_lus": 6,
+      "modules_ecrits": 2,
+      "mon_travail": {
+        "espaces": 3,
+        "tuiles_total": 7,
+        "actions_rapides": 1,
+        "detail_espaces": [
+          {
+            "espace": "Magasin",
+            "tuiles": [
+              "Scanner un article"
+            ]
+          },
+          {
+            "espace": "Pneus",
+            "tuiles": [
+              "Scanner un pneu",
+              "Déclarer un dommage"
+            ]
+          },
+          {
+            "espace": "Maintenance",
+            "tuiles": [
+              "Immobilisations ouvertes",
+              "Interventions Neemba",
+              "Ordres de travail",
+              "Remise en service (FRET)"
+            ]
+          }
+        ],
+        "detail_actions_rapides": [
+          "Créer un ordre de travail"
+        ]
+      },
+      "detail_menu": [
+        {
+          "section": "Accueil",
+          "entrees": [
+            "Mon travail",
+            "Tableau de bord",
+            "Mes validations",
+            "Ma licence"
+          ]
+        },
+        {
+          "section": "Pilotage",
+          "entrees": [
+            "Centre de pilotage"
+          ]
+        },
+        {
+          "section": "Opérations",
+          "entrees": [
+            "Événements terrain"
+          ]
+        },
+        {
+          "section": "Flotte",
+          "entrees": [
+            "Véhicules et engins",
+            "Documents",
+            "Appareils",
+            "Pneus"
+          ]
+        },
+        {
+          "section": "Maintenance",
+          "entrees": [
+            "Immobilisations",
+            "Interventions Neemba",
+            "Ordres de travail",
+            "Préventif"
+          ]
+        },
+        {
+          "section": "Achats et stocks",
+          "entrees": [
+            "Stocks",
+            "Moyens généraux et patrimoine"
+          ]
+        }
+      ]
+    },
+    "logistician": {
+      "sections_visibles": 10,
+      "entrees_menu_visibles": 58,
+      "routes_accessibles_total": 73,
+      "modules_lus": 17,
+      "modules_ecrits": 6,
+      "mon_travail": {
+        "espaces": 5,
+        "tuiles_total": 23,
+        "actions_rapides": 4,
+        "detail_espaces": [
+          {
+            "espace": "Production",
+            "tuiles": [
+              "Poste du jour",
+              "Rotations en cours",
+              "Étapes à confirmer",
+              "Saisir une fiche FR",
+              "Saisir une fiche FP",
+              "Relevé kilométrique",
+              "Ticket CBG",
+              "Déclarer un problème"
+            ]
+          },
+          {
+            "espace": "Carburant",
+            "tuiles": [
+              "Distribution (FC)",
+              "Réception CBG",
+              "Inventaire de cuve",
+              "Transfert entre cuves"
+            ]
+          },
+          {
+            "espace": "Magasin",
+            "tuiles": [
+              "Scanner un article",
+              "Sortie de stock",
+              "Réception",
+              "Inventaire",
+              "Demande d'approvisionnement"
+            ]
+          },
+          {
+            "espace": "Pneus",
+            "tuiles": [
+              "Scanner un pneu",
+              "Déclarer un dommage"
+            ]
+          },
+          {
+            "espace": "Maintenance",
+            "tuiles": [
+              "Immobilisations ouvertes",
+              "Interventions Neemba",
+              "Ordres de travail",
+              "Remise en service (FRET)"
+            ]
+          }
+        ],
+        "detail_actions_rapides": [
+          "Ouvrir un poste",
+          "Créer un ordre de travail",
+          "Enregistrer une livraison de carburant",
+          "Créer un bon de commande"
+        ]
+      },
+      "detail_menu": [
+        {
+          "section": "Accueil",
+          "entrees": [
+            "Mon travail",
+            "Tableau de bord",
+            "Mes validations",
+            "Ma licence"
+          ]
+        },
+        {
+          "section": "Pilotage",
+          "entrees": [
+            "Centre de pilotage",
+            "Centre des décisions",
+            "Rapports",
+            "Analyses de la flotte",
+            "Coût par engin",
+            "Cycles et files d'attente",
+            "Jumeau numérique"
+          ]
+        },
+        {
+          "section": "Opérations",
+          "entrees": [
+            "Planification",
+            "Postes de travail",
+            "Dispatch",
+            "Voyages & Rotations",
+            "Kilométrage",
+            "Pesée CBG",
+            "Événements terrain",
+            "Anomalies et écarts",
+            "Journal des événements",
+            "Contrôles et clôtures",
+            "Charge par rotation",
+            "Messages des chauffeurs"
+          ]
+        },
+        {
+          "section": "Flotte",
+          "entrees": [
+            "Véhicules et engins",
+            "Chauffeurs",
+            "Habilitations chauffeurs",
+            "Documents",
+            "Appareils",
+            "Pneus",
+            "Suivi GPS",
+            "Intelligence flotte",
+            "Historique des trajets",
+            "Géorepérage"
+          ]
+        },
+        {
+          "section": "Maintenance",
+          "entrees": [
+            "Immobilisations",
+            "Interventions Neemba",
+            "Ordres de travail",
+            "Préventif"
+          ]
+        },
+        {
+          "section": "Carburant",
+          "entrees": [
+            "Distribution aux engins",
+            "Livraisons et factures CBG",
+            "Réceptions, cuves et inventaires",
+            "Analyse carburant",
+            "Anomalies"
+          ]
+        },
+        {
+          "section": "Achats et stocks",
+          "entrees": [
+            "Stocks",
+            "Achats",
+            "Fournisseurs",
+            "Moyens généraux et patrimoine"
+          ]
+        },
+        {
+          "section": "Contrats et finance",
+          "entrees": [
+            "Réconciliation mensuelle",
+            "Facturation",
+            "Recouvrement",
+            "Paiements fournisseurs",
+            "Budgets et comptabilité",
+            "Coûts"
+          ]
+        },
+        {
+          "section": "RH et HSE",
+          "entrees": [
+            "Contrôles avant départ",
+            "Incidents",
+            "Prévention HSE"
+          ]
+        },
+        {
+          "section": "Administration",
+          "entrees": [
+            "Shifts",
+            "Infrastructures et fermetures",
+            "Plans de site"
+          ]
+        }
+      ]
+    },
+    "accountant": {
+      "sections_visibles": 10,
+      "entrees_menu_visibles": 61,
+      "routes_accessibles_total": 77,
+      "modules_lus": 17,
+      "modules_ecrits": 5,
+      "mon_travail": {
+        "espaces": 4,
+        "tuiles_total": 11,
+        "actions_rapides": 1,
+        "detail_espaces": [
+          {
+            "espace": "Production",
+            "tuiles": [
+              "Poste du jour",
+              "Rotations en cours",
+              "Étapes à confirmer",
+              "Déclarer un problème"
+            ]
+          },
+          {
+            "espace": "Magasin",
+            "tuiles": [
+              "Scanner un article",
+              "Demande d'approvisionnement"
+            ]
+          },
+          {
+            "espace": "Pneus",
+            "tuiles": [
+              "Scanner un pneu",
+              "Déclarer un dommage"
+            ]
+          },
+          {
+            "espace": "Maintenance",
+            "tuiles": [
+              "Immobilisations ouvertes",
+              "Interventions Neemba",
+              "Ordres de travail"
+            ]
+          }
+        ],
+        "detail_actions_rapides": [
+          "Préparer une réconciliation"
+        ]
+      },
+      "detail_menu": [
+        {
+          "section": "Accueil",
+          "entrees": [
+            "Mon travail",
+            "Tableau de bord",
+            "Mes validations",
+            "Ma licence"
+          ]
+        },
+        {
+          "section": "Pilotage",
+          "entrees": [
+            "Centre de pilotage",
+            "Centre des décisions",
+            "Rapports",
+            "Analyses de la flotte",
+            "Coût par engin",
+            "Cycles et files d'attente",
+            "Jumeau numérique"
+          ]
+        },
+        {
+          "section": "Opérations",
+          "entrees": [
+            "Planification",
+            "Postes de travail",
+            "Dispatch",
+            "Voyages & Rotations",
+            "Kilométrage",
+            "Pesée CBG",
+            "Événements terrain",
+            "Anomalies et écarts",
+            "Journal des événements",
+            "Contrôles et clôtures",
+            "Charge par rotation",
+            "Messages des chauffeurs"
+          ]
+        },
+        {
+          "section": "Flotte",
+          "entrees": [
+            "Véhicules et engins",
+            "Chauffeurs",
+            "Habilitations chauffeurs",
+            "Documents",
+            "Appareils",
+            "Pneus"
+          ]
+        },
+        {
+          "section": "Maintenance",
+          "entrees": [
+            "Immobilisations",
+            "Interventions Neemba",
+            "Ordres de travail",
+            "Préventif"
+          ]
+        },
+        {
+          "section": "Carburant",
+          "entrees": [
+            "Distribution aux engins",
+            "Livraisons et factures CBG",
+            "Réceptions, cuves et inventaires",
+            "Analyse carburant",
+            "Anomalies"
+          ]
+        },
+        {
+          "section": "Achats et stocks",
+          "entrees": [
+            "Stocks",
+            "Achats",
+            "Fournisseurs",
+            "Moyens généraux et patrimoine"
+          ]
+        },
+        {
+          "section": "Contrats et finance",
+          "entrees": [
+            "Dossier contractuel",
+            "Engagements et rapport",
+            "Comités de contrat",
+            "Réconciliation mensuelle",
+            "Facturation",
+            "Recouvrement",
+            "Contrôle factures Neemba",
+            "Évaluation Neemba",
+            "Paiements fournisseurs",
+            "Budgets et comptabilité",
+            "Coûts"
+          ]
+        },
+        {
+          "section": "RH et HSE",
+          "entrees": [
+            "Employés",
+            "Présences",
+            "Contrôles avant départ",
+            "Incidents",
+            "Prévention HSE"
+          ]
+        },
+        {
+          "section": "Administration",
+          "entrees": [
+            "Shifts",
+            "Infrastructures et fermetures",
+            "Plans de site"
+          ]
+        }
+      ]
+    },
+    "driver": {
+      "sections_visibles": 8,
+      "entrees_menu_visibles": 37,
+      "routes_accessibles_total": 50,
+      "modules_lus": 6,
+      "modules_ecrits": 0,
+      "mon_travail": {
+        "espaces": 3,
+        "tuiles_total": 9,
+        "actions_rapides": 0,
+        "detail_espaces": [
+          {
+            "espace": "Production",
+            "tuiles": [
+              "Poste du jour",
+              "Rotations en cours",
+              "Étapes à confirmer",
+              "Déclarer un problème"
+            ]
+          },
+          {
+            "espace": "Pneus",
+            "tuiles": [
+              "Scanner un pneu",
+              "Déclarer un dommage"
+            ]
+          },
+          {
+            "espace": "Maintenance",
+            "tuiles": [
+              "Immobilisations ouvertes",
+              "Interventions Neemba",
+              "Ordres de travail"
+            ]
+          }
+        ],
+        "detail_actions_rapides": []
+      },
+      "detail_menu": [
+        {
+          "section": "Accueil",
+          "entrees": [
+            "Mon travail",
+            "Tableau de bord",
+            "Mes validations",
+            "Ma licence"
+          ]
+        },
+        {
+          "section": "Pilotage",
+          "entrees": [
+            "Centre de pilotage",
+            "Cycles et files d'attente",
+            "Jumeau numérique"
+          ]
+        },
+        {
+          "section": "Opérations",
+          "entrees": [
+            "Planification",
+            "Postes de travail",
+            "Dispatch",
+            "Voyages & Rotations",
+            "Kilométrage",
+            "Pesée CBG",
+            "Événements terrain",
+            "Anomalies et écarts",
+            "Journal des événements",
+            "Contrôles et clôtures",
+            "Charge par rotation",
+            "Messages des chauffeurs"
+          ]
+        },
+        {
+          "section": "Flotte",
+          "entrees": [
+            "Véhicules et engins",
+            "Documents",
+            "Appareils",
+            "Pneus"
+          ]
+        },
+        {
+          "section": "Maintenance",
+          "entrees": [
+            "Immobilisations",
+            "Interventions Neemba",
+            "Ordres de travail",
+            "Préventif"
+          ]
+        },
+        {
+          "section": "Carburant",
+          "entrees": [
+            "Distribution aux engins",
+            "Livraisons et factures CBG",
+            "Réceptions, cuves et inventaires",
+            "Analyse carburant",
+            "Anomalies"
+          ]
+        },
+        {
+          "section": "RH et HSE",
+          "entrees": [
+            "Contrôles avant départ",
+            "Prévention HSE"
+          ]
+        },
+        {
+          "section": "Administration",
+          "entrees": [
+            "Shifts",
+            "Infrastructures et fermetures",
+            "Plans de site"
+          ]
+        }
+      ]
+    },
+    "contract_manager": {
+      "sections_visibles": 10,
+      "entrees_menu_visibles": 69,
+      "routes_accessibles_total": 94,
+      "modules_lus": 20,
+      "modules_ecrits": 13,
+      "mon_travail": {
+        "espaces": 5,
+        "tuiles_total": 21,
+        "actions_rapides": 8,
+        "detail_espaces": [
+          {
+            "espace": "Production",
+            "tuiles": [
+              "Poste du jour",
+              "Rotations en cours",
+              "Étapes à confirmer",
+              "Saisir une fiche FR",
+              "Saisir une fiche FP",
+              "Relevé kilométrique",
+              "Ticket CBG",
+              "Déclarer un problème"
+            ]
+          },
+          {
+            "espace": "Carburant",
+            "tuiles": [
+              "Distribution (FC)",
+              "Réception CBG",
+              "Inventaire de cuve",
+              "Transfert entre cuves"
+            ]
+          },
+          {
+            "espace": "Magasin",
+            "tuiles": [
+              "Scanner un article",
+              "Demande d'approvisionnement"
+            ]
+          },
+          {
+            "espace": "Pneus",
+            "tuiles": [
+              "Scanner un pneu",
+              "Inspection (FPN)",
+              "Déclarer un dommage"
+            ]
+          },
+          {
+            "espace": "Maintenance",
+            "tuiles": [
+              "Immobilisations ouvertes",
+              "Interventions Neemba",
+              "Ordres de travail",
+              "Remise en service (FRET)"
+            ]
+          }
+        ],
+        "detail_actions_rapides": [
+          "Ouvrir un poste",
+          "Créer un ordre de travail",
+          "Enregistrer une livraison de carburant",
+          "Préparer une réconciliation",
+          "Saisir une facture Neemba",
+          "Créer un bon de commande",
+          "Ajouter un engin",
+          "Ajouter un chauffeur"
+        ]
+      },
+      "detail_menu": [
+        {
+          "section": "Accueil",
+          "entrees": [
+            "Mon travail",
+            "Tableau de bord",
+            "Mes validations",
+            "Ma licence"
+          ]
+        },
+        {
+          "section": "Pilotage",
+          "entrees": [
+            "Centre de pilotage",
+            "Centre des décisions",
+            "Rapports",
+            "Analyses de la flotte",
+            "Coût par engin",
+            "Cycles et files d'attente",
+            "Jumeau numérique"
+          ]
+        },
+        {
+          "section": "Opérations",
+          "entrees": [
+            "Planification",
+            "Postes de travail",
+            "Dispatch",
+            "Voyages & Rotations",
+            "Kilométrage",
+            "Pesée CBG",
+            "Événements terrain",
+            "Anomalies et écarts",
+            "Journal des événements",
+            "Contrôles et clôtures",
+            "Charge par rotation",
+            "Messages des chauffeurs"
+          ]
+        },
+        {
+          "section": "Flotte",
+          "entrees": [
+            "Véhicules et engins",
+            "Chauffeurs",
+            "Habilitations chauffeurs",
+            "Documents",
+            "Appareils",
+            "Pneus",
+            "Suivi GPS",
+            "Intelligence flotte",
+            "Historique des trajets",
+            "Géorepérage"
+          ]
+        },
+        {
+          "section": "Maintenance",
+          "entrees": [
+            "Immobilisations",
+            "Interventions Neemba",
+            "Ordres de travail",
+            "Préventif"
+          ]
+        },
+        {
+          "section": "Carburant",
+          "entrees": [
+            "Distribution aux engins",
+            "Livraisons et factures CBG",
+            "Réceptions, cuves et inventaires",
+            "Analyse carburant",
+            "Anomalies"
+          ]
+        },
+        {
+          "section": "Achats et stocks",
+          "entrees": [
+            "Stocks",
+            "Achats",
+            "Fournisseurs",
+            "Moyens généraux et patrimoine"
+          ]
+        },
+        {
+          "section": "Contrats et finance",
+          "entrees": [
+            "Dossier contractuel",
+            "Engagements et rapport",
+            "Comités de contrat",
+            "Réconciliation mensuelle",
+            "Facturation",
+            "Recouvrement",
+            "Contrôle factures Neemba",
+            "Évaluation Neemba",
+            "Paiements fournisseurs",
+            "Budgets et comptabilité",
+            "Coûts"
+          ]
+        },
+        {
+          "section": "RH et HSE",
+          "entrees": [
+            "Employés",
+            "Présences",
+            "Contrôles avant départ",
+            "Incidents",
+            "Prévention HSE"
+          ]
+        },
+        {
+          "section": "Administration",
+          "entrees": [
+            "Paramètres",
+            "Sites",
+            "Shifts",
+            "Infrastructures et fermetures",
+            "Plans de site",
+            "Délais des fiches",
+            "Versions minimales d'application"
+          ]
+        }
+      ]
+    }
+  },
+  "doublons": {
+    "meme_ecran": [
+      {
+        "composant": "OperationsView",
+        "entrees": [
+          "Opérations > Anomalies et écarts",
+          "Opérations > Journal des événements",
+          "Opérations > Contrôles et clôtures"
+        ]
+      }
+    ],
+    "mots_repetes": [
+      {
+        "mot": "travail",
+        "occurrences": 3,
+        "sections": 3,
+        "entrees": [
+          "Accueil > Mon travail",
+          "Opérations > Postes de travail",
+          "Maintenance > Ordres de travail"
+        ]
+      },
+      {
+        "mot": "engin",
+        "occurrences": 3,
+        "sections": 3,
+        "entrees": [
+          "Pilotage > Coût par engin",
+          "Flotte > Véhicules et engins",
+          "Carburant > Distribution aux engins"
+        ]
+      },
+      {
+        "mot": "controle",
+        "occurrences": 3,
+        "sections": 3,
+        "entrees": [
+          "Opérations > Contrôles et clôtures",
+          "Contrats et finance > Contrôle factures Neemba",
+          "RH et HSE > Contrôles avant départ"
+        ]
+      },
+      {
+        "mot": "chauffeur",
+        "occurrences": 3,
+        "sections": 2,
+        "entrees": [
+          "Opérations > Messages des chauffeurs",
+          "Flotte > Chauffeurs",
+          "Flotte > Habilitations chauffeurs"
+        ]
+      },
+      {
+        "mot": "neemba",
+        "occurrences": 3,
+        "sections": 2,
+        "entrees": [
+          "Maintenance > Interventions Neemba",
+          "Contrats et finance > Contrôle factures Neemba",
+          "Contrats et finance > Évaluation Neemba"
+        ]
+      },
+      {
+        "mot": "licence",
+        "occurrences": 2,
+        "sections": 2,
+        "entrees": [
+          "Accueil > Ma licence",
+          "Publisher Center > Licences"
+        ]
+      },
+      {
+        "mot": "centre",
+        "occurrences": 2,
+        "sections": 1,
+        "entrees": [
+          "Pilotage > Centre de pilotage",
+          "Pilotage > Centre des décisions"
+        ]
+      },
+      {
+        "mot": "rapport",
+        "occurrences": 2,
+        "sections": 2,
+        "entrees": [
+          "Pilotage > Rapports",
+          "Contrats et finance > Engagements et rapport"
+        ]
+      },
+      {
+        "mot": "analyse",
+        "occurrences": 2,
+        "sections": 2,
+        "entrees": [
+          "Pilotage > Analyses de la flotte",
+          "Carburant > Analyse carburant"
+        ]
+      },
+      {
+        "mot": "flotte",
+        "occurrences": 2,
+        "sections": 2,
+        "entrees": [
+          "Pilotage > Analyses de la flotte",
+          "Flotte > Intelligence flotte"
+        ]
+      },
+      {
+        "mot": "cout",
+        "occurrences": 2,
+        "sections": 2,
+        "entrees": [
+          "Pilotage > Coût par engin",
+          "Contrats et finance > Coûts"
+        ]
+      },
+      {
+        "mot": "rotation",
+        "occurrences": 2,
+        "sections": 1,
+        "entrees": [
+          "Opérations > Voyages & Rotations",
+          "Opérations > Charge par rotation"
+        ]
+      },
+      {
+        "mot": "cbg",
+        "occurrences": 2,
+        "sections": 2,
+        "entrees": [
+          "Opérations > Pesée CBG",
+          "Carburant > Livraisons et factures CBG"
+        ]
+      },
+      {
+        "mot": "evenement",
+        "occurrences": 2,
+        "sections": 1,
+        "entrees": [
+          "Opérations > Événements terrain",
+          "Opérations > Journal des événements"
+        ]
+      },
+      {
+        "mot": "anomalie",
+        "occurrences": 2,
+        "sections": 2,
+        "entrees": [
+          "Opérations > Anomalies et écarts",
+          "Carburant > Anomalies"
+        ]
+      },
+      {
+        "mot": "facture",
+        "occurrences": 2,
+        "sections": 2,
+        "entrees": [
+          "Carburant > Livraisons et factures CBG",
+          "Contrats et finance > Contrôle factures Neemba"
+        ]
+      },
+      {
+        "mot": "fournisseur",
+        "occurrences": 2,
+        "sections": 2,
+        "entrees": [
+          "Achats et stocks > Fournisseurs",
+          "Contrats et finance > Paiements fournisseurs"
+        ]
+      },
+      {
+        "mot": "site",
+        "occurrences": 2,
+        "sections": 1,
+        "entrees": [
+          "Administration > Sites",
+          "Administration > Plans de site"
+        ]
+      },
+      {
+        "mot": "version",
+        "occurrences": 2,
+        "sections": 2,
+        "entrees": [
+          "Administration > Versions minimales d'application",
+          "Publisher Center > Support et versions"
+        ]
+      }
+    ]
+  },
+  "mon_travail_definition": {
+    "espaces": [
+      {
+        "id": "production",
+        "libelle": "Production",
+        "module": "trips",
+        "approbation": false,
+        "tuiles": 8
+      },
+      {
+        "id": "chef-poste",
+        "libelle": "Chef de poste",
+        "module": "trips",
+        "approbation": true,
+        "tuiles": 7
+      },
+      {
+        "id": "carburant",
+        "libelle": "Carburant",
+        "module": "fuel",
+        "approbation": false,
+        "tuiles": 4
+      },
+      {
+        "id": "magasin",
+        "libelle": "Magasin",
+        "module": "stock",
+        "approbation": false,
+        "tuiles": 5
+      },
+      {
+        "id": "pneus",
+        "libelle": "Pneus",
+        "module": "vehicles",
+        "approbation": false,
+        "tuiles": 3
+      },
+      {
+        "id": "maintenance",
+        "libelle": "Maintenance",
+        "module": "maintenance",
+        "approbation": false,
+        "tuiles": 4
+      }
+    ],
+    "actions_rapides": [
+      {
+        "vue": "postes",
+        "module": "trips",
+        "libelle": "Ouvrir un poste"
+      },
+      {
+        "vue": "maintenance",
+        "module": "maintenance",
+        "libelle": "Créer un ordre de travail"
+      },
+      {
+        "vue": "livraisons-cbg",
+        "module": "fuel",
+        "libelle": "Enregistrer une livraison de carburant"
+      },
+      {
+        "vue": "reconciliation",
+        "module": "invoices",
+        "libelle": "Préparer une réconciliation"
+      },
+      {
+        "vue": "factures-neemba",
+        "module": "contracts",
+        "libelle": "Saisir une facture Neemba"
+      },
+      {
+        "vue": "purchases",
+        "module": "purchases",
+        "libelle": "Créer un bon de commande"
+      },
+      {
+        "vue": "vehicles",
+        "module": "vehicles",
+        "libelle": "Ajouter un engin"
+      },
+      {
+        "vue": "drivers",
+        "module": "drivers",
+        "libelle": "Ajouter un chauffeur"
+      }
+    ]
+  }
+}
