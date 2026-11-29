@@ -12,7 +12,7 @@ Statuts : À auditer · À réaliser · En cours · Implémenté · Testé · Va
 | V.8 Moteur de licences | **Implémenté + Testé** | 20270107090000 : modules_catalogue (22 codes réels), 5 formules, licences/activations/journal_licences (append-only), coffre HMAC invisible ; 23 assertions pgTAP |
 | V.8.2 Signature cryptographique | **Implémenté + Testé** | HMAC-SHA256 par coffre serveur (versionné) ; toute mutation re-signe ; ligne altérée hors fonctions = signature_invalide (test 18) |
 | V.8.3 Cache + période de grâce | **Implémenté + Testé** | vérification à la lecture (pas de dépendance cron) ; grace_jours par licence, états permis/grace/expiree testés |
-| VI.9 Formules (DEMO→DEDICATED) | **Implémenté** | 5 formules semées, compositions éditables sans code ; tarifs à décider (propriétaire) |
+| VI.9 Formules (DEMO→DEDICATED) | **Implémenté + Validé** | 5 formules semées avec compositions et PRIX validés par le propriétaire le 2026-11-29 (proposition divisée par 2) : DEMO gratuit, ESSENTIAL 225 USD, PROFESSIONAL 450 USD, ENTERPRISE 900 USD, DEDICATED 1 750 USD + setup 2 500 USD ; limites incluses ; déployé en production (migration 20270112100000, release 88bed97) |
 | VI.10 Catalogue modules | **Implémenté** | modules_catalogue semés avec les 21 codes réels de production + editeur ; commercialisable=false pour iot/esg/ai_analytics/client_portal |
 | VII.11 Autorisation 3 niveaux | **Implémenté + Testé** | Niveau 1 : porte licence dans has_module_view (OID préservé, parenthésage corrigé) ; niveaux 2-3 existants |
 | VIII.12 Isolation multi-entreprises | **Implémenté + Testé** | 2a observation (18 assertions) puis 2b ACTIVATION : site_permis borné organisation (109 tables au passage), garde affecter_site 42501 + journal REFUS, bornes restrictives sites/organisations, liaison profil→organisation par déclencheur |
@@ -31,6 +31,9 @@ Statuts : À auditer · À réaliser · En cours · Implémenté · Testé · Va
 | CI/CD | **Bloqué** | Compte GitHub verrouillé (facturation) — action propriétaire |
 
 ## Journal des travaux
+
+- 2026-11-29 — Tarifs validés et déployés : grille du propriétaire (÷2) appliquée en production (migration 20270112100000, release 88bed97, sauvegarde sigtb-20261129T054250Z.dump). Restes propriétaire : CI facturation, sauvegardes hors site, validation juridique des gabarits.
+- 2026-11-29 — Decisions proprietaire appliquees (D-258) :
 
 - 2026-11-29 — Decisions proprietaire appliquees (D-258) : compte editeur `tidiane@sigtb.infranetgn.com` cree en production (comptes_editeur + droit module editeur ; est_editeur() = vrai, Publisher Center accessible) ; note de geolocalisation confirmee facultative (geoloc_note_exigee = false deja pose par D-212, verifie en production). Restes proprietaire : CI facturation, sauvegardes hors site, juridique, tarifs.
 - 2026-11-29 — Restes techniques du mandat fermes :
