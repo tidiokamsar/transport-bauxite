@@ -12,6 +12,8 @@
  *   que ses fichiers : elle reste coherente avec son precache.
  * - /assets/ (empreintes, immuables) : cache d'abord.
  * - /aide/ : copie servie, mise a jour en arriere-plan.
+ * - /ocr/ (moteur OCR, D-243) : hors precache ; cache d'abord, copie a la
+ *   premiere lecture d'un ticket (fichiers lies a la version de tesseract.js).
  * - JAMAIS mis en cache : /rest/, /auth/, /storage/, /functions/,
  *   /realtime/, /pg/, /graphql/, toute requete autre que GET et toute autre
  *   origine (dont les tuiles de carte, politique OSMF). Les donnees ne sont
@@ -27,6 +29,7 @@ const PRECACHE = []; // remplace au build
 const PREFIXE = 'sigtb-coquille-';
 const CACHE = PREFIXE + VERSION;
 const CACHE_AIDE = 'sigtb-aide';
+const CACHE_OCR = 'sigtb-ocr';
 const CACHE_VERSIONS = 'sigtb-versions';
 // telechargements : APK servi par le serveur, jamais intercepte ni mis en cache (D-207).
 const EXCLUS = /^\/(rest|auth|storage|functions|realtime|pg|graphql|telechargements)\//;
@@ -103,6 +106,17 @@ self.addEventListener('fetch', (event) => {
       const reseau = fetch(req).then((rep) => { if (rep.ok) void cache.put(req, rep.clone()); return rep; });
       if (trouve) { reseau.catch(() => undefined); return trouve; }
       return reseau;
+    }));
+    return;
+  }
+
+  if (url.pathname.startsWith('/ocr/')) {
+    event.respondWith(caches.open(CACHE_OCR).then(async (cache) => {
+      const trouve = await cache.match(req);
+      if (trouve) return trouve;
+      const rep = await fetch(req);
+      if (rep.ok) void cache.put(req, rep.clone());
+      return rep;
     }));
     return;
   }

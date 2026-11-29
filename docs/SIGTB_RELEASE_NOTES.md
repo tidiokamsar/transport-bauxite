@@ -1,5 +1,12 @@
 # SIGTB : notes de version
 
+## Version non deployee : lecture OCR des tickets CBG (D-243), 2026-11-29
+
+- Pesee CBG, « Lire un ticket (photo) » et lien depuis la fiche voyage : la photo est lue dans le navigateur (tesseract.js 7.0.0, fra+eng), deposee en piece du voyage ; les champs proposes (ticket, date et heure, immatriculation, brut, tare, net, unite, site) portent un niveau de confiance ; la personne corrige puis confirme (ticket rattache par `rattacher_ticket_cbg`) ou rejette avec motif.
+- Migration `20270113120000_ocr_tickets_cbg` : gabarits versionnes, lectures tracees ; pgTAP 256.
+- Gabarit fourni : essai, non calibre ; calibrage a faire sur les premiers tickets reels (specification `docs/specs/SIGTB_OCR_TICKETS_CBG.md`, section 6).
+- Premier usage sur un poste : environ 12 Mo de moteur (servi par SIGTB) et les donnees de langue (jsdelivr), gardes en cache ensuite.
+
 ## Version non deployee : lot T1, premiere livraison (D-192), 2026-11-23
 
 Chiffres qui changent a la lecture (aucune facture reelle n'existe a ce jour, D-190) :
