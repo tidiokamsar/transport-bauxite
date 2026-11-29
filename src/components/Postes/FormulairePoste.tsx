@@ -6,6 +6,8 @@ import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulai
 import { ReferentielVide } from '../ui/Panneau';
 import { SANS_SHIFT, SANS_SITE } from '../ui/referentiels';
 import { useSaisie } from '../ui/pages';
+import { useContexteSaisie, usePreremplir } from '../ui/contexteSaisie';
+import { LIBELLE_ORIGINE, SANS_VALEUR, shiftDeLHeure, type ShiftHoraire, type ValeurDeduite } from '../../lib/contexteSaisie';
 import { poserAnnonce, routeDetail, routeListe } from '../ui/routeur';
 import { MODULE_POSTES, VUE_POSTES, erreursOuverturePoste } from './postes';
 
@@ -22,18 +24,28 @@ export const FormulairePoste = () => {
   const [shifts, setShifts] = useState<Lib[] | null>(null);
   const [sites, setSites] = useState<Lib[] | null>(null);
   const [erreurChargement, setErreurChargement] = useState('');
-  const { valeurs: f, poser, modifie } = useSaisie({ date: aujourdhui(), shift: '', site: '', consignes: '' });
+  const saisie = useSaisie({ date: aujourdhui(), shift: '', site: '', consignes: '' });
+  const { valeurs: f, poser, modifie } = saisie;
+  // Lot S3 (D-262 proposee) : site du contexte ; shift dont les horaires contiennent l'heure presente.
+  const contexte = useContexteSaisie();
+  const [horaires, setHoraires] = useState<ShiftHoraire[]>([]);
 
   useEffect(() => {
     Promise.all([
-      supabase.from('work_shifts').select('id, display_name').eq('is_active', true).order('shift_order'),
+      supabase.from('work_shifts').select('id, display_name, start_time, end_time').eq('is_active', true).order('shift_order'),
       supabase.from('sites').select('id, name').order('name'),
     ]).then(([sh, si]) => {
       setErreurChargement(sh.error ? `Shifts indisponibles : ${sh.error.message}` : si.error ? `Sites indisponibles : ${si.error.message}` : '');
       setShifts((sh.data ?? []).map((x) => ({ id: x.id as string, libelle: x.display_name as string })));
+      setHoraires((sh.data ?? []) as ShiftHoraire[]);
       setSites((si.data ?? []).map((x) => ({ id: x.id as string, libelle: x.name as string })));
     });
   }, []);
+  const shiftDeduit = shiftDeLHeure(horaires, new Date());
+  usePreremplir(saisie, shifts && sites && contexte.pret ? {
+    shift: shiftDeduit, site: sites.some((s) => s.id === contexte.site.valeur) ? contexte.site : SANS_VALEUR,
+  } : null);
+  const aide = (d: ValeurDeduite, v: string) => (d.origine && d.valeur === v ? LIBELLE_ORIGINE[d.origine] : undefined);
 
   const erreurs = [
     ...(!peutExploiter ? ['Droit d\'écriture sur l\'exploitation (voyages) requis.'] : []),
@@ -68,13 +80,13 @@ export const FormulairePoste = () => {
         <ChampPage libelle="Date *">
           <input type="date" value={f.date} onChange={(e) => poser('date', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
-        <ChampPage libelle="Shift *">
+        <ChampPage libelle="Shift *" aide={aide(shiftDeduit, f.shift)}>
           <select value={f.shift} onChange={(e) => poser('shift', e.target.value)} className={CHAMP_FENETRE}>
             <option value="">Choisir</option>
             {(shifts ?? []).map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}
           </select>
         </ChampPage>
-        <ChampPage libelle="Site *">
+        <ChampPage libelle="Site *" aide={aide(contexte.site, f.site)}>
           <select value={f.site} onChange={(e) => poser('site', e.target.value)} className={CHAMP_FENETRE}>
             <option value="">Choisir</option>
             {(sites ?? []).map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}

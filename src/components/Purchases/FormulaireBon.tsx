@@ -7,6 +7,8 @@ import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulai
 import { ReferentielVide } from '../ui/Panneau';
 import { lire, trouver } from '../ui/lecture';
 import { useSaisie } from '../ui/pages';
+import { usePreremplir } from '../ui/contexteSaisie';
+import { valeurUnique } from '../../lib/contexteSaisie';
 import { poserAnnonce, routeDetail, routeListe } from '../ui/routeur';
 import {
   COLONNES_BON, COLONNES_LIGNE_BON, LIGNE_PNEU, MODULE_ACHATS, VUE_ACHATS, erreursBon, lignesPourServeur, montantGnf, operationsPossibles, totalSaisi,
@@ -34,7 +36,10 @@ export const FormulaireBon = ({ id }: { id?: string }) => {
   const [articles, setArticles] = useState<Lib[]>([]);
   const [erreurChargement, setErreurChargement] = useState('');
   const [pret, setPret] = useState(!id);
-  const { valeurs: f, poser, modifie, initialiser } = useSaisie({ fournisseur: '', depot: '', livraison: '', taxes: '0', note: '', lignes: [LIGNE_VIDE] as LigneSaisie[] });
+  const saisie = useSaisie({ fournisseur: '', depot: '', livraison: '', taxes: '0', note: '', lignes: [LIGNE_VIDE] as LigneSaisie[] });
+  const { valeurs: f, poser, modifie, initialiser } = saisie;
+  // Lot S3 (D-262 proposee) : seul depot de livraison prerempli a la creation.
+  usePreremplir(saisie, !id && depots ? { depot: valeurUnique(depots) } : null);
 
   useEffect(() => {
     Promise.all([

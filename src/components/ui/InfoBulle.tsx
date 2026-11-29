@@ -23,7 +23,7 @@ export const InfoBulle = ({ question, children, className = '' }: {
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOuvert((o) => !o); }}
         onKeyDown={(e) => { if (e.key === 'Escape') setOuvert(false); }}
         onBlur={() => setOuvert(false)}
-        className="inline-flex items-center gap-1 rounded text-left underline decoration-dotted underline-offset-2 hover:text-texte focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action">
+        className="cible-telephone inline-flex items-center gap-1 rounded text-left underline decoration-dotted underline-offset-2 hover:text-texte focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action">
         <HelpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         {question}
       </button>

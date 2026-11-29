@@ -17,7 +17,10 @@ export interface ContexteSaisie {
   /** Lectures terminees (les valeurs ne bougent plus). */
   pret: boolean;
   site: ValeurDeduite;
+  /** Shift du poste ouvert ou en cours du jour (un seul candidat), sinon vide. */
   shift: ValeurDeduite;
+  /** Shift du poste ouvert, sinon celui que designent les horaires (ouverture d'un poste). */
+  shiftHoraire: ValeurDeduite;
   /** Poste ouvert ou en cours du jour sur le site par defaut (un seul), sinon null. */
   poste: PosteDuJour | null;
 }
@@ -45,9 +48,10 @@ export const useContexteSaisie = ({ avecPoste = false }: { avecPoste?: boolean }
   return useMemo(() => {
     const site = chargement ? SANS_VALEUR : siteParDefaut(siteId, profile?.site_id, sites);
     const pret = !chargement && postes !== null && shifts !== null;
-    const shift = pret ? shiftParDefaut(postes ?? [], site.valeur, shifts ?? [], new Date()) : SANS_VALEUR;
+    const shiftHoraire = pret ? shiftParDefaut(postes ?? [], site.valeur, shifts ?? [], new Date()) : SANS_VALEUR;
+    const shift = shiftHoraire.origine === 'poste' ? shiftHoraire : SANS_VALEUR;
     const candidats = (postes ?? []).filter((p) => !site.valeur || !p.site_id || p.site_id === site.valeur);
-    return { pret, site, shift, poste: candidats.length === 1 ? candidats[0] : null };
+    return { pret, site, shift, shiftHoraire, poste: candidats.length === 1 ? candidats[0] : null };
   }, [chargement, siteId, profile?.site_id, sites, postes, shifts]);
 };
 

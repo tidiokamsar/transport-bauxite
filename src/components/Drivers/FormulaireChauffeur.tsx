@@ -6,10 +6,12 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
 import { useSaisie } from '../ui/pages';
 import { SectionMotif } from '../ui/SectionMotif';
+import { PlusDOptions } from '../ui/PlusDOptions';
+import { LIBELLE_ORIGINE } from '../../lib/contexteSaisie';
 import { erreurMotif } from '../ui/motifModification';
 import { lire, trouver } from '../ui/lecture';
 import { routeDetail, routeListe } from '../ui/routeur';
-import { CONTRATS_CHAUFFEUR, VUE_CHAUFFEURS, corpsChauffeur, saisieDepuisChauffeur, type Chauffeur } from './chauffeur';
+import { CONTRATS_CHAUFFEUR, VUE_CHAUFFEURS, corpsChauffeur, saisieDepuisChauffeur, type Chauffeur, type SaisieChauffeur } from './chauffeur';
 
 // Creation et modification d'un dossier chauffeur en pleine page (D-090,
 // remplace DriverModal). Le statut change par les actions de la fiche
@@ -22,7 +24,7 @@ const CATEGORIES: Record<string, string> = { A: 'A - Moto', B: 'B - Voiture', C:
 
 export const FormulaireChauffeur = ({ id }: { id?: string }) => {
   const { profile } = useAuth();
-  const { sites } = useSite();
+  const { sites, siteId: siteBarre } = useSite();
   // Profil borne : le chauffeur est cree sur son site (RLS D-038) ; seul un
   // profil global peut creer un chauffeur global (D-078).
   const siteProfil = profile?.site_id ?? null;
@@ -30,7 +32,8 @@ export const FormulaireChauffeur = ({ id }: { id?: string }) => {
   const [chargement, setChargement] = useState(Boolean(id));
   const [erreurChargement, setErreurChargement] = useState('');
   const [motif, setMotif] = useState('');
-  const { valeurs: f, poser, modifie, initialiser } = useSaisie(saisieDepuisChauffeur(null, siteProfil));
+  // Lot S3 (D-262 proposee) : a la creation, site choisi dans la barre du haut (« chauffeur global » reste possible).
+  const { valeurs: f, poser, modifie, initialiser } = useSaisie<SaisieChauffeur>({ ...saisieDepuisChauffeur(null, siteProfil), ...(!id && !siteProfil && siteBarre ? { site_id: siteBarre } : {}) });
 
   useEffect(() => {
     if (!id) return;
@@ -87,13 +90,14 @@ export const FormulaireChauffeur = ({ id }: { id?: string }) => {
         {texte('name', 'Nom complet *')}
         {texte('employee_id', 'ID Employé *')}
         {texte('phone', 'Téléphone', 'tel')}
-        {texte('email', 'Email', 'email')}
-        {texte('birth_date', 'Date de naissance', 'date')}
-        {texte('address', 'Adresse')}
-      </SectionFormulaire>
-      <SectionFormulaire titre="Contact d'urgence">
-        {texte('emergency_contact_name', 'Nom du contact')}
-        {texte('emergency_contact_phone', 'Téléphone d\'urgence', 'tel')}
+        {/* Lot S3 (D-262 proposee) : champs facultatifs replies a la creation, deplies en modification. */}
+        <PlusDOptions nombre={5} ouvert={Boolean(chauffeur)} libelle="Plus d'informations et contact d'urgence">
+          {texte('email', 'Email', 'email')}
+          {texte('birth_date', 'Date de naissance', 'date')}
+          {texte('address', 'Adresse')}
+          {texte('emergency_contact_name', 'Nom du contact')}
+          {texte('emergency_contact_phone', 'Téléphone d\'urgence', 'tel')}
+        </PlusDOptions>
       </SectionFormulaire>
       <SectionFormulaire titre="Permis de conduire">
         {texte('license_number', 'Numéro de permis *')}
@@ -112,18 +116,20 @@ export const FormulaireChauffeur = ({ id }: { id?: string }) => {
             {Object.entries(CONTRATS_CHAUFFEUR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </ChampPage>
-        <ChampPage libelle="Salaire de base (GNF)" erreur={erreur?.startsWith('Salaire') ? erreur : null}>
-          <input inputMode="numeric" value={String(f.base_salary ?? '')} onChange={(e) => poser('base_salary', e.target.value)} className={CHAMP_FENETRE} />
-        </ChampPage>
-        <ChampPage libelle="Site d'affectation" aide={siteProfil ? 'Votre profil est rattaché à ce site : le chauffeur y est enregistré.' : undefined}>
+        <ChampPage libelle="Site d'affectation" aide={siteProfil ? 'Votre profil est rattaché à ce site : le chauffeur y est enregistré.' : !chauffeur && siteBarre && f.site_id === siteBarre ? LIBELLE_ORIGINE.barre : undefined}>
           <select value={siteProfil ?? String(f.site_id)} onChange={(e) => poser('site_id', e.target.value)} disabled={Boolean(siteProfil)} className={CHAMP_FENETRE}>
             {!siteProfil && <option value="">Aucun (chauffeur global, tous sites)</option>}
             {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </ChampPage>
-        <ChampPage libelle="Notes" className="sm:col-span-2">
-          <textarea value={String(f.notes ?? '')} onChange={(e) => poser('notes', e.target.value)} rows={3} className={CHAMP_FENETRE} />
-        </ChampPage>
+        <PlusDOptions nombre={2} ouvert={Boolean(chauffeur) || Boolean(erreur?.startsWith('Salaire'))}>
+          <ChampPage libelle="Salaire de base (GNF)" erreur={erreur?.startsWith('Salaire') ? erreur : null}>
+            <input inputMode="numeric" value={String(f.base_salary ?? '')} onChange={(e) => poser('base_salary', e.target.value)} className={CHAMP_FENETRE} />
+          </ChampPage>
+          <ChampPage libelle="Notes" className="sm:col-span-2">
+            <textarea value={String(f.notes ?? '')} onChange={(e) => poser('notes', e.target.value)} rows={3} className={CHAMP_FENETRE} />
+          </ChampPage>
+        </PlusDOptions>
       </SectionFormulaire>
       {chauffeur && <SectionMotif valeur={motif} onChange={setMotif} />}
     </PageFormulaire>

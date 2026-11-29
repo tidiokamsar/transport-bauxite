@@ -7,7 +7,8 @@ import { ReferentielVide } from '../ui/Panneau';
 import { useSaisie } from '../ui/pages';
 import { SectionMotif } from '../ui/SectionMotif';
 import { erreurMotif } from '../ui/motifModification';
-import { poserAnnonce, routeDetail, routeListe } from '../ui/routeur';
+import { poserAnnonce, routeDetail, routeListe, useRoute } from '../ui/routeur';
+import { PlusDOptions } from '../ui/PlusDOptions';
 import {
   ATELIERS_ORDRE, MODULE_ORDRES, PRIORITES_ORDRE, TYPES_ORDRE, VUE_ORDRES, erreursOrdre, modificationOrdreInterdite, saisieDepuisOrdre, valeursOrdre,
   type Ordre,
@@ -30,7 +31,10 @@ export const FormulaireOrdre = ({ ordre, chargement, erreurChargement }: { ordre
   const [sites, setSites] = useState<Lib[]>([]);
   const [erreurRef, setErreurRef] = useState('');
   const [motif, setMotif] = useState('');
-  const { valeurs: f, poser, modifie } = useSaisie(saisieDepuisOrdre(ordre));
+  // Lot S3 (D-262 proposee) : engin repris du contexte (?camion=) a la creation ;
+  // champs facultatifs replies sous « Plus d'options » (depliés en modification).
+  const camionContexte = useRoute().requete.camion ?? '';
+  const { valeurs: f, poser, modifie } = useSaisie({ ...saisieDepuisOrdre(ordre), ...(!ordre && camionContexte ? { engin: camionContexte } : {}) });
 
   useEffect(() => {
     Promise.all([
@@ -106,23 +110,26 @@ export const FormulaireOrdre = ({ ordre, chargement, erreurChargement }: { ordre
             {Object.entries(ATELIERS_ORDRE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </ChampPage>
-        <ChampPage libelle="Site">
-          <select value={f.site} onChange={(e) => poser('site', e.target.value)} className={CHAMP_FENETRE}>
-            <option value="">Site de l'engin</option>
-            {sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}
-          </select>
-        </ChampPage>
-        <ChampPage libelle="Date prévue">
-          <input type="date" value={f.prevue} onChange={(e) => poser('prevue', e.target.value)} className={CHAMP_FENETRE} />
-        </ChampPage>
-        <ChampPage libelle="Compteur (km)">
-          <input inputMode="numeric" value={f.km} onChange={(e) => poser('km', e.target.value)} className={CHAMP_FENETRE} />
-        </ChampPage>
         <ChampPage libelle="Description" className="sm:col-span-2">
           <input value={f.description} onChange={(e) => poser('description', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
+        <PlusDOptions nombre={3} ouvert={Boolean(ordre)}>
+          <ChampPage libelle="Site" aide="Vide : le site de l'engin.">
+            <select value={f.site} onChange={(e) => poser('site', e.target.value)} className={CHAMP_FENETRE}>
+              <option value="">Site de l'engin</option>
+              {sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}
+            </select>
+          </ChampPage>
+          <ChampPage libelle="Date prévue">
+            <input type="date" value={f.prevue} onChange={(e) => poser('prevue', e.target.value)} className={CHAMP_FENETRE} />
+          </ChampPage>
+          <ChampPage libelle="Compteur (km)">
+            <input inputMode="numeric" value={f.km} onChange={(e) => poser('km', e.target.value)} className={CHAMP_FENETRE} />
+          </ChampPage>
+        </PlusDOptions>
       </SectionFormulaire>
       <SectionFormulaire titre="Main d'œuvre et coûts (GNF)">
+        <PlusDOptions nombre={5} ouvert={Boolean(ordre)} libelle="Saisir la main d'œuvre et les coûts">
         <ChampPage libelle="Heures de main d'œuvre">
           <input inputMode="decimal" value={f.heures} onChange={(e) => poser('heures', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
@@ -138,6 +145,7 @@ export const FormulaireOrdre = ({ ordre, chargement, erreurChargement }: { ordre
         <ChampPage libelle="Notes" className="sm:col-span-2">
           <textarea value={f.notes} onChange={(e) => poser('notes', e.target.value)} rows={3} className={CHAMP_FENETRE} />
         </ChampPage>
+        </PlusDOptions>
       </SectionFormulaire>
       {ordre && <SectionMotif valeur={motif} onChange={setMotif} />}
     </PageFormulaire>

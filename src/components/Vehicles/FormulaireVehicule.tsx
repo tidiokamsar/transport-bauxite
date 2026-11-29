@@ -6,6 +6,8 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { ChampPage, PageFormulaire, SectionFormulaire } from '../ui/PageFormulaire';
 import { useSaisie } from '../ui/pages';
 import { SectionMotif } from '../ui/SectionMotif';
+import { PlusDOptions } from '../ui/PlusDOptions';
+import { LIBELLE_ORIGINE } from '../../lib/contexteSaisie';
 import { erreurMotif } from '../ui/motifModification';
 import { lire, trouver } from '../ui/lecture';
 import { routeDetail, routeListe } from '../ui/routeur';
@@ -30,7 +32,9 @@ export const FormulaireVehicule = ({ id }: { id?: string }) => {
   const [chargement, setChargement] = useState(Boolean(id));
   const [erreurChargement, setErreurChargement] = useState('');
   const [motif, setMotif] = useState('');
-  const { valeurs: f, poser, modifie, initialiser } = useSaisie(saisieDepuisVehicule(null, siteProfil));
+  // Lot S3 (D-262 proposee) : a la creation, site choisi dans la barre du haut (choix explicite ; « engin global » reste possible).
+  const { siteId: siteBarre } = useSite();
+  const { valeurs: f, poser, modifie, initialiser } = useSaisie({ ...saisieDepuisVehicule(null, siteProfil), ...(!id && !siteProfil && siteBarre ? { site_id: siteBarre } : {}) });
 
   useEffect(() => {
     if (!id) return;
@@ -85,19 +89,21 @@ export const FormulaireVehicule = ({ id }: { id?: string }) => {
           </select>
         </ChampPage>
         {texte('capacity_tonnes', 'Capacité (t) *', { inputMode: 'decimal', erreur: erreurs.find((m) => m.startsWith('Capacité en tonnes')) })}
-        {texte('year', 'Année', { inputMode: 'numeric' })}
-        {texte('chassis_number', 'Numéro de châssis')}
       </SectionFormulaire>
       <SectionFormulaire titre="Affectation et échéances">
-        <ChampPage libelle="Site d'affectation" aide={siteProfil ? 'Votre profil est rattaché à ce site : l\'engin y est enregistré.' : undefined}>
+        <ChampPage libelle="Site d'affectation" aide={siteProfil ? 'Votre profil est rattaché à ce site : l\'engin y est enregistré.' : !id && siteBarre && f.site_id === siteBarre ? LIBELLE_ORIGINE.barre : undefined}>
           <select value={siteProfil ?? f.site_id} onChange={(e) => poser('site_id', e.target.value)} disabled={Boolean(siteProfil)} className={CHAMP_FENETRE}>
             {!siteProfil && <option value="">Aucun (engin global)</option>}
             {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </ChampPage>
-        <span />
-        {texte('insurance_expiry', 'Expiration assurance', { type: 'date' })}
-        {texte('technical_inspection_expiry', 'Expiration visite technique', { type: 'date' })}
+        {/* Lot S3 (D-262 proposee) : champs facultatifs replies a la creation, deplies en modification. */}
+        <PlusDOptions nombre={4} ouvert={Boolean(id)}>
+          {texte('year', 'Année', { inputMode: 'numeric' })}
+          {texte('chassis_number', 'Numéro de châssis')}
+          {texte('insurance_expiry', 'Expiration assurance', { type: 'date' })}
+          {texte('technical_inspection_expiry', 'Expiration visite technique', { type: 'date' })}
+        </PlusDOptions>
       </SectionFormulaire>
       {id && (
         <p className="rounded-lg bg-action-doux p-3 text-sm text-action-doux-texte">

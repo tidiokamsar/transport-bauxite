@@ -31,6 +31,7 @@ import { LienFiche } from '../Fiches/socle/LienFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { COLONNES_VOYAGE, type Voyage } from '../Trips/types';
 import { TexteErreur } from '../ui/Etats';
+import { ETATS_ADMIS, routeOperation } from '../OperationsRapides/operationsRapides';
 import {
   COLONNES_JOURNAL, FAMILLES, RESULTATS, SOURCES, STATUTS, avecContexte, contexteDepuisRequete, deFamille, estSuspendu,
   estVerifiable, fichesDuJournal, historiqueDepuisJournal, syntheseControles, trierChronologie, type Controle, type LigneJournal,
@@ -199,6 +200,26 @@ export const DetailVoyage = ({ id }: { id: string }) => {
           {
             id: 'synthese', libelle: 'Synthèse', contenu: voyage && libelles && (
               <div className="space-y-4">
+                {/* Lot S3 (D-262 proposee) : l'action principale d'abord (audit : a 1,3 ecran sur telephone). */}
+                {peutEcrire && !suspendu && etapes.length > 0 && (
+                  <section aria-label="Étape suivante" className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
+                    <h2 className="mb-2 text-sm font-semibold text-texte-2">Étape suivante</h2>
+                    <div className="flex flex-wrap gap-2">
+                      {etapes.map(({ e, exception }) => (
+                        <a key={e} href={`${routeAction(VUE_VOYAGES, id, 'etape')}?vers=${e}`}
+                          className={`inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold ${exception ? 'bg-danger-doux text-danger-texte hover:bg-danger-doux/70' : 'bg-action-doux text-action-doux-texte hover:bg-action-doux/70'}`}>
+                          {ETATS[e].action}
+                        </a>
+                      ))}
+                    </div>
+                    {/* Lot S3 (D-262 proposee) : toutes les etapes du chargement ou du dechargement, photo comprise, sur un ecran. */}
+                    {estEtat(etat) && (['chargement', 'dechargement'] as const).filter((op) => ETATS_ADMIS[op].includes(etat)).map((op) => (
+                      <a key={op} href={routeOperation(op, { camion: voyage.vehicle_id, voyage: id })} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-lien underline">
+                        {op === 'chargement' ? 'Tout le chargement sur un écran, avec la photo' : 'Tout le déchargement sur un écran, avec la photo du ticket'}
+                      </a>
+                    ))}
+                  </section>
+                )}
                 {/* D-213 : etapes declarees par la tablette du camion, a confirmer ou rejeter. */}
                 <EtapesDeclarees tripId={id} onModifie={charger} masquerSiVide />
                 {/* D-215 : consignes du dispatch vers la tablette du camion, lu / non lu. */}
@@ -207,19 +228,6 @@ export const DetailVoyage = ({ id }: { id: string }) => {
                 <MessagesVoyage tripId={id} />
                 {/* D-234 : charge de la rotation (retenu D-256) contre la charge cible de l'engin. */}
                 {estEtat(etat) && ['DELIVERED', 'ACCEPTED', 'CLOSED', 'DISPUTED'].includes(etat) && <ChargeVoyage tripId={id} />}
-                {peutEcrire && !suspendu && etapes.length > 0 && (
-                  <section aria-label="Étape suivante" className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
-                    <h2 className="mb-2 text-sm font-semibold text-texte-2">Étape suivante</h2>
-                    <div className="flex flex-wrap gap-2">
-                      {etapes.map(({ e, exception }) => (
-                        <a key={e} href={`${routeAction(VUE_VOYAGES, id, 'etape')}?vers=${e}`}
-                          className={`rounded-lg px-3 py-2 text-sm font-semibold ${exception ? 'bg-danger-doux text-danger-texte hover:bg-danger-doux/70' : 'bg-action-doux text-action-doux-texte hover:bg-action-doux/70'}`}>
-                          {ETATS[e].action}
-                        </a>
-                      ))}
-                    </div>
-                  </section>
-                )}
                 {/* Comment se remplit le bloc Execution (demande du proprietaire, 2026-11-24) : chaque
                     champ vient d'un geste precis, jamais saisi a la main ici. */}
                 {estEtat(etat) && !['DELIVERED', 'ACCEPTED', 'CLOSED', 'CANCELLED'].includes(etat) && (

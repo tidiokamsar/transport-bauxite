@@ -10,6 +10,8 @@ import { Panneau, ReferentielVide } from '../ui/Panneau';
 import { VUE_PLEINS } from './carburant';
 import { adresseCanonique } from '../ui/routeur';
 import { TexteErreur } from '../ui/Etats';
+import { useContexteSaisie } from '../ui/contexteSaisie';
+import { LIBELLE_ORIGINE } from '../../lib/contexteSaisie';
 
 // « Imprimer une fiche de distribution » (D-140, geste 1 du socle D-138) :
 // une feuille FC numerotee par cuve et par poste, preremplie (cuve, site,
@@ -44,6 +46,14 @@ export const ImpressionFicheCarburant = ({ cuveInitiale = '' }: { cuveInitiale?:
       setShifts((s.data ?? []) as Shift[]);
     });
   }, [siteId]);
+
+  // Lot S3 (D-262 proposee) : seule cuve du site et shift du poste ouvert (sinon des horaires) preremplis.
+  const contexte = useContexteSaisie({ avecPoste: true });
+  useEffect(() => { if (!cuve && cuves?.length === 1) setCuve(cuves[0].id); }, [cuves, cuve]);
+  const shiftDeduit = contexte.shiftHoraire;
+  useEffect(() => {
+    if (contexte.pret && shiftDeduit.valeur && shifts.some((s) => s.id === shiftDeduit.valeur)) setShift((x) => x || shiftDeduit.valeur);
+  }, [contexte.pret, shiftDeduit.valeur, shifts]);
 
   const choisie = cuves?.find((c) => c.id === cuve) ?? null;
   const pret = peutEcrire && !!choisie && !!date && !!shift && date <= aujourdhui();
@@ -89,6 +99,7 @@ export const ImpressionFicheCarburant = ({ cuveInitiale = '' }: { cuveInitiale?:
               <option value="">Choisir un shift</option>
               {shifts.map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
             </select>
+            {shiftDeduit.origine && shift === shiftDeduit.valeur && <span className="mt-1 text-xs font-normal text-texte-3">{LIBELLE_ORIGINE[shiftDeduit.origine]}</span>}
           </label>
           <label className="flex flex-col text-sm font-medium text-stone-700">Pompiste
             <input value={pompiste} onChange={(e) => setPompiste(e.target.value)} placeholder="Nom du pompiste (facultatif)" className={CHAMP_FENETRE} />
