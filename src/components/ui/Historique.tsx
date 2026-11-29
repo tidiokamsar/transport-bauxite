@@ -10,7 +10,7 @@ import { Chargement, MessageErreur } from './Etats';
 // est lu dans les profils quand ils sont visibles, sinon l'identifiant court.
 // Les tables d'origine restent consultables (info-bulle de la ligne et
 // « D'où vient cet historique ? »), sans etre ecrites sous chaque ligne
-// (lot S2, D-260 proposee).
+// (lot S2, D-261 proposee).
 
 export const Historique = ({ evenements, erreur, source, absent }: {
   /** null = chargement. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { definition, FICHES, GLOSSAIRE, libelleFiche, motMetier, nomFiche } from './vocabulaire';
 
-describe('glossaire (lot S2, D-260 proposee)', () => {
+describe('glossaire (lot S2, D-261 proposee)', () => {
   it('donne le mot du metier demande par le proprietaire', () => {
     expect(motMetier('reconciliation')).toBe('Vérification des pesées CBG');
     expect(motMetier('rapprochement')).toBe('Comparaison tickets CBG / relevés KOGON');

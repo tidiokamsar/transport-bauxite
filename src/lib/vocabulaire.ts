@@ -1,5 +1,5 @@
 // Glossaire unique du vocabulaire affiche (lot S2 du mandat de
-// simplification du 2026-11-29, D-260 proposee ; audit
+// simplification du 2026-11-29, D-261 proposee ; audit
 // docs/simplification/01_AUDIT_COMPLEXITE.md section 7).
 //
 // Une seule table : terme technique ou interne -> mot du metier et definition

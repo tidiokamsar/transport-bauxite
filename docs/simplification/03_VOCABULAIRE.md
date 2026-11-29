@@ -3,10 +3,11 @@
 Lot S2 du mandat de simplification du 2026-11-29 (sections 3E, 5.4, 8 et 14
 du mandat), sur la base de l'audit `docs/simplification/01_AUDIT_COMPLEXITE.md`
 (section 7). Branche `simplification/vocabulaire`, partie de `origin/main`
-`a8ac199`. Décision proposée : D-260 (fin de ce document). Le lot avait reçu
+`a8ac199`. Décision proposée : D-261 (fin de ce document). Le lot avait reçu
 le numéro D-259 ; ce numéro a été pris sur `main` le 2026-11-29 par une
-décision du propriétaire (gabarits commerciaux, `7fbc2dc`) : le lot prend le
-numéro libre suivant de la plage web (D-250 à D-269).
+décision du propriétaire (gabarits commerciaux, `7fbc2dc`) ; D-260 revient au lot
+navigation et accueil : le lot vocabulaire prend D-261, dans la plage web
+(D-250 à D-269), sur instruction du coordinateur.
 
 Principe : on change la présentation, pas l'information. Chaque indicateur
 garde sa période, sa source, sa fiabilité et son heure ; la source technique
@@ -354,9 +355,9 @@ en relance). Tests e2e adaptés aux libellés renommés, aucun supprimé ; nouve
 test `e2e/vocabulaire.spec.ts` (source repliée puis ouverte à la demande,
 erreur brute traduite avec détail replié, aide sous le titre).
 
-## 9. Décision proposée D-260
+## 9. Décision proposée D-261
 
-**D-260 (proposée, 2026-11-29) : vocabulaire métier et aides contextuelles.**
+**D-261 (proposée, 2026-11-29) : vocabulaire métier et aides contextuelles.**
 
 1. Le glossaire `src/lib/vocabulaire.ts` est la source unique des mots
    affichés ; un terme technique n'est pas redéfini ailleurs. Les termes du

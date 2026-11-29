@@ -1,4 +1,4 @@
-// Messages d'erreur lisibles (lot S2 du mandat de simplification, D-260
+// Messages d'erreur lisibles (lot S2 du mandat de simplification, D-261
 // proposee) : un seul module traduit les erreurs de la base et du reseau en
 // phrases du metier. Le detail technique (code, message d'origine) n'est
 // jamais perdu : il est rendu replie sous le message (ui/Etats,

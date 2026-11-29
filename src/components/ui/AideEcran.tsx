@@ -1,6 +1,6 @@
 import { aideEcran } from '../../lib/aideEcrans';
 
-// Aide contextuelle sous le titre d'un ecran quotidien (lot S2, D-260
+// Aide contextuelle sous le titre d'un ecran quotidien (lot S2, D-261
 // proposee) : « A quoi sert cet ecran » et « Prochaine etape ». Deux lignes
 // au plus, toujours visibles au meme endroit ; ni fenetre, ni bulle qui
 // revient. Rien si l'ecran n'a pas d'aide (lib/aideEcrans.ts).

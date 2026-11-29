@@ -1,5 +1,5 @@
 // Aide contextuelle des ecrans quotidiens (lot S2 du mandat de
-// simplification, D-260 proposee). Une phrase « A quoi sert cet ecran » et,
+// simplification, D-261 proposee). Une phrase « A quoi sert cet ecran » et,
 // quand elle est evidente, la « Prochaine etape ». Affichee sous le titre,
 // toujours au meme endroit, sans fenetre ni tutoriel. Les phrases decrivent
 // ce que l'ecran fait deja (aucune regle nouvelle) avec les mots du

@@ -1,6 +1,6 @@
 import { FICHES, type CodeFiche } from '../../lib/vocabulaire';
 
-// Nom d'une fiche papier (lot S2, D-260 proposee) : le nom complet d'abord,
+// Nom d'une fiche papier (lot S2, D-261 proposee) : le nom complet d'abord,
 // le code du catalogue ensuite, entre parentheses et en petit. Le code reste
 // lisible pour qui l'a sur la feuille imprimee ; il n'est plus le seul repere.
 

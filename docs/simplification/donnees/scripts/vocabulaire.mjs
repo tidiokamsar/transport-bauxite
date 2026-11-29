@@ -16,7 +16,7 @@
 // le serveur, gabarits de fiches) ne sont pas vus ; le comptage est donc un
 // minimum.
 //
-// Lot S2 (vocabulaire, D-260 proposee), options ajoutees sans changer la
+// Lot S2 (vocabulaire, D-261 proposee), options ajoutees sans changer la
 // methode de l'audit :
 //   --sortie <fichier.json>  ecrit ailleurs que vocabulaire.json (mesure
 //                            apres, sans ecraser la reference de l'audit) ;
