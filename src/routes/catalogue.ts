@@ -123,7 +123,8 @@ export const ROUTES: DefRoute[] = [
   d('documents', '/flotte/documents', 'flotte', 'Documents', ['vehicles']),
   d('appareils', '/flotte/appareils', 'flotte', 'Appareils', ['vehicles']),
   d('tires', '/flotte/pneus', 'flotte', 'Pneus', ['vehicles']),
-  d('terrain-pneus', '/flotte/pneus-terrain', 'flotte', 'Pneus sur le terrain', ['vehicles'], { horsMenu: 'cache' }),
+  // Lot S3 (demande de la session mobile) : au menu (niveau 1 du chef de parc, niveau 2 sinon).
+  d('terrain-pneus', '/flotte/pneus-terrain', 'flotte', 'Pneus sur le terrain', ['vehicles']),
   // GPS de la tablette (D-147) : entrees remises au menu.
   d('gps-tracking', '/flotte/suivi-gps', 'flotte', 'Suivi GPS', ['gps_tracking']),
   d('fleet-intelligence', '/flotte/intelligence', 'flotte', 'Intelligence flotte', ['gps_tracking']),
