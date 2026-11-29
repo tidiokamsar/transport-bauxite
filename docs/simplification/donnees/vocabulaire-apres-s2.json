@@ -1,8 +1,8 @@
 {
   "methode": "compte dans le code (statique) : chaines affichees relevees dans l'arbre syntaxique de src/ (hors tests) ; minimum, les textes produits par le serveur ne sont pas vus",
-  "genere_le": "2026-11-29T13:10:31.733Z",
+  "genere_le": "2026-11-29T18:41:55.867Z",
   "fichiers_lus": 505,
-  "chaines_affichees": 10066,
+  "chaines_affichees": 10065,
   "libelles_du_menu": 85,
   "termes": [
     {

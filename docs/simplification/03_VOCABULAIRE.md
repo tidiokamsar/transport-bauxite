@@ -333,10 +333,23 @@ disait « Engins loués à Nimba Mining » ; le loueur est Neemba.
 
 ## 8. Contrôles
 
-Voir le rapport de fin de lot (typecheck, `scripts/ci-qualite.sh`, vitest,
-suite e2e complète sur le port 5535). Tests e2e adaptés aux libellés
-renommés, aucun supprimé ; nouveau test `e2e/vocabulaire.spec.ts`
-(info-bulle de la source, traduction d'une erreur brute, aide de l'écran).
+Exécutés le 2026-11-29 sur la branche, `origin/main` fusionné (`18cd7fe`).
+
+| Contrôle | Résultat |
+| --- | --- |
+| `npm run typecheck` | 0 erreur (baseline 0) |
+| `bash scripts/ci-qualite.sh` | 0 erreur lint, 9 avertissements (baseline 9), 0 écriture directe |
+| `npx vitest run` | 118 fichiers, 825 tests verts, 2 à faire |
+| Suite e2e complète (`E2E_PORT=5535`) | 264 tests : 231 verts, 22 sautés, 11 en échec |
+| Relance des 8 fichiers e2e touchés | 25 tests verts sur 25 |
+| Les 4 échecs restants, rejoués sur `a8ac199` (avant le lot) | mêmes 4 échecs (`espaces-metier:79`, `fiches:163`, `hors-ligne:67`, `routes:67`) : antérieurs au lot |
+
+Les 7 autres échecs de la suite complète venaient de tests modifiés pendant
+l'exécution (ancien texte chargé), de libellés renommés (corrigés) et d'un test
+sensible à la charge du poste (`etapes-tablette:86`, vert sur `a8ac199` et
+en relance). Tests e2e adaptés aux libellés renommés, aucun supprimé ; nouveau
+test `e2e/vocabulaire.spec.ts` (source repliée puis ouverte à la demande,
+erreur brute traduite avec détail replié, aide sous le titre).
 
 ## 9. Décision proposée D-259
 
