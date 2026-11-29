@@ -77,7 +77,7 @@ export const SaisieEtapesVoyage = ({ op }: { op: OperationVoyage }) => {
   // Voyages de la veille et du jour (poste de nuit), lus sous RLS (sites autorises).
   useEffect(() => {
     let actif = true;
-    setVoyages(null);
+    // Relecture apres une saisie : la liste precedente reste affichee (le resultat de la saisie aussi).
     supabase.from('trips').select(COLONNES).gte('planned_date', hier()).lte('planned_date', jourLocal())
       .not('vehicle_id', 'is', null).order('planned_date').order('reference').limit(500)
       .then(async ({ data, error }) => {
@@ -118,9 +118,9 @@ export const SaisieEtapesVoyage = ({ op }: { op: OperationVoyage }) => {
 
   // Contexte du voyage choisi : chauffeur, derniere etape (le serveur refuse une heure anterieure).
   const idVoyage = voyage?.id ?? '';
-  useEffect(() => { setResultat(null); setTente(false); setChauffeur(''); }, [idVoyage]);
+  // Resultat et erreurs remis a zero par un choix de l'utilisateur (camion, voyage), jamais par une relecture.
   useEffect(() => {
-    setDerniere(null);
+    setDerniere(null); setChauffeur('');
     if (!voyage) { setHeures([]); return undefined; }
     let actif = true;
     const n = etapesRestantes(voyage.etat, op).etapes.length;
@@ -192,7 +192,7 @@ export const SaisieEtapesVoyage = ({ op }: { op: OperationVoyage }) => {
 
       <Bloc titre="1. Camion">
         <ChoixCamion camions={camions} erreur={erreurLecture} choisi={camion} vide={t.vide}
-          onChoisir={(id) => { setCamion(id); setVoyageId(''); setResultat(null); }} />
+          onChoisir={(id) => { setCamion(id); setVoyageId(''); setResultat(null); setTente(false); }} />
       </Bloc>
 
       {camion && voyages && (
@@ -207,7 +207,7 @@ export const SaisieEtapesVoyage = ({ op }: { op: OperationVoyage }) => {
               {candidats.length > 1 && (
                 <label className="block text-sm">
                   <span className="mb-1 block font-medium text-texte-2">Plusieurs voyages possibles : choisissez</span>
-                  <select value={voyage.id} onChange={(e) => setVoyageId(e.target.value)} className={CHAMP_RAPIDE}>
+                  <select value={voyage.id} onChange={(e) => { setVoyageId(e.target.value); setResultat(null); setTente(false); }} className={CHAMP_RAPIDE}>
                     {candidats.map((v) => <option key={v.id} value={v.id}>{v.reference} · {ETATS[v.etat as Etat]?.libelle ?? v.etat}</option>)}
                   </select>
                 </label>

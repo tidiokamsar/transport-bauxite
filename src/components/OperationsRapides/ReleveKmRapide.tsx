@@ -70,18 +70,20 @@ export const ReleveKmRapide = () => {
     let actif = true;
     supabase.rpc('dernier_compteur_engin', { p_vehicle_id: camion }).then(({ data, error }) => {
       const d = data as { valeur: number | null } | null;
-      if (actif && !error && d && d.valeur !== null) setPrecedent(Number(d.valeur));
+      if (actif && !error && d && typeof d.valeur === 'number') setPrecedent(d.valeur);
     });
     if (voyage) {
       supabase.from('v_releves_compteur').select('moment').eq('trip_id', voyage.id).then(({ data, error }) => {
         if (!actif) return;
         const saisis = error ? [] : ((data ?? []) as { moment: string }[]).map((r) => r.moment);
         setDejaSaisis(saisis);
-        setMoment((m) => (m && (m === 'autre' || !saisis.includes(m)) ? m : momentProbable(voyage.etat, saisis)));
+        // Moment de l'adresse (lien du chargement, du dechargement) s'il reste libre, sinon le premier manquant.
+        const demande = route.requete.moment as MomentKm | undefined;
+        setMoment(demande && MOMENTS_KM.some((x) => x.id === demande) && (demande === 'autre' || !saisis.includes(demande)) ? demande : momentProbable(voyage.etat, saisis));
       });
     } else setMoment('autre');
     return () => { actif = false; };
-  }, [camion, voyage]);
+  }, [camion, voyage, route.requete.moment]);
 
   // Camions ayant un voyage du jour d'abord, puis les autres (releve hors rotation).
   const camions = useMemo<CamionPropose[] | null>(() => engins && engins.map((e) => {

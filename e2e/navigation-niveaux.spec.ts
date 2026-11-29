@@ -46,7 +46,8 @@ test.describe('Navigation par niveaux (S1)', () => {
     await ouvrir(page, 'operations_manager');
     const nav = menu(page);
     const niveau1 = nav.getByRole('group', { name: 'Mon travail' });
-    for (const e of ['Mon travail', 'Planification', 'Mon poste', 'Dispatch', 'Voyages & Rotations', 'Pesée CBG', 'Événements terrain', 'Véhicules et engins', 'Mes validations']) {
+    // Lot S3 (D-262 proposee) : « Saisies rapides » remplace « Véhicules et engins » (niveau 2, et tuile « Véhicules disponibles »).
+    for (const e of ['Mon travail', 'Saisies rapides', 'Planification', 'Mon poste', 'Dispatch', 'Voyages & Rotations', 'Pesée CBG', 'Événements terrain', 'Mes validations']) {
       await expect(niveau1.getByRole('button', { name: e, exact: true })).toBeVisible();
     }
     await expect(niveau1.getByRole('listitem')).toHaveCount(9);
