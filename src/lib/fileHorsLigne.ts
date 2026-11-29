@@ -112,6 +112,8 @@ export const LISTE_BLANCHE_INITIALE: readonly string[] = [
   'monter_pneu',
   'demonter_pneu',
   'permuter_pneu_terrain',
+  // D-240 : demande d'intervention interne a l'atelier KOGON.
+  'creer_demande_atelier',
 ];
 
 export const TAILLE_LOT = 50;
