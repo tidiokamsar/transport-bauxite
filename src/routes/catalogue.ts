@@ -91,6 +91,8 @@ export const ROUTES: DefRoute[] = [
   d('tickets-cbg', '/operations/pesee', 'operations', 'Pesée CBG', ['trips']),
   d('fiches', '/operations/fiches', 'operations', 'Fiches terrain', ['trips'], { horsMenu: 'cache' }),
   d('evenements-terrain', '/operations/evenements', 'operations', 'Événements terrain', ['trips', 'maintenance', 'gps_tracking']),
+  // D-242 : carte des incidents, immobilisations et defauts (position a l'heure de la declaration).
+  d('carte-evenements', '/operations/carte-evenements', 'operations', 'Carte des événements', ['trips', 'maintenance', 'gps_tracking']),
   d('operations-anomalies', '/operations/anomalies', 'operations', 'Anomalies et écarts', ['trips', 'invoices']),
   d('operations-journal', '/operations/journal', 'operations', 'Journal des événements', ['trips']),
   d('operations-controles', '/operations/controles', 'operations', 'Contrôles et clôtures', ['trips']),

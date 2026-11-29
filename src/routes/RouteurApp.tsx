@@ -54,6 +54,7 @@ const AdminSettingsView = lazy(() => import('../components/Settings/AdminSetting
 const PneusView = lazy(() => import('../components/Pneus/PneusView').then(m => ({ default: m.PneusView })));
 const MoyensGenerauxView = lazy(() => import('../components/MoyensGeneraux/MoyensGenerauxView').then(m => ({ default: m.MoyensGenerauxView })));
 const EvenementsTerrainView = lazy(() => import('../components/Evenements/EvenementsTerrainView').then(m => ({ default: m.EvenementsTerrainView })));
+const CarteEvenementsView = lazy(() => import('../components/Evenements/CarteEvenementsView').then(m => ({ default: m.CarteEvenementsView })));
 const GPSTrackingView = lazy(() => import('../components/Tracking/GPSTrackingView').then(m => ({ default: m.GPSTrackingView })));
 const RouteHistoryView = lazy(() => import('../components/Tracking/RouteHistoryView').then(m => ({ default: m.RouteHistoryView })));
 const FleetIntelligenceView = lazy(() => import('../components/Tracking/FleetIntelligenceView').then(m => ({ default: m.FleetIntelligenceView })));
@@ -116,6 +117,7 @@ const ECRANS: Record<string, Rendu> = {
   kilometrage: () => <KilometrageView />,
   'fleet-intelligence': () => <FleetIntelligenceView />,
   'evenements-terrain': () => <EvenementsTerrainView />,
+  'carte-evenements': () => <CarteEvenementsView />,
   'gps-tracking': () => <GPSTrackingView />,
   geofencing: () => <GeofencingView />,
   'jumeau-numerique': () => <JumeauView />,
