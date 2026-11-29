@@ -573,7 +573,14 @@ export const DispatchView = () => {
       )}
 
       {onglet === 'recommandations' && pret && (
-        <PanneauRecommandations date={date} site={site} shift={shift} peutEcrire={peutEcrire} actualisation={actualisation} onModifie={charger} />
+        <>
+          {/* D-244 : proposition optimisee sur une page a part (Pilotage, Previsions). */}
+          <button onClick={() => naviguer({ vue: 'previsions', mode: 'liste', requete: { onglet: 'dispatch', date, site, shift } })}
+            className="rounded-xl border border-bordure px-3 py-2 text-sm font-semibold">
+            Proposition optimisée
+          </button>
+          <PanneauRecommandations date={date} site={site} shift={shift} peutEcrire={peutEcrire} actualisation={actualisation} onModifie={charger} />
+        </>
       )}
 
       {onglet === 'simulation' && (

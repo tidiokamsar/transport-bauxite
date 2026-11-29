@@ -82,6 +82,7 @@ const IoTDashboardView = lazy(() => import('../components/IoT/IoTDashboardView')
 const GeofencingView = lazy(() => import('../components/Geofencing/GeofencingView'));
 const CyclesView = lazy(() => import('../components/Cycles/CyclesView').then(m => ({ default: m.CyclesView })));
 const JumeauView = lazy(() => import('../components/Jumeau/JumeauView').then(m => ({ default: m.JumeauView })));
+const PrevisionsView = lazy(() => import('../components/Previsions/PrevisionsView').then(m => ({ default: m.PrevisionsView })));
 const ControlesDepartView = lazy(() => import('../components/Hse/ControlesDepartView').then(m => ({ default: m.ControlesDepartView })));
 const PaiementsView = lazy(() => import('../components/Paiements/PaiementsView').then(m => ({ default: m.PaiementsView })));
 const FinanceView = lazy(() => import('../components/Finance/FinanceView').then(m => ({ default: m.FinanceView })));
@@ -131,6 +132,7 @@ const ECRANS: Record<string, Rendu> = {
   'gps-tracking': () => <GPSTrackingView />,
   geofencing: () => <GeofencingView />,
   'jumeau-numerique': () => <JumeauView />,
+  previsions: () => <PrevisionsView />,
   cycles: () => <CyclesView />,
   'route-history': () => <RouteHistoryView />,
   fuel: () => <FuelView />,

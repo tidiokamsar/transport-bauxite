@@ -52,7 +52,7 @@ Arret pour trois choses seulement :
 - Dates : `date -u`. Une erreur passee se corrige par un erratum date et visible (D-070), jamais par une reecriture silencieuse.
 - Erreurs TypeScript a 0 ; avertissements lint en baisse.
 - Donnees manquantes (contrats, tarifs, comptes, pieces reelles) : construire le parametrage, les ecrans de saisie, les imports et les guides, pour que le proprietaire n'ait plus qu'a saisir. Aucune valeur inventee.
-- Extensions a declencheur du V2 (prevision, OCR, mobile hors ligne, voix, signature, portails, GPS) : ne pas les commencer.
+- Extensions a declencheur du V2 (voix, signature, portails) : ne pas les commencer ; previsions levees par D-244, OCR des tickets par D-243, mobile et GPS par D-150 (section 9).
 
 **Condition d'arret.** Quand tout ce qui ne depend pas du proprietaire est fait, revu et deploye, l'agent s'arrete et n'elargit pas le perimetre. Il remet un seul document :
 - l'etat par jalon ;
@@ -178,7 +178,7 @@ Revue indépendante obligatoire : tout lot qui touche une politique RLS, une fon
 
 | Extension | N'est pas commencée avant |
 |---|---|
-| Prévisions, détection d'anomalies, recommandations calculées | Une durée de données réelles validées fixée par le propriétaire (fiche, point 14) |
+| Prévisions, détection d'anomalies, recommandations calculées | Levé pour le développement par D-244 (2026-11-29) : chaque prévision n'est publiée qu'au-delà de seuils d'historique réel paramétrables, données d'exemple exclues, propositions seulement |
 | OCR des tickets | Levé par le propriétaire le 2026-11-29 (D-243) : OCR proposé, humain confirme ; calibrage des gabarits sur les premiers tickets réels |
 | Application mobile, mode hors ligne | Levé pour le développement par D-150 (cahier des charges directeur) ; critères de sortie sur tablette réelle |
 | Assistance vocale, langues locales | Une demande exprimée par les agents de terrain pendant la recette J1 |
