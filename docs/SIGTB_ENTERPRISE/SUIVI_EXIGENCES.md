@@ -32,6 +32,9 @@ Statuts : À auditer · À réaliser · En cours · Implémenté · Testé · Va
 
 ## Journal des travaux
 
+- 2026-11-29 — CORRECTIF DE SECURITE (production, migration 20270113100000) : `is_admin()` désormais borné à la licence de l'organisation. Constat : lors du test de suspension par le propriétaire, un profil `admin` de l'organisation démonstration continuait de lire les données métier — les politiques de lecture portent `has_module_view(module) OR is_admin()` et `is_admin()` était hors de la porte licence. Après correction, prouvé en production en une session SQL : licence suspendue → is_admin false, hmv trips false, lecture métier = 0 ; réactivation → accès rendu intégralement. Organisations sans licence : comportement historique inchangé. Notes d'exploitation : (a) les mutations de licence exigent le compte éditeur (garde vérifié) ; (b) le déploiement d'une migration doit se faire avec le dépôt COMPLET (migrations + tests) — une première tentative avec migrations seules a enregistré la version sans appliquer la fonction ; (c) recommandé au propriétaire : faire les tests de suspension sur la recette ou sur LIC-DEMO-EXEMPLE seulement.
+- 2026-11-29 — Validation juridique des gabarits commerciaux par le propriétaire (D-259) :
+
 - 2026-11-29 — Validation juridique des gabarits commerciaux par le propriétaire (D-259) : les 10 gabarits passent du statut Bloqué à Validé (propriétaire) ; réserve « avis d'avocat indépendant non produit » consignée dans le registre et en tête du document. Point restant propriétaire : CI facturation GitHub, sauvegardes hors site.
 - 2026-11-29 — Tarifs validés et déployés :
 
