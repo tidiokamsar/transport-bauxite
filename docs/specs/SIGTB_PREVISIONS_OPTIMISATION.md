@@ -2,7 +2,7 @@
 
 Statut : developpe sur `transfo/previsions`, non fusionne, non deploye.
 Declencheur leve par le proprietaire le 2026-11-29 (« prevoir tout »).
-Migration : `supabase/migrations/20270113090000_previsions_optimisation.sql`.
+Migration : `supabase/migrations/20270114090000_previsions_optimisation.sql`.
 Tests : `supabase/tests/database/258_previsions.test.sql`,
 `src/components/Previsions/previsions.test.ts`.
 

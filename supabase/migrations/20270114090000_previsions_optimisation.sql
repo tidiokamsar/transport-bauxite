@@ -1083,3 +1083,13 @@ GRANT EXECUTE ON FUNCTION public.ecarter_proposition_optimisee(uuid, text) TO au
 
 COMMENT ON TABLE public.propositions_optimisees IS
   'D-244 : journal des propositions optimisees du dispatch (proposee, acceptee, ecartee avec motif, perimee) ; contenu immuable, cloture seulement.';
+
+-- Outils internes : jamais executables sans compte (test 91, liste blanche).
+REVOKE ALL ON FUNCTION public.prevision_exemple(uuid[], text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.prevision_mode(text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.prevision_retenue(text, boolean) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.prevision_message(numeric, numeric, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.prevision_exemple(uuid[], text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.prevision_mode(text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.prevision_retenue(text, boolean) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.prevision_message(numeric, numeric, text) TO authenticated;

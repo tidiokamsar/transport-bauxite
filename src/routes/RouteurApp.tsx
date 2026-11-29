@@ -32,6 +32,8 @@ const FacturesNeembaView = lazy(() => import('../components/Contrats/FacturesNee
 const TripsView = lazy(() => import('../components/Trips/TripsView').then(m => ({ default: m.TripsView })));
 const SecuriteCompte = lazy(() => import('../components/Auth/SecuriteCompte').then(m => ({ default: m.SecuriteCompte })));
 const SaisiesHorsLigneView = lazy(() => import('../components/Offline/SaisiesHorsLigneView').then(m => ({ default: m.SaisiesHorsLigneView })));
+const ChefPosteView = lazy(() => import('../components/Postes/ChefPosteView').then(m => ({ default: m.ChefPosteView })));
+const DemandesAtelierView = lazy(() => import('../components/Maintenance/DemandesAtelierView').then(m => ({ default: m.DemandesAtelierView })));
 const PostesView = lazy(() => import('../components/Postes/PostesView').then(m => ({ default: m.PostesView })));
 const InterventionsLoueurView = lazy(() => import('../components/Maintenance/InterventionsLoueurView').then(m => ({ default: m.InterventionsLoueurView })));
 const TicketsCbgView = lazy(() => import('../components/Fiches/TicketsCbgView').then(m => ({ default: m.TicketsCbgView })));
@@ -54,6 +56,11 @@ const AdminSettingsView = lazy(() => import('../components/Settings/AdminSetting
 const PneusView = lazy(() => import('../components/Pneus/PneusView').then(m => ({ default: m.PneusView })));
 const MoyensGenerauxView = lazy(() => import('../components/MoyensGeneraux/MoyensGenerauxView').then(m => ({ default: m.MoyensGenerauxView })));
 const EvenementsTerrainView = lazy(() => import('../components/Evenements/EvenementsTerrainView').then(m => ({ default: m.EvenementsTerrainView })));
+const EditeurLicencesView = lazy(() => import('../components/Editeur/EditeurLicencesView').then(m => ({ default: m.EditeurLicencesView })));
+const EditeurSupportView = lazy(() => import('../components/Editeur/EditeurSupportView').then(m => ({ default: m.EditeurSupportView })));
+const MaLicenceView = lazy(() => import('../components/Editeur/MaLicenceView').then(m => ({ default: m.MaLicenceView })));
+const EditeurCatalogueView = lazy(() => import('../components/Editeur/EditeurCatalogueView').then(m => ({ default: m.EditeurCatalogueView })));
+const CarteEvenementsView = lazy(() => import('../components/Evenements/CarteEvenementsView').then(m => ({ default: m.CarteEvenementsView })));
 const GPSTrackingView = lazy(() => import('../components/Tracking/GPSTrackingView').then(m => ({ default: m.GPSTrackingView })));
 const RouteHistoryView = lazy(() => import('../components/Tracking/RouteHistoryView').then(m => ({ default: m.RouteHistoryView })));
 const FleetIntelligenceView = lazy(() => import('../components/Tracking/FleetIntelligenceView').then(m => ({ default: m.FleetIntelligenceView })));
@@ -72,11 +79,6 @@ const IoTDashboardView = lazy(() => import('../components/IoT/IoTDashboardView')
 const GeofencingView = lazy(() => import('../components/Geofencing/GeofencingView'));
 const CyclesView = lazy(() => import('../components/Cycles/CyclesView').then(m => ({ default: m.CyclesView })));
 const JumeauView = lazy(() => import('../components/Jumeau/JumeauView').then(m => ({ default: m.JumeauView })));
-// Ecrans editeur references par ECRANS sans import sur main (erreurs TS2304 constatees le 2026-11-29).
-const EditeurLicencesView = lazy(() => import('../components/Editeur/EditeurLicencesView').then(m => ({ default: m.EditeurLicencesView })));
-const EditeurSupportView = lazy(() => import('../components/Editeur/EditeurSupportView').then(m => ({ default: m.EditeurSupportView })));
-const MaLicenceView = lazy(() => import('../components/Editeur/MaLicenceView').then(m => ({ default: m.MaLicenceView })));
-const EditeurCatalogueView = lazy(() => import('../components/Editeur/EditeurCatalogueView').then(m => ({ default: m.EditeurCatalogueView })));
 const PrevisionsView = lazy(() => import('../components/Previsions/PrevisionsView').then(m => ({ default: m.PrevisionsView })));
 const ControlesDepartView = lazy(() => import('../components/Hse/ControlesDepartView').then(m => ({ default: m.ControlesDepartView })));
 const PaiementsView = lazy(() => import('../components/Paiements/PaiementsView').then(m => ({ default: m.PaiementsView })));
@@ -117,11 +119,13 @@ const ECRANS: Record<string, Rendu> = {
   'securite-compte': () => <SecuriteCompte />,
   'saisies-hors-ligne': () => <SaisiesHorsLigneView />,
   postes: () => <PostesView />,
+  'mon-poste-chef': () => <ChefPosteView />,
   'tickets-cbg': () => <TicketsCbgView />,
   habilitations: () => <HabilitationsView />,
   kilometrage: () => <KilometrageView />,
   'fleet-intelligence': () => <FleetIntelligenceView />,
   'evenements-terrain': () => <EvenementsTerrainView />,
+  'carte-evenements': () => <CarteEvenementsView />,
   'gps-tracking': () => <GPSTrackingView />,
   geofencing: () => <GeofencingView />,
   'jumeau-numerique': () => <JumeauView />,
@@ -135,6 +139,7 @@ const ECRANS: Record<string, Rendu> = {
   'fuel-stocks': () => <StocksCarburantView />,
   'fuel-sensors': () => <FuelSensorsView />,
   'interventions-loueur': () => <InterventionsLoueurView />,
+  'demandes-atelier': () => <DemandesAtelierView />,
   immobilisations: () => <ImmobilisationsView />,
   maintenance: () => <MaintenanceView />,
   preventive: () => <PreventiveMaintenanceView />,

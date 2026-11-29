@@ -1,4 +1,4 @@
--- Tests D-244 (migration 20270113090000) : previsions et optimisation.
+-- Tests D-244 (migration 20270114090000) : previsions et optimisation.
 -- (1) Seuils : sous le seuil, « donnees insuffisantes (N sur M requis) » et
 -- aucune valeur publiee. (2) Les donnees d'exemple (dec0de00-, DEMO-) sont
 -- exclues du mode reel et lues seules, etiquetees EXEMPLE, en mode exemple.
