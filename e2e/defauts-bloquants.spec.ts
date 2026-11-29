@@ -11,8 +11,7 @@ const aller = async (page: Page, groupe: string | null, vue: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Paramètres', exact: true }).waitFor();
-  const cible = page.getByRole('button', { name: vue, exact: true });
-  await cible.click();
+  await menuLateral(page, vue);
 };
 
 test.describe('Défauts bloquants J1 (D-078)', () => {

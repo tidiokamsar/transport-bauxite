@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Phase 4 (D-031) avec l'API simulee : engagements compares au realise,
 // relance et lettre, encaissement, tableau de bord du poste.
@@ -14,7 +14,7 @@ const CREANCE = {
 const aller = async (page: Page, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: ecran, exact: true }).click();
+  await menuLateral(page, ecran);
 };
 const capturer = async (page: Page, fonction: string, reponse: unknown) => {
   const corps: Record<string, unknown>[] = [];

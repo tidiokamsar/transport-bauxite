@@ -18,6 +18,16 @@ const ouvrir = async (page: Page) => {
   await page.goto('/');
 };
 
+/** Menu par niveaux (lot S1) : deplier les niveaux 2 et 3 pour voir toutes les entrees permises. */
+const deplierMenu = async (page: Page) => {
+  const nav = page.getByRole('navigation', { name: 'Sections' });
+  await nav.locator('button[data-vue="settings"]').waitFor({ state: 'attached' });
+  for (const niveau of [/Suivi et contrôle/, /Administration et avancé/]) {
+    const bascule = nav.getByRole('button', { name: niveau });
+    if ((await bascule.getAttribute('aria-expanded')) === 'false') await bascule.click();
+  }
+};
+
 test.describe('Droits par utilisateur', () => {
   test('retrait : un module du role masque par l\'attribution « aucun »', async ({ page }) => {
     await simulerApi(page, {
@@ -26,6 +36,7 @@ test.describe('Droits par utilisateur', () => {
       droits_utilisateur: [{ module: 'trips', niveau: 'aucun', utilisateur: ADMIN }],
     });
     await ouvrir(page);
+    await deplierMenu(page);
     await expect(page.getByRole('button', { name: 'Voyages & Rotations' })).toBeHidden();
     await expect(page.getByRole('button', { name: 'Paramètres' })).toBeVisible();
   });
@@ -37,6 +48,7 @@ test.describe('Droits par utilisateur', () => {
       droits_utilisateur: [{ module: 'trips', niveau: 'lecture', utilisateur: ADMIN }],
     });
     await ouvrir(page);
+    await deplierMenu(page);
     await expect(page.getByRole('button', { name: 'Voyages & Rotations' })).toBeVisible();
   });
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, simulerApi } from './api-simulee';
+import { PROFIL, simulerApi, menuLateral } from './api-simulee';
 
 // Perimetre site des pieces financieres (D-225) avec l'API simulee : la RLS
 // du serveur retire les pieces hors site ; l'ecran le dit quand la liste est
@@ -12,7 +12,7 @@ const MENTION = /Votre compte est limité à son site/;
 const aller = async (page: Page, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: ecran, exact: true }).click();
+  await menuLateral(page, ecran);
 };
 
 test.describe('Perimetre site des pieces financieres', () => {

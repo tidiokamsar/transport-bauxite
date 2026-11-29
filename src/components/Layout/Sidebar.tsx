@@ -147,11 +147,11 @@ export const Sidebar = ({
           onClick={() => basculer(n)}
           aria-expanded={ouvert}
           aria-controls={`niveau-menu-${n}`}
-          className="flex min-h-10 w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.08em] text-menu-texte-2 transition-colors hover:text-menu-texte"
+          className="flex min-h-10 w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-semibold text-menu-texte-2 transition-colors hover:text-menu-texte"
         >
           <Icone className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="flex-1 truncate">{LIBELLES_NIVEAU[n]}</span>
-          <span className="font-normal normal-case tracking-normal" aria-label={`${nombre[n]} écrans`}>{nombre[n]}</span>
+          <span className="text-xs font-normal" aria-label={`${nombre[n]} écrans`}>{nombre[n]}</span>
           {!ouvert && contientActif && <span className="h-1.5 w-1.5 rounded-full bg-menu-accent" aria-hidden="true" />}
           <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${ouvert ? '' : '-rotate-90'}`} aria-hidden="true" />
         </button>

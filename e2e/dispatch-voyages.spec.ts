@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { aujourdhuiA, ilYa, PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE } from './api-simulee';
+import { aujourdhuiA, ilYa, PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE, menuLateral } from './api-simulee';
 
 // Lot 06 (D-066) avec l'API simulee : affectation groupee et rapport par
 // voyage, simulation de scenarios (lecture seule), enchainement apres
@@ -56,8 +56,7 @@ const ouvrir = async (page: Page, vue: string, titre: string) => {
   await page.setViewportSize({ width: 1600, height: 1300 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Paramètres', exact: true }).waitFor();
-  const cible = page.getByRole('button', { name: vue, exact: true });
-  await cible.click();
+  await menuLateral(page, vue);
   await expect(page.getByRole('heading', { name: titre, exact: true })).toBeVisible();
 };
 

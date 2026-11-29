@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE } from './api-simulee';
+import { PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE, menuLateral } from './api-simulee';
 
 // Dispatch v1 (CDC 11, D-024) avec l'API simulee : recommandations
 // expliquees, acceptation, refus motive, voyages a reaffecter apres une
@@ -46,7 +46,7 @@ const JEU = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1300 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Dispatch' }).first().click();
+  await menuLateral(page, 'Dispatch');
   await expect(page.getByRole('heading', { name: 'Dispatch', exact: true })).toBeVisible();
 };
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
-import { PROFIL, simulerApi } from './api-simulee';
+import { PROFIL, simulerApi, menuLateral } from './api-simulee';
 
 // Base vide (apres la purge de la demonstration, D-076) : trois comptes,
 // aucun site, shift, engin, chauffeur ni contrat. Chaque ecran de la chaine
@@ -43,8 +43,7 @@ const surveiller = (page: Page) => {
 };
 
 const ouvrir = async (page: Page, groupe: string | null, vue: string, titre: string | RegExp) => {
-  const cible = page.getByRole('button', { name: vue, exact: true });
-  await cible.click();
+  await menuLateral(page, vue);
   await expect(page.getByRole('heading', { name: titre }).first()).toBeVisible();
 };
 

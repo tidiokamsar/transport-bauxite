@@ -21,9 +21,7 @@ const ouvrir = async (page: Page) => {
 
 const ouvrirSites = async (page: Page) => {
   await ouvrir(page);
-  const entree = page.getByRole('button', { name: 'Sites', exact: true });
-  await expect(page.getByRole('button', { name: 'Administration', exact: true })).toBeVisible();
-  await entree.click();
+  await menuLateral(page, 'Sites');
   await expect(page.getByRole('heading', { name: 'Gestion des Sites' })).toBeVisible();
 };
 

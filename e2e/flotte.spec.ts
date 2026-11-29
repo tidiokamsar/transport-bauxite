@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Flotte (D-062) avec l'API simulee : registre (propriete non renseignee,
 // statut derive), fiche consolidee sans cout invente, suspension motivee et
@@ -29,7 +29,7 @@ const jeu = {
 const aller = async (page: Page, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: ecran, exact: true }).click();
+  await menuLateral(page, ecran);
 };
 
 test.describe('Flotte', () => {

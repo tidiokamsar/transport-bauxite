@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, PROFIL, repondre, simulerApi } from './api-simulee';
+import { ADMIN, PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Reconciliation mensuelle et factures (D-029) avec l'API simulee, aux
 // pages standard (D-090) : decisions motivees sur les lignes a examiner en
@@ -27,7 +27,7 @@ const LIGNES_FACTURE = [{ id: 'l1', facture_id: 'f1', libelle: 'Transport mine -
 const aller = async (page: Page, groupe: string, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: ecran, exact: true }).click();
+  await menuLateral(page, ecran);
 };
 const capturer = async (page: Page, fonction: string) => {
   const corps: Record<string, unknown>[] = [];

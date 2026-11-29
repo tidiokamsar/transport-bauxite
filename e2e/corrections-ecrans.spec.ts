@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Corrections des ecrans herites (D-061) avec l'API simulee : ordres de
 // travail (annulation motivee, pieces sorties du registre des stocks),
@@ -14,9 +14,8 @@ const aller = async (page: Page, groupe: string | null, vue: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Paramètres', exact: true }).waitFor();
-  const cible = page.getByRole('button', { name: vue, exact: true });
-  // Le groupe Exploitation est ouvert par defaut : ne pas le refermer.
-  await cible.click();
+  // Menu par niveaux (lot S1) : menuLateral deplie le niveau de l'entree.
+  await menuLateral(page, vue);
 };
 
 const capturer = async (page: Page, fonctions: string[], reponses: Record<string, unknown> = {}) => {

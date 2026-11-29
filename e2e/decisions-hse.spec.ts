@@ -36,8 +36,7 @@ const kpi = (debut: string, fin: string, tonnes: number | null, fiabilite: strin
 const ouvrir = async (page: Page, groupe: string, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  const entree = page.getByRole('button', { name: ecran, exact: true });
-  await entree.click();
+  await menuLateral(page, ecran);
 };
 
 test.describe('Centre des decisions et HSE (D-068)', () => {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE } from './api-simulee';
+import { PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE, menuLateral } from './api-simulee';
 
 // Planification v1 (CDC 6, D-023) avec l'API simulee : objectifs du jour,
 // realisation, projection, ressources, definition et revision par les
@@ -51,7 +51,7 @@ const objectif = (extra: Record<string, unknown> = {}) => ({
 
 const ouvrir = async (page: Page) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Planification' }).first().click();
+  await menuLateral(page, 'Planification');
   await expect(page.getByRole('heading', { name: 'Planification', exact: true })).toBeVisible();
 };
 
