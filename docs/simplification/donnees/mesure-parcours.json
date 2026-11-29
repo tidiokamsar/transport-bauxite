@@ -10,9 +10,9 @@
     "changements_ecran": "changements d'adresse (chemin), hors premier chargement ; un changement d'onglet dans une fiche n'en est pas un",
     "gestes": "clics + champs_texte + listes + fichiers + touches"
   },
-  "mesure_le": "2026-11-29T10:36:23.032Z",
-  "source_matrice": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 194 passent, 0 echouent ; depot : 194 fichiers de migration, dernier 20270113090000_mon_poste_atelier.sql, commit dd73d5d ; table public.role_permissions et enum public.user_role",
-  "parcours_prevus": 13,
+  "mesure_le": "2026-11-29T10:56:58.903Z",
+  "source_matrice": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 197 passent, 0 echouent ; depot : 197 fichiers de migration, dernier 20270114090000_previsions_optimisation.sql, commit 05c6cbc ; table public.role_permissions et enum public.user_role",
+  "parcours_prevus": 14,
   "parcours": [
     {
       "id": "1a",
@@ -848,7 +848,7 @@
       ],
       "non_execute": [
         "Validation de la fiche FC par une autre personne que celle qui l'a saisie (compte différent) : 1 écran, 1 clic au minimum, motif obligatoire s'il y a un écart (SaisieFiche.tsx, bloc « Contrôle »).",
-        "Réception en cuve par la fiche FCL (imprimer, saisir, valider par une autre personne) : la livraison CBG enregistrée ci-dessus ne met pas le carburant en cuve.",
+        "Réception en cuve : la livraison CBG enregistrée ci-dessus ne met pas le carburant en cuve. Deux chemins : la fiche FCL (imprimer, saisir, valider par une autre personne), ou la saisie directe sur téléphone ajoutée par D-241 (parcours 4c).",
         "Remise de la feuille au pompiste, remplissage et signature sur papier, retour de la feuille : hors application."
       ]
     },
@@ -939,6 +939,92 @@
         }
       ],
       "non_execute": []
+    },
+    {
+      "id": "4c",
+      "scenario": "4. Responsable carburant : réception, distribution, stock",
+      "variante": "depuis Mon travail, saisie sur le terrain (D-241), sur téléphone",
+      "role": "logistician",
+      "ecran": "375 x 812",
+      "execute_jusqu_au_bout": true,
+      "bloque_a": null,
+      "total": {
+        "clics": 3,
+        "champs_texte": 2,
+        "listes": 2,
+        "cases": 0,
+        "fichiers": 0,
+        "touches": 0,
+        "changements_ecran": 2,
+        "gestes": 7
+      },
+      "ecrans_traverses": [
+        "/",
+        "/mon-travail",
+        "/carburant/terrain"
+      ],
+      "etapes": [
+        {
+          "rang": 1,
+          "etape": "Ouvrir SIGTB (arrivée sur Mon travail)",
+          "execute": true,
+          "clics": 0,
+          "champs_texte": 0,
+          "listes": 0,
+          "cases": 0,
+          "fichiers": 0,
+          "touches": 0,
+          "changements_ecran": 0,
+          "gestes": 0,
+          "adresse": "/"
+        },
+        {
+          "rang": 2,
+          "etape": "Mon travail : choisir l'espace Carburant",
+          "execute": true,
+          "clics": 1,
+          "champs_texte": 0,
+          "listes": 0,
+          "cases": 0,
+          "fichiers": 0,
+          "touches": 0,
+          "changements_ecran": 1,
+          "gestes": 1,
+          "adresse": "/mon-travail"
+        },
+        {
+          "rang": 3,
+          "etape": "Tuile Saisie sur le terrain",
+          "execute": true,
+          "clics": 1,
+          "champs_texte": 0,
+          "listes": 0,
+          "cases": 0,
+          "fichiers": 0,
+          "touches": 0,
+          "changements_ecran": 1,
+          "gestes": 1,
+          "adresse": "/carburant/terrain"
+        },
+        {
+          "rang": 4,
+          "etape": "Réception en cuve : livraison, cuve, volumes, méthode, enregistrer",
+          "execute": true,
+          "clics": 1,
+          "champs_texte": 2,
+          "listes": 2,
+          "cases": 0,
+          "fichiers": 0,
+          "touches": 0,
+          "changements_ecran": 0,
+          "gestes": 5,
+          "adresse": "/carburant/terrain"
+        }
+      ],
+      "non_execute": [
+        "La livraison CBG (référence, quantité, prix) doit avoir été enregistrée avant, dans « Livraisons et factures CBG » : mesurée au parcours 4a.",
+        "La distribution aux engins n'a pas de saisie directe sur téléphone : elle reste par la fiche FC (parcours 4a)."
+      ]
     },
     {
       "id": "5a",

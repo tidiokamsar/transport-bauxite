@@ -1,6 +1,6 @@
 {
-  "source": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 194 passent, 0 echouent ; depot : 194 fichiers de migration, dernier 20270113090000_mon_poste_atelier.sql, commit dd73d5d ; vue public.v_fiches_gabarits",
-  "extrait_le": "2026-11-29T10:31:24.456Z",
+  "source": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 197 passent, 0 echouent ; depot : 197 fichiers de migration, dernier 20270114090000_previsions_optimisation.sql, commit 05c6cbc ; vue public.v_fiches_gabarits",
+  "extrait_le": "2026-11-29T10:54:57.055Z",
   "resume": [
     {
       "code": "FACC",

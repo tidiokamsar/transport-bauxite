@@ -5,9 +5,11 @@ Ce document est le diagnostic de la phase 1 : il ne modifie aucun écran. Il fix
 situation de référence qui servira à mesurer la simplification (section 12 du mandat).
 
 - Date de l'audit : 2026-11-29 (`date -u`).
-- Code audité : `origin/main` au commit `29c12e4`, fusionné dans la branche
-  `simplification/audit`. Un premier passage a été fait sur `88bed97` ; l'écart
-  entre les deux est signalé quand il compte (une entrée de menu de plus).
+- Code audité : `origin/main` au commit `28c5981`, fusionné dans la branche
+  `simplification/audit`. Main a avancé deux fois pendant l'audit (`88bed97`,
+  puis `29c12e4`, puis `28c5981` avec les lots D-241, D-243 et D-244) : tout a
+  été mesuré de nouveau à chaque fois, et les chiffres de ce document sont
+  ceux du dernier état. L'écart est signalé quand il compte.
 - Aucune donnée de production n'a été lue ni modifiée. Aucun écran applicatif
   n'a été modifié : la branche n'ajoute que ce document, des scripts de mesure,
   leurs résultats et une spec Playwright ignorée par la suite habituelle.
@@ -18,7 +20,7 @@ Chaque constat porte l'un de ces trois niveaux, jamais un autre.
 
 | Niveau | Ce que cela veut dire |
 | --- | --- |
-| **Mesuré (exécuté)** | Le front réel a été construit et exécuté dans un navigateur (Playwright), avec l'API simulée du dépôt (`e2e/api-simulee.ts`). Les clics, champs saisis, changements d'écran, tailles et débordements sont comptés dans la page. Ou bien la donnée a été lue dans une base où les 194 migrations ont été rejouées. |
+| **Mesuré (exécuté)** | Le front réel a été construit et exécuté dans un navigateur (Playwright), avec l'API simulée du dépôt (`e2e/api-simulee.ts`). Les clics, champs saisis, changements d'écran, tailles et débordements sont comptés dans la page. Ou bien la donnée a été lue dans une base où les 197 migrations ont été rejouées. |
 | **Compté dans le code (statique)** | Un script lit le code (arbre syntaxique TypeScript, catalogue des routes) et compte. Rien n'est exécuté à l'écran. |
 | **Hypothèse à valider avec le client** | Lecture du code ou raisonnement, sans preuve d'usage. À confirmer en observant les utilisateurs. |
 
@@ -47,11 +49,11 @@ section 8 dit comment tout rejouer.
 <!-- debut:reference -->
 | Indicateur | Valeur de référence | Nature de la preuve | Fichier |
 | --- | --- | --- | --- |
-| Entrées de menu visibles, par rôle | admin 73 ; director 70 ; operations_manager 52 ; fleet_manager 52 ; maintenance_chief 17 ; logistician 59 ; accountant 62 ; driver 38 ; contract_manager 70 | mesuré (exécuté), égal au compte statique | mesure-menu-par-role.json |
-| Hauteur de la liste du menu, en zones visibles (1440 x 900, sections dépliées à l'arrivée) | admin x 4,5 ; director x 4,3 ; operations_manager x 3,3 ; fleet_manager x 3,3 ; maintenance_chief x 1,2 ; logistician x 3,7 ; accountant x 3,9 ; driver x 2,5 ; contract_manager x 4,3 | mesuré (exécuté) | mesure-menu-par-role.json |
+| Entrées de menu visibles, par rôle | admin 74 ; director 71 ; operations_manager 53 ; fleet_manager 53 ; maintenance_chief 18 ; logistician 60 ; accountant 63 ; driver 39 ; contract_manager 71 | mesuré (exécuté), égal au compte statique | mesure-menu-par-role.json |
+| Hauteur de la liste du menu, en zones visibles (1440 x 900, sections dépliées à l'arrivée) | admin x 4,6 ; director x 4,3 ; operations_manager x 3,4 ; fleet_manager x 3,4 ; maintenance_chief x 1,3 ; logistician x 3,7 ; accountant x 3,9 ; driver x 2,5 ; contract_manager x 4,3 | mesuré (exécuté) | mesure-menu-par-role.json |
 | Espace de Mon travail affiché à l'arrivée, par rôle | admin : Production (9 tuile(s)) ; director : Production (9 tuile(s)) ; operations_manager : Production (9 tuile(s)) ; fleet_manager : Production (9 tuile(s)) ; maintenance_chief : Magasin (1 tuile(s)) ; logistician : Production (9 tuile(s)) ; accountant : Production (5 tuile(s)) ; driver : Production (5 tuile(s)) ; contract_manager : Production (9 tuile(s)) | mesuré (exécuté) | mesure-menu-par-role.json |
-| Sections et entrées du menu ; adresses déclarées | 11 sections, 73 entrées ; 100 adresses | compté dans le code | menu-par-role.json |
-| Menu en tiroir sur téléphone (compte admin) | 87 cibles, liste haute de 4,3 écrans | mesuré (exécuté) | mesure-ecrans-mobile.json |
+| Sections et entrées du menu ; adresses déclarées | 11 sections, 74 entrées ; 104 adresses | compté dans le code | menu-par-role.json |
+| Menu en tiroir sur téléphone (compte admin) | 88 cibles, liste haute de 4,4 écrans | mesuré (exécuté) | mesure-ecrans-mobile.json |
 | Parcours 1a : Responsable d'exploitation (menu, recommandation acceptée, 1440 x 900) | 5 clic(s), 0 champ(s) saisi(s), 0 liste(s), 0 fichier(s), 0 touche(s), 4 changement(s) d'écran : 5 geste(s) | mesuré (exécuté) | mesure-parcours.json |
 | Parcours 1b : Responsable d'exploitation (menu, camion choisi à la main, 1440 x 900) | 6 clic(s), 1 champ(s) saisi(s), 1 liste(s), 0 fichier(s), 0 touche(s), 6 changement(s) d'écran : 8 geste(s) | mesuré (exécuté) | mesure-parcours.json |
 | Parcours 1c : Responsable d'exploitation (depuis Mon travail (tuiles et actions rapides seulement), 1440 x 900) | arrêt après 0 clic(s), 0 champ(s) saisi(s), 0 liste(s), 0 fichier(s), 0 touche(s), 0 changement(s) d'écran : 0 geste(s). Aucune tuile ni action rapide de Mon travail ne mène à l'affectation d'un camion (Dispatch) : le menu reste obligatoire. | mesuré (exécuté) | mesure-parcours.json |
@@ -61,26 +63,27 @@ section 8 dit comment tout rejouer.
 | Parcours 3b : Chef de parc (depuis Mon travail (espace Maintenance), 1440 x 900) | arrêt après 2 clic(s), 0 champ(s) saisi(s), 0 liste(s), 0 fichier(s), 0 touche(s), 3 changement(s) d'écran : 2 geste(s). Aucune tuile de Mon travail ne montre les véhicules disponibles : le menu (Flotte, Véhicules et engins) reste obligatoire. | mesuré (exécuté) | mesure-parcours.json |
 | Parcours 4a : Responsable carburant (menu, 1440 x 900) | 12 clic(s), 11 champ(s) saisi(s), 4 liste(s), 0 fichier(s), 0 touche(s), 8 changement(s) d'écran : 27 geste(s) | mesuré (exécuté) | mesure-parcours.json |
 | Parcours 4b : Responsable carburant (depuis Mon travail (espace Carburant), 1440 x 900) | arrêt après 5 clic(s), 3 champ(s) saisi(s), 2 liste(s), 0 fichier(s), 0 touche(s), 4 changement(s) d'écran : 10 geste(s). Aucune tuile de l'espace Carburant n'ouvre le stock des cuves (liste) : les tuiles ouvrent des saisies ; le menu reste obligatoire pour consulter le stock. | mesuré (exécuté) | mesure-parcours.json |
+| Parcours 4c : Responsable carburant (depuis Mon travail, saisie sur le terrain (D-241), sur téléphone, 375 x 812) | 3 clic(s), 2 champ(s) saisi(s), 2 liste(s), 0 fichier(s), 0 touche(s), 2 changement(s) d'écran : 7 geste(s) | mesuré (exécuté) | mesure-parcours.json |
 | Parcours 5a : Responsable financier (menu, 1440 x 900) | 7 clic(s), 0 champ(s) saisi(s), 0 liste(s), 0 fichier(s), 0 touche(s), 6 changement(s) d'écran : 7 geste(s) | mesuré (exécuté) | mesure-parcours.json |
 | Parcours 5b : Responsable financier (depuis Mon travail (tuiles et actions rapides seulement), 1440 x 900) | arrêt après 0 clic(s), 0 champ(s) saisi(s), 0 liste(s), 0 fichier(s), 0 touche(s), 0 changement(s) d'écran : 0 geste(s). Mon travail du rôle accountant ne mène qu'à 1 des 3 écrans du parcours (/finance/rapprochements) : aucun espace Finance, le menu reste obligatoire. | mesuré (exécuté) | mesure-parcours.json |
 | Parcours N : Notifications (rôle sans droit de lecture des rapports (chauffeur), 1440 x 900) | arrêt après 1 clic(s), 0 champ(s) saisi(s), 0 liste(s), 0 fichier(s), 0 touche(s), 1 changement(s) d'écran : 1 geste(s). La cloche, affichée à tous les rôles, ouvre la page « Accès non autorisé » pour ce rôle (le Centre des décisions exige la lecture du module reports). | mesuré (exécuté) | mesure-parcours.json |
 | Parcours R : Raccourci (chercher un camion par son immatriculation et l'ouvrir, 1440 x 900) | arrêt après 0 clic(s), 1 champ(s) saisi(s), 0 liste(s), 0 fichier(s), 2 touche(s), 1 changement(s) d'écran : 3 geste(s). La recherche ouvre la liste du module (/flotte/engins), pas la fiche du camion trouvé : il faut le rechercher une seconde fois dans la liste. | mesuré (exécuté) | mesure-parcours.json |
 | Champs à l'ouverture (dont marqués obligatoires, dont préremplis), formulaires clés | Nouveau voyage 8 (3, 1) ; Affectation modifiée (Dispatch) 4 (1, 3) ; Étape du voyage (arrivée au chargement) 2 (1, 1) ; Livraison de carburant CBG 7 (6, 1) ; Déclarer un problème 4 (3, 1) ; Coût 11 (4, 1) ; Facture Neemba 13 (7, 1) | mesuré (exécuté) | mesure-formulaires.json |
-| Champs préremplis à l'ouverture, 24 formulaires rendus | 28 sur 285 (10 %) | mesuré (exécuté) | mesure-formulaires.json |
+| Champs préremplis à l'ouverture, 25 formulaires rendus | 30 sur 292 (10 %) | mesuré (exécuté) | mesure-formulaires.json |
 | Cases à recopier du papier à l'écran pour une feuille pleine (colonnes x lignes + relevés) | FR 10 x 3 + 0 = 30 ; FP 8 x 5 + 0 = 40 ; FC 6 x 14 + 2 = 86 ; FCBG 9 x 16 + 3 = 147 ; FKM 4 x 8 + 0 = 32 ; FCL 13 ; FIMM 8 | lu dans la base rejouée | gabarits-fiches.json |
-| Cibles tactiles sous 44 px, 24 écrans quotidiens (375 x 812) | 504 sur 574 (88 %), dont 292 sous 40 px et 207 sous 24 px | mesuré (exécuté) | mesure-ecrans-mobile.json |
-| Écrans avec une zone à défilement horizontal ; hauteur maximale d'un écran | 7 sur 24 ; 9,8 écrans (Tableau de bord) | mesuré (exécuté) | mesure-ecrans-mobile.json |
+| Cibles tactiles sous 44 px, 28 écrans quotidiens (375 x 812) | 529 sur 610 (87 %), dont 293 sous 40 px et 207 sous 24 px | mesuré (exécuté) | mesure-ecrans-mobile.json |
+| Écrans avec une zone à défilement horizontal ; hauteur maximale d'un écran | 8 sur 28 ; 9,8 écrans (Tableau de bord) | mesuré (exécuté) | mesure-ecrans-mobile.json |
 | Distance de l'action principale au haut de la page (téléphone) | Dispatch : premier bouton Accepter une affectation à 2,8 écran(s) ; Voyage (fiche) : bloc Étape suivante à 1,3 écran(s) | mesuré (exécuté) | mesure-ecrans-mobile.json |
 | États d'un voyage ; états d'une fiche ; onglets de la fiche voyage | 18 ; 16 ; 14 | compté dans le code | structure-ecrans.json |
-| Chaînes affichées citant un nom de table, de vue ou de fonction ; un renvoi à une décision interne ; un code de fiche | 178 ; 93 ; 94 (sur 9862 chaînes) | compté dans le code | vocabulaire.json |
+| Chaînes affichées citant un nom de table, de vue ou de fonction ; un renvoi à une décision interne ; un code de fiche | 182 ; 99 ; 94 (sur 10081 chaînes) | compté dans le code | vocabulaire.json |
 | Temps moyen de saisie, erreurs de saisie, opérations abandonnées, demandes d'assistance, temps de formation, taux d'utilisation, taux de réussite | non mesuré : aucune mesure d'usage dans l'application, aucune observation d'utilisateur dans cette phase | à instrumenter, hypothèse à valider avec le client | - |
 <!-- fin:reference -->
 
 Lecture rapide :
 
-- **Menu.** 73 entrées en 11 sections. Un chauffeur, qui n'a que des droits de
-  lecture, en voit 38. Un responsable d'exploitation en voit 52, un comptable
-  62. Toutes les sections sont dépliées à l'arrivée : la liste fait plus de trois
+- **Menu.** 74 entrées en 11 sections. Un chauffeur, qui n'a que des droits de
+  lecture, en voit 39. Un responsable d'exploitation en voit 53, un comptable
+  63. Toutes les sections sont dépliées à l'arrivée : la liste fait plus de trois
   fois la hauteur de sa zone visible pour sept rôles sur neuf.
 - **Affecter un camion** en acceptant la recommandation demande peu de gestes
   (parcours 1a). Choisir soi-même le camion ajoute un motif obligatoire
@@ -90,7 +93,9 @@ Lecture rapide :
   sur sa page, puis un onglet à aller chercher pour le justificatif.
 - **Carburant** : une réception, une distribution d'une seule ligne et la
   consultation du stock demandent 27 gestes (parcours 4a), sans compter la
-  validation par une deuxième personne ni la mise en cuve.
+  validation par une deuxième personne ni la mise en cuve. La saisie directe
+  sur téléphone ajoutée le jour même de l'audit (D-241) fait la mise en cuve en
+  7 gestes (parcours 4c) ; la distribution aux engins reste par fiche.
 - **Téléphone.** Près de neuf cibles tactiles sur dix sont sous 44 px sur les
   écrans quotidiens ; les grilles de saisie des fiches défilent horizontalement.
 
@@ -104,20 +109,20 @@ la gêne ressentie : c'est alors dit.
 
 | Problème recherché | Statut | Constat et preuve |
 | --- | --- | --- |
-| Trop de menus | C | 73 entrées, 11 sections (compté dans le code, `src/routes/catalogue.ts`). Entre 17 et 73 entrées visibles selon le rôle, 38 pour le rôle en lecture seule (mesuré, tableau 2.3). Le menu grossit : 72 entrées au commit `88bed97` (première mesure, conservée dans le commit `2980801` de cette branche), 73 à `29c12e4` le même jour (« Carte des événements »). |
-| Trop de sous-menus | C | Le menu n'a que deux niveaux, mais les écrans en ajoutent un troisième : 8 sous-pages dans le Dispatch (`src/components/Dispatch/pagesDispatch.ts:10`), 5 « espaces » lettrés de A à E dans la Pesée CBG (`src/components/Fiches/TicketsCbgView.tsx:32`), 14 onglets dans la fiche d'un voyage (`src/components/Operations/DetailVoyage.tsx:197`), 9 pages derrière « Paramètres » (`src/routes/catalogue.ts`, entrées `admin-*`). |
+| Trop de menus | C | 74 entrées, 11 sections (compté dans le code, `src/routes/catalogue.ts`). Entre 18 et 74 entrées visibles selon le rôle, 39 pour le rôle en lecture seule (mesuré, tableau 2.3). Le menu grossit : 72 entrées au commit `88bed97` (première mesure, conservée dans le commit `2980801` de cette branche), 73 à `29c12e4` (« Carte des événements »), 74 à `28c5981` (« Prévisions et optimisation »), le même jour. |
+| Trop de sous-menus | C | Le menu n'a que deux niveaux, mais les écrans en ajoutent un troisième : 8 sous-pages dans le Dispatch (`src/components/Dispatch/pagesDispatch.ts:10`), 5 « espaces » lettrés de A à E dans la Pesée CBG (`src/components/Fiches/TicketsCbgView.tsx:33`), 14 onglets dans la fiche d'un voyage (`src/components/Operations/DetailVoyage.tsx:197`), 9 pages derrière « Paramètres » (`src/routes/catalogue.ts`, entrées `admin-*`). |
 | Modules difficiles à identifier | C sur les libellés, H sur la gêne | Quatre « centres » : « Centre de pilotage », « Centre des décisions » (menu), « Centre de Contrôle Opérationnel » (titre du tableau de bord, `src/components/Dashboard/DashboardView.tsx:318`), « Centre de contrôle » (sous-titre du Dispatch, `src/components/Dispatch/DispatchView.tsx:421`). Libellés d'ingénieur au menu : « Jumeau numérique », « Intelligence flotte », « Cycles et files d'attente », « Géorepérage », « Publisher Center ». |
 | Fonctions similaires dispersées | C | Voir 2.4 : les anomalies sont à cinq endroits, les validations et contrôles à cinq, la réception de carburant à deux, le suivi financier d'un mois à trois écrans de deux sections. Trois écrans se présentent comme l'accueil : Mon travail, Tableau de bord (13 vues par métier, `src/components/Dashboard/tableauRole.ts:184`), Centre de pilotage. |
 | Trop de clics | C pour le chargement et le carburant, non confirmé pour l'affectation | Mesuré, section 5. L'affectation par recommandation est courte (2 clics depuis l'accueil). Le chargement (6 clics et 6 changements d'écran pour trois étapes) et le carburant (27 gestes) sont longs. |
-| Absence de raccourcis | C en partie | Des raccourcis existent : Mon travail (6 espaces, 35 tuiles), 8 actions rapides, recherche Ctrl K, deux pastilles dans la barre du haut. Mais ils ne couvrent ni l'affectation, ni la finance, ni la consultation du stock ou des véhicules (parcours 1c, 3b, 4b, 5b : mesurés). La recherche ouvre la liste du module, pas l'objet trouvé (parcours R, mesuré). |
+| Absence de raccourcis | C en partie | Des raccourcis existent : Mon travail (6 espaces, 38 tuiles), 8 actions rapides, recherche Ctrl K, deux pastilles dans la barre du haut. Mais ils ne couvrent ni l'affectation, ni la finance, ni la consultation du stock ou des véhicules (parcours 1c, 3b, 4b, 5b : mesurés). La recherche ouvre la liste du module, pas l'objet trouvé (parcours R, mesuré). |
 
 #### B. Opérations
 
 | Problème recherché | Statut | Constat et preuve |
 | --- | --- | --- |
-| Trop d'étapes pour une opération | C | Un chargement = trois étapes du voyage (`src/components/Trips/cycle.ts:49` : affecté, au chargement, en chargement, chargé), chacune sur une page d'action. Une distribution de carburant ou une immobilisation = imprimer une fiche, la faire remplir, la recopier à l'écran, la faire valider par une autre personne : la saisie directe a été retirée (`src/components/Fuel/PleinsView.tsx:47`, `src/components/Maintenance/ImmobilisationsView.tsx:82`, `src/components/Fuel/StocksCarburantView.tsx:38`). |
+| Trop d'étapes pour une opération | C | Un chargement = trois étapes du voyage (`src/components/Trips/cycle.ts:49` : affecté, au chargement, en chargement, chargé), chacune sur une page d'action. Une distribution de carburant ou une immobilisation = imprimer une fiche, la faire remplir, la recopier à l'écran, la faire valider par une autre personne : la saisie directe a été retirée (`src/components/Fuel/PleinsView.tsx:47`, `src/components/Maintenance/ImmobilisationsView.tsx:82`, `src/components/Fuel/StocksCarburantView.tsx:38`). Le lot D-241, fusionné le jour de l'audit, la rétablit sur téléphone pour la mise en cuve, l'inventaire, le transfert, les mouvements de magasin et les pneus (`src/components/Terrain/TerrainView.tsx`) ; le plein d'un engin, l'immobilisation et le pointage restent par fiche. |
 | Saisie répétée des mêmes informations | C dans le code, H sur la pratique | La fiche de rotation FR demande pour chaque rotation les heures d'arrivée au chargement, de départ chargé, d'arrivée au dépôt et de déchargement (gabarit FR, tableau 4.3). Ce sont les mêmes événements que les étapes du voyage saisies à l'écran ou déclarées par la tablette. L'écran le dit lui-même : « Les heures et le compteur ne modifient pas le suivi en direct du voyage » (`src/components/Fiches/socle/SaisieFiche.tsx:51`). La quantité d'une livraison de carburant figure dans deux saisies : « Quantité livrée (L) » de la livraison CBG (`src/components/Fuel/PagesLivraison.tsx:215`) et « Litres annoncés sur le bon » de la fiche FCL (gabarit FCL). Reste à savoir si le client fait réellement les deux. |
-| Informations déjà disponibles redemandées | C | Mesuré : 28 champs préremplis sur 285 dans les 24 formulaires rendus, et 21 sur 136 hors fiches (tableau 4.1). Le site courant, choisi dans la barre du haut, n'est repris ni dans la livraison de carburant (`PagesLivraison.tsx:165`, `site: ''`) ni dans l'origine d'un nouveau voyage (`src/components/Trips/NouveauVoyage.tsx:34`). La devise est à rechoisir à chaque livraison. |
+| Informations déjà disponibles redemandées | C | Mesuré : 30 champs préremplis sur 292 dans les 25 formulaires rendus, et 23 sur 143 hors fiches (tableau 4.1). Le site courant, choisi dans la barre du haut, n'est repris ni dans la livraison de carburant (`PagesLivraison.tsx:165`, `site: ''`) ni dans l'origine d'un nouveau voyage (`src/components/Trips/NouveauVoyage.tsx:34`). La devise est à rechoisir à chaque livraison. |
 | Formulaires trop longs | C pour les fiches | Mesuré : la saisie d'une fiche tient sur 1,5 à 2,4 écrans de téléphone et la grille défile horizontalement jusqu'à 4 fois sa largeur (tableau 4.1). Une feuille FR pleine = 30 cases à recopier, une FC = 86, une FCBG = 147 (tableau 4.3). Les formulaires de création courants restent courts (2 à 17 champs à l'ouverture). |
 | Champs techniques incompréhensibles | C sur les libellés, H sur la gêne | Libellés relevés à l'écran : « Heure réelle de l'événement », « Hors SIGTB » (valeur par défaut de la colonne Voyage), « Site d'affectation (D-038) », « Motif du périmètre global », « Photo URL » (`src/components/Settings/PageCompte.tsx:273`). Voir aussi la section 7. |
 | Données exigées sans nécessité | C sur le fait, H sur la nécessité | Choisir un autre camion que celui recommandé exige un motif (`src/components/Dispatch/FenetreDecision.tsx:123`). C'est une règle de contrôle voulue (le système recommande, l'humain décide) : à garder ou à alléger, la décision revient au client. |
@@ -132,7 +137,7 @@ la gêne ressentie : c'est alors dit.
 | Boutons et actions peu explicites | C | Les tuiles et boutons portent des codes de fiche : « Saisir une fiche FR », « Distribution (FC) », « Remise en service (FRET) », « Signaler un écart (FER) ». 94 chaînes affichées contiennent un tel code (section 7). |
 | Manque de hiérarchie visuelle | H | Indice mesuré : sur la fiche d'un voyage au téléphone, l'action principale (« Étape suivante ») vient après le formulaire des consignes au chauffeur (ligne « distance de l'action principale » du tableau 1.1). Le reste demande une revue de maquette avec des utilisateurs. |
 | Informations importantes difficiles à repérer | H | Non mesurable sans utilisateur. |
-| Interfaces peu adaptées aux téléphones | C | Mesuré : 88 % des cibles sous 44 px sur 24 écrans quotidiens, dont 292 sous 40 px et 207 sous 24 px ; 7 écrans avec une zone à défilement horizontal ; menu en tiroir de 87 cibles et 4,3 écrans de haut (tableau 6.1). |
+| Interfaces peu adaptées aux téléphones | C | Mesuré : 87 % des cibles sous 44 px sur 28 écrans quotidiens, dont 293 sous 40 px et 207 sous 24 px ; 8 écrans avec une zone à défilement horizontal ; menu en tiroir de 88 cibles et 4,4 écrans de haut (tableau 6.1). Exception : les trois écrans de saisie de terrain de D-241, sans aucune cible sous 40 px. |
 
 #### D. Métier
 
@@ -148,8 +153,8 @@ la gêne ressentie : c'est alors dit.
 
 | Problème recherché | Statut | Constat et preuve |
 | --- | --- | --- |
-| Ne savent pas par où commencer | C en partie | L'arrivée se fait sur Mon travail, ce qui est un bon point de départ. Mais l'espace affiché n'est pas celui du métier : le comptable et le chef de parc arrivent sur « Production », le chef de maintenance sur « Magasin » avec une seule tuile (mesuré, tableau 1.1). Cause : le premier espace de la liste est pris par défaut (`src/components/MonTravail/espaces.ts:192`). |
-| Ne comprennent pas les termes | C sur la présence, H sur la compréhension | 178 chaînes affichées citent un nom de table, de vue ou de fonction ; 93 renvoient à une décision interne (« D-213 ») ; 107 parlent du « serveur » ; le rôle s'affiche sous son code (« profil fleet_manager », `src/components/MonTravail/MonTravailView.tsx:79`). Deux mots pour un même objet : shift et poste, voyage et rotation. Section 7. |
+| Ne savent pas par où commencer | C en partie | L'arrivée se fait sur Mon travail, ce qui est un bon point de départ. Mais l'espace affiché n'est pas celui du métier : le comptable et le chef de parc arrivent sur « Production », le chef de maintenance sur « Magasin » avec une seule tuile (mesuré, tableau 1.1). Cause : le premier espace de la liste est pris par défaut (`src/components/MonTravail/espaces.ts:199`). |
+| Ne comprennent pas les termes | C sur la présence, H sur la compréhension | 182 chaînes affichées citent un nom de table, de vue ou de fonction ; 99 renvoient à une décision interne (« D-213 ») ; 112 parlent du « serveur » ; le rôle s'affiche sous son code (« profil fleet_manager », `src/components/MonTravail/MonTravailView.tsx:79`). Deux mots pour un même objet : shift et poste, voyage et rotation. Section 7. |
 | Ne savent pas quelle action faire ensuite | H, avec deux contre-exemples mesurés | Le voyage affiche bien une « Étape suivante ». En revanche la cloche de la barre du haut mène un chauffeur à « Accès non autorisé » (parcours N), et la recherche ramène à une liste où il faut chercher de nouveau (parcours R). |
 | Formation permanente nécessaire | H | Aucune mesure possible dans cette phase. |
 
@@ -160,15 +165,15 @@ ralentit ou trompe ; mineur = gêne sans conséquence.
 
 | N° | Irritant | Gravité | Preuve | Piste (à concevoir en phase 2) |
 | --- | --- | --- | --- | --- |
-| 1 | **Le terrain passe par le papier, puis par une recopie.** Distribution de carburant, immobilisation, réception en cuve, pointage : plus de saisie directe. Il faut imprimer la fiche, la remplir, la recopier case par case, puis la faire valider. | Critique | Mesuré : parcours 4a, 27 gestes pour une réception et une distribution d'une ligne, validation non comprise. Compté : 25 gabarits, 16 états de fiche. | Garder le contrôle (validation par une autre personne, historique), mais faire de la saisie sur téléphone la source, la feuille devenant une sortie. Décision métier à faire prendre par le client. |
-| 2 | **Le menu montre tout à tout le monde.** 73 entrées ; 38 pour un rôle qui ne peut rien écrire ; toutes les sections dépliées. | Critique | Mesuré : tableau 2.3 ; menu en tiroir de 4,3 écrans sur téléphone. | Menu par rôle en trois niveaux (quotidien, gestion, administration), sans toucher aux droits. |
+| 1 | **Le terrain passe par le papier, puis par une recopie.** Plein d'un engin, immobilisation, pointage des heures, rotations : pas de saisie directe. Il faut imprimer la fiche, la remplir, la recopier case par case, puis la faire valider. | Critique | Mesuré : parcours 4a, 27 gestes pour une réception et une distribution d'une ligne, validation non comprise. Compté : 25 gabarits, 16 états de fiche. Contre-exemple mesuré : la mise en cuve en saisie directe (D-241), 7 gestes sur téléphone (parcours 4c). | Étendre la voie ouverte par D-241 au plein, à la panne et aux heures : la saisie sur téléphone devient la source, la feuille une sortie. Garder la validation par une autre personne et l'historique. Décision métier à faire prendre par le client. |
+| 2 | **Le menu montre tout à tout le monde.** 74 entrées ; 39 pour un rôle qui ne peut rien écrire ; toutes les sections dépliées ; deux entrées de plus dans la journée de l'audit. | Critique | Mesuré : tableau 2.3 ; menu en tiroir de 4,4 écrans sur téléphone. | Menu par rôle en trois niveaux (quotidien, gestion, administration), sans toucher aux droits. |
 | 3 | **Enregistrer un chargement = trois pages d'action.** Arrivée, début, fin : six clics et six changements d'écran, puis le justificatif dans le neuvième onglet sur quatorze. | Critique | Mesuré : parcours 2a (13 gestes) et 2b (12 gestes) sur téléphone. | Un seul écran « chargement » avec les trois heures préremplies, la note et la photo. |
-| 4 | **Aucun profil étroit pour l'agent de terrain sur le web.** Le rôle `driver` ne peut rien écrire ; un agent qui saisit reçoit un rôle large (52 à 59 entrées de menu). L'espace « Chef de poste » exige un droit d'approbation que seuls `admin` et `director` ont. | Majeur | Lu dans la base rejouée : tableau 2.2. Mesuré : espaces proposés par rôle. | Sans créer de rôle : limiter l'affichage par un profil d'accueil, comme le fait déjà la tablette (3 profils). Quel rôle ont les agents du client aujourd'hui : à lui demander. |
+| 4 | **Aucun profil étroit pour l'agent de terrain sur le web.** Le rôle `driver` ne peut rien écrire ; un agent qui saisit reçoit un rôle large (53 à 60 entrées de menu). L'espace « Chef de poste » exige un droit d'approbation que seuls `admin` et `director` ont. | Majeur | Lu dans la base rejouée : tableau 2.2. Mesuré : espaces proposés par rôle. | Sans créer de rôle : limiter l'affichage par un profil d'accueil, comme le fait déjà la tablette (3 profils). Quel rôle ont les agents du client aujourd'hui : à lui demander. |
 | 5 | **Mon travail n'est pas encore l'accueil par rôle.** Bon socle (tuiles larges, compteurs réels), mais l'espace par défaut est le premier de la liste, il n'y a pas d'espace pour l'exploitation, la finance ou la direction, et les tuiles ne raccourcissent pas les opérations. | Majeur | Mesuré : parcours 1c, 3b, 4b, 5b ; espace d'arrivée par rôle. Voir 1.4. | Espace par défaut déduit du rôle et enregistré sur le compte ; espaces Exploitation, Finance, Direction ; tuiles en langage d'action. |
 | 6 | **Le vocabulaire de l'équipe technique est à l'écran.** Noms de tables, numéros de décision, « serveur », codes de fiche, états en anglais, code du rôle. | Majeur | Compté : section 7. Mesuré : captures `parcours-3b.jpg` et `recherche-resultats.jpg`. | Lexique métier unique ; les mentions de source restent accessibles, mais repliées. |
-| 7 | **Le téléphone n'est pas le premier écran.** Cibles de 40 px ou moins, cases de 20 px, grilles de fiche à défilement horizontal, barre de 14 onglets, tableau de bord de près de dix écrans. | Majeur | Mesuré : tableaux 4.1 et 6.1. | Cibles de 48 px, une ligne de fiche = une carte verticale, actions principales en haut. |
+| 7 | **Le téléphone n'est pas le premier écran.** Cibles de 40 px ou moins, cases de 20 px, grilles de fiche à défilement horizontal, barre de 14 onglets, tableau de bord de près de dix écrans. | Majeur | Mesuré : tableaux 4.1 et 6.1. | Cibles de 48 px comme sur les écrans de D-241, une ligne de fiche = une carte verticale, actions principales en haut. |
 | 8 | **Les mêmes fonctions sont à plusieurs endroits.** Anomalies, validations, réception de carburant, suivi du mois ; quatre « centres » ; trois accueils. | Majeur | Compté : 2.4. Mesuré : parcours 4a et 5a. | Regrouper par processus : « À valider », « Problèmes », « Mois à facturer ». |
-| 9 | **Les formulaires réutilisent peu ce que le système sait.** Site courant, devise, origine du voyage, camion du contexte ; colonnes obligatoires non marquées dans les grilles. | Majeur | Mesuré : 28 champs préremplis sur 285. | Préremplir depuis le site courant, le poste ouvert, le voyage en cours et la dernière saisie ; marquer l'obligatoire. |
+| 9 | **Les formulaires réutilisent peu ce que le système sait.** Site courant, devise, origine du voyage, camion du contexte ; colonnes obligatoires non marquées dans les grilles. | Majeur | Mesuré : 30 champs préremplis sur 292. | Préremplir depuis le site courant, le poste ouvert, le voyage en cours et la dernière saisie ; marquer l'obligatoire. |
 | 10 | **Des raccourcis qui déçoivent.** La recherche ouvre la liste et non l'objet, ne trouve pas les écrans, affiche « Aucun résultat » pendant la frappe ; la cloche mène à « Accès non autorisé » pour deux rôles ; l'administrateur du client voit « Publisher Center » ; la page « Actions rapides » n'a plus de lien. | Mineur à majeur | Mesuré : parcours R et N, menu du rôle `admin`. Compté : `src/components/Search/GlobalSearchModal.tsx:80`, `src/components/Layout/TopBar.tsx:245`, `src/contexts/AuthContext.tsx:204`. | Corrections ciblées, peu coûteuses. |
 
 ### 1.4 Mon travail et ses espaces par métier (D-230) : ce qu'ils apportent, ce qui manque
@@ -176,8 +181,9 @@ ralentit ou trompe ; mineur = gêne sans conséquence.
 Depuis le 24 novembre, Mon travail propose six espaces déduits des droits
 (Production, Chef de poste, Carburant, Magasin, Pneus, Maintenance), des tuiles
 de 72 px avec un compteur réel, et un espace par défaut mémorisé sur l'appareil
-(`src/components/MonTravail/espaces.ts`, `EspacesMetier.tsx`). La fusion du 29
-a ajouté « Mon poste », « Carte des événements » et les demandes à l'atelier.
+(`src/components/MonTravail/espaces.ts`, `EspacesMetier.tsx`). Les fusions du 29
+ont ajouté « Mon poste », « Carte des événements », les demandes à l'atelier, puis
+trois tuiles de saisie directe sur le terrain (D-241).
 
 **Ce que la mesure montre.**
 
@@ -185,19 +191,22 @@ a ajouté « Mon poste », « Carte des événements » et les demandes à l'ate
 | --- | --- | --- | --- |
 | 2. Chargement, sur téléphone | 13 gestes (2a) | 12 gestes (2b) | Un geste de moins : le tiroir du menu n'est pas ouvert. Les trois pages d'étape restent. |
 | 3. Pannes et interventions | 3 clics de menu pour voir trois listes (3a) | 1 clic (choisir l'espace Maintenance) pour lire les trois compteurs (3b) | Gain net pour consulter. Les véhicules disponibles n'y sont pas. |
-| 4. Réception de carburant | 2 clics pour ouvrir le formulaire (menu, puis « Nouvelle livraison ») | 2 clics (espace Carburant, puis tuile) | Égal sur ordinateur, un clic de moins sur téléphone. Le stock des cuves n'a pas de tuile. |
+| 4. Livraison de carburant (prix) | 2 clics pour ouvrir le formulaire (menu, puis « Nouvelle livraison ») | 2 clics (espace Carburant, puis tuile) | Égal sur ordinateur, un clic de moins sur téléphone. Le stock des cuves n'a pas de tuile. |
+| 4. Mise en cuve, sur téléphone | Fiche FCL : imprimer, recopier (20 champs à l'ouverture), faire valider | 7 gestes par la tuile « Saisie sur le terrain » (4c) | Le seul parcours où l'opération elle-même est raccourcie : c'est l'effet de D-241, pas de la tuile. |
 | 1. Affecter un camion | 2 clics | Aucun accès | Non couvert. |
 | 5. Suivi financier du mois | 4 entrées de menu | Une action rapide sur trois écrans utiles | Non couvert : pas d'espace Finance. |
 
 Conclusion mesurée : les espaces raccourcissent l'accès, pas l'opération.
 Le gain est réel pour consulter (compteurs visibles sans ouvrir de liste) et
 sur téléphone (pas de tiroir). Il est nul sur le nombre de champs, de pages
-d'étape et de validations.
+d'étape et de validations, sauf là où un écran de saisie directe a été conçu
+pour le téléphone (D-241) : c'est cette combinaison, tuile plus écran dédié,
+qui simplifie.
 
 **Ce qui manque pour en faire la vraie page d'accueil par rôle.**
 
 1. **Le bon espace à l'arrivée.** Aujourd'hui, le premier espace de la liste
-   (`espaces.ts:192`). Mesuré : comptable et chef de parc sur « Production »,
+   (`espaces.ts:199`). Mesuré : comptable et chef de parc sur « Production »,
    chef de maintenance sur « Magasin » (une tuile). Le choix se corrige à la
    main, mais il n'est gardé que sur l'appareil (stockage local), pas sur le
    compte.
@@ -220,7 +229,7 @@ d'étape et de validations.
    ordinateur, le titre « Actions rapides » chevauche la ligne de source des
    blocs du dessus (capture `captures/parcours-3b.jpg`, 1440 x 900).
 6. **Un menu qui s'efface.** L'accueil par rôle cohabite avec le menu complet,
-   déplié : 52 entrées restent à l'écran pour un responsable d'exploitation.
+   déplié : 53 entrées restent à l'écran pour un responsable d'exploitation.
 7. **Un seul accueil.** Mon travail, le Tableau de bord et le Centre de
    pilotage se disputent le rôle.
 
@@ -229,7 +238,8 @@ d'étape et de validations.
 | Élément | Pourquoi | Ce qui est donné à la place |
 | --- | --- | --- |
 | Validation d'une fiche par une deuxième personne | Demande un second compte ; l'API simulée n'a pas de serveur pour appliquer la séparation des tâches. | Compté dans le code, étiqueté « non exécuté » (parcours 4a). |
-| Mise en cuve par la fiche FCL (imprimer, saisir, valider) | Même raison ; le formulaire de saisie FCL a été rendu et mesuré (tableau 4.1). | Champs mesurés, enchaînement non exécuté. |
+| Mise en cuve par la fiche FCL (imprimer, saisir, valider) | Même raison ; le formulaire de saisie FCL a été rendu et mesuré (tableau 4.1). | Champs mesurés, enchaînement non exécuté. La mise en cuve par saisie directe (D-241) est exécutée au parcours 4c. |
+| Lecture d'un ticket par OCR (D-243), prévisions (D-244) | Fusionnés pendant l'audit ; l'OCR demande une photo et son moteur, non fournis ici. | L'écran des prévisions est mesuré en état vide (tableau 6.1) ; l'OCR n'est pas mesuré. |
 | Clôture d'une réconciliation, émission et signature de la facture | Le lien « Clôturer » n'apparaît que sans ligne à examiner ; la signature est réservée au rôle `director`. | Compté dans le code (parcours 5a). |
 | Étapes sur papier (remise de la feuille, remplissage, signature, retour) | Hors application. | Citées, non comptées. |
 | Application Android | Lecture seule demandée ; pas d'émulateur dans cette phase. | Description par lecture du code (6.2). |
@@ -251,7 +261,7 @@ le module dont la lecture ouvre l'écran ; « tout compte » = aucun droit exig�
 | Section | Entrées | Écrans (droit de lecture exigé) |
 | --- | --- | --- |
 | Accueil | 4 | Mon travail (tout compte) ; Tableau de bord (tout compte) ; Mes validations (dashboard) ; Ma licence (tout compte) |
-| Pilotage | 7 | Centre de pilotage (dashboard) ; Centre des décisions (reports) ; Rapports (reports) ; Analyses de la flotte (reports) ; Coût par engin (reports) ; Cycles et files d'attente (trips) ; Jumeau numérique (trips ou gps_tracking) |
+| Pilotage | 8 | Centre de pilotage (dashboard) ; Centre des décisions (reports) ; Rapports (reports) ; Analyses de la flotte (reports) ; Coût par engin (reports) ; Cycles et files d'attente (trips) ; Jumeau numérique (trips ou gps_tracking) ; Prévisions et optimisation (trips ou planning ou maintenance ou fuel) |
 | Opérations | 13 | Planification (planning) ; Postes de travail (trips) ; Dispatch (trips) ; Voyages & Rotations (trips) ; Kilométrage (trips) ; Pesée CBG (trips) ; Événements terrain (trips ou maintenance ou gps_tracking) ; Carte des événements (trips ou maintenance ou gps_tracking) ; Anomalies et écarts (trips ou invoices) ; Journal des événements (trips) ; Contrôles et clôtures (trips) ; Charge par rotation (trips) ; Messages des chauffeurs (trips) |
 | Flotte | 10 | Véhicules et engins (vehicles) ; Chauffeurs (drivers) ; Habilitations chauffeurs (drivers) ; Documents (vehicles) ; Appareils (vehicles) ; Pneus (vehicles) ; Suivi GPS (gps_tracking) ; Intelligence flotte (gps_tracking) ; Historique des trajets (gps_tracking) ; Géorepérage (gps_tracking) |
 | Maintenance | 4 | Immobilisations (maintenance) ; Interventions Neemba (maintenance) ; Ordres de travail (maintenance) ; Préventif (maintenance) |
@@ -262,7 +272,7 @@ le module dont la lecture ouvre l'écran ; « tout compte » = aucun droit exig�
 | Administration | 7 | Paramètres (settings) ; Sites (settings) ; Shifts (settings ou planning ou trips) ; Infrastructures et fermetures (trips) ; Plans de site (settings ou trips) ; Délais des fiches (settings) ; Versions minimales d'application (settings) |
 | Publisher Center | 3 | Licences (editeur) ; Catalogue (editeur) ; Support et versions (editeur) |
 
-Total : 11 sections, 73 entrées au menu, 100 adresses déclarées dont 27 hors menu (23 cache, 2 non-repris, 2 plus-tard).
+Total : 11 sections, 74 entrées au menu, 104 adresses déclarées dont 30 hors menu (26 cache, 2 non-repris, 2 plus-tard).
 <!-- fin:menu-sections -->
 
 Le filtrage du menu se fait en un point : une entrée s'affiche si le rôle lit
@@ -291,7 +301,7 @@ Neuf rôles (`public.user_role`), 21 modules. Matrice lue dans la base rejouée.
 | driver | - | - | - | - | L | - | - | L | - | - | - | - | - | L | L | - | - | - | - | L | L |
 | contract_manager | L | L | LE | LE | L | LE | L | LE | L | L | LE | LE | - | LE | LE | LE | LE | LE | L | LE | LE |
 
-L : lecture, E : écriture (création ou modification), A : approbation, - : aucun droit. Source : base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 194 passent, 0 echouent ; depot : 194 fichiers de migration, dernier 20270113090000_mon_poste_atelier.sql, commit dd73d5d ; table public.role_permissions et enum public.user_role.
+L : lecture, E : écriture (création ou modification), A : approbation, - : aucun droit. Source : base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 197 passent, 0 echouent ; depot : 197 fichiers de migration, dernier 20270114090000_previsions_optimisation.sql, commit 05c6cbc ; table public.role_permissions et enum public.user_role.
 <!-- fin:matrice-roles -->
 
 Correspondance avec les profils cités par le mandat (section 5.1). Aucun rôle
@@ -299,16 +309,16 @@ n'est à créer ; la colonne de droite dit ce que l'audit constate.
 
 | Profil du mandat | Rôle existant le plus proche | Constat |
 | --- | --- | --- |
-| Administrateur client | `admin` | Voit 73 entrées, dont les 3 de « Publisher Center ». |
-| Responsable d'exploitation | `operations_manager` | 52 entrées. Pas d'approbation sur les voyages, donc pas d'espace « Chef de poste ». |
+| Administrateur client | `admin` | Voit 74 entrées, dont les 3 de « Publisher Center ». |
+| Responsable d'exploitation | `operations_manager` | 53 entrées. Pas d'approbation sur les voyages, donc pas d'espace « Chef de poste ». |
 | Dispatching | aucun rôle propre | Utilise `operations_manager`. |
-| Chef de parc | `fleet_manager` | Matrice strictement identique à `operations_manager` (vérifié sur `matrice-roles.json`). `maintenance_chief` (17 entrées) couvre l'atelier. |
-| Agent de terrain | aucun rôle web en écriture restreinte | `driver` lit 6 modules et n'écrit dans aucun : 38 entrées de menu en lecture seule. La saisie de terrain passe par la tablette (jeton d'appareil, 6.2) ou par un rôle large. |
+| Chef de parc | `fleet_manager` | Matrice strictement identique à `operations_manager` (vérifié sur `matrice-roles.json`). `maintenance_chief` (18 entrées) couvre l'atelier. |
+| Agent de terrain | aucun rôle web en écriture restreinte | `driver` lit 6 modules et n'écrit dans aucun : 39 entrées de menu en lecture seule. La saisie de terrain passe par la tablette (jeton d'appareil, 6.2) ou par un rôle large. |
 | Agent de pesée ou de collecte des justificatifs | aucun rôle propre | Profil « peseur » de la tablette (3 boutons). Sur le web : rôle large. |
-| Responsable carburant | aucun rôle propre | `logistician` (59 entrées) ou `operations_manager`. |
-| Responsable financier, comptable | `accountant` | 62 entrées, dont les 12 de la section Opérations en lecture. |
-| Direction générale | `director` | 70 entrées. |
-| (hors mandat) Chargé de contrats | `contract_manager` | 70 entrées. |
+| Responsable carburant | aucun rôle propre | `logistician` (60 entrées) ou `operations_manager`. |
+| Responsable financier, comptable | `accountant` | 63 entrées, dont les 13 de la section Opérations en lecture. |
+| Direction générale | `director` | 71 entrées. |
+| (hors mandat) Chargé de contrats | `contract_manager` | 71 entrées. |
 
 Quel rôle porte chacun des comptes réels du client : hypothèse à valider avec
 lui. La production n'a pas été consultée.
@@ -322,29 +332,29 @@ rôle, menu réellement affiché).
 <!-- debut:menu-roles -->
 | Rôle | Entrées de menu (compte statique) | Entrées de menu (mesure exécutée) | Sections | Modules lus / écrits | Mon travail : espaces | Mon travail : tuiles (tous espaces) | Mon travail : actions rapides |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| admin | 73 | 73 | 11 (mesuré : 11) | 21 / 21 | 6 (mesuré : 6) | 35 | 8 (mesuré : 8) |
-| director | 70 | 70 | 10 (mesuré : 10) | 21 / 20 | 6 (mesuré : 6) | 35 | 7 (mesuré : 7) |
-| operations_manager | 52 | 52 | 10 (mesuré : 10) | 14 / 6 | 5 (mesuré : 5) | 22 | 3 (mesuré : 3) |
-| fleet_manager | 52 | 52 | 10 (mesuré : 10) | 14 / 6 | 5 (mesuré : 5) | 22 | 3 (mesuré : 3) |
-| maintenance_chief | 17 | 17 | 6 (mesuré : 6) | 6 / 2 | 3 (mesuré : 3) | 9 | 1 (mesuré : 1) |
-| logistician | 59 | 59 | 10 (mesuré : 10) | 17 / 6 | 5 (mesuré : 5) | 26 | 4 (mesuré : 4) |
-| accountant | 62 | 62 | 10 (mesuré : 10) | 17 / 5 | 4 (mesuré : 4) | 14 | 1 (mesuré : 1) |
-| driver | 38 | 38 | 8 (mesuré : 8) | 6 / 0 | 3 (mesuré : 3) | 12 | 0 (mesuré : 0) |
-| contract_manager | 70 | 70 | 10 (mesuré : 10) | 20 / 13 | 5 (mesuré : 5) | 24 | 8 (mesuré : 8) |
+| admin | 74 | 74 | 11 (mesuré : 11) | 21 / 21 | 6 (mesuré : 6) | 38 | 8 (mesuré : 8) |
+| director | 71 | 71 | 10 (mesuré : 10) | 21 / 20 | 6 (mesuré : 6) | 38 | 7 (mesuré : 7) |
+| operations_manager | 53 | 53 | 10 (mesuré : 10) | 14 / 6 | 5 (mesuré : 5) | 23 | 3 (mesuré : 3) |
+| fleet_manager | 53 | 53 | 10 (mesuré : 10) | 14 / 6 | 5 (mesuré : 5) | 23 | 3 (mesuré : 3) |
+| maintenance_chief | 18 | 18 | 6 (mesuré : 6) | 6 / 2 | 3 (mesuré : 3) | 9 | 1 (mesuré : 1) |
+| logistician | 60 | 60 | 10 (mesuré : 10) | 17 / 6 | 5 (mesuré : 5) | 28 | 4 (mesuré : 4) |
+| accountant | 63 | 63 | 10 (mesuré : 10) | 17 / 5 | 4 (mesuré : 4) | 14 | 1 (mesuré : 1) |
+| driver | 39 | 39 | 8 (mesuré : 8) | 6 / 0 | 3 (mesuré : 3) | 12 | 0 (mesuré : 0) |
+| contract_manager | 71 | 71 | 10 (mesuré : 10) | 20 / 13 | 5 (mesuré : 5) | 26 | 8 (mesuré : 8) |
 <!-- fin:menu-roles -->
 
 Détail par rôle (compte statique) :
 
 <!-- debut:menu-roles-detail -->
-- **admin** : Accueil 4, Pilotage 7, Opérations 13, Flotte 10, Maintenance 4, Carburant 5, Achats et stocks 4, Contrats et finance 11, RH et HSE 5, Administration 7, Publisher Center 3. Espaces de Mon travail : Production (9 tuiles), Chef de poste (8 tuiles), Carburant (4 tuiles), Magasin (5 tuiles), Pneus (3 tuiles), Maintenance (6 tuiles).
-- **director** : Accueil 4, Pilotage 7, Opérations 13, Flotte 10, Maintenance 4, Carburant 5, Achats et stocks 4, Contrats et finance 11, RH et HSE 5, Administration 7. Espaces de Mon travail : Production (9 tuiles), Chef de poste (8 tuiles), Carburant (4 tuiles), Magasin (5 tuiles), Pneus (3 tuiles), Maintenance (6 tuiles).
-- **operations_manager** : Accueil 4, Pilotage 7, Opérations 13, Flotte 10, Maintenance 4, Carburant 5, Achats et stocks 2, Contrats et finance 1, RH et HSE 3, Administration 3. Espaces de Mon travail : Production (9 tuiles), Carburant (4 tuiles), Magasin (1 tuiles), Pneus (2 tuiles), Maintenance (6 tuiles).
-- **fleet_manager** : Accueil 4, Pilotage 7, Opérations 13, Flotte 10, Maintenance 4, Carburant 5, Achats et stocks 2, Contrats et finance 1, RH et HSE 3, Administration 3. Espaces de Mon travail : Production (9 tuiles), Carburant (4 tuiles), Magasin (1 tuiles), Pneus (2 tuiles), Maintenance (6 tuiles).
-- **maintenance_chief** : Accueil 4, Pilotage 1, Opérations 2, Flotte 4, Maintenance 4, Achats et stocks 2. Espaces de Mon travail : Magasin (1 tuiles), Pneus (2 tuiles), Maintenance (6 tuiles).
-- **logistician** : Accueil 4, Pilotage 7, Opérations 13, Flotte 10, Maintenance 4, Carburant 5, Achats et stocks 4, Contrats et finance 6, RH et HSE 3, Administration 3. Espaces de Mon travail : Production (9 tuiles), Carburant (4 tuiles), Magasin (5 tuiles), Pneus (2 tuiles), Maintenance (6 tuiles).
-- **accountant** : Accueil 4, Pilotage 7, Opérations 13, Flotte 6, Maintenance 4, Carburant 5, Achats et stocks 4, Contrats et finance 11, RH et HSE 5, Administration 3. Espaces de Mon travail : Production (5 tuiles), Magasin (2 tuiles), Pneus (2 tuiles), Maintenance (5 tuiles).
-- **driver** : Accueil 4, Pilotage 3, Opérations 13, Flotte 4, Maintenance 4, Carburant 5, RH et HSE 2, Administration 3. Espaces de Mon travail : Production (5 tuiles), Pneus (2 tuiles), Maintenance (5 tuiles).
-- **contract_manager** : Accueil 4, Pilotage 7, Opérations 13, Flotte 10, Maintenance 4, Carburant 5, Achats et stocks 4, Contrats et finance 11, RH et HSE 5, Administration 7. Espaces de Mon travail : Production (9 tuiles), Carburant (4 tuiles), Magasin (2 tuiles), Pneus (3 tuiles), Maintenance (6 tuiles).
+- **admin** : Accueil 4, Pilotage 8, Opérations 13, Flotte 10, Maintenance 4, Carburant 5, Achats et stocks 4, Contrats et finance 11, RH et HSE 5, Administration 7, Publisher Center 3. Espaces de Mon travail : Production (9 tuiles), Chef de poste (8 tuiles), Carburant (5 tuiles), Magasin (6 tuiles), Pneus (4 tuiles), Maintenance (6 tuiles).
+- **director** : Accueil 4, Pilotage 8, Opérations 13, Flotte 10, Maintenance 4, Carburant 5, Achats et stocks 4, Contrats et finance 11, RH et HSE 5, Administration 7. Espaces de Mon travail : Production (9 tuiles), Chef de poste (8 tuiles), Carburant (5 tuiles), Magasin (6 tuiles), Pneus (4 tuiles), Maintenance (6 tuiles).
+- **operations_manager** : Accueil 4, Pilotage 8, Opérations 13, Flotte 10, Maintenance 4, Carburant 5, Achats et stocks 2, Contrats et finance 1, RH et HSE 3, Administration 3. Espaces de Mon travail : Production (9 tuiles), Carburant (5 tuiles), Magasin (1 tuiles), Pneus (2 tuiles), Maintenance (6 tuiles).
+- **fleet_manager** : Accueil 4, Pilotage 8, Opérations 13, Flotte 10, Maintenance 4, Carburant 5, Achats et stocks 2, Contrats et finance 1, RH et HSE 3, Administration 3. Espaces de Mon travail : Production (9 tuiles), Carburant (5 tuiles), Magasin (1 tuiles), Pneus (2 tuiles), Maintenance (6 tuiles).
+- **maintenance_chief** : Accueil 4, Pilotage 2, Opérations 2, Flotte 4, Maintenance 4, Achats et stocks 2. Espaces de Mon travail : Magasin (1 tuiles), Pneus (2 tuiles), Maintenance (6 tuiles).
+- **logistician** : Accueil 4, Pilotage 8, Opérations 13, Flotte 10, Maintenance 4, Carburant 5, Achats et stocks 4, Contrats et finance 6, RH et HSE 3, Administration 3. Espaces de Mon travail : Production (9 tuiles), Carburant (5 tuiles), Magasin (6 tuiles), Pneus (2 tuiles), Maintenance (6 tuiles).
+- **accountant** : Accueil 4, Pilotage 8, Opérations 13, Flotte 6, Maintenance 4, Carburant 5, Achats et stocks 4, Contrats et finance 11, RH et HSE 5, Administration 3. Espaces de Mon travail : Production (5 tuiles), Magasin (2 tuiles), Pneus (2 tuiles), Maintenance (5 tuiles).
+- **driver** : Accueil 4, Pilotage 4, Opérations 13, Flotte 4, Maintenance 4, Carburant 5, RH et HSE 2, Administration 3. Espaces de Mon travail : Production (5 tuiles), Pneus (2 tuiles), Maintenance (5 tuiles).
+- **contract_manager** : Accueil 4, Pilotage 8, Opérations 13, Flotte 10, Maintenance 4, Carburant 5, Achats et stocks 4, Contrats et finance 11, RH et HSE 5, Administration 7. Espaces de Mon travail : Production (9 tuiles), Carburant (5 tuiles), Magasin (2 tuiles), Pneus (4 tuiles), Maintenance (6 tuiles).
 <!-- fin:menu-roles-detail -->
 
 ### 2.4 Doublons et fonctions voisines dispersées
@@ -352,7 +362,7 @@ Détail par rôle (compte statique) :
 Entrées de menu qui ouvrent le même composant : « Anomalies et écarts »,
 « Journal des événements » et « Contrôles et clôtures » (un seul écran,
 `OperationsView`, `src/routes/RouteurApp.tsx`). Hors menu : « Mes validations »
-et « Notifications » ouvrent le même écran (`RouteurApp.tsx:203`).
+et « Notifications » ouvrent le même écran (`RouteurApp.tsx:211`).
 
 Mots repris par plusieurs entrées (compté dans le code) :
 
@@ -387,7 +397,7 @@ Fonctions voisines, relevées à la lecture du menu et des écrans :
 | Anomalies | Opérations > Anomalies et écarts ; Carburant > Anomalies ; Pesée CBG > D. Anomalies et validations ; fiche du voyage, onglet Anomalies ; Pilotage > Centre des décisions | 5 |
 | Validations et contrôles | Accueil > Mes validations ; Pilotage > Centre des décisions ; Opérations > Contrôles et clôtures ; RH et HSE > Contrôles avant départ ; Finance > Contrôle factures Neemba | 5 |
 | Événements et incidents | Opérations > Événements terrain, Journal des événements, Carte des événements ; RH et HSE > Incidents ; fiche du voyage, onglet Incidents | 5 |
-| Réception de carburant | Carburant > Livraisons et factures CBG (prix) ; Carburant > Réceptions, cuves et inventaires (mise en cuve, fiche FCL) | 2 |
+| Réception de carburant | Carburant > Livraisons et factures CBG (prix) ; Carburant > Réceptions, cuves et inventaires (mise en cuve, fiche FCL) ; Mon travail > Saisie sur le terrain (mise en cuve directe, D-241) | 3 |
 | Mois à facturer | Finance > Réconciliation mensuelle ; Opérations > Pesée CBG (rapprochement) ; Opérations > Contrôles et clôtures ; Finance > Facturation | 4 |
 | Pannes | Maintenance > Immobilisations, Interventions Neemba, Ordres de travail ; Opérations > Événements terrain ; Mon travail > Signaler une panne à l'atelier | 5 |
 | Accueil | Mon travail ; Tableau de bord ; Centre de pilotage | 3 |
@@ -405,11 +415,11 @@ passés par une variable ne sont pas vus.
 | src/components/Operations/DetailVoyage.tsx:197 | 14 |
 | src/components/Dispatch/pagesDispatch.ts:10 | 8 |
 | src/components/Fiches/PagesFiche.tsx:97 | 6 |
+| src/components/Previsions/PrevisionsView.tsx:23 | 6 |
 | src/components/Stock/stock.ts:128 | 6 |
-| src/components/Fiches/TicketsCbgView.tsx:32 | 5 |
+| src/components/Fiches/TicketsCbgView.tsx:33 | 5 |
 | src/components/Pilotage/ChaineIntegree.tsx:54 | 5 |
 | src/components/Planning/PlanificationView.tsx:26 | 5 |
-| src/components/Hse/HsePreventionView.tsx:35 | 4 |
 
 | Table d'états | États | Fichier:ligne |
 | --- | --- | --- |
@@ -448,21 +458,21 @@ cause par aucune recommandation.
 | Module | Utilité réelle et utilisateurs | Opérations et informations demandées | Dépendances | Étapes redondantes, risques d'erreur, difficultés pour un non-technicien | Gravité | Recommandation | Preuves |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Tableau de bord | Vue d'ensemble du jour. Tout compte connecté. | Lecture seule. 13 vues par métier au choix, filtres de période. | Voyages, flotte, alertes, tonnage. | 9,8 écrans de haut sur téléphone, 53 cibles. Titre « Centre de Contrôle Opérationnel ». Fait double emploi avec Mon travail et le Centre de pilotage. | Majeur | Un seul accueil ; le tableau de bord devient la vue « chiffres » d'un espace. | `Dashboard/DashboardView.tsx:318`, `Dashboard/tableauRole.ts:184` ; tableau 6.1 |
-| Menu principal et sous-menus | Accès à tout. Tous les rôles. | 73 entrées, 11 sections, toutes dépliées. | Droits de lecture par module. | Un rôle en lecture seule voit 38 entrées. Libellés techniques. 87 cibles sous 44 px dans le tiroir du téléphone. | Critique | Menu par rôle en trois niveaux ; sections repliées ; recherche des écrans. | `routes/catalogue.ts`, `Layout/Sidebar.tsx:40` ; tableaux 2.1 et 2.3 |
-| Camions (véhicules et engins) | Référentiel du parc, statut, tare, documents. Écriture : 7 rôles. | Créer un engin : 9 champs, 4 obligatoires, aucun prérempli. Filtrer par statut, imprimer ou saisir une fiche (pointage FP). | Contrats (tarif par engin), immobilisations, appareils. | Liste : 45 cibles toutes sous 44 px sur téléphone, dont 29 sous 24 px. La disponibilité se lit ici, dans le Dispatch (onglet Ressources) et dans le tableau de bord. | Majeur | Vue « Mon parc aujourd'hui » : disponibles, en panne, en intervention, sur un écran. | `Vehicles/VehiclesView.tsx:97` ; parcours 3a ; tableaux 4.1 et 6.1 |
+| Menu principal et sous-menus | Accès à tout. Tous les rôles. | 74 entrées, 11 sections, toutes dépliées. | Droits de lecture par module. | Un rôle en lecture seule voit 39 entrées. Libellés techniques. 88 cibles sous 44 px dans le tiroir du téléphone. | Critique | Menu par rôle en trois niveaux ; sections repliées ; recherche des écrans. | `routes/catalogue.ts`, `Layout/Sidebar.tsx:40` ; tableaux 2.1 et 2.3 |
+| Camions (véhicules et engins) | Référentiel du parc, statut, tare, documents. Écriture : 7 rôles. | Créer un engin : 9 champs, 4 obligatoires, aucun prérempli. Filtrer par statut, imprimer ou saisir une fiche (pointage FP). | Contrats (tarif par engin), immobilisations, appareils. | Liste de 4 engins : 51 cibles toutes sous 44 px sur téléphone, dont 29 sous 24 px. La disponibilité se lit ici, dans le Dispatch (onglet Ressources) et dans le tableau de bord. | Majeur | Vue « Mon parc aujourd'hui » : disponibles, en panne, en intervention, sur un écran. | `Vehicles/VehiclesView.tsx:97` ; parcours 3a ; tableaux 4.1 et 6.1 |
 | Affectations et rotations | Affecter camion, chauffeur et chargeuse à un voyage ; préparer le poste. Écriture : rôles ayant `trips`. | Accepter une recommandation (1 clic) ou la modifier (3 listes préremplies, motif obligatoire). Refuser avec motif. | Planification, postes, habilitations, immobilisations. | 24 indicateurs avant la table ; 8 sous-pages. Le bouton « Accepter » est à plus de deux écrans du haut sur téléphone. Vocabulaire : dispatch, shift, simulation, supervision. | Majeur | Écran « Affecter » centré sur la table ; indicateurs repliés ; sous-pages avancées en accès secondaire. | `Dispatch/DispatchView.tsx:421`, `Dispatch/TableauDeBordDispatch.tsx:21`, `Dispatch/FenetreDecision.tsx:123` ; parcours 1a, 1b |
 | Missions et trajets | Créer et suivre un voyage. Écriture : rôles ayant `trips`. | Nouveau voyage : 8 champs, 3 obligatoires (date, origine, destination), 1 prérempli (date). | Sites, shifts, flotte, chauffeurs. | Fiche du voyage : 14 onglets, 18 états. Origine et destination à rechoisir alors que le site courant est connu. | Majeur | Voyage type prérempli (site courant, trajet habituel) ; fiche en trois onglets (suivi, preuves, historique). | `Trips/NouveauVoyage.tsx:34`, `Operations/DetailVoyage.tsx:197`, `Trips/cycle.ts:19` |
 | Chargements et déchargements | Horodater les étapes du voyage. Écriture : rôles ayant `trips` ; tablette du camion. | Web : une page par étape (heure préremplie, motif facultatif), 2 clics par étape. Tablette : un bouton par étape, à confirmer par le bureau. Papier : fiche FR, 10 colonnes par rotation. | Voyages, fiches, tablettes, Mes validations. | Trois saisies possibles des mêmes heures (tablette, écran, fiche). Trois pages pour un chargement. Risque : étapes oubliées ou saisies après coup avec une heure fausse. | Critique | Un écran « chargement » (ou « déchargement ») par camion ; une seule source pour les heures. | `Operations/EtapeVoyage.tsx:56`, `Trips/cycle.ts:49`, `android/.../coeur/EtapesVoyage.kt:14` ; parcours 2a, 2b |
-| Pesées et justificatifs CBG | Relever les tickets officiels CBG, les rapprocher des relevés de l'agent, garder les preuves. Lecture : rôles ayant `trips`. | Cinq espaces lettrés A à E. Fiche FCBG : 9 colonnes par pesée, 16 lignes par feuille. Pièces jointes par ticket, par relevé, par fiche. | Voyages, réconciliation, pièces jointes. | Vocabulaire : source 1, source 2, rapprochement, niveaux de vérité. La règle « KOGON ne pèse pas » est bien respectée (brut, tare et net sont relevés, jamais pesés). | Majeur | Garder les deux sources ; présenter « tickets reçus », « à comparer », « écarts à décider ». | `Fiches/TicketsCbgView.tsx:32` ; gabarit FCBG ; parcours 5a |
+| Pesées et justificatifs CBG | Relever les tickets officiels CBG, les rapprocher des relevés de l'agent, garder les preuves. Lecture : rôles ayant `trips`. | Cinq espaces lettrés A à E. Fiche FCBG : 9 colonnes par pesée, 16 lignes par feuille. Pièces jointes par ticket, par relevé, par fiche. Lecture d'un ticket par photo (OCR, D-243) fusionnée pendant l'audit, non mesurée. | Voyages, réconciliation, pièces jointes. | Vocabulaire : source 1, source 2, rapprochement, niveaux de vérité. La règle « KOGON ne pèse pas » est bien respectée (brut, tare et net sont relevés, jamais pesés). | Majeur | Garder les deux sources ; présenter « tickets reçus », « à comparer », « écarts à décider ». | `Fiches/TicketsCbgView.tsx:33` ; gabarit FCBG ; parcours 5a |
 | Heures des engins | Pointer horamètre et heures productives, base de la facture du loueur. Écriture : rôles ayant `vehicles` ou `trips`. | Fiche FP : 8 colonnes par ligne (opérateur, index début, index fin, heures productives, arrêts, cause). | Flotte, contrats, immobilisations, contrôle des factures Neemba. | Aucune entrée de menu ne nomme les heures : on passe par « Véhicules et engins ». Saisie par recopie d'une feuille. La distinction heures moteur et heures productives est respectée. | Majeur | Action « Enregistrer les heures d'un engin » visible ; saisie directe par engin et par poste. | `Fiches/SaisiesFiche.tsx:138`, `Vehicles/ImprimerFicheEngin.tsx:112` ; gabarit FP |
-| Carburant | Recevoir, distribuer, inventorier, contrôler. Écriture : 6 rôles ayant `fuel`. | Livraison CBG : 7 champs, 6 obligatoires, 1 prérempli. Distribution : fiche FC, 6 colonnes par plein plus 2 index. Mise en cuve : fiche FCL, 20 champs. | Flotte, cuves, livraisons CBG, coûts. | Trois entrées de menu pour une réception et une distribution. Plus de saisie directe d'un plein. Quantité du bon saisie deux fois. Terme CMUP. | Critique | « Recevoir du carburant » et « Donner du carburant » en un écran chacun, sur téléphone ; traçabilité et validation conservées. | `Fuel/PleinsView.tsx:47`, `Fuel/PagesLivraison.tsx:165`, `Fuel/StocksCarburantView.tsx:38` ; parcours 4a, 4b |
+| Carburant | Recevoir, distribuer, inventorier, contrôler. Écriture : 6 rôles ayant `fuel`. | Livraison CBG : 7 champs, 6 obligatoires, 1 prérempli. Distribution : fiche FC, 6 colonnes par plein plus 2 index. Mise en cuve : fiche FCL (20 champs) ou, depuis D-241, saisie directe sur téléphone (7 champs, 2 préremplis). | Flotte, cuves, livraisons CBG, coûts. | Trois entrées de menu pour une réception et une distribution. Pas de saisie directe d'un plein, l'opération la plus fréquente. Quantité du bon saisie deux fois si l'on passe par la fiche FCL. Terme CMUP. | Critique | « Donner du carburant » en un écran sur téléphone, sur le modèle de la mise en cuve de D-241 ; traçabilité et validation conservées. | `Fuel/PleinsView.tsx:47`, `Fuel/PagesLivraison.tsx:165`, `Fuel/StocksCarburantView.tsx:38`, `Terrain/TerrainView.tsx:203` ; parcours 4a, 4b, 4c |
 | Dépenses et recettes | Coûts, budgets, factures CBG, factures Neemba, paiements, recouvrement. Écriture : `admin`, `director`, `accountant`, `contract_manager`. | Coût : 11 champs, 4 obligatoires. Facture Neemba : 13 champs, 7 obligatoires. Réconciliation : 6 champs. La facture CBG naît de la réconciliation. | Contrats, voyages validés, pesée, kilométrage. | 11 entrées dans la section. Vocabulaire : réconciliation, recouvrement, engagements, avoir. « Paiement fournisseur » n'a pas de création directe. | Majeur | Regrouper par flux : « Ce que CBG nous doit », « Ce que nous devons ». | `Costs/FormulaireCout.tsx`, `Contrats/FormulaireFactureNeemba.tsx`, `Facturation/FormulaireReconciliation.tsx` ; tableau 4.1 |
 | Contrôles et validations | Séparer la saisie de sa validation. Approbation des voyages : `admin`, `director`. | Valider ou renvoyer une fiche (motif), confirmer une étape de tablette, décider une ligne de réconciliation, valider un mouvement de carburant. | Tous les modules de saisie. | Cinq endroits. 16 états de fiche. Une saisie « ne compte pas » tant qu'elle n'est pas validée : difficile à comprendre sans explication. | Majeur | Une seule boîte « À valider », triée par urgence, avec la décision en un geste. Aucun contrôle supprimé. | `Fiches/cycleFiche.ts:9`, `Fiches/socle/SaisieFiche.tsx:242`, `Notifications/MesValidationsView.tsx` |
-| Rapports et statistiques | Rapports journaliers, mensuels, analyses. Lecture : rôles ayant `reports`. | 4 onglets dans Rapports ; analyses de la flotte, coût par engin, cycles. | Toutes les données validées. | Sept entrées dans « Pilotage ». Mentions de source techniques sous chaque chiffre. | Mineur | Garder ; déplacer en niveau « gestion » ; replier les mentions de source. | `routes/RouteurApp.tsx` (onglets de `reports`) ; tableau 6.1 |
+| Rapports et statistiques | Rapports journaliers, mensuels, analyses. Lecture : rôles ayant `reports`. | 4 onglets dans Rapports ; analyses de la flotte, coût par engin, cycles, prévisions (D-244). | Toutes les données validées. | Huit entrées dans « Pilotage ». Mentions de source techniques sous chaque chiffre. | Mineur | Garder ; déplacer en niveau « gestion » ; replier les mentions de source. | `routes/RouteurApp.tsx` (onglets de `reports`) ; tableau 6.1 |
 | Utilisateurs et permissions | Comptes, rôles, droits par module, sites, délégations. `admin`. | Compte : 9 champs à l'ouverture, 6 obligatoires ; motif à chaque changement. Droit par module : lecture, écriture, aucun. | Rôles, sites, organisation. | Libellés « Site d'affectation (D-038) », « Motif du périmètre global », « Photo URL ». Les droits fins existent et doivent rester à la main de l'administrateur du client. | Mineur | Garder les capacités ; reformuler les libellés. | `Settings/PageCompte.tsx:273`, `Settings/AdminSettingsView.tsx:62` |
 | Paramètres et configurations | Sites, shifts, plans, délais, référentiels, versions. `admin`, `director`, `contract_manager`. | 7 entrées au menu, 9 pages derrière « Paramètres ». | Tous les modules. | « Shifts », « Infrastructures et fermetures », « Plans de site » sont visibles par un chauffeur (droit `trips`). | Mineur | Niveau 3, replié ; ne montrer aux rôles de terrain que ce qu'ils utilisent. | `routes/catalogue.ts` (section admin) ; tableau 2.3 |
-| Fonctionnalités mobiles | Web adaptatif pour l'agent connecté ; application Android pour la tablette du camion. | Voir section 6. | Voyages, fiches, pièces jointes, file hors connexion. | Web : cibles petites, grilles à défilement horizontal. Android : boutons larges, mais chaque étape est à confirmer par le bureau. | Critique | Parcours de terrain conçus d'abord pour le téléphone. | Tableaux 4.1 et 6.1 ; `android/.../coeur/Profils.kt:33` |
-| Notifications et alertes | Signaler ce qui attend une décision. Tous. | Deux pastilles (validations, alertes), bloc « À traiter », Centre des décisions. | Mes validations, alertes calculées par le serveur. | La cloche mène à une page refusée pour deux rôles. « Notifications » et « Mes validations » sont le même écran. L'envoi hors de l'application (SMS, courriel) n'a pas été recherché dans cette phase. | Majeur | Une seule boîte, lisible par chaque rôle, avec l'action attendue. | `Layout/TopBar.tsx:245`, `routes/RouteurApp.tsx:203` ; parcours N |
+| Fonctionnalités mobiles | Web adaptatif pour l'agent connecté ; application Android pour la tablette du camion. | Voir section 6. | Voyages, fiches, pièces jointes, file hors connexion. | Web : cibles petites, grilles à défilement horizontal, sauf les trois écrans de saisie de terrain de D-241 (une colonne, cibles de 48 px). Android : boutons larges, mais chaque étape est à confirmer par le bureau. | Critique | Parcours de terrain conçus d'abord pour le téléphone, en généralisant le gabarit de D-241. | Tableaux 4.1 et 6.1 ; `Terrain/TerrainView.tsx:30` ; `android/.../coeur/Profils.kt:33` |
+| Notifications et alertes | Signaler ce qui attend une décision. Tous. | Deux pastilles (validations, alertes), bloc « À traiter », Centre des décisions. | Mes validations, alertes calculées par le serveur. | La cloche mène à une page refusée pour deux rôles. « Notifications » et « Mes validations » sont le même écran. L'envoi hors de l'application (SMS, courriel) n'a pas été recherché dans cette phase. | Majeur | Une seule boîte, lisible par chaque rôle, avec l'action attendue. | `Layout/TopBar.tsx:245`, `routes/RouteurApp.tsx:211` ; parcours N |
 
 ---
 
@@ -490,6 +500,7 @@ davantage (4.3).
 | Distribution de carburant FC (saisie) (FC v3) `/carburant/distribution/fiche/saisir` | 23 | 0 | 1 | 0 | 3 | 3 | 2 | 27 / 28 | oui, x 2,4 |
 | Fiche de distribution FC (impression) `/carburant/distribution/fiche/imprimer` | 4 | 3 | 1 | 2 | 0 | - | 0,9 | 5 / 5 | non |
 | Livraison de carburant CBG `/carburant/livraisons/nouveau` | 7 | 6 | 1 | 2 | 0 | - | 0,9 | 9 / 9 | non |
+| Réception en cuve sur le terrain (D-241) `/carburant/terrain` | 7 | 0 | 2 | 3 | 0 | - | 1,6 | 4 / 10 | oui, x 1,1 |
 | Réception en cuve FCL (saisie) (FCL v2) `/carburant/cuves/fiche/saisir` | 20 | 5 | 1 | 0 | 5 | - | 2,4 | 21 / 23 | non |
 | Immobilisation FIMM (saisie) (FIMM v3) `/maintenance/immobilisations/fiche/saisir` | 18 | 2 | 1 | 0 | 9 | - | 2,1 | 19 / 21 | non |
 | Ordre de travail `/maintenance/ordres/nouveau` | 14 | 3 | 2 | 5 | 0 | - | 1,8 | 15 / 16 | non |
@@ -505,7 +516,7 @@ davantage (4.3).
 | Objectif de production `/operations/planification/nouveau` | 9 | 3 | 1 | 2 | 0 | - | 1,4 | 10 / 11 | non |
 | Compte utilisateur `/admin/utilisateurs/nouveau` | 9 | 6 | 2 | 3 | 1 | - | 1,3 | 12 / 12 | non |
 
-Sur ces 24 formulaires rendus : 285 champs à l'ouverture, 72 marqués obligatoires, 28 préremplis (10 %) ; 327 cibles sous 44 px sur 350 (93 %).
+Sur ces 25 formulaires rendus : 292 champs à l'ouverture, 72 marqués obligatoires, 30 préremplis (10 %) ; 331 cibles sous 44 px sur 360 (92 %).
 <!-- fin:formulaires-rendus -->
 
 ### 4.2 Adresses de création qui n'ouvrent pas de formulaire
@@ -551,7 +562,7 @@ colonnes multipliées par les lignes prévues, plus les relevés et le formulair
 | FTC v2 | Transfert entre cuves | 7 | 6 | - | - | 3 | 42 | Heure ; Cuve destination (code) ; Index pompe début ; Index pompe fin ; Litres transférés ; Visa du receveur ; Observation |
 | FTR v3 | Transfert entre magasins | 4 | 12 | 2 | - | 2 | 50 | Article (code) ; Quantité ; Lots ou n° de série ; Observation |
 
-25 gabarits. Source : base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 194 passent, 0 echouent ; depot : 194 fichiers de migration, dernier 20270113090000_mon_poste_atelier.sql, commit dd73d5d ; vue public.v_fiches_gabarits.
+25 gabarits. Source : base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 197 passent, 0 echouent ; depot : 197 fichiers de migration, dernier 20270114090000_previsions_optimisation.sql, commit 05c6cbc ; vue public.v_fiches_gabarits.
 <!-- fin:gabarits -->
 
 ### 4.4 Comptage statique de tous les formulaires
@@ -563,6 +574,7 @@ toutes ses variantes, d'où des totaux supérieurs à ce qu'un écran montre.
 <!-- debut:formulaires-statique -->
 | Composant | Fichier:ligne | Champs | Obligatoires | Conditionnels | Libellés citant une donnée déjà connue |
 | --- | --- | --- | --- | --- | --- |
+| TerrainCarburantView | src/components/Terrain/TerrainView.tsx:148 | 18 | 0 | 18 | 4 (date ou heure, trajet) |
 | ActionSurPneu | src/components/Pneus/ActionPneu.tsx:68 | 16 | 7 | 1 | 2 (trajet, site) |
 | ActionFournisseurVue | src/components/Suppliers/ActionFournisseur.tsx:27 | 15 | 5 | 2 | 4 (voyage ou mission, date ou heure) |
 | FormulaireOrdre | src/components/Maintenance/FormulaireOrdre.tsx:26 | 14 | 3 | 0 | 3 (camion ou engin, site, date ou heure) |
@@ -581,6 +593,8 @@ toutes ses variantes, d'où des totaux supérieurs à ce qu'un écran montre.
 | ActionInterventionVue | src/components/Maintenance/ActionIntervention.tsx:32 | 9 | 5 | 0 | 1 (date ou heure) |
 | FormulairePlanning | src/components/Maintenance/FormulairePlanning.tsx:22 | 9 | 3 | 0 | 2 (camion ou engin, date ou heure) |
 | FormulaireObjectif | src/components/Planning/PagesObjectif.tsx:106 | 9 | 3 | 0 | 2 (date ou heure, site) |
+| TerrainMagasinView | src/components/Terrain/TerrainView.tsx:274 | 9 | 0 | 5 | 3 (camion ou engin, date ou heure) |
+| TerrainPneusView | src/components/Terrain/TerrainView.tsx:377 | 9 | 0 | 9 | 3 (site, camion ou engin, date ou heure) |
 | ActionContrat | src/components/Contrats/ActionContrat.tsx:26 | 8 | 7 | 1 | 2 (date ou heure) |
 | EvaluationLoueurView | src/components/Contrats/EvaluationLoueurView.tsx:26 | 8 | 3 | 6 | 2 (contrat, date ou heure) |
 | PageComite | src/components/Contrats/PageComite.tsx:20 | 8 | 4 | 1 | 3 (contrat, date ou heure) |
@@ -590,11 +604,8 @@ toutes ses variantes, d'où des totaux supérieurs à ce qu'un écran montre.
 | ActionReconciliation | src/components/Facturation/ActionReconciliation.tsx:21 | 7 | 5 | 1 | 0 (aucun) |
 | ActionCreance | src/components/Facturation/DetailCreance.tsx:112 | 7 | 1 | 0 | 1 (date ou heure) |
 | FormulaireLivraison | src/components/Fuel/PagesLivraison.tsx:161 | 7 | 6 | 0 | 2 (date ou heure, site) |
-| FormulaireReservation | src/components/Stock/FormulaireStock.tsx:176 | 7 | 3 | 0 | 1 (camion ou engin) |
-| FormulaireConsultation | src/components/Suppliers/FormulaireConsultation.tsx:22 | 7 | 1 | 0 | 1 (date ou heure) |
-| ActionFactureNeemba | src/components/Contrats/ActionFactureNeemba.tsx:30 | 6 | 2 | 0 | 2 (date ou heure) |
 
-Ensemble du code : 96 composants de formulaire, 483 champs dont 193 obligatoires ; 12 formulaires de plus de 10 champs.
+Ensemble du code : 99 composants de formulaire, 520 champs dont 193 obligatoires ; 13 formulaires de plus de 10 champs.
 <!-- fin:formulaires-statique -->
 
 ### 4.5 Champs déjà connus du système et redemandés
@@ -614,8 +625,10 @@ la lecture du code, après le signalement par mot-clé du tableau 4.4 :
 | Fiche FR | Les quatre heures d'étape de chaque rotation | Les étapes déjà horodatées du voyage (écran ou tablette). | `Fiches/socle/SaisieFiche.tsx:51` ; gabarit FR |
 | Fiche FCL | Litres annoncés sur le bon, numéro du bon | La livraison CBG déjà enregistrée. | gabarit FCL ; `Fuel/PagesLivraison.tsx:215` |
 
-Bons exemples à généraliser : l'heure de l'étape du voyage est préremplie à
-l'instant présent (`Operations/EtapeVoyage.tsx:56`) ; la décision d'affectation
+Bons exemples à généraliser : la mise en cuve sur le terrain (D-241) préremplit
+la date et la méthode, ne propose que les livraisons pas encore reçues et
+affiche le volume du bon (`Terrain/TerrainView.tsx:203`) ; l'heure de l'étape
+du voyage est préremplie à l'instant présent (`Operations/EtapeVoyage.tsx:56`) ; la décision d'affectation
 reprend la recommandation dans ses trois listes (`Dispatch/FenetreDecision.tsx:71`) ;
 la date du jour est préremplie partout.
 
@@ -632,6 +645,7 @@ la date du jour est préremplie partout.
 - **Distribution de carburant FC (saisie)** : Numéro de la fiche [prérempli] ; Index pompe en début de poste ; Index pompe en fin de poste ; Heure ligne 1 ; Engin (immatriculation) ligne 1 ; Chauffeur ou opérateur ligne 1 ; Compteur (km) ou horamètre (h) ligne 1 ; Litres ligne 1 ; Signature du bénéficiaire ligne 1 ; Heure ligne 2 ; Engin (immatriculation) ligne 2 ; Chauffeur ou opérateur ligne 2 ; Compteur (km) ou horamètre (h) ligne 2 ; Litres ligne 2 ; Signature du bénéficiaire ligne 2 ; Heure ligne 3 ; Engin (immatriculation) ligne 3 ; Chauffeur ou opérateur ligne 3 ; Compteur (km) ou horamètre (h) ligne 3 ; Litres ligne 3 ; Signature du bénéficiaire ligne 3 ; Observations ; Fichier à joindre
 - **Fiche de distribution FC (impression)** : Cuve source [obligatoire] ; Date * [obligatoire] [prérempli] ; Poste [obligatoire] ; Pompiste
 - **Livraison de carburant CBG** : Référence livraison * [obligatoire] ; Date * [obligatoire] [prérempli] ; Site * [obligatoire] ; Bon / justificatif ; Quantité livrée (L) * [obligatoire] ; Prix facturé par litre, TTC * [obligatoire] ; Devise du prix * [obligatoire]
+- **Réception en cuve sur le terrain (D-241)** : Livraison CBG (bon)Livraisons enregistrées et pas encore réceptionnées ; Cuve de réception ; Date et heure de réception [prérempli] ; Volume mesuré (L) ; Volume accepté (L)Au plus égal au volume mesuré. ; Méthode de mesure [prérempli] ; Motif de l'écartExigé si les volumes diffèrent du bon CBG.
 - **Réception en cuve FCL (saisie)** : Numéro de la fiche [prérempli] ; N° du bon de livraison CBG * [obligatoire] ; Camion-citerne CBG (immatriculation) ; Chauffeur CBG (nom) ; Date et heure de la réception * [obligatoire] ; Scellés intacts à l'arrivée ; Scellés intacts à l'arrivée : observation ; Litres annoncés sur le bon * [obligatoire] ; Jauge de la cuve avant dépotage (L) ; Jauge de la cuve après dépotage (L) ; Température (°C), si notée ; Jauge ; Pige ; Compteur ; Autre ; Litres mesurés reçus en cuve * [obligatoire] ; Litres acceptés * [obligatoire] ; Motif de l'écart (si litres mesurés ou acceptés différents du bon) ; Observations ; Fichier à joindre
 - **Immobilisation FIMM (saisie)** : Numéro de la fiche [prérempli] ; Date et heure du début de l'arrêt * [obligatoire] ; Panne ; Maintenance planifiée ; Pneumatique ; Accident ; Attente de pièce ; Autre ; Neemba (loueur) ; KOGON (exploitant) ; À déterminer ; Constat : panne, symptôme ou motif de l'arrêt * [obligatoire] ; Lieu de l'arrêt ; Compteur (km) ou horamètre (h) à l'arrêt ; Référence Neemba (si connue) ; Signalé par (conducteur ou opérateur) ; Observations ; Fichier à joindre
 - **Ordre de travail** : Engin * [obligatoire] ; Intitulé * [obligatoire] ; Type * [obligatoire] ; Priorité [prérempli] ; Atelier [prérempli] ; Site ; Date prévue ; Compteur (km) ; Description ; Heures de main d'œuvre ; Coût main d'œuvre (GNF) ; Coût estimé (GNF) ; Coût réel constaté (GNF) ; Notes
@@ -674,6 +688,7 @@ un. Deux exécutions consécutives ont donné les mêmes compteurs.
 | 3b | depuis Mon travail (espace Maintenance) | fleet_manager | 1440 x 900 | non, voir ci-dessous | 2 | 0 | 0 | 0 | 0 | 3 | 2 |
 | 4a | menu | logistician | 1440 x 900 | oui | 12 | 11 | 4 | 0 | 0 | 8 | 27 |
 | 4b | depuis Mon travail (espace Carburant) | logistician | 1440 x 900 | non, voir ci-dessous | 5 | 3 | 2 | 0 | 0 | 4 | 10 |
+| 4c | depuis Mon travail, saisie sur le terrain (D-241), sur téléphone | logistician | 375 x 812 | oui | 3 | 2 | 2 | 0 | 0 | 2 | 7 |
 | 5a | menu | accountant | 1440 x 900 | oui | 7 | 0 | 0 | 0 | 0 | 6 | 7 |
 | 5b | depuis Mon travail (tuiles et actions rapides seulement) | accountant | 1440 x 900 | non, voir ci-dessous | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | N | rôle sans droit de lecture des rapports (chauffeur) | driver | 1440 x 900 | non, voir ci-dessous | 1 | 0 | 0 | 0 | 0 | 1 | 1 |
@@ -787,7 +802,7 @@ Parcours exécuté jusqu'au bout.
 
 Reste du parcours réel, non exécuté (compte dans le code) :
 - Validation de la fiche FC par une autre personne que celle qui l'a saisie (compte différent) : 1 écran, 1 clic au minimum, motif obligatoire s'il y a un écart (SaisieFiche.tsx, bloc « Contrôle »).
-- Réception en cuve par la fiche FCL (imprimer, saisir, valider par une autre personne) : la livraison CBG enregistrée ci-dessus ne met pas le carburant en cuve.
+- Réception en cuve : la livraison CBG enregistrée ci-dessus ne met pas le carburant en cuve. Deux chemins : la fiche FCL (imprimer, saisir, valider par une autre personne), ou la saisie directe sur téléphone ajoutée par D-241 (parcours 4c).
 - Remise de la feuille au pompiste, remplissage et signature sur papier, retour de la feuille : hors application.
 
 **4b. 4. Responsable carburant : réception, distribution, stock** (depuis Mon travail (espace Carburant) ; rôle logistician ; 1440 x 900)
@@ -800,6 +815,21 @@ Reste du parcours réel, non exécuté (compte dans le code) :
 | 4. Revenir à Mon travail, espace Carburant, et y chercher un accès au stock des cuves | non | 2 | 0 | 0 | 0 | 1 | /mon-travail |
 
 Arrêt à l'étape « Revenir à Mon travail, espace Carburant, et y chercher un accès au stock des cuves » : Aucune tuile de l'espace Carburant n'ouvre le stock des cuves (liste) : les tuiles ouvrent des saisies ; le menu reste obligatoire pour consulter le stock.
+
+**4c. 4. Responsable carburant : réception, distribution, stock** (depuis Mon travail, saisie sur le terrain (D-241), sur téléphone ; rôle logistician ; 375 x 812)
+
+| Étape | Exécutée | Clics | Champs | Listes | Fichiers | Changements d'écran | Adresse atteinte |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. Ouvrir SIGTB (arrivée sur Mon travail) | oui | 0 | 0 | 0 | 0 | 0 | / |
+| 2. Mon travail : choisir l'espace Carburant | oui | 1 | 0 | 0 | 0 | 1 | /mon-travail |
+| 3. Tuile Saisie sur le terrain | oui | 1 | 0 | 0 | 0 | 1 | /carburant/terrain |
+| 4. Réception en cuve : livraison, cuve, volumes, méthode, enregistrer | oui | 1 | 2 | 2 | 0 | 0 | /carburant/terrain |
+
+Parcours exécuté jusqu'au bout.
+
+Reste du parcours réel, non exécuté (compte dans le code) :
+- La livraison CBG (référence, quantité, prix) doit avoir été enregistrée avant, dans « Livraisons et factures CBG » : mesurée au parcours 4a.
+- La distribution aux engins n'a pas de saisie directe sur téléphone : elle reste par la fiche FC (parcours 4a).
 
 **5a. 5. Responsable financier : activités facturables, justificatifs, rapprochements, clôtures** (menu ; rôle accountant ; 1440 x 900)
 
@@ -880,7 +910,10 @@ n'est pas celui affiché à l'arrivée pour ce rôle.
 se fait en deux endroits (la livraison CBG pour le prix, la fiche FCL pour la
 mise en cuve). La distribution passe par l'impression d'une fiche puis sa
 recopie : pour une seule ligne, 8 champs. La validation par une autre personne
-s'ajoute. Contrôles à conserver : traçabilité de chaque mouvement, index de la
+s'ajoute. Depuis D-241, la mise en cuve se fait aussi en saisie directe sur
+téléphone : 7 gestes, deux listes et deux volumes (parcours 4c), à condition
+que la livraison ait déjà été enregistrée. Le plein d'un engin n'a pas encore
+cet écran. Contrôles à conserver : traçabilité de chaque mouvement, index de la
 pompe, compteur de l'engin, signature, validation séparée. Ce qui peut
 disparaître sans perte de contrôle : la recopie, si la saisie se fait au
 moment du plein.
@@ -905,34 +938,38 @@ elle en a un. Seuil de 44 px : celui que demande le mandat ; 24 px : minimum
 d'accessibilité courant.
 
 <!-- debut:ecrans-mobile -->
-| Écran | Hauteur (écrans) | Liens, boutons et champs | Cibles sous 44 px | dont sous 24 px | Zones à défilement horizontal | Plus grand défilement | Éléments coupés à droite | Onglets | Colonnes (max) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Mon travail | 3,3 | 27 | 10 | 0 | 1 | x 1,8 | 0 | 0 | 0 |
-| Tableau de bord | 9,8 | 53 | 53 | 21 | 1 | x 1 | 2 | 0 | 5 |
-| Mes validations | 1,4 | 2 | 2 | 0 | 0 | - | 0 | 0 | 0 |
-| Dispatch | 4,2 | 52 | 28 | 2 | 1 | x 2 | 0 | 8 | 5 |
-| Voyages & Rotations (liste) | 1,6 | 15 | 8 | 0 | 1 | x 2,7 | 0 | 0 | 10 |
-| Voyage (fiche) | 3,1 | 33 | 33 | 8 | 1 | x 4,5 | 0 | 14 | 0 |
-| Mon poste (chef de poste) (état vide sur le jeu de test) | 0,9 | 1 | 0 | 0 | 0 | - | 0 | 0 | 0 |
-| Carte des événements | 1,9 | 10 | 10 | 2 | 0 | - | 3 | 0 | 0 |
-| Postes de travail | 1,4 | 31 | 31 | 15 | 0 | - | 0 | 0 | 0 |
-| Kilométrage | 1,7 | 13 | 13 | 0 | 1 | x 2,1 | 0 | 0 | 8 |
-| Pesée CBG | 1,7 | 11 | 10 | 0 | 0 | - | 0 | 5 | 0 |
-| Événements terrain | 1,3 | 38 | 38 | 27 | 0 | - | 0 | 0 | 0 |
-| Contrôles et clôtures (état vide sur le jeu de test) | 0,9 | 2 | 0 | 0 | 0 | - | 0 | 0 | 0 |
-| Véhicules et engins (liste) | 1,7 | 45 | 45 | 29 | 0 | - | 0 | 0 | 0 |
-| Immobilisations | 2,3 | 34 | 34 | 18 | 0 | - | 0 | 0 | 4 |
-| Interventions Neemba | 1,7 | 24 | 24 | 11 | 0 | - | 0 | 0 | 0 |
-| Distribution aux engins | 2 | 29 | 23 | 13 | 0 | - | 0 | 0 | 0 |
-| Livraisons et factures CBG | 2,3 | 28 | 22 | 10 | 0 | - | 0 | 0 | 0 |
-| Réceptions, cuves et inventaires | 3 | 37 | 31 | 14 | 1 | x 1,8 | 0 | 0 | 7 |
-| Réconciliation mensuelle | 1,2 | 20 | 20 | 8 | 0 | - | 0 | 0 | 0 |
-| Facturation | 1 | 25 | 25 | 16 | 0 | - | 0 | 0 | 0 |
-| Coûts | 1,4 | 21 | 21 | 12 | 0 | - | 0 | 0 | 0 |
-| Rapports | 2 | 8 | 8 | 0 | 0 | - | 0 | 4 | 0 |
-| Centre de pilotage | 1,6 | 15 | 15 | 1 | 0 | - | 0 | 7 | 0 |
+| Écran | Lignes de données affichées | Hauteur (écrans) | Liens, boutons et champs | Cibles sous 44 px | dont sous 24 px | Zones à défilement horizontal | Plus grand défilement | Éléments coupés à droite | Onglets | Colonnes (max) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Mon travail | 0 | 3,3 | 27 | 10 | 0 | 1 | x 1,8 | 0 | 0 | 0 |
+| Tableau de bord | 3 | 9,8 | 53 | 53 | 21 | 1 | x 1 | 2 | 0 | 5 |
+| Mes validations | 0 | 1,4 | 2 | 2 | 0 | 0 | - | 0 | 0 | 0 |
+| Dispatch | 2 | 4,2 | 52 | 28 | 2 | 1 | x 2 | 0 | 8 | 5 |
+| Voyages & Rotations (liste) | 3 | 1,6 | 15 | 8 | 0 | 1 | x 2,7 | 0 | 0 | 10 |
+| Voyage (fiche) | 0 | 3,1 | 33 | 33 | 8 | 1 | x 4,5 | 0 | 14 | 0 |
+| Mon poste (chef de poste) (état vide sur le jeu de test) | 0 | 0,9 | 1 | 0 | 0 | 0 | - | 0 | 0 | 0 |
+| Carte des événements | 0 | 1,9 | 10 | 10 | 2 | 0 | - | 3 | 0 | 0 |
+| Postes de travail | 1 | 1,4 | 31 | 31 | 15 | 0 | - | 0 | 0 | 0 |
+| Kilométrage | 3 | 1,7 | 13 | 13 | 0 | 1 | x 2,1 | 0 | 0 | 8 |
+| Pesée CBG | 0 | 1,7 | 12 | 11 | 0 | 0 | - | 0 | 5 | 0 |
+| Événements terrain | 0 | 1,3 | 38 | 38 | 27 | 0 | - | 0 | 0 | 0 |
+| Contrôles et clôtures (état vide sur le jeu de test) | 0 | 0,9 | 2 | 0 | 0 | 0 | - | 0 | 0 | 0 |
+| Véhicules et engins (liste) | 4 | 2,8 | 51 | 51 | 29 | 0 | - | 0 | 0 | 0 |
+| Immobilisations | 2 | 2,3 | 34 | 34 | 18 | 0 | - | 0 | 0 | 4 |
+| Interventions Neemba | 1 | 1,7 | 24 | 24 | 11 | 0 | - | 0 | 0 | 0 |
+| Distribution aux engins | 0 | 2 | 29 | 23 | 13 | 0 | - | 0 | 0 | 0 |
+| Livraisons et factures CBG | 1 | 2,3 | 28 | 22 | 10 | 0 | - | 0 | 0 | 0 |
+| Réceptions, cuves et inventaires | 2 | 3 | 37 | 31 | 14 | 1 | x 1,8 | 0 | 0 | 7 |
+| Carburant sur le terrain (D-241) | 0 | 1,6 | 10 | 4 | 0 | 1 | x 1,1 | 0 | 0 | 0 |
+| Magasin sur le terrain (D-241) | 0 | 1,4 | 10 | 5 | 0 | 0 | - | 0 | 0 | 0 |
+| Pneus sur le terrain (D-241) (état vide sur le jeu de test) | 0 | 0,9 | 1 | 1 | 0 | 0 | - | 0 | 0 | 0 |
+| Réconciliation mensuelle | 1 | 1,2 | 20 | 20 | 8 | 0 | - | 0 | 0 | 0 |
+| Facturation | 0 | 1 | 25 | 25 | 16 | 0 | - | 0 | 0 | 0 |
+| Coûts | 0 | 1,4 | 21 | 21 | 12 | 0 | - | 0 | 0 | 0 |
+| Rapports | 0 | 2 | 8 | 8 | 0 | 0 | - | 0 | 4 | 0 |
+| Centre de pilotage | 0 | 1,6 | 15 | 15 | 1 | 0 | - | 0 | 7 | 0 |
+| Prévisions et optimisation (D-244) (état vide sur le jeu de test) | 0 | 0,9 | 8 | 8 | 0 | 0 | - | 0 | 6 | 0 |
 
-Sur ces 24 écrans : 574 liens, boutons et champs, dont 504 sous 44 px (88 %) et 207 sous 24 px ; 0 écran(s) où la page entière défile horizontalement ; 7 écran(s) avec au moins une zone à défilement horizontal ; 2 écran(s) avec du contenu coupé à droite. Barre du haut : 5 cibles dont 5 sous 44 px. Menu en tiroir : 87 cibles dont 87 sous 44 px, liste haute de 4,3 écrans.
+Sur ces 28 écrans : 610 liens, boutons et champs, dont 529 sous 44 px (87 %) et 207 sous 24 px ; 0 écran(s) où la page entière défile horizontalement ; 8 écran(s) avec au moins une zone à défilement horizontal ; 2 écran(s) avec du contenu coupé à droite. Barre du haut : 5 cibles dont 5 sous 44 px. Menu en tiroir : 88 cibles dont 88 sous 44 px, liste haute de 4,4 écrans.
 <!-- fin:ecrans-mobile -->
 
 Lecture :
@@ -944,8 +981,9 @@ Lecture :
   20 px des listes, liens dans le texte, filtres).
 - Les tuiles de Mon travail font 72 px et passent le seuil : le composant
   existe déjà pour faire mieux (`src/components/MonTravail/EspacesMetier.tsx:31`).
-  Le formulaire le plus récent, « Signaler une panne à l'atelier », est le seul
-  dont la majorité des cibles passe le seuil (tableau 4.1).
+  Les écrans les plus récents vont dans ce sens : « Signaler une panne à
+  l'atelier » (3 cibles sur 9 sous 44 px) et les trois écrans de saisie de
+  terrain de D-241 (aucune cible sous 40 px, `Terrain/TerrainView.tsx:30`).
 - Aucun écran ne fait défiler la page entière horizontalement. Les tableaux et
   la barre d'onglets défilent dans leur bloc ; sur la fiche d'un voyage, la
   barre d'onglets fait 4,5 fois la largeur de l'écran.
@@ -1006,38 +1044,38 @@ des points de départ à faire valider par le client, dans ses mots.
 | --- | --- | --- | --- | --- |
 | immobilisation | 121 | 46 | Immobilisations | Engin à l'arrêt (panne) |
 | rotation | 117 | 53 | Voyages & Rotations ; Charge par rotation | Voyage (un seul mot pour voyage et rotation) |
-| serveur / fonction serveur | 107 | 83 | - | Le système (ne pas nommer la technique) |
+| serveur / fonction serveur | 112 | 85 | - | Le système (ne pas nommer la technique) |
+| shift | 104 | 40 | Shifts | Poste (jour ou nuit) : un seul mot pour shift et poste |
 | clôture / clôturer | 102 | 44 | Contrôles et clôtures | Fin de poste, fin de mois |
-| shift | 99 | 39 | Shifts | Poste (jour ou nuit) : un seul mot pour shift et poste |
-| écart | 93 | 38 | Anomalies et écarts | Différence constatée |
-| journal (journal des événements, journalisé) | 81 | 57 | Journal des événements | Historique |
+| écart | 94 | 39 | Anomalies et écarts | Différence constatée |
+| journal (journal des événements, journalisé) | 83 | 58 | Journal des événements | Historique |
 | provisoire / retenu (tonnage) | 54 | 27 | - | Tonnage estimé / tonnage confirmé par CBG |
 | périmètre | 45 | 31 | - | Vos sites (sites que vous avez le droit de voir) |
 | réconciliation | 37 | 19 | Réconciliation mensuelle | Contrôle du mois avant facture |
 | rapprochement / rapprocher | 37 | 20 | - | Comparaison des tickets CBG et des relevés du terrain |
 | anomalie | 37 | 19 | Anomalies et écarts ; Anomalies | Problème à vérifier |
-| cycle (durée de cycle, cycles) | 34 | 24 | Cycles et files d'attente | Durée d'un tour (aller, chargement, retour) |
-| dispatch | 33 | 23 | Dispatch | Affectation des camions |
+| dispatch | 35 | 24 | Dispatch | Affectation des camions |
+| cycle (durée de cycle, cycles) | 35 | 25 | Cycles et files d'attente | Durée d'un tour (aller, chargement, retour) |
 | module | 30 | 19 | - | Rubrique |
-| référentiel | 27 | 19 | - | Listes de base (sites, engins, chauffeurs) |
+| référentiel | 28 | 19 | - | Listes de base (sites, engins, chauffeurs) |
+| synchronisation / hors ligne | 24 | 12 | - | Sans réseau : envoi au retour du réseau |
 | avoir (facture) | 23 | 15 | - | Facture d'annulation |
 | pointage | 23 | 16 | - | Heures de l'engin (terme du métier, à conserver) |
 | habilitation | 21 | 7 | Habilitations chauffeurs | Permis et autorisations des chauffeurs |
 | SIMULATED / simulation | 20 | 5 | - | Essai (sans effet) |
 | engagement | 18 | 6 | Engagements et rapport | Objectifs prévus au contrat |
-| synchronisation / hors ligne | 17 | 11 | - | Sans réseau : envoi au retour du réseau |
 | centre des décisions / de contrôle | 13 | 10 | Centre des décisions | Alertes à traiter |
 | ventilation / ventiler | 12 | 2 | - | Répartition |
 | délégation | 10 | 3 | - | Remplacement temporaire |
 | statut administratif | 9 | 3 | - | Dossier complet ou incomplet |
 | géorepérage | 8 | 6 | Géorepérage | Zones du site |
+| gabarit | 8 | 4 | - | Modèle de fiche |
 | séparation des tâches | 5 | 5 | - | Validation par une autre personne |
-| gabarit | 5 | 3 | - | Modèle de fiche |
 | Publisher Center | 4 | 4 | Publisher Center | Espace éditeur (hors application du client) |
 | horamètre | 3 | 3 | - | Compteur d'heures de l'engin |
+| dérogation | 3 | 3 | - | Exception autorisée avec motif |
 | recouvrement | 3 | 3 | Recouvrement | Suivi des paiements du client |
 | dossier transversal | 3 | 2 | - | Tout sur ce voyage |
-| dérogation | 2 | 2 | - | Exception autorisée avec motif |
 | pilotage / centre de pilotage | 2 | 2 | Pilotage ; Centre de pilotage | Vue d'ensemble de la journée |
 | source A / source B | 2 | 1 | - | Ticket CBG / relevé du terrain |
 | CMUP | 1 | 1 | - | Prix moyen du carburant en stock |
@@ -1050,13 +1088,13 @@ Marques techniques affichées :
 <!-- debut:vocabulaire-marques -->
 | Marque technique affichée | Chaînes | Fichiers | Exemple |
 | --- | --- | --- | --- |
-| renvoi a une decision interne (D-123) | 93 | 62 | src/components/Facturation/ActionReconciliation.tsx:76 « t (net CBG, D-148). » |
+| renvoi a une decision interne (D-123) | 99 | 64 | src/components/Facturation/ActionReconciliation.tsx:76 « t (net CBG, D-148). » |
 | code de fiche (FR, FP, FC, FKM, FCBG...) | 94 | 43 | src/components/MonTravail/espaces.ts:119 « Fiche FTC » |
-| nom de table, de vue ou de fonction (snake_case) | 178 | 110 | src/components/Tracking/RouteHistoryView.tsx:158 « positions_gps » |
+| nom de table, de vue ou de fonction (snake_case) | 182 | 112 | src/components/Tracking/RouteHistoryView.tsx:158 « positions_gps » |
 | code d'etat en anglais (PLANNED, IN_TRANSIT...) | 5 | 1 | src/components/Dispatch/PanneauSimulation.tsx:285 « SIMULATED » |
 | reference au cahier des charges (CDC, lot, T4...) | 0 | 0 | - |
 
-9862 chaînes affichées relevées dans 491 fichiers.
+10081 chaînes affichées relevées dans 499 fichiers.
 <!-- fin:vocabulaire-marques -->
 
 Constats :
@@ -1092,7 +1130,7 @@ Tout est dans `docs/simplification/donnees/`.
 | `vocabulaire.json` | Termes et marques techniques | statique | `scripts/vocabulaire.mjs` |
 | `mesure-menu-par-role.json` | Menu et Mon travail affichés, par rôle | mesuré | `e2e/mesure-parcours.spec.ts`, bloc A |
 | `mesure-parcours.json` | Gestes des parcours | mesuré | bloc B |
-| `mesure-ecrans-mobile.json` | 24 écrans à 375 x 812 | mesuré | bloc C |
+| `mesure-ecrans-mobile.json` | 28 écrans à 375 x 812 | mesuré | bloc C |
 | `mesure-formulaires.json` | Formulaires rendus | mesuré | bloc D |
 | `../captures/*.jpg` | État de l'écran en fin de parcours, écrans de téléphone | mesuré | blocs B, C, D |
 
@@ -1116,13 +1154,16 @@ MESURE_PARCOURS=1 E2E_PORT=5521 E2E_OUT_DIR=dist-e2e-mesure \
 
 # 4. Tableaux de ce document
 node docs/simplification/donnees/scripts/generer-tableaux.mjs
+
+# 5. Preuves : relit chaque référence fichier:ligne écrite à la main dans ce document
+node docs/simplification/donnees/scripts/verifier-references.mjs
 ```
 
 La spec `e2e/mesure-parcours.spec.ts` est ignorée par `npm run test:e2e` tant
 que `MESURE_PARCOURS` ne vaut pas 1. Après la simplification, les mêmes
 commandes donneront la comparaison avant et après demandée par le mandat.
 
-Conditions de cette exécution : base rejouée de 194 migrations sans échec
-(une première extraction sur 192 migrations, au commit `88bed97`, a donné la
-même matrice et les mêmes gabarits) ; front construit au commit de fusion de
-`29c12e4` ; Chromium de Playwright 1.64.1 ; poste Windows 11.
+Conditions de cette exécution : base rejouée de 197 migrations sans échec
+(les extractions précédentes, sur 192 puis 194 migrations, ont donné la même
+matrice et les mêmes gabarits) ; front construit sur la fusion de `28c5981`
+dans la branche ; Chromium de Playwright 1.64.1 ; poste Windows 11.

@@ -1,9 +1,57 @@
 {
   "methode": "compte dans le code (statique) : arbre syntaxique des fichiers src/components/**/*.tsx",
-  "genere_le": "2026-11-29T10:40:57.872Z",
+  "genere_le": "2026-11-29T10:51:34.210Z",
   "regles": "voir l'en-tete de docs/simplification/donnees/scripts/compter-formulaires.mjs",
-  "totaux": {"composants_formulaires":96,"champs":483,"obligatoires":193,"formulaires_de_plus_de_10_champs":12,"formulaires_de_plus_de_15_champs":1},
+  "totaux": {"composants_formulaires":99,"champs":520,"obligatoires":193,"formulaires_de_plus_de_10_champs":13,"formulaires_de_plus_de_15_champs":2},
   "formulaires": [
+    {
+      "composant": "TerrainCarburantView",
+      "fichier": "src/components/Terrain/TerrainView.tsx",
+      "ligne": 148,
+      "conteneurs": ["form"],
+      "champs_total": 18,
+      "obligatoires": 0,
+      "facultatifs": 18,
+      "conditionnels": 18,
+      "deja_connus": 4,
+      "pieces_jointes": true,
+      "champs": [
+        {"libelle":"Livraison CBG (bon)","controle":"select","ligne":203,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Cuve de réception","controle":"select","ligne":209,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {
+          "libelle": "Date et heure de réception",
+          "controle": "datetime-local",
+          "ligne": 214,
+          "obligatoire": false,
+          "conditionnel": true,
+          "origine": "Champ",
+          "deja_connu": ["date ou heure"]
+        },
+        {"libelle":"Volume mesuré (L)","controle":"text","ligne":215,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Volume accepté (L)","controle":"text","ligne":216,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Méthode de mesure","controle":"select","ligne":217,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Motif de l'écart","controle":"text","ligne":220,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Cuve","controle":"select","ligne":230,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {
+          "libelle": "Date et heure de la mesure",
+          "controle": "datetime-local",
+          "ligne": 233,
+          "obligatoire": false,
+          "conditionnel": true,
+          "origine": "Champ",
+          "deja_connu": ["date ou heure"]
+        },
+        {"libelle":"Volume mesuré (L)","controle":"text","ligne":234,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Méthode de mesure","controle":"select","ligne":235,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Note (facultatif)","controle":"text","ligne":238,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Cuve source","controle":"select","ligne":243,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Cuve destination","controle":"select","ligne":244,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":["trajet"]},
+        {"libelle":"Quantité (L)","controle":"text","ligne":245,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Date et heure","controle":"datetime-local","ligne":246,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":["date ou heure"]},
+        {"libelle":"Référence du bon (facultatif)","controle":"text","ligne":247,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Note (facultatif)","controle":"text","ligne":248,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]}
+      ]
+    },
     {
       "composant": "ActionSurPneu",
       "fichier": "src/components/Pneus/ActionPneu.tsx",
@@ -592,6 +640,100 @@
       ]
     },
     {
+      "composant": "TerrainMagasinView",
+      "fichier": "src/components/Terrain/TerrainView.tsx",
+      "ligne": 274,
+      "conteneurs": ["form"],
+      "champs_total": 9,
+      "obligatoires": 0,
+      "facultatifs": 9,
+      "conditionnels": 5,
+      "deja_connus": 3,
+      "pieces_jointes": false,
+      "champs": [
+        {
+          "libelle": "{f.sens === 'exit' ? 'Dépôt de sortie' : 'Dépôt de réception'}",
+          "controle": "select",
+          "ligne": 320,
+          "obligatoire": false,
+          "conditionnel": false,
+          "origine": "Champ",
+          "deja_connu": []
+        },
+        {
+          "libelle": "{`Quantité${article ? ` (${article.unit_of_measure})` : ''}`}",
+          "controle": "text",
+          "ligne": 325,
+          "obligatoire": false,
+          "conditionnel": false,
+          "origine": "Champ",
+          "deja_connu": []
+        },
+        {
+          "libelle": "{suivi === 'serie' ? 'Numéros de série' : 'Lots'}",
+          "controle": "textarea",
+          "ligne": 327,
+          "obligatoire": false,
+          "conditionnel": true,
+          "origine": "Champ",
+          "deja_connu": []
+        },
+        {"libelle":"Engin","controle":"select","ligne":338,"obligatoire":false,"conditionnel":true,"origine":"select","deja_connu":["camion ou engin"]},
+        {
+          "libelle": "Ordre de travail (facultatif si l'engin est choisi)",
+          "controle": "select",
+          "ligne": 343,
+          "obligatoire": false,
+          "conditionnel": true,
+          "origine": "Champ",
+          "deja_connu": ["camion ou engin"]
+        },
+        {"libelle":"Référence du bon de livraison (facultatif)","controle":"text","ligne":352,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Prix unitaire (GNF, facultatif)","controle":"text","ligne":353,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Motif","controle":"text","ligne":356,"obligatoire":false,"conditionnel":false,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Date et heure","controle":"datetime-local","ligne":357,"obligatoire":false,"conditionnel":false,"origine":"Champ","deja_connu":["date ou heure"]}
+      ]
+    },
+    {
+      "composant": "TerrainPneusView",
+      "fichier": "src/components/Terrain/TerrainView.tsx",
+      "ligne": 377,
+      "conteneurs": ["form"],
+      "champs_total": 9,
+      "obligatoires": 0,
+      "facultatifs": 9,
+      "conditionnels": 9,
+      "deja_connus": 3,
+      "pieces_jointes": false,
+      "champs": [
+        {
+          "libelle": "{f.geste === 'montage' ? 'Position (libres seulement)' : 'Nouvelle position'}",
+          "controle": "select",
+          "ligne": 449,
+          "obligatoire": false,
+          "conditionnel": true,
+          "origine": "Champ",
+          "deja_connu": []
+        },
+        {"libelle":"Position","controle":"text","ligne":458,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Motif du démontage","controle":"text","ligne":465,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"État au démontage","controle":"select","ligne":466,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Site de stockage du pneu","controle":"select","ligne":471,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":["site"]},
+        {"libelle":"Motif (facultatif)","controle":"text","ligne":476,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {
+          "libelle": "Compteur de l'engin (facultatif)",
+          "controle": "text",
+          "ligne": 477,
+          "obligatoire": false,
+          "conditionnel": true,
+          "origine": "Champ",
+          "deja_connu": ["camion ou engin"]
+        },
+        {"libelle":"Profondeur de sculpture, mm (facultatif)","controle":"text","ligne":478,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":[]},
+        {"libelle":"Date et heure","controle":"datetime-local","ligne":479,"obligatoire":false,"conditionnel":true,"origine":"Champ","deja_connu":["date ou heure"]}
+      ]
+    },
+    {
       "composant": "ActionContrat",
       "fichier": "src/components/Contrats/ActionContrat.tsx",
       "ligne": 26,
@@ -794,9 +936,30 @@
       ]
     },
     {
+      "composant": "FormulaireArticle",
+      "fichier": "src/components/Stock/FormulaireStock.tsx",
+      "ligne": 48,
+      "conteneurs": ["PageFormulaire"],
+      "champs_total": 7,
+      "obligatoires": 2,
+      "facultatifs": 5,
+      "conditionnels": 0,
+      "deja_connus": 0,
+      "pieces_jointes": false,
+      "champs": [
+        {"libelle":"Code *","controle":"text","ligne":101,"obligatoire":true,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
+        {"libelle":"Désignation *","controle":"text","ligne":102,"obligatoire":true,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
+        {"libelle":"Code-barres du fabricant (facultatif)","controle":"text","ligne":103,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
+        {"libelle":"Unité","controle":"text","ligne":108,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
+        {"libelle":"Prix unitaire de référence (GNF)","controle":"text","ligne":109,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
+        {"libelle":"Seuil minimum","controle":"text","ligne":110,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
+        {"libelle":"Suivi","controle":"select","ligne":111,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]}
+      ]
+    },
+    {
       "composant": "FormulaireReservation",
       "fichier": "src/components/Stock/FormulaireStock.tsx",
-      "ligne": 176,
+      "ligne": 183,
       "conteneurs": ["PageFormulaire"],
       "champs_total": 7,
       "obligatoires": 3,
@@ -805,13 +968,13 @@
       "deja_connus": 1,
       "pieces_jointes": false,
       "champs": [
-        {"libelle":"Article *","controle":"select","ligne":221,"obligatoire":true,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
-        {"libelle":"Dépôt *","controle":"select","ligne":237,"obligatoire":true,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
-        {"libelle":"Quantité *","controle":"text","ligne":242,"obligatoire":true,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
-        {"libelle":"Ordre de travail","controle":"select","ligne":243,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
-        {"libelle":"Engin","controle":"select","ligne":246,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":["camion ou engin"]},
-        {"libelle":"Affectation (chantier, équipe)","controle":"text","ligne":249,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
-        {"libelle":"Note","controle":"text","ligne":250,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]}
+        {"libelle":"Article *","controle":"select","ligne":228,"obligatoire":true,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
+        {"libelle":"Dépôt *","controle":"select","ligne":244,"obligatoire":true,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
+        {"libelle":"Quantité *","controle":"text","ligne":249,"obligatoire":true,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
+        {"libelle":"Ordre de travail","controle":"select","ligne":250,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
+        {"libelle":"Engin","controle":"select","ligne":253,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":["camion ou engin"]},
+        {"libelle":"Affectation (chantier, équipe)","controle":"text","ligne":256,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
+        {"libelle":"Note","controle":"text","ligne":257,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]}
       ]
     },
     {
@@ -1013,26 +1176,6 @@
         {"libelle":"Tare (t)","controle":"text","ligne":111,"obligatoire":false,"conditionnel":true,"origine":"ChampPage","deja_connu":[]},
         {"libelle":"Numéro du ticket CBG *","controle":"text","ligne":118,"obligatoire":true,"conditionnel":true,"origine":"ChampPage","deja_connu":[]},
         {"libelle":"Référence du document","controle":"text","ligne":121,"obligatoire":false,"conditionnel":true,"origine":"ChampPage","deja_connu":[]}
-      ]
-    },
-    {
-      "composant": "FormulaireArticle",
-      "fichier": "src/components/Stock/FormulaireStock.tsx",
-      "ligne": 48,
-      "conteneurs": ["PageFormulaire"],
-      "champs_total": 6,
-      "obligatoires": 2,
-      "facultatifs": 4,
-      "conditionnels": 0,
-      "deja_connus": 0,
-      "pieces_jointes": false,
-      "champs": [
-        {"libelle":"Code *","controle":"text","ligne":99,"obligatoire":true,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
-        {"libelle":"Désignation *","controle":"text","ligne":100,"obligatoire":true,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
-        {"libelle":"Unité","controle":"text","ligne":101,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
-        {"libelle":"Prix unitaire de référence (GNF)","controle":"text","ligne":102,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
-        {"libelle":"Seuil minimum","controle":"text","ligne":103,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
-        {"libelle":"Suivi","controle":"select","ligne":104,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]}
       ]
     },
     {
@@ -1329,7 +1472,7 @@
     {
       "composant": "FormulaireDepot",
       "fichier": "src/components/Stock/FormulaireStock.tsx",
-      "ligne": 115,
+      "ligne": 122,
       "conteneurs": ["PageFormulaire"],
       "champs_total": 4,
       "obligatoires": 2,
@@ -1338,10 +1481,10 @@
       "deja_connus": 1,
       "pieces_jointes": false,
       "champs": [
-        {"libelle":"Code *","controle":"text","ligne":144,"obligatoire":true,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
-        {"libelle":"Nom *","controle":"text","ligne":145,"obligatoire":true,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
-        {"libelle":"Type","controle":"select","ligne":146,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
-        {"libelle":"Site","controle":"select","ligne":149,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":["site"]}
+        {"libelle":"Code *","controle":"text","ligne":151,"obligatoire":true,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
+        {"libelle":"Nom *","controle":"text","ligne":152,"obligatoire":true,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
+        {"libelle":"Type","controle":"select","ligne":153,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":[]},
+        {"libelle":"Site","controle":"select","ligne":156,"obligatoire":false,"conditionnel":false,"origine":"ChampPage","deja_connu":["site"]}
       ]
     },
     {
@@ -2536,6 +2679,32 @@
       "libelles": ["Rechercher un voyage"]
     },
     {
+      "composant": "LectureTicketOcr",
+      "fichier": "src/components/Fiches/LectureTicketOcr.tsx",
+      "ligne": 47,
+      "conteneurs": [],
+      "champs_total": 12,
+      "obligatoires": 4,
+      "facultatifs": 8,
+      "conditionnels": 9,
+      "deja_connus": 4,
+      "pieces_jointes": false,
+      "libelles": [
+        "Voyage *",
+        "Gabarit de lecture *",
+        "Photo du ticket *",
+        "{`${LIBELLES_CHAMPS.ticket} *`}",
+        "Date et heure de pesée *",
+        "{`${LIBELLES_CHAMPS.brut} *`}",
+        "{`${LIBELLES_CHAMPS.tare} *`}",
+        "{LIBELLES_CHAMPS.net}",
+        "{`${LIBELLES_CHAMPS.unite} *`}",
+        "{LIBELLES_CHAMPS.immatriculation}",
+        "{LIBELLES_CHAMPS.site}",
+        "Motif"
+      ]
+    },
+    {
       "composant": "ListeFiches",
       "fichier": "src/components/Fiches/ListeFiches.tsx",
       "ligne": 71,
@@ -3268,6 +3437,45 @@
       "deja_connus": 2,
       "pieces_jointes": false,
       "libelles": ["Fiche","Poste","Chef de poste"]
+    },
+    {
+      "composant": "PropositionDispatch",
+      "fichier": "src/components/Previsions/PrevisionsView.tsx",
+      "ligne": 189,
+      "conteneurs": [],
+      "champs_total": 4,
+      "obligatoires": 0,
+      "facultatifs": 4,
+      "conditionnels": 1,
+      "deja_connus": 2,
+      "pieces_jointes": false,
+      "libelles": ["Date du shift","Point de chargement","Shift","{`Motif ${p.reference}`}"]
+    },
+    {
+      "composant": "Parametres",
+      "fichier": "src/components/Previsions/PrevisionsView.tsx",
+      "ligne": 322,
+      "conteneurs": [],
+      "champs_total": 2,
+      "obligatoires": 0,
+      "facultatifs": 2,
+      "conditionnels": 2,
+      "deja_connus": 0,
+      "pieces_jointes": false,
+      "libelles": ["{`Valeur ${l.libelle}`}","{`Motif ${l.libelle}`}"]
+    },
+    {
+      "composant": "PrevisionsView",
+      "fichier": "src/components/Previsions/PrevisionsView.tsx",
+      "ligne": 395,
+      "conteneurs": [],
+      "champs_total": 1,
+      "obligatoires": 0,
+      "facultatifs": 1,
+      "conditionnels": 1,
+      "deja_connus": 0,
+      "pieces_jointes": false,
+      "libelles": ["Mode exemple (données fictives seules, étiquetées EXEMPLE)"]
     },
     {
       "composant": "DemandesApprovisionnement",

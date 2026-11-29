@@ -1,6 +1,6 @@
 {
-  "source": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 194 passent, 0 echouent ; depot : 194 fichiers de migration, dernier 20270113090000_mon_poste_atelier.sql, commit dd73d5d ; table public.role_permissions et enum public.user_role",
-  "extrait_le": "2026-11-29T10:31:24.456Z",
+  "source": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 197 passent, 0 echouent ; depot : 197 fichiers de migration, dernier 20270114090000_previsions_optimisation.sql, commit 05c6cbc ; table public.role_permissions et enum public.user_role",
+  "extrait_le": "2026-11-29T10:54:57.055Z",
   "roles": ["admin","director","operations_manager","fleet_manager","maintenance_chief","logistician","accountant","driver","contract_manager"],
   "roles_presents_dans_la_matrice": [
     "accountant",

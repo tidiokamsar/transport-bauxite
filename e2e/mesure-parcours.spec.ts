@@ -558,6 +558,8 @@ const PARCOURS: Parcours[] = [
       parMenu('Véhicules et engins', /\/flotte\/engins/),
       { nom: 'Filtrer les véhicules sur le statut', faire: async (page) => {
         const filtre = page.getByLabel('Filtrer : Statut');
+        await expect(filtre).toBeVisible();
+        await expect(page.getByRole('button', { name: /RC-1002/ }).first()).toBeVisible();
         const options = (await filtre.locator('option').allTextContents()).map((o) => o.trim());
         const disponible = options.find((o) => /dispon/i.test(o));
         if (!disponible) throw new Error(`Filtre Statut sans valeur « disponible » (valeurs : ${options.join(', ')})`);
@@ -642,7 +644,7 @@ const PARCOURS: Parcours[] = [
     ],
     non_execute: [
       'Validation de la fiche FC par une autre personne que celle qui l\'a saisie (compte différent) : 1 écran, 1 clic au minimum, motif obligatoire s\'il y a un écart (SaisieFiche.tsx, bloc « Contrôle »).',
-      'Réception en cuve par la fiche FCL (imprimer, saisir, valider par une autre personne) : la livraison CBG enregistrée ci-dessus ne met pas le carburant en cuve.',
+      'Réception en cuve : la livraison CBG enregistrée ci-dessus ne met pas le carburant en cuve. Deux chemins : la fiche FCL (imprimer, saisir, valider par une autre personne), ou la saisie directe sur téléphone ajoutée par D-241 (parcours 4c).',
       'Remise de la feuille au pompiste, remplissage et signature sur papier, retour de la feuille : hors application.',
     ],
   },
@@ -657,7 +659,7 @@ const PARCOURS: Parcours[] = [
         await expect(page.getByRole('heading', { name: 'Espace Carburant' })).toBeVisible();
       } },
       { nom: 'Réception : tuile Réception CBG, champs obligatoires, enregistrer', faire: async (page) => {
-        await page.getByRole('link', { name: /Réception CBG/ }).click();
+        await page.getByRole('link', { name: /^Réception CBG/ }).click();
         await remplirLivraison(page);
       } },
       { nom: 'Revenir à Mon travail, espace Carburant, et y chercher un accès au stock des cuves', faire: async (page) => {
@@ -668,6 +670,39 @@ const PARCOURS: Parcours[] = [
         const liens = await page.locator('#contenu-principal a[href$="/carburant/cuves"]').count();
         if (liens === 0) throw new Error('Aucune tuile de l\'espace Carburant n\'ouvre le stock des cuves (liste) : les tuiles ouvrent des saisies ; le menu reste obligatoire pour consulter le stock.');
       } },
+    ],
+  },
+  {
+    id: '4c', scenario: '4. Responsable carburant : réception, distribution, stock', variante: 'depuis Mon travail, saisie sur le terrain (D-241), sur téléphone',
+    role: 'logistician', ecran: 'telephone',
+    preparer: async (page) => { await capturerRpc(page, 'receptionner_livraison_cbg_terrain', 'r1'); },
+    etapes: [
+      ouvrirAccueil,
+      { nom: 'Mon travail : choisir l\'espace Carburant', faire: async (page) => {
+        await page.getByRole('navigation', { name: 'Choisir un espace' }).getByRole('button', { name: /^Carburant/ }).click();
+        await expect(page.getByRole('heading', { name: 'Espace Carburant' })).toBeVisible();
+      } },
+      { nom: 'Tuile Saisie sur le terrain', faire: async (page) => {
+        await page.getByRole('link', { name: /Saisie sur le terrain/ }).click();
+        await expect(page).toHaveURL(/\/carburant\/terrain/);
+      } },
+      { nom: 'Réception en cuve : livraison, cuve, volumes, méthode, enregistrer', faire: async (page) => {
+        const zone = page.locator('#contenu-principal');
+        const livraison = zone.getByLabel(/Livraison CBG/);
+        if (!(await livraison.inputValue())) await livraison.selectOption({ index: 1 });
+        const cuve = zone.getByLabel('Cuve de réception');
+        if (!(await cuve.inputValue())) await cuve.selectOption({ index: 1 });
+        await zone.getByLabel('Volume mesuré (L)').fill('5000');
+        await zone.getByLabel('Volume accepté (L)').fill('5000');
+        const methode = zone.getByLabel('Méthode de mesure');
+        if (!(await methode.inputValue())) await methode.selectOption({ index: 1 });
+        await zone.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+        await expect(zone.locator('[role="status"], [role="alert"]').first()).toBeVisible();
+      } },
+    ],
+    non_execute: [
+      'La livraison CBG (référence, quantité, prix) doit avoir été enregistrée avant, dans « Livraisons et factures CBG » : mesurée au parcours 4a.',
+      'La distribution aux engins n\'a pas de saisie directe sur téléphone : elle reste par la fiche FC (parcours 4a).',
     ],
   },
   {
@@ -836,11 +871,15 @@ const ECRANS: { nom: string; adresse: string; capture?: string; repere?: { nom: 
   { nom: 'Distribution aux engins', adresse: '/carburant/distribution' },
   { nom: 'Livraisons et factures CBG', adresse: '/carburant/livraisons' },
   { nom: 'Réceptions, cuves et inventaires', adresse: '/carburant/cuves' },
+  { nom: 'Carburant sur le terrain (D-241)', adresse: '/carburant/terrain', capture: 'carburant-terrain' },
+  { nom: 'Magasin sur le terrain (D-241)', adresse: '/achats/magasin-terrain' },
+  { nom: 'Pneus sur le terrain (D-241)', adresse: '/flotte/pneus-terrain' },
   { nom: 'Réconciliation mensuelle', adresse: '/finance/rapprochements' },
   { nom: 'Facturation', adresse: '/finance/factures' },
   { nom: 'Coûts', adresse: '/finance/couts' },
   { nom: 'Rapports', adresse: '/pilotage/rapports' },
   { nom: 'Centre de pilotage', adresse: '/pilotage/commandement' },
+  { nom: 'Prévisions et optimisation (D-244)', adresse: '/pilotage/previsions' },
 ];
 
 test('C. ecrans quotidiens sur telephone', async ({ browser }) => {
@@ -912,6 +951,7 @@ const FORMULAIRES: DefFormulaire[] = [
   { nom: 'Distribution de carburant FC (saisie)', adresse: '/carburant/distribution/fiche/saisir?numero=FC-000000-001', fiche: { code: 'FC', numero: 'FC-000000-001', extra: { module: 'fuel', stockage_id: 's1', cuve: 'CUVE-01' } } },
   { nom: 'Fiche de distribution FC (impression)', adresse: '/carburant/distribution/fiche/imprimer', contenu: true },
   { nom: 'Livraison de carburant CBG', adresse: '/carburant/livraisons/nouveau' },
+  { nom: 'Réception en cuve sur le terrain (D-241)', adresse: '/carburant/terrain', contenu: true },
   { nom: 'Réception en cuve FCL (saisie)', adresse: '/carburant/cuves/fiche/saisir?numero=FCL-000000-001', fiche: { code: 'FCL', numero: 'FCL-000000-001', generique: true, extra: { module: 'fuel', stockage_id: 's1', cuve: 'CUVE-01' } } },
   { nom: 'Immobilisation FIMM (saisie)', adresse: '/maintenance/immobilisations/fiche/saisir?numero=FIMM-000000-001', fiche: { code: 'FIMM', numero: 'FIMM-000000-001', generique: true } },
   { nom: 'Immobilisation (ancienne déclaration directe)', adresse: '/maintenance/immobilisations/nouveau' },

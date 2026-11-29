@@ -1,9 +1,9 @@
 {
   "methode": "compte dans le code (statique) : chaines affichees relevees dans l'arbre syntaxique de src/ (hors tests) ; minimum, les textes produits par le serveur ne sont pas vus",
-  "genere_le": "2026-11-29T10:43:22.896Z",
-  "fichiers_lus": 491,
-  "chaines_affichees": 9862,
-  "libelles_du_menu": 84,
+  "genere_le": "2026-11-29T10:51:41.863Z",
+  "fichiers_lus": 499,
+  "chaines_affichees": 10081,
+  "libelles_du_menu": 85,
   "termes": [
     {
       "terme": "immobilisation",
@@ -32,13 +32,25 @@
     {
       "terme": "serveur / fonction serveur",
       "proposition": "Le système (ne pas nommer la technique)",
-      "occurrences": 107,
-      "fichiers": 83,
+      "occurrences": 112,
+      "fichiers": 85,
       "dans_le_menu": [],
       "exemples": [
         "src/components/Dashboard/TableauParRole.tsx:175 « (serveur) · »",
         "src/components/PlansSite/CalagePlan.tsx:236 « Erreur (serveur) »",
         "src/components/Offline/SaisiesHorsLigneView.tsx:189 « Motif du serveur : »"
+      ]
+    },
+    {
+      "terme": "shift",
+      "proposition": "Poste (jour ou nuit) : un seul mot pour shift et poste",
+      "occurrences": 104,
+      "fichiers": 40,
+      "dans_le_menu": ["Shifts"],
+      "exemples": [
+        "src/components/Cycles/cycles.ts:26 « Shift »",
+        "src/components/Dispatch/DispatchView.tsx:371 « Shift »",
+        "src/components/Dispatch/DispatchView.tsx:429 « Shift »"
       ]
     },
     {
@@ -54,22 +66,10 @@
       ]
     },
     {
-      "terme": "shift",
-      "proposition": "Poste (jour ou nuit) : un seul mot pour shift et poste",
-      "occurrences": 99,
-      "fichiers": 39,
-      "dans_le_menu": ["Shifts"],
-      "exemples": [
-        "src/components/Cycles/cycles.ts:26 « Shift »",
-        "src/components/Dispatch/DispatchView.tsx:371 « Shift »",
-        "src/components/Dispatch/DispatchView.tsx:429 « Shift »"
-      ]
-    },
-    {
       "terme": "écart",
       "proposition": "Différence constatée",
-      "occurrences": 93,
-      "fichiers": 38,
+      "occurrences": 94,
+      "fichiers": 39,
       "dans_le_menu": ["Anomalies et écarts"],
       "exemples": [
         "src/components/Contrats/ActionFactureNeemba.tsx:205 « Écart »",
@@ -80,8 +80,8 @@
     {
       "terme": "journal (journal des événements, journalisé)",
       "proposition": "Historique",
-      "occurrences": 81,
-      "fichiers": 57,
+      "occurrences": 83,
+      "fichiers": 58,
       "dans_le_menu": ["Journal des événements"],
       "exemples": [
         "src/components/Appareils/DetailAppareil.tsx:129 « Journal »",
@@ -150,24 +150,24 @@
       ]
     },
     {
-      "terme": "cycle (durée de cycle, cycles)",
-      "proposition": "Durée d'un tour (aller, chargement, retour)",
-      "occurrences": 34,
-      "fichiers": 24,
-      "dans_le_menu": ["Cycles et files d'attente"],
-      "exemples": ["src/components/Cycles/cycles.ts:122 « Cycle »","src/components/Fiches/PagesFiche.tsx:102 « Cycle »","src/components/Pneus/DetailPneu.tsx:232 « Cycle »"]
-    },
-    {
       "terme": "dispatch",
       "proposition": "Affectation des camions",
-      "occurrences": 33,
-      "fichiers": 23,
+      "occurrences": 35,
+      "fichiers": 24,
       "dans_le_menu": ["Dispatch"],
       "exemples": [
         "src/components/Dashboard/tableauRole.ts:194 « Dispatch »",
         "src/components/Dispatch/DispatchView.tsx:420 « Dispatch »",
         "src/components/Dispatch/FenetreDecision.tsx:119 « Dispatch »"
       ]
+    },
+    {
+      "terme": "cycle (durée de cycle, cycles)",
+      "proposition": "Durée d'un tour (aller, chargement, retour)",
+      "occurrences": 35,
+      "fichiers": 25,
+      "dans_le_menu": ["Cycles et files d'attente"],
+      "exemples": ["src/components/Cycles/cycles.ts:122 « Cycle »","src/components/Fiches/PagesFiche.tsx:102 « Cycle »","src/components/Pneus/DetailPneu.tsx:232 « Cycle »"]
     },
     {
       "terme": "module",
@@ -184,13 +184,25 @@
     {
       "terme": "référentiel",
       "proposition": "Listes de base (sites, engins, chauffeurs)",
-      "occurrences": 27,
+      "occurrences": 28,
       "fichiers": 19,
       "dans_le_menu": [],
       "exemples": [
         "src/components/Settings/Referentiels.tsx:106 « Référentiel »",
         "src/components/Suppliers/ListeConsultations.tsx:75 « Référentiels »",
         "src/components/Suppliers/SuppliersView.tsx:130 « Référentiels »"
+      ]
+    },
+    {
+      "terme": "synchronisation / hors ligne",
+      "proposition": "Sans réseau : envoi au retour du réseau",
+      "occurrences": 24,
+      "fichiers": 12,
+      "dans_le_menu": [],
+      "exemples": [
+        "src/components/IoT/IoTDashboardView.tsx:138 « hors ligne »",
+        "src/components/Offline/OfflineIndicator.tsx:131 « Hors ligne »",
+        "src/lib/etatReseau.ts:31 « Hors connexion »"
       ]
     },
     {
@@ -254,18 +266,6 @@
       ]
     },
     {
-      "terme": "synchronisation / hors ligne",
-      "proposition": "Sans réseau : envoi au retour du réseau",
-      "occurrences": 17,
-      "fichiers": 11,
-      "dans_le_menu": [],
-      "exemples": [
-        "src/components/IoT/IoTDashboardView.tsx:138 « hors ligne »",
-        "src/components/Offline/OfflineIndicator.tsx:131 « Hors ligne »",
-        "src/lib/etatReseau.ts:31 « Hors connexion »"
-      ]
-    },
-    {
       "terme": "centre des décisions / de contrôle",
       "proposition": "Alertes à traiter",
       "occurrences": 13,
@@ -326,6 +326,18 @@
       ]
     },
     {
+      "terme": "gabarit",
+      "proposition": "Modèle de fiche",
+      "occurrences": 8,
+      "fichiers": 4,
+      "dans_le_menu": [],
+      "exemples": [
+        "src/components/Documents/DocumentImprimable.tsx:118 « Gabarit vierge »",
+        "src/components/Fiches/CatalogueFichesView.tsx:188 « Gabarit vierge »",
+        "src/components/Fiches/LectureTicketOcr.tsx:186 « Aucun gabarit actif »"
+      ]
+    },
+    {
       "terme": "séparation des tâches",
       "proposition": "Validation par une autre personne",
       "occurrences": 5,
@@ -335,18 +347,6 @@
         "src/components/PlansSite/CalagePlan.tsx:283 « La validation revient à une autre personne (séparation des tâches). »",
         "src/components/MonTravail/MonTravailView.tsx:106 « mes_validations (droits, périmètre de site et séparation des tâches appliqués par le serveur), lecture seule »",
         "src/components/Notifications/MesValidationsView.tsx:85 « mes_validations (droits, périmètre de site et séparation des tâches appliqués par le serveur), lecture seule »"
-      ]
-    },
-    {
-      "terme": "gabarit",
-      "proposition": "Modèle de fiche",
-      "occurrences": 5,
-      "fichiers": 3,
-      "dans_le_menu": [],
-      "exemples": [
-        "src/components/Documents/DocumentImprimable.tsx:118 « Gabarit vierge »",
-        "src/components/Fiches/CatalogueFichesView.tsx:188 « Gabarit vierge »",
-        "src/components/Documents/DocumentImprimable.tsx:270 « Gabarit vierge, sans numéro »"
       ]
     },
     {
@@ -374,6 +374,18 @@
       ]
     },
     {
+      "terme": "dérogation",
+      "proposition": "Exception autorisée avec motif",
+      "occurrences": 3,
+      "fichiers": 3,
+      "dans_le_menu": [],
+      "exemples": [
+        "src/components/Dispatch/PanneauRecommandations.tsx:125 « dérogation tare »",
+        "src/components/Previsions/PrevisionsView.tsx:281 « dérogation tare »",
+        "src/components/Dispatch/FenetreDecision.tsx:184 « Tare de référence absente : le motif saisi ci-dessous vaut dérogation journalisée. Aucune tare ne sera inventé »"
+      ]
+    },
+    {
       "terme": "recouvrement",
       "proposition": "Suivi des paiements du client",
       "occurrences": 3,
@@ -392,20 +404,9 @@
       "fichiers": 2,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Operations/DetailVoyage.tsx:287 « Dossier transversal »",
+        "src/components/Operations/DetailVoyage.tsx:290 « Dossier transversal »",
         "src/components/Operations/DossierTransversal.tsx:61 « Dossier transversal »",
         "src/components/Operations/DossierTransversal.tsx:62 « Dossier transversal »"
-      ]
-    },
-    {
-      "terme": "dérogation",
-      "proposition": "Exception autorisée avec motif",
-      "occurrences": 2,
-      "fichiers": 2,
-      "dans_le_menu": [],
-      "exemples": [
-        "src/components/Dispatch/PanneauRecommandations.tsx:125 « dérogation tare »",
-        "src/components/Dispatch/FenetreDecision.tsx:184 « Tare de référence absente : le motif saisi ci-dessous vaut dérogation journalisée. Aucune tare ne sera inventé »"
       ]
     },
     {
@@ -423,8 +424,8 @@
       "fichiers": 1,
       "dans_le_menu": [],
       "exemples": [
-        "src/components/Operations/DetailVoyage.tsx:331 « Relevé officiel CBG (source A) »",
-        "src/components/Operations/DetailVoyage.tsx:341 « Relevé terrain KOGON (source B) »"
+        "src/components/Operations/DetailVoyage.tsx:334 « Relevé officiel CBG (source A) »",
+        "src/components/Operations/DetailVoyage.tsx:344 « Relevé terrain KOGON (source B) »"
       ]
     },
     {
@@ -441,7 +442,7 @@
       "occurrences": 1,
       "fichiers": 1,
       "dans_le_menu": [],
-      "exemples": ["src/components/Fiches/TicketsCbgView.tsx:99 « Niveaux de vérité des poids »"]
+      "exemples": ["src/components/Fiches/TicketsCbgView.tsx:115 « Niveaux de vérité des poids »"]
     },
     {
       "terme": "jumeau numérique",
@@ -455,8 +456,8 @@
   "marques_techniques": [
     {
       "famille": "renvoi a une decision interne (D-123)",
-      "occurrences": 93,
-      "fichiers": 62,
+      "occurrences": 99,
+      "fichiers": 64,
       "dans_le_menu": [],
       "exemples": [
         "src/components/Facturation/ActionReconciliation.tsx:76 « t (net CBG, D-148). »",
@@ -471,14 +472,14 @@
       "dans_le_menu": [],
       "exemples": [
         "src/components/MonTravail/espaces.ts:119 « Fiche FTC »",
-        "src/components/MonTravail/espaces.ts:127 « Fiche FST »",
-        "src/components/MonTravail/espaces.ts:130 « Fiche FDEM »"
+        "src/components/MonTravail/espaces.ts:130 « Fiche FST »",
+        "src/components/MonTravail/espaces.ts:135 « Fiche FDEM »"
       ]
     },
     {
       "famille": "nom de table, de vue ou de fonction (snake_case)",
-      "occurrences": 178,
-      "fichiers": 110,
+      "occurrences": 182,
+      "fichiers": 112,
       "dans_le_menu": [],
       "exemples": [
         "src/components/Tracking/RouteHistoryView.tsx:158 « positions_gps »",

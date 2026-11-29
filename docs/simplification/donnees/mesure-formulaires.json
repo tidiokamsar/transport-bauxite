@@ -1,7 +1,7 @@
 {
   "methode": "mesure (execute) : front reel construit, API simulee, compte admin, fenetre 375 x 812 ; champs comptes dans le formulaire affiche a l'ouverture (les champs conditionnels non affiches ne sont pas comptes) ; fiches : gabarit reel lu dans la base rejouee (gabarits-fiches.json), nombre de lignes propose par l'ecran a l'ouverture",
-  "mesure_le": "2026-11-29T10:37:47.477Z",
-  "source_gabarits": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 194 passent, 0 echouent ; depot : 194 fichiers de migration, dernier 20270113090000_mon_poste_atelier.sql, commit dd73d5d ; vue public.v_fiches_gabarits",
+  "mesure_le": "2026-11-29T10:58:24.377Z",
+  "source_gabarits": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 197 passent, 0 echouent ; depot : 197 fichiers de migration, dernier 20270114090000_previsions_optimisation.sql, commit 05c6cbc ; vue public.v_fiches_gabarits",
   "formulaires": [
     {
       "formulaire": "Nouveau voyage",
@@ -392,6 +392,38 @@
         "Quantité livrée (L) * [obligatoire]",
         "Prix facturé par litre, TTC * [obligatoire]",
         "Devise du prix * [obligatoire]"
+      ]
+    },
+    {
+      "formulaire": "Réception en cuve sur le terrain (D-241)",
+      "adresse": "/carburant/terrain",
+      "rendu": true,
+      "titre": "Carburant sur le terrain",
+      "conteneur": "zone de contenu",
+      "champs": 7,
+      "obligatoires": 0,
+      "facultatifs": 7,
+      "desactives": 0,
+      "preremplis": 2,
+      "listes": 3,
+      "texte": 4,
+      "cases": 0,
+      "fichiers": 0,
+      "hauteur_en_ecrans": 1.6,
+      "cibles_sous_44": 4,
+      "cibles_sous_40": 0,
+      "interactifs": 10,
+      "zones_a_defilement_horizontal": 1,
+      "plus_grand_defilement": 1.1,
+      "lignes_de_grille": 0,
+      "libelles": [
+        "Livraison CBG (bon)Livraisons enregistrées et pas encore réceptionnées",
+        "Cuve de réception",
+        "Date et heure de réception [prérempli]",
+        "Volume mesuré (L)",
+        "Volume accepté (L)Au plus égal au volume mesuré.",
+        "Méthode de mesure [prérempli]",
+        "Motif de l'écartExigé si les volumes diffèrent du bon CBG."
       ]
     },
     {

@@ -1,11 +1,11 @@
 {
   "methode": "mesure (execute) : front reel construit, API simulee, un compte par role avec la matrice role x module de matrice-roles.json ; ecran 1440 x 900",
-  "mesure_le": "2026-11-29T10:35:38.270Z",
-  "source_matrice": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 194 passent, 0 echouent ; depot : 194 fichiers de migration, dernier 20270113090000_mon_poste_atelier.sql, commit dd73d5d ; table public.role_permissions et enum public.user_role",
+  "mesure_le": "2026-11-29T10:56:15.977Z",
+  "source_matrice": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 197 passent, 0 echouent ; depot : 197 fichiers de migration, dernier 20270114090000_previsions_optimisation.sql, commit 05c6cbc ; table public.role_permissions et enum public.user_role",
   "par_role": {
     "admin": {
       "sections_visibles": 11,
-      "entrees_menu_visibles": 73,
+      "entrees_menu_visibles": 74,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -31,6 +31,7 @@
         "Coût par engin",
         "Cycles et files d'attente",
         "Jumeau numérique",
+        "Prévisions et optimisation",
         "Planification",
         "Postes de travail",
         "Dispatch",
@@ -94,7 +95,7 @@
         "Catalogue",
         "Support et versions"
       ],
-      "hauteur_du_menu_en_zones_visibles": 4.5,
+      "hauteur_du_menu_en_zones_visibles": 4.6,
       "mon_travail": {
         "espaces_proposes": 6,
         "espaces": [
@@ -114,7 +115,7 @@
     },
     "director": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 70,
+      "entrees_menu_visibles": 71,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -139,6 +140,7 @@
         "Coût par engin",
         "Cycles et files d'attente",
         "Jumeau numérique",
+        "Prévisions et optimisation",
         "Planification",
         "Postes de travail",
         "Dispatch",
@@ -219,7 +221,7 @@
     },
     "operations_manager": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 52,
+      "entrees_menu_visibles": 53,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -244,6 +246,7 @@
         "Coût par engin",
         "Cycles et files d'attente",
         "Jumeau numérique",
+        "Prévisions et optimisation",
         "Planification",
         "Postes de travail",
         "Dispatch",
@@ -286,7 +289,7 @@
         "Infrastructures et fermetures",
         "Plans de site"
       ],
-      "hauteur_du_menu_en_zones_visibles": 3.3,
+      "hauteur_du_menu_en_zones_visibles": 3.4,
       "mon_travail": {
         "espaces_proposes": 5,
         "espaces": [
@@ -305,7 +308,7 @@
     },
     "fleet_manager": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 52,
+      "entrees_menu_visibles": 53,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -330,6 +333,7 @@
         "Coût par engin",
         "Cycles et files d'attente",
         "Jumeau numérique",
+        "Prévisions et optimisation",
         "Planification",
         "Postes de travail",
         "Dispatch",
@@ -372,7 +376,7 @@
         "Infrastructures et fermetures",
         "Plans de site"
       ],
-      "hauteur_du_menu_en_zones_visibles": 3.3,
+      "hauteur_du_menu_en_zones_visibles": 3.4,
       "mon_travail": {
         "espaces_proposes": 5,
         "espaces": [
@@ -391,7 +395,7 @@
     },
     "maintenance_chief": {
       "sections_visibles": 6,
-      "entrees_menu_visibles": 17,
+      "entrees_menu_visibles": 18,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -406,6 +410,7 @@
         "Mes validations",
         "Ma licence",
         "Centre de pilotage",
+        "Prévisions et optimisation",
         "Événements terrain",
         "Carte des événements",
         "Véhicules et engins",
@@ -419,7 +424,7 @@
         "Stocks",
         "Moyens généraux et patrimoine"
       ],
-      "hauteur_du_menu_en_zones_visibles": 1.2,
+      "hauteur_du_menu_en_zones_visibles": 1.3,
       "mon_travail": {
         "espaces_proposes": 3,
         "espaces": [
@@ -436,7 +441,7 @@
     },
     "logistician": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 59,
+      "entrees_menu_visibles": 60,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -461,6 +466,7 @@
         "Coût par engin",
         "Cycles et files d'attente",
         "Jumeau numérique",
+        "Prévisions et optimisation",
         "Planification",
         "Postes de travail",
         "Dispatch",
@@ -529,7 +535,7 @@
     },
     "accountant": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 62,
+      "entrees_menu_visibles": 63,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -554,6 +560,7 @@
         "Coût par engin",
         "Cycles et files d'attente",
         "Jumeau numérique",
+        "Prévisions et optimisation",
         "Planification",
         "Postes de travail",
         "Dispatch",
@@ -624,7 +631,7 @@
     },
     "driver": {
       "sections_visibles": 8,
-      "entrees_menu_visibles": 38,
+      "entrees_menu_visibles": 39,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -643,6 +650,7 @@
         "Centre de pilotage",
         "Cycles et files d'attente",
         "Jumeau numérique",
+        "Prévisions et optimisation",
         "Planification",
         "Postes de travail",
         "Dispatch",
@@ -692,7 +700,7 @@
     },
     "contract_manager": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 70,
+      "entrees_menu_visibles": 71,
       "sections": [
         "ACCUEIL",
         "PILOTAGE",
@@ -717,6 +725,7 @@
         "Coût par engin",
         "Cycles et files d'attente",
         "Jumeau numérique",
+        "Prévisions et optimisation",
         "Planification",
         "Postes de travail",
         "Dispatch",

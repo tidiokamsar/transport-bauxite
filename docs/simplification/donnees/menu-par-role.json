@@ -1,13 +1,13 @@
 {
   "methode": "compte dans le code (statique) : catalogue des routes + matrice role x module extraite d'une base rejouee",
-  "genere_le": "2026-11-29T10:40:54.713Z",
+  "genere_le": "2026-11-29T10:51:30.852Z",
   "source_matrice": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 194 passent, 0 echouent ; depot : 194 fichiers de migration, dernier 20270113090000_mon_poste_atelier.sql, commit dd73d5d ; table public.role_permissions et enum public.user_role",
   "menu": {
     "sections": 11,
-    "entrees_au_menu": 73,
-    "routes_declarees": 100,
-    "routes_hors_menu": 27,
-    "routes_hors_menu_par_motif": {"cache":23,"non-repris":2,"plus-tard":2},
+    "entrees_au_menu": 74,
+    "routes_declarees": 104,
+    "routes_hors_menu": 30,
+    "routes_hors_menu_par_motif": {"cache":26,"non-repris":2,"plus-tard":2},
     "par_section": [
       {
         "section": "Accueil",
@@ -21,7 +21,7 @@
       },
       {
         "section": "Pilotage",
-        "entrees": 7,
+        "entrees": 8,
         "detail": [
           {"vue":"centre-pilotage","libelle":"Centre de pilotage","chemin":"/pilotage/commandement","droit":["dashboard"]},
           {"vue":"alerts","libelle":"Centre des décisions","chemin":"/pilotage/controle","droit":["reports"]},
@@ -29,7 +29,8 @@
           {"vue":"fleet-health","libelle":"Analyses de la flotte","chemin":"/pilotage/analyses/flotte","droit":["reports"]},
           {"vue":"tco-analysis","libelle":"Coût par engin","chemin":"/pilotage/analyses/cout-tonne","droit":["reports"]},
           {"vue":"cycles","libelle":"Cycles et files d'attente","chemin":"/pilotage/cycles","droit":["trips"]},
-          {"vue":"jumeau-numerique","libelle":"Jumeau numérique","chemin":"/pilotage/jumeau","droit":["trips","gps_tracking"]}
+          {"vue":"jumeau-numerique","libelle":"Jumeau numérique","chemin":"/pilotage/jumeau","droit":["trips","gps_tracking"]},
+          {"vue":"previsions","libelle":"Prévisions et optimisation","chemin":"/pilotage/previsions","droit":["trips","planning","maintenance","fuel"]}
         ]
       },
       {
@@ -177,13 +178,13 @@
   "par_role": {
     "admin": {
       "sections_visibles": 11,
-      "entrees_menu_visibles": 73,
-      "routes_accessibles_total": 100,
+      "entrees_menu_visibles": 74,
+      "routes_accessibles_total": 104,
       "modules_lus": 21,
       "modules_ecrits": 21,
       "mon_travail": {
         "espaces": 6,
-        "tuiles_total": 35,
+        "tuiles_total": 38,
         "actions_rapides": 8,
         "detail_espaces": [
           {
@@ -213,9 +214,9 @@
               "Consignes aux chauffeurs"
             ]
           },
-          {"espace":"Carburant","tuiles":["Distribution (FC)","Réception CBG","Inventaire de cuve","Transfert entre cuves"]},
-          {"espace":"Magasin","tuiles":["Scanner un article","Sortie de stock","Réception","Inventaire","Demande d'approvisionnement"]},
-          {"espace":"Pneus","tuiles":["Scanner un pneu","Inspection (FPN)","Déclarer un dommage"]},
+          {"espace":"Carburant","tuiles":["Distribution (FC)","Réception CBG","Inventaire de cuve","Transfert entre cuves","Saisie sur le terrain"]},
+          {"espace":"Magasin","tuiles":["Scanner un article","Sortie de stock","Réception","Inventaire","Sortie ou entrée par scan","Demande d'approvisionnement"]},
+          {"espace":"Pneus","tuiles":["Scanner un pneu","Monter, démonter, permuter","Inspection (FPN)","Déclarer un dommage"]},
           {
             "espace": "Maintenance",
             "tuiles": ["Immobilisations ouvertes","Interventions Neemba","Ordres de travail","Demandes à l'atelier","Carte des événements","Remise en service (FRET)"]
@@ -236,7 +237,16 @@
         {"section":"Accueil","entrees":["Mon travail","Tableau de bord","Mes validations","Ma licence"]},
         {
           "section": "Pilotage",
-          "entrees": ["Centre de pilotage","Centre des décisions","Rapports","Analyses de la flotte","Coût par engin","Cycles et files d'attente","Jumeau numérique"]
+          "entrees": [
+            "Centre de pilotage",
+            "Centre des décisions",
+            "Rapports",
+            "Analyses de la flotte",
+            "Coût par engin",
+            "Cycles et files d'attente",
+            "Jumeau numérique",
+            "Prévisions et optimisation"
+          ]
         },
         {
           "section": "Opérations",
@@ -300,13 +310,13 @@
     },
     "director": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 70,
-      "routes_accessibles_total": 97,
+      "entrees_menu_visibles": 71,
+      "routes_accessibles_total": 101,
       "modules_lus": 21,
       "modules_ecrits": 20,
       "mon_travail": {
         "espaces": 6,
-        "tuiles_total": 35,
+        "tuiles_total": 38,
         "actions_rapides": 7,
         "detail_espaces": [
           {
@@ -336,9 +346,9 @@
               "Consignes aux chauffeurs"
             ]
           },
-          {"espace":"Carburant","tuiles":["Distribution (FC)","Réception CBG","Inventaire de cuve","Transfert entre cuves"]},
-          {"espace":"Magasin","tuiles":["Scanner un article","Sortie de stock","Réception","Inventaire","Demande d'approvisionnement"]},
-          {"espace":"Pneus","tuiles":["Scanner un pneu","Inspection (FPN)","Déclarer un dommage"]},
+          {"espace":"Carburant","tuiles":["Distribution (FC)","Réception CBG","Inventaire de cuve","Transfert entre cuves","Saisie sur le terrain"]},
+          {"espace":"Magasin","tuiles":["Scanner un article","Sortie de stock","Réception","Inventaire","Sortie ou entrée par scan","Demande d'approvisionnement"]},
+          {"espace":"Pneus","tuiles":["Scanner un pneu","Monter, démonter, permuter","Inspection (FPN)","Déclarer un dommage"]},
           {
             "espace": "Maintenance",
             "tuiles": ["Immobilisations ouvertes","Interventions Neemba","Ordres de travail","Demandes à l'atelier","Carte des événements","Remise en service (FRET)"]
@@ -358,7 +368,16 @@
         {"section":"Accueil","entrees":["Mon travail","Tableau de bord","Mes validations","Ma licence"]},
         {
           "section": "Pilotage",
-          "entrees": ["Centre de pilotage","Centre des décisions","Rapports","Analyses de la flotte","Coût par engin","Cycles et files d'attente","Jumeau numérique"]
+          "entrees": [
+            "Centre de pilotage",
+            "Centre des décisions",
+            "Rapports",
+            "Analyses de la flotte",
+            "Coût par engin",
+            "Cycles et files d'attente",
+            "Jumeau numérique",
+            "Prévisions et optimisation"
+          ]
         },
         {
           "section": "Opérations",
@@ -421,13 +440,13 @@
     },
     "operations_manager": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 52,
-      "routes_accessibles_total": 69,
+      "entrees_menu_visibles": 53,
+      "routes_accessibles_total": 73,
       "modules_lus": 14,
       "modules_ecrits": 6,
       "mon_travail": {
         "espaces": 5,
-        "tuiles_total": 22,
+        "tuiles_total": 23,
         "actions_rapides": 3,
         "detail_espaces": [
           {
@@ -444,7 +463,7 @@
               "Signaler une panne à l'atelier"
             ]
           },
-          {"espace":"Carburant","tuiles":["Distribution (FC)","Réception CBG","Inventaire de cuve","Transfert entre cuves"]},
+          {"espace":"Carburant","tuiles":["Distribution (FC)","Réception CBG","Inventaire de cuve","Transfert entre cuves","Saisie sur le terrain"]},
           {"espace":"Magasin","tuiles":["Scanner un article"]},
           {"espace":"Pneus","tuiles":["Scanner un pneu","Déclarer un dommage"]},
           {
@@ -458,7 +477,16 @@
         {"section":"Accueil","entrees":["Mon travail","Tableau de bord","Mes validations","Ma licence"]},
         {
           "section": "Pilotage",
-          "entrees": ["Centre de pilotage","Centre des décisions","Rapports","Analyses de la flotte","Coût par engin","Cycles et files d'attente","Jumeau numérique"]
+          "entrees": [
+            "Centre de pilotage",
+            "Centre des décisions",
+            "Rapports",
+            "Analyses de la flotte",
+            "Coût par engin",
+            "Cycles et files d'attente",
+            "Jumeau numérique",
+            "Prévisions et optimisation"
+          ]
         },
         {
           "section": "Opérations",
@@ -503,13 +531,13 @@
     },
     "fleet_manager": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 52,
-      "routes_accessibles_total": 69,
+      "entrees_menu_visibles": 53,
+      "routes_accessibles_total": 73,
       "modules_lus": 14,
       "modules_ecrits": 6,
       "mon_travail": {
         "espaces": 5,
-        "tuiles_total": 22,
+        "tuiles_total": 23,
         "actions_rapides": 3,
         "detail_espaces": [
           {
@@ -526,7 +554,7 @@
               "Signaler une panne à l'atelier"
             ]
           },
-          {"espace":"Carburant","tuiles":["Distribution (FC)","Réception CBG","Inventaire de cuve","Transfert entre cuves"]},
+          {"espace":"Carburant","tuiles":["Distribution (FC)","Réception CBG","Inventaire de cuve","Transfert entre cuves","Saisie sur le terrain"]},
           {"espace":"Magasin","tuiles":["Scanner un article"]},
           {"espace":"Pneus","tuiles":["Scanner un pneu","Déclarer un dommage"]},
           {
@@ -540,7 +568,16 @@
         {"section":"Accueil","entrees":["Mon travail","Tableau de bord","Mes validations","Ma licence"]},
         {
           "section": "Pilotage",
-          "entrees": ["Centre de pilotage","Centre des décisions","Rapports","Analyses de la flotte","Coût par engin","Cycles et files d'attente","Jumeau numérique"]
+          "entrees": [
+            "Centre de pilotage",
+            "Centre des décisions",
+            "Rapports",
+            "Analyses de la flotte",
+            "Coût par engin",
+            "Cycles et files d'attente",
+            "Jumeau numérique",
+            "Prévisions et optimisation"
+          ]
         },
         {
           "section": "Opérations",
@@ -585,8 +622,8 @@
     },
     "maintenance_chief": {
       "sections_visibles": 6,
-      "entrees_menu_visibles": 17,
-      "routes_accessibles_total": 22,
+      "entrees_menu_visibles": 18,
+      "routes_accessibles_total": 25,
       "modules_lus": 6,
       "modules_ecrits": 2,
       "mon_travail": {
@@ -605,7 +642,7 @@
       },
       "detail_menu": [
         {"section":"Accueil","entrees":["Mon travail","Tableau de bord","Mes validations","Ma licence"]},
-        {"section":"Pilotage","entrees":["Centre de pilotage"]},
+        {"section":"Pilotage","entrees":["Centre de pilotage","Prévisions et optimisation"]},
         {"section":"Opérations","entrees":["Événements terrain","Carte des événements"]},
         {"section":"Flotte","entrees":["Véhicules et engins","Documents","Appareils","Pneus"]},
         {"section":"Maintenance","entrees":["Immobilisations","Interventions Neemba","Ordres de travail","Préventif"]},
@@ -614,13 +651,13 @@
     },
     "logistician": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 59,
-      "routes_accessibles_total": 76,
+      "entrees_menu_visibles": 60,
+      "routes_accessibles_total": 80,
       "modules_lus": 17,
       "modules_ecrits": 6,
       "mon_travail": {
         "espaces": 5,
-        "tuiles_total": 26,
+        "tuiles_total": 28,
         "actions_rapides": 4,
         "detail_espaces": [
           {
@@ -637,8 +674,8 @@
               "Signaler une panne à l'atelier"
             ]
           },
-          {"espace":"Carburant","tuiles":["Distribution (FC)","Réception CBG","Inventaire de cuve","Transfert entre cuves"]},
-          {"espace":"Magasin","tuiles":["Scanner un article","Sortie de stock","Réception","Inventaire","Demande d'approvisionnement"]},
+          {"espace":"Carburant","tuiles":["Distribution (FC)","Réception CBG","Inventaire de cuve","Transfert entre cuves","Saisie sur le terrain"]},
+          {"espace":"Magasin","tuiles":["Scanner un article","Sortie de stock","Réception","Inventaire","Sortie ou entrée par scan","Demande d'approvisionnement"]},
           {"espace":"Pneus","tuiles":["Scanner un pneu","Déclarer un dommage"]},
           {
             "espace": "Maintenance",
@@ -651,7 +688,16 @@
         {"section":"Accueil","entrees":["Mon travail","Tableau de bord","Mes validations","Ma licence"]},
         {
           "section": "Pilotage",
-          "entrees": ["Centre de pilotage","Centre des décisions","Rapports","Analyses de la flotte","Coût par engin","Cycles et files d'attente","Jumeau numérique"]
+          "entrees": [
+            "Centre de pilotage",
+            "Centre des décisions",
+            "Rapports",
+            "Analyses de la flotte",
+            "Coût par engin",
+            "Cycles et files d'attente",
+            "Jumeau numérique",
+            "Prévisions et optimisation"
+          ]
         },
         {
           "section": "Opérations",
@@ -696,8 +742,8 @@
     },
     "accountant": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 62,
-      "routes_accessibles_total": 80,
+      "entrees_menu_visibles": 63,
+      "routes_accessibles_total": 84,
       "modules_lus": 17,
       "modules_ecrits": 5,
       "mon_travail": {
@@ -716,7 +762,16 @@
         {"section":"Accueil","entrees":["Mon travail","Tableau de bord","Mes validations","Ma licence"]},
         {
           "section": "Pilotage",
-          "entrees": ["Centre de pilotage","Centre des décisions","Rapports","Analyses de la flotte","Coût par engin","Cycles et files d'attente","Jumeau numérique"]
+          "entrees": [
+            "Centre de pilotage",
+            "Centre des décisions",
+            "Rapports",
+            "Analyses de la flotte",
+            "Coût par engin",
+            "Cycles et files d'attente",
+            "Jumeau numérique",
+            "Prévisions et optimisation"
+          ]
         },
         {
           "section": "Opérations",
@@ -762,8 +817,8 @@
     },
     "driver": {
       "sections_visibles": 8,
-      "entrees_menu_visibles": 38,
-      "routes_accessibles_total": 53,
+      "entrees_menu_visibles": 39,
+      "routes_accessibles_total": 56,
       "modules_lus": 6,
       "modules_ecrits": 0,
       "mon_travail": {
@@ -779,7 +834,7 @@
       },
       "detail_menu": [
         {"section":"Accueil","entrees":["Mon travail","Tableau de bord","Mes validations","Ma licence"]},
-        {"section":"Pilotage","entrees":["Centre de pilotage","Cycles et files d'attente","Jumeau numérique"]},
+        {"section":"Pilotage","entrees":["Centre de pilotage","Cycles et files d'attente","Jumeau numérique","Prévisions et optimisation"]},
         {
           "section": "Opérations",
           "entrees": [
@@ -807,13 +862,13 @@
     },
     "contract_manager": {
       "sections_visibles": 10,
-      "entrees_menu_visibles": 70,
-      "routes_accessibles_total": 97,
+      "entrees_menu_visibles": 71,
+      "routes_accessibles_total": 101,
       "modules_lus": 20,
       "modules_ecrits": 13,
       "mon_travail": {
         "espaces": 5,
-        "tuiles_total": 24,
+        "tuiles_total": 26,
         "actions_rapides": 8,
         "detail_espaces": [
           {
@@ -830,9 +885,9 @@
               "Signaler une panne à l'atelier"
             ]
           },
-          {"espace":"Carburant","tuiles":["Distribution (FC)","Réception CBG","Inventaire de cuve","Transfert entre cuves"]},
+          {"espace":"Carburant","tuiles":["Distribution (FC)","Réception CBG","Inventaire de cuve","Transfert entre cuves","Saisie sur le terrain"]},
           {"espace":"Magasin","tuiles":["Scanner un article","Demande d'approvisionnement"]},
-          {"espace":"Pneus","tuiles":["Scanner un pneu","Inspection (FPN)","Déclarer un dommage"]},
+          {"espace":"Pneus","tuiles":["Scanner un pneu","Monter, démonter, permuter","Inspection (FPN)","Déclarer un dommage"]},
           {
             "espace": "Maintenance",
             "tuiles": ["Immobilisations ouvertes","Interventions Neemba","Ordres de travail","Demandes à l'atelier","Carte des événements","Remise en service (FRET)"]
@@ -853,7 +908,16 @@
         {"section":"Accueil","entrees":["Mon travail","Tableau de bord","Mes validations","Ma licence"]},
         {
           "section": "Pilotage",
-          "entrees": ["Centre de pilotage","Centre des décisions","Rapports","Analyses de la flotte","Coût par engin","Cycles et files d'attente","Jumeau numérique"]
+          "entrees": [
+            "Centre de pilotage",
+            "Centre des décisions",
+            "Rapports",
+            "Analyses de la flotte",
+            "Coût par engin",
+            "Cycles et files d'attente",
+            "Jumeau numérique",
+            "Prévisions et optimisation"
+          ]
         },
         {
           "section": "Opérations",
@@ -958,9 +1022,9 @@
     "espaces": [
       {"id":"production","libelle":"Production","module":"trips","approbation":false,"tuiles":9},
       {"id":"chef-poste","libelle":"Chef de poste","module":"trips","approbation":true,"tuiles":8},
-      {"id":"carburant","libelle":"Carburant","module":"fuel","approbation":false,"tuiles":4},
-      {"id":"magasin","libelle":"Magasin","module":"stock","approbation":false,"tuiles":5},
-      {"id":"pneus","libelle":"Pneus","module":"vehicles","approbation":false,"tuiles":3},
+      {"id":"carburant","libelle":"Carburant","module":"fuel","approbation":false,"tuiles":5},
+      {"id":"magasin","libelle":"Magasin","module":"stock","approbation":false,"tuiles":6},
+      {"id":"pneus","libelle":"Pneus","module":"vehicles","approbation":false,"tuiles":4},
       {"id":"maintenance","libelle":"Maintenance","module":"maintenance","approbation":false,"tuiles":6}
     ],
     "actions_rapides": [
