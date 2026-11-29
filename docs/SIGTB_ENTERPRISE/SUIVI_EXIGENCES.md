@@ -32,6 +32,9 @@ Statuts : À auditer · À réaliser · En cours · Implémenté · Testé · Va
 
 ## Journal des travaux
 
+- 2026-11-29 — Restes techniques du mandat fermes : page publique /verifier.html (lue depuis le QR des documents), cle anon servie par installer.sh (verifier-cle.js), QR de verification dans l'en-tete des documents imprimables, ecran client Ma licence (/ma-licence), audit des fonctions Deno consigne (iot = jeton D-152, admin = is_admin borne 2b : aucun chemin sans licence), recette restreinte par basic auth (R4), fix du test 195 (sensibilite minuit), statuts D-237/D-238 corriges. Deploiement production f5f21ac : aucune migration, release servie, verifier_document sans compte OK. Restes ouverts = uniquement decisions proprietaire (CI facturation, sauvegardes hors site, juridique, tarifs, compte editeur, cadre geolocalisation).
+- 2026-11-28 — DEPLOIEMENT PRODUCTION :
+
 - 2026-11-28 — DEPLOIEMENT PRODUCTION : `1f79802` déployé selon la procédure standard (dépôt `/opt/sigtb/depot/066dba6` + correctif `1f79802`, sauvegarde `sigtb-20261128T214507Z.dump`, 6 migrations `2027010*` appliquées, pgTAP serveur 133 fichiers OK 0 échec, release front `1f79802` servie, `7ced30a` conservée). Scan `verifier_tenancy` production : 3 constats (12 profils rattachés, 1 constaté). Licences actives : KOGON-001, LIC-DEMO-EXEMPLE. Fumée OK. Journal Hébergement VPS mis à jour (commit `505d672`). Fusion main faite sans PR (facturation GitHub bloque CreatePullRequest) ; branche durcissement Codex déjà intégrée via lot-01.
 - 2026-11-28 — Lots 6-8 :
 
