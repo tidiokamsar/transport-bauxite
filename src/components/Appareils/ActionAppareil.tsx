@@ -44,7 +44,7 @@ export const ActionAppareilPage = ({ id, action }: { id: string; action: string 
     lire<Appareil>(supabase.from('v_appareils').select(COLONNES_APPAREIL).eq('id', id), 'appareil').then((r) => {
       const a = trouver(r.lignes, id);
       setAppareil(a);
-      setErreur(r.erreur || (a ? '' : 'Appareil introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || (a ? '' : 'Appareil introuvable ou hors de vos sites autorisés.'));
       setChargement(false);
       if (a && action === 'remplacer') {
         lire<Appareil>(supabase.from('v_appareils').select(COLONNES_APPAREIL).eq('type_appareil', a.type_appareil)

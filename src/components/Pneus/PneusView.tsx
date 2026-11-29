@@ -218,7 +218,7 @@ const Registre = ({ droits }: { droits: ReturnType<typeof droitsPneus> }) => {
         libelleOuverture={(p) => `Fiche ${p.code_sigtb}`}
         actions={droits.ecriture ? <a href={routeSaisie('carcasse')} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-semibold text-white"><Plus className="h-4 w-4" /> Nouvelle carcasse</a> : undefined}
         nomExport="registre-pneus"
-        vide={{ message: 'Aucun pneu enregistré', detail: droits.ecriture ? 'Créez une carcasse ou réceptionnez un achat de pneus (Achats).' : 'Aucun pneu dans votre périmètre.' }}
+        vide={{ message: 'Aucun pneu enregistré', detail: droits.ecriture ? 'Créez une carcasse ou réceptionnez un achat de pneus (Achats).' : 'Aucun pneu dans vos sites autorisés.' }}
         provenance={<Provenance source="v_pneus (D-091), alerts" />}
         onActualiser={r.pneus.recharger}
       />

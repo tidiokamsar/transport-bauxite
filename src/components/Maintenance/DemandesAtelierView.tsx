@@ -198,7 +198,7 @@ const Detail = ({ id }: { id: string }) => {
   const lire = useCallback(async () => {
     const { data, error } = await supabase.from('v_demandes_atelier').select(COLONNES).eq('id', id).maybeSingle();
     if (error) { setErreur(error.message); return; }
-    if (!data) { setErreur('Demande introuvable ou hors de votre périmètre.'); return; }
+    if (!data) { setErreur('Demande introuvable ou hors de vos sites autorisés.'); return; }
     setErreur(''); setD(data as Demande);
   }, [id]);
   useEffect(() => { void lire(); }, [lire]);

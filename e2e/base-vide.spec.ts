@@ -129,7 +129,7 @@ test.describe('Base vide (référentiels non saisis)', () => {
     await sansErreurNiChargement(page);
 
     await ouvrir(page, 'Reporting & Analyse', 'Rapports', 'Rapports');
-    await expect(page.getByText('Aucun enregistrement pour ces paramètres dans votre périmètre.')).toBeVisible();
+    await expect(page.getByText('Aucun enregistrement pour ces paramètres dans vos sites autorisés.')).toBeVisible();
     await sansErreurNiChargement(page);
 
     expect(suspects).toEqual([]);

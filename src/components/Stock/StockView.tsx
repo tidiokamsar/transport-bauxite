@@ -256,7 +256,7 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
     vue: VUE_STOCK, titre: 'Stocks magasin', sousTitre: 'Quantités calculées depuis les mouvements. Aucune quantité ne se saisit ni ne se modifie.',
     erreur, actions, synthese: <div className="space-y-3"><MentionFiche texte={TEXTE_FICHES_MAGASIN} />{onglets}</div>, onActualiser: charger,
   };
-  const provenance = <Provenance source="registre des mouvements (fonctions serveur) ; quantités par dépôt visibles dans votre périmètre" heure={heure} />;
+  const provenance = <Provenance source="registre des mouvements (fonctions serveur) ; quantités par dépôt visibles dans vos sites autorisés" heure={heure} />;
 
   if (onglet === 'articles') {
     return <PageListe {...commun} lignes={articles} colonnes={colArticles} filtres={filtresArticles} cle={(a) => idRouteStock('article', a.id)}

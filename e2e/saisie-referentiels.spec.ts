@@ -168,7 +168,7 @@ test.describe('Comptes (D-079)', () => {
     await page.getByRole('button', { name: 'Modifier' }).nth(1).click();
     await expect(page.getByRole('heading', { name: 'Modifier le compte' })).toBeVisible();
     await page.getByLabel('Compte global (lit tous les sites)').check();
-    await page.getByLabel('Motif du périmètre global *').fill('Supervision de tous les sites');
+    await page.getByLabel("Motif de l'accès à tous les sites *").fill('Supervision de tous les sites');
     await page.getByLabel('Droits Voyages et fiches terrain').selectOption('ecriture');
     await page.getByRole('button', { name: 'Mettre à jour' }).click();
     await expect(page.getByRole('alert')).toContainText('Motif du changement de droits obligatoire');

@@ -120,7 +120,7 @@ export const CyclesView = () => {
         <button disabled={!indicateurs?.length} onClick={() => exportToCSV(lignesExportIndicateurs(indicateurs ?? []), `indicateurs_cycles_${debut}_${fin}_${dimension}`)}
           className="flex items-center gap-1 rounded-lg border border-bordure bg-surface px-3 py-1.5 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>}>
         {indicateurs === null ? <p className="text-sm text-texte-3">Chargement…</p>
-          : cles.length === 0 ? <SansDonnees detail="Aucune rotation engagée sur la période et le périmètre." />
+          : cles.length === 0 ? <SansDonnees detail="Aucune rotation engagée sur la période et les sites choisis." />
           : (
             <div className="overflow-x-auto">
               <table className={`${TABLEAU} min-w-full`}>

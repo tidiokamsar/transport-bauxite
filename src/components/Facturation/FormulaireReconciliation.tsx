@@ -84,7 +84,7 @@ export const FormulaireReconciliation = () => {
           <input inputMode="decimal" value={f.tolerance} onChange={(e) => poser('tolerance', e.target.value)} className={CHAMP_FENETRE} />
         </ChampPage>
       </SectionFormulaire>
-      <SectionFormulaire titre={borne ? 'Trajet (au moins un site de votre périmètre)' : 'Trajet (facultatif)'}>
+      <SectionFormulaire titre={borne ? 'Trajet (au moins un de vos sites autorisés)' : 'Trajet (facultatif)'}>
         <ChampPage libelle="Site de départ">
           <select value={f.depart} onChange={(e) => poser('depart', e.target.value)} className={CHAMP_FENETRE}>
             <option value="">Tous</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

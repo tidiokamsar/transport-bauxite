@@ -112,7 +112,7 @@ export const EspaceMontage = ({ droits, engin }: { droits: DroitsPneus; engin?: 
           {(engins.lignes ?? []).map((v) => <option key={v.id} value={v.id}>{v.registration}{v.brand_model ? ` · ${v.brand_model}` : ''}</option>)}
         </select>
       </label>
-      {engins.lignes && engins.lignes.length === 0 && <ReferentielVide>Aucun engin dans votre périmètre : enregistrez les engins (Flotte → Véhicules et engins).</ReferentielVide>}
+      {engins.lignes && engins.lignes.length === 0 && <ReferentielVide>Aucun engin dans vos sites autorisés : enregistrez les engins (Flotte → Véhicules et engins).</ReferentielVide>}
       {!engin ? <SansDonnees message="Choisissez un engin" detail="Le schéma affiche les positions libres, les pneus montés, leur profondeur et leurs anomalies." />
         : positions.lignes === null || montes.lignes === null ? (positions.erreur || montes.erreur ? <Erreur>{positions.erreur} {montes.erreur}</Erreur> : <p role="status" className="text-sm text-texte-3">Chargement…</p>)
           : (
@@ -434,7 +434,7 @@ export const EspaceParametrage = ({ droits }: { droits: DroitsPneus }) => {
   return (
     <div className="space-y-5">
       <Titre titre="Paramétrage des pneus" sousTitre="Aucune valeur supposée : sans configuration ni seuil, le schéma et les alertes correspondantes restent vides." />
-      {!ecrire && <p className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">Lecture seule : le paramétrage est réservé à l'administrateur ou à un approbateur de la maintenance à périmètre global.</p>}
+      {!ecrire && <p className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">Lecture seule : le paramétrage est réservé à l'administrateur ou à un approbateur de la maintenance autorisé sur tous les sites.</p>}
       <div className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">
         À fournir par le propriétaire : configurations de positions par modèle d'engin (essieux, côtés, jumelage, secours, dimensions admises) ;
         seuils par dimension, marque, modèle ou application ; nombre de rechapages admis et critères d'acceptation des carcasses ;

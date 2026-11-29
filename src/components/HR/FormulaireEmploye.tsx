@@ -27,7 +27,7 @@ export const FormulaireEmploye = ({ id }: { id?: string }) => {
     if (!id) return;
     lire<Employe>(supabase.from('employees').select('*').eq('id', id), 'employé').then((r) => {
       const e = trouver(r.lignes, id);
-      setErreurChargement(r.erreur || (e ? '' : 'Employé introuvable ou hors de votre périmètre.'));
+      setErreurChargement(r.erreur || (e ? '' : 'Employé introuvable ou hors de vos sites autorisés.'));
       setEmploye(e);
       if (e) initialiser(saisieDepuisEmploye(e, siteProfil));
       setChargement(false);

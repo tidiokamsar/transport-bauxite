@@ -36,7 +36,7 @@ export const FormulaireVehicule = ({ id }: { id?: string }) => {
     if (!id) return;
     lire<Vehicle>(supabase.from('v_vehicules').select(COLONNES_VEHICULE).eq('id', id), 'engin').then((r) => {
       const v = trouver(r.lignes, id);
-      setErreurChargement(r.erreur || (v ? '' : 'Engin introuvable ou hors de votre périmètre.'));
+      setErreurChargement(r.erreur || (v ? '' : 'Engin introuvable ou hors de vos sites autorisés.'));
       setVehicule(v);
       if (v) initialiser(saisieDepuisVehicule(v, siteProfil));
       setChargement(false);

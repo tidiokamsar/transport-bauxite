@@ -53,7 +53,7 @@ export const ActionPosteVue = ({ id, action }: { id: string; action: string; req
       setMembres((e.lignes ?? []).filter((m) => m.poste_id === id));
       setChauffeurs((d.data ?? []) as { id: string; name: string }[]);
       setEngins((v.data ?? []) as { id: string; registration: string; site_id: string | null }[]);
-      setErreur(p.erreur || e.erreur || (ligne ? '' : 'Poste introuvable ou hors de votre périmètre.'));
+      setErreur(p.erreur || e.erreur || (ligne ? '' : 'Poste introuvable ou hors de vos sites autorisés.'));
       if (ligne) {
         const [sh, si] = await Promise.all([
           supabase.from('work_shifts').select('id, display_name').eq('id', ligne.shift_id),

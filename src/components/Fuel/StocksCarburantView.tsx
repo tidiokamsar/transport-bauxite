@@ -136,7 +136,7 @@ const ListeStockages = () => {
     { id: 'attente', libelle: 'En attente', valeur: (s) => Number(s.en_attente_litres), alignement: 'droite',
       rendu: (s) => (s.mouvements_en_attente ? `${formatNombre(Number(s.en_attente_litres), 0)} L (${s.mouvements_en_attente})` : '—') },
     { id: 'capacite', libelle: 'Capacité', valeur: (s) => Number(s.capacite_litres), rendu: (s) => litres(s.capacite_litres), alignement: 'droite' },
-    { id: 'cmup', libelle: 'CMUP (TTC / L)', valeur: (s) => cmup?.get(s.id)?.cmup ?? null, alignement: 'droite',
+    { id: 'cmup', libelle: 'Prix moyen du carburant (TTC / L)', valeur: (s) => cmup?.get(s.id)?.cmup ?? null, alignement: 'droite',
       rendu: (s) => {
         const c = cmup?.get(s.id);
         if (!c) return <span className="text-texte-3">sans données</span>;

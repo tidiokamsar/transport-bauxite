@@ -164,7 +164,7 @@ export const ChefPosteView = () => {
           </select>
         </label>
       ) : !erreurPostes && (
-        <SansDonnees message="Aucun poste ouvert dans votre périmètre"
+        <SansDonnees message="Aucun poste ouvert dans vos sites autorisés"
           action={<a href={routeListe('postes')} className={`${BOUTON_SECONDAIRE} ${CIBLE} px-4`}>Postes de travail</a>} />
       )}
     </div>

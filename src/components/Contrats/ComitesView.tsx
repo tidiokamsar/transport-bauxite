@@ -70,7 +70,7 @@ export const ComitesView = () => {
     return (
       <PageComite key={edite?.id ?? 'nouveau'} comite={edite} contrats={contrats}
         chargement={comites === null}
-        erreurChargement={route.mode === 'modifier' && comites !== null && !edite ? 'Comité introuvable ou hors de votre périmètre.' : undefined} />
+        erreurChargement={route.mode === 'modifier' && comites !== null && !edite ? 'Comité introuvable ou hors de vos sites autorisés.' : undefined} />
     );
   }
 

@@ -52,7 +52,7 @@ export const InvitationAppareil = ({ appareilId }: { appareilId?: string } = {})
     lire<Appareil>(supabase.from('v_appareils').select(COLONNES_APPAREIL).eq('id', appareilId), 'appareil').then(async (r) => {
       const a = trouver(r.lignes, appareilId);
       setAppareil(a);
-      setLecture({ chargement: false, erreur: r.erreur || (a ? '' : 'Appareil introuvable ou hors de votre périmètre.') });
+      setLecture({ chargement: false, erreur: r.erreur || (a ? '' : 'Appareil introuvable ou hors de vos sites autorisés.') });
       if (!a) return;
       setType(a.type_appareil);
       setSite(a.site_id ?? '');

@@ -34,7 +34,7 @@ const useVoyage = (id: string) => {
     lire<Voyage>(supabase.from('trips').select(COLONNES_VOYAGE).eq('id', id), 'voyage').then((r) => {
       const v = trouver(r.lignes, id);
       setVoyage(v);
-      setErreur(r.erreur || (v ? '' : 'Voyage introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || (v ? '' : 'Voyage introuvable ou hors de vos sites autorisés.'));
       setChargement(false);
     });
     chargerTonnages([id])

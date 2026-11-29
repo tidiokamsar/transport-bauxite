@@ -44,7 +44,7 @@ export const ActionInterventionVue = ({ id, action }: { id: string; action: stri
     lire<Intervention>(supabase.from('v_interventions_loueur').select('id, numero, vehicle_id, immobilisation_id, statut, fin_saisie_par').eq('id', id), 'intervention').then(async (r) => {
       const i = trouver(r.lignes, id);
       setIntervention(i);
-      setErreur(r.erreur || (i ? '' : 'Intervention introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || (i ? '' : 'Intervention introuvable ou hors de vos sites autorisés.'));
       if (i) {
         const { data } = await supabase.from('vehicles').select('id, registration').eq('id', i.vehicle_id);
         setEngin(((data ?? []) as { id: string; registration: string }[]).find((v) => v.id === i.vehicle_id)?.registration ?? '');

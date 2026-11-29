@@ -163,7 +163,7 @@ export const lireFeuille = async (id: string): Promise<{ feuille: Feuille | null
 export const trouverFiche = async (numero: string): Promise<{ id: string | null; erreur: string }> => {
   const { data, error } = await supabase.rpc('trouver_fiche', { p_numero: numero.trim() });
   if (error) return { id: null, erreur: error.message };
-  return { id: (data as string | null) ?? null, erreur: data ? '' : `Aucune fiche n° ${numero.trim()} dans votre périmètre.` };
+  return { id: (data as string | null) ?? null, erreur: data ? '' : `Aucune fiche n° ${numero.trim()} dans vos sites autorisés.` };
 };
 
 /** Geste 1 depuis un objet du module (voyage, engin, cuve, poste) : fiche reprise ou creee, impression tracee. */

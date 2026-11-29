@@ -99,7 +99,7 @@ export const FleetIntelligenceView = () => {
         </p>
       )}
 
-      {etats === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p> : liste.length === 0 ? <SansDonnees message="Aucun camion dans votre périmètre" /> : (
+      {etats === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p> : liste.length === 0 ? <SansDonnees message="Aucun camion dans vos sites autorisés" /> : (
         <>
           <section aria-label="Synthese" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Panneau titre="Déplacement">

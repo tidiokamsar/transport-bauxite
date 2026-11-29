@@ -105,7 +105,7 @@ const ListeEmployes = () => {
       nomExport="employes"
       vide={{ message: 'Aucun employé', detail: 'Ajoutez la première fiche employé.' }}
       onActualiser={charger}
-      provenance={<Provenance source="registre du personnel (employees), dans votre périmètre de site" heure={heure} />}
+      provenance={<Provenance source="registre du personnel (employees), dans vos sites autorisés" heure={heure} />}
     />
   );
 };

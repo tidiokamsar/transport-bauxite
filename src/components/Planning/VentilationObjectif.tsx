@@ -110,7 +110,7 @@ export const FormulaireVentilation = ({ id }: { id: string }) => {
     ]).then(([o, s, c]) => {
       const x = trouver(o.lignes, id);
       setObjectif(x);
-      setErreurChargement(o.erreur || (x ? (x.statut === 'actif' ? '' : 'Seul un objectif en vigueur se ventile.') : 'Objectif introuvable ou hors de votre périmètre.'));
+      setErreurChargement(o.erreur || (x ? (x.statut === 'actif' ? '' : 'Seul un objectif en vigueur se ventile.') : 'Objectif introuvable ou hors de vos sites autorisés.'));
       const sites = (s.data ?? []) as { id: string; name: string }[];
       setDestinations(sites);
       setErreurContrats(c.error ? 'Contrats clients indisponibles : ' + c.error.message : '');

@@ -194,7 +194,7 @@ const FormulaireCorrection = ({ id }: { id: string }) => {
     <PageFormulaire vue={VUE_PNEUS} module={MODULE_PNEUS} titre={`Corriger ${pneu?.code_sigtb ?? ''}`} reference={pneu?.code_sigtb ?? 'Pneu'} id={id}
       modifie={modifie} erreurs={erreurs} libelleSoumettre="Enregistrer la correction"
       description="Correction tracée (opération « correction », avant et après au journal). Le code SIGTB ne change jamais ; seuls les champs modifiés sont envoyés."
-      chargement={t.lignes === null && !t.erreur} erreurChargement={t.erreur || (t.lignes && !pneu ? 'Pneu introuvable ou hors de votre périmètre.' : undefined)}
+      chargement={t.lignes === null && !t.erreur} erreurChargement={t.erreur || (t.lignes && !pneu ? 'Pneu introuvable ou hors de vos sites autorisés.' : undefined)}
       onSoumettre={async () => {
         const valeurs = Object.fromEntries(changes.map((k) => [k, NUMERIQUES.includes(k) ? txt(v[k]).replace(/\s/g, '').replace(',', '.') : txt(v[k])]));
         const r = await appel('corriger_caracteristiques_pneu', { p_tire: id, p_valeurs: valeurs, p_motif: txt(v.motif) });
@@ -255,7 +255,7 @@ const FormulaireConfiguration = ({ code }: { code?: string }) => {
   const codes = lignes.map((l) => txt(l.code).toUpperCase().replace(/\s+/g, ' ')).filter(Boolean);
   const listeModeles = [...new Set((modeles.lignes ?? []).map((m) => txt(m.brand_model ?? '')).filter(Boolean))].sort();
   const erreurs = [
-    !droits.parametrage ? 'Paramétrage réservé à l\'administrateur ou à un approbateur de la maintenance à périmètre global.' : '',
+    !droits.parametrage ? 'Paramétrage réservé à l\'administrateur ou à un approbateur de la maintenance autorisé sur tous les sites.' : '',
     !txt(v.code) ? 'Code de la configuration requis.' : '', !txt(v.libelle) ? 'Libellé requis.' : '', !txt(v.modele) ? 'Modèle d\'engin requis.' : '',
     lignes.length === 0 ? 'Au moins une position requise.' : '', ...lignes.map(erreurPosition),
     new Set(codes).size !== codes.length ? 'Code de position en double.' : '',
@@ -333,7 +333,7 @@ const FormulaireSeuils = ({ remplace }: { remplace?: string }) => {
   const p = (k: string, x: string) => poser(k, x);
   const numeriques = CHAMPS_SEUILS.map(([k]) => k);
   const erreurs = [
-    !droits.parametrage ? 'Paramétrage réservé à l\'administrateur ou à un approbateur de la maintenance à périmètre global.' : '',
+    !droits.parametrage ? 'Paramétrage réservé à l\'administrateur ou à un approbateur de la maintenance autorisé sur tous les sites.' : '',
     v.generique !== 'true' && !['dimension', 'marque', 'modele', 'application'].some((k) => txt(v[k])) ? 'Portée requise : au moins une dimension, une marque, un modèle ou une application, ou portée générique cochée (D-141).' : '',
     v.generique === 'true' && ['dimension', 'marque', 'modele', 'application'].some((k) => txt(v[k])) ? 'Portée générique : laisser dimension, marque, modèle et application vides.' : '',
     !numeriques.some((k) => txt(v[k])) ? 'Au moins un seuil requis.' : '',
@@ -379,7 +379,7 @@ const FormulaireCritere = ({ code }: { code?: string }) => {
   }, [existant, initialiser]);
   const p = (k: string, x: string) => poser(k, x);
   const erreurs = [
-    !droits.parametrage ? 'Paramétrage réservé à l\'administrateur ou à un approbateur de la maintenance à périmètre global.' : '',
+    !droits.parametrage ? 'Paramétrage réservé à l\'administrateur ou à un approbateur de la maintenance autorisé sur tous les sites.' : '',
     !txt(v.code) ? 'Code requis.' : '', !txt(v.libelle) ? 'Libellé requis.' : '', !v.bloquant ? 'Indiquer si le critère est bloquant.' : '',
     existant && !v.actif ? 'Indiquer si le critère est actif.' : '', existant && !txt(v.motif) ? 'Motif de la modification requis.' : '',
   ].filter(Boolean);

@@ -278,7 +278,7 @@ export default function GeofencingView() {
                 <option value="">Aucune : saisie libre</option>{importees.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.libelle} ({LIBELLES_TYPES_ZONE[l.type] ?? l.type})</option>)}</select></label>
             )}
             <label className="text-sm">Site{estVoie(c('type')) || c('type').startsWith('zone_') ? '' : ' *'}<select disabled={!!c('id') || !!c('import')} value={c('site')} onChange={(e) => poser('site', e.target.value)} className={CHAMP}>
-              <option value="">Sans site (périmètre global)</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
+              <option value="">Sans site (tous les sites)</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
             <label className="text-sm">Type *<select disabled={!!c('id') || !!c('import')} value={c('type')} onChange={(e) => poser('type', e.target.value)} className={CHAMP}>
               {TYPES_GEOREPERAGE.map((t) => <option key={t} value={t}>{LIBELLES_TYPES_ZONE[t]}</option>)}</select></label>
             <label className="text-sm">Code *<input disabled={!!c('id') || !!c('import')} value={c('code')} onChange={(e) => poser('code', e.target.value)} className={CHAMP} /></label>

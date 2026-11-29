@@ -134,7 +134,7 @@ const FileControle = ({ onAllerA }: { onAllerA: (vue: string) => void }) => {
         actions={<a href={routeDetail(VUE_CENTRE, 'regles')} className="rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm font-medium text-texte-2">Règles et notifications</a>}
         synthese={synthese}
         nomExport="centre-decisions"
-        vide={{ message: 'Aucun dossier', detail: 'Aucun événement à qualifier ni alerte dans votre périmètre.' }}
+        vide={{ message: 'Aucun dossier', detail: 'Aucun événement à qualifier ni alerte dans vos sites autorisés.' }}
         onActualiser={charger}
         provenance={<Provenance source="v_file_controle (dossiers des événements D-159 et des alertes D-068), actualisée par actualiser_file_controle" heure={heure} />}
       />

@@ -122,7 +122,7 @@ export const FormulaireObjectif = ({ id, requete }: { id?: string; requete: Reco
     lire<ObjectifVersion>(supabase.from('objectifs_production').select(COLONNES_OBJECTIF).eq('id', id), 'objectif').then((r) => {
       const o = trouver(r.lignes, id);
       setObjectif(o);
-      setErreurChargement(r.erreur || (!o ? 'Objectif introuvable ou hors de votre périmètre.' : o.statut !== 'actif' ? 'Seul un objectif en vigueur se révise.' : ''));
+      setErreurChargement(r.erreur || (!o ? 'Objectif introuvable ou hors de vos sites autorisés.' : o.statut !== 'actif' ? 'Seul un objectif en vigueur se révise.' : ''));
       if (o) {
         initialiser({
           date: o.date_plan, site: o.site_id, shift: o.shift_id ?? '', motif: '', note: '',
@@ -316,7 +316,7 @@ export const ActionObjectif = ({ id, action }: { id: string; action: string }) =
     lire<ObjectifVersion>(supabase.from('objectifs_production').select(COLONNES_OBJECTIF).eq('id', id), 'objectif').then((r) => {
       const x = trouver(r.lignes, id);
       setO(x);
-      setErreur(r.erreur || (x ? '' : 'Objectif introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || (x ? '' : 'Objectif introuvable ou hors de vos sites autorisés.'));
       setChargement(false);
     });
   }, [id]);

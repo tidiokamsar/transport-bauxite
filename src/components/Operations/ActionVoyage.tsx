@@ -56,7 +56,7 @@ const ActionJournal = ({ id, action }: { id: string; action: string }) => {
       const voyage = trouver(v.lignes, id);
       setReference(voyage?.reference ?? '');
       setJournal(j.lignes ? j.lignes.filter((l) => l.trip_id === id) : null);
-      setErreur(v.erreur || j.erreur || (voyage ? '' : 'Voyage introuvable ou hors de votre périmètre.'));
+      setErreur(v.erreur || j.erreur || (voyage ? '' : 'Voyage introuvable ou hors de vos sites autorisés.'));
     });
   }, [id]);
 

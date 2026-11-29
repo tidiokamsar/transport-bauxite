@@ -118,7 +118,7 @@ export const PageCompte = ({ id }: { id?: string }) => {
       const { data, error } = await supabase.from('profiles').select('*').eq('id', id).maybeSingle();
       if (!actif) return;
       if (error) { setErreurChargement(`Compte indisponible : ${error.message}`); setChargement(false); return; }
-      if (!data) { setErreurChargement('Compte introuvable ou hors de votre périmètre.'); setChargement(false); return; }
+      if (!data) { setErreurChargement('Compte introuvable ou hors de vos sites autorisés.'); setChargement(false); return; }
       const lue: Saisie = {
         ...VIDE,
         email: data.email || '', full_name: data.full_name || '', phone: data.phone || '', role: data.role || 'driver',
@@ -299,7 +299,7 @@ export const PageCompte = ({ id }: { id?: string }) => {
           </label>
         </div>
         {saisie.global && (!id || perimetreChange) && (
-          <ChampPage libelle="Motif du périmètre global *" aide="Un compte global lit les données de tous les sites : le choix est journalisé avec ce motif.">
+          <ChampPage libelle="Motif de l'accès à tous les sites *" aide="Un compte global lit les données de tous les sites : le choix est journalisé avec ce motif.">
             <input value={saisie.motifGlobal} onChange={(e) => maj({ motifGlobal: e.target.value })} className={CHAMP_FENETRE} placeholder="Ex. direction générale, supervision de tous les sites" />
           </ChampPage>
         )}

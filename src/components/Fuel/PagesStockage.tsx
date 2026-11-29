@@ -189,7 +189,7 @@ export const FormulaireStockage = ({ id }: { id?: string }) => {
     lire<Stockage>(supabase.from('stockages_carburant').select(COLONNES_STOCKAGE).eq('id', id), 'stockage').then((r) => {
       const s = trouver(r.lignes, id);
       setStockage(s);
-      if (r.erreur || !s) { setErreurChargement(r.erreur || 'Stockage introuvable ou hors de votre périmètre.'); return; }
+      if (r.erreur || !s) { setErreurChargement(r.erreur || 'Stockage introuvable ou hors de vos sites autorisés.'); return; }
       initialiser({ code: s.code, libelle: s.libelle, type: s.type, site: s.site_id, capacite: String(s.capacite_litres), seuil: s.seuil_alerte_litres === null ? '' : String(s.seuil_alerte_litres) });
     });
   }, [id, initialiser]);
@@ -271,7 +271,7 @@ export const ActionStockage = ({ id, action }: { id: string; action: string }) =
     lire<Stockage>(supabase.from('stockages_carburant').select(COLONNES_STOCKAGE).eq('id', id), 'stockage').then((r) => {
       const s = trouver(r.lignes, id);
       setStockage(s);
-      setErreur(r.erreur || (s ? '' : 'Stockage introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || (s ? '' : 'Stockage introuvable ou hors de vos sites autorisés.'));
       setChargement(false);
     });
   }, [id]);

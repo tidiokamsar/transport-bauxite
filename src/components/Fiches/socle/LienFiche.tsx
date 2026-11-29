@@ -35,7 +35,7 @@ export const FicheOrigine = ({ ficheId, onFermer, peutEcrire = false }: { ficheI
 
   const charger = useCallback(async () => {
     const { data, error } = await supabase.from('v_fiches_origine').select('*').eq('fiche_id', ficheId).maybeSingle();
-    setErreur(error ? error.message : data ? '' : 'Fiche introuvable ou hors de votre périmètre.');
+    setErreur(error ? error.message : data ? '' : 'Fiche introuvable ou hors de vos sites autorisés.');
     setO((data as Origine | null) ?? null);
   }, [ficheId]);
   useEffect(() => { charger(); }, [charger]);

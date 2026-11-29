@@ -45,7 +45,7 @@ export const ActionBonVue = ({ id, action, requete }: { id: string; action: stri
       const ligne = trouver(b.lignes, id);
       setBon(ligne);
       setReceptions((r.lignes ?? []).filter((x) => x.purchase_order_id === id));
-      setErreur(b.erreur || r.erreur || (ligne ? '' : 'Bon de commande introuvable ou hors de votre périmètre.'));
+      setErreur(b.erreur || r.erreur || (ligne ? '' : 'Bon de commande introuvable ou hors de vos sites autorisés.'));
       setChargement(false);
     });
   }, [id]);

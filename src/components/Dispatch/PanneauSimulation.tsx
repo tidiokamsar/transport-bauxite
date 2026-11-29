@@ -413,7 +413,7 @@ export const PageScenario = ({ id, sites, shifts }: { id: string; sites: Site[];
 
   if (autorise === false) return <SansDonnees message="Simulation non autorisée" detail="Réservée à l'exploitation, au dispatch et à l'administrateur." />;
   if (scenario === undefined) return erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p> : <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>;
-  if (scenario === null) return <SansDonnees message="Scénario introuvable" detail="Inexistant ou hors de votre périmètre." />;
+  if (scenario === null) return <SansDonnees message="Scénario introuvable" detail="Inexistant ou hors de vos sites autorisés." />;
   const actives = hypotheses.filter((h) => !h.retiree_le);
 
   return (

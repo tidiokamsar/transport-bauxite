@@ -71,8 +71,8 @@ export const DocumentOfficielPeriode = ({ modele, titre, description, unJour, si
         <p className="mb-3 text-sm text-stone-600">{description}</p>
         <div role="form" aria-label={`Paramètres : ${titre}`} className="grid gap-3 sm:grid-cols-4">
           <label className="text-sm">Site<select value={site} onChange={(e) => setSite(e.target.value)} className={CHAMP}>
-            {!siteObligatoire && <option value="">Tous les sites de mon périmètre</option>}
-            {siteObligatoire && sites.length === 0 && <option value="">Aucun site dans votre périmètre</option>}
+            {!siteObligatoire && <option value="">Tous mes sites autorisés</option>}
+            {siteObligatoire && sites.length === 0 && <option value="">Aucun site dans vos sites autorisés</option>}
             {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
           <label className="text-sm">{unJour ? 'Jour' : 'Du'}<input type="date" value={du} onChange={(e) => setDu(e.target.value)} className={CHAMP} /></label>
           {!unJour && <label className="text-sm">Au<input type="date" value={au} onChange={(e) => setAu(e.target.value)} className={CHAMP} /></label>}

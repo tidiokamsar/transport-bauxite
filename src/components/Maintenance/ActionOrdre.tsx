@@ -42,7 +42,7 @@ export const ActionOrdreVue = ({ id, action, requete }: { id: string; action: st
       lire<Ordre>(supabase.from('maintenance_orders').select(COLONNES_ORDRE).eq('id', id), 'ordre de travail').then((r) => {
         const o = trouver(r.lignes, id);
         setOrdre(o);
-        return r.erreur || (o ? '' : 'Ordre introuvable ou hors de votre périmètre.');
+        return r.erreur || (o ? '' : 'Ordre introuvable ou hors de vos sites autorisés.');
       }),
     ];
     if (action === 'annuler-mouvement') {

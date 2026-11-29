@@ -195,7 +195,7 @@ export const ActionFichePage = ({ id, action }: { id: string; action: string }) 
       description={a === 'valider' ? 'La validation est faite par une autre personne que la saisie (contrôle serveur). Une fiche validée est figée.'
         : a === 'controler' ? 'Le contrôle compare la fiche au voyage, au ticket et aux compteurs ; les écarts sont numérotés par contrôle.' : undefined}
       motif={motif} libelleConfirmer={LIBELLES_ACTIONS[a]} danger={a === 'annuler' || a === 'renvoyer'} interdit={interdit}
-      chargement={chargement} erreurChargement={erreur || (!chargement && !fiche ? 'Fiche introuvable ou hors de votre périmètre.' : '')}
+      chargement={chargement} erreurChargement={erreur || (!chargement && !fiche ? 'Fiche introuvable ou hors de vos sites autorisés.' : '')}
       pret={!avecAgent || agent.trim().length > 0} messageSucces={`${LIBELLES_ACTIONS[a]} : enregistré.`} onExecuter={executer}>
       {avecAgent && (
         <ChampPage libelle={a === 'remettre' ? 'Agent qui reçoit les fiches *' : 'Agent qui rend les fiches *'}>

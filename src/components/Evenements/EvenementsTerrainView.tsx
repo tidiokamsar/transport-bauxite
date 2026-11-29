@@ -204,7 +204,7 @@ const ListeEvenements = () => {
         </a>
       )}
       nomExport="evenements-terrain"
-      vide={{ message: 'Aucun événement', detail: 'Aucune déclaration de tablette ni détection GPS dans votre périmètre.' }}
+      vide={{ message: 'Aucun événement', detail: 'Aucune déclaration de tablette ni détection GPS dans vos sites autorisés.' }}
       onActualiser={charger}
       provenance={<Provenance source="v_evenements_operationnels (heure de capture fournie par la source, heure de réception du serveur), lecture paginée, comptes exacts du serveur" heure={heure} />}
     />

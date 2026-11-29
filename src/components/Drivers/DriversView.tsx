@@ -129,7 +129,7 @@ const ListeChauffeurs = () => {
       nomExport="chauffeurs"
       vide={{ message: 'Aucun chauffeur', detail: 'Ajoutez le premier dossier chauffeur.' }}
       onActualiser={charger}
-      provenance={<Provenance source="dossiers des chauffeurs (drivers), dans votre périmètre de site" heure={heure} />}
+      provenance={<Provenance source="dossiers des chauffeurs (drivers), dans vos sites autorisés" heure={heure} />}
     />
   );
 };

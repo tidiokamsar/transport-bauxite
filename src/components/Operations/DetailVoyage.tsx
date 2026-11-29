@@ -332,7 +332,7 @@ export const DetailVoyage = ({ id }: { id: string }) => {
           {
             id: 'tickets', libelle: 'Tickets CBG', contenu: (
               <div className="space-y-4">
-                <Relation<LigneJournal> titre="Relevé officiel CBG (source A)" lignes={journal ? deFamille(lignes, FAMILLES.officielCbg) : null} erreur={erreurJournal}
+                <Relation<LigneJournal> titre="Relevé officiel CBG" lignes={journal ? deFamille(lignes, FAMILLES.officielCbg) : null} erreur={erreurJournal}
                   vide="Aucune ligne du relevé officiel CBG rapprochée de ce voyage." cle={(l) => l.id}
                   colonnes={[{ libelle: 'Relevé', valeur: (l) => String(l.donnees?.releve ?? '—') }, { libelle: 'Ticket', valeur: (l) => String(l.donnees?.ticket ?? '—') },
                     { libelle: 'Net (t)', valeur: (l) => num(l.donnees?.net) }, { libelle: 'Date', valeur: (l) => l.date_operation?.slice(0, 10) ?? '—' },
@@ -342,7 +342,7 @@ export const DetailVoyage = ({ id }: { id: string }) => {
                   erreur={erreurJournal} vide="Aucun ticket CBG saisi pour ce voyage." cle={(l) => l.id}
                   colonnes={[{ libelle: 'Événement', valeur: (l) => l.libelle }, { libelle: 'Net (t)', valeur: (l) => num(l.donnees?.net ?? (l.donnees?.nouveau as Record<string, unknown> | undefined)?.net) },
                     { libelle: 'Saisi le', valeur: (l) => dt(l.date_saisie) }, { libelle: 'Statut', valeur: (l) => <StatutEvt statut={l.statut} /> }]} />
-                <Relation<LigneJournal> titre="Relevé terrain KOGON (source B)" lignes={journal ? deFamille(lignes, FAMILLES.releveKogon) : null} erreur={erreurJournal}
+                <Relation<LigneJournal> titre="Relevé terrain KOGON" lignes={journal ? deFamille(lignes, FAMILLES.releveKogon) : null} erreur={erreurJournal}
                   vide="Aucun relevé terrain KOGON relié." cle={(l) => l.id}
                   colonnes={[{ libelle: 'Ticket observé', valeur: (l) => String(l.donnees?.ticket ?? '—') }, { libelle: 'Net (t)', valeur: (l) => num(l.donnees?.net) },
                     { libelle: 'Remplacé', valeur: (l) => (l.annule ? 'oui' : 'non') }]}

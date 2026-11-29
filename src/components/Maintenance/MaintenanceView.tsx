@@ -36,7 +36,7 @@ const ModifierOrdre = ({ id }: { id: string }) => {
     lire<Ordre>(supabase.from('maintenance_orders').select(COLONNES_ORDRE).eq('id', id), 'ordre de travail').then((r) => {
       const o = trouver(r.lignes, id);
       setOrdre(o);
-      setErreur(r.erreur || (o ? '' : 'Ordre introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || (o ? '' : 'Ordre introuvable ou hors de vos sites autorisés.'));
     });
   }, [id]);
   return ordre ? <FormulaireOrdre key={ordre.id} ordre={ordre} /> : <FormulaireOrdre chargement={!erreur} erreurChargement={erreur} />;

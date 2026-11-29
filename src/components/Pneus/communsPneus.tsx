@@ -24,7 +24,7 @@ export const Douchette = ({ action, libelle = 'Code SIGTB ou numéro de série' 
     const erreur = a.error ?? b.error ?? c.error;
     if (erreur) { setMessage(`Recherche impossible : ${erreur.message}`); return; }
     const id = ([...(a.data ?? []), ...(b.data ?? []), ...(c.data ?? [])] as { id: string }[])[0]?.id;
-    if (!id) { setMessage(`Aucun pneu « ${s} » dans votre périmètre.`); return; }
+    if (!id) { setMessage(`Aucun pneu « ${s} » dans vos sites autorisés.`); return; }
     setMessage('');
     setSaisie('');
     naviguer(action ? adresseCanonique(`#/${VUE_PNEUS}/${id}/${action}`) : routeDetail(VUE_PNEUS, id));

@@ -36,7 +36,7 @@ export const FormulaireSite = ({ id }: { id?: string }) => {
     if (!id) return;
     lire<SiteSaisi>(supabase.from('sites').select(COLONNES_SITE).eq('id', id), 'site').then((r) => {
       const ligne = trouver(r.lignes, id);
-      setErreurChargement(r.erreur || (ligne ? '' : 'Site introuvable ou hors de votre périmètre.'));
+      setErreurChargement(r.erreur || (ligne ? '' : 'Site introuvable ou hors de vos sites autorisés.'));
       setSite(ligne);
       if (ligne) initialiser(saisieDepuisSite(ligne));
       setChargement(false);

@@ -37,7 +37,7 @@ export const ActionImmobilisationVue = ({ id, action }: { id: string; action: st
       const i = trouver(r.lignes, id);
       setImmo(i);
       setInterventionEnCours((iv.lignes ?? []).some((x) => x.immobilisation_id === id && x.statut !== 'remise_validee'));
-      setErreur(r.erreur || iv.erreur || (i ? '' : 'Immobilisation introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || iv.erreur || (i ? '' : 'Immobilisation introuvable ou hors de vos sites autorisés.'));
       if (i) {
         setChamps((c) => ({ ...c, cause: i.cause, imputation: i.imputation, debut: versLocal(new Date(i.debut)), finCorrigee: i.fin ? versLocal(new Date(i.fin)) : '' }));
         const { data } = await supabase.from('vehicles').select('id, registration').eq('id', i.vehicle_id);

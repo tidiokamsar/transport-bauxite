@@ -115,7 +115,7 @@ const Cycle = ({ e }: { e: EnveloppePrevision }) => {
 
 const Maintenance = ({ e }: { e: EnveloppePrevision }) => {
   const lignes = lignesDe(e);
-  if (lignes.length === 0) return <SansDonnees detail="Aucun engin dans votre périmètre." />;
+  if (lignes.length === 0) return <SansDonnees detail="Aucun engin dans vos sites autorisés." />;
   return (
     <>
       {e.seuil.observe === 0 && (
@@ -147,7 +147,7 @@ const Carburant = ({ e }: { e: EnveloppePrevision }) => {
     <div className="grid gap-4">
       <div>
         <h3 className="mb-1 text-sm font-bold text-texte-2">Cuves : épuisement au rythme actuel</h3>
-        {cuves.length === 0 ? <SansDonnees detail="Aucune cuve active dans votre périmètre." /> : (
+        {cuves.length === 0 ? <SansDonnees detail="Aucune cuve active dans vos sites autorisés." /> : (
           <Tableau entetes={['Cuve', 'Solde', 'Sortie / jour', 'Seuil d\'alerte atteint le', 'Épuisement prévu', 'Jours de sortie', 'Seuil', 'Fiabilité']}>
             {cuves.map((l) => (
               <tr key={String(l.stockage_id)} className={LIGNE_TABLEAU}>

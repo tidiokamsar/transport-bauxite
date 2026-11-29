@@ -157,7 +157,7 @@ const JournalOperations = () => {
         { id: 'statut', libelle: 'Statut', options: options('statut', Object.fromEntries(Object.entries(STATUTS).map(([k, s]) => [k, s.libelle]))), correspond: (l, v) => l.statut === v },
       ]}
       nomExport={`journal-operations-${date}`}
-      vide={{ message: 'Aucun événement saisi ce jour', detail: 'Le journal assemble les événements des voyages visibles avec vos droits (périmètre de site).' }}
+      vide={{ message: 'Aucun événement saisi ce jour', detail: 'Le journal assemble les événements des voyages visibles avec vos droits (sites autorisés).' }}
       provenance={<Provenance source="v_journal_voyage (2000 lignes au plus par jour)" />}
       onActualiser={charger}
     />

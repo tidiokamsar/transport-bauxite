@@ -20,7 +20,7 @@ export const ActionEmployePage = ({ id, action }: { id: string; action: string }
     lire<Employe>(supabase.from('employees').select('*').eq('id', id), 'employé').then((r) => {
       const e = trouver(r.lignes, id);
       setEmploye(e);
-      setErreur(r.erreur || (e ? '' : 'Employé introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || (e ? '' : 'Employé introuvable ou hors de vos sites autorisés.'));
       setChargement(false);
     });
   }, [id]);

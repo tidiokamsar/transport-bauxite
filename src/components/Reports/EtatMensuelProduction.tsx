@@ -96,7 +96,7 @@ export const EtatMensuelProduction = () => {
         <p className="mb-3 text-sm text-stone-600">Document officiel produit sans ressaisie depuis les données validées : visa du chef d'exploitation, puis signature du directeur général avec cachet physique ; archivé après retour du papier signé et contrôle.</p>
         <div role="form" aria-label="Paramètres de l'état mensuel" className="grid gap-3 sm:grid-cols-3">
           <label className="text-sm">Site<select value={site} onChange={(e) => { setSite(e.target.value); setApercu(null); }} className={CHAMP}>
-            {sites.length === 0 && <option value="">Aucun site dans votre périmètre</option>}
+            {sites.length === 0 && <option value="">Aucun site dans vos sites autorisés</option>}
             {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
           <label className="text-sm">Mois<input type="month" value={mois} onChange={(e) => { setMois(e.target.value); setApercu(null); }} className={CHAMP} /></label>
           <div className="flex items-end gap-2">

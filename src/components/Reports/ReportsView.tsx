@@ -207,7 +207,7 @@ export const ReportsView = () => {
     </div>}>
       {!args ? <SansDonnees message={type === 'shift' ? 'Aucun poste ce jour' : 'Paramètres incomplets'} detail={type === 'shift' ? 'Choisissez un jour où un poste a été ouvert (Postes de travail).' : 'Vérifiez la période.'} />
         : lignes === null ? <p className="text-sm text-stone-500">Calcul…</p>
-        : vide ? <SansDonnees detail="Aucun enregistrement pour ces paramètres dans votre périmètre." />
+        : vide ? <SansDonnees detail="Aucun enregistrement pour ces paramètres dans vos sites autorisés." />
         : <div className="space-y-4">{sections.map((s) => <div key={s.section}>
           <h3 className="mb-1 text-sm font-bold uppercase tracking-wide text-stone-500">{s.section}</h3>
           <table className="w-full text-sm"><tbody>{s.lignes.map((l) => <tr key={`${l.rang}-${l.indicateur}`} className="border-b border-stone-100">

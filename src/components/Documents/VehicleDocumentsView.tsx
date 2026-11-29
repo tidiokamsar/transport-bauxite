@@ -73,7 +73,7 @@ export const VehicleDocumentsView = () => {
     return (
       <PageDocumentVehicule key={edite?.id ?? 'nouveau'} document={edite as DocumentVehicule | undefined}
         chargement={route.mode === 'modifier' && documents === null}
-        erreurChargement={route.mode === 'modifier' && documents !== null && !edite ? 'Document introuvable ou hors de votre périmètre.' : undefined} />
+        erreurChargement={route.mode === 'modifier' && documents !== null && !edite ? 'Document introuvable ou hors de vos sites autorisés.' : undefined} />
     );
   }
 

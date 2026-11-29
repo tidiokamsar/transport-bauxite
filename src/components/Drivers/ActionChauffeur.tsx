@@ -23,7 +23,7 @@ export const ActionChauffeurPage = ({ id, action }: { id: string; action: string
     lire<Chauffeur>(supabase.from('drivers').select('*').eq('id', id), 'chauffeur').then((r) => {
       const d = trouver(r.lignes, id);
       setChauffeur(d);
-      setErreur(r.erreur || (d ? '' : 'Chauffeur introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || (d ? '' : 'Chauffeur introuvable ou hors de vos sites autorisés.'));
       setChargement(false);
     });
   }, [id]);

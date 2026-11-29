@@ -71,7 +71,7 @@ export const ImpressionFicheRemise = ({ immobilisationId }: { immobilisationId: 
     const { data, error } = await supabase.from('immobilisations').select('id, vehicle_id, debut, cause, description, statut').eq('id', immobilisationId).maybeSingle();
     const i = (data as Immo | null) ?? null;
     setImmo(i);
-    setErreur(error ? error.message : i ? '' : 'Immobilisation introuvable ou hors de votre périmètre.');
+    setErreur(error ? error.message : i ? '' : 'Immobilisation introuvable ou hors de vos sites autorisés.');
     if (!i) return;
     const [v, r] = await Promise.all([
       supabase.from('vehicles').select('registration').eq('id', i.vehicle_id).maybeSingle(),

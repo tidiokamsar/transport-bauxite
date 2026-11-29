@@ -93,7 +93,7 @@ const ActionSurPneu = ({ id, action }: { id: string; action: string }) => {
   const commun = {
     vue: VUE_PNEUS, module: MODULE_PNEUS, reference: pneu?.code_sigtb ?? 'Pneu', id,
     chargement: pneuL.lignes === null || itvL.lignes === null || propL.lignes === null,
-    erreurChargement: [pneuL.erreur, itvL.erreur, propL.erreur].filter(Boolean).join(' ') || (pneuL.lignes && !pneu ? 'Pneu introuvable ou hors de votre périmètre.' : undefined),
+    erreurChargement: [pneuL.erreur, itvL.erreur, propL.erreur].filter(Boolean).join(' ') || (pneuL.lignes && !pneu ? 'Pneu introuvable ou hors de vos sites autorisés.' : undefined),
   };
   const nombres = (...cles: string[]) => cles.every((k) => !nombreInvalide(val(k)));
   const champNombre = (k: string, libelle: string, aide?: string) => (
@@ -294,7 +294,7 @@ const ActionParametrage = ({ idRoute, prefixe, id, action }: { idRoute: string; 
     <PageAction vue={VUE_PNEUS} module={MODULE_PNEUS} reference={prefixe === 'configuration' ? `Configuration ${o?.code ?? ''}` : 'Seuils'} id={idRoute}
       titre={prefixe === 'configuration' ? `Retirer la configuration ${o?.code ?? ''}` : 'Désactiver ces seuils'} motif="obligatoire" motifMinimum={1} danger
       libelleConfirmer={prefixe === 'configuration' ? 'Retirer' : 'Désactiver'} chargement={objet.lignes === null} erreurChargement={objet.erreur || (objet.lignes && !o ? 'Paramètre introuvable.' : undefined)}
-      interdit={!droits.parametrage ? 'Paramétrage réservé à l\'administrateur ou à un approbateur de la maintenance à périmètre global.' : o && !o.actif ? 'Déjà inactif.' : null}
+      interdit={!droits.parametrage ? 'Paramétrage réservé à l\'administrateur ou à un approbateur de la maintenance autorisé sur tous les sites.' : o && !o.actif ? 'Déjà inactif.' : null}
       description={prefixe === 'configuration' ? 'Refusé par le serveur si des pneus sont montés sur un engin de ce modèle. Journalisé avant/après.' : 'Les alertes fondées sur ces seuils cessent. Journalisé.'}
       messageSucces={prefixe === 'configuration' ? 'Configuration retirée.' : 'Seuils désactivés.'} versApres={routeEspace('parametrage')}
       onExecuter={(motif) => appeler(prefixe === 'configuration' ? 'retirer_configuration_pneus' : 'desactiver_seuils_pneus', { p_id: id, p_motif: motif })} />
