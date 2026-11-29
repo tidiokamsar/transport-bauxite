@@ -32,6 +32,9 @@ Statuts : À auditer · À réaliser · En cours · Implémenté · Testé · Va
 
 ## Journal des travaux
 
+- 2026-11-29 — Decisions proprietaire appliquees (D-258) : compte editeur `tidiane@sigtb.infranetgn.com` cree en production (comptes_editeur + droit module editeur ; est_editeur() = vrai, Publisher Center accessible) ; note de geolocalisation confirmee facultative (geoloc_note_exigee = false deja pose par D-212, verifie en production). Restes proprietaire : CI facturation, sauvegardes hors site, juridique, tarifs.
+- 2026-11-29 — Restes techniques du mandat fermes :
+
 - 2026-11-29 — Restes techniques du mandat fermes : page publique /verifier.html (lue depuis le QR des documents), cle anon servie par installer.sh (verifier-cle.js), QR de verification dans l'en-tete des documents imprimables, ecran client Ma licence (/ma-licence), audit des fonctions Deno consigne (iot = jeton D-152, admin = is_admin borne 2b : aucun chemin sans licence), recette restreinte par basic auth (R4), fix du test 195 (sensibilite minuit), statuts D-237/D-238 corriges. Deploiement production f5f21ac : aucune migration, release servie, verifier_document sans compte OK. Restes ouverts = uniquement decisions proprietaire (CI facturation, sauvegardes hors site, juridique, tarifs, compte editeur, cadre geolocalisation).
 - 2026-11-28 — DEPLOIEMENT PRODUCTION :
 
