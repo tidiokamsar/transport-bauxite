@@ -8,6 +8,9 @@ import { Chargement, MessageErreur } from './Etats';
 // en onglet de page). Les evenements viennent des tables de journal ou des
 // horodatages enregistres ; jamais de ligne fabriquee. Le nom de l'auteur
 // est lu dans les profils quand ils sont visibles, sinon l'identifiant court.
+// Les tables d'origine restent consultables (info-bulle de la ligne et
+// « D'où vient cet historique ? »), sans etre ecrites sous chaque ligne
+// (lot S2, D-259 proposee).
 
 export const Historique = ({ evenements, erreur, source, absent }: {
   /** null = chargement. */
@@ -40,18 +43,17 @@ export const Historique = ({ evenements, erreur, source, absent }: {
             : (
               <ol className="relative space-y-3 border-l border-bordure pl-4">
                 {evenements.map((e) => (
-                  <li key={e.id} className="text-sm">
+                  <li key={e.id} className="text-sm" title={`Enregistré dans : ${e.source}`} data-source={e.source}>
                     <span className="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full border-2 border-white bg-action" aria-hidden="true" />
                     <p><b>{e.libelle}</b> · <time dateTime={e.le}>{new Date(e.le).toLocaleString('fr-FR')}</time>
                       {e.auteur && <> · par {noms[e.auteur] ?? `compte ${e.auteur.slice(0, 8)}`}</>}</p>
                     {e.detail && <p className="text-texte-2">{e.detail}</p>}
                     {e.motif && <p className="text-texte-2">Motif : {e.motif}</p>}
-                    <p className="text-xs text-texte-3">{e.source}</p>
                   </li>
                 ))}
               </ol>
             )}
-      <Provenance source={source} />
+      <Provenance source={source} question="D'où vient cet historique ?" />
     </section>
   );
 };

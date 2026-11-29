@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Inbox } from 'lucide-react';
 import { Badge, type TeinteStatut } from './Badge';
+import { OrigineChiffre } from './InfoBulle';
 
 // Briques d'interface de la charte SIGTB (maquettes du 2026-11-09 ; tokens
 // du lot T4, docs/SIGTB_CHARTE_GRAPHIQUE.md).
@@ -27,11 +28,16 @@ export const Panneau = ({
   </section>
 );
 
-/** Mention obligatoire d'un indicateur (CDC 8) : source et heure. */
-export const Provenance = ({ source, heure }: { source: string; heure?: Date | null }) => (
-  <p className="mt-3 text-xs text-texte-3">
-    Source : {source}
-    {heure ? ` · mis à jour ${heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}
+/**
+ * Mention obligatoire d'un indicateur (CDC 8) : source et heure. L'heure
+ * reste visible ; la source technique (table, vue, regle) est repliee sous
+ * « D'où vient ce chiffre ? » (lot S2, D-259 proposee), jamais retiree.
+ */
+export const Provenance = ({ source, heure, question }: { source: string; heure?: Date | null; question?: string }) => (
+  <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-texte-3">
+    {heure && <span>Mis à jour à {heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>}
+    {heure && <span aria-hidden="true">·</span>}
+    <OrigineChiffre source={source} question={question} />
   </p>
 );
 
