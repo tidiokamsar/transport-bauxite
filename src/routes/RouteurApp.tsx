@@ -54,6 +54,10 @@ const AdminSettingsView = lazy(() => import('../components/Settings/AdminSetting
 const PneusView = lazy(() => import('../components/Pneus/PneusView').then(m => ({ default: m.PneusView })));
 const MoyensGenerauxView = lazy(() => import('../components/MoyensGeneraux/MoyensGenerauxView').then(m => ({ default: m.MoyensGenerauxView })));
 const EvenementsTerrainView = lazy(() => import('../components/Evenements/EvenementsTerrainView').then(m => ({ default: m.EvenementsTerrainView })));
+const EditeurLicencesView = lazy(() => import('../components/Editeur/EditeurLicencesView').then(m => ({ default: m.EditeurLicencesView })));
+const EditeurSupportView = lazy(() => import('../components/Editeur/EditeurSupportView').then(m => ({ default: m.EditeurSupportView })));
+const MaLicenceView = lazy(() => import('../components/Editeur/MaLicenceView').then(m => ({ default: m.MaLicenceView })));
+const EditeurCatalogueView = lazy(() => import('../components/Editeur/EditeurCatalogueView').then(m => ({ default: m.EditeurCatalogueView })));
 const CarteEvenementsView = lazy(() => import('../components/Evenements/CarteEvenementsView').then(m => ({ default: m.CarteEvenementsView })));
 const GPSTrackingView = lazy(() => import('../components/Tracking/GPSTrackingView').then(m => ({ default: m.GPSTrackingView })));
 const RouteHistoryView = lazy(() => import('../components/Tracking/RouteHistoryView').then(m => ({ default: m.RouteHistoryView })));
