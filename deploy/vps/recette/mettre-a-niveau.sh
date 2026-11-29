@@ -25,6 +25,7 @@ ssh "${O[@]}" $H "set -e; D=/opt/sigtb-recette/depot/$SHA; mkdir -p \$D && tar -
 echo "== interface"
 ANON=$(ssh "${O[@]}" $H "grep '^ANON_KEY=' /opt/sigtb-recette/pile/.env | cut -d= -f2-")
 [ -n "$ANON" ]
+node scripts/copier-ocr.mjs > "$T/ocr.log" 2>&1 || { cat "$T/ocr.log"; echo "ARRET : moteur OCR absent (npm ci ?)"; exit 1; }
 VITE_SUPABASE_URL=$URL VITE_SUPABASE_ANON_KEY="$ANON" NODE_OPTIONS=--max-old-space-size=4096 \
   npx vite build --outDir "$T/dist" --emptyOutDir > "$T/build.log" 2>&1 || { tail -20 "$T/build.log"; exit 1; }
 unset ANON
