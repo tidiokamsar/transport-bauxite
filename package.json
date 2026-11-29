@@ -4,7 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copier-ocr.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/copier-ocr.mjs",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -25,7 +27,8 @@
     "qrcode-generator": "2.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-leaflet": "^4.2.1"
+    "react-leaflet": "^4.2.1",
+    "tesseract.js": "7.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.9.1",

@@ -9,6 +9,7 @@ const EXCLUS = [
   /^sw\.js$/,
   /\.map$/,
   /^aide\//, // pages d'aide : copie a la demande, mise a jour en arriere-plan
+  /^ocr\//, // moteur OCR (D-243, 12 Mo) : copie a la premiere lecture, pas a l'installation
   /^\.vite\//,
   /(^|\/)\./,
 ];

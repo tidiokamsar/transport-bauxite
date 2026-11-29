@@ -43,3 +43,6 @@ test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
+
+# Moteur OCR copie depuis node_modules (scripts/copier-ocr.mjs, D-243)
+public/ocr/
