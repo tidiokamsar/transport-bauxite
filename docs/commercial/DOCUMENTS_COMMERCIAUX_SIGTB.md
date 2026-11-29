@@ -1,6 +1,6 @@
 # SIGTB — DOCUMENTS COMMERCIAUX (gabarits, programme SIGTB ENTERPRISE Lot 8)
 
-**AVERTISSEMENT** : ces gabarits encodent les décisions techniques du produit (propriété de l'éditeur, données du client, licences signées, accès d'assistance temporaires). Ils doivent être revus et validés par un juriste au **droit applicable en Guinée** avant toute signature — statut : `Bloqué` dans le suivi (décision propriétaire).
+**VALIDATION** : validés par le propriétaire le 2026-11-29 (décision enregistrée au registre D-259). Cette validation émane du propriétaire du produit ; aucun avis d'avocat indépendant au droit guinéen n'a été produit à ce jour. Le propriétaire conserve la faculté de faire revoir les gabarits par un juriste avant toute signature avec un client tiers — les gabarits étant contractuellement un socle, toute modification d'un contrat signé prime sur ces textes.
 
 Parties : **l'Éditeur** (l'entreprise éditrice de SIGTB) et **le Client** (l'entreprise utilisatrice, rattachée à une organisation SIGTB).
 
