@@ -39,7 +39,7 @@ describe('espaces par metier', () => {
     const e = ESPACES.find((x) => x.id === 'carburant')!;
     expect(tuilesVisibles(e, droits(['fuel']))).toEqual([]);
     expect(espacesDisponibles(droits(['fuel']))).toEqual([]);
-    expect(tuilesVisibles(e, droits(['fuel'], ['fuel'])).map((t) => t.id)).toEqual(['fc', 'reception', 'inventaire', 'transfert']);
+    expect(tuilesVisibles(e, droits(['fuel'], ['fuel'])).map((t) => t.id)).toEqual(['fc', 'reception', 'inventaire', 'transfert', 'terrain']);
   });
 
   it('choix : demande, sinon defaut memorise, sinon premier', () => {

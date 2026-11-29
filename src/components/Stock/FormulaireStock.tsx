@@ -50,7 +50,7 @@ const FormulaireArticle = ({ id }: { id?: string }) => {
   const [article, setArticle] = useState<ArticleStock | null>(null);
   const [erreurChargement, setErreurChargement] = useState('');
   const [motif, setMotif] = useState('');
-  const { valeurs: f, poser, modifie, initialiser } = useSaisie({ code: '', nom: '', unite: 'piece', prix: '', seuil: '', suivi: 'aucun' as SuiviArticle });
+  const { valeurs: f, poser, modifie, initialiser } = useSaisie({ code: '', nom: '', unite: 'piece', prix: '', seuil: '', suivi: 'aucun' as SuiviArticle, codeBarres: '' });
 
   useEffect(() => {
     if (!id) return;
@@ -58,7 +58,7 @@ const FormulaireArticle = ({ id }: { id?: string }) => {
       const a = trouver(r.lignes, id);
       setArticle(a);
       if (!a) { setErreurChargement(r.erreur || 'Article introuvable ou non visible avec vos droits.'); return; }
-      initialiser({ code: a.item_code, nom: a.name, unite: a.unit_of_measure, prix: a.unit_price?.toString() ?? '', seuil: a.minimum_threshold?.toString() ?? '', suivi: a.suivi ?? 'aucun' });
+      initialiser({ code: a.item_code, nom: a.name, unite: a.unit_of_measure, prix: a.unit_price?.toString() ?? '', seuil: a.minimum_threshold?.toString() ?? '', suivi: a.suivi ?? 'aucun', codeBarres: a.code_barres_fabricant ?? '' });
     });
   }, [id, initialiser]);
 
@@ -69,12 +69,14 @@ const FormulaireArticle = ({ id }: { id?: string }) => {
     ...(!f.nom.trim() ? ['Désignation requise.'] : []),
     ...(f.prix.trim() && entierSaisi(f.prix) === null ? ['Prix de référence : entier en GNF.'] : []),
     ...(f.seuil.trim() && entierSaisi(f.seuil) === null ? ['Seuil : entier positif.'] : []),
+    ...(f.codeBarres.trim().length > 64 ? ['Code-barres : 64 caractères au plus.'] : []),
     ...erreurMotif(Boolean(id), motif),
   ];
 
   const soumettre = async (): Promise<{ erreur: string } | { vers: string }> => {
     const valeurs = { item_code: f.code.trim(), name: f.nom.trim(), unit_of_measure: f.unite.trim() || 'piece',
-      unit_price: f.prix.trim() ? entierSaisi(f.prix) : null, minimum_threshold: f.seuil.trim() ? entierSaisi(f.seuil) : 0, suivi: f.suivi || 'aucun' };
+      unit_price: f.prix.trim() ? entierSaisi(f.prix) : null, minimum_threshold: f.seuil.trim() ? entierSaisi(f.seuil) : 0, suivi: f.suivi || 'aucun',
+      code_barres_fabricant: f.codeBarres.trim() || null };
     const { data, error } = await supabase.rpc('definir_article_stock', { p_id: id ?? null, p_donnees: valeurs, p_motif: id ? motif.trim() : null });
     if (error) return { erreur: error.message };
     if (id) {
@@ -98,6 +100,11 @@ const FormulaireArticle = ({ id }: { id?: string }) => {
       <SectionFormulaire titre="Article">
         <ChampPage libelle="Code *"><input value={f.code} onChange={(e) => poser('code', e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
         <ChampPage libelle="Désignation *"><input value={f.nom} onChange={(e) => poser('nom', e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
+        <ChampPage libelle="Code-barres du fabricant (facultatif)">
+          <input value={f.codeBarres} onChange={(e) => poser('codeBarres', e.target.value)} className={CHAMP_FENETRE} maxLength={64}
+            placeholder="EAN ou code imprimé sur l'emballage" aria-describedby="aide-code-barres" />
+          <span id="aide-code-barres" className="mt-1 block text-xs text-texte-3">Lu par le scanner du magasin ; un code désigne un seul article. Laisser vide s'il n'est pas imprimé.</span>
+        </ChampPage>
         <ChampPage libelle="Unité"><input value={f.unite} onChange={(e) => poser('unite', e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
         <ChampPage libelle="Prix unitaire de référence (GNF)"><input inputMode="numeric" value={f.prix} onChange={(e) => poser('prix', e.target.value)} className={CHAMP_FENETRE} /></ChampPage>
         <ChampPage libelle="Seuil minimum"><input inputMode="numeric" value={f.seuil} onChange={(e) => poser('seuil', e.target.value)} className={CHAMP_FENETRE} /></ChampPage>

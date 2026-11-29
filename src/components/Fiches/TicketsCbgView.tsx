@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { Camera, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PeseeRelevesCbg } from './PeseeRelevesCbg';
@@ -7,6 +7,7 @@ import { PeseeFichesKogon } from './PeseeFichesKogon';
 import { SaisieFiche } from './socle/SaisieFiche';
 import { PeseeRapprochement } from './PeseeRapprochement';
 import { PeseeAnomalies } from './PeseeAnomalies';
+import { LectureTicketOcr } from './LectureTicketOcr';
 import { DossierPeseeVoyage } from './DossierPeseeVoyage';
 import type { ContextePesee, VoyageRef } from './peseeContexte';
 import { FilAriane } from '../ui/PageDetail';
@@ -86,11 +87,26 @@ export const TicketsCbgView = () => {
     </div>;
   }
 
+  // D-243 : lecture d'un ticket par photo (OCR propose, humain confirme) :
+  // #/tickets-cbg/ocr?voyage=<id>, ouverte depuis cet ecran et la fiche voyage.
+  if (enPesee && route.mode === 'detail' && route.id === 'ocr') {
+    return <div className="space-y-4">
+      <FilAriane elements={arianeModule('tickets-cbg', 'Pesée CBG', { libelle: 'Lire un ticket (photo)' })} />
+      <h1 className="text-2xl font-black text-texte">Lire un ticket CBG (photo)</h1>
+      {!ctx ? <p className="text-sm text-texte-3">Chargement des référentiels…</p>
+        : <LectureTicketOcr voyages={ctx.voyages} engins={ctx.engins} peutEcrire={ctx.peutEcrire} voyageInitial={route.requete.voyage ?? null} />}
+      <a href={adresseCanonique('#/tickets-cbg/releves')} className="inline-block text-sm font-medium text-texte-2 hover:underline">Retour à la pesée CBG</a>
+    </div>;
+  }
+
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-2xl font-black text-texte">Pesée CBG</h2>
         <p className="text-sm text-texte-3">CBG pèse au dépôt (relevé officiel, source 1) ; l'agent KOGON relève chaque pesée sur sa fiche (source 2), il ne pèse pas. Deux sources conservées, rapprochées, chaque écart décidé par une personne.</p></div>
-      <button onClick={() => { charger(); setVersion((x) => x + 1); }} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+      <div className="flex flex-wrap gap-2">
+        {ctx?.peutEcrire && <a href={adresseCanonique('#/tickets-cbg/ocr')} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm font-semibold text-lien"><Camera className="h-4 w-4" /> Lire un ticket (photo)</a>}
+        <button onClick={() => { charger(); setVersion((x) => x + 1); }} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+      </div>
     </header>
     <nav role="tablist" aria-label="Espaces de la pesée" className="flex flex-wrap gap-2">
       {ONGLETS.map(([id, texte]) => <a key={id} role="tab" aria-selected={onglet === id} href={adresseCanonique(`#/tickets-cbg/${id}`)}

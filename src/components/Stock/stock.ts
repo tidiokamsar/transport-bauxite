@@ -165,8 +165,10 @@ export const erreursMouvement = (type: Exclude<SaisieStock, 'article' | 'depot'>
 export interface ArticleStock {
   id: string; item_code: string; name: string; unit_of_measure: string; unit_price: number | null; minimum_threshold: number | null;
   active: boolean | null; category_id: string | null; suivi: SuiviArticle | null; created_at?: string | null; updated_at?: string | null;
+  /** D-241 : code-barres imprime par le fabricant, facultatif (jamais deduit). */
+  code_barres_fabricant?: string | null;
 }
-export const COLONNES_ARTICLE = 'id, item_code, name, unit_of_measure, unit_price, minimum_threshold, active, category_id, suivi, created_at, updated_at';
+export const COLONNES_ARTICLE = 'id, item_code, name, unit_of_measure, unit_price, minimum_threshold, active, category_id, suivi, code_barres_fabricant, created_at, updated_at';
 export interface DepotStock { id: string; code: string; name: string; warehouse_type: string; site_id: string | null; active: boolean | null; created_at?: string | null }
 export const COLONNES_DEPOT = 'id, code, name, warehouse_type, site_id, active, created_at';
 export interface MouvementStock {

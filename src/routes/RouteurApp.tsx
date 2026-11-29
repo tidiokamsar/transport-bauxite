@@ -39,6 +39,9 @@ const InterventionsLoueurView = lazy(() => import('../components/Maintenance/Int
 const TicketsCbgView = lazy(() => import('../components/Fiches/TicketsCbgView').then(m => ({ default: m.TicketsCbgView })));
 const HabilitationsView = lazy(() => import('../components/Drivers/HabilitationsView').then(m => ({ default: m.HabilitationsView })));
 const KilometrageView = lazy(() => import('../components/Trips/KilometrageView').then(m => ({ default: m.KilometrageView })));
+const TerrainCarburantView = lazy(() => import('../components/Terrain/TerrainView').then(m => ({ default: m.TerrainCarburantView })));
+const TerrainMagasinView = lazy(() => import('../components/Terrain/TerrainView').then(m => ({ default: m.TerrainMagasinView })));
+const TerrainPneusView = lazy(() => import('../components/Terrain/TerrainView').then(m => ({ default: m.TerrainPneusView })));
 const FuelView = lazy(() => import('../components/Fuel/PleinsView').then(m => ({ default: m.PleinsView })));
 const LivraisonsCbgView = lazy(() => import('../components/Fuel/LivraisonsCbgView').then(m => ({ default: m.LivraisonsCbgView })));
 const FuelDashboard = lazy(() => import('../components/Fuel/AnalyseCarburantView').then(m => ({ default: m.AnalyseCarburantView })));
@@ -79,6 +82,7 @@ const IoTDashboardView = lazy(() => import('../components/IoT/IoTDashboardView')
 const GeofencingView = lazy(() => import('../components/Geofencing/GeofencingView'));
 const CyclesView = lazy(() => import('../components/Cycles/CyclesView').then(m => ({ default: m.CyclesView })));
 const JumeauView = lazy(() => import('../components/Jumeau/JumeauView').then(m => ({ default: m.JumeauView })));
+const PrevisionsView = lazy(() => import('../components/Previsions/PrevisionsView').then(m => ({ default: m.PrevisionsView })));
 const ControlesDepartView = lazy(() => import('../components/Hse/ControlesDepartView').then(m => ({ default: m.ControlesDepartView })));
 const PaiementsView = lazy(() => import('../components/Paiements/PaiementsView').then(m => ({ default: m.PaiementsView })));
 const FinanceView = lazy(() => import('../components/Finance/FinanceView').then(m => ({ default: m.FinanceView })));
@@ -128,6 +132,7 @@ const ECRANS: Record<string, Rendu> = {
   'gps-tracking': () => <GPSTrackingView />,
   geofencing: () => <GeofencingView />,
   'jumeau-numerique': () => <JumeauView />,
+  previsions: () => <PrevisionsView />,
   cycles: () => <CyclesView />,
   'route-history': () => <RouteHistoryView />,
   fuel: () => <FuelView />,
@@ -135,6 +140,9 @@ const ECRANS: Record<string, Rendu> = {
   'fuel-dashboard': () => <FuelDashboard />,
   'fuel-anomalies': () => <FuelAnomaliesView />,
   'fuel-stocks': () => <StocksCarburantView />,
+  'terrain-carburant': () => <TerrainCarburantView />,
+  'terrain-magasin': () => <TerrainMagasinView />,
+  'terrain-pneus': () => <TerrainPneusView />,
   'fuel-sensors': () => <FuelSensorsView />,
   'interventions-loueur': () => <InterventionsLoueurView />,
   'demandes-atelier': () => <DemandesAtelierView />,

@@ -229,7 +229,8 @@ export const DetailVoyage = ({ id }: { id: string }) => {
                       <li><b>Kilométrage mesuré</b> : relevé du compteur au départ chargé, à l'arrivée et en fin de rotation,
                         {' '}<a className="font-semibold text-lien underline" href={routeListe('kilometrage')}>Opérations, Kilométrage</a>.</li>
                       <li><b>Tonnage</b> : numéro du ticket CBG à l'étape « livré » ; le poids retenu vient ensuite du relevé CBG importé,
-                        {' '}<a className="font-semibold text-lien underline" href={routeListe('tickets-cbg')}>Opérations, Pesée CBG</a>.</li>
+                        {' '}<a className="font-semibold text-lien underline" href={routeListe('tickets-cbg')}>Opérations, Pesée CBG</a>
+                        {etat === 'UNLOADING' && peutEcrire && <> ; ou <a className="font-semibold text-lien underline" href={adresseCanonique(`#/tickets-cbg/ocr?voyage=${encodeURIComponent(id)}`)}>lire le ticket par photo</a> (à confirmer)</>}.</li>
                       <li><b>Kilométrage validé</b> : après la livraison, par le chargé de contrats (autre personne que l'auteur des relevés), même écran Kilométrage.</li>
                     </ol>
                   </section>
@@ -245,6 +246,8 @@ export const DetailVoyage = ({ id }: { id: string }) => {
                   <section aria-label="Ticket CBG absent" className="rounded-2xl border border-attention-point/40 bg-attention-doux p-4 text-sm text-attention-texte">
                     <p role="status">Aucun ticket CBG : le numéro du ticket se note sur la fiche de rotation (FR) ; il compte à la validation de la fiche, le poids vient du relevé CBG.</p>
                     {peutEcrire && <a href={routeSaisieFiche(VUE_VOYAGES, fr?.numero)} className="mt-2 inline-block rounded-lg bg-surface px-3 py-2 font-semibold text-lien">Saisir la fiche FR</a>}
+                    {/* D-243 : lecture du ticket par photo, confirmee par la personne. */}
+                    {peutEcrire && <a href={adresseCanonique(`#/tickets-cbg/ocr?voyage=${encodeURIComponent(id)}`)} className="ml-2 mt-2 inline-block rounded-lg bg-surface px-3 py-2 font-semibold text-lien">Lire un ticket (photo)</a>}
                   </section>
                 )}
                 {peutEcrire && <VoyageSuivant voyage={voyage} onModifie={charger} />}

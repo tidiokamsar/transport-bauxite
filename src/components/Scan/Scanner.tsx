@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Camera, X } from 'lucide-react';
 import { classesBouton } from '../ui/classesBouton';
 import { naviguer } from '../ui/routeur';
-import { analyserCode, cheminFiche, planifier, restreindre, type ObjetScan } from './codesScan';
+import { analyserCode, cheminFiche, planifier, restreindre, type ObjetScan, type PlanScan } from './codesScan';
 import { executerPlan, type ResultatRecherche } from './rechercheScan';
 
 // Bouton « Scanner » (D-219, lot mobile M6) : camera du telephone
@@ -23,6 +23,12 @@ interface OptionsScanner {
   surTrouve?: (t: Trouve) => void;
   /** Objets acceptes (par defaut : tous). */
   acceptes?: readonly ObjetScan[];
+  /**
+   * Recherche dans la copie de lecture du poste (D-241), utilisee seulement
+   * hors connexion : le resultat n'est pas verifie par le serveur, l'ecran
+   * appelant le dit.
+   */
+  rechercheLocale?: (plan: PlanScan) => ResultatRecherche;
 }
 
 interface CodeDetecte { rawValue: string }
@@ -59,7 +65,7 @@ export const BoutonScanner = ({ libelle = 'Scanner', desactive = false, ...optio
   );
 };
 
-const FenetreScanner = ({ contexte, surTrouve, acceptes, fermer }: OptionsScanner & { fermer: () => void }) => {
+const FenetreScanner = ({ contexte, surTrouve, acceptes, rechercheLocale, fermer }: OptionsScanner & { fermer: () => void }) => {
   const video = useRef<HTMLVideoElement>(null);
   const flux = useRef<MediaStream | null>(null);
   const minuterie = useRef<number | null>(null);
@@ -82,8 +88,11 @@ const FenetreScanner = ({ contexte, surTrouve, acceptes, fermer }: OptionsScanne
   const traiter = useCallback(async (code: string) => {
     setMessage('');
     setRecherche(true);
-    const plan = planifier(analyserCode(code), contexte);
-    const r = await executerPlan(acceptes ? restreindre(plan, acceptes) : plan);
+    const brut = planifier(analyserCode(code), contexte);
+    const plan = acceptes ? restreindre(brut, acceptes) : brut;
+    const r = plan.action !== 'message' && rechercheLocale && !navigator.onLine
+      ? { ...rechercheLocale(plan), objet: plan.objet }
+      : await executerPlan(plan);
     setRecherche(false);
     if ('id' in r && r.objet) {
       arreterCamera();
@@ -93,7 +102,7 @@ const FenetreScanner = ({ contexte, surTrouve, acceptes, fermer }: OptionsScanne
       return;
     }
     setMessage('message' in r ? r.message : 'Code non reconnu.');
-  }, [contexte, acceptes, surTrouve, arreterCamera, fermer]);
+  }, [contexte, acceptes, rechercheLocale, surTrouve, arreterCamera, fermer]);
 
   const demarrer = useCallback(async () => {
     setMessage('');

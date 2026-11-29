@@ -76,6 +76,8 @@ export const ROUTES: DefRoute[] = [
   d('tco-analysis', '/pilotage/analyses/cout-tonne', 'pilotage', 'Coût par engin', ['reports']),
   d('cycles', '/pilotage/cycles', 'pilotage', 'Cycles et files d\'attente', ['trips']),
   d('jumeau-numerique', '/pilotage/jumeau', 'pilotage', 'Jumeau numérique', ['trips', 'gps_tracking']),
+  // D-244 : previsions et proposition optimisee du dispatch (page a part).
+  d('previsions', '/pilotage/previsions', 'pilotage', 'Prévisions et optimisation', ['trips', 'planning', 'maintenance', 'fuel']),
   // 3. Operations (chaine J1)
   d('planification', '/operations/planification', 'operations', 'Planification', ['planning']),
   d('postes', '/operations/postes', 'operations', 'Postes de travail', ['trips']),
@@ -108,6 +110,7 @@ export const ROUTES: DefRoute[] = [
   d('documents', '/flotte/documents', 'flotte', 'Documents', ['vehicles']),
   d('appareils', '/flotte/appareils', 'flotte', 'Appareils', ['vehicles']),
   d('tires', '/flotte/pneus', 'flotte', 'Pneus', ['vehicles']),
+  d('terrain-pneus', '/flotte/pneus-terrain', 'flotte', 'Pneus sur le terrain', ['vehicles'], { horsMenu: 'cache' }),
   // GPS de la tablette (D-147) : entrees remises au menu.
   d('gps-tracking', '/flotte/suivi-gps', 'flotte', 'Suivi GPS', ['gps_tracking']),
   d('fleet-intelligence', '/flotte/intelligence', 'flotte', 'Intelligence flotte', ['gps_tracking']),
@@ -126,11 +129,14 @@ export const ROUTES: DefRoute[] = [
   d('fuel-stocks', '/carburant/cuves', 'carburant', 'Réceptions, cuves et inventaires', ['fuel']),
   d('fuel-dashboard', '/carburant/analyse', 'carburant', 'Analyse carburant', ['fuel']),
   d('fuel-anomalies', '/carburant/anomalies', 'carburant', 'Anomalies', ['fuel']),
+  // Saisies terrain sur telephone (D-241), ouvertes depuis les espaces de « Mon travail ».
+  d('terrain-carburant', '/carburant/terrain', 'carburant', 'Carburant sur le terrain', ['fuel'], { horsMenu: 'cache' }),
   // 7. Achats et stocks
   d('stock', '/achats/stocks', 'achats', 'Stocks', ['stock']),
   d('purchases', '/achats/commandes', 'achats', 'Achats', ['purchases']),
   d('suppliers', '/achats/fournisseurs', 'achats', 'Fournisseurs', ['purchases']),
   d('moyens-generaux', '/achats/moyens-generaux', 'achats', 'Moyens généraux et patrimoine', ['stock']),
+  d('terrain-magasin', '/achats/magasin-terrain', 'achats', 'Magasin sur le terrain', ['stock'], { horsMenu: 'cache' }),
   // 8. Contrats et finance
   d('contrats', '/finance/contrats', 'finance', 'Dossier contractuel', ['contracts']),
   d('engagements', '/finance/engagements', 'finance', 'Engagements et rapport', ['contracts']),
