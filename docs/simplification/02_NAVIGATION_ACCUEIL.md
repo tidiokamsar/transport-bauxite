@@ -184,6 +184,19 @@ niveau), puis `comparer-s1.mjs` pour les tableaux ci-dessous. La référence
 ### 9.1 Menu par rôle (1440 x 900)
 
 <!-- debut:s1-menu -->
+| Rôle | Entrées visibles à l'arrivée, avant | Niveau 1 après (Mon travail compris) | Écart | Niveaux 2 + 3 (repliés) | Écrans au total, après | Hauteur du menu à l'arrivée (zones visibles), avant → après | Espace à l'arrivée, avant → après |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| admin | 74 | 7 | -67 | 50 + 14 | 71 | 4,6 → 1 | Espace Production → Espace Direction |
+| director | 71 | 8 | -63 | 48 + 15 | 71 | 4,3 → 1 | Espace Production → Espace Direction |
+| operations_manager | 53 | 9 | -44 | 35 + 10 | 54 | 3,4 → 1 | Espace Production → Espace Chef de poste |
+| fleet_manager | 53 | 9 | -44 | 34 + 10 | 53 | 3,4 → 1 | Espace Production → Espace Parc |
+| maintenance_chief | 18 | 9 | -9 | 8 + 2 | 19 | 1,3 → 1 | Espace Magasin → Espace Maintenance |
+| logistician | 60 | 9 | -51 | 41 + 11 | 61 | 3,7 → 1 | Espace Production → Espace Carburant |
+| accountant | 63 | 9 | -54 | 46 + 8 | 63 | 3,9 → 1 | Espace Production → Espace Finance |
+| driver | 39 | 6 | -33 | 26 + 7 | 39 | 2,5 → 1 | Espace Production → Espace Production |
+| contract_manager | 71 | 9 | -62 | 47 + 15 | 71 | 4,3 → 1 | Espace Production → Espace Finance |
+
+Sources : avant, `docs/simplification/donnees/*.json` (audit, mesuré le 2026-11-29) ; après, `docs/simplification/donnees/apres-s1/*.json` (mesuré le 2026-11-29). Généré par `comparer-s1.mjs`.
 <!-- fin:s1-menu -->
 
 Lecture : « Niveau 1 » compte les entrées visibles à l'arrivée, « Mon travail »
@@ -197,23 +210,70 @@ quitte le menu.
 ### 9.2 Parcours (section 10 du mandat)
 
 <!-- debut:s1-parcours -->
+| N° | Rôle | Variante (après) | Avant | Après | Écart de gestes |
+| --- | --- | --- | --- | --- | --- |
+| 1a | operations_manager | menu, recommandation acceptée | 5 clic(s), 0 champ(s), 0 liste(s), 4 écran(s) : **5 geste(s)** | 5 clic(s), 0 champ(s), 0 liste(s), 4 écran(s) : **5 geste(s)** | 0 |
+| 1b | operations_manager | menu, camion choisi à la main | 6 clic(s), 1 champ(s), 1 liste(s), 6 écran(s) : **8 geste(s)** | 6 clic(s), 1 champ(s), 1 liste(s), 6 écran(s) : **8 geste(s)** | 0 |
+| 1c | operations_manager | depuis Mon travail (tuile Affecter un camion, espace Chef de poste à l'arrivée depuis S1) | 0 clic(s), 0 champ(s), 0 liste(s), 0 écran(s) : **0 geste(s)** (arrêt : pas de chemin) | 3 clic(s), 0 champ(s), 0 liste(s), 2 écran(s) : **3 geste(s)** | chemin ouvert par S1 |
+| 2a | logistician | menu, sur téléphone | 11 clic(s), 1 champ(s), 0 liste(s), 8 écran(s) : **13 geste(s)** | 11 clic(s), 1 champ(s), 0 liste(s), 8 écran(s) : **13 geste(s)** | 0 |
+| 2b | logistician | depuis Mon travail (espace Production, tuile Rotations en cours), sur téléphone | 10 clic(s), 1 champ(s), 0 liste(s), 8 écran(s) : **12 geste(s)** | 11 clic(s), 1 champ(s), 0 liste(s), 9 écran(s) : **13 geste(s)** | +1 |
+| 3a | fleet_manager | menu | 3 clic(s), 0 champ(s), 1 liste(s), 3 écran(s) : **4 geste(s)** | 3 clic(s), 0 champ(s), 1 liste(s), 3 écran(s) : **4 geste(s)** | 0 |
+| 3b | fleet_manager | depuis Mon travail (espace Parc, à l'arrivée depuis S1) | 2 clic(s), 0 champ(s), 0 liste(s), 3 écran(s) : **2 geste(s)** (arrêt : pas de chemin) | 5 clic(s), 0 champ(s), 0 liste(s), 5 écran(s) : **5 geste(s)** | chemin ouvert par S1 |
+| 4a | logistician | menu | 12 clic(s), 11 champ(s), 4 liste(s), 8 écran(s) : **27 geste(s)** | 12 clic(s), 11 champ(s), 4 liste(s), 8 écran(s) : **27 geste(s)** | 0 |
+| 4b | logistician | depuis Mon travail (espace Carburant) | 5 clic(s), 3 champ(s), 2 liste(s), 4 écran(s) : **10 geste(s)** (arrêt : pas de chemin) | 4 clic(s), 3 champ(s), 2 liste(s), 4 écran(s) : **9 geste(s)** | chemin ouvert par S1 |
+| 4c | logistician | depuis Mon travail, saisie sur le terrain (D-241), sur téléphone | 3 clic(s), 2 champ(s), 2 liste(s), 2 écran(s) : **7 geste(s)** | 3 clic(s), 2 champ(s), 2 liste(s), 2 écran(s) : **7 geste(s)** | 0 |
+| 5a | accountant | menu | 7 clic(s), 0 champ(s), 0 liste(s), 6 écran(s) : **7 geste(s)** | 8 clic(s), 0 champ(s), 0 liste(s), 6 écran(s) : **8 geste(s)** | +1 |
+| 5b | accountant | depuis Mon travail (espace Finance, à l'arrivée depuis S1) | 0 clic(s), 0 champ(s), 0 liste(s), 0 écran(s) : **0 geste(s)** (arrêt : pas de chemin) | 8 clic(s), 0 champ(s), 0 liste(s), 7 écran(s) : **8 geste(s)** | chemin ouvert par S1 |
+| N | driver | rôle sans droit de lecture des rapports (chauffeur) | 1 clic(s), 0 champ(s), 0 liste(s), 1 écran(s) : **1 geste(s)** (arrêt : pas de chemin) | 0 clic(s), 0 champ(s), 0 liste(s), 0 écran(s) : **0 geste(s)** | chemin ouvert par S1 |
+| R | operations_manager | chercher un camion par son immatriculation et l'ouvrir | 0 clic(s), 1 champ(s), 0 liste(s), 1 écran(s) : **3 geste(s)** (arrêt : pas de chemin) | 0 clic(s), 1 champ(s), 0 liste(s), 1 écran(s) : **3 geste(s)** | chemin ouvert par S1 |
+
+Sources : avant, `docs/simplification/donnees/*.json` (audit, mesuré le 2026-11-29) ; après, `docs/simplification/donnees/apres-s1/*.json` (mesuré le 2026-11-29). Généré par `comparer-s1.mjs`.
 <!-- fin:s1-parcours -->
 
 Lecture honnête :
 
-- Les parcours par le menu (1a, 1b, 2a, 3a, 4a, 5a) gardent le même nombre de
-  gestes quand l'écran est au niveau 1 du rôle ; un écran du niveau 2 coûte un
-  clic de plus (déplier le niveau), une seule fois par séance.
-- S1 ouvre des chemins qui n'existaient pas depuis Mon travail (1c, 5b) et
-  rend la consultation sans clic : les compteurs des véhicules disponibles,
-  des pannes et des interventions se lisent à l'arrivée (3b).
+- Les quatorze parcours vont au bout après S1 ; six s'arrêtaient avant faute de
+  chemin (1c, 3b, 4b, 5b, N, R).
+- Affecter un camion depuis Mon travail (1c) : 3 gestes, contre 5 par le menu
+  (1a). Le nombre de camions disponibles se lit sur la tuile, sans clic.
+- Les parcours par le menu gardent leur nombre de gestes quand l'écran est au
+  niveau 1 du rôle (1a, 1b, 2a, 3a, 4a). Un écran du niveau 2 coûte un clic de
+  plus pour déplier le niveau : 5a passe de 7 à 8 gestes (« Contrôles et
+  clôtures » est au niveau 2 du comptable).
+- Le logisticien arrive maintenant sur l'espace Carburant (son rôle) : le
+  parcours de chargement par Mon travail (2b) demande de choisir l'espace
+  Production, un geste de plus (13 au lieu de 12). Par le menu (2a), rien ne
+  change.
+- Chef de parc (3b) : les trois compteurs (véhicules disponibles,
+  immobilisations, interventions) se lisent à l'arrivée sans clic ; ouvrir les
+  trois listes depuis Mon travail coûte 5 gestes, le menu de niveau 1 reste le
+  plus court pour les parcourir (3a, 4 gestes).
+- Carburant (4b) et finance (5b) vont au bout depuis Mon travail (9 et 8
+  gestes) ; la cloche n'est plus montrée au chauffeur (N) ; la recherche ouvre
+  la fiche du camion (R, 3 gestes).
 - S1 ne raccourcit pas les opérations elles-mêmes (chargement en trois étapes,
   fiches carburant) : c'est l'objet des lots suivants (irritants 1 et 3).
 
 ### 9.3 Téléphone (375 x 812)
 
 <!-- debut:s1-mobile -->
+| Mesure (375 x 812, compte admin) | Avant | Après |
+| --- | --- | --- |
+| Menu en tiroir : cibles | 88 | 13 |
+| Menu en tiroir : hauteur de la liste, en écrans | 4,4 | 0,8 |
+| Mon travail : hauteur, en écrans | 3,3 | 4,8 |
+| Mon travail : liens et boutons | 27 | 49 |
+| Mon travail : cibles sous 44 px | 10 | 11 |
+
+Sources : avant, `docs/simplification/donnees/*.json` (audit, mesuré le 2026-11-29) ; après, `docs/simplification/donnees/apres-s1/*.json` (mesuré le 2026-11-29). Généré par `comparer-s1.mjs`.
 <!-- fin:s1-mobile -->
+
+Lecture : le menu en tiroir passe de 88 cibles sur 4,4 écrans à 13 cibles sur
+moins d'un écran. En contrepartie, Mon travail s'allonge sur téléphone
+(4,8 écrans au lieu de 3,3) : l'espace Direction de l'administrateur et les
+quatre sections ajoutent des lignes. Reste à traiter dans un lot suivant :
+replier sur téléphone les sections « Terminé aujourd'hui » et « À surveiller »
+sous l'espace, et alléger les mentions de source (lot vocabulaire D-259).
 
 ### 9.4 Captures
 
@@ -233,10 +293,11 @@ Les captures de fin de parcours après S1 sont dans `captures/apres-s1/parcours-
 
 | Contrôle | Résultat |
 | --- | --- |
-| Typecheck | 0 erreur |
-| Lint (`scripts/ci-qualite.sh`) | voir le compte rendu du lot |
-| Tests unitaires (`npx vitest run`) | voir le compte rendu du lot ; garde des actions mortes verte |
-| E2E de navigation (`e2e/navigation-niveaux.spec.ts`) et suite complète | voir le compte rendu du lot |
+| Typecheck | 0 erreur (baseline 0) |
+| `scripts/ci-qualite.sh` | 0 erreur de lint, 9 avertissements (baseline 9) ; ordre des migrations conforme ; 0 écriture directe |
+| Tests unitaires (`npx vitest run`) | 119 fichiers, 827 tests verts (2 à faire) ; garde des actions mortes verte ; nouveaux : `niveaux.test.ts`, `sections.test.ts`, `catalogueEcrans.test.ts`, `espaces.test.ts` étendu |
+| E2E de navigation (`e2e/navigation-niveaux.spec.ts`) | 8 tests verts |
+| Suite E2E complète (port 5531) | 244 verts, 4 en échec, 23 ignorés. Deux échecs existent sur `origin/main` avant S1 (même poste, même jour : `fiches.spec.ts` saisie FC, `hors-ligne.spec.ts` coquille précachée). Deux échecs sont des délais sous charge (`achats.spec.ts` rejet motivé, `consignes-chauffeur.spec.ts`) : verts relancés seuls. Avant S1, la même suite donnait 236 verts et 4 échecs, dont deux tests corrigés par ce lot (`espaces-metier` chef de poste, `routes` menu). |
 
 Les specs qui ouvraient un écran par le menu passent par l'aide
 `menuLateral` (`e2e/api-simulee.ts`), qui déplie le niveau de l'entrée comme

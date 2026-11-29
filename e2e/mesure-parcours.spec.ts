@@ -602,15 +602,14 @@ const PARCOURS: Parcours[] = [
     ],
   },
   {
-    id: '2b', scenario: '2. Agent de terrain : choisir un camion, enregistrer un chargement, observation, justificatif', variante: 'depuis Mon travail (tuile Rotations en cours), sur téléphone',
+    id: '2b', scenario: '2. Agent de terrain : choisir un camion, enregistrer un chargement, observation, justificatif', variante: 'depuis Mon travail (espace Production, tuile Rotations en cours), sur téléphone',
     role: 'logistician', ecran: 'telephone',
     preparer: async (page, jeu) => { await simulerAvancement(page, jeu); await simulerDepotPiece(page); },
     etapes: [
       ouvrirAccueil,
-      { nom: 'Mon travail : tuile Rotations en cours', faire: async (page) => {
-        await page.getByRole('link', { name: /Rotations en cours/ }).click();
-        await expect(page).toHaveURL(/\/operations\/voyages/);
-      } },
+      // Depuis S1, le logisticien arrive sur l'espace Carburant (espace de son role) : Production se choisit.
+      espace('Production'),
+      tuile(/Rotations en cours/, /\/operations\/voyages/, 'Aucune tuile Rotations en cours dans l\'espace Production.'),
       { nom: 'Choisir le camion : ouvrir son voyage du jour dans la liste', faire: async (page) => {
         await page.getByText('VYG-M-004').first().click();
         await expect(page.getByRole('article', { name: /^Fiche VYG-M-004/ })).toBeVisible();

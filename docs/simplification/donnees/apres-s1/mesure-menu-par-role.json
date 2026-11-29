@@ -1,0 +1,496 @@
+{
+  "methode": "mesure (execute) : front reel construit, API simulee, un compte par role avec la matrice role x module de matrice-roles.json ; ecran 1440 x 900",
+  "mesure_le": "2026-11-29T18:38:34.180Z",
+  "source_matrice": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 197 passent, 0 echouent ; depot : 197 fichiers de migration, dernier 20270114090000_previsions_optimisation.sql, commit 05c6cbc ; table public.role_permissions et enum public.user_role",
+  "par_role": {
+    "admin": {
+      "sections_visibles": 2,
+      "entrees_menu_visibles": 7,
+      "sections": [
+        "Suivi et contrôle\n50",
+        "Administration et avancé\n14"
+      ],
+      "entrees": [
+        "Mon travail",
+        "Mes validations",
+        "Tableau de bord",
+        "Dispatch",
+        "Voyages & Rotations",
+        "Réconciliation mensuelle",
+        "Paramètres"
+      ],
+      "hauteur_du_menu_en_zones_visibles": 1,
+      "niveau_1_entrees": 7,
+      "niveau_1": [
+        "Mon travail",
+        "Mes validations",
+        "Tableau de bord",
+        "Dispatch",
+        "Voyages & Rotations",
+        "Réconciliation mensuelle",
+        "Paramètres"
+      ],
+      "niveaux_replies_a_l_arrivee": {
+        "niveau_2": 50,
+        "niveau_3": 14
+      },
+      "entrees_menu_tous_niveaux_deplies": 71,
+      "hauteur_du_menu_tous_niveaux_deplies": 4.5,
+      "mon_travail": {
+        "espaces_proposes": 10,
+        "espaces": [
+          "Production",
+          "Chef de poste",
+          "Dispatch",
+          "Parc",
+          "Carburant",
+          "Magasin",
+          "Pneus",
+          "Maintenance",
+          "Finance",
+          "Direction"
+        ],
+        "espace_affiche_a_l_arrivee": "Espace Direction",
+        "tuiles_de_l_espace_affiche": 8,
+        "actions_rapides": 9,
+        "liens_et_boutons_de_la_page": 49,
+        "hauteur_en_ecrans_1440x900": 2.5
+      }
+    },
+    "director": {
+      "sections_visibles": 2,
+      "entrees_menu_visibles": 8,
+      "sections": [
+        "Suivi et contrôle\n48",
+        "Administration et avancé\n15"
+      ],
+      "entrees": [
+        "Mon travail",
+        "Tableau de bord",
+        "Centre de pilotage",
+        "Centre des décisions",
+        "Rapports",
+        "Coût par engin",
+        "Facturation",
+        "Mes validations"
+      ],
+      "hauteur_du_menu_en_zones_visibles": 1,
+      "niveau_1_entrees": 8,
+      "niveau_1": [
+        "Mon travail",
+        "Tableau de bord",
+        "Centre de pilotage",
+        "Centre des décisions",
+        "Rapports",
+        "Coût par engin",
+        "Facturation",
+        "Mes validations"
+      ],
+      "niveaux_replies_a_l_arrivee": {
+        "niveau_2": 48,
+        "niveau_3": 15
+      },
+      "entrees_menu_tous_niveaux_deplies": 71,
+      "hauteur_du_menu_tous_niveaux_deplies": 4.5,
+      "mon_travail": {
+        "espaces_proposes": 10,
+        "espaces": [
+          "Production",
+          "Chef de poste",
+          "Dispatch",
+          "Parc",
+          "Carburant",
+          "Magasin",
+          "Pneus",
+          "Maintenance",
+          "Finance",
+          "Direction"
+        ],
+        "espace_affiche_a_l_arrivee": "Espace Direction",
+        "tuiles_de_l_espace_affiche": 8,
+        "actions_rapides": 8,
+        "liens_et_boutons_de_la_page": 48,
+        "hauteur_en_ecrans_1440x900": 2.5
+      }
+    },
+    "operations_manager": {
+      "sections_visibles": 2,
+      "entrees_menu_visibles": 9,
+      "sections": [
+        "Suivi et contrôle\n35",
+        "Administration et avancé\n10"
+      ],
+      "entrees": [
+        "Mon travail",
+        "Planification",
+        "Mon poste",
+        "Dispatch",
+        "Voyages & Rotations",
+        "Pesée CBG",
+        "Événements terrain",
+        "Véhicules et engins",
+        "Mes validations"
+      ],
+      "hauteur_du_menu_en_zones_visibles": 1,
+      "niveau_1_entrees": 9,
+      "niveau_1": [
+        "Mon travail",
+        "Planification",
+        "Mon poste",
+        "Dispatch",
+        "Voyages & Rotations",
+        "Pesée CBG",
+        "Événements terrain",
+        "Véhicules et engins",
+        "Mes validations"
+      ],
+      "niveaux_replies_a_l_arrivee": {
+        "niveau_2": 35,
+        "niveau_3": 10
+      },
+      "entrees_menu_tous_niveaux_deplies": 54,
+      "hauteur_du_menu_tous_niveaux_deplies": 3.5,
+      "mon_travail": {
+        "espaces_proposes": 8,
+        "espaces": [
+          "Production",
+          "Chef de poste",
+          "Dispatch",
+          "Parc",
+          "Carburant",
+          "Magasin",
+          "Pneus",
+          "Maintenance"
+        ],
+        "espace_affiche_a_l_arrivee": "Espace Chef de poste",
+        "tuiles_de_l_espace_affiche": 10,
+        "actions_rapides": 4,
+        "liens_et_boutons_de_la_page": 39,
+        "hauteur_en_ecrans_1440x900": 1.9
+      }
+    },
+    "fleet_manager": {
+      "sections_visibles": 2,
+      "entrees_menu_visibles": 9,
+      "sections": [
+        "Suivi et contrôle\n34",
+        "Administration et avancé\n10"
+      ],
+      "entrees": [
+        "Mon travail",
+        "Véhicules et engins",
+        "Immobilisations",
+        "Interventions Neemba",
+        "Ordres de travail",
+        "Chauffeurs",
+        "Pneus",
+        "Documents",
+        "Mes validations"
+      ],
+      "hauteur_du_menu_en_zones_visibles": 1,
+      "niveau_1_entrees": 9,
+      "niveau_1": [
+        "Mon travail",
+        "Véhicules et engins",
+        "Immobilisations",
+        "Interventions Neemba",
+        "Ordres de travail",
+        "Chauffeurs",
+        "Pneus",
+        "Documents",
+        "Mes validations"
+      ],
+      "niveaux_replies_a_l_arrivee": {
+        "niveau_2": 34,
+        "niveau_3": 10
+      },
+      "entrees_menu_tous_niveaux_deplies": 53,
+      "hauteur_du_menu_tous_niveaux_deplies": 3.5,
+      "mon_travail": {
+        "espaces_proposes": 7,
+        "espaces": [
+          "Production",
+          "Dispatch",
+          "Parc",
+          "Carburant",
+          "Magasin",
+          "Pneus",
+          "Maintenance"
+        ],
+        "espace_affiche_a_l_arrivee": "Espace Parc",
+        "tuiles_de_l_espace_affiche": 6,
+        "actions_rapides": 4,
+        "liens_et_boutons_de_la_page": 34,
+        "hauteur_en_ecrans_1440x900": 1.7
+      }
+    },
+    "maintenance_chief": {
+      "sections_visibles": 2,
+      "entrees_menu_visibles": 9,
+      "sections": [
+        "Suivi et contrôle\n8",
+        "Administration et avancé\n2"
+      ],
+      "entrees": [
+        "Mon travail",
+        "Demandes d'intervention interne",
+        "Ordres de travail",
+        "Immobilisations",
+        "Interventions Neemba",
+        "Préventif",
+        "Véhicules et engins",
+        "Stocks",
+        "Mes validations"
+      ],
+      "hauteur_du_menu_en_zones_visibles": 1,
+      "niveau_1_entrees": 9,
+      "niveau_1": [
+        "Mon travail",
+        "Demandes d'intervention interne",
+        "Ordres de travail",
+        "Immobilisations",
+        "Interventions Neemba",
+        "Préventif",
+        "Véhicules et engins",
+        "Stocks",
+        "Mes validations"
+      ],
+      "niveaux_replies_a_l_arrivee": {
+        "niveau_2": 8,
+        "niveau_3": 2
+      },
+      "entrees_menu_tous_niveaux_deplies": 19,
+      "hauteur_du_menu_tous_niveaux_deplies": 1.5,
+      "mon_travail": {
+        "espaces_proposes": 4,
+        "espaces": [
+          "Parc",
+          "Magasin",
+          "Pneus",
+          "Maintenance"
+        ],
+        "espace_affiche_a_l_arrivee": "Espace Maintenance",
+        "tuiles_de_l_espace_affiche": 6,
+        "actions_rapides": 2,
+        "liens_et_boutons_de_la_page": 21,
+        "hauteur_en_ecrans_1440x900": 1.3
+      }
+    },
+    "logistician": {
+      "sections_visibles": 2,
+      "entrees_menu_visibles": 9,
+      "sections": [
+        "Suivi et contrôle\n41",
+        "Administration et avancé\n11"
+      ],
+      "entrees": [
+        "Mon travail",
+        "Livraisons et factures CBG",
+        "Réceptions, cuves et inventaires",
+        "Distribution aux engins",
+        "Carburant sur le terrain",
+        "Stocks",
+        "Achats",
+        "Voyages & Rotations",
+        "Mes validations"
+      ],
+      "hauteur_du_menu_en_zones_visibles": 1,
+      "niveau_1_entrees": 9,
+      "niveau_1": [
+        "Mon travail",
+        "Livraisons et factures CBG",
+        "Réceptions, cuves et inventaires",
+        "Distribution aux engins",
+        "Carburant sur le terrain",
+        "Stocks",
+        "Achats",
+        "Voyages & Rotations",
+        "Mes validations"
+      ],
+      "niveaux_replies_a_l_arrivee": {
+        "niveau_2": 41,
+        "niveau_3": 11
+      },
+      "entrees_menu_tous_niveaux_deplies": 61,
+      "hauteur_du_menu_tous_niveaux_deplies": 3.9,
+      "mon_travail": {
+        "espaces_proposes": 8,
+        "espaces": [
+          "Production",
+          "Dispatch",
+          "Parc",
+          "Carburant",
+          "Magasin",
+          "Pneus",
+          "Maintenance",
+          "Finance"
+        ],
+        "espace_affiche_a_l_arrivee": "Espace Carburant",
+        "tuiles_de_l_espace_affiche": 6,
+        "actions_rapides": 5,
+        "liens_et_boutons_de_la_page": 40,
+        "hauteur_en_ecrans_1440x900": 1.9
+      }
+    },
+    "accountant": {
+      "sections_visibles": 2,
+      "entrees_menu_visibles": 9,
+      "sections": [
+        "Suivi et contrôle\n46",
+        "Administration et avancé\n8"
+      ],
+      "entrees": [
+        "Mon travail",
+        "Réconciliation mensuelle",
+        "Pesée CBG",
+        "Facturation",
+        "Recouvrement",
+        "Paiements fournisseurs",
+        "Contrôle factures Neemba",
+        "Coûts",
+        "Mes validations"
+      ],
+      "hauteur_du_menu_en_zones_visibles": 1,
+      "niveau_1_entrees": 9,
+      "niveau_1": [
+        "Mon travail",
+        "Réconciliation mensuelle",
+        "Pesée CBG",
+        "Facturation",
+        "Recouvrement",
+        "Paiements fournisseurs",
+        "Contrôle factures Neemba",
+        "Coûts",
+        "Mes validations"
+      ],
+      "niveaux_replies_a_l_arrivee": {
+        "niveau_2": 46,
+        "niveau_3": 8
+      },
+      "entrees_menu_tous_niveaux_deplies": 63,
+      "hauteur_du_menu_tous_niveaux_deplies": 4.1,
+      "mon_travail": {
+        "espaces_proposes": 8,
+        "espaces": [
+          "Production",
+          "Dispatch",
+          "Parc",
+          "Carburant",
+          "Magasin",
+          "Pneus",
+          "Maintenance",
+          "Finance"
+        ],
+        "espace_affiche_a_l_arrivee": "Espace Finance",
+        "tuiles_de_l_espace_affiche": 8,
+        "actions_rapides": 2,
+        "liens_et_boutons_de_la_page": 40,
+        "hauteur_en_ecrans_1440x900": 2.4
+      }
+    },
+    "driver": {
+      "sections_visibles": 2,
+      "entrees_menu_visibles": 6,
+      "sections": [
+        "Suivi et contrôle\n26",
+        "Administration et avancé\n7"
+      ],
+      "entrees": [
+        "Mon travail",
+        "Voyages & Rotations",
+        "Postes de travail",
+        "Kilométrage",
+        "Véhicules et engins",
+        "Mes validations"
+      ],
+      "hauteur_du_menu_en_zones_visibles": 1,
+      "niveau_1_entrees": 6,
+      "niveau_1": [
+        "Mon travail",
+        "Voyages & Rotations",
+        "Postes de travail",
+        "Kilométrage",
+        "Véhicules et engins",
+        "Mes validations"
+      ],
+      "niveaux_replies_a_l_arrivee": {
+        "niveau_2": 26,
+        "niveau_3": 7
+      },
+      "entrees_menu_tous_niveaux_deplies": 39,
+      "hauteur_du_menu_tous_niveaux_deplies": 2.7,
+      "mon_travail": {
+        "espaces_proposes": 6,
+        "espaces": [
+          "Production",
+          "Dispatch",
+          "Parc",
+          "Carburant",
+          "Pneus",
+          "Maintenance"
+        ],
+        "espace_affiche_a_l_arrivee": "Espace Production",
+        "tuiles_de_l_espace_affiche": 5,
+        "actions_rapides": 0,
+        "liens_et_boutons_de_la_page": 26,
+        "hauteur_en_ecrans_1440x900": 1.4
+      }
+    },
+    "contract_manager": {
+      "sections_visibles": 2,
+      "entrees_menu_visibles": 9,
+      "sections": [
+        "Suivi et contrôle\n47",
+        "Administration et avancé\n15"
+      ],
+      "entrees": [
+        "Mon travail",
+        "Dossier contractuel",
+        "Engagements et rapport",
+        "Réconciliation mensuelle",
+        "Facturation",
+        "Contrôle factures Neemba",
+        "Évaluation Neemba",
+        "Comités de contrat",
+        "Mes validations"
+      ],
+      "hauteur_du_menu_en_zones_visibles": 1,
+      "niveau_1_entrees": 9,
+      "niveau_1": [
+        "Mon travail",
+        "Dossier contractuel",
+        "Engagements et rapport",
+        "Réconciliation mensuelle",
+        "Facturation",
+        "Contrôle factures Neemba",
+        "Évaluation Neemba",
+        "Comités de contrat",
+        "Mes validations"
+      ],
+      "niveaux_replies_a_l_arrivee": {
+        "niveau_2": 47,
+        "niveau_3": 15
+      },
+      "entrees_menu_tous_niveaux_deplies": 71,
+      "hauteur_du_menu_tous_niveaux_deplies": 4.5,
+      "mon_travail": {
+        "espaces_proposes": 8,
+        "espaces": [
+          "Production",
+          "Dispatch",
+          "Parc",
+          "Carburant",
+          "Magasin",
+          "Pneus",
+          "Maintenance",
+          "Finance"
+        ],
+        "espace_affiche_a_l_arrivee": "Espace Finance",
+        "tuiles_de_l_espace_affiche": 8,
+        "actions_rapides": 9,
+        "liens_et_boutons_de_la_page": 46,
+        "hauteur_en_ecrans_1440x900": 2.4
+      }
+    }
+  }
+}

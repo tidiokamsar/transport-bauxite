@@ -1,6 +1,6 @@
 {
   "methode": "compte dans le code (statique) : catalogue des routes, classement par niveau (niveaux.ts) et matrice role x module de la base rejouee ; ecrans editeur masques (compte non editeur)",
-  "genere_le": "2026-11-29T13:09:55.415Z",
+  "genere_le": "2026-11-29T18:42:12.827Z",
   "source_matrice": "base rejouee dans un conteneur jetable (scripts/rejeu-migrations.sh) ; bilan du rejeu : 197 passent, 0 echouent ; depot : 197 fichiers de migration, dernier 20270114090000_previsions_optimisation.sql, commit 05c6cbc ; table public.role_permissions et enum public.user_role",
   "par_role": {
     "admin": {
