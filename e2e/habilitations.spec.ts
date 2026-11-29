@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, simulerApi } from './api-simulee';
+import { PROFIL, simulerApi, menuLateral } from './api-simulee';
 
 // Habilitations des chauffeurs (D-051) avec l'API simulee : alerte
 // d'expiration, exigence au dispatch, saisie d'une habilitation.
@@ -15,7 +15,7 @@ const jeu = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Habilitations chauffeurs', exact: true }).click();
+  await menuLateral(page, 'Habilitations chauffeurs');
 };
 
 test.describe('Habilitations des chauffeurs', () => {

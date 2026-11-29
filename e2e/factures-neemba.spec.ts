@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Controle des factures du loueur (D-032, type de facturation et tarif par
 // engin D-033) avec l'API simulee, aux pages standard (D-090) : ecarts par
@@ -33,7 +33,7 @@ const jeu = (facture: Record<string, unknown> = FACTURE) => ({
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Contrôle factures Neemba', exact: true }).click();
+  await menuLateral(page, 'Contrôle factures Neemba');
 };
 
 test.describe('Contrôle des factures Neemba', () => {

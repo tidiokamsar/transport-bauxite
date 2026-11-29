@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN, PROFIL, simulerApi } from './api-simulee';
+import { ADMIN, PROFIL, simulerApi, menuLateral } from './api-simulee';
 
 // Routes du lot T4 (routeur maison v2, adresses sans #, KD-11) : acces
 // direct, actualisation, retour arriere, anciennes adresses #/ redirigees,
@@ -19,8 +19,9 @@ test.describe('Routes sans # (lot T4)', () => {
     await page.reload();
     await expect(page).toHaveURL(/\/admin\/sites\/nouveau$/);
     await expect(page.getByRole('form', { name: 'Nouveau site' })).toBeVisible();
-    // Navigation interne par le menu, puis retour du navigateur sans rechargement.
-    await page.getByRole('button', { name: 'Planification', exact: true }).click();
+    // Navigation interne par le menu (niveau « Suivi et contrôle » deplie par
+    // menuLateral, lot S1), puis retour du navigateur sans rechargement.
+    await menuLateral(page, 'Planification');
     await expect(page).toHaveURL(/\/operations\/planification$/);
     await page.goBack();
     await expect(page).toHaveURL(/\/admin\/sites\/nouveau$/);
@@ -64,14 +65,17 @@ test.describe('Routes sans # (lot T4)', () => {
     await expect(page.getByRole('button', { name: 'Facturation', exact: true })).toHaveCount(0);
   });
 
-  test('menu en dix sections ; Sites, Shifts et Infrastructures en Administration', async ({ page }) => {
+  test('menu en trois niveaux (lot S1) ; Sites, Shifts et Infrastructures en Administration et avancé', async ({ page }) => {
     await simulerApi(page, { profiles: PROFIL });
     await page.setViewportSize({ width: 1600, height: 1200 });
     await page.goto('/');
-    for (const section of ['Accueil', 'Pilotage', 'Opérations', 'Flotte', 'Maintenance', 'Carburant', 'Achats et stocks', 'Contrats et finance', 'RH et HSE', 'Administration']) {
-      await expect(page.getByRole('button', { name: section, exact: true })).toBeVisible();
-    }
-    await page.getByRole('button', { name: 'Shifts', exact: true }).click();
+    const nav = page.getByRole('navigation', { name: 'Sections' });
+    await expect(nav.getByRole('group', { name: 'Mon travail' }).getByRole('button', { name: 'Mon travail', exact: true })).toBeVisible();
+    await expect(nav.getByRole('button', { name: /Suivi et contrôle/ })).toHaveAttribute('aria-expanded', 'false');
+    await nav.getByRole('button', { name: /Administration et avancé/ }).click();
+    const referentiels = nav.getByRole('group', { name: 'Référentiels' });
+    for (const e of ['Sites', 'Shifts', 'Infrastructures et fermetures']) await expect(referentiels.getByRole('button', { name: e, exact: true })).toBeVisible();
+    await referentiels.getByRole('button', { name: 'Shifts', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/shifts$/);
   });
 });

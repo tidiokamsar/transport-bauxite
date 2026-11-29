@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, SITE_DEPOT, repondre, simulerApi } from './api-simulee';
+import { PROFIL, SITE_DEPOT, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Pesee CBG a deux sources (D-081) avec l'API simulee : import controle du
 // releve officiel (apercu, empreinte), feuille de releve de l'agent KOGON
@@ -27,7 +27,7 @@ const jeu = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Pesée CBG', exact: true }).click();
+  await menuLateral(page, 'Pesée CBG');
   await expect(page.getByRole('heading', { name: 'Pesée CBG' })).toBeVisible();
 };
 

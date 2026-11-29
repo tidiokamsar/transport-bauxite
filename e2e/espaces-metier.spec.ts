@@ -39,6 +39,10 @@ test.describe('Espaces par metier (D-230)', () => {
     await expect(choix.getByRole('button', { name: 'Magasin' })).toHaveCount(0);
     await expect(choix.getByRole('button', { name: 'Maintenance' })).toHaveCount(0);
 
+    // Lot S1 (D-258 proposee) : arrivee sur l'espace du role (Chef de poste
+    // pour le responsable d'exploitation), puis choix de l'espace Production.
+    await expect(page.getByRole('heading', { name: 'Espace Chef de poste' })).toBeVisible();
+    await choix.getByRole('button', { name: 'Production' }).click();
     await expect(page.getByRole('heading', { name: 'Espace Production' })).toBeVisible();
     const taches = page.getByRole('list', { name: 'Tâches de l\'espace Production' });
     await expect(taches.getByRole('link', { name: /Poste du jour/ })).toContainText('1');
@@ -81,8 +85,9 @@ test.describe('Espaces par metier (D-230)', () => {
     await ouvrir(page, '/mon-travail?espace=chef-poste');
     await expect(page.getByRole('heading', { name: 'Espace Chef de poste' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Tableau de bord Chef de poste' })).toHaveAttribute('href', /tableau-de-bord\?vue=supervision/);
-    await page.getByRole('link', { name: /Vue du poste/ }).click();
-    await expect(page).toHaveURL(/\/operations\/postes/);
+    // Tuile « Mon poste » (D-240) : ecran telephone du chef de poste.
+    await page.getByRole('link', { name: /Mon poste/ }).click();
+    await expect(page).toHaveURL(/\/operations\/mon-poste/);
   });
 
   test('compte sans droit metier : aucun espace, Mon travail reste disponible', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, PROFIL, repondre, simulerApi } from './api-simulee';
+import { ADMIN, PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Interventions du loueur (D-049) avec l'API simulee, aux pages standard
 // (D-090) : retard signale, remise en service par la fiche FRET (D-143),
@@ -28,7 +28,7 @@ const jeu = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Interventions Neemba', exact: true }).click();
+  await menuLateral(page, 'Interventions Neemba');
 };
 
 test.describe('Interventions du loueur', () => {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, PROFIL, repondre, simulerApi } from './api-simulee';
+import { ADMIN, PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Droits d'acces aux modules par utilisateur (D-036) avec l'API simulee :
 // l'attribution specifique prime sur la matrice du role (menu), et
@@ -72,7 +72,7 @@ test.describe('Droits par utilisateur', () => {
     });
 
     await ouvrir(page);
-    await page.getByRole('button', { name: 'Paramètres' }).click();
+    await menuLateral(page, 'Paramètres');
     await page.getByRole('button', { name: 'Modifier' }).first().click();
     await expect(page.getByRole('heading', { name: 'Modifier le compte' })).toBeVisible();
     await expect(page.getByText('Droits d\'accès aux modules')).toBeVisible();

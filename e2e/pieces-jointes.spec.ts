@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, PROFIL, SITE_MINE, repondre, simulerApi } from './api-simulee';
+import { ADMIN, PROFIL, SITE_MINE, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Pieces justificatives (D-083) avec l'API simulee : etat vide, depot en
 // trois temps (enregistrement, envoi au stockage, confirmation), refus d'un
@@ -21,7 +21,7 @@ const PDF = { name: 'BL 13.pdf', mimeType: 'application/pdf', buffer: Buffer.fro
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Livraisons et factures CBG', exact: true }).click();
+  await menuLateral(page, 'Livraisons et factures CBG');
   await page.getByRole('button', { name: 'Fiche LIV-CBG-13' }).click();
   await page.getByRole('article', { name: 'Fiche LIV-CBG-13' }).getByRole('tab', { name: 'Pièces jointes' }).click();
   await expect(page).toHaveURL(/\/carburant\/livraisons\/l1\?onglet=pieces$/);

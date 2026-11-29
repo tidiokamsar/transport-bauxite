@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, SITE_MINE, repondre, simulerApi } from './api-simulee';
+import { PROFIL, SITE_MINE, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Registre carburant (D-041) avec l'API simulee, au standard des pages
 // (D-090) : stock calcule (ou « sans donnees »), decision sur un mouvement
@@ -27,7 +27,7 @@ const jeu = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Réceptions, cuves et inventaires', exact: true }).click();
+  await menuLateral(page, 'Réceptions, cuves et inventaires');
 };
 
 test.describe('Registre carburant', () => {

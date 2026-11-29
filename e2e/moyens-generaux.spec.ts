@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Moyens generaux et patrimoine (D-060) avec l'API simulee : registre sans
 // valeur inventee, affectation et annulation par le serveur, plan
@@ -35,7 +35,7 @@ const jeu = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Moyens généraux et patrimoine', exact: true }).click();
+  await menuLateral(page, 'Moyens généraux et patrimoine');
 };
 
 const espionner = async (page: Page, fonctions: string[]) => {

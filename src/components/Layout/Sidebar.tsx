@@ -155,7 +155,8 @@ export const Sidebar = ({
           {!ouvert && contientActif && <span className="h-1.5 w-1.5 rounded-full bg-menu-accent" aria-hidden="true" />}
           <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${ouvert ? '' : '-rotate-90'}`} aria-hidden="true" />
         </button>
-        {ouvert && <div id={`niveau-menu-${n}`} className="space-y-1">{groupes.map(groupe)}</div>}
+        {/* Contenu rendu mais masque (hidden) tant que le niveau est replie : absent de l'arbre accessible et de la tabulation. */}
+        <div id={`niveau-menu-${n}`} hidden={!ouvert} className="space-y-1">{groupes.map(groupe)}</div>
       </div>
     );
   };

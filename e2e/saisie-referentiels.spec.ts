@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { ADMIN, PROFIL, repondre, simulerApi } from './api-simulee';
+import { ADMIN, PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Saisie des referentiels et du dossier contractuel (D-079) avec l'API
 // simulee : sites (champs conserves, coordonnees, stock non saisi), comptes
@@ -118,7 +118,7 @@ const preparerComptes = async (page: Page) => {
 // derniere route enregistree prend la main), puis l'ecran s'ouvre.
 const afficherComptes = async (page: Page) => {
   await ouvrir(page);
-  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await menuLateral(page, 'Paramètres');
   await expect(page.getByRole('heading', { name: 'Gestion des utilisateurs' })).toBeVisible();
 };
 
@@ -225,7 +225,7 @@ test.describe('Dossier contractuel (D-079)', () => {
   });
   const ouvrirContrats = async (page: Page) => {
     await ouvrir(page);
-    await page.getByRole('button', { name: 'Dossier contractuel' }).click();
+    await menuLateral(page, 'Dossier contractuel');
     await expect(page.getByRole('heading', { name: 'Dossier contractuel', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Fiche CBG-2026-01' }).click();
     await page.getByRole('tab', { name: /Versions et grille/ }).click();
@@ -284,7 +284,7 @@ test('consultation sans depot : le depot est demande pour preparer le bon', asyn
   await page.route('**/rest/v1/rpc/preparer_bon_commande_consultation', (route) => { appels.push(corps(route)); return repondre(route, 'po1'); });
   await page.route('**/rest/v1/rpc/delai_alerte_documents_fournisseurs', (route) => repondre(route, 30));
   await ouvrir(page);
-  await page.getByRole('button', { name: 'Fournisseurs', exact: true }).click();
+  await menuLateral(page, 'Fournisseurs');
   await page.getByRole('link', { name: 'Consultations' }).click();
   await page.getByRole('link', { name: 'Fiche CONS-2026-00002' }).click();
   await page.getByRole('link', { name: 'Préparer le bon de commande' }).click();

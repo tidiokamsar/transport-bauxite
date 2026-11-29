@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Fournisseurs (D-059, pages standard D-090) avec l'API simulee : repertoire,
 // fiche detaillee (contacts, documents, evaluation, historique, suspension),
@@ -65,7 +65,7 @@ consultation.suppliers = [F1, F2, F3, { ...F1, id: 'f4', supplier_number: 'FRS-0
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Fournisseurs', exact: true }).click();
+  await menuLateral(page, 'Fournisseurs');
 };
 
 const espionner = async (page: Page, fonctions: string[]) => {

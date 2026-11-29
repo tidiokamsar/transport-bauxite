@@ -55,3 +55,22 @@ export const simulerApi = async (page: Page, jeu: Jeu) => {
 };
 
 export const PROFIL = [{ id: ADMIN, role: 'admin', full_name: 'Aminata Test', status: 'active', site_id: null }];
+
+const echapperRegExp = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Clic sur une entree du menu lateral (lot S1, D-258 proposee : menu par
+ * niveaux). L'entree est attendue dans le menu (droits charges) ; si elle est
+ * dans un niveau replie (Suivi et contrôle, Administration et avancé), ce
+ * niveau est d'abord deplie, comme le ferait l'utilisateur.
+ */
+export const menuLateral = async (page: Page, libelle: string) => {
+  const nav = page.getByRole('navigation', { name: 'Sections' });
+  const entree = page.locator('button[data-vue]', { hasText: new RegExp(`^\\s*${echapperRegExp(libelle)}\\s*$`) });
+  const bouton = nav.locator(entree).first();
+  await bouton.waitFor({ state: 'attached' });
+  if (!(await bouton.isVisible())) {
+    await nav.locator('[data-niveau]').filter({ has: entree }).locator(':scope > button[aria-expanded="false"]').click();
+  }
+  await bouton.click();
+};
