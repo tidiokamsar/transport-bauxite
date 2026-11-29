@@ -11,6 +11,7 @@ import { ecrireRoute, routeDetail, routeNouveau, useRoute } from '../ui/routeur'
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { ParcoursCarburant } from './ParcoursCarburant';
 import { LIBELLE_STATUT_FACTURE_CBG, VUE_LIVRAISONS, idRoute, lireIdRoute, monnaie } from './carburant';
+import { AideEcran } from '../ui/AideEcran';
 import {
   ActionFactureCbg, COLONNES_FACTURE_CBG, COLONNES_LIVRAISON, FicheFactureCbg, FicheLivraison, FormulaireFactureCbg, FormulaireLivraison,
   type FactureCbg, type Livraison,
@@ -87,6 +88,7 @@ const ListeLivraisons = () => {
         vue={VUE_LIVRAISONS}
         titre="Livraisons carburant CBG"
         sousTitre="Prix saisi à chaque livraison ; factures rapprochées aux livraisons sélectionnées."
+        aide={<AideEcran vue="livraisons-cbg" />}
         lignes={livraisons}
         erreur={erreur}
         colonnes={colonnes}
@@ -122,7 +124,7 @@ const ListeLivraisons = () => {
           { libelle: 'Écart', valeur: (f) => monnaie(f.ecart, f.devise) },
           { libelle: 'État', valeur: (f) => <Puce teinte={LIBELLE_STATUT_FACTURE_CBG[f.statut].teinte}>{LIBELLE_STATUT_FACTURE_CBG[f.statut].libelle}</Puce> },
         ]}
-        note="Le contrôle compare le montant facturé à la somme des quantités × prix saisis à la livraison, dans la devise de la facture (GNF, D-238) ; une livraison d'une autre devise est signalée comme écart ; il s'ouvre depuis la fiche de la facture."
+        note="Le contrôle compare le montant facturé à la somme des quantités × prix saisis à la livraison, dans la devise de la facture (GNF) ; une livraison d'une autre devise est signalée comme écart ; il s'ouvre depuis la fiche de la facture."
       />
       <p className="flex items-center gap-2 text-xs text-texte-3"><Fuel className="h-4 w-4" /> Le coût des distributions est calculé à partir du prix moyen pondéré des livraisons saisies dans la période analysée. Sans livraison, il reste « sans données ».</p>
     </div>

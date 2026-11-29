@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { VUE_DU_FILTRE, type VueVoyages } from './controle';
+import { OrigineChiffre } from '../ui/InfoBulle';
 
 // Tableau de bord du Dispatch (D-087) : indicateurs calcules par
 // indicateurs_dispatch (SECURITY INVOKER, droits et perimetre de l'appelant).
@@ -87,7 +88,7 @@ export const TableauDeBordDispatch = ({
         </div>
       ))}
       <p className="text-xs text-texte-3">
-        Calcul serveur sur données réelles (indicateurs_dispatch){heure ? `, à ${heure}` : ''}. Tonnes validées : relevé officiel CBG rapproché (D-081) ; la pesée KOGON n'est jamais une pesée officielle.
+        Calcul du système sur données réelles <OrigineChiffre source="indicateurs_dispatch" />{heure ? `, à ${heure}` : ''}. Tonnes validées : relevé officiel CBG rapproché ; la pesée KOGON n'est jamais une pesée officielle.
       </p>
     </section>
   );

@@ -7,6 +7,7 @@ import { COULEURS_DEFAUT, formaterAge, formaterHeure } from '../Carte/carte';
 import { EnTetePage } from '../ui/EnTetePage';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { routeDetail } from '../ui/routeur';
+import { AideEcran } from '../ui/AideEcran';
 import {
   CATEGORIES, STATUTS_EVENEMENT, TYPES_CARTE, ageSecondes, aPosition, assemblerPoints, debutPeriode, defautsParCamion, filtrerPoints,
   libelleOrigine, type Categorie, type DefautCarte, type EvenementCarte, type FiltresCarte, type ImmobilisationCarte, type PointCarte,
@@ -112,6 +113,7 @@ export const CarteEvenementsView = () => {
     <div className="space-y-4">
       <EnTetePage titre="Carte des événements"
         sousTitre="Incidents déclarés, immobilisations ouvertes et défauts ouverts. Chaque point est placé à la position de l'heure de la déclaration, jamais en temps réel."
+        aide={<AideEcran vue="carte-evenements" />}
         actions={<button type="button" onClick={() => void charger()} disabled={chargement} className={`${CHAMP} inline-flex items-center gap-2`}>
           <RefreshCw className={`h-4 w-4 ${chargement ? 'animate-spin' : ''}`} aria-hidden="true" /> Actualiser</button>} />
 
@@ -186,7 +188,7 @@ export const CarteEvenementsView = () => {
       </Panneau>
 
       <Panneau titre={`Défauts ouverts par camion (${defauts.length})`}>
-        <p className="mb-2 text-xs text-texte-3">Défauts du contrôle avant départ (D-232), rattachés au camion, sans position propre.</p>
+        <p className="mb-2 text-xs text-texte-3">Défauts du contrôle avant départ, rattachés au camion, sans position propre.</p>
         {defautsFiltres.length === 0 ? <SansDonnees message="Aucun défaut ouvert" /> : (
           <ul className="divide-y divide-bordure">
             {defautsFiltres.map(([v, liste]) => (

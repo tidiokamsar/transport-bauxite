@@ -3,6 +3,7 @@ import { MessageCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance } from '../ui/Panneau';
 import { COLONNES_MESSAGES, TYPE_MESSAGE, libelleMessage, type MessageChauffeur } from './messagesChauffeur';
+import { TexteErreur } from '../ui/Etats';
 
 // Messages courts du chauffeur rattaches au voyage (D-234) : information envoyee
 // depuis la tablette du camion, sans suite a donner. Masque s'il n'y en a aucun.
@@ -27,7 +28,7 @@ export const MessagesVoyage = ({ tripId }: { tripId: string }) => {
   return (
     <Panneau titre={<span className="inline-flex items-center gap-2"><MessageCircle className="h-4 w-4" aria-hidden /> Messages du chauffeur ({lignes?.length ?? 0})</span>}
       action={<button type="button" onClick={charger} className="rounded-lg border border-bordure px-3 py-1.5 text-sm">Actualiser</button>}>
-      {erreur && <p role="alert" className="mb-2 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-2 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       <ul className="space-y-1 text-sm">
         {(lignes ?? []).map((m) => (
           <li key={m.id} className="flex flex-wrap items-baseline gap-2">

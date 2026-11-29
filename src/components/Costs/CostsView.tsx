@@ -11,6 +11,7 @@ import { COLONNES_COUT, VUE_COUTS, libelleCout, type Cout } from './couts';
 import { DetailCout } from './DetailCout';
 import { FormulaireCout } from './FormulaireCout';
 import { ActionCout } from './ActionCout';
+import { AideEcran } from '../ui/AideEcran';
 
 // Couts directs (D-058) au standard des pages (D-090) : une depense
 // s'enregistre par la fonction serveur enregistrer_cout (droit d'ecriture
@@ -97,6 +98,7 @@ const ListeCouts = () => {
       vue={VUE_COUTS}
       titre="Coûts directs"
       sousTitre="Dépenses d'exploitation saisies dans SIGTB (hors location des engins). Une dépense ne se supprime pas : elle s'annule avec un motif."
+      aide={<AideEcran vue="costs" />}
       lignes={couts}
       erreur={erreur}
       colonnes={colonnes}

@@ -183,7 +183,7 @@ export const EspaceInspections = ({ droits }: { droits: DroitsPneus }) => {
   return (
     <div className="space-y-4">
       <MentionFiche texte={TEXTE_FICHES_PNEUS} saisir={routeSaisieFiche(VUE_PNEUS)}
-        imprimer={droits.ecriture ? { libelle: 'Imprimer une fiche FPN', vers: routeImpressionFichePneu('fpn') } : undefined} />
+        imprimer={droits.ecriture ? { libelle: 'Imprimer une fiche d\'inspection pneumatique (FPN)', vers: routeImpressionFichePneu('fpn') } : undefined} />
       <PageListe vue={VUE_PNEUS} titre="Inspections" sousTitre="Date réelle d'inspection distincte de la saisie ; un constat critique ouvre une proposition d'immobilisation (jamais automatique)."
         lignes={insp.lignes} limite={500} erreur={[insp.erreur, codes.erreur].filter(Boolean).join(' ')} colonnes={colonnes} filtres={filtres}
         cle={(i) => i.id} libelleOuverture={(i) => `Inspection du ${dateHeure(i.inspecte_le)}`}
@@ -301,7 +301,7 @@ export const EspaceAnomalies = ({ droits }: { droits: DroitsPneus }) => {
   const ouvertes = (props.lignes ?? []).filter((p) => p.statut === 'proposee');
   return (
     <div className="space-y-5">
-      <Titre titre="Anomalies et sécurité" sousTitre="Alertes calculées par le serveur (règles D-091, seuils du paramétrage) ; le système propose, l'humain décide." />
+      <Titre titre="Anomalies et sécurité" sousTitre="Alertes calculées par le système (règles des pneus, seuils du paramétrage) ; le système propose, l'humain décide." />
       <Relation titre={`Propositions d'immobilisation à décider (${ouvertes.length})`} lignes={props.lignes ? ouvertes : null} erreur={props.erreur}
         vide="Aucune proposition en attente" cle={(p) => p.id}
         colonnes={[
@@ -439,7 +439,7 @@ export const EspaceParametrage = ({ droits }: { droits: DroitsPneus }) => {
         À fournir par le propriétaire : configurations de positions par modèle d'engin (essieux, côtés, jumelage, secours, dimensions admises) ;
         seuils par dimension, marque, modèle ou application ; nombre de rechapages admis et critères d'acceptation des carcasses ;
         décision d'activer les blocages (Administration, page <a href={routeListe('admin-pneus')} className={LIEN}>Pneus</a>).
-        Les valeurs marquées « valeur par défaut à vérifier » sont des valeurs usuelles (D-141) à confirmer avec le fournisseur de pneus et le constructeur.
+        Les valeurs marquées « valeur par défaut à vérifier » sont des valeurs usuelles à confirmer avec le fournisseur de pneus et le constructeur.
       </div>
       <Panneau titre="Configurations de positions par modèle d'engin" action={ecrire ? <a href={routeSaisie('configuration')} className={BOUTON_PRINCIPAL}><Plus className="h-4 w-4" /> Nouvelle configuration</a> : undefined}>
         <Erreur>{[confs.erreur, pos.erreur].filter(Boolean).join(' ')}</Erreur>

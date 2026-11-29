@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Badge, type TeinteStatut } from '../ui/Badge';
 import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
+import { TexteErreur } from '../ui/Etats';
 import {
   CATEGORIES_CONSIGNE, COLONNES_CONSIGNES, DUREE_DEFAUT_HEURES, DUREES_HEURES, LIBELLES_ETAT, VUE_CONSIGNES, destinataire, etatConsigne,
   libelleCategorie, motifAnnulationValide, texteConsigneValide, type ConsigneChauffeur, type EtatConsigne,
@@ -79,7 +80,7 @@ export const ConsignesChauffeur = ({ tripId, posteId, peutEcrire: peutEcrireProp
         {tripId ? 'Message court vers la tablette du camion de ce voyage.' : 'Message court vers la tablette de chaque camion du poste.'}
         {' '}Le chauffeur confirme la lecture ; l'heure de lecture s'affiche ici.
       </p>
-      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {message && <p role={message.ok ? 'status' : 'alert'} className={`mb-2 rounded-lg p-3 text-sm ${message.ok ? 'bg-succes-doux text-succes-texte' : 'bg-danger-doux text-danger-texte'}`}>{message.texte}</p>}
       {peutEcrire && (
         <form className="mb-4 grid gap-2 sm:grid-cols-[10rem_1fr_8rem_auto] sm:items-end" aria-label="Envoyer une consigne"

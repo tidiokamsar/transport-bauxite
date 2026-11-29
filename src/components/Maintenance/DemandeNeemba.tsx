@@ -9,6 +9,7 @@ import { Panneau } from '../ui/Panneau';
 import { routeDetail } from '../ui/routeur';
 import { CAUSES, IMPUTATIONS, VUE_IMMOBILISATIONS, type Imputation } from './immobilisations';
 import { routeSaisieDemandeNeemba } from './fm';
+import { TexteErreur } from '../ui/Etats';
 
 // Demande d'intervention a Neemba FM (D-173, socle D-138, moteur D-170) :
 // geste 1 depuis une immobilisation ouverte imputee au loueur ou a
@@ -71,7 +72,7 @@ export const ImpressionFicheDemandeNeemba = ({ immobilisationId }: { immobilisat
         <p className="text-texte-3">Remplie par le chef de maintenance au moment de la demande (heure, canal, panne, référence Neemba), saisie dans « Interventions Neemba », validée par une autre personne. La demande n'est enregistrée qu'à cette validation.</p>
         <a href={routeDetail(VUE_IMMOBILISATIONS, immobilisationId)} className="text-sm font-medium text-texte-2 hover:underline">Retour à l'immobilisation</a>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {!peutEcrire && <p role="status" className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">Droit d'écriture sur la maintenance requis pour imprimer une fiche.</p>}
       {immo && (
         <Panneau titre="Immobilisation d'origine">

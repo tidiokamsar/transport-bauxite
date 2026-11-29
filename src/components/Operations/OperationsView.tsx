@@ -12,6 +12,8 @@ import {
   type Controle, type LigneJournal,
 } from './journal';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { AideEcran } from '../ui/AideEcran';
+import { TexteErreur } from '../ui/Etats';
 
 // Espace « Operations transport » (D-088) : vue generale du jour, journal
 // des evenements, anomalies, controles et clotures. Lecture seule des tables
@@ -90,7 +92,7 @@ export const VueGeneraleOperations = () => {
         </div>
         <ChoixDate date={date} setDate={setDate} />
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {tuiles.map((t) => (
           <a key={t.titre} href={t.vers} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte hover:border-action/50">
@@ -182,7 +184,7 @@ const AnomaliesOperations = () => {
   useEffect(() => { charger(); }, [charger]);
   return (
     <PageListe<Anomalie>
-      vue="operations-anomalies" titre="Anomalies et écarts" sousTitre="Anomalies de pesée (rapprochement des deux sources, D-081). Le traitement se fait dans Pesée CBG ; ici on les retrouve par voyage."
+      vue="operations-anomalies" titre="Anomalies et écarts" sousTitre="Anomalies de pesée (rapprochement des deux sources). Le traitement se fait dans Pesée CBG ; ici on les retrouve par voyage."
       lignes={lignes} erreur={erreur} cle={(a) => a.id} libelleOuverture={(a) => `Anomalie ${a.categorie}`}
       ouvrir={(a) => naviguer(a.trip_id ? routeDetail('trips', a.trip_id, 'anomalies') : adresseCanonique('#/tickets-cbg'))}
       colonnes={[
@@ -240,7 +242,8 @@ const ControlesOperations = () => {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-black text-texte">Contrôles et clôtures</h1>
-          <p className="text-sm text-texte-3">Constats calculés par le serveur (controles_voyage) ; le système signale, l'humain décide.</p>
+          <p className="text-sm text-texte-3">Constats calculés par le système sur les voyages du jour ; le système signale, l'humain décide.</p>
+          <AideEcran vue="operations-controles" className="mt-2" />
         </div>
         <div className="flex gap-2">
           <ChoixDate date={date} setDate={setDate} />
@@ -249,12 +252,12 @@ const ControlesOperations = () => {
           </button>
         </div>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       <Panneau titre="Instances de shift du jour">
         {postes === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
           : postes.length === 0 ? <SansDonnees message="Aucune instance de shift à cette date." />
             : <div className="flex flex-wrap gap-2">{postes.map((p) => <Puce key={p.id} teinte={p.statut === 'valide' ? 'vert' : p.statut === 'cloture' ? 'bleu' : 'orange'}>{p.statut}</Puce>)}</div>}
-        <p className="mt-2 text-xs text-texte-3">La clôture d'un shift se fait dans Postes de travail (cloturer_shift, D-087) ; elle est refusée tant que des voyages ne sont pas terminés, sauf motif.</p>
+        <p className="mt-2 text-xs text-texte-3">La clôture d'un poste se fait dans Postes de travail ; elle est refusée tant que des voyages ne sont pas terminés, sauf motif.</p>
       </Panneau>
       <Panneau titre={resultats.length ? `Voyages contrôlés : ${resultats.length}, en alerte : ${enAlerte.length}` : 'Voyages du jour'}>
         {voyages === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
@@ -270,7 +273,7 @@ const ControlesOperations = () => {
                         <td className={CELLULE}>{estEtat(r.voyage.etat) ? ETATS[r.voyage.etat].libelle : r.voyage.etat}</td>
                         <td className={CELLULE}>{r.controles ? syntheseControles(r.controles).alertes : '—'}</td>
                         <td className={CELLULE}>
-                          {r.erreur ? <span role="alert" className="text-danger-texte">{r.erreur}</span>
+                          {r.erreur ? <span role="alert" className="text-danger-texte"><TexteErreur>{r.erreur}</TexteErreur></span>
                             : (r.controles ?? []).filter((c) => c.resultat === 'alerte' || c.resultat === 'sans_donnees')
                               .map((c) => <span key={c.code} className="mr-1"><Puce teinte={RESULTATS[c.resultat]?.teinte ?? 'gris'}>{c.libelle}</Puce></span>)}
                         </td>

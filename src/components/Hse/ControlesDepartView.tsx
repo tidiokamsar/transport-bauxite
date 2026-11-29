@@ -10,6 +10,7 @@ import { routeImpressionFicheFlotte } from '../Vehicles/fichesFlotte';
 import { TYPES_VEHICULE, VUE_VEHICULES } from '../Vehicles/flotte';
 import { DefautsOuverts } from '../Vehicles/DefautsVehicule';
 import { CATEGORIES_POINT, RESULTATS_CONTROLE, libelleTypesPoint, type PointControle, type ResultatPoint } from './hse';
+import { TexteErreur } from '../ui/Etats';
 
 // Controle avant depart (D-054) : liste de points tenue par
 // l'administrateur, resultat calcule par le serveur. Quand le controle est
@@ -108,11 +109,11 @@ export const ControlesDepartView = () => {
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
     {actifs.length === 0 && <p className="rounded-lg bg-action-doux p-3 text-sm text-action-doux-texte">Aucun point de contrôle paramétré : l'administrateur définit la liste ci-dessous.</p>}
-    <MentionFiche texte="Les contrôles avant départ se saisissent par la fiche FAV (Véhicules et engins) : Imprimer, puis Saisir une fiche. Le contrôle n'est enregistré qu'à la validation par une autre personne."
-      imprimer={{ libelle: 'Imprimer une fiche FAV', vers: routeImpressionFicheFlotte('FAV') }} saisir={routeSaisieFiche(VUE_VEHICULES)} />
+    <MentionFiche texte="Les contrôles avant départ se saisissent par la fiche de contrôle avant utilisation (FAV), dans Véhicules et engins : Imprimer, puis Saisir une fiche. Le contrôle n'est enregistré qu'à la validation par une autre personne."
+      imprimer={{ libelle: 'Imprimer une fiche de contrôle avant utilisation (FAV)', vers: routeImpressionFicheFlotte('FAV') }} saisir={routeSaisieFiche(VUE_VEHICULES)} />
 
     {/* D-232 : un point non conforme ouvre un défaut du camion, visible jusqu'à sa levée motivée. */}
     <DefautsOuverts titre="Défauts ouverts des camions" />

@@ -5,6 +5,7 @@ import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { libelleAge, lienAction, regrouperParCategorie, teinteAge, type ElementValidation } from './validations';
 import { EtapesDeclarees } from '../Trips/EtapesDeclarees';
 import { useAuth } from '../../contexts/AuthContext';
+import { TexteErreur } from '../ui/Etats';
 
 // Mes validations et notifications (D-056, lot T3). La file est calculee par
 // la fonction serveur mes_validations a chaque lecture, selon les droits, le
@@ -55,7 +56,7 @@ export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => vo
         <p className="text-sm text-texte-3">Ce qui attend votre décision selon vos droits, et les décisions qui vous concernent.</p></div>
       <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
 
     {groupes.length > 0 && <nav aria-label="Catégories à traiter" className="flex flex-wrap gap-2">
       {groupes.map((g) => <a key={g.categorie} href={`#categorie-${encodeURIComponent(g.categorie)}`}
@@ -89,7 +90,7 @@ export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => vo
     {hasPermission('trips', 'view') && <EtapesDeclarees masquerSiVide={!(hasPermission('trips', 'edit') || hasPermission('trips', 'create'))} />}
 
     <Panneau titre={`Notifications (${nonLues.length} non lue${nonLues.length > 1 ? 's' : ''})`}>
-      {erreurNotifications && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurNotifications}</p>}
+      {erreurNotifications && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreurNotifications}</TexteErreur></p>}
       {nonLues.length > 0 && <button onClick={() => marquer(null)} className="mb-3 flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><CheckCheck className="h-3 w-3" /> Tout marquer comme lu</button>}
       {notifications === null ? <p>Chargement…</p> : notifications.length === 0 ? <SansDonnees message="Aucune notification" /> :
         <ul className="divide-y divide-bordure text-sm">{notifications.map((n) => <li key={n.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${n.read ? 'text-texte-3' : ''}`}>

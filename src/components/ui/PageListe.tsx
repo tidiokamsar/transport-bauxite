@@ -52,6 +52,8 @@ export interface PageListeProps<T> {
   vue: string;
   titre: ReactNode;
   sousTitre?: ReactNode;
+  /** Aide contextuelle sous le titre (ui/AideEcran, lot S2). */
+  aide?: ReactNode;
   /** Mode client : null = chargement en cours. Ignore en mode serveur. */
   lignes?: T[] | null;
   /** Limite de la lecture du module (mode client) : atteinte, elle est annoncee. */
@@ -159,7 +161,7 @@ const BOUTON_PAGE = classesBouton('secondaire', 'sm');
 const INTERACTIF = 'button, a, input, select, textarea, label, summary';
 
 export const PageListe = <T,>({
-  vue, titre, sousTitre, lignes: lignesModule = null, limite = LIMITE_SERVEUR, serveur, erreur: erreurModule, colonnes, filtres: filtresModule = [],
+  vue, titre, sousTitre, aide, lignes: lignesModule = null, limite = LIMITE_SERVEUR, serveur, erreur: erreurModule, colonnes, filtres: filtresModule = [],
   recherche, placeholderRecherche = 'Rechercher', cle, libelleOuverture, ouvrir, actions, actionsGroupees, synthese, nomExport, vide, provenance, onActualiser,
   contexteCopie,
 }: PageListeProps<T>) => {
@@ -280,6 +282,7 @@ export const PageListe = <T,>({
       <EnTetePage
         titre={titre}
         sousTitre={sousTitre}
+        aide={aide}
         actions={<>
           <button type="button" onClick={exporter} disabled={!resultat.length || exportEnCours} className={BOUTON_OUTIL}>
             <Table className="h-4 w-4" /> {exportEnCours ? 'Export en cours…' : 'Exporter CSV'}

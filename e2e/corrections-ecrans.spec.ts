@@ -69,7 +69,7 @@ test.describe('Corrections des ecrans herites (D-061)', () => {
     await expect(fiche.getByRole('link', { name: 'Sortir du stock' })).toHaveCount(0);
     await page.goto('/#/maintenance/o1/sortir');
     await expect(page.getByRole('form', { name: 'Sortir une pièce du stock' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Imprimer une fiche FST' })).toHaveAttribute('href', /\/achats\/stocks\/fiche\/imprimer\?type=sortie_magasin/);
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche de sortie de stock (FST)' })).toHaveAttribute('href', /\/achats\/stocks\/fiche\/imprimer\?type=sortie_magasin/);
     expect(appels.filter((a) => a.fonction === 'mouvement_stock')).toHaveLength(0);
 
     await page.goto('/#/maintenance');

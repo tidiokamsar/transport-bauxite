@@ -118,8 +118,8 @@ export const DetailPoste = ({ id }: { id: string }) => {
         { id: 'informations', libelle: 'Informations', contenu: (
           <div className="space-y-4">
             <MentionFiche texte={TEXTE_FICHES_POSTE} saisir={routeSaisieFiche(VUE_POSTES)} imprimer={[
-              { libelle: 'Imprimer la FPR', vers: routeImpressionFichePoste('presence_poste', id) },
-              { libelle: 'Imprimer la FCS', vers: routeImpressionFichePoste('cloture_poste', id) },
+              { libelle: 'Feuille de présence (FPR)', vers: routeImpressionFichePoste('presence_poste', id) },
+              { libelle: 'Fiche de clôture (FCS)', vers: routeImpressionFichePoste('cloture_poste', id) },
             ]} />
             <Informations groupes={[
               { titre: 'Poste', champs: [['Date', new Date(`${p.date_poste}T00:00:00`).toLocaleDateString('fr-FR')], ['Shift', noms.shift || null], ['Site', noms.site || null],
@@ -142,7 +142,7 @@ export const DetailPoste = ({ id }: { id: string }) => {
                   ? <Puce teinte="vert">Présent{m.retard_minutes ? ` (retard ${m.retard_minutes} min)` : ''}</Puce>
                   : <Puce teinte="rouge">Absent : {m.motif_absence}</Puce>) },
               ]}
-              note="La présence se pointe par la feuille de présence FPR : Imprimer, puis Saisir une fiche." />
+              note="La présence se pointe par la feuille de présence (FPR) : Imprimer, puis Saisir une fiche." />
             <Relation titre="Événements" lignes={evenements.lignes} erreur={evenements.erreur} cle={(e) => e.id} vide="Aucun événement consigné"
               colonnes={[
                 { libelle: 'Heure', valeur: (e) => new Date(e.survenu_le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) },

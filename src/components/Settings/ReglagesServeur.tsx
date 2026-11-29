@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Panneau } from '../ui/Panneau';
 import { CLES_REGLAGES, REGLAGES, valeurAffichee, valeurValide, type Reglage } from './reglages';
+import { TexteErreur } from '../ui/Etats';
 
 // Parametres generaux (D-061) : uniquement les reglages lus par le serveur,
 // avec leur effet reel. Ceux qui ont un ecran dedie y restent modifiables
@@ -50,7 +51,7 @@ export const ReglagesServeur = ({ peutEcrire }: { peutEcrire: boolean }) => {
       <p className="mb-4 text-sm text-texte-3">
         Seuls ces réglages ont un effet : ils sont lus par les fonctions serveur indiquées. Une clé absente applique le comportement décrit.
       </p>
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {peutEcrire && <label className="mb-3 block text-sm">Motif du changement *
         <input aria-label="Motif du changement de réglage" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Conservé au journal avec l'ancienne et la nouvelle valeur" className="mt-1 w-full rounded border border-bordure-forte px-3 py-2 text-sm" /></label>}
       {message && <p role="status" className="mb-3 rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}

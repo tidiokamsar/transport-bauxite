@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { AvisLimite } from '../ui/AvisLimite';
 import { jourIso } from '../Pilotage/pilotage';
+import { TexteErreur } from '../ui/Etats';
 import {
   criticite, ETATS_PLAN, ETATS_RESTITUTION, etatEcheanceEpi, GRAVITES_CONSTAT, STATUTS_DOTATION, STATUTS_INSPECTION, TYPES_EPI,
 } from './hse';
@@ -326,7 +327,7 @@ export const HsePreventionView = () => {
     </header>
     <nav className="flex flex-wrap gap-2" aria-label="Rubriques HSE">{ONGLETS.map((o) => <button key={o.id} onClick={() => { setOnglet(o.id); vider(); }}
       aria-pressed={onglet === o.id} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${onglet === o.id ? 'bg-texte text-surface' : 'border border-bordure bg-surface'}`}>{o.libelle}</button>)}</nav>
-    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     <AvisLimite nombre={dotations?.length} limite={300} quoi="dotations d'EPI" />
     <AvisLimite nombre={plans?.length} limite={200} quoi="plans de prévention" />
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}

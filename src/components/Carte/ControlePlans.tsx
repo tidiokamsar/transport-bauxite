@@ -10,6 +10,7 @@ import {
   type PlanAffichable, type PreferencesPlans,
 } from './plansCarte';
 import { usePlansCarte, type DonneesPlansCarte } from './usePlansCarte';
+import { TexteErreur } from '../ui/Etats';
 
 // Surimpression des plans de site valides (D-206, D-209 proposee), a placer
 // en enfant d'une carte Leaflet (CarteCommune, CarteFlotte du Dispatch).
@@ -100,7 +101,7 @@ export const ControlePlans = ({ site, zones: avecZones = false, donnees }: Contr
           <span>Plans de site{plans.length > 0 ? ` (${plans.length})` : ''}</span>
           <span aria-hidden="true">{ouvert ? '−' : '+'}</span>
         </button>
-        {erreur && <p role="alert" className="mt-1 text-danger-texte">{erreur}</p>}
+        {erreur && <p role="alert" className="mt-1 text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
         {ouvert && (
           <div className="mt-1 space-y-2">
             {plans.length === 0 && !erreur && <p className="text-texte-3">Aucun plan validé pour ce site.</p>}

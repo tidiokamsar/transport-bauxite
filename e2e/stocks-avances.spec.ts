@@ -137,7 +137,7 @@ test.describe('Stocks avances (D-067)', () => {
     await expect(page.getByRole('link', { name: 'Imprimer la fiche de réception (FRE)' })).toHaveAttribute('href', /fiche\/imprimer\?type=entree_magasin/);
     await page.goto('/#/purchases/po1/receptionner');
     await expect(page.getByRole('form', { name: 'Réceptionner le bon' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Imprimer une fiche FRE' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche de réception de commande (FRE)' })).toBeVisible();
     expect(appels).toHaveLength(1);
   });
 

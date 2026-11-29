@@ -6,6 +6,7 @@ import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { lire } from '../ui/lecture';
 import { naviguer, routeDetail } from '../ui/routeur';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 import {
   COLONNES_MESSAGES, TYPE_MESSAGE, libelleMessage, messageCodeValide, type MessageChauffeur, type MessageCourt,
 } from '../Trips/messagesChauffeur';
@@ -51,7 +52,7 @@ const CatalogueMessages = () => {
   return (
     <Panneau titre="Catalogue des messages courts (administrateur)">
       <p className="mb-3 text-sm text-texte-2">Référentiel de travail : libellés proposés à confirmer ou modifier. Un message ne se supprime pas ; il se désactive. Toute modification est journalisée avec son motif.</p>
-      {erreur && <p role="alert" className="mb-2 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-2 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {lignes && lignes.length > 0 ? (
         <table className={TABLEAU}>
           <thead><tr><th className={ENTETE_COLONNE}>Code</th><th className={ENTETE_COLONNE}>Libellé</th><th className={ENTETE_COLONNE}>Ordre</th><th className={ENTETE_COLONNE}>État</th><th className={ENTETE_COLONNE}><span className="sr-only">Action</span></th></tr></thead>
@@ -68,7 +69,7 @@ const CatalogueMessages = () => {
       ) : lignes && <SansDonnees message="Catalogue vide" />}
       <fieldset className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <legend className="mb-1 text-sm font-semibold text-texte-2">Créer ou modifier un message</legend>
-        <label className="text-sm">Code<input value={saisie.code} onChange={(e) => setSaisie({ ...saisie, code: e.target.value })} className={`${CHAMP} mt-1 w-full`} placeholder="ex. attente_carburant" /></label>
+        <label className="text-sm">Code<input value={saisie.code} onChange={(e) => setSaisie({ ...saisie, code: e.target.value })} className={`${CHAMP} mt-1 w-full`} placeholder="ex. ATTENTE-CARBURANT" /></label>
         <label className="text-sm">Libellé (60 caractères au plus)<input value={saisie.libelle} maxLength={60} onChange={(e) => setSaisie({ ...saisie, libelle: e.target.value })} className={`${CHAMP} mt-1 w-full`} /></label>
         <label className="text-sm">Ordre d'affichage<input type="number" min={0} max={9999} value={saisie.ordre} onChange={(e) => setSaisie({ ...saisie, ordre: e.target.value })} className={`${CHAMP} mt-1 w-full`} /></label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={saisie.actif} onChange={(e) => setSaisie({ ...saisie, actif: e.target.checked })} /> Actif sur la tablette</label>

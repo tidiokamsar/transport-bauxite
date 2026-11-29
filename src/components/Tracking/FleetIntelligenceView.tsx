@@ -9,6 +9,7 @@ import {
 import { Panneau, Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { routeDetail } from '../ui/routeur';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Intelligence flotte (D-158, CDC 5.3) : disponibilite et anomalies lues
 // dans v_etats_flotte (calcul serveur sur positions QUALIFIEES ; etat
@@ -91,10 +92,10 @@ export const FleetIntelligenceView = () => {
           <RefreshCw className="h-4 w-4" /> Relire
         </button>
       </header>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {etats !== null && !visibles && liste.length > 0 && (
         <p role="status" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">
-          Les positions sont réservées à l’exploitation, à la direction et à l’administrateur (D-151) : seul l’état opérationnel est affiché.
+          Les positions sont réservées à l’exploitation, à la direction et à l’administrateur : seul l’état opérationnel est affiché.
         </p>
       )}
 

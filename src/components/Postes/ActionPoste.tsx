@@ -89,7 +89,7 @@ export const ActionPosteVue = ({ id, action }: { id: string; action: string; req
   }> = {
     affecter: {
       pret: Boolean(champs.chauffeur), confirmer: 'Affecter', succes: champs.camion ? 'Chauffeur affecté au camion pour ce poste.' : 'Chauffeur ajouté au poste.',
-      description: 'Le chauffeur rejoint l\'équipe du poste sur le camion choisi : c\'est cette affectation que la tablette du camion propose à l\'ouverture du service, et que le dispatch reprend. Une relève (second chauffeur sur le même camion) reste possible. Sa présence se pointe ensuite par la fiche FPR.',
+      description: 'Le chauffeur rejoint l\'équipe du poste sur le camion choisi : c\'est cette affectation que la tablette du camion propose à l\'ouverture du service, et que le dispatch reprend. Une relève (second chauffeur sur le même camion) reste possible. Sa présence se pointe ensuite sur la feuille de présence (FPR).',
       executer: () => supabase.rpc('affecter_au_poste', { p_poste_id: id, p_driver_id: champs.chauffeur, p_vehicle_id: champs.camion || null }),
       champs: (
         <>

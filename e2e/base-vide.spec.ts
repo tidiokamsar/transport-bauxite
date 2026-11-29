@@ -50,7 +50,8 @@ const ouvrir = async (page: Page, groupe: string | null, vue: string, titre: str
 
 const sansErreurNiChargement = async (page: Page) => {
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await expect(page.getByText(/invalid input syntax|indisponible/i)).toHaveCount(0);
+  // Le message brut est traduit depuis le lot S2 (lib/erreurs) : les deux formes sont cherchees.
+  await expect(page.getByText(/invalid input syntax|indisponible|n'a pas le bon format/i)).toHaveCount(0);
   await expect(page.locator('.animate-spin')).toHaveCount(0);
   await expect(page.getByText(/^(Chargement|Calcul)…?\.{0,3}$/)).toHaveCount(0);
 };

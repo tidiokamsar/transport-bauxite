@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { COLONNES_CHARGE, VUE_CHARGE, formatEcart, formatTaux, sensEcart, type ChargeRotation } from './chargeRotation';
+import { TexteErreur } from '../ui/Etats';
 
 // Encart « Charge de la rotation » (D-234) : tonnage retenu compare a la charge
 // cible de l'engin a la date du voyage ; provisoire a part ; absent = sans donnees.
@@ -50,7 +51,7 @@ export const ChargeVoyage = ({ tripId }: { tripId: string }) => {
 
   return (
     <Panneau titre="Charge de la rotation">
-      {erreur && <p role="alert" className="mb-2 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-2 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {ligne === undefined ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
         : ligne === null ? <SansDonnees message="Sans données" detail="La charge se lit une fois la rotation livrée." />
           : (

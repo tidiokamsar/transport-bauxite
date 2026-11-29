@@ -86,7 +86,7 @@ const ListeFacturesNeemba = () => {
       cle={(f) => f.id}
       libelleOuverture={(f) => `Fiche facture ${f.numero_fournisseur}`}
       synthese={contrats !== null && location.length === 0 && (
-        <ReferentielVide>Aucun contrat de location : saisissez le contrat Neemba (nature « Location ») et ses tarifs par engin (à l'heure ou au kilomètre, D-033) dans le dossier contractuel.</ReferentielVide>
+        <ReferentielVide>Aucun contrat de location : saisissez le contrat Neemba (nature « Location ») et ses tarifs par engin (à l'heure ou au kilomètre) dans le dossier contractuel.</ReferentielVide>
       )}
       actions={peutEcrire && (
         <a href={routeNouveau(VUE_FACTURES_NEEMBA)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">

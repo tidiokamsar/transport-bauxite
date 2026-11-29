@@ -24,6 +24,8 @@ import { EcartsATraiter, ImpressionFicheEcartVoyage } from './EcartsRotation';
 import { LienFiche } from '../Fiches/socle/LienFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { AideEcran } from '../ui/AideEcran';
+import { TexteErreur } from '../ui/Etats';
 
 // Voyages & Rotations (etape 2 de la reprise, CDC 12). Les voyages du jour
 // choisi, par phase du cycle ; chaque changement d'etat passe par la fiche
@@ -211,6 +213,7 @@ const RegistreVoyages = () => {
         <div>
           <h2 className="text-2xl font-black text-texte">Voyages & Rotations</h2>
           <p className="text-texte-3">Cycle de chaque voyage, de l'affectation à l'acceptation des tonnes</p>
+          <AideEcran vue="trips" className="mt-2" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input
@@ -300,7 +303,7 @@ const RegistreVoyages = () => {
         }
       >
         {erreur && <p className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
-        {erreurStatuts && <p role="alert" className="mb-3 rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{erreurStatuts}</p>}
+        {erreurStatuts && <p role="alert" className="mb-3 rounded-lg bg-attention-doux p-3 text-sm text-attention-texte"><TexteErreur>{erreurStatuts}</TexteErreur></p>}
         {voyages === null ? (
           <div className="flex h-32 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-action-doux border-t-action" /></div>
         ) : visibles.length === 0 ? (

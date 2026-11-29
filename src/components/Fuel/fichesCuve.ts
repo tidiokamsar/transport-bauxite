@@ -10,7 +10,7 @@ import { VUE_STOCKS } from './carburant';
 export type CodeFicheCuve = 'FCL' | 'FJC' | 'FTC';
 
 /** Phrase des ecrans du registre : ou se saisissent desormais les operations de cuve. */
-export const TEXTE_FICHES_CUVE = "Les réceptions CBG, transferts et inventaires de cuve se saisissent par les fiches FCL, FTC et FJC : Imprimer, puis Saisir une fiche. Cuve ouverte : la validation de la fiche par une autre personne vaut décision du registre.";
+export const TEXTE_FICHES_CUVE = "Les réceptions CBG, transferts et inventaires de cuve se saisissent par les fiches de réception en cuve (FCL), de transfert entre cuves (FTC) et d'inventaire de cuve (FJC) : Imprimer, puis Saisir une fiche. Cuve ouverte : la validation de la fiche par une autre personne vaut décision du registre.";
 
 export const FICHES_CUVE: Record<CodeFicheCuve, { type: string; nom: string; titre: string; description: string; agent: string; poste: boolean }> = {
   FCL: {

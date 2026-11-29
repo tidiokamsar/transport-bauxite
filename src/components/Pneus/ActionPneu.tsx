@@ -15,6 +15,7 @@ import {
 } from './socle';
 import { RenvoiFiche } from '../Fiches/socle/RenvoiFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
+import { TexteErreur } from '../ui/Etats';
 
 // Actions metier du module Pneus en pleine page (D-090) : chacune appelle
 // la fonction serveur D-091 ; motif obligatoire quand le serveur l'exige,
@@ -52,7 +53,7 @@ export const ActionPneu = ({ idRoute, action }: { idRoute: string; action: strin
     const engin = cible.prefixe === 'engin' ? cible.id : undefined;
     return (
       <RenvoiFiche titre={TITRES_PAR_FICHE[action] ?? 'Pneu'} texte={TEXTE_FICHES_PNEUS} saisir={routeSaisieFiche(VUE_PNEUS)}
-        imprimer={{ libelle: fiche === 'fpn' ? 'Imprimer une fiche FPN' : 'Imprimer une fiche FPM', vers: routeImpressionFichePneu(fiche, engin) }}
+        imprimer={{ libelle: fiche === 'fpn' ? 'Imprimer une fiche d\'inspection pneumatique (FPN)' : 'Imprimer une fiche de mouvement de pneu (FPM)', vers: routeImpressionFichePneu(fiche, engin) }}
         retour={{ libelle: 'Pneus', vers: cible.prefixe ? routeDetail(VUE_PNEUS, idRoute) : routeDetail(VUE_PNEUS, cible.id) }} />
     );
   }
@@ -158,7 +159,7 @@ const ActionSurPneu = ({ id, action }: { id: string; action: string }) => {
           {rechapage && (
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium text-texte-2">Critères d'acceptation de la carcasse</legend>
-              {criteres.erreur && <p role="alert" className="text-sm text-danger-texte">{criteres.erreur}</p>}
+              {criteres.erreur && <p role="alert" className="text-sm text-danger-texte"><TexteErreur>{criteres.erreur}</TexteErreur></p>}
               {applicables.length === 0 ? <p className="text-sm text-texte-3">Aucun critère applicable paramétré.</p> : applicables.map((c) => (
                 <label key={c.code} className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="min-w-[14rem]">{c.libelle} ({c.code}){c.bloquant ? ' · bloquant' : ''} *</span>

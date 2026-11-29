@@ -5,6 +5,7 @@ import { Puce } from '../../ui/Panneau';
 import { ListePieces } from '../../ui/PiecesJointes';
 import { ApercuFeuilles } from './ApercuFeuilles';
 import { ETATS_VISIBLES, dateHeureFr, etatVisible, reimprimerFiche, type EtatVisible } from './socle';
+import { TexteErreur } from '../../ui/Etats';
 
 // « Fiche n° … » cliquable (D-138), reutilisable dans tous les modules :
 // ouvre l'origine de la donnee (v_fiches_origine) : imprimee par et le,
@@ -62,7 +63,7 @@ export const FicheOrigine = ({ ficheId, onFermer, peutEcrire = false }: { ficheI
           </div>
           <button onClick={onFermer} aria-label="Fermer" className="rounded-lg p-1 text-texte-3 hover:bg-surface-2"><X className="h-5 w-5" /></button>
         </header>
-        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
         {!o && !erreur && <p role="status" className="text-sm text-texte-3">Chargement…</p>}
         {o && (
           <div className="space-y-4 text-sm">

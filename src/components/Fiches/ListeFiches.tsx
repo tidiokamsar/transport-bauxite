@@ -115,7 +115,7 @@ export const ListeFiches = () => {
     <PageListe<FicheListe>
       vue={VUE_FICHES}
       titre="Fiches terrain"
-      sousTitre="Préparer, imprimer, remettre aux agents, recevoir, saisir, contrôler et valider (cycle D-089)"
+      sousTitre="Préparer, imprimer, remettre aux agents, recevoir, saisir, contrôler et valider"
       lignes={lignes}
       contexteCopie={contexteCopie}
       erreur={erreur}

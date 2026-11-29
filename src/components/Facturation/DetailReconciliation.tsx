@@ -20,6 +20,7 @@ import {
 import { BadgeVerite } from '../ui/Verite';
 import type { NiveauVerite } from '../ui/niveauxVerite';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Fiche d'une reconciliation (D-029, D-090) : parametres et comptes,
 // lignes (voyages, pesees, tickets, fiches, anomalies, decisions motivees),
@@ -166,7 +167,7 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
               </div>
             }
           >
-            {lignes.erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{lignes.erreur}</p>
+            {lignes.erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{lignes.erreur}</TexteErreur></p>
               : lignes.lignes === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
                 : visibles.length === 0 ? <SansDonnees message="Aucune ligne" /> : (
                   <div className="overflow-x-auto">

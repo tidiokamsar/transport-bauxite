@@ -82,7 +82,7 @@ export const VersionsApplicationView = () => {
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </header>
       {!estAdmin && <Bandeau niveau="info">Lecture seule : seul l'administrateur fixe une version minimale.</Bandeau>}
-      <Bandeau niveau="attention" role="note">Aucune valeur par défaut : sans version saisie, aucune application n'est bloquée. Une application sans numéro de version (antérieure à D-210) est refusée dès qu'un minimum est fixé pour sa plateforme. Un minimum web supérieur à la version de votre propre application est refusé par le serveur.</Bandeau>
+      <Bandeau niveau="attention" role="note">Aucune valeur par défaut : sans version saisie, aucune application n'est bloquée. Une application trop ancienne pour envoyer son numéro de version est refusée dès qu'un minimum est fixé pour sa plateforme. Un minimum web supérieur à la version de votre propre application est refusé par le serveur.</Bandeau>
       <MessageErreur>{erreur}</MessageErreur>
       {message && <Bandeau niveau="succes">{message}</Bandeau>}
 

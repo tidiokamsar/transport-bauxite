@@ -5,6 +5,7 @@ import { TONNAGE_NON_DEFINITIF } from '../Pilotage/pilotage';
 import { ValeurVerite } from '../ui/Verite';
 import { natureKmDossier, veriteKilometrage } from '../ui/niveauxVerite';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { OrigineChiffre } from '../ui/InfoBulle';
 
 // Dossier de rotation (D-121) et controle de pesee (D-122), lus par les
 // fonctions serveur dossier_rotation et dossier_pesee. Le kilometrage n'est
@@ -89,7 +90,7 @@ export const DossierRotation = ({ tripId }: { tripId: string }) => {
           <ValeurVerite valeur={dossier?.kilometrage.km_parcourus} unite="km" source={dossier?.kilometrage.source ?? 'dossier_rotation'}
             verite={veriteKilometrage(natureKmDossier(dossier?.kilometrage.source, dossier?.kilometrage.km_parcourus))} />
         </p>
-        <p className="text-sm text-texte-2">Source : {dossier?.kilometrage.source ?? 'sans donnée'}</p>
+        <p className="text-sm text-texte-2">{dossier?.kilometrage.source ? <OrigineChiffre source={dossier.kilometrage.source} /> : 'Sans donnée'}</p>
         <p className="text-xs text-texte-3">{dossier?.kilometrage.nb_releves ?? 0} relevé(s) compteur rattaché(s) au voyage.</p>
       </Panneau>
 
@@ -110,7 +111,7 @@ export const DossierRotation = ({ tripId }: { tripId: string }) => {
               <div><dt className="text-xs text-texte-3">Source de la tolérance</dt><dd className="font-semibold">{c.source_tolerance ?? 'non paramétrée'}</dd></div>
               <div><dt className="text-xs text-texte-3">Ticket</dt><dd className="font-semibold">{pesee?.ticket?.ticket ?? '—'}</dd></div>
             </dl>
-            <p className="text-xs text-texte-3">Règle : {c.regle}. Le net communiqué par CBG fait foi ; le net SIGTB reste un contrôle indépendant (D-096).</p>
+            <p className="text-xs text-texte-3">Règle : {c.regle}. Le net communiqué par CBG fait foi ; le net SIGTB reste un contrôle indépendant.</p>
             <p className="text-xs text-texte-3">Tare : {pesee?.tare_applicable.tonnes === null || pesee?.tare_applicable.tonnes === undefined
               ? 'aucune tare de référence figée sur la rotation'
               : `${nombre.format(pesee.tare_applicable.tonnes)} t (${pesee.tare_applicable.statut_reference ?? 'statut non renseigné'})`}</p>

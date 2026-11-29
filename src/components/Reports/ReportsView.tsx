@@ -10,6 +10,8 @@ import {
 } from '../../lib/rapports';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { TonnageProvisoireRetenu } from '../Pilotage/TonnageProvisoireRetenu';
+import { AideEcran } from '../ui/AideEcran';
+import { TexteErreur } from '../ui/Etats';
 
 // Rapports standard (D-058) : chaque rapport est calcule par une fonction
 // serveur sur les donnees reelles, avec les droits et le perimetre du
@@ -164,10 +166,11 @@ export const ReportsView = () => {
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-2xl font-black text-stone-900">Rapports</h2>
-        <p className="text-sm text-stone-500">Rapports calculés sur les données enregistrées, selon vos droits et votre périmètre. Une donnée absente est signalée, jamais estimée.</p></div>
+        <p className="text-sm text-stone-500">Rapports calculés sur les données enregistrées, selon vos droits et votre périmètre. Une donnée absente est signalée, jamais estimée.</p>
+        <AideEcran vue="reports" className="mt-2" /></div>
       <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
 
     <Panneau titre="Paramètres">
@@ -234,7 +237,7 @@ export const ReportsView = () => {
 
     {periodeTonnage && <Panneau titre="Tonnage provisoire et retenu">
       <TonnageProvisoireRetenu debut={periodeTonnage.debut} fin={periodeTonnage.fin} site={site} parJour={type === 'mensuel'} />
-      <p className="mt-1 text-xs text-stone-500">Les lignes « Tonnes livrées » et « Tonnes acceptées » du rapport restent la saisie du cycle ; seule la colonne « Retenu » est la base facturable (D-149).</p>
+      <p className="mt-1 text-xs text-stone-500">Les lignes « Tonnes livrées » et « Tonnes acceptées » du rapport restent la saisie du cycle ; seule la colonne « Retenu » est la base facturable.</p>
     </Panneau>}
 
     <Panneau titre="Rapports figés">

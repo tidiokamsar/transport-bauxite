@@ -10,6 +10,7 @@ import { Panneau, ReferentielVide } from '../ui/Panneau';
 import { VUE_LIVRAISONS, VUE_STOCKS } from './carburant';
 import { FICHES_CUVE, routeImpressionFicheCuve, routeSaisieFicheCuve, type CodeFicheCuve } from './fichesCuve';
 import { adresseCanonique } from '../ui/routeur';
+import { TexteErreur } from '../ui/Etats';
 
 // Fiches de cuve du Carburant (D-173, socle D-138, moteur D-170), geste 1 :
 // FCL (livraison CBG et reception en cuve, une feuille par livraison), FJC
@@ -70,7 +71,7 @@ export const ImpressionFicheCuve = ({ code, cuveInitiale = '' }: { code: CodeFic
         <p className="text-stone-500">{def.description}</p>
         <a href={adresseCanonique(`#/${VUE_STOCKS}`)} className="text-sm font-medium text-stone-600 hover:underline">Retour aux réceptions, cuves et inventaires</a>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
       {!peutEcrire && <p role="status" className="rounded-lg bg-stone-100 p-3 text-sm text-stone-600">Droit d'écriture sur le carburant requis pour imprimer une fiche.</p>}
       {cuves !== null && cuves.length === 0 && !erreur && (
         <ReferentielVide>Aucune cuve active sur ce site : déclarer la cuve dans « Réceptions, cuves et inventaires » avant d'imprimer une fiche.</ReferentielVide>

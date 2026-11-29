@@ -10,6 +10,9 @@ import {
 } from './pilotage';
 import { TonnageProvisoireRetenu } from './TonnageProvisoireRetenu';
 import { ChaineIntegree, TraceabiliteIndicateur } from './ChaineIntegree';
+import { OrigineChiffre } from '../ui/InfoBulle';
+import { AideEcran } from '../ui/AideEcran';
+import { TexteErreur } from '../ui/Etats';
 
 // Centre de pilotage (D-057, D-068) : indicateurs de reference calcules par
 // le serveur, chacun avec sa source, sa periode, sa fiabilite et son heure de
@@ -115,7 +118,8 @@ export const CentrePilotageView = () => {
   return <div className="space-y-5">
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div><h2 className="text-2xl font-black text-stone-900">Centre de pilotage</h2>
-        <p className="text-sm text-stone-500">Indicateurs de référence : chaque valeur indique sa source, sa période, sa fiabilité et son heure de calcul.</p></div>
+        <p className="text-sm text-stone-500">Indicateurs de référence : chaque valeur indique sa source, sa période, sa fiabilité et son heure de calcul.</p>
+        <AideEcran vue="centre-pilotage" className="mt-2" /></div>
       <div className="flex flex-wrap items-end gap-2 text-sm">
         <label>Du<input type="date" aria-label="Début de période" value={debut} onChange={(e) => setDebut(e.target.value)} className={CHAMP} /></label>
         <label>au<input type="date" aria-label="Fin de période" value={fin} onChange={(e) => setFin(e.target.value)} className={CHAMP} /></label>
@@ -135,9 +139,9 @@ export const CentrePilotageView = () => {
       <select aria-label="Véhicule" value={vehicule} onChange={(e) => setVehicule(e.target.value)} className="rounded border border-stone-300 px-2 py-1"><option value="">Tous les véhicules</option>{engins.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select>
       <select aria-label="Partenaire" value={partenaire} onChange={(e) => setPartenaire(e.target.value)} className="rounded border border-stone-300 px-2 py-1"><option value="">Tous les partenaires</option>{partenaires.map((p) => <option key={p} value={p}>{p}</option>)}</select>
     </div>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
     {sitesLus && sites.length === 0 && <ReferentielVide>{SANS_SITE} Les indicateurs se calculent ensuite sur les voyages, pleins et immobilisations saisis.</ReferentielVide>}
-    {erreurFiltres && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreurFiltres}</p>}
+    {erreurFiltres && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreurFiltres}</TexteErreur></p>}
     {calcule && <p className="text-xs text-stone-500">Calculé le {new Date(calcule).toLocaleString('fr-FR')} · {mentions[0]} · filtres : {filtresTexte}.</p>}
     {(shift || vehicule || partenaire) && <p className="text-xs text-orange-800">Un indicateur sans la dimension filtrée (shift, véhicule ou partenaire) est rendu « sans données » avec son motif, jamais avec une valeur non filtrée.</p>}
 
@@ -145,7 +149,7 @@ export const CentrePilotageView = () => {
       <div className="overflow-x-auto"><table className="w-full text-sm" aria-label="Comparaison de périodes">
         <thead><tr className="border-b border-stone-200 text-left text-stone-500"><th className="py-2">Indicateur</th><th>A ({debutA} au {finA})</th><th>B ({debut} au {fin})</th><th>Écart B - A</th><th>Lecture</th></tr></thead>
         <tbody>{lignes.map((l) => <tr key={l.code} className="border-b border-stone-100 align-top" data-testid={`cmp-${l.code}`}>
-          <td className="py-2"><b>{l.libelle}</b><span className="block text-xs text-stone-500">{l.domaine} · source : {l.source}</span></td>
+          <td className="py-2"><b>{l.libelle}</b><span className="block text-xs text-stone-500">{l.domaine} · <OrigineChiffre source={l.source} /></span></td>
           <td>{valeurTexte(l.a)}{l.a && <span className="block"><Puce teinte={FIABILITE[l.a.fiabilite].teinte}>{FIABILITE[l.a.fiabilite].texte}</Puce></span>}</td>
           <td>{valeurTexte(l.b)}{l.b && <span className="block"><Puce teinte={FIABILITE[l.b.fiabilite].teinte}>{FIABILITE[l.b.fiabilite].texte}</Puce></span>}</td>
           <td>{l.ecart === null ? '—' : `${l.ecart > 0 ? '+' : ''}${nombre.format(l.ecart)} ${l.unite}${l.ecartPct === null ? '' : ` (${l.ecartPct > 0 ? '+' : ''}${nombre.format(l.ecartPct)} %)`}`}</td>
@@ -158,7 +162,7 @@ export const CentrePilotageView = () => {
         <p className="mt-1 text-2xl font-black text-stone-900">{valeurTexte(i)}</p>
         {i.detail && <p className="text-xs text-orange-800">{i.detail}</p>}
         {TONNAGE_NON_DEFINITIF[i.code] && <p className="mt-1 text-xs text-amber-800"><Puce teinte="orange">Non définitif</Puce> {TONNAGE_NON_DEFINITIF[i.code]}</p>}
-        <p className="mt-1 text-xs text-stone-500">Source : {i.source}{i.nature === 'instantane' ? ' · valeur à l\'heure du calcul' : ''}</p>
+        <p className="mt-1 text-xs text-stone-500"><OrigineChiffre source={i.source} />{i.nature === 'instantane' ? ' · valeur à l\'heure du calcul' : ''}</p>
         <button onClick={() => setDetail(i)} className="mt-2 rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-700">Détail et traçabilité</button>
       </div>)}</div>
     </Panneau>)}

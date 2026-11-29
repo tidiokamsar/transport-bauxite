@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { SansDonnees } from '../ui/Panneau';
 import { BadgeVerite } from '../ui/Verite';
 import { cumuler, jourFr, lireTonnage, nombreTonnage as nombre, SOURCE_TONNAGE, tonnes, type LigneTonnage } from './tonnage';
+import { OrigineChiffre } from '../ui/InfoBulle';
+import { TexteErreur } from '../ui/Etats';
 
 // Tonnage en deux colonnes (D-149, I7) : « provisoire » = livre ou declare,
 // pas encore retenu par le rapprochement ; « retenu » = base de la ligne de
@@ -13,7 +15,7 @@ import { cumuler, jourFr, lireTonnage, nombreTonnage as nombre, SOURCE_TONNAGE, 
 /** Mention periode, source et fraicheur commune aux ecrans. */
 export const MentionTonnage = ({ debut, fin, majLe, heure }: { debut: string; fin: string; majLe: string | null; heure: Date | null }) => (
   <p className="mt-2 text-[11px] text-texte-3">
-    Période : {debut === fin ? `journée du ${jourFr(debut)}` : `du ${jourFr(debut)} au ${jourFr(fin)}`} · Source : {SOURCE_TONNAGE}
+    Période : {debut === fin ? `journée du ${jourFr(debut)}` : `du ${jourFr(debut)} au ${jourFr(fin)}`} · <OrigineChiffre source={SOURCE_TONNAGE} />
     {' '}· donnée la plus récente : {majLe ? new Date(majLe).toLocaleString('fr-FR') : 'sans données'}
     {heure ? ` · lu à ${heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}
   </p>
@@ -35,7 +37,7 @@ export const TonnageProvisoireRetenu = ({ debut, fin, site = '', parJour = false
     return () => { actif = false; };
   }, [debut, fin, site]);
 
-  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>;
+  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>;
   if (lignes === null) return <p role="status" className="text-sm text-texte-3">Chargement du tonnage…</p>;
   if (lignes.length === 0) return <SansDonnees message="Aucun voyage livré" detail="Aucun voyage livré, accepté, clôturé ou en litige sur la période pour votre périmètre." />;
 

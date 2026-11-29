@@ -7,6 +7,8 @@ import { useRoute } from '../ui/routeur';
 import { Panneau, Provenance, Puce, ReferentielVide, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { messageErreur } from '../Dispatch/controle';
+import { AideEcran } from '../ui/AideEcran';
+import { TexteErreur } from '../ui/Etats';
 import {
   LIBELLES_FIABILITE, LIBELLES_STATUT_ENTRETIEN, afficher, afficherIntervalle, lignesDe, normaliserEnveloppe,
   normaliserOptimise, type EnveloppePrevision, type ResultatOptimise,
@@ -256,7 +258,7 @@ const PropositionDispatch = ({ dateInit, siteInit, shiftInit }: { dateInit: stri
           {shifts.map((x) => <option key={x.id} value={x.id}>{x.display_name}</option>)}
         </select>
       </div>
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {(!site || !shift) && <SansDonnees message="Choisir un point de chargement et un shift" detail="La proposition porte sur les voyages préparés du shift." />}
       {resultat?.poidsAConfirmer && (
         <ReferentielVide>Poids attente ({resultat.poids.attente ?? '?'}) et équilibre ({resultat.poids.equilibre ?? '?'}) proposés par défaut, à confirmer par le propriétaire. Le système propose, le dispatcher décide.</ReferentielVide>
@@ -349,7 +351,7 @@ const Parametres = () => {
 
   return (
     <Panneau titre="Seuils, fenêtres et poids des prévisions">
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {lignes?.some((l) => l.a_confirmer) && (
         <ReferentielVide>Valeurs proposées par défaut, à confirmer par le propriétaire. Toute modification exige un motif et est journalisée.</ReferentielVide>
       )}
@@ -417,6 +419,7 @@ export const PrevisionsView = () => {
 
   return (
     <div className="space-y-4">
+      <AideEcran vue="previsions" />
       <p className="text-sm text-texte-2">
         Prévisions calculées sur l'historique réel (données d'exemple exclues), publiées seulement au-delà des seuils réglables.
         Le système propose, l'humain décide : aucune prévision ne modifie une donnée.
@@ -440,7 +443,7 @@ export const PrevisionsView = () => {
           </>
         )}
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {onglet === 'parametres' ? <Parametres /> : onglet === 'dispatch' ? (
         <PropositionDispatch dateInit={route.requete.date ?? ymd(new Date())} siteInit={route.requete.site ?? siteId ?? ''} shiftInit={route.requete.shift ?? ''} />
       ) : enveloppe && enveloppe.code === FONCTIONS[onglet].code && (

@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { LIBELLES_STATUT_AFFECTATION, perimetreCompte, type AffectationSite, type PerimetreServeur } from './organisation';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Affectations multisites (D-064) : l'administrateur affecte un compte a
 // plusieurs sites, chacun pour une periode datee. site_permis applique le
@@ -101,7 +102,7 @@ export const AffectationsSites = () => {
           Un compte sans site au profil ni affectation voit tous les sites. Dès qu'il a une affectation, il ne voit que le site de son profil et ses affectations en cours.
           Ni l'expiration ni l'annulation de toutes ses affectations ne le rendent global : il n'a alors accès à aucun site, jusqu'à un retour explicite et motivé au périmètre global.
         </p>
-        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
         {message && <p role="status" className="mb-3 rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
         <div className="grid gap-3 md:grid-cols-5">
           <label className="text-sm">Compte

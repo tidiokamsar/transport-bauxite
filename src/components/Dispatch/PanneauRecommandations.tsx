@@ -5,6 +5,7 @@ import { Panneau, Provenance, Puce, ReferentielVide, SansDonnees } from '../ui/P
 import { messageErreur } from './controle';
 import { normaliserResultat } from './recommandations';
 import { CELLULE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Recommandations calculees au serveur (D-163, niveau 2 du CDC 9.4) : le
 // serveur propose et explique, le dispatcher decide. Accepter passe par
@@ -106,7 +107,7 @@ export const PanneauRecommandations = ({
       <button onClick={calculer} disabled={enCours} className="flex items-center gap-2 rounded-xl border border-bordure px-3 py-2 text-sm font-semibold disabled:opacity-50">
         <RefreshCw className="h-4 w-4" /> Recalculer
       </button>}>
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {resultat?.poids_a_confirmer && (
         <ReferentielVide>Poids des critères proposés par défaut, à confirmer par le propriétaire (Paramètres, recommandation du dispatch). Le système recommande, le dispatcher décide.</ReferentielVide>
       )}

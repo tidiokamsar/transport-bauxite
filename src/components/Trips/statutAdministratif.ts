@@ -46,8 +46,8 @@ export interface ContexteAction {
 export const actionDePiece = (piece: string, c: ContexteAction): { libelle: string; lien: string } | null => {
   const fiche = c.ficheId ? `#/fiches/${c.ficheId}` : '#/mes-validations';
   switch (piece) {
-    case 'FR non validée': return { libelle: c.ficheId ? 'Ouvrir la FR' : 'Voir les fiches à valider', lien: fiche };
-    case 'FR saisie à valider': return { libelle: 'Contrôler la FR', lien: fiche };
+    case 'FR non validée': return { libelle: c.ficheId ? 'Ouvrir la fiche de rotation (FR)' : 'Voir les fiches à valider', lien: fiche };
+    case 'FR saisie à valider': return { libelle: 'Contrôler la fiche de rotation (FR)', lien: fiche };
     case 'Ticket CBG absent': return { libelle: 'Saisir le ticket (pesée CBG)', lien: '#/tickets-cbg' };
     case 'Distance non validée': return { libelle: 'Valider la distance', lien: '#/kilometrage' };
     case 'Tare non figée': return c.vehiculeId

@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { Puce } from '../ui/Panneau';
 import { GRAVITES, STATUTS_INCIDENT, TYPES_INCIDENT } from '../Hse/hse';
 import type { Voyage } from './types';
+import { TexteErreur } from '../ui/Etats';
 
 // Incidents d'un voyage (D-066) : declaration depuis la fiche du voyage,
 // pre-remplie (voyage, camion, chauffeur, site de chargement), par
@@ -63,7 +64,7 @@ export const IncidentVoyage = ({
         <h3 className="flex items-center gap-1.5 text-sm font-semibold text-texte-2"><ShieldAlert className="h-4 w-4" /> Incidents du voyage</h3>
         {peutEcrire && !saisie && <button onClick={ouvrir} className="rounded-lg bg-danger-doux px-3 py-1.5 text-xs font-semibold text-danger-texte hover:bg-danger-doux/70">Déclarer un incident</button>}
       </div>
-      {erreurLecture ? <p role="alert" className="rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">{erreurLecture}</p>
+      {erreurLecture ? <p role="alert" className="rounded-lg bg-danger-doux p-2 text-sm text-danger-texte"><TexteErreur>{erreurLecture}</TexteErreur></p>
         : incidents === null ? <p className="text-sm text-texte-3">Chargement…</p> : incidents.length === 0 ? (
         <p className="text-sm text-texte-3">Aucun incident déclaré sur ce voyage.</p>
       ) : (
@@ -86,7 +87,7 @@ export const IncidentVoyage = ({
             <label className="col-span-2 text-sm">Coût estimé (GNF)<input inputMode="numeric" value={c('cout')} onChange={(e) => poser('cout', e.target.value)} className={CHAMP} /></label>
             <label className="col-span-2 text-sm">Description *<textarea value={c('description')} onChange={(e) => poser('description', e.target.value)} rows={2} className={CHAMP} /></label>
           </div>
-          {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">{erreur}</p>}
+          {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-2 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
           <div className="flex justify-end gap-2">
             <button onClick={() => setSaisie(false)} className="rounded-lg px-4 py-2 text-sm font-medium text-texte-2 hover:bg-surface-2">Annuler</button>
             <button onClick={declarer} disabled={enCours || !c('description').trim() || !c('quand')} className="rounded-lg bg-danger px-4 py-2 text-sm font-bold text-white hover:bg-danger-survol disabled:opacity-50">Déclarer l'incident</button>

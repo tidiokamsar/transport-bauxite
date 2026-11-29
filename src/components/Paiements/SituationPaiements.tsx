@@ -3,6 +3,8 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { OrigineChiffre } from '../ui/InfoBulle';
+import { TexteErreur } from '../ui/Etats';
 
 // Situation des paiements fournisseurs sur une periode (D-125) : propositions,
 // executions, controle a posteriori et pieces rattachees, lues par
@@ -42,7 +44,7 @@ export const SituationPaiements = () => {
         <label>Du<input type="date" value={debut} onChange={(e) => setDebut(e.target.value)} className="ml-2 rounded-lg border border-bordure-forte px-2 py-1" /></label>
         <label>Au<input type="date" value={fin} onChange={(e) => setFin(e.target.value)} className="ml-2 rounded-lg border border-bordure-forte px-2 py-1" /></label>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {lignes === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
         : lignes.length === 0 ? <SansDonnees message="Aucun paiement sur la période" detail="Aucune proposition ni exécution enregistrée pour ces dates." />
           : (
@@ -67,7 +69,7 @@ export const SituationPaiements = () => {
               </table>
             </div>
           )}
-      <p className="mt-2 text-xs text-texte-3">Source : {lignes?.[0]?.source ?? 'paiements_fournisseur, factures_fournisseur, purchase_orders'}. Un paiement exécuté sans montant exécuté est marqué partiel, jamais complet.</p>
+      <p className="mt-2 text-xs text-texte-3"><OrigineChiffre source={lignes?.[0]?.source ?? 'paiements_fournisseur, factures_fournisseur, purchase_orders'} /> Un paiement exécuté sans montant exécuté est marqué partiel, jamais complet.</p>
     </Panneau>
   );
 };

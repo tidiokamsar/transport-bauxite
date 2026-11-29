@@ -77,9 +77,9 @@ test.describe('Périmètre site', () => {
     await ouvrir(page);
     await page.getByRole('button', { name: 'Paramètres' }).click();
     await page.getByRole('button', { name: 'Modifier' }).first().click();
-    await expect(page.getByText('Site d\'affectation (D-038)')).toBeVisible();
+    await expect(page.getByText('Site d\'affectation', { exact: true })).toBeVisible();
     await page.getByLabel('Compte global (lit tous les sites)').uncheck();
-    await page.getByLabel('Site d\'affectation (D-038) *').selectOption({ label: 'Mine Nimba' });
+    await page.getByLabel('Site d\'affectation *').selectOption({ label: 'Mine Nimba' });
     await page.getByRole('button', { name: 'Mettre à jour' }).click();
     await expect.poll(() => maj.length).toBe(1);
     expect(maj[0]).toEqual({ p_utilisateur: 'u1', p_site: 's1', p_motif: null });

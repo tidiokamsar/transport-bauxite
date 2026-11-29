@@ -4,6 +4,7 @@ import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { ListePieces } from '../ui/PiecesJointes';
 import { imageCachet } from './documents';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Registre des cachets autorises et delegations de signature (D-131),
 // reserve a l'administrateur. Chaque cachet est lie a un responsable
@@ -162,7 +163,7 @@ export const CachetsAdmin = () => {
         </div>
         <p className="mt-2 text-xs text-texte-3">Un cachet scanné n'est jamais utilisable librement : il est lié à un responsable, des types de documents et une période. Déposer l'image dans les pièces du cachet, puis l'associer.</p>
 
-        {erreur && <p role="alert" className="mt-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        {erreur && <p role="alert" className="mt-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
         {message && <p role="status" className="mt-3 rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
         {cachets === null ? <p role="status" className="mt-3 text-sm text-texte-3">Chargement…</p>

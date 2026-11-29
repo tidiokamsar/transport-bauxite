@@ -8,6 +8,7 @@ import { Panneau, ReferentielVide } from '../../ui/Panneau';
 import { ApercuFeuilles } from './ApercuFeuilles';
 import { imprimerFiche } from './socle';
 import { adresseCanonique } from '../../ui/routeur';
+import { TexteErreur } from '../../ui/Etats';
 
 // « Imprimer une fiche » commun aux fiches du moteur generique (D-170,
 // geste 1 du socle D-138), place dans le module proprietaire de la fiche :
@@ -97,7 +98,7 @@ export const ImpressionFiche = ({
         <p className="text-stone-500">{description}</p>
         <a href={adresseCanonique(`#/${vue}`)} className="text-sm font-medium text-stone-600 hover:underline">Retour au module</a>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
       {!peutEcrire && <p role="status" className="rounded-lg bg-stone-100 p-3 text-sm text-stone-600">Droit d'écriture sur ce module requis pour imprimer une fiche.</p>}
       {engin === 'obligatoire' && engins !== null && enginsSite.length === 0 && !erreur && (
         <ReferentielVide>Aucun engin enregistré sur ce site : l'enregistrer dans Véhicules et engins avant d'imprimer cette fiche.</ReferentielVide>

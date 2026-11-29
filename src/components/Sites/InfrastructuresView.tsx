@@ -9,6 +9,7 @@ import { CoucheZones, type ZoneCarte } from '../Carte/CoucheZones';
 import { COULEURS_DEFAUT, LIBELLES_TYPES_ZONE, pointsDe } from '../Carte/carte';
 import { TYPES_INFRASTRUCTURE, fermetureActive, type Fermeture } from './infrastructures';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Infrastructures de site et fermetures temporaires (D-047). Une fermeture
 // du site entier bloque les affectations du dispatch a la date du voyage
@@ -101,7 +102,7 @@ export const InfrastructuresView = () => {
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
     {actives.length > 0 && <div role="status" className="rounded-lg border border-danger-point/30 bg-danger-doux p-3 text-sm text-danger-texte">
       <b>{actives.length} fermeture(s) en cours :</b> {actives.map((f) => `${nomSite.get(f.site_id) ?? '?'}${f.infrastructure_id ? ` (${nomInfra.get(f.infrastructure_id) ?? '?'})` : ''} : ${f.motif}`).join(' ; ')}

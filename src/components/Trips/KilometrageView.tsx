@@ -17,6 +17,8 @@ import { FICHES_FLOTTE, VUE_KILOMETRAGE, routeImpressionFicheFlotte } from '../V
 import { ValeurVerite } from '../ui/Verite';
 import { veriteKilometrage } from '../ui/niveauxVerite';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { AideEcran } from '../ui/AideEcran';
+import { TexteErreur } from '../ui/Etats';
 
 // Kilometrage des voyages (D-043) : releves d'odometre saisis depuis les
 // fiches, distance mesuree, distance de reference, distance validee par une
@@ -158,7 +160,8 @@ const KilometrageVoyages = () => {
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-2xl font-black text-texte">Kilométrage des voyages</h2>
-        <p className="text-sm text-texte-3">Relevés d'odomètre, distance mesurée, distance de référence et distance validée. Aucune distance n'est estimée.</p></div>
+        <p className="text-sm text-texte-3">Relevés d'odomètre, distance mesurée, distance de référence et distance validée. Aucune distance n'est estimée.</p>
+        <AideEcran vue="kilometrage" className="mt-2" /></div>
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-xs text-texte-2">Du<input type="date" value={du} onChange={(e) => setDu(e.target.value)} className={CHAMP} /></label>
         <label className="text-xs text-texte-2">Au<input type="date" value={au} onChange={(e) => setAu(e.target.value)} className={CHAMP} /></label>
@@ -174,7 +177,7 @@ const KilometrageVoyages = () => {
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     <AvisLimite nombre={voyages?.length} limite={300} quoi="voyages de la période" />
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
     {livres.length > 0 && <p className="text-sm text-texte-2">{livres.length} voyage(s) livré(s) sur la période, dont <b>{aValider}</b> sans distance validée (kilomètres non contrôlables tant qu'ils restent sans validation).</p>}

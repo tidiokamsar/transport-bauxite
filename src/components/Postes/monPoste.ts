@@ -100,7 +100,7 @@ export const lignesObjectif = (objectifs: Objectif[]): { libelle: string; valeur
   const fmt = (n: number | null, u: string) => (n === null ? 'sans données' : `${n.toLocaleString('fr-FR')} ${u}`);
   return [
     { libelle: 'Tonnes : objectif', valeur: fmt(somme('tonnes_cible'), 't') },
-    { libelle: 'Tonnes : livré (provisoire D-223)', valeur: fmt(somme('tonnes_livrees'), 't') },
+    { libelle: 'Tonnes : livré (provisoire)', valeur: fmt(somme('tonnes_livrees'), 't') },
     { libelle: 'Voyages : objectif', valeur: fmt(somme('voyages_cible'), 'voyage(s)') },
     { libelle: 'Voyages : livrés', valeur: fmt(somme('voyages_livres'), 'voyage(s)') },
   ];

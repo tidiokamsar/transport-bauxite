@@ -17,6 +17,7 @@ import {
   libelleFacture, montant, statutLigne, type ActionFacture, type Facture,
 } from './facturation';
 import { BadgeVerite } from '../ui/Verite';
+import { TexteErreur } from '../ui/Etats';
 
 // Fiche d'une facture ou d'un avoir (D-029, D-090) : montants et lignes,
 // chaine de preuve (contrat -> reconciliation -> voyages facturables ->
@@ -178,7 +179,7 @@ export const DetailFacture = ({ id }: { id: string }) => {
                     { libelle: 'Décision', valeur: (l) => (l.decision ? <span><Puce teinte={STATUTS_LIGNE.facturable.teinte}>Décidée</Puce> {l.motif_decision}</span>
                       : l.anomalies.length ? l.anomalies.map((a) => ANOMALIES[a]?.libelle ?? a).join(' ; ') : '—') },
                   ]} />
-                {tickets.erreur && <p role="alert" className="mt-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{tickets.erreur}</p>}
+                {tickets.erreur && <p role="alert" className="mt-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{tickets.erreur}</TexteErreur></p>}
               </div>
             )}
             <Relation titre="Encaissements" lignes={encaissements.lignes} erreur={encaissements.erreur} cle={(e) => e.id} vide="Aucun encaissement"

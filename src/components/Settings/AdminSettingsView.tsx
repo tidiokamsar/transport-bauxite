@@ -230,7 +230,7 @@ const PageOrganisations = () => {
     <div className="rounded-2xl border border-bordure bg-surface p-6">
       <h2 className="mb-1 text-lg font-semibold text-texte">Organisations</h2>
       <p className="mb-4 text-sm text-texte-2">
-        Référentiel des organisations (D-038) : chaque site s'y rattache ; la création est réservée à l'administrateur.
+        Référentiel des organisations : chaque site s'y rattache ; la création est réservée à l'administrateur.
       </p>
       <MessageErreur className="mb-3">{erreur}</MessageErreur>
       <div className="mb-4 flex gap-2">

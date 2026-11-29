@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FileDown } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { TexteErreur } from '../ui/Etats';
 
 // PDF du document produit COTE SERVEUR (D-177) : la fonction Edge
 // document-pdf compose le PDF depuis les donnees figees en base, le depose
@@ -102,7 +103,7 @@ export const PdfDocument = ({ documentId, statut, auto = false }: {
   return (
     <div className="space-y-2 rounded-lg border border-stone-200 bg-white p-3 text-sm">
       <p className="font-semibold">PDF du document (produit par le serveur)</p>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-2 text-xs text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-2 text-xs text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
       {!charge ? <p className="text-xs text-stone-500">Chargement…</p> : archive ? (
         <div className="flex flex-wrap items-center gap-2">
           <button onClick={telecharger} className="flex items-center gap-1 rounded-lg bg-green-700 px-3 py-1.5 text-xs font-semibold text-white">

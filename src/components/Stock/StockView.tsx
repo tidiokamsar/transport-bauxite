@@ -28,6 +28,7 @@ import { MentionFiche } from '../Fiches/socle/RenvoiFiche';
 import { EtiquettesStock } from './EtiquettesStock';
 import { BoutonScanner } from '../Scan/Scanner';
 import { routeEtiquettesArticles } from '../Scan/codesScan';
+import { TexteErreur } from '../ui/Etats';
 
 // Registre des stocks magasin (D-044, D-067) au standard des pages (D-090) :
 // listes des articles, mouvements, reservations et depots (onglets), lots et
@@ -289,7 +290,7 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
           {actions}
         </div>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {onglets}
       {onglet === 'lots' && <AvisLimite nombre={lotsMouvements.length} quoi="lignes de lots" />}
       {onglet === 'lots'

@@ -10,6 +10,8 @@ import {
 } from './cycles';
 import { BadgeVerite, Verite } from '../ui/Verite';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { OrigineChiffre } from '../ui/InfoBulle';
+import { TexteErreur } from '../ui/Etats';
 
 // Cycles et files d'attente (lot 12, D-162, CDC directeur 5.8) : indicateurs
 // calcules cote serveur (`indicateurs_cycles`) a partir des phases
@@ -107,10 +109,10 @@ export const CyclesView = () => {
           </button>
         </div>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {masquees && (
         <p role="note" className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">
-          Vos droits ne couvrent pas les positions GPS (D-151) : les heures observées par GPS et les durées qui en dépendent sont masquées dans le détail des rotations ; les indicateurs agrégés restent affichés.
+          Vos droits ne couvrent pas les positions GPS : les heures observées par GPS et les durées qui en dépendent sont masquées dans le détail des rotations ; les indicateurs agrégés restent affichés.
         </p>
       )}
 
@@ -165,7 +167,7 @@ export const CyclesView = () => {
               {catalogue.map((c) => (
                 <div key={c.indicateur}>
                   <dt className="font-semibold text-texte">{c.indicateur_libelle} ({c.unite})</dt>
-                  <dd className="text-xs text-texte-3">{c.definition}. Formule : {c.formule}. Source : {c.source}.</dd>
+                  <dd className="text-xs text-texte-3">{c.definition}. Formule : {c.formule}. <OrigineChiffre source={c.source} /></dd>
                 </div>
               ))}
             </dl>

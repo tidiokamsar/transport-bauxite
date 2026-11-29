@@ -287,7 +287,7 @@ export const PageCompte = ({ id }: { id?: string }) => {
           </select>
         </ChampPage>
         <div>
-          <ChampPage libelle={`Site d'affectation (D-038)${saisie.global ? '' : ' *'}`} erreur={erreurSites || null}>
+          <ChampPage libelle={`Site d'affectation${saisie.global ? '' : ' *'}`} erreur={erreurSites || null}>
             <select value={saisie.global ? '' : saisie.site} disabled={saisie.global} onChange={(e) => maj({ site: e.target.value })} className={`${CHAMP_FENETRE} disabled:bg-surface-2`}>
               <option value="">{saisie.global ? 'Tous les sites (compte global)' : 'Choisir un site'}</option>
               {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -320,7 +320,7 @@ export const PageCompte = ({ id }: { id?: string }) => {
         <fieldset className="min-w-0 rounded-2xl border border-bordure bg-surface p-4 shadow-carte sm:p-5">
           <legend className="px-1 font-bold text-texte">Droits d'accès aux modules</legend>
           <p className="mb-2 text-xs text-texte-3">
-            Les droits du rôle s'appliquent par défaut ; une attribution spécifique prime sur lui (D-036).
+            Les droits du rôle s'appliquent par défaut ; une attribution spécifique prime sur lui.
             Chaque changement est journalisé par le serveur avec son motif.
           </p>
           <div className="max-h-96 divide-y divide-bordure overflow-y-auto rounded-lg border border-bordure">

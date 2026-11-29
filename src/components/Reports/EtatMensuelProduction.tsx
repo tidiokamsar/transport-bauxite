@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { naviguer, poserAnnonce, routeDetail } from '../ui/routeur';
 import { libelleRole, STATUTS_DOCUMENT, type StatutDocument } from '../Documents/documents';
+import { TexteErreur } from '../ui/Etats';
 
 // Etat mensuel de production (D-146) : document officiel genere par le
 // serveur depuis les donnees VALIDEES d'un site sur un mois civil
@@ -103,7 +104,7 @@ export const EtatMensuelProduction = () => {
             {generable && <button onClick={generer} disabled={enCours} className="flex items-center gap-2 rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"><FilePlus2 className="h-4 w-4" /> Générer</button>}
           </div>
         </div>
-        {erreur && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+        {erreur && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
       </Panneau>
 
       {apercu && (

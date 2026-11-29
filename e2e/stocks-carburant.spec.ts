@@ -85,7 +85,7 @@ test.describe('Registre carburant', () => {
     // Ancienne adresse de la saisie directe : renvoi vers la fiche, sans formulaire.
     await page.goto('/#/fuel-stocks/nouveau?objet=reception&stockage=s1');
     await expect(page.getByRole('form', { name: 'Réception d\'une livraison CBG' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Imprimer une fiche FCL' })).toHaveAttribute('href', '/carburant/cuves/fiche/imprimer?type=FCL&cuve=s1');
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche de réception CBG (FCL)' })).toHaveAttribute('href', '/carburant/cuves/fiche/imprimer?type=FCL&cuve=s1');
     await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', '/carburant/cuves/fiche/saisir');
     expect(receptions).toHaveLength(0);
   });

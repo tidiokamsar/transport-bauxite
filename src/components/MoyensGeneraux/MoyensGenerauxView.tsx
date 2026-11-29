@@ -10,6 +10,7 @@ import {
   type ActionBien, type CategorieBien, type Ecart, type EtatPhysique, type StatutBien,
 } from './moyensGeneraux';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Moyens generaux et patrimoine (D-060) : registre des biens, cycle par
 // journal (fonctions serveur), annulation motivee de la derniere operation,
@@ -229,7 +230,7 @@ export const MoyensGenerauxView = () => {
       {(['registre', 'inventaires'] as const).map((o) => <button key={o} role="tab" aria-selected={onglet === o} onClick={() => { setOnglet(o); setSaisie(null); setAction(null); }}
         className={`rounded-lg px-3 py-2 text-sm font-semibold ${onglet === o ? 'bg-texte text-surface' : 'border border-bordure bg-surface'}`}>{o === 'registre' ? 'Registre' : 'Inventaires physiques'}</button>)}
     </div>
-    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
     {saisie === 'bien' && <Panneau titre="Nouveau bien (entrée au registre)">

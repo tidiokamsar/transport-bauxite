@@ -102,7 +102,7 @@ const ListeChauffeurs = () => {
       {erreurNotes && <p className="col-span-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte lg:col-span-4">{erreurNotes}</p>}
       {notes && chauffeurs && noteExigee !== false && (() => {
         const sans = liste.filter((d) => d.status === 'active' && etatNoteDe(d) !== 'signee').length;
-        return sans > 0 && <p className="col-span-2 rounded-lg bg-action-doux p-2 text-sm text-action-doux-texte lg:col-span-4">{sans} chauffeur(s) actif(s) sans note de géolocalisation valide : ouverture de service sur tablette impossible (D-151). Filtre « Note géolocalisation ».</p>;
+        return sans > 0 && <p className="col-span-2 rounded-lg bg-action-doux p-2 text-sm text-action-doux-texte lg:col-span-4">{sans} chauffeur(s) actif(s) sans note de géolocalisation valide : ouverture de service sur tablette impossible. Filtre « Note géolocalisation ».</p>;
       })()}
     </section>
   );

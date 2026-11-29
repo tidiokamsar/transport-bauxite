@@ -107,7 +107,7 @@ export const EditeurLicencesView = () => {
       <div>
         <h1 className="text-xl font-bold">Publisher Center — Licences</h1>
         <p className="text-sm text-texte-2">
-          Licences signees (HMAC) : la cle reste dans le coffre serveur ; toute ligne modifiee hors des fonctions officielles sort « signature_invalide » a la verification.
+          Licences signees (HMAC) : la clé reste dans le coffre du système ; toute ligne modifiée hors des opérations officielles ressort « signature invalide » à la vérification.
         </p>
       </div>
 

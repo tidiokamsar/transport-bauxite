@@ -148,7 +148,7 @@ export const DetailOrdre = ({ id }: { id: string }) => {
                 { libelle: 'Nature', valeur: (l) => (l.cle === 'engin' ? 'Engin entretenu' : 'Site de l\'ordre') },
               ]} />
             <Relation titre="Pièces imputées (registre des stocks)" lignes={pieces.lignes} erreur={pieces.erreur} cle={(p) => p.mouvement_id}
-              vide="Aucune pièce imputée : les sorties de pièces se saisissent par la fiche FST du magasin (numéro de l'ordre sur la ligne) : Imprimer, puis Saisir une fiche dans Stocks."
+              vide="Aucune pièce imputée : les sorties de pièces se saisissent par la fiche de sortie de stock (FST) du magasin (numéro de l'ordre sur la ligne) : Imprimer, puis Saisir une fiche dans Stocks."
               colonnes={[
                 { libelle: 'Mouvement', valeur: (p) => <span className={`font-mono text-xs ${p.annule ? 'line-through text-texte-3' : ''}`}>{p.numero}</span> },
                 { libelle: 'Date', valeur: (p) => new Date(p.date_mouvement).toLocaleString('fr-FR') },

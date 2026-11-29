@@ -21,6 +21,7 @@ import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
 import { MentionFiche, RenvoiFiche } from '../Fiches/socle/RenvoiFiche';
 import { ImpressionFicheCuve } from './ImpressionFicheCuve';
 import { FICHES_CUVE, TEXTE_FICHES_CUVE, routeImpressionFicheCuve, routeSaisieFicheCuve, type CodeFicheCuve } from './fichesCuve';
+import { AideEcran } from '../ui/AideEcran';
 
 // Registre des mouvements de carburant (D-041) au standard des pages
 // (D-090) : le stock est la somme des mouvements valides. Toute saisie
@@ -56,7 +57,7 @@ export const StocksCarburantView = () => {
     if (renvoi) {
       return (
         <RenvoiFiche titre={renvoi.titre} texte={TEXTE_FICHES_CUVE}
-          imprimer={{ libelle: `Imprimer une fiche ${renvoi.code}`, vers: routeImpressionFicheCuve(renvoi.code, route.requete.stockage) }}
+          imprimer={{ libelle: FICHES_CUVE[renvoi.code].titre, vers: routeImpressionFicheCuve(renvoi.code, route.requete.stockage) }}
           saisir={routeSaisieFicheCuve()} retour={{ libelle: 'Réceptions, cuves et inventaires', vers: adresseCanonique(`#/${VUE_STOCKS}`) }} />
       );
     }
@@ -166,6 +167,7 @@ const ListeStockages = () => {
         vue={VUE_STOCKS}
         titre="Réceptions, cuves et inventaires"
         sousTitre="Stock calculé depuis les mouvements validés. Aucun solde ne se saisit ni ne se modifie."
+        aide={<AideEcran vue="fuel-stocks" />}
         lignes={stocks}
         erreur={erreur}
         colonnes={colonnes}

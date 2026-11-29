@@ -305,7 +305,7 @@ const FormulaireTarifDirect = ({ contrat, versionId, tarif }: { contrat: Contrat
       <Champ libelle="Libellé *" large><input value={f.libelle} onChange={(e) => setF({ ...f, libelle: e.target.value })} className={CHAMP} /></Champ>
       <Champ libelle="Unité *"><Choix valeur={f.unite} options={UNITES_TARIF} onChange={(unite) => setF({ ...f, unite })} /></Champ>
       <Champ libelle="Prix unitaire *"><input inputMode="decimal" value={f.prix} onChange={(e) => setF({ ...f, prix: e.target.value })} className={CHAMP} /></Champ>
-      <Champ libelle="Engin (tarif propre à cet engin, D-033)">
+      <Champ libelle="Engin (tarif propre à cet engin)">
         <select value={f.engin} onChange={(e) => setF({ ...f, engin: e.target.value })} className={CHAMP}>
           <option value="">Tous (catégorie ou tarif unique)</option>
           {engins.map((e) => <option key={e.id} value={e.id}>{e.registration}</option>)}
@@ -313,7 +313,7 @@ const FormulaireTarifDirect = ({ contrat, versionId, tarif }: { contrat: Contrat
       </Champ>
       <Champ libelle="Catégorie de matériel"><input value={f.categorie} onChange={(e) => setF({ ...f, categorie: e.target.value })} placeholder="Semi-remorque, chargeuse..." className={CHAMP} /></Champ>
       <Champ libelle="Conditions"><input value={f.conditions} onChange={(e) => setF({ ...f, conditions: e.target.value })} className={CHAMP} /></Champ>
-      {f.unite === 'km' && <Champ libelle="Retour à vide facturable (D-043)">
+      {f.unite === 'km' && <Champ libelle="Retour à vide facturable">
         <select value={f.retourVide} onChange={(e) => setF({ ...f, retourVide: e.target.value })} className={CHAMP}>
           <option value="">À confirmer (kilomètres non contrôlés)</option>
           <option value="true">Oui : trajet chargé et retour à vide</option>

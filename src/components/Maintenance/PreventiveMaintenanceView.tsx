@@ -135,7 +135,7 @@ const ListePlannings = () => {
       synthese={(
         <p role="note" className="flex gap-2 rounded-lg border border-attention-point/30 bg-attention-doux p-3 text-sm text-attention-texte">
           <Info className="mt-0.5 h-4 w-4 flex-shrink-0" />
-          <span>Les engins loués à Neemba sont entretenus par le loueur (D-022, D-025) : leur maintenance se suit dans Immobilisations et Interventions Neemba.
+          <span>Les engins loués à Neemba sont entretenus par le loueur : leur maintenance se suit dans Immobilisations et Interventions Neemba.
             Ce planning ne concerne que les engins entretenus par KOGON. SIGTB ne connaît pas la propriété des engins : un engin est signalé « au contrat de location » seulement si le dossier contractuel le rattache à un tarif de location.</span>
         </p>
       )}

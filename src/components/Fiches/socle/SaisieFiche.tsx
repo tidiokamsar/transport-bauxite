@@ -13,6 +13,7 @@ import {
 import { adresseCanonique } from '../../ui/routeur';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../../ui/tableau';
 import { BoutonScanner, type Trouve } from '../../Scan/Scanner';
+import { TexteErreur } from '../../ui/Etats';
 import {
   LIBELLE_UNITE, etatCompteur, messageCompteurManquant, placerEngin, rangsSansCompteur, uniteCompteur, type UniteCompteur,
 } from '../../Fuel/compteurCarburant';
@@ -371,7 +372,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
         </label>
         <button type="submit" className="rounded-lg bg-action-survol px-4 py-2 text-sm font-semibold text-action-texte">Ouvrir</button>
       </form>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
       {feuille && f && (

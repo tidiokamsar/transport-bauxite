@@ -5,6 +5,7 @@ import { ListePieces } from '../ui/PiecesJointes';
 import { PdfDocument } from './PdfDocument';
 import { estSignable, pieceHorsRetour, PREUVES, type StatutDocument } from './documents';
 import { PreuveEtape } from './PreuveEtape';
+import { TexteErreur } from '../ui/Etats';
 
 // Actions sur un document (D-131, repris par D-137 ; extrait au deuxieme
 // usage, D-146) : visa ou signature, refus ou renvoi motive, retour du papier
@@ -94,7 +95,7 @@ export const ActionsDocument = ({ doc, peutEcrire, onFait, onCopie }: {
 
   return (
     <div className="space-y-3 rounded-lg bg-surface-2 p-3 text-sm">
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {estSignable(doc.statut) && (
         <div className="space-y-2">
           <p className="font-semibold">Visa / signature</p>

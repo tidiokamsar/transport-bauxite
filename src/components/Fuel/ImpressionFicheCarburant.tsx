@@ -9,6 +9,7 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { Panneau, ReferentielVide } from '../ui/Panneau';
 import { VUE_PLEINS } from './carburant';
 import { adresseCanonique } from '../ui/routeur';
+import { TexteErreur } from '../ui/Etats';
 
 // « Imprimer une fiche de distribution » (D-140, geste 1 du socle D-138) :
 // une feuille FC numerotee par cuve et par poste, preremplie (cuve, site,
@@ -67,7 +68,7 @@ export const ImpressionFicheCarburant = ({ cuveInitiale = '' }: { cuveInitiale?:
         <p className="text-stone-500">Une feuille numérotée par cuve et par poste. Le pompiste y note chaque plein, chaque bénéficiaire signe sa ligne, le chef de poste vise.</p>
         <a href={adresseCanonique(`#/${VUE_PLEINS}`)} className="text-sm font-medium text-stone-600 hover:underline">Retour à la distribution aux engins</a>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
       {!peutEcrire && <p role="status" className="rounded-lg bg-stone-100 p-3 text-sm text-stone-600">Droit d'écriture sur le carburant requis pour imprimer une fiche.</p>}
       {cuves !== null && cuves.length === 0 && !erreur && (
         <ReferentielVide>Aucune cuve active sur ce site : déclarer la cuve dans « Réceptions, cuves et inventaires » avant d'imprimer une fiche.</ReferentielVide>

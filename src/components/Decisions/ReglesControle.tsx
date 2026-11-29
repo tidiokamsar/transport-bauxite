@@ -94,7 +94,7 @@ const ListeRegles = () => {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-black text-texte">Règles et notifications du centre de contrôle</h1>
-          <p className="mt-1 text-sm text-texte-2">Délais, escalade, clôture et courriel par priorité : décisions du propriétaire du 2026-11-22 (D-161).
+          <p className="mt-1 text-sm text-texte-2">Délais, escalade, clôture et courriel par priorité : décisions du propriétaire du 2026-11-22.
             Chaque enregistrement est journalisé ; une règle ne se supprime pas, elle se désactive avec un motif.</p>
         </div>
         <div className="flex gap-2">
@@ -133,7 +133,7 @@ const ListeRegles = () => {
             ? <a href={routeRegles(ACTIONS_REGLES.desactiver, r.code)} className="text-sm text-danger-texte underline">Désactiver</a> : '—') },
         ]} />
 
-      <Panneau titre="Plancher par priorité (D-161)">
+      <Panneau titre="Plancher par priorité">
         {priorites.length === 0 ? <SansDonnees message="Réglage par priorité indisponible" /> : (
           <ul className="divide-y divide-bordure text-sm">{[...priorites].sort((a, b) => Object.keys(PRIORITES_CENTRE).indexOf(a.priorite) - Object.keys(PRIORITES_CENTRE).indexOf(b.priorite)).map((p) => (
             <li key={p.priorite} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -193,7 +193,7 @@ const FormulaireRegle = ({ code }: { code: string | null }) => {
   return (
     <PageFormulaire vue={VUE_CENTRE} module={MODULE} id="regles" reference={REFERENCE}
       titre={creation ? 'Nouvelle règle du centre de contrôle' : `Modifier la règle ${existante?.libelle ?? code}`}
-      description="Enregistrée par la fonction serveur enregistrer_regle_controle (administrateur), journalisée ; l'enregistrement confirme la règle."
+      description="Enregistrée par le système (administrateur seulement), gardée dans l'historique ; l'enregistrement confirme la règle."
       modifie={modifie} erreurs={erreurs} chargement={!creation && regles === null && !erreur} erreurChargement={erreurChargement || undefined}
       libelleSoumettre="Enregistrer la règle"
       onSoumettre={async () => {
@@ -206,7 +206,7 @@ const FormulaireRegle = ({ code }: { code: string | null }) => {
         </ChampPage>
         <ChampPage libelle="Libellé"><input {...champ('libelle')} /></ChampPage>
         <ChampPage libelle="Origine">
-          <select {...champ('origine')}><option value="evenement">Événement terrain</option><option value="alerte">Alerte (règle D-068)</option></select>
+          <select {...champ('origine')}><option value="evenement">Événement terrain</option><option value="alerte">Alerte calculée</option></select>
         </ChampPage>
         <ChampPage libelle="Type" aide="Type d'événement opérationnel, ou code de la règle d'alerte."><input {...champ('type_evenement')} /></ChampPage>
         <ChampPage libelle="Source" aide="Vide = toute source (chauffeur, gps, georeperage...)."><input {...champ('source')} /></ChampPage>
@@ -229,7 +229,7 @@ const FormulaireRegle = ({ code }: { code: string | null }) => {
         <div className="flex flex-col gap-2 sm:col-span-2">
           {coche('validation_requise', 'Validation requise avant clôture')}
           {coche('separation_resolution_validation', 'Validation par une autre personne que celle qui résout')}
-          <p className="text-xs text-texte-3">Critique et élevée : validation par un tiers exigée quoi qu'il soit coché ici (D-161).</p>
+          <p className="text-xs text-texte-3">Critique et élevée : validation par un tiers exigée quoi qu'il soit coché ici.</p>
         </div>
       </SectionFormulaire>
     </PageFormulaire>

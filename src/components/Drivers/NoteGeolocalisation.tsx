@@ -75,7 +75,7 @@ export const NoteGeolocalisation = ({ chauffeurId, peutModifier }: { chauffeurId
     <div className="space-y-4 text-sm">
       <div className="flex flex-wrap gap-2">
         {notes === null ? <span className="text-texte-3">Chargement…</span>
-          : !active && exigee === false ? <Puce teinte="gris">Aucune note enregistrée (facultative : la tablette ne l'exige pas, D-212)</Puce>
+          : !active && exigee === false ? <Puce teinte="gris">Aucune note enregistrée (facultative : la tablette ne l'exige pas)</Puce>
           : !active ? <Puce teinte="orange">Aucune note signée : ouverture de service sur tablette impossible</Puce>
             : valide === false ? <Puce teinte="orange">Note périmée (version {active.version_note}{version ? `, en vigueur : ${version}` : ''}) : ouverture de service impossible</Puce>
               : <Puce teinte="vert">Note signée le {jour(active.signee_le)}, version {active.version_note}</Puce>}

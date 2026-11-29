@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { naviguer, poserAnnonce, routeDetail } from '../ui/routeur';
 import { libelleRole, STATUTS_DOCUMENT, type StatutDocument } from './documents';
+import { TexteErreur } from '../ui/Etats';
 
 // Point d'entree d'un document officiel de periode (D-175) : rapport
 // journalier de production (un site, un jour) et etat contradictoire Neemba
@@ -81,7 +82,7 @@ export const DocumentOfficielPeriode = ({ modele, titre, description, unJour, si
               : <p className="text-xs text-stone-500">Génération réservée à un compte ayant l'écriture sur le module.</p>}
           </div>
         </div>
-        {erreur && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+        {erreur && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
       </Panneau>
 
       <Panneau titre="Documents émis">

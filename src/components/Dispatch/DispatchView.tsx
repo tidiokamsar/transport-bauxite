@@ -32,6 +32,8 @@ import { JournalDispatch, type DecisionDispatch, type SuspensionDispatch } from 
 import { ImpressionFichesPoste } from './ImpressionFichesPoste';
 import { SANCTIONS_CONDUITE, SELECTION_SANCTIONS_CONDUITE, sanctionsConduiteParChauffeur, type SanctionConduite } from '../Drivers/infractions';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { AideEcran } from '../ui/AideEcran';
+import { TexteErreur } from '../ui/Etats';
 
 // Dispatch Control Center (D-087, etend D-024 et D-066). Le systeme
 // recommande selon des regles fixes et affichees ; le dispatcher accepte,
@@ -419,6 +421,7 @@ export const DispatchView = () => {
         <div>
           <h2 className="text-2xl font-black text-texte">Dispatch</h2>
           <p className="text-texte-3">Centre de contrôle : le système recommande, le dispatcher décide ; chaque décision est historisée</p>
+          <AideEcran vue="dispatch" className="mt-2" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
@@ -437,7 +440,7 @@ export const DispatchView = () => {
       {aucunSite && <ReferentielVide>{SANS_SITE} Le dispatch prépare ensuite les voyages de ce site.</ReferentielVide>}
       {aucunShift && <ReferentielVide>{SANS_SHIFT} <LienVue vue="shifts">Ouvrir la gestion des shifts</LienVue></ReferentielVide>}
       {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
-      {erreurSanctions && <p role="alert" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{erreurSanctions}</p>}
+      {erreurSanctions && <p role="alert" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte"><TexteErreur>{erreurSanctions}</TexteErreur></p>}
 
       {pret && <TableauDeBordDispatch date={date} site={site} shift={shift} actualisation={actualisation}
         onFiltre={(v) => { setVue(v); setOnglet('voyages'); }} />}

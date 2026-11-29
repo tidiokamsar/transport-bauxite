@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { EVENEMENTS_CONNEXION, libelleEvenement } from './organisation';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Journal de connexion (D-064) : lecture de ce que GoTrue a ecrit dans
 // auth.audit_log_entries, par la vue v_journal_connexions reservee a
@@ -50,7 +51,7 @@ export const JournalConnexions = () => {
   return (
     <div className="space-y-6">
       <Panneau titre="Journal de connexion">
-        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <label className="text-sm">Du<input aria-label="Journal du" type="date" value={du} onChange={(e) => setDu(e.target.value)} className={`ml-2 ${CHAMP}`} /></label>
           <label className="text-sm">Au<input aria-label="Journal au" type="date" value={au} onChange={(e) => setAu(e.target.value)} className={`ml-2 ${CHAMP}`} /></label>

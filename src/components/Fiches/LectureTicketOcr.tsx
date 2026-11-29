@@ -11,6 +11,7 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { ChampPage } from '../ui/PageFormulaire';
 import { Puce, SansDonnees } from '../ui/Panneau';
 import { dateHeure, type VoyageRef } from './peseeContexte';
+import { TexteErreur } from '../ui/Etats';
 
 // Lecture d'un ticket CBG par photo (D-243) : l'OCR propose, la personne
 // confirme. Etapes : voyage, gabarit, photo ; lecture dans le navigateur ;
@@ -171,7 +172,7 @@ export const LectureTicketOcr = ({ voyages, engins, peutEcrire, voyageInitial }:
 
   return <div className="space-y-4">
     <p role="note" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">
-      L'OCR propose, vous confirmez : aucune valeur lue n'est enregistrée comme réelle sans votre confirmation. Les gabarits ne sont pas encore calibrés sur de vrais tickets CBG (D-243) : vérifiez chaque champ sur la photo.
+      L'OCR propose, vous confirmez : aucune valeur lue n'est enregistrée comme réelle sans votre confirmation. Les gabarits ne sont pas encore calibrés sur de vrais tickets CBG : vérifiez chaque champ sur la photo.
     </p>
     <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
       <ChampPage libelle="Voyage *">
@@ -199,7 +200,7 @@ export const LectureTicketOcr = ({ voyages, engins, peutEcrire, voyageInitial }:
       </button>
       {etape && <span role="status" className="text-sm text-texte-3">{etape}</span>}
     </div>
-    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

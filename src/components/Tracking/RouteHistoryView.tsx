@@ -8,6 +8,7 @@ import { COULEURS_DEFAUT, formaterDuree, formaterHeure, urlTuiles, LIBELLES_QUAL
 import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { Verite } from '../ui/Verite';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Historique des trajets (D-158, lot 6) : segments reconstitues par le
 // serveur (trajets_camion, trajet_positions, arrets_camion) sur les seules
@@ -122,7 +123,7 @@ export const RouteHistoryView = () => {
           </div>
         </div>
       </Panneau>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
 
       {points === null ? <SansDonnees message="Choisissez un camion et une période" /> : points.length === 0 ? (
         <SansDonnees message="Sans données" detail="Aucune position qualifiée sur la période, ou positions non visibles pour votre rôle (D-151)." />

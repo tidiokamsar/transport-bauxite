@@ -12,6 +12,7 @@ import type { Reconciliation } from './reconciliation';
 import { DetailReconciliation } from './DetailReconciliation';
 import { FormulaireReconciliation } from './FormulaireReconciliation';
 import { ActionReconciliation } from './ActionReconciliation';
+import { AideEcran } from '../ui/AideEcran';
 
 // Reconciliation mensuelle (phase 3, D-029) au standard des pages (D-090) :
 // liste, ouverture en pleine page, fiche (lignes, chaine de preuve,
@@ -72,6 +73,7 @@ const ListeReconciliations = () => {
       vue={VUE_RECONCILIATION}
       titre="Réconciliation mensuelle"
       sousTitre="Relevés de terrain rapprochés des tonnages facturables, avant la facture"
+      aide={<AideEcran vue="reconciliation" />}
       lignes={liste}
       erreur={erreur}
       colonnes={colonnes}

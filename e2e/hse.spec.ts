@@ -33,8 +33,8 @@ test.describe('HSE', () => {
     await page.route('**/rest/v1/rpc/enregistrer_controle_depart', (route) => { appels.push(route.request().postDataJSON()); return repondre(route, 'ok'); });
     await ouvrir(page, 'Contrôles avant départ');
     await expect(page.getByRole('button', { name: 'Contrôle', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('note').filter({ hasText: 'se saisissent par la fiche FAV' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Imprimer une fiche FAV' })).toHaveAttribute('href', '/flotte/engins/fiche/imprimer?code=FAV');
+    await expect(page.getByRole('note').filter({ hasText: 'se saisissent par la fiche de contrôle avant utilisation (FAV)' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche de contrôle avant utilisation (FAV)' })).toHaveAttribute('href', '/flotte/engins/fiche/imprimer?code=FAV');
     await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', '/flotte/engins/fiche/saisir');
     await expect(page.getByText('Fiche FAV-261122-001')).toBeVisible();
     await expect(page.getByText('1. Freins')).toBeVisible();

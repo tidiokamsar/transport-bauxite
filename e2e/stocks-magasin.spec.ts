@@ -38,7 +38,7 @@ test.describe('Stocks magasin', () => {
     await expect(page.getByRole('note').filter({ hasText: 'se saisissent par les fiches FRE, FST, FTR, FRS et FINV' })).toBeVisible();
     await page.goto('/#/stock/nouveau?objet=exit');
     await expect(page.getByRole('form', { name: 'Sortie de stock' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Imprimer une fiche FST' })).toHaveAttribute('href', /fiche\/imprimer\?type=sortie_magasin/);
+    await expect(page.getByRole('link', { name: 'Imprimer une fiche de sortie de stock (FST)' })).toHaveAttribute('href', /fiche\/imprimer\?type=sortie_magasin/);
     expect(appels).toHaveLength(0);
 
     // Annulation : fiche du mouvement, puis page d'action avec motif obligatoire.

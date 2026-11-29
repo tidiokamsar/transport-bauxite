@@ -50,7 +50,7 @@ test.describe('Saisie des sites (D-079)', () => {
     await page.getByRole('button', { name: 'Fiche Mine Nimba' }).click();
     await page.getByRole('link', { name: 'Modifier' }).click();
     const f = page.getByRole('form', { name: 'Modifier le site' });
-    await expect(f.getByLabel('Organisation (D-038)')).toHaveValue('o1');
+    await expect(f.getByLabel('Organisation', { exact: true })).toHaveValue('o1');
     await expect(f.getByLabel('Responsable du site (compte actif)')).toHaveValue('u2');
     await f.getByLabel('Ville *').fill('Lola');
     // Motif exige pour modifier un site enregistre (lot T2).
@@ -144,7 +144,7 @@ test.describe('Comptes (D-079)', () => {
     await expect(page.getByRole('alert')).toContainText('Compte global : motif obligatoire');
     await page.getByLabel('Compte global (lit tous les sites)').uncheck();
 
-    await page.getByLabel("Site d'affectation (D-038) *").selectOption({ label: 'Mine Nimba' });
+    await page.getByLabel("Site d'affectation *").selectOption({ label: 'Mine Nimba' });
     await page.getByRole('button', { name: 'Créer' }).click();
     await expect.poll(() => envois.length).toBe(1);
     expect(envois[0]).toMatchObject({ action: 'creer', email: 'awa@exemple.invalid', site_id: 's1', global: false, motif_global: null });

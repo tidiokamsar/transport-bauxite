@@ -12,6 +12,7 @@ import { STATUTS_CONSULTATION } from './fournisseurs';
 import { COLONNES_CONSULTATION, LIENS_RUBRIQUES, type Consultation } from './donnees';
 import { MODULE_FOURNISSEURS, VUE_FOURNISSEURS, routeConsultation, routeConsultations, routeNouvelleConsultation, routeReferentiels } from './routes';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Liste des consultations de prix (D-059, D-090). La vue du menu est
 // celle des fournisseurs : la liste vit a l'adresse #/suppliers/consultations
@@ -80,7 +81,7 @@ export const ListeConsultations = () => {
           )}
         </div>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       <Panneau titre={lignes ? `${resultat.length} consultation${resultat.length > 1 ? 's' : ''}${q || statut ? ` sur ${lignes.length}` : ''}` : undefined}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <div className="relative min-w-[220px] flex-1">

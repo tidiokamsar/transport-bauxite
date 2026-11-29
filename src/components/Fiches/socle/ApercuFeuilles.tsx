@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Printer, X } from 'lucide-react';
 import { FeuilleFiche } from './FeuilleFiche';
 import { lireFeuille, type Feuille } from './socle';
+import { TexteErreur } from '../../ui/Etats';
 
 // Apercu et impression A4 d'un lot de feuilles (D-138). L'impression est
 // deja tracee par le serveur (imprimer_fiche, imprimer_fiches_rotation_poste,
@@ -44,7 +45,7 @@ export const ApercuFeuilles = ({ ids, onFermer, pleinePage = false }: { ids: str
           </button>
         </div>
       </div>
-      {erreur && <p role="alert" className="pas-imprime mx-auto mb-4 max-w-[297mm] rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="pas-imprime mx-auto mb-4 max-w-[297mm] rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       <div className="zone-impression">
         {(feuilles ?? []).map((f, i) => <FeuilleFiche key={f.fiche.id} feuille={f} rang={i + 1} total={feuilles?.length ?? 1} />)}
       </div>

@@ -6,6 +6,7 @@ import { analyserReleve, empreinteSha256, type AnalyseImport } from './pesee';
 import { CHAMP, type ContextePesee, type Resultat } from './peseeContexte';
 import { adresseCanonique } from '../ui/routeur';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Espace A : releves officiels CBG (source A). Import CSV controle dans le
 // navigateur (colonnes, apercu, lignes rejetees avec motif, empreinte
@@ -74,7 +75,7 @@ export const PeseeRelevesCbg = ({ ctx, onRapproche }: { ctx: ContextePesee; onRa
   const pretImport = !!lecture && !lecture.erreur && lecture.lignes.length > 0 && !!c('reference').trim() && !!c('du') && !!c('au') && c('au') >= c('du');
 
   return <div className="space-y-5">
-    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
     {ctx.peutEcrire && <Panneau titre="Importer un relevé officiel CBG (CSV)">
@@ -105,7 +106,7 @@ export const PeseeRelevesCbg = ({ ctx, onRapproche }: { ctx: ContextePesee; onRa
         <ul className="divide-y divide-bordure text-sm">{releves.map((r) => <li key={r.id} className="py-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span><span className="font-mono font-semibold">{r.reference}</span> · {r.periode_debut} → {r.periode_fin} · {r.site_id ? nomSite.get(r.site_id) ?? 'site hors référentiel' : 'tous sites'} · <Puce teinte={STATUT[r.statut][1]}>{STATUT[r.statut][0]}</Puce>
-              <span className="ml-2 text-xs text-texte-3">{r.fichier_source ?? 'fichier non nommé'}{r.empreinte_sha256 ? ` · SHA-256 ${r.empreinte_sha256.slice(0, 12)}…` : ' · import sans empreinte (avant D-081)'}{(r.lignes_rejetees?.length ?? 0) > 0 ? ` · ${r.lignes_rejetees?.length} ligne(s) rejetée(s) à l'import` : ''}</span></span>
+              <span className="ml-2 text-xs text-texte-3">{r.fichier_source ?? 'fichier non nommé'}{r.empreinte_sha256 ? ` · SHA-256 ${r.empreinte_sha256.slice(0, 12)}…` : ' · import antérieur au contrôle d\'empreinte'}{(r.lignes_rejetees?.length ?? 0) > 0 ? ` · ${r.lignes_rejetees?.length} ligne(s) rejetée(s) à l'import` : ''}</span></span>
             <span className="flex gap-1">
               {ctx.peutEcrire && r.statut !== 'annule' && <button disabled={busy} onClick={() => rapprocher(r)} aria-label={`Rapprocher ${r.reference}`} className="flex items-center gap-1 rounded bg-texte px-2 py-1 text-xs font-bold text-surface"><Scale className="h-3 w-3" /> {r.rapproche_pesees_le ? 'Relancer le rapprochement' : 'Rapprocher'}</button>}
               {r.rapproche_pesees_le && <button onClick={() => onRapproche(r.id)} aria-label={`Résultat ${r.reference}`} className="rounded border border-bordure-forte px-2 py-1 text-xs">Résultat</button>}

@@ -7,6 +7,7 @@ import {
   delegationRevocable, erreurDelegation, libelleModule, type StatutDelegation,
 } from './organisation';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Delegations temporaires (D-064, D-082) : un utilisateur delegue son droit
 // d'ecriture ou d'approbation sur un module, pour une periode
@@ -96,7 +97,7 @@ export const Delegations = ({ administration = false }: { administration?: boole
           L'approbation déléguée ne donne pas l'écriture ; la signature des factures reste au Directeur Général. La lecture du module n'est déléguée que si vous la détenez. L'administration ne se délègue pas.
         </p>
         {erreurDelegations && <p role="alert" className="mb-3 rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">Les délégations reçues n'ont pas pu être chargées ({erreurDelegations}) : les menus peuvent ne pas refléter vos droits. Le serveur reste seul juge.</p>}
-        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
         {message && <p role="status" className="mb-3 rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
         <div className="grid gap-3 md:grid-cols-3">
           <label className="text-sm">Délégué

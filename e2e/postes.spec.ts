@@ -41,14 +41,14 @@ test.describe('Postes de travail', () => {
     await fiche.getByRole('tab', { name: /Équipe et événements/ }).click();
     await expect(page.getByText('Non pointé')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Absent Mamadou Camara' })).toHaveCount(0);
-    await expect(page.getByText(/La présence se pointe par la feuille de présence FPR/)).toBeVisible();
+    await expect(page.getByText(/La présence se pointe par la feuille de présence \(FPR\)/)).toBeVisible();
 
     // Les anciennes adresses renvoient vers la fiche, sans formulaire.
     await page.goto('/#/postes/p1/cloturer');
     await expect(page.getByRole('form', { name: 'Clore le poste' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Imprimer la FCS' })).toHaveAttribute('href', /cloture_poste/);
+    await expect(page.getByRole('link', { name: 'Fiche de clôture (FCS)' })).toHaveAttribute('href', /cloture_poste/);
     await page.goto('/#/postes/p1/pointer?membre=m1&presence=absent');
-    await expect(page.getByRole('link', { name: 'Imprimer la FPR' })).toHaveAttribute('href', /presence_poste/);
+    await expect(page.getByRole('link', { name: 'Feuille de présence (FPR)' })).toHaveAttribute('href', /presence_poste/);
     expect(appels).toHaveLength(0);
   });
 

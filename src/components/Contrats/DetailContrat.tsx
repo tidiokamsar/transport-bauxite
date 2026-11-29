@@ -16,6 +16,7 @@ import {
   grilleVerrouillee, libelleVersion, versionEnVigueur, type Version,
 } from './types';
 import { useDossier } from './dossier';
+import { TexteErreur } from '../ui/Etats';
 
 // Fiche d'un contrat (D-026, D-065, D-090) : informations et echeance,
 // grille contractuelle (contrat initial et avenants, tarifs, engagements,
@@ -113,7 +114,7 @@ export const DetailContrat = ({ id }: { id: string }) => {
         { id: 'grille', libelle: 'Versions et grille', compte: d.versions.length, contenu: (
           <div className="space-y-4">
             <p className="text-sm text-texte-2">Version en vigueur : <b>{enVigueur ? libelleVersion(enVigueur) : 'aucune (saisir le contrat initial)'}</b></p>
-            {d.erreurGrille && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{d.erreurGrille}</p>}
+            {d.erreurGrille && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{d.erreurGrille}</TexteErreur></p>}
             {!d.pret ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
               : d.versions.length === 0 ? <SansDonnees message="Aucune version" detail="Saisissez le contrat initial (version 0), puis les avenants." /> : (
                 [...d.versions].reverse().map((v) => {

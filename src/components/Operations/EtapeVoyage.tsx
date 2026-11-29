@@ -68,7 +68,7 @@ export const EtapeVoyage = ({ id, vers }: { id: string; vers: string }) => {
   const interdit = !peutEcrire ? 'Droit d\'écriture sur les voyages requis.'
     : !cible ? `« ${vers} » n'est pas un état du voyage.`
       // D-138 : KOGON ne pese pas ; le ticket se note sur la FR, le poids vient du releve CBG.
-      : pesee ? 'Aucune pesée KOGON : le numéro du ticket se note sur la fiche FR, le poids officiel vient du relevé CBG.'
+      : pesee ? 'Aucune pesée KOGON : le numéro du ticket se note sur la fiche de rotation (FR), le poids officiel vient du relevé CBG.'
       // D-148 : l'acceptation des tonnes est la decision « facturable » de la reconciliation.
       : cible === 'ACCEPTED' ? 'Le tonnage est accepté par la décision « facturable » de la réconciliation mensuelle (Facturation), pas depuis le voyage.'
       : voyage && !permise ? `Passage à « ${ETATS[cible].libelle} » impossible depuis « ${ETATS[etat].libelle} ».` : null;
@@ -125,7 +125,7 @@ export const EtapeVoyage = ({ id, vers }: { id: string; vers: string }) => {
       )}
       {cible === 'DELIVERED' && etat === 'UNLOADING' && (
         <p role="note" className="rounded-lg bg-attention-doux p-2 text-sm text-attention-texte">
-          Le numéro du ticket CBG se note sur la fiche FR ; le voyage compte pour la facture quand la fiche est validée et que le relevé CBG porte ce ticket.
+          Le numéro du ticket CBG se note sur la fiche de rotation (FR) ; le voyage compte pour la facture quand la fiche est validée et que le relevé CBG porte ce ticket.
         </p>
       )}
     </PageAction>

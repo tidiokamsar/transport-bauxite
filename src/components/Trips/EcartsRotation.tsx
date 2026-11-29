@@ -7,6 +7,7 @@ import { routeDetail } from '../ui/routeur';
 import { ApercuFeuilles } from '../Fiches/socle/ApercuFeuilles';
 import { LienFiche } from '../Fiches/socle/LienFiche';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Fiche FER, ecart de rotation (D-179, catalogue D-144, socle D-138) :
 // impression preremplie depuis un voyage, ecarts traces apres validation de
@@ -65,7 +66,7 @@ export const ImpressionFicheEcartVoyage = ({ tripId }: { tripId: string }) => {
         <p className="text-texte-3">Feuille préremplie depuis le voyage : référence, camion, chauffeur, origine et destination connus de SIGTB. L'agent note chaque écart constaté, le chef d'exploitation vise.</p>
         <a href={routeDetail('trips', tripId)} className="text-sm font-medium text-texte-2 hover:underline">Retour au voyage</a>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       <Panneau titre="Feuille à imprimer">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col text-sm font-medium text-texte-2">Agent qui constate
@@ -109,7 +110,7 @@ const Traitement = ({ ecart, onTraite }: { ecart: EcartRotation; onTraite: () =>
         <button onClick={valider} disabled={occupe || !motif.trim()} className="rounded-lg bg-action px-2 py-1 text-xs font-semibold text-action-texte hover:bg-action-survol disabled:opacity-50">Enregistrer</button>
         <button onClick={() => setOuvert(false)} className="text-xs text-texte-3 hover:underline">Annuler</button>
       </div>
-      {erreur && <p role="alert" className="text-xs text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="text-xs text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     </div>
   );
 };
@@ -165,11 +166,11 @@ export const EcartsRotationVoyage = ({ tripId, peutEcrire }: { tripId: string; p
   return (
     <section aria-label="Écarts de rotation" className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte sm:p-5">
       <h2 className="mb-3 text-sm font-semibold text-texte-2">Écarts de rotation (FER)</h2>
-      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>
+      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>
         : ecarts === null ? <p role="status" className="text-sm text-texte-3">Chargement des écarts…</p>
           : ecarts.length === 0 ? <p className="text-sm text-texte-3">Aucun écart de rotation validé pour ce voyage.</p>
             : <TableEcarts ecarts={ecarts} numeros={numeros} peutEcrire={peutEcrire} onTraite={charger} />}
-      <p className="mt-2 text-xs text-texte-3">Un écart compte à la validation de la fiche FER par une autre personne ; il ne corrige jamais le voyage. Sa décision, motivée, revient à une autre personne que les auteurs de la saisie.</p>
+      <p className="mt-2 text-xs text-texte-3">Un écart compte à la validation de la fiche d'écart de rotation (FER) par une autre personne ; il ne corrige jamais le voyage. Sa décision, motivée, revient à une autre personne que les auteurs de la saisie.</p>
       <Provenance source="ecarts_rotation (fiches FER validées, journal immuable ; droits et périmètre du lecteur)" heure={heure} />
     </section>
   );
@@ -197,7 +198,7 @@ export const EcartsATraiter = ({ peutEcrire }: { peutEcrire: boolean }) => {
   if (!erreur && (ecarts === null || ecarts.length === 0)) return null;
   return (
     <Panneau titre="Écarts de rotation à traiter (FER)">
-      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>
+      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>
         : ecarts && ecarts.length > 0 ? <TableEcarts ecarts={ecarts} numeros={numeros} peutEcrire={peutEcrire} avecVoyage references={references} onTraite={charger} />
           : <SansDonnees message="Aucun écart à traiter" />}
       <Provenance source="ecarts_rotation au statut « à traiter » (100 au plus, droits et périmètre du lecteur)" heure={heure} />

@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { ListePieces } from '../ui/PiecesJointes';
+import { TexteErreur } from '../ui/Etats';
 import {
   COLONNES_DEFAUT, COLONNES_RELEVE, MOTIF_LEVEE_MIN, libelleCompteur, libelleIncoherence, libelleNiveau, motifLeveeValide,
   rattachementValide, type DefautVehicule, type ReleveCamion,
@@ -85,7 +86,7 @@ export const DefautsOuverts = ({ vehicleId, titre = 'Défauts ouverts' }: { vehi
 
   return (
     <Panneau titre={titre} action={<button onClick={charger} className="flex items-center gap-1 rounded border border-bordure px-2 py-1 text-xs"><RefreshCw className="h-3 w-3" /> Actualiser</button>}>
-      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {message && <p role="status" className="mb-2 rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
       {defauts === null ? <p>Chargement…</p> : defauts.length === 0 ? <SansDonnees message="Aucun défaut ouvert" detail="Un point non conforme d'un contrôle avant départ ouvre un défaut du camion." /> :
         <ul className="divide-y divide-bordure text-sm">{defauts.map((d) => <li key={d.id} className="py-2">
@@ -156,7 +157,7 @@ export const RelevesCamion = ({ vehicleId }: { vehicleId: string }) => {
 
   return (
     <Panneau titre="Relèves de passation (déclaratives)">
-      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {releves === null ? <p>Chargement…</p> : releves.length === 0 ? <SansDonnees message="Aucune relève" detail="Le chauffeur sortant déclare la relève sur la tablette du camion." /> :
         <ul className="divide-y divide-bordure text-sm">{releves.map((r) => <li key={r.id} className="py-2">
           <b>{quand(r.capture_le)}</b> · {chauffeurs.get(r.driver_id) ?? 'Chauffeur non visible'}

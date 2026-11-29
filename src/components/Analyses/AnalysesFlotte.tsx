@@ -11,6 +11,7 @@ import {
 } from '../../lib/disponibilite';
 import { BadgeVerite, Verite } from '../ui/Verite';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Analyses de flotte sur donnees reelles (D-030). Remplacent les maquettes
 // Bolt (maintenance predictive, comportement, sante de flotte, cout de
@@ -84,7 +85,7 @@ const ClassementCauses = ({ onChange }: { onChange: () => void }) => {
   return (
     <Panneau titre="Classement des causes d'arrêt">
       <p className="mb-3 text-sm text-texte-3">La disponibilité mécanique ne compte que les arrêts de cause technique. Une cause non classée est exclue de la DM et comptée ; aucun classement n'est fixé par défaut.</p>
-      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {classes === null ? <Chargement /> : (
         <table className={TABLEAU}><tbody>{(Object.keys(CAUSES) as Cause[]).map((cause) => {
           const c = parCause.get(cause);
@@ -141,7 +142,7 @@ export const FiabiliteEnginsView = () => {
       <Entete titre="Disponibilité et fiabilité des engins" sousTitre="Sur les heures des postes du site de chaque engin, jamais sur les heures calendaires ; MTBF sur heures de marche pointées">
         <div className="flex gap-1 text-sm">{PERIODES.map((p) => <button key={p.jours} onClick={() => setJours(p.jours)} className={`rounded-lg px-3 py-1.5 ${jours === p.jours ? 'bg-action-doux font-semibold text-action-doux-texte' : 'border border-bordure bg-surface'}`}>{p.libelle}</button>)}</div>
       </Entete>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       <Tuiles valeurs={[
         ['Disponibilité mécanique (DM)', pct(s.dm)],
         ['Disponibilité opérationnelle (DO)', pct(s.do)],
@@ -362,7 +363,7 @@ export const CoutTonneView = () => {
       <Entete titre="Coût par engin" sousTitre="Location, carburant, pneus, maintenance et coûts saisis, par devise ; un poste inconnu rend le total non publié, jamais estimé">
         <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
       </Entete>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       <Tuiles valeurs={[
         ['Engins', couts ? String(engins.length) : '—'],
         ['Totaux publiés', ratios ? `${publies.length} / ${ratios.length}` : '—'],

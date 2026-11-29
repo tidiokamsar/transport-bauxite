@@ -16,6 +16,7 @@ import {
   type SaisieCarburant, type SaisiePointage,
 } from './cycleFiche';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Saisies au retour des fiches FP et FC (D-089, D-088 suite), brouillon
 // (enregistrer_brouillon_fiche, controle de version) et actions groupees
@@ -166,7 +167,7 @@ export const SaisieCarburantPage = ({ fiche }: { fiche: FicheSaisie }) => {
   const erreurs = erreursCarburant(valeurs, correction);
   return (
     <PageFormulaire vue={VUE_FICHES} module={MODULE} titre={`Saisir une distribution de la fiche ${fiche.numero}`} reference={fiche.numero} id={fiche.id}
-      description="La sortie de stock n'est écrite qu'à la validation de la fiche, une seule fois (D-089). La cuve est celle de la fiche."
+      description="La sortie de stock n'est écrite qu'à la validation de la fiche, une seule fois. La cuve est celle de la fiche."
       modifie={modifie} erreurs={Object.values(erreurs)} libelleSoumettre={correction ? 'Corriger la distribution' : 'Enregistrer la distribution'}
       fonctionHorsLigne="saisir_ligne_carburant"
       onSoumettre={async () => {
@@ -258,7 +259,7 @@ export const ActionLot = ({ action }: { action: string }) => {
   if (!LIBELLES_LOT[action]) return <SansDonnees message="Action inconnue" detail={`« ${action} » n'est pas une action groupée des fiches.`} />;
   const titre = LIBELLES_LOT[action];
   if (!peutEcrire) return <SansDonnees message="Action impossible" detail="Droit d'écriture requis." />;
-  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>;
+  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>;
   if (fiches === null) return <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>;
   if (fiches.length === 0) return <SansDonnees message="Aucune fiche dans ce lot" detail="Sélectionner des fiches dans la liste." />;
   const numeros = <p className="text-sm text-texte-2">Fiches : {fiches.map((f) => f.numero).join(', ')}</p>;

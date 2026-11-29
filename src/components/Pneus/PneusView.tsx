@@ -23,6 +23,7 @@ import { EtiquettesPneus } from './EtiquettesPneus';
 import { BoutonScanner } from '../Scan/Scanner';
 import { routeEtiquettesPneus } from '../Scan/codesScan';
 import { classesBouton } from '../ui/classesBouton';
+import { TexteErreur } from '../ui/Etats';
 
 // Gestion des pneus (D-052, D-091) au standard des pages (D-090) : dix
 // espaces sous l'entree de menu Pneus (#/tires?espace=...), fiche du pneu
@@ -105,7 +106,7 @@ const TableauDeBord = () => {
   const ind = useLecture<{ cout_total: number | null; km: number | null; heures: number | null; tonnes: number | null; cout_km: number | null; cout_heure: number | null; cout_tonne: number | null }>(
     () => supabase.from('v_pneus_indicateurs').select('cout_total, km, heures, tonnes, cout_km, cout_heure, cout_tonne'), 'indicateurs des pneus');
   const p = r.pneus.lignes;
-  if (r.erreur && !p) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{r.erreur}</p>;
+  if (r.erreur && !p) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{r.erreur}</TexteErreur></p>;
   if (!p) return <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>;
 
   const reels = p.filter((x) => !r.annuleReception.has(x.id));
@@ -139,7 +140,7 @@ const TableauDeBord = () => {
           <BoutonScanner contexte="pneu" />
         </div>
       </div>
-      {r.erreur && <p role="alert" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{r.erreur}</p>}
+      {r.erreur && <p role="alert" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte"><TexteErreur>{r.erreur}</TexteErreur></p>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
         <Tuile libelle="Parc" valeur={reels.filter((x) => x.status !== 'retired').length} detail="Hors réformés" vers={reg({ 'f.parc': 'oui' })} />
         <Tuile libelle="Montés" valeur={compte('active')} vers={reg({ 'f.etat': 'active' })} />

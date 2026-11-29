@@ -76,7 +76,7 @@ export const CodeTablette = ({ chauffeurId, peutModifier }: { chauffeurId: strin
           : etat?.code_defini ? <Puce teinte="vert">Code défini le {heure(etat.defini_le)}</Puce>
             : <Puce teinte="gris">Aucun code : ouverture de service impossible</Puce>}
         {bloque && <Puce teinte="rouge">Bloqué jusqu'à {heure(etat!.bloque_jusqu_a)}</Puce>}
-        {noteValide === false && <Puce teinte="orange">Note d'information géolocalisation non signée (D-151)</Puce>}
+        {noteValide === false && <Puce teinte="orange">Note d'information géolocalisation non signée</Puce>}
         {noteValide === true && <Puce teinte="vert">Note d'information signée</Puce>}
       </div>
       {etat && <p className="text-texte-3">Dernière ouverture réussie : {heure(etat.dernier_succes_le)} · échecs depuis : {etat.essais_echoues}</p>}

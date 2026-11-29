@@ -4,6 +4,7 @@ import { Panneau } from '../ui/Panneau';
 import { ConfirmerDefaut } from './communsPneus';
 import { EspaceParametrage } from './EspacesPneus';
 import { appeler, useLecture, type DroitsPneus } from './socle';
+import { TexteErreur } from '../ui/Etats';
 
 // Onglet « Pneus » de Parametres (D-141) : reglages pneus (blocages,
 // exigence de configuration, surveillance) ecrits par definir_reglage_pneu,
@@ -52,9 +53,9 @@ const ReglagesPneus = ({ droits }: { droits: DroitsPneus }) => {
 
   return (
     <Panneau titre="Blocages et réglages des pneus">
-      <p className="mb-3 text-sm text-texte-3">Lus par les fonctions serveur des pneus (D-091, D-141). Une clé absente : blocage désactivé, surveillance sans seuil. Les blocages sont désactivés par défaut.</p>
-      {lignes.erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{lignes.erreur}</p>}
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      <p className="mb-3 text-sm text-texte-3">Lus par les fonctions serveur des pneus. Une clé absente : blocage désactivé, surveillance sans seuil. Les blocages sont désactivés par défaut.</p>
+      {lignes.erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{lignes.erreur}</TexteErreur></p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {message && <p role="status" className="mb-3 rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
       {ecrire && (
         <label className="mb-3 block max-w-md text-sm">Motif de la modification

@@ -4,6 +4,7 @@ import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { LigneCharge } from '../Operations/ChargeVoyage';
+import { TexteErreur } from '../ui/Etats';
 import {
   COLONNES_CHARGE, VUE_CHARGE, formatTaux, lireChargeSaisie, motifValide, type ChargeCible, type ChargeRotation,
 } from '../Operations/chargeRotation';
@@ -70,7 +71,7 @@ export const ChargeCibleEngin = ({ vehicleId, peutEcrire }: { vehicleId: string;
   return (
     <div className="space-y-4">
       <Panneau titre="Charge cible en vigueur">
-        {erreur && <p role="alert" className="mb-2 text-sm text-danger-texte">{erreur}</p>}
+        {erreur && <p role="alert" className="mb-2 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
         {message && <p role="status" className="mb-2 text-sm text-succes-texte">{message}</p>}
         {versions === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
           : enVigueur ? (

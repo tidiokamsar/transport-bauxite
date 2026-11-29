@@ -107,7 +107,7 @@ export const DetailSite = ({ id }: { id: string }) => {
               colonnes={[{ libelle: 'Voyage', valeur: (v) => v.reference }, { libelle: 'Date prévue', valeur: (v) => jour(v.planned_date) },
                 { libelle: 'Sens', valeur: (v) => (v.departure_site_id === id ? 'Départ' : 'Arrivée') }, { libelle: 'État', valeur: (v) => v.etat ?? '—' }]} />
             <Relation titre="Comptes affectés au site" lignes={affectations.lignes} erreur={affectations.erreur} cle={(a) => a.id} vide="Aucune affectation de compte"
-              note="Lecture réservée à l'administration (affectations multisites, D-064)."
+              note="Lecture réservée à l'administration (affectations multisites)."
               colonnes={[{ libelle: 'Compte', valeur: (a) => a.utilisateur.slice(0, 8) }, { libelle: 'Du', valeur: (a) => jour(a.debut) },
                 { libelle: 'Au', valeur: (a) => (a.fin ? jour(a.fin) : 'en cours') }, { libelle: 'État', valeur: (a) => (a.annulee_le ? <Puce teinte="gris">Annulée</Puce> : <Puce teinte="vert">Valide</Puce>) }]} />
           </div>
