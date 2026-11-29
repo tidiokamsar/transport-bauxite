@@ -79,6 +79,8 @@ export const ROUTES: DefRoute[] = [
   // 3. Operations (chaine J1)
   d('planification', '/operations/planification', 'operations', 'Planification', ['planning']),
   d('postes', '/operations/postes', 'operations', 'Postes de travail', ['trips']),
+  // D-240 (lot M7) : ecran telephone du chef de poste, ouvert depuis Mon travail (hors menu).
+  d('mon-poste-chef', '/operations/mon-poste', 'operations', 'Mon poste', ['trips'], { horsMenu: 'cache', parent: 'postes' }),
   d('dispatch', '/operations/dispatch', 'operations', 'Dispatch', ['trips']),
   // Sous-pages du Dispatch (lot T4 restes) : memes donnees, meme droit.
   ...([
@@ -91,6 +93,8 @@ export const ROUTES: DefRoute[] = [
   d('tickets-cbg', '/operations/pesee', 'operations', 'Pesée CBG', ['trips']),
   d('fiches', '/operations/fiches', 'operations', 'Fiches terrain', ['trips'], { horsMenu: 'cache' }),
   d('evenements-terrain', '/operations/evenements', 'operations', 'Événements terrain', ['trips', 'maintenance', 'gps_tracking']),
+  // D-242 : carte des incidents, immobilisations et defauts (position a l'heure de la declaration).
+  d('carte-evenements', '/operations/carte-evenements', 'operations', 'Carte des événements', ['trips', 'maintenance', 'gps_tracking']),
   d('operations-anomalies', '/operations/anomalies', 'operations', 'Anomalies et écarts', ['trips', 'invoices']),
   d('operations-journal', '/operations/journal', 'operations', 'Journal des événements', ['trips']),
   d('operations-controles', '/operations/controles', 'operations', 'Contrôles et clôtures', ['trips']),
@@ -113,6 +117,8 @@ export const ROUTES: DefRoute[] = [
   d('immobilisations', '/maintenance/immobilisations', 'maintenance', 'Immobilisations', ['maintenance']),
   d('interventions-loueur', '/maintenance/interventions', 'maintenance', 'Interventions Neemba', ['maintenance']),
   d('maintenance', '/maintenance/ordres', 'maintenance', 'Ordres de travail', ['maintenance']),
+  // D-240 (lot M7) : demandes d'intervention interne du terrain a l'atelier KOGON (hors menu, depuis Mon travail).
+  d('demandes-atelier', '/maintenance/demandes', 'maintenance', "Demandes d'intervention interne", ['maintenance', 'vehicles'], { horsMenu: 'cache', parent: 'maintenance' }),
   d('preventive', '/maintenance/preventif', 'maintenance', 'Préventif', ['maintenance']),
   // 6. Carburant
   d('fuel', '/carburant/distribution', 'carburant', 'Distribution aux engins', ['fuel']),
