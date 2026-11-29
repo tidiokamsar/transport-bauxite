@@ -73,26 +73,31 @@ const operations = tableau(
 // 2. Formulaires : champs a l'ouverture, preremplis, restant a saisir.
 const fAudit = new Map(AUDIT.formulaires.formulaires.map((f) => [f.formulaire, f]));
 const fS3 = new Map(S3.formulaires.formulaires.map((f) => [f.formulaire, f]));
+const SITE = lire('apres-s3/mesure-formulaires-site-choisi.json', true);
+const fSite = new Map((SITE?.formulaires ?? []).map((f) => [f.formulaire, f]));
 const aSaisir = (f) => (f && f.rendu ? f.champs - f.preremplis : null);
 const nomsFormulaires = [...new Set([...fAudit.keys(), ...fS3.keys()])];
 const formulaires = tableau(
-  ['Formulaire', 'Champs à l\'ouverture, avant → après', 'Préremplis, avant → après', 'Restant à saisir, avant → après', 'Écart', 'Cibles sous 44 px, avant → après'],
+  ['Formulaire', 'Champs à l\'ouverture, avant → après (repliés)', 'Préremplis, avant → après', 'Restant à saisir, avant → après', 'Écart', 'Restant à saisir, site choisi en haut', 'Cibles sous 44 px, avant → après'],
   nomsFormulaires.map((n) => {
     const a = fAudit.get(n);
     const b = fS3.get(n);
     const val = (f, k) => (f && f.rendu ? f[k] : '-');
-    return [n, `${val(a, 'champs')} → ${val(b, 'champs')}`, `${val(a, 'preremplis')} → ${val(b, 'preremplis')}`,
-      `${aSaisir(a) ?? '-'} → ${aSaisir(b) ?? '-'}`, ecart(aSaisir(a), aSaisir(b)),
+    const replies = b && b.rendu && b.champs_replies ? ` (+ ${b.champs_replies})` : '';
+    return [n, `${val(a, 'champs')} → ${val(b, 'champs')}${replies}`, `${val(a, 'preremplis')} → ${val(b, 'preremplis')}`,
+      `${aSaisir(a) ?? '-'} → ${aSaisir(b) ?? '-'}`, ecart(aSaisir(a), aSaisir(b)), SITE ? (aSaisir(fSite.get(n)) ?? '-') : 'non mesuré',
       `${a && a.rendu ? `${a.cibles_sous_44} / ${a.interactifs}` : '-'} → ${b && b.rendu ? `${b.cibles_sous_44} / ${b.interactifs}` : '-'}`];
   }),
 );
-const somme = (m, noms, cle) => noms.reduce((s, n) => s + (m.get(n)?.rendu ? m.get(n)[cle] : 0), 0);
+const somme = (m, noms, cle) => noms.reduce((s, n) => s + (m.get(n)?.rendu ? (m.get(n)[cle] ?? 0) : 0), 0);
 const communs = nomsFormulaires.filter((n) => fAudit.get(n)?.rendu && fS3.get(n)?.rendu);
 const syntheseFormulaires = [
   `Sur les ${communs.length} formulaires rendus avant et après : ${somme(fAudit, communs, 'champs')} → ${somme(fS3, communs, 'champs')} champs à l'ouverture, `
   + `${somme(fAudit, communs, 'preremplis')} → ${somme(fS3, communs, 'preremplis')} préremplis, `
   + `${somme(fAudit, communs, 'champs') - somme(fAudit, communs, 'preremplis')} → ${somme(fS3, communs, 'champs') - somme(fS3, communs, 'preremplis')} restant à saisir ; `
-  + `cibles sous 44 px ${somme(fAudit, communs, 'cibles_sous_44')} / ${somme(fAudit, communs, 'interactifs')} → ${somme(fS3, communs, 'cibles_sous_44')} / ${somme(fS3, communs, 'interactifs')}.`,
+  + `cibles sous 44 px ${somme(fAudit, communs, 'cibles_sous_44')} / ${somme(fAudit, communs, 'interactifs')} → ${somme(fS3, communs, 'cibles_sous_44')} / ${somme(fS3, communs, 'interactifs')} ; `
+  + `${somme(fS3, communs, 'champs_replies')} champs facultatifs repliés sous « Plus d'options »`
+  + (SITE ? ` ; avec un site choisi en haut de l'écran : ${somme(fSite, communs, 'champs') - somme(fSite, communs, 'preremplis')} restant à saisir.` : '.'),
 ].join('\n');
 
 // 3. Telephone : ecrans quotidiens (375 x 812, compte admin).

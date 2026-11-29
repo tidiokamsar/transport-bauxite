@@ -30,6 +30,7 @@ test.use({ trace: 'off' });
 const DONNEES = join(process.cwd(), 'docs', 'simplification', 'donnees');
 const CAPTURES = join(process.cwd(), 'docs', 'simplification', 'captures');
 const DOSSIER = process.env.MESURE_DOSSIER ?? '';
+const SITE_CHOISI = process.env.MESURE_SITE_CHOISI === '1';
 const SORTIE = DOSSIER ? join(DONNEES, DOSSIER) : DONNEES;
 const CAPTURES_SORTIE = DOSSIER ? join(CAPTURES, DOSSIER) : CAPTURES;
 const ecrire = (nom: string, objet: unknown) => {
@@ -1198,13 +1199,18 @@ const FORMULAIRES: DefFormulaire[] = [
 interface MesureFormulaire {
   conteneur: string; champs: number; obligatoires: number; facultatifs: number; desactives: number; preremplis: number;
   listes: number; texte: number; cases: number; fichiers: number; hauteur_en_ecrans: number; cibles_sous_44: number; cibles_sous_40: number; interactifs: number;
-  zones_a_defilement_horizontal: number; plus_grand_defilement: number; lignes_de_grille: number; libelles: string[];
+  zones_a_defilement_horizontal: number; plus_grand_defilement: number; lignes_de_grille: number; libelles: string[]; champs_replies: number;
 }
 
 const mesurerFormulaire = (page: Page, dansMain: boolean) => page.evaluate((main): MesureFormulaire => {
   const zone = (main ? null : document.querySelector('#contenu-principal form')) ?? document.querySelector('#contenu-principal') ?? document.body;
   const hv = window.innerHeight;
-  const visible = (el: Element) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  // Lot S3 : un champ d'un bloc replie (<details> ferme, « Plus d'options ») n'est pas affiche a
+  // l'ouverture ; Chromium lui donne pourtant une boite (content-visibility). Il est compte a part.
+  // Aucun des formulaires de l'audit n'avait de champ dans un bloc replie : la reference ne change pas.
+  const replie = (el: Element) => { const d = el.parentElement?.closest('details'); return !!d && !d.open && !el.closest('summary'); };
+  const visible = (el: Element) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && !replie(el); };
+  const champsReplies = [...zone.querySelectorAll('input:not([type=hidden]), select, textarea')].filter(replie).length;
   const controles = ([...zone.querySelectorAll('input:not([type=hidden]), select, textarea')] as (HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement)[]).filter(visible);
   // Texte du libelle sans le contenu du champ qu'il englobe (options d'une liste, texte saisi).
   const texteSansChamp = (label: Element | null | undefined) => {
@@ -1231,6 +1237,7 @@ const mesurerFormulaire = (page: Page, dansMain: boolean) => page.evaluate((main
   return {
     conteneur: zone.tagName === 'FORM' ? `form « ${zone.getAttribute('aria-label') ?? ''} »` : 'zone de contenu',
     champs: actifs.length,
+    champs_replies: champsReplies,
     obligatoires: actifs.filter(requis).length,
     facultatifs: actifs.filter((c) => !requis(c)).length,
     desactives: controles.length - actifs.length,
@@ -1261,6 +1268,8 @@ test('D. formulaires rendus sur telephone', async ({ browser }) => {
     }
     const { contexte, page } = await nouvellePage(browser, TELEPHONE);
     await preparerApi(page, jeuDuRole('admin'));
+    // Lot S3 : MESURE_SITE_CHOISI=1 rejoue le bloc avec un site choisi dans la barre du haut (preremplissage du site).
+    if (SITE_CHOISI) await page.addInitScript((site) => { localStorage.setItem('sigtb.site', site); }, SITE_MINE);
     if (f.fiche) await simulerFiche(page, f.fiche.code, f.fiche.numero, f.fiche.extra, f.fiche.generique);
     await page.goto(f.adresse);
     await attendreCalme(page);
@@ -1292,7 +1301,7 @@ test('D. formulaires rendus sur telephone', async ({ browser }) => {
     formulaires.push({ formulaire: f.nom, adresse: new URL(page.url()).pathname, rendu: true, titre, gabarit: f.fiche ? `${f.fiche.code} v${gabarit(f.fiche.code)?.version}` : undefined, ...m });
     await contexte.close().catch(() => undefined);
   }
-  ecrire('mesure-formulaires.json', {
+  ecrire(SITE_CHOISI ? 'mesure-formulaires-site-choisi.json' : 'mesure-formulaires.json', {
     methode: 'mesure (execute) : front reel construit, API simulee, compte admin, fenetre 375 x 812 ; champs comptes dans le formulaire affiche a l\'ouverture (les champs conditionnels non affiches ne sont pas comptes) ; fiches : gabarit reel lu dans la base rejouee (gabarits-fiches.json), nombre de lignes propose par l\'ecran a l\'ouverture',
     mesure_le: new Date().toISOString(), source_gabarits: GABARITS?.source ?? null, formulaires,
   });
