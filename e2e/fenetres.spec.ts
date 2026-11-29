@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, simulerApi, SITE_DEPOT, SITE_MINE } from './api-simulee';
+import { PROFIL, simulerApi, SITE_DEPOT, SITE_MINE, menuLateral } from './api-simulee';
 
 // Fenetres modales (composant commun ui/Fenetre) avec l'API simulee : sur
 // ecran portable (1366x768) et sur telephone (375x667), le bouton principal
@@ -32,8 +32,7 @@ const aller = async (page: Page, groupe: string | null, vue: string, largeur: nu
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Paramètres', exact: true }).waitFor();
-  const cible = page.getByRole('button', { name: vue, exact: true }).first();
-  await cible.click();
+  await menuLateral(page, vue);
   await page.setViewportSize({ width: largeur, height: hauteur });
 };
 

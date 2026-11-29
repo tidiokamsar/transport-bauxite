@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Perimetre site (D-038, LOT 02 phase 1) avec l'API simulee : referentiel
 // des organisations dans Parametres, site d'affectation du compte.
@@ -41,7 +41,7 @@ test.describe('Périmètre site', () => {
     });
 
     await ouvrir(page);
-    await page.getByRole('button', { name: 'Paramètres' }).click();
+    await menuLateral(page, 'Paramètres');
     await page.getByRole('link', { name: 'Organisations' }).click();
     await expect(page.getByText('Kogon Mining SARL')).toBeVisible();
     await page.getByPlaceholder('Raison sociale de la nouvelle organisation').fill('Société partenaires SA');
@@ -75,7 +75,7 @@ test.describe('Périmètre site', () => {
     });
 
     await ouvrir(page);
-    await page.getByRole('button', { name: 'Paramètres' }).click();
+    await menuLateral(page, 'Paramètres');
     await page.getByRole('button', { name: 'Modifier' }).first().click();
     await expect(page.getByText('Site d\'affectation (D-038)')).toBeVisible();
     await page.getByLabel('Compte global (lit tous les sites)').uncheck();

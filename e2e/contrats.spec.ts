@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, simulerApi } from './api-simulee';
+import { ADMIN, simulerApi, menuLateral } from './api-simulee';
 
 // Dossier contractuel et fiche societe (D-026, D-027) avec l'API simulee.
 // Profil : charge de contrats et facturation, droits lus dans la matrice.
@@ -21,7 +21,7 @@ const VERSIONS = [
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Dossier contractuel' }).click();
+  await menuLateral(page, 'Dossier contractuel');
   await expect(page.getByRole('heading', { name: 'Dossier contractuel', exact: true })).toBeVisible();
 };
 

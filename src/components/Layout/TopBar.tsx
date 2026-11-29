@@ -12,6 +12,7 @@ import { useSite } from '../../contexts/SiteContext';
 import { versionAffichee } from '../../lib/versionAffichee';
 import { onMiseAJour } from '../../lib/miseAJour';
 import OfflineIndicator from '../Offline/OfflineIndicator';
+import { libelleRole } from '../../routes/niveaux';
 
 // Barre superieure (refonte visuelle, D-222 proposee : salutation, recherche,
 // site courant, etat du reseau, shift, version, validations, alertes, aide,
@@ -21,18 +22,9 @@ import OfflineIndicator from '../Offline/OfflineIndicator';
 // si une instance (postes) est ouverte ou en cours ; sinon la puce dit la
 // plage horaire configuree, « non ouvert », ou « hors plage horaire ». Une
 // lecture impossible n'est plus confondue avec « aucun shift defini ».
-
-const LIBELLES_ROLE: Record<string, string> = {
-  admin: 'Administrateur',
-  director: 'Directeur',
-  operations_manager: 'Responsable des opérations',
-  fleet_manager: 'Responsable de flotte',
-  maintenance_chief: 'Chef de maintenance',
-  logistician: 'Logisticien',
-  accountant: 'Comptable',
-  contract_manager: 'Chargé de contrats et facturation',
-  driver: 'Chauffeur',
-};
+// Lot S1 (D-260 proposee) : la cloche, la boite des validations et la puce du
+// shift ne menent qu'a un ecran que le compte peut ouvrir (canAccessModule) ;
+// sans droit, la cloche n'est pas affichee et les alertes ne sont pas lues.
 
 interface Shift {
   id: string;
@@ -62,7 +54,9 @@ export const TopBar = ({
   /** Ouvre la recherche globale (Ctrl K). */
   onRecherche?: () => void;
 }) => {
-  const { profile, user } = useAuth();
+  const { profile, user, canAccessModule } = useAuth();
+  const voitAlertes = canAccessModule('alerts');
+  const voitValidations = canAccessModule('mes-validations');
   const { sites, siteId, choisirSite } = useSite();
   const version = versionAffichee();
   const [nouvelleVersion, setNouvelleVersion] = useState(false);
@@ -126,14 +120,17 @@ export const TopBar = ({
         for (const l of lignes ?? []) comptes.set(l.categorie, (comptes.get(l.categorie) ?? 0) + 1);
         setParCategorie([...comptes.entries()].map(([c, n]) => `${c} ${n}`).join(', '));
       });
-    lireAlertes();
-    lireValidations();
-    const minuterie = window.setInterval(() => { lireAlertes(); lireValidations(); }, 60_000);
+    const lire = () => {
+      if (voitAlertes) lireAlertes();
+      if (voitValidations) lireValidations();
+    };
+    lire();
+    const minuterie = window.setInterval(lire, 60_000);
     return () => {
       actif = false;
       window.clearInterval(minuterie);
     };
-  }, [user]);
+  }, [user, voitAlertes, voitValidations]);
 
   useEffect(() => {
     const fermer = (e: MouseEvent) => {
@@ -210,12 +207,21 @@ export const TopBar = ({
         <span className="hidden min-h-10 items-center gap-2 rounded-md border border-bordure px-2.5 lg:flex">
           <IconeShift className={`h-5 w-5 ${puce.actif ? 'text-attention-point' : 'text-texte-3'}`} aria-hidden="true" />
           {shifts && shifts.length > 0 ? (
-            <button type="button" onClick={() => onAllerA('dispatch')} className="text-left text-sm leading-tight" title="Le shift n'est en cours que s'il est ouvert (Dispatch, onglet Shift)">
-              <span className="block font-semibold text-texte">{puce.titre}</span>
-              <span className="hidden text-xs text-texte-3 xl:block">{puce.detail}</span>
-            </button>
-          ) : (
+            canAccessModule('dispatch') ? (
+              <button type="button" onClick={() => onAllerA('dispatch')} className="text-left text-sm leading-tight" title="Le shift n'est en cours que s'il est ouvert (Dispatch, onglet Shift)">
+                <span className="block font-semibold text-texte">{puce.titre}</span>
+                <span className="hidden text-xs text-texte-3 xl:block">{puce.detail}</span>
+              </button>
+            ) : (
+              <span className="text-left text-sm leading-tight">
+                <span className="block font-semibold text-texte">{puce.titre}</span>
+                <span className="hidden text-xs text-texte-3 xl:block">{puce.detail}</span>
+              </span>
+            )
+          ) : canAccessModule('shifts') ? (
             <button type="button" onClick={() => onAllerA('shifts')} className="text-sm text-texte-2 underline underline-offset-2 hover:text-texte">{puce.titre}</button>
+          ) : (
+            <span className="text-sm text-texte-2">{puce.titre}</span>
           )}
         </span>
 
@@ -231,25 +237,29 @@ export const TopBar = ({
 
         <span className="mx-0.5 hidden h-6 w-px bg-bordure sm:block" aria-hidden="true" />
 
-        <button
-          onClick={() => onAllerA('mes-validations')}
-          className={icone}
-          aria-label={aTraiter ? `${aTraiter} validations en attente` : 'Validations en attente'}
-          title={aTraiter === null ? 'Validations indisponibles' : `${aTraiter} élément(s) à traiter${parCategorie ? ` : ${parCategorie}` : ''}`}
-        >
-          <Inbox className="h-5 w-5" />
-          {!!aTraiter && <span className={`${pastille} bg-action`}>{aTraiter > 99 ? '99+' : aTraiter}</span>}
-        </button>
+        {voitValidations && (
+          <button
+            onClick={() => onAllerA('mes-validations')}
+            className={icone}
+            aria-label={aTraiter ? `${aTraiter} validations en attente` : 'Validations en attente'}
+            title={aTraiter === null ? 'Validations indisponibles' : `${aTraiter} élément(s) à traiter${parCategorie ? ` : ${parCategorie}` : ''}`}
+          >
+            <Inbox className="h-5 w-5" />
+            {!!aTraiter && <span className={`${pastille} bg-action`}>{aTraiter > 99 ? '99+' : aTraiter}</span>}
+          </button>
+        )}
 
-        <button
-          onClick={() => onAllerA('alerts')}
-          className={icone}
-          aria-label={alertes ? `${alertes} alertes actives` : 'Alertes'}
-          title={alertes === null ? 'Alertes indisponibles' : `${alertes} alerte(s) active(s)`}
-        >
-          <Bell className="h-5 w-5" />
-          {!!alertes && <span className={`${pastille} bg-danger`}>{alertes > 99 ? '99+' : alertes}</span>}
-        </button>
+        {voitAlertes && (
+          <button
+            onClick={() => onAllerA('alerts')}
+            className={icone}
+            aria-label={alertes ? `${alertes} alertes actives` : 'Alertes'}
+            title={alertes === null ? 'Alertes indisponibles' : `${alertes} alerte(s) active(s)`}
+          >
+            <Bell className="h-5 w-5" />
+            {!!alertes && <span className={`${pastille} bg-danger`}>{alertes > 99 ? '99+' : alertes}</span>}
+          </button>
+        )}
 
         <button
           type="button"
@@ -306,7 +316,7 @@ export const TopBar = ({
               <p className="truncate font-semibold text-texte">{profile?.full_name}</p>
               <p className="truncate text-sm text-texte-3">{user?.email}</p>
               <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-lien">
-                {LIBELLES_ROLE[profile?.role ?? ''] ?? profile?.role}
+                {libelleRole(profile?.role)}
               </p>
             </div>
             <p className="border-b border-bordure px-4 py-2 font-mono text-xs text-texte-3" data-testid="version-compte">{version.detail}</p>

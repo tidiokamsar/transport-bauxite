@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Paiements fournisseurs (D-055) avec l'API simulee, au standard des pages
 // (D-090) : bon a payer plafonne au reste en pleine page, fiche du
@@ -20,7 +20,7 @@ const jeu = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Paiements fournisseurs', exact: true }).click();
+  await menuLateral(page, 'Paiements fournisseurs');
 };
 
 const capturer = async (page: Page, fonctions: string[], reponses: Record<string, unknown> = {}) => {

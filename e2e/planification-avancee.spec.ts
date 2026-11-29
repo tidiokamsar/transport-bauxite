@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE } from './api-simulee';
+import { PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE, menuLateral } from './api-simulee';
 
 // Planification avancee (D-063) avec l'API simulee : ventilation par
 // destination et contrat, simulation et scenario de rattrapage (revision
@@ -53,7 +53,7 @@ const SIMULATION = [
 const ouvrir = async (page: Page, onglet?: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Planification' }).first().click();
+  await menuLateral(page, 'Planification');
   await expect(page.getByRole('heading', { name: 'Planification', exact: true })).toBeVisible();
   if (onglet) await page.getByRole('tab', { name: onglet }).click();
 };

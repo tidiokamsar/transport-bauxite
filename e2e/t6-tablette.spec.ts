@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, PROFIL, SITE_MINE, repondre, simulerApi } from './api-simulee';
+import { ADMIN, PROFIL, SITE_MINE, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Lot T6 tablette (D-210, API simulee) : correction d'une saisie refusee
 // dans son formulaire d'origine pre-rempli (nouvelle saisie liee, originale
@@ -116,7 +116,7 @@ test.describe('T6 tablette (D-210)', () => {
     });
     await page.setViewportSize({ width: 1600, height: 1200 });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Postes de travail', exact: true }).click();
+    await menuLateral(page, 'Postes de travail');
     await expect(page.getByRole('cell', { name: 'Mine de Sangaredi', exact: true })).toBeVisible();
     await expect.poll(() => page.evaluate(() => new Promise<string[]>((ok) => {
       const o = indexedDB.open('sigtb-copies-lecture', 1);
@@ -130,8 +130,8 @@ test.describe('T6 tablette (D-210)', () => {
 
     await context.setOffline(true);
     await page.route('**/rest/v1/**', (r) => r.abort('internetdisconnected'));
-    await page.getByRole('button', { name: 'Mon travail', exact: true }).click();
-    await page.getByRole('button', { name: 'Postes de travail', exact: true }).click();
+    await menuLateral(page, 'Mon travail');
+    await menuLateral(page, 'Postes de travail');
     const copie = page.getByTestId('copie-lecture');
     await expect(copie).toBeVisible();
     await expect(copie).toContainText(/Hors connexion, données du \d{2}\/\d{2}.*\d{2}:\d{2}/);

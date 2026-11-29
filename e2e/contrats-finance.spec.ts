@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Clauses chiffrees, echeances, budgets, export comptable et evaluation du
 // loueur (D-065) avec l'API simulee. Les fonctions serveur restent seules
@@ -34,7 +34,7 @@ const jeuContrat = {
 const ouvrir = async (page: Page, rubrique: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: rubrique, exact: true }).click();
+  await menuLateral(page, rubrique);
 };
 
 const capturer = async (page: Page, fonctions: string[], reponses: Record<string, unknown> = {}) => {

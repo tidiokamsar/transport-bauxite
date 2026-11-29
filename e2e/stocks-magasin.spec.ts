@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Registre des stocks magasin (D-044) avec l'API simulee : quantite calculee
 // par depot, sortie par la fiche FST (D-180), annulation d'un mouvement.
@@ -18,7 +18,7 @@ const jeu = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Stocks', exact: true }).click();
+  await menuLateral(page, 'Stocks');
 };
 
 test.describe('Stocks magasin', () => {

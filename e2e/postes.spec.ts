@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, SITE_MINE, repondre, simulerApi } from './api-simulee';
+import { PROFIL, SITE_MINE, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Postes de travail (D-048) avec l'API simulee, aux pages standard (D-090) :
 // liste, fiche (passation affichee), pointage et cloture par les fiches FPR
@@ -19,7 +19,7 @@ const jeu = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Postes de travail', exact: true }).click();
+  await menuLateral(page, 'Postes de travail');
 };
 
 test.describe('Postes de travail', () => {

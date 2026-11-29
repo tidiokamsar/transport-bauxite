@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, SITE_DEPOT, SITE_MINE, repondre, simulerApi } from './api-simulee';
+import { PROFIL, SITE_DEPOT, SITE_MINE, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Kilometrage (D-043) avec l'API simulee : distance mesuree depuis les
 // releves, validation reprenant la mesure (sans motif), motif exige quand la
@@ -28,7 +28,7 @@ const ouvrir = async (page: Page) => {
     route.request().url().includes('planned_date=gte') ? repondre(route, VOYAGES, `0-1/2`) : route.fallback());
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Kilométrage', exact: true }).click();
+  await menuLateral(page, 'Kilométrage');
 };
 
 test.describe('Kilometrage des voyages', () => {

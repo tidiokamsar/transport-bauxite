@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { aujourdhuiA, PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE } from './api-simulee';
+import { aujourdhuiA, PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE, menuLateral } from './api-simulee';
 
 // Voyages & Rotations (CDC 12) avec l'API simulee : liste du jour par phase,
 // fiche du voyage, transition par la fonction serveur avancer_voyage (sans
@@ -9,7 +9,7 @@ import { aujourdhuiA, PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE } from
 
 const ouvrirVoyages = async (page: Page) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Voyages & Rotations' }).first().click();
+  await menuLateral(page, 'Voyages & Rotations');
   await expect(page.getByRole('heading', { name: 'Voyages & Rotations' })).toBeVisible();
 };
 

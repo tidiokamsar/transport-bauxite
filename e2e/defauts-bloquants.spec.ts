@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, SITE_MINE, repondre, simulerApi } from './api-simulee';
+import { PROFIL, SITE_MINE, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Defauts bloquants J1 (D-078) avec l'API simulee : creation d'un shift puis
 // ouverture d'un poste sur ce shift ; creation d'un chauffeur sans dates
@@ -11,8 +11,7 @@ const aller = async (page: Page, groupe: string | null, vue: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Paramètres', exact: true }).waitFor();
-  const cible = page.getByRole('button', { name: vue, exact: true });
-  await cible.click();
+  await menuLateral(page, vue);
 };
 
 test.describe('Défauts bloquants J1 (D-078)', () => {
@@ -53,7 +52,7 @@ test.describe('Défauts bloquants J1 (D-078)', () => {
     await expect(page).toHaveURL(/\/admin\/shifts\/s-jour$/);
 
     // Le poste s'ouvre sur le shift cree
-    await page.getByRole('button', { name: 'Postes de travail', exact: true }).click();
+    await menuLateral(page, 'Postes de travail');
     await page.getByRole('link', { name: 'Ouvrir un poste' }).click();
     const o =page.getByRole('form', { name: 'Ouverture de poste' });
     await o.getByLabel('Shift *').selectOption('s-jour');

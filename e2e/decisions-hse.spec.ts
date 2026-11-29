@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Centre des decisions (poste de commandement D-160), comparaison de
 // periodes et prevention HSE (D-068) avec l'API simulee : file des dossiers
@@ -36,8 +36,7 @@ const kpi = (debut: string, fin: string, tonnes: number | null, fiabilite: strin
 const ouvrir = async (page: Page, groupe: string, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  const entree = page.getByRole('button', { name: ecran, exact: true });
-  await entree.click();
+  await menuLateral(page, ecran);
 };
 
 test.describe('Centre des decisions et HSE (D-068)', () => {
@@ -89,7 +88,7 @@ test.describe('Centre des decisions et HSE (D-068)', () => {
     });
     await page.setViewportSize({ width: 1600, height: 1200 });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Centre de pilotage', exact: true }).click();
+    await menuLateral(page, 'Centre de pilotage');
     await page.getByLabel('Comparer').check();
     await page.getByLabel('Début de la période A').fill('2026-09-01');
     await page.getByLabel('Fin de la période A').fill('2026-09-30');

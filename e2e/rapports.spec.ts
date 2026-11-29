@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, SITE_MINE, repondre, simulerApi } from './api-simulee';
+import { PROFIL, SITE_MINE, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Rapports (D-058) et couts directs avec l'API simulee : rapport calcule
 // par le serveur, valeur absente signalee, export CSV et impression reels,
@@ -40,7 +40,7 @@ const surveillerImpression = async (page: Page) => {
 const ouvrirRapports = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Rapports', exact: true }).click();
+  await menuLateral(page, 'Rapports');
 };
 
 test.describe('Rapports', () => {
@@ -226,7 +226,7 @@ test.describe('Coûts directs', () => {
     }
     await page.setViewportSize({ width: 1600, height: 1200 });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Coûts', exact: true }).click();
+    await menuLateral(page, 'Coûts');
     await expect(page.getByText('1 dépense(s)', { exact: false })).toBeVisible();
 
     await page.getByRole('link', { name: 'Nouvelle dépense' }).click();

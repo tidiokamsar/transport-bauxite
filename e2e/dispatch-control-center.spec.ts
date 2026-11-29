@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ilYa, PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE } from './api-simulee';
+import { ilYa, PROFIL, repondre, simulerApi, SITE_DEPOT, SITE_MINE, menuLateral } from './api-simulee';
 
 // Dispatch Control Center (D-087) avec l'API simulee : tableau de bord
 // cliquable, instance de shift distincte du filtre, conflit de version,
@@ -44,7 +44,7 @@ const INDICATEURS = [
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1300 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Dispatch' }).first().click();
+  await menuLateral(page, 'Dispatch');
   await expect(page.getByRole('heading', { name: 'Dispatch', exact: true })).toBeVisible();
 };
 

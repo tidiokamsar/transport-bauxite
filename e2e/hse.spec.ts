@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // HSE (D-054) avec l'API simulee : controle avant depart (consultation ;
 // saisie par la fiche FAV, D-180), incident et action corrective.
@@ -23,7 +23,7 @@ const jeu = {
 const ouvrir = async (page: Page, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: ecran, exact: true }).click();
+  await menuLateral(page, ecran);
 };
 
 test.describe('HSE', () => {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, SITE_DEPOT, SITE_MINE, simulerApi } from './api-simulee';
+import { PROFIL, SITE_DEPOT, SITE_MINE, simulerApi, menuLateral } from './api-simulee';
 
 // Infrastructures et fermetures (D-047) avec l'API simulee : fermeture en
 // cours signalee, declaration d'une fermeture motivee, levee motivee.
@@ -19,9 +19,7 @@ const jeu = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  const entree = page.getByRole('button', { name: 'Infrastructures et fermetures', exact: true });
-  await expect(page.getByRole('button', { name: 'Administration', exact: true })).toBeVisible();
-  await entree.click();
+  await menuLateral(page, 'Infrastructures et fermetures');
 };
 
 test.describe('Infrastructures et fermetures', () => {

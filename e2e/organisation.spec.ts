@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, PROFIL, repondre, simulerApi } from './api-simulee';
+import { ADMIN, PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Organisation et administration (D-064) avec l'API simulee : affectations
 // multisites, delegations, journal de connexion, referentiels.
@@ -35,7 +35,7 @@ const ouvrir = async (page: Page, rpc: Record<string, unknown>, envois: { fn: st
   });
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Paramètres' }).click();
+  await menuLateral(page, 'Paramètres');
 };
 
 test.describe('Organisation et administration', () => {

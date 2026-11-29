@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, PROFIL, repondre, simulerApi } from './api-simulee';
+import { ADMIN, PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Lot T6, restes (API simulee) : page « Saisies hors connexion » (T6-07),
 // boutons « Necessite une connexion » (T6-06), copie de lecture datee d'une
@@ -70,7 +70,7 @@ test.describe('Saisies hors connexion (T6 restes)', () => {
     });
     await page.setViewportSize({ width: 1600, height: 1200 });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Véhicules et engins', exact: true }).click();
+    await menuLateral(page, 'Véhicules et engins');
     await expect(page.getByText('CAM-01').first()).toBeVisible();
     await expect(page.getByTestId('copie-lecture')).toHaveCount(0);
     // Laisse a l'effet le temps d'ecrire la copie (le perimetre memorise du compte, D-210, n'est pas une copie).
@@ -86,8 +86,8 @@ test.describe('Saisies hors connexion (T6 restes)', () => {
 
     await context.setOffline(true);
     await page.route('**/rest/v1/**', (r) => r.abort('internetdisconnected'));
-    await page.getByRole('button', { name: 'Mon travail', exact: true }).click();
-    await page.getByRole('button', { name: 'Véhicules et engins', exact: true }).click();
+    await menuLateral(page, 'Mon travail');
+    await menuLateral(page, 'Véhicules et engins');
     const copie = page.getByTestId('copie-lecture');
     await expect(copie).toBeVisible();
     await expect(copie).toContainText(/Hors connexion, données du \d{2}\/\d{2}.*\d{2}:\d{2}/);

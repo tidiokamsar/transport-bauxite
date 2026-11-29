@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AlertTriangle, ArrowRight, Inbox, Plus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSite } from '../../contexts/SiteContext';
+import { libelleRole } from '../../routes/niveaux';
+import { compter, type Compte } from './compteurs';
+import { SECTIONS, indicateursVisibles, type Indicateur, type SectionId } from './sections';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { routeListe, routeNouveau } from '../ui/routeur';
 import { libelleAge, lienAction, teinteAge, type ElementValidation } from '../Notifications/validations';
@@ -16,7 +20,12 @@ import { EspacesMetier } from './EspacesMetier';
 // rapides permises par les droits, et pour le droit contracts le poste du
 // charge de contrats (ancien onglet « Mon poste », D-139). Lecture seule.
 // D-230 (lot M5) : en tete, l'espace du metier (telephone d'abord), deduit des
-// droits du compte (EspacesMetier).
+// droits du compte (EspacesMetier). Lot S1 (D-260 proposee) : Mon travail est
+// l'accueil par role ; espace d'arrivee deduit du role, puis quatre sections
+// « À faire maintenant » (file mes_validations, lien direct sur l'objet),
+// « En cours », « Terminé aujourd'hui » et « À surveiller » (compteurs exacts
+// avec le lien de leur ecran, sections.ts). Aucun compteur invente : un
+// compteur illisible affiche « - » et son motif.
 
 /** Actions rapides : creation en pleine page, affichee seulement avec le droit d'ecriture du module. */
 const ACTIONS_RAPIDES: { vue: string; module: string; libelle: string }[] = [
@@ -40,14 +49,63 @@ const Lien = ({ vers, children, libelle }: { vers: string; children: ReactNode; 
   <a href={vers} aria-label={libelle} className="inline-flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs font-medium text-texte-2 hover:bg-surface-2">{children}</a>
 );
 
+/** Une ligne de compteur : nombre exact (ou « - » avec le motif) et lien vers l'ecran. */
+const LigneIndicateur = ({ i, compte }: { i: Indicateur; compte?: Compte }) => {
+  const valeur = !compte ? <span role="status" className="text-sm text-texte-3">…</span>
+    : compte.n === null ? <span className="text-xl font-black text-texte-3" title={`Compteur indisponible : ${compte.erreur ?? ''}`}>-</span>
+      : <span className={`text-xl font-black ${compte.n === 0 ? 'text-texte-3' : 'text-texte'}`}>{compte.n}</span>;
+  const etiquette = !compte ? `${i.compteur.libelle} : lecture en cours`
+    : compte.n === null ? `${i.compteur.libelle} : compteur indisponible (${compte.erreur ?? 'motif inconnu'})` : `${compte.n} ${i.compteur.libelle}`;
+  return (
+    <li data-indicateur={i.id}>
+      <a href={i.vers} aria-label={etiquette} className="flex min-h-12 items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-surface-2">
+        <span className="w-12 shrink-0 text-right tabular-nums">{valeur}</span>
+        <span className="min-w-0 flex-1 text-sm text-texte-2">{i.compteur.libelle}</span>
+        <ArrowRight className="h-4 w-4 shrink-0 text-texte-3" aria-hidden="true" />
+      </a>
+    </li>
+  );
+};
+
+type Comptes = Record<string, Compte>;
+
+const ListeIndicateurs = ({ section, indicateurs, comptes }: { section: SectionId; indicateurs: Indicateur[]; comptes: Comptes }) => {
+  const lignes = indicateurs.filter((i) => i.section === section);
+  const def = SECTIONS.find((x) => x.id === section);
+  if (lignes.length === 0) return <SansDonnees message="Sans données pour votre profil" detail="Aucun écran de cette section n'est ouvert à votre profil." />;
+  const rien = lignes.every((i) => comptes[i.id]?.n === 0);
+  return (
+    <>
+      {rien && <p className="mb-2 text-sm text-texte-3">{def?.vide}.</p>}
+      <ul aria-label={def?.titre} className="space-y-0.5">{lignes.map((i) => <LigneIndicateur key={i.id} i={i} compte={comptes[i.id]} />)}</ul>
+    </>
+  );
+};
+
+const SOURCE_INDICATEURS = 'comptes exacts lus selon vos droits et votre site ; « - » : compteur indisponible';
+
 export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }) => {
-  const { profile, hasPermission, canAccessModule } = useAuth();
+  const { profile, hasPermission, canAccessModule, voitEcran } = useAuth();
+  const { siteId } = useSite();
+  const indicateurs = useMemo(() => indicateursVisibles(voitEcran), [voitEcran]);
+  const [comptes, setComptes] = useState<Record<string, Compte>>({});
+  const [heureIndicateurs, setHeureIndicateurs] = useState<Date | null>(null);
   const [validations, setValidations] = useState<ElementValidation[] | null>(null);
   const [erreurValidations, setErreurValidations] = useState('');
   const [alertes, setAlertes] = useState<Alerte[] | null>(null);
   const [erreurAlertes, setErreurAlertes] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
   const voitAlertes = canAccessModule('alerts');
+
+  const cleIndicateurs = indicateurs.map((i) => i.id).join(',');
+  const lireIndicateurs = useCallback(async () => {
+    setComptes({});
+    const paires = await Promise.all(indicateurs.map(async (i) => [i.id, await compter(i.compteur, siteId)] as const));
+    setComptes(Object.fromEntries(paires));
+    setHeureIndicateurs(new Date());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cleIndicateurs, siteId]);
+  useEffect(() => { void lireIndicateurs(); }, [lireIndicateurs]);
 
   const lire = useCallback(async () => {
     const { data, error } = await supabase.rpc('mes_validations');
@@ -76,14 +134,14 @@ export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }
       <div>
         <h1 className="text-2xl font-black text-texte">Mon travail</h1>
         <p className="mt-1 text-sm text-texte-3">
-          Ce qui attend votre décision, les alertes et les échéances{profile?.role ? ` (profil ${profile.role})` : ''}.
+          Ce qui vous attend, ce qui est en cours, ce qui est fini aujourd'hui et ce qui demande attention. Profil : {libelleRole(profile?.role)}.
         </p>
       </div>
 
       <EspacesMetier validations={validations === null || erreurValidations ? null : validations.length} />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <Panneau titre={`À traiter (${validations?.length ?? 0})`} action={canAccessModule('mes-validations') && <Lien vers={routeListe('mes-validations')}>Tout voir <ArrowRight className="h-3 w-3" /></Lien>}>
+        <Panneau titre={`À faire maintenant (${validations?.length ?? 0})`} action={canAccessModule('mes-validations') && <Lien vers={routeListe('mes-validations')}>Tout voir <ArrowRight className="h-3 w-3" /></Lien>}>
           {erreurValidations && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurValidations}</p>}
           {validations === null ? <p role="status">Chargement…</p> : plusAnciens.length === 0 ? <SansDonnees message="Rien n'attend votre décision" /> : (
             <ul className="divide-y divide-bordure text-sm">
@@ -106,8 +164,18 @@ export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }
           <Provenance source="mes_validations (droits, périmètre de site et séparation des tâches appliqués par le serveur), lecture seule" heure={heure} />
         </Panneau>
 
+        {SECTIONS.filter((x) => x.id !== 'surveiller').map((x) => (
+          <Panneau key={x.id} titre={x.titre}>
+            <ListeIndicateurs section={x.id} indicateurs={indicateurs} comptes={comptes} />
+            <Provenance source={SOURCE_INDICATEURS} heure={heureIndicateurs} />
+          </Panneau>
+        ))}
+
+        <Panneau titre="À surveiller" action={voitAlertes && <Lien vers={routeListe('alerts')}>Centre des décisions <ArrowRight className="h-3 w-3" /></Lien>}>
+          <ListeIndicateurs section="surveiller" indicateurs={indicateurs} comptes={comptes} />
+          <Provenance source={SOURCE_INDICATEURS} heure={heureIndicateurs} />
         {voitAlertes && (
-          <Panneau titre="Alertes et échéances" action={<Lien vers={routeListe('alerts')}>Centre des décisions <ArrowRight className="h-3 w-3" /></Lien>}>
+          <div className="mt-3 border-t border-bordure pt-3">
             {erreurAlertes && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurAlertes}</p>}
             {alertes === null ? <p role="status">Chargement…</p> : alertes.length === 0 ? <SansDonnees message="Aucune alerte active" /> : (
               <ul className="divide-y divide-bordure text-sm">
@@ -121,12 +189,13 @@ export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }
               </ul>
             )}
             <Provenance source={`alerts (statuts active et prise en compte, ${PLAFOND} plus récentes), calculées par actualiser_alertes`} heure={heure} />
-          </Panneau>
+          </div>
         )}
+        </Panneau>
       </div>
 
       {actions.length > 0 && (
-        <Panneau titre="Actions rapides">
+        <Panneau titre="Actions rapides" action={canAccessModule('quick-actions') && <Lien vers={routeListe('quick-actions')}>Toutes les actions <ArrowRight className="h-3 w-3" /></Lien>}>
           <div className="flex flex-wrap gap-2">
             {actions.map((a) => (
               <a key={a.vue} href={routeNouveau(a.vue)} className="inline-flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium text-texte-2 shadow-sm hover:bg-surface-2">

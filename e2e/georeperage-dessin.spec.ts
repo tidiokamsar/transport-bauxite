@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PROFIL, simulerApi } from './api-simulee';
+import { PROFIL, simulerApi, menuLateral } from './api-simulee';
 
 // Dessin d'une zone sur la carte du georeperage (D-206) : trois clics posent
 // trois sommets, recopies dans le champ des sommets.
@@ -9,7 +9,7 @@ test('georeperage : dessiner une zone au clic sur la carte', async ({ page }) =>
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Paramètres', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Géorepérage', exact: true }).click();
+  await menuLateral(page, 'Géorepérage');
   await page.getByRole('button', { name: 'Zone ou voie' }).click();
   // Nouvelle zone : le mode dessin est actif d'emblee (barre au-dessus de la carte).
   await expect(page.getByRole('button', { name: 'Terminer le dessin' })).toBeVisible();
@@ -35,7 +35,7 @@ test('georeperage : dessiner par-dessus une zone existante', async ({ page }) =>
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Paramètres', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Géorepérage', exact: true }).click();
+  await menuLateral(page, 'Géorepérage');
   await page.getByRole('button', { name: 'Zone ou voie' }).click();
   const carte = page.locator('.leaflet-container').first();
   const b = (await carte.boundingBox())!;

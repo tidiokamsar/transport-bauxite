@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Pages standard (D-090) avec l'API simulee, pilote sur Sites, Vehicules et
 // Chauffeurs : navigation par adresse (lien partageable, bouton retour,
@@ -54,9 +54,7 @@ test.describe('Pages standard (D-090)', () => {
   test('sites : filtres dans l\'adresse, fiche a onglets, retour du navigateur, lien partageable', async ({ page }) => {
     await simulerApi(page, JEU);
     await ouvrir(page);
-    const entree = page.getByRole('button', { name: 'Sites', exact: true });
-    await expect(page.getByRole('button', { name: 'Administration', exact: true })).toBeVisible();
-    await entree.click();
+    await menuLateral(page, 'Sites');
     await expect(page).toHaveURL(/\/admin\/sites$/);
 
     // Filtre et recherche portes par l'adresse.

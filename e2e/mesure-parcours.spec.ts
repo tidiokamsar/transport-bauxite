@@ -13,6 +13,11 @@ import { ADMIN, SITE_DEPOT, SITE_MINE, repondre, simulerApi, type Jeu } from './
 //   MESURE_PARCOURS=1 E2E_PORT=5521 E2E_OUT_DIR=dist-e2e-mesure \
 //     npx playwright test e2e/mesure-parcours.spec.ts
 //
+// Mesure « apres » d'un lot (simplification S1, D-260 proposee) :
+// MESURE_DOSSIER=apres-s1 ecrit dans donnees/apres-s1/ et captures/apres-s1/,
+// sans ecraser la reference de l'audit. Le bloc E capture le menu a 1440 et
+// 375 px (MESURE_DOSSIER=avant-s1 contre le build d'origine pour l'avant).
+//
 // Resultats : docs/simplification/donnees/mesure-*.json. Un parcours qui ne
 // peut pas aller au bout sur l'API simulee s'arrete a l'etape qui bloque et
 // le dit (champ `bloque_a`) : rien n'est complete a la main.
@@ -24,9 +29,12 @@ test.use({ trace: 'off' });
 
 const DONNEES = join(process.cwd(), 'docs', 'simplification', 'donnees');
 const CAPTURES = join(process.cwd(), 'docs', 'simplification', 'captures');
+const DOSSIER = process.env.MESURE_DOSSIER ?? '';
+const SORTIE = DOSSIER ? join(DONNEES, DOSSIER) : DONNEES;
+const CAPTURES_SORTIE = DOSSIER ? join(CAPTURES, DOSSIER) : CAPTURES;
 const ecrire = (nom: string, objet: unknown) => {
-  mkdirSync(DONNEES, { recursive: true });
-  writeFileSync(join(DONNEES, nom), `${JSON.stringify(objet, null, 2)}\n`);
+  mkdirSync(SORTIE, { recursive: true });
+  writeFileSync(join(SORTIE, nom), `${JSON.stringify(objet, null, 2)}\n`);
 };
 const lireJson = <T>(nom: string): T | null => {
   const chemin = join(DONNEES, nom);
@@ -300,6 +308,19 @@ const preparerApi = async (page: Page, jeu: Jeu) => {
 
 const entreesMenu = (page: Page) => page.getByRole('navigation', { name: 'Sections' }).getByRole('listitem').getByRole('button');
 const menu = (page: Page, libelle: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: libelle, exact: true });
+const echapper = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/**
+ * Menu par niveaux (lot S1) : une entree d'un niveau replie (2 ou 3) demande
+ * d'abord de deplier ce niveau, d'un clic compte comme les autres. Le niveau
+ * est celui qui contient l'entree (contenu present, masque tant que replie).
+ */
+const deplierPour = async (page: Page, libelle: string) => {
+  if (await menu(page, libelle).count()) return;
+  const nav = page.locator('nav[aria-label="Sections"]');
+  const niveau = await nav.locator('[data-niveau]')
+    .filter({ has: page.locator('button[data-vue]', { hasText: new RegExp(`^\\s*${echapper(libelle)}\\s*$`) }) }).first().getAttribute('data-niveau', { timeout: 3000 }).catch(() => null);
+  if (niveau) await nav.locator(`[data-niveau="${niveau}"] > button[aria-expanded="false"]`).click();
+};
 
 // ─── A. Menu par role (mesure executee) ─────────────────────────────────────
 
@@ -323,13 +344,30 @@ test('A. menu et Mon travail par role', async ({ browser }) => {
     const tuiles = await page.locator('ul[aria-label^="Tâches de l\'espace"] > li').count();
     const actionsRapides = await page.locator('section, div').filter({ has: page.getByRole('heading', { name: 'Actions rapides' }) }).last().getByRole('link').allInnerTexts();
     const accueil = await mesurerEcran(page);
+    // Lot S1 : niveau 1 visible a l'arrivee ; niveaux 2 et 3 comptes en les depliant.
+    const groupeNiveau1 = nav.getByRole('group', { name: 'Mon travail' });
+    const niveau1 = (await groupeNiveau1.count()) ? (await groupeNiveau1.getByRole('listitem').allInnerTexts()).map((x) => x.trim()) : null;
+    const niveaux: Record<string, number> = {};
+    for (const n of [2, 3]) {
+      const bascule = nav.locator(`[data-niveau="${n}"] > button[aria-expanded]`);
+      if (!(await bascule.count())) continue;
+      if ((await bascule.getAttribute('aria-expanded')) === 'false') await bascule.click();
+      niveaux[`niveau_${n}`] = await nav.locator(`#niveau-menu-${n} li`).count();
+    }
+    const totalDeplie = await entreesMenu(page).count();
+    const hauteurDeplie = await nav.evaluate((el) => Math.round((el.scrollHeight / Math.max(1, el.clientHeight)) * 10) / 10);
     resultat[role] = {
       sections_visibles: sections.length,
       entrees_menu_visibles: entrees.length,
       sections: sections.map((s) => s.trim()),
       entrees: entrees.map((s) => s.trim()),
-      // Hauteur de la liste du menu rapportee a sa zone visible (1440 x 900, toutes sections depliees a l'arrivee).
+      // Hauteur de la liste du menu rapportee a sa zone visible (1440 x 900, etat a l'arrivee).
       hauteur_du_menu_en_zones_visibles: hauteurMenu,
+      niveau_1_entrees: niveau1 ? niveau1.length : null,
+      niveau_1: niveau1,
+      niveaux_replies_a_l_arrivee: niveaux,
+      entrees_menu_tous_niveaux_deplies: totalDeplie,
+      hauteur_du_menu_tous_niveaux_deplies: hauteurDeplie,
       mon_travail: {
         espaces_proposes: espaces.length || espaceAffiche.length,
         espaces: espaces.length ? espaces.map((s) => s.trim()) : espaceAffiche,
@@ -413,8 +451,29 @@ const ouvrirAccueil: Etape = { nom: 'Ouvrir SIGTB (arrivée sur Mon travail)', f
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Mon travail', level: 1 })).toBeVisible({ timeout: 60_000 });
 } };
+/** Retour a Mon travail par le menu (premiere entree du niveau 1) : un clic compte. */
+const retourMonTravail: Etape = { nom: 'Revenir à Mon travail (menu)', faire: async (page) => {
+  await menu(page, 'Mon travail').click();
+  await expect(page.getByRole('heading', { name: 'Mon travail', level: 1 })).toBeVisible();
+} };
+/** Espace de Mon travail : celui de l'arrivee s'il convient (0 clic), sinon choisi dans la barre des espaces. */
+const espace = (libelle: string): Etape => ({ nom: `Mon travail : espace ${libelle} (affiché à l'arrivée, sinon choisi)`, faire: async (page) => {
+  await attendreCalme(page);
+  if (await page.getByRole('heading', { name: `Espace ${libelle}` }).count()) return;
+  const puce = page.getByRole('navigation', { name: 'Choisir un espace' }).getByRole('button', { name: new RegExp(`^${libelle}`) });
+  if (!(await puce.count())) throw new Error(`Aucun espace ${libelle} dans Mon travail pour ce rôle.`);
+  await puce.click();
+  await expect(page.getByRole('heading', { name: `Espace ${libelle}` })).toBeVisible();
+} });
+const tuile = (libelle: RegExp, attendu: RegExp, bloque: string): Etape => ({ nom: `Mon travail : tuile ${libelle.source.replace(/^\^/, '')}`, faire: async (page) => {
+  const lien = page.getByRole('list', { name: /^Tâches de l'espace/ }).getByRole('link', { name: libelle });
+  if (!(await lien.count())) throw new Error(bloque);
+  await lien.first().click();
+  await expect(page).toHaveURL(attendu);
+} });
 const parMenu = (libelle: string, attendu: RegExp, telephone = false): Etape => ({ nom: `Menu : ${libelle}`, faire: async (page) => {
   if (telephone) await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
+  await deplierPour(page, libelle);
   await menu(page, libelle).click();
   await expect(page).toHaveURL(attendu);
 } });
@@ -505,15 +564,25 @@ const PARCOURS: Parcours[] = [
     ],
   },
   {
-    id: '1c', scenario: '1. Responsable d\'exploitation : camions disponibles, affecter un camion à une mission, suivre', variante: 'depuis Mon travail (tuiles et actions rapides seulement)',
+    id: '1c', scenario: '1. Responsable d\'exploitation : camions disponibles, affecter un camion à une mission, suivre', variante: 'depuis Mon travail (tuile Affecter un camion, espace Chef de poste à l\'arrivée depuis S1)',
     role: 'operations_manager', ecran: 'bureau',
+    preparer: async (page) => { await capturerRpc(page, 'affecter_voyage', null); },
     etapes: [
       ouvrirAccueil,
-      { nom: 'Chercher sur Mon travail un accès à l\'affectation (lien vers le Dispatch dans la page)', faire: async (page) => {
+      { nom: 'Voir les camions disponibles : compteur de la tuile Véhicules disponibles, lu à l\'arrivée (sans clic)', faire: async (page) => {
         await attendreCalme(page);
-        const liens = await page.locator('#contenu-principal a[href*="/operations/dispatch"]').count();
-        if (liens === 0) throw new Error('Aucune tuile ni action rapide de Mon travail ne mène à l\'affectation d\'un camion (Dispatch) : le menu reste obligatoire.');
-        await page.locator('#contenu-principal a[href*="/operations/dispatch"]').first().click();
+        const compteur = page.getByRole('list', { name: /^Tâches de l'espace/ }).getByRole('link', { name: /Véhicules disponibles/ });
+        if (!(await compteur.count())) throw new Error('Aucune tuile de Mon travail ne montre les camions disponibles : il faut ouvrir le Dispatch (onglet Ressources).');
+        await expect(compteur.first()).toContainText(/\d/);
+      } },
+      tuile(/Affecter un camion/, /\/operations\/dispatch/, 'Aucune tuile ni action rapide de Mon travail ne mène à l\'affectation d\'un camion (Dispatch) : le menu reste obligatoire.'),
+      { nom: 'Affecter : accepter la recommandation du voyage mis en évidence', faire: async (page) => {
+        await expect(page.locator('tr[data-voyage-cible="oui"]')).toContainText('VYG-M-001');
+        await page.getByRole('button', { name: 'Accepter VYG-M-001' }).click();
+      } },
+      { nom: 'Suivre : ouvrir le voyage affecté', faire: async (page) => {
+        await page.getByRole('link', { name: 'VYG-M-001' }).first().click();
+        await expect(page.getByRole('article', { name: /^Fiche VYG-M-001/ })).toBeVisible();
       } },
     ],
   },
@@ -533,15 +602,14 @@ const PARCOURS: Parcours[] = [
     ],
   },
   {
-    id: '2b', scenario: '2. Agent de terrain : choisir un camion, enregistrer un chargement, observation, justificatif', variante: 'depuis Mon travail (tuile Rotations en cours), sur téléphone',
+    id: '2b', scenario: '2. Agent de terrain : choisir un camion, enregistrer un chargement, observation, justificatif', variante: 'depuis Mon travail (espace Production, tuile Rotations en cours), sur téléphone',
     role: 'logistician', ecran: 'telephone',
     preparer: async (page, jeu) => { await simulerAvancement(page, jeu); await simulerDepotPiece(page); },
     etapes: [
       ouvrirAccueil,
-      { nom: 'Mon travail : tuile Rotations en cours', faire: async (page) => {
-        await page.getByRole('link', { name: /Rotations en cours/ }).click();
-        await expect(page).toHaveURL(/\/operations\/voyages/);
-      } },
+      // Depuis S1, le logisticien arrive sur l'espace Carburant (espace de son role) : Production se choisit.
+      espace('Production'),
+      tuile(/Rotations en cours/, /\/operations\/voyages/, 'Aucune tuile Rotations en cours dans l\'espace Production.'),
       { nom: 'Choisir le camion : ouvrir son voyage du jour dans la liste', faire: async (page) => {
         await page.getByText('VYG-M-004').first().click();
         await expect(page.getByRole('article', { name: /^Fiche VYG-M-004/ })).toBeVisible();
@@ -570,27 +638,20 @@ const PARCOURS: Parcours[] = [
     ],
   },
   {
-    id: '3b', scenario: '3. Chef de parc : véhicules disponibles, pannes, interventions en cours', variante: 'depuis Mon travail (espace Maintenance)',
+    id: '3b', scenario: '3. Chef de parc : véhicules disponibles, pannes, interventions en cours', variante: 'depuis Mon travail (espace Parc, à l\'arrivée depuis S1)',
     role: 'fleet_manager', ecran: 'bureau',
     etapes: [
       ouvrirAccueil,
-      { nom: 'Mon travail : choisir l\'espace Maintenance (compteurs des immobilisations et interventions visibles)', faire: async (page) => {
-        await page.getByRole('navigation', { name: 'Choisir un espace' }).getByRole('button', { name: /^Maintenance/ }).click();
-        await expect(page.getByRole('heading', { name: 'Espace Maintenance' })).toBeVisible();
-        await expect(page.getByRole('link', { name: /Immobilisations ouvertes/ })).toBeVisible();
-        await expect(page.getByRole('link', { name: /Interventions Neemba/ })).toBeVisible();
+      espace('Parc'),
+      { nom: 'Lire les compteurs de l\'espace Parc : véhicules disponibles, immobilisations ouvertes, interventions Neemba (sans clic)', faire: async (page) => {
+        const taches = page.getByRole('list', { name: 'Tâches de l\'espace Parc' });
+        for (const t of [/Véhicules disponibles/, /Immobilisations ouvertes/, /Interventions Neemba/]) await expect(taches.getByRole('link', { name: t })).toContainText(/\d/);
       } },
-      { nom: 'Ouvrir la liste des pannes (tuile Immobilisations ouvertes)', faire: async (page) => {
-        await page.getByRole('link', { name: /Immobilisations ouvertes/ }).click();
-        await expect(page).toHaveURL(/\/maintenance\/immobilisations/);
-      } },
-      { nom: 'Chercher sur Mon travail un accès aux véhicules disponibles', faire: async (page) => {
-        await page.goBack();
-        await expect(page.getByRole('heading', { name: 'Mon travail', level: 1 })).toBeVisible();
-        await attendreCalme(page);
-        const liens = await page.locator('#contenu-principal a[href$="/flotte/engins"]').count();
-        if (liens === 0) throw new Error('Aucune tuile de Mon travail ne montre les véhicules disponibles : le menu (Flotte, Véhicules et engins) reste obligatoire.');
-      } },
+      tuile(/^Véhicules disponibles/, /\/flotte\/engins\?f\.statut=disponible/, 'Aucune tuile de Mon travail ne montre les véhicules disponibles : le menu (Flotte, Véhicules et engins) reste obligatoire.'),
+      retourMonTravail,
+      tuile(/^Immobilisations ouvertes/, /\/maintenance\/immobilisations/, 'Aucune tuile de Mon travail n\'ouvre les pannes.'),
+      retourMonTravail,
+      tuile(/^Interventions Neemba/, /\/maintenance\/interventions/, 'Aucune tuile de Mon travail n\'ouvre les interventions.'),
     ],
   },
   {
@@ -654,21 +715,19 @@ const PARCOURS: Parcours[] = [
     preparer: async (page) => { await capturerRpc(page, 'enregistrer_livraison_cbg', 'l1'); },
     etapes: [
       ouvrirAccueil,
-      { nom: 'Mon travail : choisir l\'espace Carburant', faire: async (page) => {
-        await page.getByRole('navigation', { name: 'Choisir un espace' }).getByRole('button', { name: /^Carburant/ }).click();
-        await expect(page.getByRole('heading', { name: 'Espace Carburant' })).toBeVisible();
-      } },
+      espace('Carburant'),
       { nom: 'Réception : tuile Réception CBG, champs obligatoires, enregistrer', faire: async (page) => {
         await page.getByRole('link', { name: /^Réception CBG/ }).click();
         await remplirLivraison(page);
       } },
-      { nom: 'Revenir à Mon travail, espace Carburant, et y chercher un accès au stock des cuves', faire: async (page) => {
-        await menu(page, 'Mon travail').click();
-        await page.getByRole('navigation', { name: 'Choisir un espace' }).getByRole('button', { name: /^Carburant/ }).click();
-        await expect(page.getByRole('heading', { name: 'Espace Carburant' })).toBeVisible();
+      retourMonTravail,
+      espace('Carburant'),
+      { nom: 'Stock : chercher dans l\'espace Carburant un accès au stock des cuves et l\'ouvrir', faire: async (page) => {
         await attendreCalme(page);
-        const liens = await page.locator('#contenu-principal a[href$="/carburant/cuves"]').count();
-        if (liens === 0) throw new Error('Aucune tuile de l\'espace Carburant n\'ouvre le stock des cuves (liste) : les tuiles ouvrent des saisies ; le menu reste obligatoire pour consulter le stock.');
+        const lien = page.locator('#contenu-principal a[href$="/carburant/cuves"]');
+        if (!(await lien.count())) throw new Error('Aucune tuile de l\'espace Carburant n\'ouvre le stock des cuves (liste) : les tuiles ouvrent des saisies ; le menu reste obligatoire pour consulter le stock.');
+        await lien.first().click();
+        await expect(page).toHaveURL(/\/carburant\/cuves/);
       } },
     ],
   },
@@ -733,19 +792,28 @@ const PARCOURS: Parcours[] = [
     ],
   },
   {
-    id: '5b', scenario: '5. Responsable financier : activités facturables, justificatifs, rapprochements, clôtures', variante: 'depuis Mon travail (tuiles et actions rapides seulement)',
+    id: '5b', scenario: '5. Responsable financier : activités facturables, justificatifs, rapprochements, clôtures', variante: 'depuis Mon travail (espace Finance, à l\'arrivée depuis S1)',
     role: 'accountant', ecran: 'bureau',
     etapes: [
       ouvrirAccueil,
-      { nom: 'Chercher sur Mon travail un accès à la réconciliation, à la pesée ou aux clôtures', faire: async (page) => {
-        await attendreCalme(page);
-        const cibles = ['/finance/rapprochements', '/operations/pesee', '/operations/controles'];
-        const trouves: string[] = [];
-        for (const c of cibles) if (await page.locator(`#contenu-principal a[href*="${c}"]`).count()) trouves.push(c);
-        if (trouves.length < cibles.length) {
-          throw new Error(`Mon travail du rôle accountant ne mène qu'à ${trouves.length} des 3 écrans du parcours (${trouves.join(', ') || 'aucun'}) : aucun espace Finance, le menu reste obligatoire.`);
-        }
+      espace('Finance'),
+      tuile(/^Activités facturables/, /\/finance\/rapprochements/, 'Mon travail du rôle accountant ne mène pas à la réconciliation : aucun espace Finance, le menu reste obligatoire.'),
+      { nom: 'Activités facturables : ouvrir la réconciliation du mois, onglet Lignes', faire: async (page) => {
+        await page.getByRole('button', { name: /^Réconciliation CBG-2026-01/ }).click();
+        await expect(page).toHaveURL(/\/finance\/rapprochements\/r1/);
+        await page.getByRole('tab', { name: /Lignes/ }).click();
       } },
+      retourMonTravail,
+      tuile(/^Justificatifs de pesée/, /\/operations\/pesee\/dossier/, 'Aucune tuile de Mon travail n\'ouvre le dossier de pesée.'),
+      { nom: 'Rapprochements : espace C. Rapprochement', faire: async (page) => {
+        await page.getByRole('tab', { name: /Rapprochement/ }).click();
+        await expect(page).toHaveURL(/\/operations\/pesee\/rapprochement/);
+      } },
+      retourMonTravail,
+      tuile(/^Contrôles et clôtures/, /\/operations\/controles/, 'Aucune tuile de Mon travail n\'ouvre les contrôles et clôtures.'),
+    ],
+    non_execute: [
+      'Clôture de la réconciliation et signature de la facture : comme au parcours 5a.',
     ],
   },
   {
@@ -753,8 +821,11 @@ const PARCOURS: Parcours[] = [
     role: 'driver', ecran: 'bureau',
     etapes: [
       ouvrirAccueil,
-      { nom: 'Cliquer la cloche des alertes', faire: async (page) => {
-        await page.getByRole('button', { name: /^(\d+ alertes actives|Alertes)$/ }).click();
+      { nom: 'Cliquer la cloche des alertes (depuis S1 : affichée seulement si l\'écran des alertes est autorisé)', faire: async (page) => {
+        await attendreCalme(page);
+        const cloche = page.getByRole('button', { name: /^(\d+ alertes actives|Alertes)$/ });
+        if (!(await cloche.count())) return;
+        await cloche.click();
         await expect(page).toHaveURL(/\/pilotage\/controle/);
       } },
       { nom: 'Vérifier que la cloche ouvre un écran lisible par ce rôle', faire: async (page) => {
@@ -775,7 +846,7 @@ const PARCOURS: Parcours[] = [
         const champ = page.getByRole('dialog', { name: 'Recherche globale' }).getByLabel('Rechercher');
         await champ.fill('RC-1001');
         await expect(page.getByRole('dialog', { name: 'Recherche globale' }).getByRole('button', { name: /RC-1001/ }).first()).toBeVisible();
-        await page.screenshot({ path: join(CAPTURES, 'recherche-resultats.jpg'), type: 'jpeg', quality: 55 }).catch(() => undefined);
+        await page.screenshot({ path: join(CAPTURES_SORTIE, 'recherche-resultats.jpg'), type: 'jpeg', quality: 55 }).catch(() => undefined);
         await champ.press('Enter');
         await expect(page.getByRole('dialog', { name: 'Recherche globale' })).toHaveCount(0);
       } },
@@ -794,7 +865,7 @@ const COULEURS = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 test('B. parcours des cinq scenarios', async ({ browser }) => {
   test.skip(!MATRICE, 'matrice-roles.json absente : lancer extraire-base-rejouee.sh');
   test.setTimeout(1_800_000);
-  mkdirSync(CAPTURES, { recursive: true });
+  mkdirSync(CAPTURES_SORTIE, { recursive: true });
   const resultats: unknown[] = [];
   // Ecrit apres chaque parcours : une mesure faite n'est pas perdue si la suite s'interrompt.
   const consigner = () => ecrire('mesure-parcours.json', {
@@ -833,7 +904,7 @@ test('B. parcours des cinq scenarios', async ({ browser }) => {
       if (bloque) break;
     }
     // Etat de l'ecran a la fin du parcours, ou a l'etape qui bloque (preuve jointe a l'audit).
-    await page.screenshot({ path: join(CAPTURES, `parcours-${p.id}.jpg`), type: 'jpeg', quality: 55 }).catch(() => undefined);
+    await page.screenshot({ path: join(CAPTURES_SORTIE, `parcours-${p.id}.jpg`), type: 'jpeg', quality: 55 }).catch(() => undefined);
     resultats.push({
       id: p.id, scenario: p.scenario, variante: p.variante, role: p.role, ecran: p.ecran === 'telephone' ? '375 x 812' : '1440 x 900',
       execute_jusqu_au_bout: !bloque, bloque_a: bloque,
@@ -845,6 +916,29 @@ test('B. parcours des cinq scenarios', async ({ browser }) => {
     });
     consigner();
     await contexte.close().catch(() => undefined);
+  }
+});
+
+// ─── E. Captures du menu (lot S1 : avant et apres, 1440 et 375 px) ─────────
+
+test('E. captures du menu par role', async ({ browser }) => {
+  test.skip(!MATRICE, 'matrice-roles.json absente : lancer extraire-base-rejouee.sh');
+  test.setTimeout(600_000);
+  mkdirSync(CAPTURES_SORTIE, { recursive: true });
+  for (const role of ['operations_manager', 'accountant', 'admin']) {
+    for (const ecran of [BUREAU, TELEPHONE]) {
+      const { contexte, page } = await nouvellePage(browser, ecran);
+      await preparerApi(page, jeuDuRole(role));
+      await page.goto('/');
+      await expect(page.getByRole('heading', { name: 'Mon travail', level: 1 })).toBeVisible({ timeout: 60_000 });
+      await attendreCalme(page);
+      if (ecran === TELEPHONE) {
+        await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
+        await page.waitForTimeout(400);
+      }
+      await page.screenshot({ path: join(CAPTURES_SORTIE, `menu-${role}-${ecran.width}.jpg`), type: 'jpeg', quality: 60 }).catch(() => undefined);
+      await contexte.close().catch(() => undefined);
+    }
   }
 });
 
@@ -886,14 +980,14 @@ test('C. ecrans quotidiens sur telephone', async ({ browser }) => {
   test.setTimeout(1_800_000);
   const { contexte, page } = await nouvellePage(browser, TELEPHONE);
   await preparerApi(page, jeuDuRole('admin'));
-  mkdirSync(CAPTURES, { recursive: true });
+  mkdirSync(CAPTURES_SORTIE, { recursive: true });
   const ecrans: unknown[] = [];
   for (const e of ECRANS) {
     await page.goto(e.adresse);
     await attendreCalme(page);
     const refuse = await page.getByRole('heading', { name: /Accès non autorisé|Introuvable/ }).count();
     const m = await mesurerEcran(page);
-    if (e.capture) await page.screenshot({ path: join(CAPTURES, `telephone-${e.capture}.jpg`), type: 'jpeg', quality: 55 }).catch(() => undefined);
+    if (e.capture) await page.screenshot({ path: join(CAPTURES_SORTIE, `telephone-${e.capture}.jpg`), type: 'jpeg', quality: 55 }).catch(() => undefined);
     const position = e.repere ? await page.locator(e.repere.selecteur).first().evaluate((el) => Math.round((el.getBoundingClientRect().top / window.innerHeight) * 10) / 10).catch(() => null) : undefined;
     ecrans.push({ ecran: e.nom, adresse: e.adresse, affiche: refuse === 0, ...m,
       ...(e.repere ? { action_principale: e.repere.nom, action_principale_a_n_ecrans_du_haut: position } : {}) });
@@ -1027,7 +1121,7 @@ const mesurerFormulaire = (page: Page, dansMain: boolean) => page.evaluate((main
 
 test('D. formulaires rendus sur telephone', async ({ browser }) => {
   test.setTimeout(1_800_000);
-  mkdirSync(CAPTURES, { recursive: true });
+  mkdirSync(CAPTURES_SORTIE, { recursive: true });
   const formulaires: unknown[] = [];
   for (const f of FORMULAIRES) {
     if (f.fiche && !gabarit(f.fiche.code)) {
@@ -1063,7 +1157,7 @@ test('D. formulaires rendus sur telephone', async ({ browser }) => {
       continue;
     }
     const m = await mesurerFormulaire(page, Boolean(f.fiche) || Boolean(f.contenu));
-    if (f.capture) await page.screenshot({ path: join(CAPTURES, `telephone-${f.capture}.jpg`), type: 'jpeg', quality: 55 }).catch(() => undefined);
+    if (f.capture) await page.screenshot({ path: join(CAPTURES_SORTIE, `telephone-${f.capture}.jpg`), type: 'jpeg', quality: 55 }).catch(() => undefined);
     formulaires.push({ formulaire: f.nom, adresse: new URL(page.url()).pathname, rendu: true, titre, gabarit: f.fiche ? `${f.fiche.code} v${gabarit(f.fiche.code)?.version}` : undefined, ...m });
     await contexte.close().catch(() => undefined);
   }

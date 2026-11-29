@@ -1,32 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, ChevronRight, Star } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSite } from '../../contexts/SiteContext';
+import { espaceDuRole } from '../../routes/niveaux';
 import { Provenance } from '../ui/Panneau';
 import { ecrireRoute, naviguer, useRoute } from '../ui/routeur';
 import { BoutonScanner } from '../Scan/Scanner';
 import {
-  choisirEspace, espacesDisponibles, jourLocal, lireEspaceDefaut, memoriserEspaceDefaut, routeTableauMetier, tuilesVisibles,
-  type DefCompteur, type Droits, type Espace, type Tuile,
+  choisirEspace, espacesDisponibles, lireEspaceDefaut, memoriserEspaceDefaut, routeTableauMetier, tuilesVisibles,
+  type DefCompteur, type DefPremier, type Droits, type Espace, type Tuile,
 } from './espaces';
+import { compter, lirePremier, type Compte } from './compteurs';
 
 // Espaces par metier (lot M5, D-230) : une colonne sur telephone, gros
 // boutons (>= 48 px), un compteur reel par tuile. L'espace propose se deduit
 // des droits du compte ; le choix courant est dans l'adresse (?espace=), le
-// defaut est memorise sur ce poste. Chaque tuile ouvre l'ecran existant.
-
-type Compte = { n: number | null; erreur?: string };
-
-const compter = async (c: DefCompteur): Promise<Compte> => {
-  let q = supabase.from(c.table).select('id', { count: 'exact', head: true });
-  for (const f of c.filtres) {
-    if (f.op === 'eq') q = q.eq(f.col, f.val);
-    else if (f.op === 'in') q = q.in(f.col, f.val);
-    else q = q.eq(f.col, jourLocal());
-  }
-  const { count, error } = await q;
-  return error ? { n: null, erreur: error.message } : { n: count ?? 0 };
-};
+// defaut est memorise sur ce poste, sinon celui du role (lot S1, D-260
+// proposee). Chaque tuile ouvre l'ecran existant ; « Affecter un camion »
+// ouvre le Dispatch sur le premier voyage du jour a affecter.
 
 const CARTE = 'flex min-h-[72px] w-full items-center gap-3 rounded-2xl border border-bordure bg-surface p-4 text-left shadow-sm hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-action';
 
@@ -45,7 +36,7 @@ const Compteur = ({ t, compte, validations }: { t: Tuile; compte?: Compte; valid
   return <span className="min-w-[3rem] text-right text-2xl font-black text-texte" title={libelle} aria-label={`${compte.n} ${libelle}`}>{compte.n}</span>;
 };
 
-const CarteTuile = ({ t, compte, validations }: { t: Tuile; compte?: Compte; validations: number | null }) => {
+const CarteTuile = ({ t, compte, validations, vers }: { t: Tuile; compte?: Compte; validations: number | null; vers?: string }) => {
   const corps = (
     <span className="min-w-0 flex-1">
       <span className="block text-base font-bold text-texte">{t.libelle}</span>
@@ -63,7 +54,7 @@ const CarteTuile = ({ t, compte, validations }: { t: Tuile; compte?: Compte; val
   }
   return (
     <li data-tuile={t.id}>
-      <a href={t.vers} className={CARTE}>
+      <a href={vers ?? t.vers} className={CARTE}>
         {corps}
         <Compteur t={t} compte={compte} validations={validations} />
         <ChevronRight className="h-5 w-5 shrink-0 text-texte-3" aria-hidden="true" />
@@ -73,27 +64,34 @@ const CarteTuile = ({ t, compte, validations }: { t: Tuile; compte?: Compte; val
 };
 
 export const EspacesMetier = ({ validations }: { validations: number | null }) => {
-  const { user, hasPermission, canAccessModule } = useAuth();
+  const { user, profile, hasPermission, voitEcran } = useAuth();
+  const { siteId } = useSite();
   const route = useRoute();
-  const droits = useMemo<Droits>(() => ({ peutLire: canAccessModule, a: (m, a) => hasPermission(m, a) }), [canAccessModule, hasPermission]);
+  const role = profile?.role ?? null;
+  const droits = useMemo<Droits>(() => ({ peutLire: voitEcran, a: (m, a) => hasPermission(m, a), role }), [voitEcran, hasPermission, role]);
   const dispo = useMemo(() => espacesDisponibles(droits), [droits]);
   const [defaut, setDefaut] = useState<string | null>(() => lireEspaceDefaut(user?.id));
   useEffect(() => { setDefaut(lireEspaceDefaut(user?.id)); }, [user?.id]);
-  const espace = choisirEspace(dispo, route.requete.espace, defaut);
+  const espace = choisirEspace(dispo, route.requete.espace, defaut, espaceDuRole(role));
   const tuiles = useMemo(() => (espace ? tuilesVisibles(espace, droits) : []), [espace, droits]);
   const [comptes, setComptes] = useState<Record<string, Compte>>({});
+  const [liens, setLiens] = useState<Record<string, string>>({});
   const [heure, setHeure] = useState<Date | null>(null);
   const [note, setNote] = useState('');
 
   const cleTuiles = tuiles.map((t) => t.id).join(',');
   const lire = useCallback(async () => {
     setComptes({});
-    const paires = await Promise.all(tuiles.filter((t) => t.compteur && t.compteur !== 'validations')
-      .map(async (t) => [t.id, await compter(t.compteur as DefCompteur)] as const));
+    const [paires, premiers] = await Promise.all([
+      Promise.all(tuiles.filter((t) => t.compteur && t.compteur !== 'validations')
+        .map(async (t) => [t.id, await compter(t.compteur as DefCompteur, siteId)] as const)),
+      Promise.all(tuiles.filter((t) => t.premier).map(async (t) => [t.id, await lirePremier(t.premier as DefPremier, siteId)] as const)),
+    ]);
     setComptes(Object.fromEntries(paires));
+    setLiens(Object.fromEntries(premiers.filter((x): x is readonly [string, string] => !!x[1])));
     setHeure(new Date());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [espace?.id, cleTuiles]);
+  }, [espace?.id, cleTuiles, siteId]);
   useEffect(() => { void lire(); }, [lire]);
 
   if (!espace) return null;
@@ -104,7 +102,7 @@ export const EspacesMetier = ({ validations }: { validations: number | null }) =
     if (ok) setDefaut(espace.id);
     setNote(ok ? `${espace.libelle} est votre espace par défaut sur cet appareil.` : 'Préférence non enregistrée : stockage local indisponible sur cet appareil.');
   };
-  const responsable = hasPermission(espace.module, 'approve') && canAccessModule('dashboard');
+  const responsable = hasPermission(espace.module, 'approve') && voitEcran('dashboard');
 
   return (
     <section aria-labelledby="titre-espace" className="space-y-3">
@@ -131,7 +129,7 @@ export const EspacesMetier = ({ validations }: { validations: number | null }) =
       </div>
       {note && <p role="status" className="text-sm text-texte-2">{note}</p>}
       <ul aria-label={`Tâches de l'espace ${espace.libelle}`} className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {tuiles.map((t) => <CarteTuile key={t.id} t={t} compte={comptes[t.id]} validations={validations} />)}
+        {tuiles.map((t) => <CarteTuile key={t.id} t={t} compte={comptes[t.id]} validations={validations} vers={liens[t.id]} />)}
       </ul>
       {responsable && (
         <a href={routeTableauMetier(espace.tableauDeBord)} className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-bordure bg-surface px-4 text-sm font-semibold text-texte-2 hover:bg-surface-2">

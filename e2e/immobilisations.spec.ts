@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Immobilisations des engins loues (D-022, D-025) avec l'API simulee, aux
 // pages standard (D-090) : liste du mois et synthese par imputation,
@@ -19,7 +19,7 @@ const OUVERTE = { id: 'i1', vehicle_id: 'v1', debut: ilYa(0.5), fin: null, cause
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Immobilisations' }).first().click();
+  await menuLateral(page, 'Immobilisations');
   await expect(page.getByRole('heading', { name: 'Immobilisations', exact: true })).toBeVisible();
 };
 

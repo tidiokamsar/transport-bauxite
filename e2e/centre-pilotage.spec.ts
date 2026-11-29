@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Centre de pilotage (D-057) avec l'API simulee : chaque indicateur affiche
 // sa fiabilite et sa source ; sans donnees, la valeur l'indique.
@@ -18,7 +18,7 @@ test.describe('Centre de pilotage', () => {
     await page.route('**/rest/v1/rpc/indicateurs_pilotage', (route) => { appels.push(route.request().postDataJSON()); return repondre(route, INDICATEURS); });
     await page.setViewportSize({ width: 1600, height: 1200 });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Centre de pilotage', exact: true }).click();
+    await menuLateral(page, 'Centre de pilotage');
     const tonnes = page.getByTestId('kpi-tonnes_livrees');
     await expect(tonnes).toContainText('Partiel');
     await expect(tonnes).toContainText('sans poids');

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Ecrans remis a niveau (D-030) avec l'API simulee : analyse et anomalies
 // carburant, fiabilite des engins, saisie d'un plein au prix saisi.
@@ -12,7 +12,7 @@ const ENGINS = [
 const aller = async (page: Page, groupe: string, ecran: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: ecran, exact: true }).click();
+  await menuLateral(page, ecran);
 };
 const rpc = (page: Page, fonction: string, corps: unknown) =>
   page.route(`**/rest/v1/rpc/${fonction}`, (route) => repondre(route, corps));
