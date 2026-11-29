@@ -50,17 +50,17 @@ export const estRoleConnu = (role: string | null | undefined): role is RoleConnu
  * Niveau 1 : ecrans quotidiens du role, dans l'ordre d'affichage, apres
  * « Mon travail ». Un ecran hors menu (horsMenu: 'cache') peut y figurer :
  * il est alors au menu pour ce role seulement (Mon poste, demandes a
- * l'atelier, carburant sur le terrain).
+ * l'atelier, carburant sur le terrain, saisies rapides du lot S3).
  */
 export const QUOTIDIEN_PAR_ROLE: Record<RoleConnu, string[]> = {
-  admin: ['mes-validations', 'dashboard', 'dispatch', 'trips', 'reconciliation', 'settings'],
+  admin: ['mes-validations', 'saisies-rapides', 'dashboard', 'dispatch', 'trips', 'reconciliation', 'settings'],
   director: ['dashboard', 'centre-pilotage', 'alerts', 'reports', 'tco-analysis', 'invoices', 'mes-validations'],
-  operations_manager: ['planification', 'mon-poste-chef', 'dispatch', 'trips', 'tickets-cbg', 'evenements-terrain', 'vehicles', 'mes-validations'],
-  fleet_manager: ['vehicles', 'immobilisations', 'interventions-loueur', 'maintenance', 'drivers', 'tires', 'documents', 'mes-validations'],
+  operations_manager: ['saisies-rapides', 'planification', 'mon-poste-chef', 'dispatch', 'trips', 'tickets-cbg', 'evenements-terrain', 'mes-validations'],
+  fleet_manager: ['saisies-rapides', 'vehicles', 'immobilisations', 'interventions-loueur', 'maintenance', 'drivers', 'tires', 'mes-validations'],
   maintenance_chief: ['demandes-atelier', 'maintenance', 'immobilisations', 'interventions-loueur', 'preventive', 'vehicles', 'stock', 'mes-validations'],
-  logistician: ['livraisons-cbg', 'fuel-stocks', 'fuel', 'terrain-carburant', 'stock', 'purchases', 'trips', 'mes-validations'],
+  logistician: ['saisies-rapides', 'livraisons-cbg', 'fuel-stocks', 'fuel', 'terrain-carburant', 'stock', 'trips', 'mes-validations'],
   accountant: ['reconciliation', 'tickets-cbg', 'invoices', 'recouvrement', 'paiements', 'factures-neemba', 'costs', 'mes-validations'],
-  driver: ['trips', 'postes', 'kilometrage', 'vehicles', 'mes-validations'],
+  driver: ['trips', 'saisies-rapides', 'postes', 'kilometrage', 'vehicles', 'mes-validations'],
   contract_manager: ['contrats', 'engagements', 'reconciliation', 'invoices', 'factures-neemba', 'evaluation-loueur', 'comites', 'mes-validations'],
 };
 

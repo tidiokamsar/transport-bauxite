@@ -108,12 +108,21 @@ const MesValidationsView = lazy(() => import('../components/Notifications/MesVal
 const QuickActionsPanel = lazy(() => import('../components/QuickActions/QuickActionsPanel'));
 const MonTravailView = lazy(() => import('../components/MonTravail/MonTravailView').then(m => ({ default: m.MonTravailView })));
 const TousLesModulesView = lazy(() => import('../components/Navigation/TousLesModulesView').then(m => ({ default: m.TousLesModulesView })));
+const SaisiesRapidesView = lazy(() => import('../components/OperationsRapides/SaisiesRapidesView').then(m => ({ default: m.SaisiesRapidesView })));
 
 type Rendu = (ctx: { route: RouteApp; onAllerA: (vue: string) => void; peutLire: (vue: string) => boolean }) => ReactNode;
 
 const ECRANS: Record<string, Rendu> = {
   'mon-travail': ({ onAllerA }) => <MonTravailView onAllerA={onAllerA} />,
   'tous-les-modules': () => <TousLesModulesView />,
+  // Lot S3 (D-262 proposee) : saisies rapides, un composant aiguille par route.vue.
+  'saisies-rapides': () => <SaisiesRapidesView />,
+  'saisie-chargement': () => <SaisiesRapidesView />,
+  'saisie-dechargement': () => <SaisiesRapidesView />,
+  'saisie-releve-km': () => <SaisiesRapidesView />,
+  'saisie-panne': () => <SaisiesRapidesView />,
+  'saisie-plein': () => <SaisiesRapidesView />,
+  'saisie-pointage': () => <SaisiesRapidesView />,
   dashboard: () => <DashboardView />,
   vehicles: () => <VehiclesView />,
   appareils: () => <AppareilsView />,
