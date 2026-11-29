@@ -164,18 +164,23 @@ SELECT throws_ok($$SELECT public.appareil_enregistrer_controle_depart(gen_random
   'service_non_ouvert : aucun service chauffeur ouvert sur la tablette a l''heure de capture', 'refus sans service ouvert');
 
 -- Reglage actif : le depart est refuse sans controle, puis tant que le controle est non conforme.
+-- Horodatages ancres a midi du jour : le garde compare effectue_le et survenu_le au
+-- meme jour ; now() brut rendait le test sensible au passage de minuit pendant la
+-- suite complete (constate le 2026-11-28, rejeu franchissant 00:00).
+SELECT set_config('t.horodatage', (CASE WHEN extract(hour from now()) = 0 AND extract(minute from now()) < 30
+                    THEN now() ELSE now() - interval '30 minutes' END)::text, true);
 INSERT INTO public.settings (key, value, category) VALUES ('controle_depart_exige', '{"value": "true"}', 'hse');
 SELECT pg_temp.se_connecter('00000000-0000-4000-d217-000000000002');
 SET LOCAL ROLE authenticated;
-SELECT throws_ok($$SELECT public.avancer_voyage('00000000-0000-4000-d217-0000000000f1', 'AT_LOADING', now())$$, '22023',
+SELECT throws_ok($$SELECT public.avancer_voyage('00000000-0000-4000-d217-0000000000f1', 'AT_LOADING', current_setting('t.horodatage')::timestamptz)$$, '22023',
   'Depart refuse : aucun controle avant depart du camion ce jour', 'reglage actif : depart refuse sans controle');
 RESET ROLE;
 
 SELECT pg_temp.tablette('jeton-tablette-d217-0001');
 SET LOCAL ROLE anon;
 SELECT set_config('t.sync', public.appareil_synchroniser(jsonb_build_array(
-  jsonb_build_object('client_id', 'd217-sync-1', 'fonction', 'appareil_enregistrer_controle_depart', 'capture_le', now() - interval '30 minutes',
-    'params', jsonb_build_object('client_id', '00000000-0000-4000-d217-000000000c01', 'capture_le', now() - interval '30 minutes',
+  jsonb_build_object('client_id', 'd217-sync-1', 'fonction', 'appareil_enregistrer_controle_depart', 'capture_le', current_setting('t.horodatage')::timestamptz,
+    'params', jsonb_build_object('client_id', '00000000-0000-4000-d217-000000000c01', 'capture_le', current_setting('t.horodatage')::timestamptz,
       'compteur_km', 120345, 'note', 'Controle du matin',
       'points', jsonb_build_array(
         jsonb_build_object('point', current_setting('t.p_tous'), 'resultat', 'non_conforme', 'observation', 'Pedale molle'),
@@ -204,7 +209,7 @@ SELECT is(EXISTS (SELECT 1 FROM public.v_alertes_candidates a WHERE a.regle = 'c
 SET LOCAL ROLE anon;
 SELECT set_config('t.sync2', public.appareil_synchroniser(jsonb_build_array(
   jsonb_build_object('client_id', 'd217-sync-2', 'fonction', 'appareil_enregistrer_controle_depart',
-    'params', jsonb_build_object('client_id', '00000000-0000-4000-d217-000000000c01', 'capture_le', now(), 'points', '[]'::jsonb))))::text, true);
+    'params', jsonb_build_object('client_id', '00000000-0000-4000-d217-000000000c01', 'capture_le', current_setting('t.horodatage')::timestamptz, 'points', '[]'::jsonb))))::text, true);
 RESET ROLE;
 SELECT ok((current_setting('t.sync2')::jsonb -> 0 -> 'resultat' -> 'valeur' ->> 'controle_id') = current_setting('t.c1')
           AND (current_setting('t.sync2')::jsonb -> 0 -> 'resultat' -> 'valeur' ->> 'deja_recu')::boolean,
@@ -214,7 +219,7 @@ SELECT is((SELECT count(*)::int FROM public.controles_depart WHERE vehicle_id = 
 
 SELECT pg_temp.se_connecter('00000000-0000-4000-d217-000000000002');
 SET LOCAL ROLE authenticated;
-SELECT throws_ok($$SELECT public.avancer_voyage('00000000-0000-4000-d217-0000000000f1', 'AT_LOADING', now())$$, '22023',
+SELECT throws_ok($$SELECT public.avancer_voyage('00000000-0000-4000-d217-0000000000f1', 'AT_LOADING', current_setting('t.horodatage')::timestamptz)$$, '22023',
   'Depart refuse : dernier controle avant depart non conforme', 'reglage actif : depart refuse apres controle tablette non conforme');
 RESET ROLE;
 
@@ -223,7 +228,7 @@ SELECT pg_temp.tablette('jeton-tablette-d217-0001');
 SET LOCAL ROLE anon;
 SELECT set_config('t.sync3', public.appareil_synchroniser(jsonb_build_array(
   jsonb_build_object('client_id', 'd217-sync-3', 'fonction', 'appareil_enregistrer_controle_depart',
-    'params', jsonb_build_object('client_id', '00000000-0000-4000-d217-000000000c02', 'capture_le', now() - interval '5 minutes',
+    'params', jsonb_build_object('client_id', '00000000-0000-4000-d217-000000000c02', 'capture_le', current_setting('t.horodatage')::timestamptz,
       'points', jsonb_build_array(
         jsonb_build_object('point', current_setting('t.p_tous'), 'resultat', 'conforme'),
         jsonb_build_object('point', current_setting('t.p_benne'), 'resultat', 'non_conforme', 'observation', 'Fuite legere'),
@@ -233,7 +238,7 @@ SELECT is(current_setting('t.sync3')::jsonb -> 0 -> 'resultat' -> 'valeur' ->> '
   'point non bloquant non conforme : avec reserves');
 SELECT pg_temp.se_connecter('00000000-0000-4000-d217-000000000002');
 SET LOCAL ROLE authenticated;
-SELECT lives_ok($$SELECT public.avancer_voyage('00000000-0000-4000-d217-0000000000f1', 'AT_LOADING', now())$$,
+SELECT lives_ok($$SELECT public.avancer_voyage('00000000-0000-4000-d217-0000000000f1', 'AT_LOADING', current_setting('t.horodatage')::timestamptz)$$,
   'reglage actif : depart autorise apres controle tablette avec reserves');
 SELECT throws_ok($$SELECT public.appareil_enregistrer_controle_depart(gen_random_uuid(), now(), '[]'::jsonb)$$, '42501', NULL,
   'appel RPC direct par un compte refuse');
