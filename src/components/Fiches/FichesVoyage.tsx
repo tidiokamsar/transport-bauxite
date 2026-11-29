@@ -6,6 +6,7 @@ import { Panneau, SansDonnees } from '../ui/Panneau';
 import { ApercuFeuilles } from './socle/ApercuFeuilles';
 import { LienFiche } from './socle/LienFiche';
 import { imprimerFiche, routeSaisieFiche } from './socle/socle';
+import { TexteErreur } from '../ui/Etats';
 
 // Fiche de rotation (FR) d'un voyage (D-138, remplace le panneau D-136) :
 // imprimer la FR depuis le voyage (feuille numerotee, impression tracee),
@@ -51,7 +52,7 @@ export const FichesVoyage = ({ tripId }: { tripId: string; departSiteId?: string
   return (
     <Panneau titre="Fiche de rotation (FR)">
       {apercu && <ApercuFeuilles ids={[apercu]} onFermer={() => setApercu(null)} />}
-      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
         <span className="text-texte-3">Fiche :</span>
         {fr === undefined ? <span className="text-texte-3">…</span> : <LienFiche ficheId={fr?.fiche_id} numero={fr?.numero} etat={fr?.etat ?? null} peutEcrire={peutEcrire} />}
@@ -59,10 +60,10 @@ export const FichesVoyage = ({ tripId }: { tripId: string; departSiteId?: string
       {peutEcrire && (
         <div className="mb-3 flex flex-wrap gap-2">
           <button onClick={imprimer} disabled={occupe} className="flex items-center gap-2 rounded-lg bg-action-survol px-3 py-2 text-sm font-semibold text-action-texte disabled:opacity-50">
-            <Printer className="h-4 w-4" /> {fr ? 'Réimprimer la FR (copie, même numéro)' : 'Imprimer la FR du camion'}
+            <Printer className="h-4 w-4" /> {fr ? 'Réimprimer la fiche de rotation (copie, même numéro)' : 'Imprimer la fiche de rotation du camion (FR)'}
           </button>
           <a href={routeSaisieFiche('trips', fr?.numero)} className="flex items-center gap-2 rounded-lg border border-bordure px-3 py-2 text-sm font-semibold text-texte-2 hover:bg-surface-2">
-            <FileText className="h-4 w-4" /> Saisir la FR
+            <FileText className="h-4 w-4" /> Saisir la fiche de rotation
           </a>
         </div>
       )}

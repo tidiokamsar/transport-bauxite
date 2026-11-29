@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { messageErreur } from './controle';
+import { TexteErreur } from '../ui/Etats';
 
 // Vue unique des ressources du dispatcher (D-163, niveau 1 du CDC 9.4),
 // calculee au serveur par ressources_dispatch : chaque section cite sa source.
@@ -66,7 +67,7 @@ export const RessourcesDispatch = ({ date, site, shift, actualisation }: { date:
     });
   }, [date, site, shift, actualisation]);
 
-  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>;
+  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>;
   if (!r) return null;
   const o = r.objectif;
   return (

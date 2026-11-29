@@ -14,6 +14,8 @@ import { VUE_IMMOBILISATIONS } from '../Maintenance/immobilisations';
 import { ecrireRoute } from '../ui/routeur';
 import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { Panneau } from '../ui/Panneau';
+import { NomFiche } from '../ui/NomFiche';
+import { TexteErreur } from '../ui/Etats';
 
 // « Imprimer une fiche » depuis la fiche de l'engin (D-143, catalogue D-144) :
 // remplace les boutons « Preparer : ... » herites. Ne propose que les fiches
@@ -67,9 +69,9 @@ export const ImprimerFicheEngin = ({ vehicleId, siteId, typeEngin = null }: { ve
       </button>
       {ouvert && (
         <div className="mt-3 space-y-3 text-sm">
-          {erreur && <p role="alert" className="rounded-lg bg-red-50 p-2 text-red-700">{erreur}</p>}
+          {erreur && <p role="alert" className="rounded-lg bg-red-50 p-2 text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
           <section className="rounded-lg border border-stone-200 p-3">
-            <p className="font-semibold text-stone-800">FR · Fiche de rotation du camion</p>
+            <p className="font-semibold text-stone-800"><NomFiche code="FR" /></p>
             {!siteId ? <p className="text-stone-500">Engin sans site : le rattacher à un site avant d'imprimer sa fiche.</p> : (
               <div className="mt-2 flex flex-wrap items-end gap-2">
                 <label className="flex flex-col text-stone-700">Date
@@ -81,18 +83,18 @@ export const ImprimerFicheEngin = ({ vehicleId, siteId, typeEngin = null }: { ve
                     {shifts.map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
                   </select>
                 </label>
-                <button onClick={imprimerFr} disabled={!peutTrips || occupe} className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 font-semibold text-orange-900 disabled:opacity-50">Imprimer la FR</button>
+                <button onClick={imprimerFr} disabled={!peutTrips || occupe} className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 font-semibold text-orange-900 disabled:opacity-50">Imprimer la fiche de rotation</button>
               </div>
             )}
             {!peutTrips && <p className="mt-1 text-xs text-stone-500">Droit d'écriture sur les voyages requis.</p>}
           </section>
           <section className="rounded-lg border border-stone-200 p-3">
-            <p className="font-semibold text-stone-800">FC · Distribution de carburant</p>
+            <p className="font-semibold text-stone-800"><NomFiche code="FC" /></p>
             <p className="text-stone-500">Une feuille par cuve et par poste : elle s'imprime depuis le Carburant.</p>
             <a href={routeImpressionFicheCarburant()} className="mt-1 inline-block font-semibold text-orange-800 hover:underline">Imprimer une fiche de distribution</a>
           </section>
           <section className="rounded-lg border border-stone-200 p-3">
-            <p className="font-semibold text-stone-800">FRET · Remise en service</p>
+            <p className="font-semibold text-stone-800"><NomFiche code="FRET" /></p>
             {immo === undefined ? <p role="status" className="text-stone-500">Chargement…</p>
               : immo ? (
                 <a href={routeImpressionRemise(immo.id)} className={`mt-1 inline-block font-semibold ${peutMaintenance ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>
@@ -101,14 +103,14 @@ export const ImprimerFicheEngin = ({ vehicleId, siteId, typeEngin = null }: { ve
               ) : <p className="text-stone-500">Aucune immobilisation ouverte : la fiche de remise en service ne s'imprime que pour un engin immobilisé.</p>}
           </section>
           <section className="rounded-lg border border-stone-200 p-3">
-            <p className="font-semibold text-stone-800">FAV · Contrôle avant utilisation</p>
+            <p className="font-semibold text-stone-800"><NomFiche code="FAV" /></p>
             <p className="text-stone-500">Une feuille par engin, points de contrôle du paramétrage.</p>
             <a href={routeImpressionFicheFlotte('FAV', vehicleId)} className={`mt-1 inline-block font-semibold ${peutVehicules ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>Imprimer une fiche de contrôle</a>
             {!peutVehicules && <p className="mt-1 text-xs text-stone-500">Droit d'écriture sur les véhicules requis.</p>}
           </section>
           {enginChargement && (
             <section className="rounded-lg border border-stone-200 p-3">
-              <p className="font-semibold text-stone-800">FP · Pointage de l'engin</p>
+              <p className="font-semibold text-stone-800"><NomFiche code="FP" /></p>
               <p className="text-stone-500">Une feuille par poste : horamètre, heures productives, arrêts.</p>
               <a href={routeImpressionFicheFlotte('FP', vehicleId)} className={`mt-1 inline-block font-semibold ${peutMaintenance ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>Imprimer une fiche de pointage</a>
               {!peutMaintenance && <p className="mt-1 text-xs text-stone-500">Droit d'écriture sur la maintenance requis.</p>}
@@ -116,27 +118,27 @@ export const ImprimerFicheEngin = ({ vehicleId, siteId, typeEngin = null }: { ve
           )}
           {camion && (
             <section className="rounded-lg border border-stone-200 p-3">
-              <p className="font-semibold text-stone-800">FKM · Relevé kilométrique hors rotation</p>
-              <p className="text-stone-500">Atelier, repositionnement : les relevés d'une rotation vont sur la FR.</p>
+              <p className="font-semibold text-stone-800"><NomFiche code="FKM" /></p>
+              <p className="text-stone-500">Atelier, repositionnement : les relevés d'une rotation vont sur la fiche de rotation.</p>
               <a href={routeImpressionFicheFlotte('FKM', vehicleId)} className={`mt-1 inline-block font-semibold ${peutTrips ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>Imprimer une fiche de relevé</a>
             </section>
           )}
           <section className="rounded-lg border border-stone-200 p-3">
-            <p className="font-semibold text-stone-800">FPN · Inspection pneumatique · FPM · Mouvement de pneu</p>
+            <p className="font-semibold text-stone-800"><NomFiche code="FPN" /> · <NomFiche code="FPM" /></p>
             <p className="text-stone-500">Feuilles du module Pneus, préremplies avec cet engin.</p>
             <div className="mt-1 flex flex-wrap gap-3">
-              <a href={routeImpressionFichePneu('fpn', vehicleId)} className={`font-semibold ${peutMaintenance ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>Imprimer la FPN de l'engin</a>
-              <a href={routeImpressionFichePneu('fpm', vehicleId)} className={`font-semibold ${peutMaintenance ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>Imprimer une FPM</a>
+              <a href={routeImpressionFichePneu('fpn', vehicleId)} className={`font-semibold ${peutMaintenance ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>Imprimer la fiche d'inspection de l'engin</a>
+              <a href={routeImpressionFichePneu('fpm', vehicleId)} className={`font-semibold ${peutMaintenance ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>Imprimer une fiche de mouvement de pneu</a>
             </div>
             {!peutMaintenance && <p className="mt-1 text-xs text-stone-500">Droit d'écriture sur la maintenance requis.</p>}
           </section>
           <section className="rounded-lg border border-stone-200 p-3">
-            <p className="font-semibold text-stone-800">FACC · Rapport d'accident</p>
+            <p className="font-semibold text-stone-800"><NomFiche code="FACC" /></p>
             <p className="text-stone-500">Rapport du module Incidents (HSE), prérempli avec cet engin.</p>
             <a href={routeImpressionFicheHse('facc', vehicleId)} className="mt-1 inline-block font-semibold text-orange-800 hover:underline">Imprimer un rapport d'accident</a>
           </section>
           <section className="rounded-lg border border-stone-200 p-3">
-            <p className="font-semibold text-stone-800">FIMM · Immobilisation</p>
+            <p className="font-semibold text-stone-800"><NomFiche code="FIMM" /></p>
             {immo === undefined ? <p role="status" className="text-stone-500">Chargement…</p>
               : immo ? <p className="text-stone-500">Immobilisation déjà ouverte pour cet engin : une nouvelle fiche serait refusée à la validation.</p>
                 : (
@@ -147,7 +149,7 @@ export const ImprimerFicheEngin = ({ vehicleId, siteId, typeEngin = null }: { ve
                 )}
           </section>
           <section className="rounded-lg border border-stone-200 p-3">
-            <p className="font-semibold text-stone-800">FM · Demande d'intervention à Neemba</p>
+            <p className="font-semibold text-stone-800"><NomFiche code="FM" /></p>
             {immo === undefined ? <p role="status" className="text-stone-500">Chargement…</p>
               : immo && immo.imputation !== 'exploitant' ? (
                 <a href={routeImpressionDemandeNeemba(immo.id)} className={`mt-1 inline-block font-semibold ${peutMaintenance ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>

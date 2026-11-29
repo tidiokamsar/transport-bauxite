@@ -33,7 +33,7 @@ test.describe('Lot T3 : statut administratif et delais', () => {
     await expect(statut).toContainText('FR non validée');
     await expect(statut).toContainText('Distance non validée');
     await expect(statut.getByRole('link', { name: 'Valider la distance' })).toHaveAttribute('href', '/operations/kilometrage');
-    await expect(statut.getByRole('link', { name: 'Ouvrir la FR' })).toHaveAttribute('href', /f1/);
+    await expect(statut.getByRole('link', { name: 'Ouvrir la fiche de rotation (FR)' })).toHaveAttribute('href', /f1/);
   });
 
   test('delais : aucune valeur par defaut, motif obligatoire, ecriture serveur, journal visible', async ({ page }) => {

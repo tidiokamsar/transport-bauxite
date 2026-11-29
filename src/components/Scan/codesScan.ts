@@ -134,8 +134,8 @@ export const restreindre = (plan: PlanScan, acceptes: readonly ObjetScan[]): Pla
 
 export const messageIntrouvable = (objet: ObjetScan, code: string) =>
   objet === 'engin'
-    ? `Aucun engin avec cette immatriculation : « ${code} » (dans votre périmètre).`
-    : `Aucun ${LIBELLE_OBJET[objet]} avec ce code : « ${code} » (dans votre périmètre).`;
+    ? `Aucun engin avec cette immatriculation : « ${code} » (dans vos sites autorisés).`
+    : `Aucun ${LIBELLE_OBJET[objet]} avec ce code : « ${code} » (dans vos sites autorisés).`;
 
 // ---------------------------------------------------------------- correspondance
 

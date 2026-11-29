@@ -10,6 +10,7 @@ import { Panneau, SansDonnees } from '../ui/Panneau';
 import { routeDetail } from '../ui/routeur';
 import { CAUSES, VUE_IMMOBILISATIONS } from './immobilisations';
 import { lireRemises, routeSaisieRemise, type RemiseService } from './fret';
+import { TexteErreur } from '../ui/Etats';
 
 // Fiche de remise en service FRET (D-143, pilote 3 du socle D-138) : seule
 // porte de cloture d'une immobilisation depuis l'ecran. Geste 1 : imprimer
@@ -31,7 +32,7 @@ export const RemisesServiceListe = ({ colonne, valeur, titre }: { colonne: 'vehi
   useEffect(() => { lireRemises(colonne, valeur).then((r) => { setLignes(r.lignes ?? []); setErreur(r.erreur); }); }, [colonne, valeur]);
   return (
     <Panneau titre={titre}>
-      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {lignes === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
         : lignes.length === 0 ? <SansDonnees message="Aucune fiche de remise en service" detail="Elle s'imprime depuis une immobilisation ouverte." />
           : (
@@ -70,7 +71,7 @@ export const ImpressionFicheRemise = ({ immobilisationId }: { immobilisationId: 
     const { data, error } = await supabase.from('immobilisations').select('id, vehicle_id, debut, cause, description, statut').eq('id', immobilisationId).maybeSingle();
     const i = (data as Immo | null) ?? null;
     setImmo(i);
-    setErreur(error ? error.message : i ? '' : 'Immobilisation introuvable ou hors de votre périmètre.');
+    setErreur(error ? error.message : i ? '' : 'Immobilisation introuvable ou hors de vos sites autorisés.');
     if (!i) return;
     const [v, r] = await Promise.all([
       supabase.from('vehicles').select('registration').eq('id', i.vehicle_id).maybeSingle(),
@@ -98,7 +99,7 @@ export const ImpressionFicheRemise = ({ immobilisationId }: { immobilisationId: 
         <p className="text-texte-3">Remplie par le technicien Neemba et le chef de maintenance, visée par le chef de maintenance, validée dans SIGTB par le chef d'exploitation. L'immobilisation n'est clôturée qu'à cette validation.</p>
         <a href={routeDetail(VUE_IMMOBILISATIONS, immobilisationId)} className="text-sm font-medium text-texte-2 hover:underline">Retour à l'immobilisation</a>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {!peutEcrire && <p role="status" className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">Droit d'écriture sur la maintenance requis pour imprimer une fiche.</p>}
       {immo && (
         <Panneau titre="Immobilisation d'origine">

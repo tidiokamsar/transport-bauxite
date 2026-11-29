@@ -174,8 +174,8 @@ const RenvoiMagasin = ({ type }: { type: keyof typeof RENVOIS_MAGASIN }) => {
   const fiche = FICHES_STOCK[RENVOIS_MAGASIN[type]];
   return (
     <RenvoiFiche titre={TITRE_SAISIE_STOCK[type]} saisir={routeSaisieFiche(VUE_STOCK)}
-      texte={`${TITRE_SAISIE_STOCK[type]} : se saisit par la fiche ${fiche.code} (${fiche.titre.toLowerCase()}) : Imprimer, puis Saisir une fiche. Rien n'est inscrit au registre avant la validation par une autre personne.`}
-      imprimer={{ libelle: `Imprimer une fiche ${fiche.code}`, vers: routeImpressionFicheStock(RENVOIS_MAGASIN[type]) }}
+      texte={`${TITRE_SAISIE_STOCK[type]} : se saisit par la fiche de ${fiche.titre.toLowerCase()} (${fiche.code}) : Imprimer, puis Saisir une fiche. Rien n'est inscrit au registre avant la validation par une autre personne.`}
+      imprimer={{ libelle: `Imprimer une fiche de ${fiche.titre.toLowerCase()} (${fiche.code})`, vers: routeImpressionFicheStock(RENVOIS_MAGASIN[type]) }}
       retour={{ libelle: 'Stocks magasin', vers: listeOnglet('articles') }} />
   );
 };
@@ -235,7 +235,7 @@ const FormulaireReservation = ({ requete }: { requete: Record<string, string> })
   return (
     <PageFormulaire vue={VUE_STOCK} module={MODULE_STOCK} titre={TITRE_SAISIE_STOCK[type]} modifie={modifie} erreurs={erreurs} onSoumettre={soumettre}
       libelleSoumettre="Enregistrer" chargement={articles === null || depots === null} erreurChargement={erreurChargement}
-      description="La réservation ne dépasse jamais le stock libre (stock moins réservations) ; elle se consomme par une sortie (fiche FST) qui la cite ou se lève avec un motif.">
+      description="La réservation ne dépasse jamais le stock libre (stock moins réservations) ; elle se consomme par une sortie (fiche de sortie de stock, FST) qui la cite ou se lève avec un motif.">
       {articles?.length === 0 && <ReferentielVide>Aucun article : créez d'abord l'article (onglet Articles).</ReferentielVide>}
       {depots?.length === 0 && <ReferentielVide>Aucun dépôt : créez d'abord le dépôt (onglet Dépôts).</ReferentielVide>}
       <SectionFormulaire titre={TITRE_SAISIE_STOCK[type]}>

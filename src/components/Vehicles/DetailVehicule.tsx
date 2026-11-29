@@ -18,6 +18,7 @@ import { lire, trouver, type Lecture } from '../ui/lecture';
 import { routeAction, routeDetail, routeModifier } from '../ui/routeur';
 import { routeEtiquettesEngins } from '../Scan/codesScan';
 import type { Vehicle } from '../../types/vehicle';
+import { TexteErreur } from '../ui/Etats';
 import {
   COLONNES_VEHICULE, TYPES_DOCUMENT, TYPES_VEHICULE, VUE_VEHICULES, actionsStatut, etatEcheance, libellePropriete, libelleStatut,
   resumeCoutCarburant, type StatutOperationnel,
@@ -135,7 +136,7 @@ export const DetailVehicule = ({ id }: { id: string }) => {
             ]} />
             <section aria-label="Synthèse de l'engin" className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
               <h2 className="mb-3 font-bold text-texte">Synthèse consolidée</h2>
-              {synthese.erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{synthese.erreur}</p> : !s ? <SansDonnees message="Synthèse indisponible" /> : (
+              {synthese.erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{synthese.erreur}</TexteErreur></p> : !s ? <SansDonnees message="Synthèse indisponible" /> : (
                 <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
                   <div><dt className="text-texte-3">Immobilisations</dt><dd className="font-semibold">{nv(s.immobilisations, (n) => `${n} · ${formatNombre(Number(s.heures_immobilisation ?? 0))} h`)}</dd>
                     {s.immobilisation_ouverte_depuis && <dd className="text-xs text-danger-texte">Ouverte depuis le {date(s.immobilisation_ouverte_depuis)}</dd>}</div>

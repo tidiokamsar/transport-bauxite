@@ -5,6 +5,7 @@ import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { classesBouton } from '../ui/classesBouton';
 import { routeListe } from '../ui/routeur';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Pistes dessinees et distances de reference (D-206 proposee) : la longueur
 // d'une route ou d'un troncon est calculee par PostGIS (st_length sur
@@ -68,7 +69,7 @@ export const PistesDistances = ({ sites, utilisateur, peutProposer, peutValider 
 
   return (
     <div className="space-y-4">
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
       <Panneau titre="Pistes dessinées">
         <p className="mb-3 text-sm text-texte-2">Les pistes se dessinent dans le <a className="text-lien underline" href={routeListe('geofencing')}>Géorepérage</a> (type « Route » ou « Tronçon »). Longueur géodésique calculée par PostGIS sur l’ellipsoïde WGS 84.</p>
@@ -97,7 +98,7 @@ export const PistesDistances = ({ sites, utilisateur, peutProposer, peutValider 
       )}
 
       <Panneau titre={`Propositions de distance (${propositions.length})`}>
-        <p className="mb-3 text-xs text-texte-2">Validée par une autre personne que l’auteur, sous droit contrats ; la distance de référence est alors créée avec sa source. Elle n’est jamais facturée automatiquement : la distance facturable de chaque voyage reste validée dans Kilométrage (D-043).</p>
+        <p className="mb-3 text-xs text-texte-2">Validée par une autre personne que l’auteur, sous droit contrats ; la distance de référence est alors créée avec sa source. Elle n’est jamais facturée automatiquement : la distance facturable de chaque voyage reste validée dans Kilométrage.</p>
         {propositions.length === 0 ? <SansDonnees message="Aucune proposition" /> : (
           <div className="overflow-x-auto"><table className={TABLEAU}>
             <thead><tr className="border-b text-left text-texte-2"><th className={ENTETE_COLONNE}>Piste</th><th className={ENTETE_COLONNE}>Trajet</th><th className={ENTETE_COLONNE}>Longueur</th>

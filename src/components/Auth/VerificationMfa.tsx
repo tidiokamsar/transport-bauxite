@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { codeValide, nettoyerCode } from './mfa';
+import { TexteErreur } from '../ui/Etats';
 
 // Etape de connexion (D-045) : un compte qui a inscrit un facteur TOTP
 // saisit son code avant d'acceder a l'application ; la session passe en aal2.
@@ -36,7 +37,7 @@ export const VerificationMfa = ({ onVerifie, onDeconnexion }: { onVerifie: () =>
       <form onSubmit={(e) => { e.preventDefault(); verifier(); }} className="mt-4 space-y-3">
         <input aria-label="Code de vérification" inputMode="numeric" autoComplete="one-time-code" autoFocus value={code}
           onChange={(e) => setCode(e.target.value)} className="w-full rounded-lg border border-bordure-forte px-3 py-3 text-center font-mono text-2xl tracking-[0.4em]" />
-        {erreur && <p role="alert" className="text-sm text-danger-texte">{erreur}</p>}
+        {erreur && <p role="alert" className="text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
         <button type="submit" disabled={enCours || !facteur || !codeValide(code)} className="w-full rounded-lg bg-action py-3 font-bold text-action-texte disabled:opacity-50">Vérifier</button>
       </form>
       <button onClick={onDeconnexion} className="mt-3 w-full text-sm text-texte-3 hover:underline">Se déconnecter</button>

@@ -48,8 +48,8 @@ export const ESGTrackingView = () => {
   return (
     <div className="space-y-6">
       <BandeauNonRepris>
-        Retiré du menu (D-139). Les tables carbon_emissions, sustainability_kpis,
-        environmental_incidents et waste_management ne sont alimentées par aucune saisie de SIGTB :
+        Retiré du menu. Les données d'émissions, d'indicateurs de durabilité,
+        d'incidents environnementaux et de déchets ne sont alimentées par aucune saisie de SIGTB :
         cet écran n'affiche que le nombre de lignes présentes, aucun taux ni objectif. Les événements
         environnementaux se déclarent dans <LienVue vue="incidents">Incidents</LienVue>.
       </BandeauNonRepris>

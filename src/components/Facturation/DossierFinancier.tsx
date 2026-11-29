@@ -3,6 +3,8 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { OrigineChiffre } from '../ui/InfoBulle';
+import { TexteErreur } from '../ui/Etats';
 
 // Dossier financier (D-125) : chaine contrat -> versions appliquees (D-193) ->
 // decompte -> lignes et regles -> pieces -> facture -> avoirs -> encaissements
@@ -44,7 +46,7 @@ export const DossierFinancier = ({ factureId }: { factureId: string }) => {
     });
   }, [factureId]);
 
-  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>;
+  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>;
   if (!dossier) return <p role="status" className="text-sm text-texte-3">Chargement du dossier financier…</p>;
   if (!dossier.lisible) return <SansDonnees message="Dossier non lisible" detail="Vos droits ne permettent pas de lire cette facture." />;
 
@@ -54,7 +56,7 @@ export const DossierFinancier = ({ factureId }: { factureId: string }) => {
       <Panneau titre="Solde">
         <p className="text-2xl font-black text-texte">{montant(s.solde, s.devise)}</p>
         <p className="text-sm text-texte-2">TTC {montant(s.montant_ttc, s.devise)} · encaissé {montant(s.encaisse, s.devise)} · avoirs {montant(s.avoirs, s.devise)}</p>
-        <p className="mt-1 text-xs text-texte-3">{s.regle}. Source : {s.source}.</p>
+        <p className="mt-1 text-xs text-texte-3">{s.regle}. <OrigineChiffre source={s.source} /></p>
       </Panneau>
 
       <Panneau titre="Contrat et versions appliquées">

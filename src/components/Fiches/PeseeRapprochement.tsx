@@ -7,6 +7,7 @@ import { CLASSES, libelleTolerance } from './pesee';
 import { routeDetail } from '../ui/routeur';
 import { CHAMP, dateHeure, nombre, type ContextePesee } from './peseeContexte';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Espace C : rapprochement CBG x KOGON x rotation, cote a cote (derniere
 // passe en vigueur ; les passes precedentes restent en base). Plusieurs
@@ -119,7 +120,7 @@ export const PeseeRapprochement = ({ ctx, releveInitial }: { ctx: ContextePesee;
   })), `rapprochement-pesee-${releve?.reference ?? ''}`);
 
   return <div className="space-y-5">
-    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
     <Panneau titre="Rapprochement relevé CBG, fiche KOGON, rotation">

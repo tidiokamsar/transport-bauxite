@@ -153,7 +153,7 @@ export const ActionConsultationVue = ({ id, action, requete }: { id: string; act
     'preparer-bon': {
       titre: 'Préparer le bon de commande', confirmer: 'Préparer le bon de commande', motif: 'aucun', succes: 'Bon de commande brouillon préparé.',
       pret: Boolean(c?.warehouse_id) || Boolean(depotBon),
-      description: 'Le bon de commande brouillon reprend l\'offre retenue ; il se soumet ensuite dans Achats (circuit D-053).',
+      description: 'Le bon de commande brouillon reprend l\'offre retenue ; il se soumet ensuite dans Achats (circuit d\'approbation).',
       executer: () => supabase.rpc('preparer_bon_commande_consultation', { p_consultation: id, p_depot: c?.warehouse_id ? null : depotBon }),
       champs: c && !c.warehouse_id ? (
         <ChampPage libelle="Dépôt de livraison du bon *">

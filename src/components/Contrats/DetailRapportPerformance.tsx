@@ -11,6 +11,7 @@ import { lire, trouver, type Lecture } from '../ui/lecture';
 import { arianeModule } from '../ui/pages';
 import { routeAction, routeDetail } from '../ui/routeur';
 import { DocumentRapport, TableEngagements } from './DocumentRapport';
+import { TexteErreur } from '../ui/Etats';
 import {
   MODULE_ENGAGEMENTS, VUE_ENGAGEMENTS, jourRapport, libelleRapport, remiseInterdite, routeListeEngagements, type ContratRapport, type RapportPerformance,
 } from './rapportsPerformance';
@@ -123,7 +124,7 @@ export const ApercuRapportPerformance = ({ id }: { id: string }) => {
           <button type="button" onClick={() => window.print()} disabled={!r} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
         </div>
       </div>
-      {rapport.erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{rapport.erreur}</p>
+      {rapport.erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{rapport.erreur}</TexteErreur></p>
         : rapport.lignes === null ? <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>
           : !r ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">Rapport introuvable ou non visible avec vos droits.</p>
             : <div className="rounded-2xl bg-bordure/70 p-4 sm:p-6"><DocumentRapport rapport={r} contrat={contrat} societe={societe} /></div>}

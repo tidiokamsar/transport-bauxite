@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Badge } from '../ui/Badge';
 import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { routeDetail } from '../ui/routeur';
+import { TexteErreur } from '../ui/Etats';
 import {
   COLONNES_ETAPES_DECLAREES, VUE_ETAPES_DECLAREES, ecartsEtape, libelleEtapeDeclaree, libelleEtat, motifRejetValide, textePosition,
   type EtapeDeclaree,
@@ -74,7 +75,7 @@ export const EtapesDeclarees = ({ tripId, onModifie, masquerSiVide = false }: {
       <p className="mb-3 text-sm text-texte-2">
         Déclarées depuis la tablette du camion. Le voyage n'avance que si vous confirmez : l'étape est alors enregistrée à l'heure de la déclaration, sous votre nom.
       </p>
-      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {message && <p role={message.ok ? 'status' : 'alert'} className={`mb-2 rounded-lg p-3 text-sm ${message.ok ? 'bg-succes-doux text-succes-texte' : 'bg-danger-doux text-danger-texte'}`}>{message.texte}</p>}
       {lignes === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
         : lignes.length === 0 ? <SansDonnees message="Aucune étape déclarée en attente de confirmation" />

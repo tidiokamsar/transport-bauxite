@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { naviguer, poserAnnonce, routeDetail } from '../ui/routeur';
 import { libelleRole, STATUTS_DOCUMENT, type StatutDocument } from './documents';
+import { TexteErreur } from '../ui/Etats';
 
 // Point d'entree d'un document officiel de periode (D-175) : rapport
 // journalier de production (un site, un jour) et etat contradictoire Neemba
@@ -70,8 +71,8 @@ export const DocumentOfficielPeriode = ({ modele, titre, description, unJour, si
         <p className="mb-3 text-sm text-stone-600">{description}</p>
         <div role="form" aria-label={`Paramètres : ${titre}`} className="grid gap-3 sm:grid-cols-4">
           <label className="text-sm">Site<select value={site} onChange={(e) => setSite(e.target.value)} className={CHAMP}>
-            {!siteObligatoire && <option value="">Tous les sites de mon périmètre</option>}
-            {siteObligatoire && sites.length === 0 && <option value="">Aucun site dans votre périmètre</option>}
+            {!siteObligatoire && <option value="">Tous mes sites autorisés</option>}
+            {siteObligatoire && sites.length === 0 && <option value="">Aucun site dans vos sites autorisés</option>}
             {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
           <label className="text-sm">{unJour ? 'Jour' : 'Du'}<input type="date" value={du} onChange={(e) => setDu(e.target.value)} className={CHAMP} /></label>
           {!unJour && <label className="text-sm">Au<input type="date" value={au} onChange={(e) => setAu(e.target.value)} className={CHAMP} /></label>}
@@ -81,7 +82,7 @@ export const DocumentOfficielPeriode = ({ modele, titre, description, unJour, si
               : <p className="text-xs text-stone-500">Génération réservée à un compte ayant l'écriture sur le module.</p>}
           </div>
         </div>
-        {erreur && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+        {erreur && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
       </Panneau>
 
       <Panneau titre="Documents émis">

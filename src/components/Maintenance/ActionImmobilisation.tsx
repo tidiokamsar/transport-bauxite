@@ -37,7 +37,7 @@ export const ActionImmobilisationVue = ({ id, action }: { id: string; action: st
       const i = trouver(r.lignes, id);
       setImmo(i);
       setInterventionEnCours((iv.lignes ?? []).some((x) => x.immobilisation_id === id && x.statut !== 'remise_validee'));
-      setErreur(r.erreur || iv.erreur || (i ? '' : 'Immobilisation introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || iv.erreur || (i ? '' : 'Immobilisation introuvable ou hors de vos sites autorisés.'));
       if (i) {
         setChamps((c) => ({ ...c, cause: i.cause, imputation: i.imputation, debut: versLocal(new Date(i.debut)), finCorrigee: i.fin ? versLocal(new Date(i.fin)) : '' }));
         const { data } = await supabase.from('vehicles').select('id, registration').eq('id', i.vehicle_id);
@@ -63,7 +63,7 @@ export const ActionImmobilisationVue = ({ id, action }: { id: string; action: st
     return (
       <div className="space-y-3">
         <h1 className="text-2xl font-black text-texte">Remettre en service</h1>
-        <p className="text-sm text-texte-2">La remise en service passe par la fiche FRET : l'imprimer, la faire remplir par le technicien Neemba et viser par le chef de maintenance, la saisir, puis la faire valider par le chef d'exploitation. L'immobilisation n'est clôturée qu'à cette validation, à l'heure de fin des travaux.</p>
+        <p className="text-sm text-texte-2">La remise en service passe par la fiche de remise en service (FRET) : l'imprimer, la faire remplir par le technicien Neemba et viser par le chef de maintenance, la saisir, puis la faire valider par le chef d'exploitation. L'immobilisation n'est clôturée qu'à cette validation, à l'heure de fin des travaux.</p>
         <div className="flex flex-wrap gap-2">
           <a href={routeImpressionRemise(id)} className="rounded-lg bg-action-survol px-3 py-2 text-sm font-semibold text-action-texte">Imprimer la fiche de remise en service</a>
           <a href={routeSaisieRemise()} className="rounded-lg border border-bordure px-3 py-2 text-sm font-semibold text-texte-2">Saisir une fiche</a>

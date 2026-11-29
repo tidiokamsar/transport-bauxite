@@ -97,7 +97,7 @@ export const DetailEmploye = ({ id }: { id: string }) => {
         { id: 'relations', libelle: 'Relations', contenu: (
           <div className="grid gap-4 lg:grid-cols-2">
             <Relation titre="Dossier chauffeur" lignes={chauffeurs.lignes} erreur={chauffeurs.erreur} cle={(c) => c.id} vide="Aucun dossier chauffeur à ce matricule"
-              note="Rattaché par le matricule (drivers.employee_id) ; permis et habilitations dans la fiche chauffeur." lien={(c) => routeDetail('drivers', c.id)}
+              note="Rattaché par le matricule ; permis et habilitations dans la fiche chauffeur." lien={(c) => routeDetail('drivers', c.id)}
               colonnes={[{ libelle: 'Chauffeur', valeur: (c) => c.name }, { libelle: 'Permis', valeur: (c) => c.license_number }, { libelle: 'Statut', valeur: (c) => c.status }]} />
             <Relation titre="Dotations EPI" lignes={dotations.lignes} erreur={dotations.erreur} cle={(d) => d.id} vide="Aucune dotation enregistrée"
               note="Saisie dans HSE → Prévention."
@@ -107,7 +107,7 @@ export const DetailEmploye = ({ id }: { id: string }) => {
               colonnes={[{ libelle: 'Date', valeur: (p) => date(p.date) ?? '—' }, { libelle: 'Statut', valeur: (p) => p.status ?? '—' }, { libelle: 'Heures', valeur: (p) => p.hours_worked ?? '—' }]} />
             <section className="rounded-2xl border border-dashed border-bordure-forte bg-surface p-4 text-sm text-texte-2">
               <p className="font-bold text-texte">Contrats de travail et documents RH</p>
-              <p className="mt-1">Aucun registre en base pour l'instant (D-094) : ils seront ajoutés dans un lot RH suivant. Aucune donnée n'est supposée.</p>
+              <p className="mt-1">Aucun registre en base pour l'instant : ils seront ajoutés dans un lot RH suivant. Aucune donnée n'est supposée.</p>
             </section>
           </div>
         ) },

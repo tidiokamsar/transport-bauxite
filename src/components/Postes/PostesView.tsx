@@ -16,6 +16,7 @@ import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { ImpressionFichePoste } from './FichesPoste';
 import { routeImpressionFichePoste } from './typesFichesPoste';
+import { AideEcran } from '../ui/AideEcran';
 
 // Postes de travail (D-048) au standard des pages (D-090) : liste, fiche
 // (consignes, equipe, evenements, historique), ouverture en pleine page et
@@ -105,7 +106,8 @@ const ListePostes = () => {
     <PageListe
       vue={VUE_POSTES}
       titre="Postes de travail"
-      sousTitre="Ouverture, équipe, événements, passation et clôture validée de chaque shift"
+      sousTitre="Ouverture, équipe, événements, passation et clôture validée de chaque poste (jour ou nuit)"
+      aide={<AideEcran vue="postes" />}
       lignes={postes}
       limite={500}
       erreur={erreur}

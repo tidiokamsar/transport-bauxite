@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { CELLULE, CONTENEUR_TABLEAU_LIBRE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 import {
   formatHeures, libelleClasse, libelleImputation, parCamion, parClasse, parImputation, type LigneTempsPoste,
 } from './categoriesTemps';
@@ -56,7 +57,7 @@ export const TempsPoste = ({ posteId, siteId }: { posteId: string; siteId: strin
 
   return (
     <div className="space-y-4">
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {camions.length === 0 ? (
         <SansDonnees message="Sans données" detail="Aucun camion à l'équipe, aucune rotation ni aucun arrêt sur ce poste, ou poste non commencé." />
       ) : (
@@ -126,7 +127,7 @@ export const TempsPoste = ({ posteId, siteId }: { posteId: string; siteId: strin
             </table>
           </div>
         )}
-        <p className="mt-2 text-xs text-texte-3">Un arrêt est un événement à qualifier (D-159) : il se qualifie ou se rejette depuis la file des événements. Un arrêt en cours n'a pas de durée et n'entre pas dans le rapport.</p>
+        <p className="mt-2 text-xs text-texte-3">Un arrêt est un événement à qualifier : il se qualifie ou se rejette depuis la file des événements. Un arrêt en cours n'a pas de durée et n'entre pas dans le rapport.</p>
       </Panneau>
 
       {premiere && (

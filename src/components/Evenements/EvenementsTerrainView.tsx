@@ -15,6 +15,7 @@ import type { ColonneListe, FiltreListe } from '../ui/liste';
 import type { DefinitionServeur } from '../ui/listeServeur';
 import { requetePaginee } from '../ui/requeteListe';
 import type { EvenementHistorique } from '../ui/evenements';
+import { AideEcran } from '../ui/AideEcran';
 
 // Evenements terrain (D-159) sous Exploitation : lecture seule des
 // declarations des tablettes et des detections GPS (v_evenements_operationnels :
@@ -188,6 +189,7 @@ const ListeEvenements = () => {
       vue={VUE_EVENEMENTS}
       titre="Événements terrain"
       sousTitre="Déclarations des tablettes et détections GPS, à qualifier par l'exploitation (traitement au Centre des décisions)"
+      aide={<AideEcran vue="evenements-terrain" />}
       serveur={serveur}
       erreur={erreur}
       colonnes={colonnes}
@@ -202,7 +204,7 @@ const ListeEvenements = () => {
         </a>
       )}
       nomExport="evenements-terrain"
-      vide={{ message: 'Aucun événement', detail: 'Aucune déclaration de tablette ni détection GPS dans votre périmètre.' }}
+      vide={{ message: 'Aucun événement', detail: 'Aucune déclaration de tablette ni détection GPS dans vos sites autorisés.' }}
       onActualiser={charger}
       provenance={<Provenance source="v_evenements_operationnels (heure de capture fournie par la source, heure de réception du serveur), lecture paginée, comptes exacts du serveur" heure={heure} />}
     />

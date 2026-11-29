@@ -7,6 +7,7 @@ import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { routeDetail } from '../ui/routeur';
 import { STATUTS_DOCUMENT, type StatutDocument } from '../Documents/documents';
 import { ETATS_PLAN, FAMILLES_PLAN, compterEtats, type LignePlan } from './rapportsAProduire';
+import { TexteErreur } from '../ui/Etats';
 
 // Rapports a produire (D-253) : liste calculee par le serveur
 // (rapports_a_produire) des rapports attendus sur la periode et de leur
@@ -58,7 +59,7 @@ export const PlanRapports = () => {
         <p className="text-sm text-stone-500">Rapports attendus sur la période et leur état, calculés par le serveur selon vos droits et votre périmètre. Aucun envoi externe ; chaque rapport se génère depuis son onglet.</p></div>
       <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
 
     <Panneau titre="Période">
       <div role="form" aria-label="Paramètres des rapports à produire" className="grid gap-3 sm:grid-cols-3">
@@ -73,7 +74,7 @@ export const PlanRapports = () => {
     <Panneau titre={titre} action={<button disabled={visibles.length === 0} onClick={exporter}
       className="flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-1.5 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Export CSV</button>}>
       {lignes === null ? <p role="status" className="text-sm text-stone-500">Calcul…</p>
-        : visibles.length === 0 ? <SansDonnees message="Aucun rapport attendu" detail="Aucun site, poste ou mois dans votre périmètre pour ces paramètres." />
+        : visibles.length === 0 ? <SansDonnees message="Aucun rapport attendu" detail="Aucun site, poste ou mois dans vos sites autorisés pour ces paramètres." />
         : <>
           <ul aria-label="Synthèse des états" className="mb-3 flex flex-wrap gap-2 text-sm">
             {comptes.map((c) => <li key={c.etat}><Puce teinte={ETATS_PLAN[c.etat]?.teinte ?? 'gris'}>{ETATS_PLAN[c.etat]?.texte ?? c.etat} : {c.nombre}</Puce></li>)}

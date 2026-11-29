@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { naviguer, poserAnnonce, routeDetail } from '../ui/routeur';
 import { STATUTS_DOCUMENT, type StatutDocument } from './documents';
+import { TexteErreur } from '../ui/Etats';
 
 // Point d'entree d'un document officiel genere depuis un objet du module
 // proprietaire (D-175) : facture CBG, PV d'inventaire, bon de commande, ordre
@@ -57,7 +58,7 @@ export const DocumentOfficielObjet = ({ modele, objetType, objetId, titre, peutG
       )}
       {condition && !actif && <p className="mb-3 rounded-lg bg-stone-50 p-3 text-sm text-stone-700">{condition}</p>}
       {!peutGenerer && !actif && !condition && <p className="mb-3 rounded-lg bg-stone-50 p-3 text-sm text-stone-700">Génération réservée à un compte ayant l'écriture sur le module.</p>}
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
       {docs === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
         : docs.length === 0 ? <SansDonnees message="Aucun document émis" />
           : (

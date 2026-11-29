@@ -8,6 +8,7 @@ import { TYPES_DOCUMENT, etatEcheance } from '../Vehicles/flotte';
 import { PageDocumentVehicule, type DocumentVehicule } from './PageDocumentVehicule';
 import { naviguer, routeModifier, routeNouveau, useRoute } from '../ui/routeur';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Documents des vehicules (D-062) : assurances, cartes grises, visites
 // techniques. Les alertes d'expiration (expires ou sous 30 jours) viennent
@@ -72,7 +73,7 @@ export const VehicleDocumentsView = () => {
     return (
       <PageDocumentVehicule key={edite?.id ?? 'nouveau'} document={edite as DocumentVehicule | undefined}
         chargement={route.mode === 'modifier' && documents === null}
-        erreurChargement={route.mode === 'modifier' && documents !== null && !edite ? 'Document introuvable ou hors de votre périmètre.' : undefined} />
+        erreurChargement={route.mode === 'modifier' && documents !== null && !edite ? 'Document introuvable ou hors de vos sites autorisés.' : undefined} />
     );
   }
 
@@ -88,7 +89,7 @@ export const VehicleDocumentsView = () => {
           {peutEcrire && <button onClick={() => naviguer(routeNouveau('documents'))} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow"><Plus className="h-4 w-4" /> Nouveau document</button>}
         </div>
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
 
       <Panneau titre={`À renouveler (${alertes.length}${expires ? `, dont ${expires} expiré${expires > 1 ? 's' : ''}` : ''})`}>
         {alertes.length === 0 ? <SansDonnees message="Aucun document expiré ou expirant sous 30 jours" /> :

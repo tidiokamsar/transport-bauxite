@@ -36,7 +36,7 @@ export const FormulaireChauffeur = ({ id }: { id?: string }) => {
     if (!id) return;
     lire<Chauffeur>(supabase.from('drivers').select('*').eq('id', id), 'chauffeur').then((r) => {
       const d = trouver(r.lignes, id);
-      setErreurChargement(r.erreur || (d ? '' : 'Chauffeur introuvable ou hors de votre périmètre.'));
+      setErreurChargement(r.erreur || (d ? '' : 'Chauffeur introuvable ou hors de vos sites autorisés.'));
       setChauffeur(d);
       if (d) initialiser(saisieDepuisChauffeur(d, siteProfil));
       setChargement(false);

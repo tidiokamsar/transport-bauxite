@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { routeListe } from '../ui/routeur';
 import { formaterValeur, type IndicateurCycle } from './cycles';
+import { TexteErreur } from '../ui/Etats';
 
 // Command Center (CDC directeur 4.1, D-162) : indicateurs de cycle du jour
 // et etats de la flotte, ajoutes au tableau de bord existant sans le
@@ -40,7 +41,7 @@ export const PanneauCyclesFlotte = ({ siteId }: { siteId: string | null }) => {
 
   return (
     <Panneau titre="Cycles et flotte (aujourd'hui)" action={<a href={routeListe('cycles')} className="text-sm text-info-texte underline">Détail des cycles</a>}>
-      {erreur && <p role="alert" className="mb-2 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-2 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         <div className="rounded-xl border border-bordure p-3">
           <p className="text-xs text-texte-3">Camions en mouvement</p>

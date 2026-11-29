@@ -14,6 +14,7 @@ import { ActionInterventionVue } from './ActionIntervention';
 import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
 import { MentionFiche, RenvoiFiche } from '../Fiches/socle/RenvoiFiche';
 import { routeImpressionDemandeNeemba, routeSaisieDemandeNeemba } from './fm';
+import { AideEcran } from '../ui/AideEcran';
 
 // Interventions du loueur sur les engins immobilises (D-049) aux pages
 // standard (D-090) : liste, fiche (pieces remplacees, journal), prise en
@@ -22,7 +23,7 @@ import { routeImpressionDemandeNeemba, routeSaisieDemandeNeemba } from './fm';
 // (« Saisir une fiche »), enregistree a la validation par une autre
 // personne. D-180 : plus de demande directe, la FM est la seule saisie.
 
-const TEXTE_FM = "Les demandes d'intervention Neemba se saisissent par la fiche FM : Imprimer depuis l'immobilisation, puis Saisir une fiche.";
+const TEXTE_FM = "Les demandes d'intervention Neemba se saisissent par la demande d'intervention à Neemba (FM) : Imprimer depuis l'immobilisation, puis Saisir une fiche.";
 
 export const InterventionsLoueurView = () => {
   const route = useRoute();
@@ -34,7 +35,7 @@ export const InterventionsLoueurView = () => {
     const immobilisation = route.requete.immobilisation ?? '';
     return (
       <RenvoiFiche titre="Demander l'intervention du loueur" texte={TEXTE_FM} saisir={routeSaisieDemandeNeemba()}
-        imprimer={immobilisation ? { libelle: 'Imprimer la fiche FM', vers: routeImpressionDemandeNeemba(immobilisation) } : undefined}
+        imprimer={immobilisation ? { libelle: 'Imprimer la demande d\'intervention à Neemba (FM)', vers: routeImpressionDemandeNeemba(immobilisation) } : undefined}
         retour={{ libelle: 'Interventions Neemba', vers: adresseCanonique(`#/${VUE_INTERVENTIONS}`) }} />
     );
   }
@@ -115,8 +116,8 @@ const ListeInterventions = () => {
               </span>
               {peutEcrire && (
                 <span className="flex flex-wrap gap-1">
-                  <a href={routeImpressionDemandeNeemba(m.id)} aria-label={`Imprimer la fiche FM ${engins.get(m.vehicle_id) ?? ''}`}
-                    className="flex items-center gap-1 rounded border border-action/30 bg-action-doux px-2 py-1 text-xs font-bold text-action-doux-texte"><Printer className="h-3 w-3" /> Imprimer la fiche FM</a>
+                  <a href={routeImpressionDemandeNeemba(m.id)} aria-label={`Imprimer la demande d'intervention à Neemba ${engins.get(m.vehicle_id) ?? ''}`}
+                    className="flex items-center gap-1 rounded border border-action/30 bg-action-doux px-2 py-1 text-xs font-bold text-action-doux-texte"><Printer className="h-3 w-3" /> Imprimer la demande (FM)</a>
                 </span>
               )}
             </li>
@@ -132,6 +133,7 @@ const ListeInterventions = () => {
       vue={VUE_INTERVENTIONS}
       titre="Interventions du loueur"
       sousTitre="Engins loués immobilisés : demande à Neemba, prise en charge, rapport, remise en service validée"
+      aide={<AideEcran vue="interventions-loueur" />}
       lignes={interventions}
       limite={500}
       erreur={erreur}

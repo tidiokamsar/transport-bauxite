@@ -43,7 +43,7 @@ export const EtiquettesEngins = ({ engin }: { engin?: string }) => {
       description="Le QR ouvre la fiche de l’engin dans SIGTB ; à la pompe, il présélectionne le camion de la distribution. L’immatriculation imprimée en clair se saisit à la main si la caméra manque."
       retour={engin ? { vers: routeDetail(VUE_VEHICULES, engin), libelle: 'Retour à la fiche' } : { vers: routeListe(VUE_VEHICULES), libelle: 'Retour au registre' }}
       candidats={candidats} erreur={l.erreur || undefined} unitaire={Boolean(engin)}
-      vide={engin ? 'Engin introuvable dans votre périmètre.' : 'Aucun engin du registre dans votre périmètre.'}
+      vide={engin ? 'Engin introuvable dans vos sites autorisés.' : 'Aucun engin du registre dans vos sites autorisés.'}
     />
   );
 };

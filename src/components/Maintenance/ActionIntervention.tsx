@@ -44,7 +44,7 @@ export const ActionInterventionVue = ({ id, action }: { id: string; action: stri
     lire<Intervention>(supabase.from('v_interventions_loueur').select('id, numero, vehicle_id, immobilisation_id, statut, fin_saisie_par').eq('id', id), 'intervention').then(async (r) => {
       const i = trouver(r.lignes, id);
       setIntervention(i);
-      setErreur(r.erreur || (i ? '' : 'Intervention introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || (i ? '' : 'Intervention introuvable ou hors de vos sites autorisés.'));
       if (i) {
         const { data } = await supabase.from('vehicles').select('id, registration').eq('id', i.vehicle_id);
         setEngin(((data ?? []) as { id: string; registration: string }[]).find((v) => v.id === i.vehicle_id)?.registration ?? '');
@@ -68,7 +68,7 @@ export const ActionInterventionVue = ({ id, action }: { id: string; action: stri
     return (
       <div className="space-y-3">
         <h1 className="text-2xl font-black text-texte">Remise en service</h1>
-        <p className="text-sm text-texte-2">La remise en service se constate sur la fiche FRET : l'imprimer, la faire remplir par le technicien Neemba et viser par le chef de maintenance, la saisir, puis la faire valider par le chef d'exploitation. Cette validation vaut validation de la remise en service de l'intervention.</p>
+        <p className="text-sm text-texte-2">La remise en service se constate sur la fiche de remise en service (FRET) : l'imprimer, la faire remplir par le technicien Neemba et viser par le chef de maintenance, la saisir, puis la faire valider par le chef d'exploitation. Cette validation vaut validation de la remise en service de l'intervention.</p>
         {intervention && (
           <div className="flex flex-wrap gap-2">
             <a href={routeImpressionRemise(intervention.immobilisation_id)} className="rounded-lg bg-action-survol px-3 py-2 text-sm font-semibold text-action-texte">Imprimer la fiche de remise en service</a>

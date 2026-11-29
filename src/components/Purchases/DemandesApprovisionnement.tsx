@@ -6,6 +6,7 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { Panneau, Provenance } from '../ui/Panneau';
 import { STATUTS_BON, type StatutBon } from './achats';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Demandes d'approvisionnement (D-174) : nees des fiches FDEM validees (rien
 // avant la validation, D-138), jamais saisies ici. L'acheteur traite chaque
@@ -64,7 +65,7 @@ export const DemandesApprovisionnement = ({ onTraitee }: { onTraitee?: () => voi
   if (demandes !== null && demandes.length === 0 && !erreur) return null;
   return (
     <Panneau titre={`Demandes d'approvisionnement à traiter${demandes ? ` (${demandes.length})` : ''}`}>
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {demandes === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p> : (
         <div className="overflow-x-auto">
           <table className={TABLEAU} aria-label="Demandes d'approvisionnement à traiter">

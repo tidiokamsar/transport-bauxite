@@ -11,6 +11,7 @@ import { lire, trouver } from '../ui/lecture';
 import { arianeModule } from '../ui/pages';
 import { routeDetail } from '../ui/routeur';
 import { montant } from '../Facturation/facturation';
+import { TexteErreur } from '../ui/Etats';
 import {
   ACTIONS_FACTURE_F, MODES_REGUL, MODULE_FACTURES_NEEMBA, VUE_FACTURES_NEEMBA, actionFactureFInterdite, nombre, quantite,
   type ActionFactureF, type ContratLoueur, type FactureF, type LigneF, type RegulF,
@@ -188,7 +189,7 @@ const LettreNotification = ({ id }: { id: string }) => {
           </div>
         </div>
       </div>
-      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>
+      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>
         : chargement ? <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>
           : interdit || !facture ? <SansDonnees message="Lettre indisponible" detail={interdit ?? undefined} />
             : (

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { formaterDuree, formaterHeure } from '../Carte/carte';
 import { Provenance, Puce, SansDonnees } from '../ui/Panneau';
+import { TexteErreur } from '../ui/Etats';
 
 // Indices geographiques d'un voyage (D-158) : entrees et sorties de zone
 // calculees par le serveur pendant la fenetre physique du voyage. Ce ne sont
@@ -27,7 +28,7 @@ export const IndicesGeoVoyage = ({ tripId }: { tripId: string }) => {
       setLuLe(new Date());
     })();
   }, [tripId]);
-  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>;
+  if (erreur) return <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>;
   if (indices === null) return <p role="status" className="text-sm text-texte-3">Chargement…</p>;
   return (
     <section aria-label="Indices GPS du voyage" className="space-y-2">

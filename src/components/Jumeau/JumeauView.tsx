@@ -141,7 +141,7 @@ export const JumeauView = () => {
             </CarteCommune>
             {!visibles && liste.length > 0 && (
               <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-surface/90 px-3 py-2 text-center text-sm text-texte-2 shadow">
-                Positions non affichées : réservées à l'exploitation, à la direction et à l'administrateur (D-151).
+                Positions non affichées : réservées à l'exploitation, à la direction et à l'administrateur.
               </div>
             )}
           </div>
@@ -160,7 +160,7 @@ export const JumeauView = () => {
             {sommeObj.length === 0 ? <SansDonnees message="Aucun objectif planifié aujourd'hui" /> : (
               <ul className="space-y-1 text-sm">
                 <li>Objectif : <span className="font-semibold">{sommeObj.reduce((a, o) => a + Number(o.tonnes_cible ?? 0), 0).toLocaleString('fr-FR')} t</span></li>
-                <li>Livré (net retenu, D-155) : <span className="font-semibold">{sommeObj.reduce((a, o) => a + Number(o.tonnes_livrees), 0).toLocaleString('fr-FR')} t</span>, accepté {sommeObj.reduce((a, o) => a + Number(o.tonnes_acceptees), 0).toLocaleString('fr-FR')} t</li>
+                <li>Livré (net retenu) : <span className="font-semibold">{sommeObj.reduce((a, o) => a + Number(o.tonnes_livrees), 0).toLocaleString('fr-FR')} t</span>, accepté {sommeObj.reduce((a, o) => a + Number(o.tonnes_acceptees), 0).toLocaleString('fr-FR')} t</li>
                 <li>Voyages livrés {sommeObj.reduce((a, o) => a + o.voyages_livres, 0)}, en cours {sommeObj.reduce((a, o) => a + o.voyages_en_cours, 0)}, sans poids {sommeObj.reduce((a, o) => a + o.voyages_sans_poids, 0)}</li>
               </ul>
             )}

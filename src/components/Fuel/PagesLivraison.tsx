@@ -122,7 +122,7 @@ export const FicheLivraison = ({ id }: { id: string }) => {
           <Informations groupes={[
             { titre: 'Livraison', champs: [['Référence', <span className="font-mono">{l.reference}</span>], ['Date', jour(l.date_livraison)], ['Site', l.site?.name ?? null],
               ['Bon / justificatif', l.document_ref], ['Note', l.note]] },
-            { titre: 'Quantité et prix TTC (bon CBG, D-238)', champs: [['Quantité livrée', `${formatNombre(Number(l.volume_litres), 2)} L`],
+            { titre: 'Quantité et prix TTC (bon CBG)', champs: [['Quantité livrée', `${formatNombre(Number(l.volume_litres), 2)} L`],
               ['Prix facturé par litre (TTC)', monnaie(l.prix_litre, l.devise)], ['Devise', l.devise ?? 'Inconnue (livraison antérieure à D-237 : ne valorise aucune distribution)'],
               ['Montant calculé', monnaie(l.montant, l.devise)]] },
           ]} />
@@ -187,7 +187,7 @@ export const FormulaireLivraison = () => {
       vue={VUE_LIVRAISONS}
       module={MODULE_LIVRAISONS}
       titre="Enregistrer une livraison CBG"
-      description="Quantité, prix au litre et devise tels qu'ils figurent sur le bon de livraison ; le montant est calculé par le serveur. Le prix valorise ensuite le carburant distribué au coût moyen pondéré de la cuve (D-237)."
+      description="Quantité, prix au litre et devise tels qu'ils figurent sur le bon de livraison ; le montant est calculé par le serveur. Le prix valorise ensuite le carburant distribué au coût moyen pondéré de la cuve."
       modifie={modifie}
       erreurs={erreurs}
       onSoumettre={soumettre}

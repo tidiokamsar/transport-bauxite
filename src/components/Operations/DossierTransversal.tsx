@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Provenance, Puce } from '../ui/Panneau';
 import { routeDetail, routeListe } from '../ui/routeur';
 import { LienFiche } from '../Fiches/socle/LienFiche';
+import { TexteErreur } from '../ui/Etats';
 
 // Dossier de rotation transversal (D-149, I6) : chaque relation du voyage
 // avec un lien vers la page de son module proprietaire (D-090). Lu dans la
@@ -60,7 +61,7 @@ export const DossierTransversal = ({ tripId, contexteDispatch, peutEcrire }: { t
   return (
     <section aria-label="Dossier transversal" className="rounded-2xl border border-bordure/70 bg-surface p-4 shadow-carte sm:p-5">
       <h2 className="mb-3 text-sm font-semibold text-texte-2">Dossier transversal</h2>
-      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>
+      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>
         : lignes === null ? <p role="status" className="text-sm text-texte-3">Chargement des relations…</p>
           : (
             <dl className="divide-y divide-bordure text-sm">

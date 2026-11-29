@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { adresseCanonique, naviguer, routeDetail } from '../ui/routeur';
 import { Puce } from '../ui/Panneau';
 import { VUE_PNEUS, appeler } from './socle';
+import { TexteErreur } from '../ui/Etats';
 
 // Briques communes aux espaces et a la fiche Pneus (D-091).
 
@@ -23,7 +24,7 @@ export const Douchette = ({ action, libelle = 'Code SIGTB ou numéro de série' 
     const erreur = a.error ?? b.error ?? c.error;
     if (erreur) { setMessage(`Recherche impossible : ${erreur.message}`); return; }
     const id = ([...(a.data ?? []), ...(b.data ?? []), ...(c.data ?? [])] as { id: string }[])[0]?.id;
-    if (!id) { setMessage(`Aucun pneu « ${s} » dans votre périmètre.`); return; }
+    if (!id) { setMessage(`Aucun pneu « ${s} » dans vos sites autorisés.`); return; }
     setMessage('');
     setSaisie('');
     naviguer(action ? adresseCanonique(`#/${VUE_PNEUS}/${id}/${action}`) : routeDetail(VUE_PNEUS, id));
@@ -62,7 +63,7 @@ export const ConfirmerDefaut = ({ objet, id, peut, apres }: { objet: string; id:
           <button type="button" onClick={() => setOuvert(false)} className="text-xs text-texte-2">Annuler</button>
         </>
       )}
-      {erreur && <span role="alert" className="text-xs text-danger-texte">{erreur}</span>}
+      {erreur && <span role="alert" className="text-xs text-danger-texte"><TexteErreur>{erreur}</TexteErreur></span>}
     </span>
   );
 };

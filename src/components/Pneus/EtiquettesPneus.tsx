@@ -35,7 +35,7 @@ export const EtiquettesPneus = ({ pneu }: { pneu?: string }) => {
       description="Le QR ouvre la fiche du pneu dans SIGTB ; le code SIGTB imprimé en clair se saisit à la main si la caméra manque."
       retour={pneu ? { vers: routeDetail(VUE_PNEUS, pneu), libelle: 'Retour à la fiche' } : { vers: routeEspace('registre'), libelle: 'Retour au registre' }}
       candidats={candidats} erreur={l.erreur || undefined} unitaire={Boolean(pneu)}
-      vide={pneu ? 'Pneu introuvable dans votre périmètre.' : 'Aucun pneu du parc dans votre périmètre.'}
+      vide={pneu ? 'Pneu introuvable dans vos sites autorisés.' : 'Aucun pneu du parc dans vos sites autorisés.'}
     />
   );
 };

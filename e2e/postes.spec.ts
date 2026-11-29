@@ -36,19 +36,19 @@ test.describe('Postes de travail', () => {
     await expect(fiche.getByText('Piste nord dégradée')).toBeVisible();
 
     // D-180 : cloture et pointage par les fiches FCS et FPR seulement.
-    await expect(fiche.getByRole('note').filter({ hasText: 'se saisissent par les fiches FCS et FPR' })).toBeVisible();
+    await expect(fiche.getByRole('note').filter({ hasText: 'se saisissent par la fiche de clôture et passation (FCS) et la feuille de présence (FPR)' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Clore le poste' })).toHaveCount(0);
     await fiche.getByRole('tab', { name: /Équipe et événements/ }).click();
     await expect(page.getByText('Non pointé')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Absent Mamadou Camara' })).toHaveCount(0);
-    await expect(page.getByText(/La présence se pointe par la feuille de présence FPR/)).toBeVisible();
+    await expect(page.getByText(/La présence se pointe par la feuille de présence \(FPR\)/)).toBeVisible();
 
     // Les anciennes adresses renvoient vers la fiche, sans formulaire.
     await page.goto('/#/postes/p1/cloturer');
     await expect(page.getByRole('form', { name: 'Clore le poste' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Imprimer la FCS' })).toHaveAttribute('href', /cloture_poste/);
+    await expect(page.getByRole('link', { name: 'Imprimer la fiche de clôture (FCS)' })).toHaveAttribute('href', /cloture_poste/);
     await page.goto('/#/postes/p1/pointer?membre=m1&presence=absent');
-    await expect(page.getByRole('link', { name: 'Imprimer la FPR' })).toHaveAttribute('href', /presence_poste/);
+    await expect(page.getByRole('link', { name: 'Imprimer la feuille de présence (FPR)' })).toHaveAttribute('href', /presence_poste/);
     expect(appels).toHaveLength(0);
   });
 

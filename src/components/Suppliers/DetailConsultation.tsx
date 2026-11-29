@@ -18,6 +18,7 @@ import {
   type ActionConsultation,
 } from './routes';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Fiche d'une consultation de prix (D-059, D-090) : objet et lignes,
 // comparaison des offres (le systeme compare, l'acheteur decide et
@@ -132,7 +133,7 @@ export const DetailConsultation = ({ id }: { id: string }) => {
         { id: 'offres', libelle: 'Offres et comparaison', compte: actives.length, contenu: (
           <section aria-label="Offres" className="space-y-3 rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
             <h2 className="font-bold text-texte">Comparaison des offres</h2>
-            {offres.erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{offres.erreur}</p>
+            {offres.erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{offres.erreur}</TexteErreur></p>
               : !comparaison || actives.length === 0 ? <SansDonnees message="Aucune offre reçue" />
                 : (
                   <div className="overflow-x-auto">

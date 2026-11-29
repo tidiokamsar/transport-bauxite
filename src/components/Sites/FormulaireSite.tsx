@@ -36,7 +36,7 @@ export const FormulaireSite = ({ id }: { id?: string }) => {
     if (!id) return;
     lire<SiteSaisi>(supabase.from('sites').select(COLONNES_SITE).eq('id', id), 'site').then((r) => {
       const ligne = trouver(r.lignes, id);
-      setErreurChargement(r.erreur || (ligne ? '' : 'Site introuvable ou hors de votre périmètre.'));
+      setErreurChargement(r.erreur || (ligne ? '' : 'Site introuvable ou hors de vos sites autorisés.'));
       setSite(ligne);
       if (ligne) initialiser(saisieDepuisSite(ligne));
       setChargement(false);
@@ -98,7 +98,7 @@ export const FormulaireSite = ({ id }: { id?: string }) => {
             {!(f.type in TYPES_SITE_SAISIS) && <option value={f.type}>{libelleTypeSite(f.type)} (hérité)</option>}
           </select>
         </ChampPage>
-        <ChampPage libelle="Organisation (D-038)" erreur={erreurOrganisations}>
+        <ChampPage libelle="Organisation" erreur={erreurOrganisations}>
           <select value={f.organisation_id} onChange={(e) => poser('organisation_id', e.target.value)} className={CHAMP_FENETRE}>
             <option value="">À rattacher (aucune)</option>
             {organisations.map((o) => <option key={o.id} value={o.id}>{o.raison_sociale}</option>)}

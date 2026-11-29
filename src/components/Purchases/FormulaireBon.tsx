@@ -58,7 +58,7 @@ export const FormulaireBon = ({ id }: { id?: string }) => {
     ]).then(([b, l]) => {
       const ligne = trouver(b.lignes, id);
       setBon(ligne);
-      if (b.erreur || l.erreur || !ligne) { setErreurChargement(b.erreur || l.erreur || 'Bon de commande introuvable ou hors de votre périmètre.'); return; }
+      if (b.erreur || l.erreur || !ligne) { setErreurChargement(b.erreur || l.erreur || 'Bon de commande introuvable ou hors de vos sites autorisés.'); return; }
       const lignes = (l.lignes ?? []).filter((x) => x.purchase_order_id === id).map(saisieDepuisLigne);
       initialiser({ fournisseur: ligne.supplier_id, depot: ligne.warehouse_id ?? '', livraison: ligne.expected_delivery_date ?? '', taxes: String(ligne.tax_amount ?? 0),
         note: ligne.notes ?? '', lignes: lignes.length ? lignes : [LIGNE_VIDE] });

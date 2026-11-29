@@ -22,7 +22,7 @@ export const ActionCout = ({ id, action }: { id: string; action: string }) => {
     lire<Cout>(supabase.from('costs').select(COLONNES_COUT).eq('id', id), 'dépense').then((r) => {
       const c = trouver(r.lignes, id);
       setCout(c);
-      setErreur(r.erreur || (c ? '' : 'Dépense introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || (c ? '' : 'Dépense introuvable ou hors de vos sites autorisés.'));
       setChargement(false);
     });
   }, [id]);

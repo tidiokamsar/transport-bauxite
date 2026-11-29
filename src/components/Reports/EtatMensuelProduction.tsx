@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { naviguer, poserAnnonce, routeDetail } from '../ui/routeur';
 import { libelleRole, STATUTS_DOCUMENT, type StatutDocument } from '../Documents/documents';
+import { TexteErreur } from '../ui/Etats';
 
 // Etat mensuel de production (D-146) : document officiel genere par le
 // serveur depuis les donnees VALIDEES d'un site sur un mois civil
@@ -95,7 +96,7 @@ export const EtatMensuelProduction = () => {
         <p className="mb-3 text-sm text-stone-600">Document officiel produit sans ressaisie depuis les données validées : visa du chef d'exploitation, puis signature du directeur général avec cachet physique ; archivé après retour du papier signé et contrôle.</p>
         <div role="form" aria-label="Paramètres de l'état mensuel" className="grid gap-3 sm:grid-cols-3">
           <label className="text-sm">Site<select value={site} onChange={(e) => { setSite(e.target.value); setApercu(null); }} className={CHAMP}>
-            {sites.length === 0 && <option value="">Aucun site dans votre périmètre</option>}
+            {sites.length === 0 && <option value="">Aucun site dans vos sites autorisés</option>}
             {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
           <label className="text-sm">Mois<input type="month" value={mois} onChange={(e) => { setMois(e.target.value); setApercu(null); }} className={CHAMP} /></label>
           <div className="flex items-end gap-2">
@@ -103,7 +104,7 @@ export const EtatMensuelProduction = () => {
             {generable && <button onClick={generer} disabled={enCours} className="flex items-center gap-2 rounded-lg bg-orange-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"><FilePlus2 className="h-4 w-4" /> Générer</button>}
           </div>
         </div>
-        {erreur && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+        {erreur && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
       </Panneau>
 
       {apercu && (

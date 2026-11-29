@@ -113,7 +113,7 @@ export const DetailBudget = ({ id }: { id: string }) => {
                 { libelle: 'Date', valeur: (d) => jour(d.date_operation) },
                 { libelle: 'Montant', valeur: (d) => `${nombre.format(d.montant)} ${d.devise ?? ''}` },
               ]}
-              note="Lecture de v_depenses_budgetaires avec vos droits ; les totaux du suivi font foi." />
+              note="Dépenses imputées au budget, lues avec vos droits ; les totaux du suivi font foi." />
             <Relation titre="Versions du budget" lignes={chaine} erreur={versions.erreur} cle={(v) => v.id} vide="Aucune version"
               lien={(v) => routeDetail(VUE_BUDGETS, v.id)}
               colonnes={[

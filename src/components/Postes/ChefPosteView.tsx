@@ -7,6 +7,7 @@ import { Chargement, MessageErreur } from '../ui/Etats';
 import { ecrireRoute, naviguer, routeDetail, routeListe, useRoute } from '../ui/routeur';
 import { routeSaisieFiche } from '../MonTravail/espaces';
 import { LIBELLE_STATUT_POSTE, posteExploitable, type StatutPoste } from './postes';
+import { AideEcran } from '../ui/AideEcran';
 import {
   CLOTURE_VIDE, FONCTION_CLOTURE, VUE_MON_POSTE, argsCloture, choisirPoste, erreursCloture, lignesObjectif, lireConsignesDetail,
   voyageEnCours, voyageNonTermine, type ConsignesDetail, type Objectif, type SaisieCloture,
@@ -163,7 +164,7 @@ export const ChefPosteView = () => {
           </select>
         </label>
       ) : !erreurPostes && (
-        <SansDonnees message="Aucun poste ouvert dans votre périmètre"
+        <SansDonnees message="Aucun poste ouvert dans vos sites autorisés"
           action={<a href={routeListe('postes')} className={`${BOUTON_SECONDAIRE} ${CIBLE} px-4`}>Postes de travail</a>} />
       )}
     </div>
@@ -194,6 +195,7 @@ export const ChefPosteView = () => {
         <h1 className="text-xl font-black text-texte">Mon poste</h1>
         <p className="text-sm text-texte-2">{libellePoste(poste)} <Puce teinte={exploitable ? 'bleu' : 'gris'}>{LIBELLE_STATUT_POSTE[poste.statut] ?? poste.statut}</Puce></p>
         <a href={routeDetail('postes', poste.id)} className="text-sm text-action underline">Fiche complète du poste</a>
+        <AideEcran vue="mon-poste-chef" />
       </header>
       {ouverts.length > 1 && selecteur}
       {message && <p role="status" className="rounded-md bg-surface-2 p-3 text-sm text-texte">{message}</p>}
@@ -236,7 +238,7 @@ export const ChefPosteView = () => {
             </ul>
           </Section>
           {exploitable && ecrire && (
-            <a href={routeSaisieFiche('postes')} className={`${BOUTON_SECONDAIRE} ${CIBLE} w-full px-4`}>Pointer les présences (fiche FPR)</a>
+            <a href={routeSaisieFiche('postes')} className={`${BOUTON_SECONDAIRE} ${CIBLE} w-full px-4`}>Pointer les présences (feuille de présence, FPR)</a>
           )}
 
           <Section titre="Camions et chauffeurs, rotations" compte={d.voyages.lignes.length} erreur={d.voyages.erreur} vide="Aucun voyage planifié pour ce poste">

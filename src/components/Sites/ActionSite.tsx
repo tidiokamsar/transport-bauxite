@@ -22,7 +22,7 @@ export const ActionSite = ({ id, action }: { id: string; action: string }) => {
   useEffect(() => {
     lire<SiteSaisi>(supabase.from('sites').select(COLONNES_SITE).eq('id', id), 'site').then((r) => {
       setSite(trouver(r.lignes, id));
-      setErreur(r.erreur || (trouver(r.lignes, id) ? '' : 'Site introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || (trouver(r.lignes, id) ? '' : 'Site introuvable ou hors de vos sites autorisés.'));
       setChargement(false);
     });
   }, [id]);

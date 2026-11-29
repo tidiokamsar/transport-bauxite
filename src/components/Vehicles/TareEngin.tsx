@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Tare de reference d'un engin (D-095, D-120). Le module flotte propose une
 // valeur ; seul l'administrateur KOGON la valide. Toute proposition, validation
@@ -118,7 +119,7 @@ export const TareEngin = ({ vehicleId, peutEcrire }: { vehicleId: string; peutEc
           <div className="text-sm">
             <p className="text-2xl font-black text-texte">{formatNombre(Number(applicable.tare_tonnes))} t</p>
             <p className="text-texte-2">Validée le {dateHeure(applicable.valide_le)} · tracteur {libelle(applicable.tracteur_id)} · remorque {libelle(applicable.remorque_id)}</p>
-            <p className="mt-1 text-xs text-texte-3">Valeur figée sur chaque rotation à sa date ; une nouvelle validation ne modifie pas les rotations déjà figées (D-095).</p>
+            <p className="mt-1 text-xs text-texte-3">Valeur figée sur chaque rotation à sa date ; une nouvelle validation ne modifie pas les rotations déjà figées.</p>
           </div>
         ) : (
           <SansDonnees message="Aucune tare validée" detail="Le dispatch et le rapprochement CBG la signalent absente ; aucune valeur n’est supposée." />
@@ -163,7 +164,7 @@ export const TareEngin = ({ vehicleId, peutEcrire }: { vehicleId: string; peutEc
         </Panneau>
       )}
 
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
       <Panneau titre="Historique des tares">

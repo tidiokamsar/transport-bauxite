@@ -7,6 +7,7 @@ import { naviguer, poserAnnonce, routeDetail } from '../ui/routeur';
 import { ETATS_FICHE, VUE_FICHES } from './cycleFiche';
 import { TYPES_FICHE } from './fiches';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Onglet « Fiches » d'un module metier (D-135). Liste les fiches rattachees
 // a l'objet (engin, cuve, voyage, poste) et permet d'en preparer une
@@ -69,7 +70,7 @@ export const FichesLiees = ({ titre, colonne, valeur, siteId, types }: {
 
   return (
     <Panneau titre={titre}>
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {types.length > 0 && <div className="mb-4 flex flex-wrap gap-2">
         {types.map((t) => (
           <button key={t} onClick={() => preparer(t)} disabled={enCours || !site}

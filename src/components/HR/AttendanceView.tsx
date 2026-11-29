@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { exportToCSV } from '../../lib/exports';
 import { Panneau, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { CELLULE, ENTETE_COLONNE, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Presences (D-061) : saisie par fonction serveur. Une erreur se corrige par
 // une nouvelle saisie qui remplace l'ancienne (motif) ou par une annulation
@@ -126,7 +127,7 @@ export const AttendanceView = () => {
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
     {champs && <Panneau titre={c('remplace') ? 'Corriger une saisie' : 'Nouvelle saisie'}>

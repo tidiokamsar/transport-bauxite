@@ -4,6 +4,8 @@ import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { PageAction } from '../ui/PageAction';
 import { instantane, type Chauffeur, type Engin, type Recommandation } from './recommandation';
 import { messageErreur } from './controle';
+import { OrigineChiffre } from '../ui/InfoBulle';
+import { TexteErreur } from '../ui/Etats';
 
 const CONFIANCE = { elevee: 'élevée', moyenne: 'moyenne', faible: 'faible' } as const;
 
@@ -168,14 +170,14 @@ export const FenetreDecision = ({
           {!refus && (controlesErreur || controles.length > 0) && (
             <div className="rounded-lg border border-bordure p-3">
               <p className="mb-1 font-medium text-texte">Contrôles avant affectation</p>
-              {controlesErreur && <p role="alert" className="text-xs text-danger-texte">{controlesErreur}</p>}
+              {controlesErreur && <p role="alert" className="text-xs text-danger-texte"><TexteErreur>{controlesErreur}</TexteErreur></p>}
               <ul className="space-y-0.5 text-xs">
                 {controles.map((c) => (
                   <li key={c.code}>
                     <span className={c.ok ? 'font-medium text-succes-texte' : c.bloquant ? 'font-medium text-danger-texte' : 'font-medium text-attention-texte'}>
                       {c.ok ? 'OK' : c.bloquant ? 'BLOQUANT' : 'À VÉRIFIER'}
                     </span>
-                    {' '}{c.libelle} · {c.detail} · source : {c.source}
+                    {' '}{c.libelle} · {c.detail} <OrigineChiffre source={c.source} question="D'où vient ce contrôle ?" />
                   </li>
                 ))}
               </ul>

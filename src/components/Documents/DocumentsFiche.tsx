@@ -7,6 +7,7 @@ import { DocumentImprimable, type Payload } from './DocumentImprimable';
 import { ActionsDocument } from './ActionsDocument';
 import { DocumentOfficielObjet } from './DocumentOfficielObjet';
 import { MODELE_PAR_TYPE, STATUTS_DOCUMENT, type StatutDocument } from './documents';
+import { TexteErreur } from '../ui/Etats';
 
 // Documents d'une fiche (D-131) : generation, impression, visas et
 // signatures, retour du document signe, controle, archivage, reimpression.
@@ -78,7 +79,7 @@ export const DocumentsFiche = ({ ficheId, typeFiche, etatFiche, peutEcrire }: { 
           <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
         </div>
         <p className="mb-2 text-xs text-texte-3">Le document est une photographie des données autorisées ; il ne remplace pas la fiche. La signature manuscrite sur papier reste valable : déposer le document signé puis le rattacher.</p>
-        {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
         {message && <p role="status" className="mb-2 rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
         {docs === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>

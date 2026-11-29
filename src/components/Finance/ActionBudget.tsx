@@ -27,7 +27,7 @@ export const ActionBudget = ({ id, action }: { id: string; action: string }) => 
       const ligne = trouver(b.lignes, id);
       setBudget(ligne);
       setCourant(Boolean(trouver(c.lignes, id)));
-      setErreur(b.erreur || c.erreur || (ligne ? '' : 'Budget introuvable ou hors de votre périmètre.'));
+      setErreur(b.erreur || c.erreur || (ligne ? '' : 'Budget introuvable ou hors de vos sites autorisés.'));
       setChargement(false);
     });
   }, [id]);

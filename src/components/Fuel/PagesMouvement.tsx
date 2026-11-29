@@ -167,7 +167,7 @@ export const ActionMouvement = ({ id, action }: { id: string; action: string }) 
     lire<Mouvement>(supabase.from('mouvements_carburant').select(COLONNES_MOUVEMENT).eq('id', id), 'mouvement').then(async (r) => {
       const ligne = trouver(r.lignes, id);
       setM(ligne);
-      let e = r.erreur || (ligne ? '' : 'Mouvement introuvable ou hors de votre périmètre.');
+      let e = r.erreur || (ligne ? '' : 'Mouvement introuvable ou hors de vos sites autorisés.');
       if (ligne) { const l = await lireLies(ligne); setLies(l.lignes ?? []); e = e || l.erreur; }
       setErreur(e);
       setChargement(false);
@@ -295,7 +295,7 @@ export const ActionInventaire = ({ id, action }: { id: string; action: string })
       const ligne = trouver(r.lignes, id);
       setI(ligne);
       if (ligne) setCode(await lireCode(ligne.stockage_id));
-      setErreur(r.erreur || (ligne ? '' : 'Inventaire introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || (ligne ? '' : 'Inventaire introuvable ou hors de vos sites autorisés.'));
       setChargement(false);
     });
   }, [id]);

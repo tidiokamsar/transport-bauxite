@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info, Loader2 } from 'lucide-react';
+import { traduireErreur } from '../../lib/erreurs';
+import { InfoBulle } from './InfoBulle';
 
 // Etats communs de la charte (lot T4, doc 18 section 6.3) : chargement,
 // erreur, bandeau. Jamais d'ecran blanc ; un message d'erreur est annonce
@@ -61,6 +63,33 @@ export const Bandeau = ({ niveau, children, action, role, className = '' }: {
   );
 };
 
-/** Message d'erreur (serveur ou lecture) ; rien si vide. */
-export const MessageErreur = ({ children, className = '' }: { children: ReactNode; className?: string }) =>
-  children ? <Bandeau niveau="danger" className={className}>{children}</Bandeau> : null;
+/** Detail technique d'une erreur (code, message d'origine), replie sous le message. */
+const DetailTechnique = ({ detail }: { detail: string }) => (
+  <details className="mt-1 text-xs">
+    <summary className="cursor-pointer select-none opacity-80">Détail technique</summary>
+    <p className="mt-1 break-words font-mono">{detail}</p>
+  </details>
+);
+
+/**
+ * Message d'erreur (serveur ou lecture) ; rien si vide. Un texte est rendu
+ * lisible par lib/erreurs (lot S2, D-261 proposee) : un message brut de la
+ * base devient une phrase du metier, son detail technique reste replie.
+ */
+export const MessageErreur = ({ children, className = '' }: { children: ReactNode; className?: string }) => {
+  if (!children) return null;
+  if (typeof children !== 'string') return <Bandeau niveau="danger" className={className}>{children}</Bandeau>;
+  const e = traduireErreur(children);
+  return <Bandeau niveau="danger" className={className}>{e.message}{e.detail && <DetailTechnique detail={e.detail} />}</Bandeau>;
+};
+
+/**
+ * Texte d'erreur place dans une phrase (paragraphe role="alert") : meme traduction
+ * que MessageErreur ; le detail technique est une info-bulle (contenu de
+ * phrase, sans bloc).
+ */
+export const TexteErreur = ({ children }: { children: ReactNode }) => {
+  if (typeof children !== 'string') return <>{children}</>;
+  const e = traduireErreur(children);
+  return <>{e.message}{e.detail && <> <InfoBulle question="Détail technique">{e.detail}</InfoBulle></>}</>;
+};

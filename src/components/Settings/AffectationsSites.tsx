@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { LIBELLES_STATUT_AFFECTATION, perimetreCompte, type AffectationSite, type PerimetreServeur } from './organisation';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Affectations multisites (D-064) : l'administrateur affecte un compte a
 // plusieurs sites, chacun pour une periode datee. site_permis applique le
@@ -80,8 +81,8 @@ export const AffectationsSites = () => {
 
   const retablir = async () => {
     if (!retour) return;
-    if (!retour.motif.trim()) { setErreur('Le motif du retour au périmètre global est obligatoire.'); return; }
-    if (await appeler('retablir_perimetre_global', { p_utilisateur: retour.utilisateur, p_motif: retour.motif }, 'Périmètre global rétabli.')) setRetour(null);
+    if (!retour.motif.trim()) { setErreur('Le motif du retour à l\'accès à tous les sites est obligatoire.'); return; }
+    if (await appeler('retablir_perimetre_global', { p_utilisateur: retour.utilisateur, p_motif: retour.motif }, 'Accès à tous les sites rétabli.')) setRetour(null);
   };
 
   const actifs = comptes.filter((c) => c.status === 'active');
@@ -99,9 +100,9 @@ export const AffectationsSites = () => {
       <Panneau titre="Affecter un compte à un site">
         <p className="mb-4 text-sm text-texte-3">
           Un compte sans site au profil ni affectation voit tous les sites. Dès qu'il a une affectation, il ne voit que le site de son profil et ses affectations en cours.
-          Ni l'expiration ni l'annulation de toutes ses affectations ne le rendent global : il n'a alors accès à aucun site, jusqu'à un retour explicite et motivé au périmètre global.
+          Ni l'expiration ni l'annulation de toutes ses affectations ne le rendent global : il n'a alors accès à aucun site, jusqu'à un retour explicite et motivé à l'accès à tous les sites.
         </p>
-        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
         {message && <p role="status" className="mb-3 rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
         <div className="grid gap-3 md:grid-cols-5">
           <label className="text-sm">Compte
@@ -142,13 +143,13 @@ export const AffectationsSites = () => {
                   <td className={CELLULE}>
                     {perimetres.get(c.id)?.retour_possible && (retour?.utilisateur === c.id ? (
                       <div className="flex flex-wrap items-end gap-2">
-                        <input aria-label="Motif du retour au périmètre global" placeholder="Motif" value={retour.motif}
+                        <input aria-label="Motif du retour à l'accès à tous les sites" placeholder="Motif" value={retour.motif}
                           onChange={(e) => setRetour({ ...retour, motif: e.target.value })} className={CHAMP} />
                         <button disabled={busy} onClick={retablir} className="rounded-lg bg-action px-3 py-2 text-xs font-bold text-action-texte disabled:opacity-50">Valider</button>
                         <button onClick={() => setRetour(null)} className="rounded-lg border border-bordure-forte px-3 py-2 text-xs">Retour</button>
                       </div>
                     ) : (
-                      <button onClick={() => setRetour({ utilisateur: c.id, motif: '' })} className="rounded-lg border border-bordure-forte px-3 py-1 text-xs">Rétablir le périmètre global</button>
+                      <button onClick={() => setRetour({ utilisateur: c.id, motif: '' })} className="rounded-lg border border-bordure-forte px-3 py-1 text-xs">Rétablir l'accès à tous les sites</button>
                     ))}
                   </td>
                 </tr>

@@ -29,7 +29,7 @@ export const ActionStock = ({ objet, id, action }: { objet: ObjetStock; id: stri
   const [chargement, setChargement] = useState(true);
 
   useEffect(() => {
-    const finir = (e: string, trouve: boolean, quoi: string) => { setErreur(e || (trouve ? '' : `${quoi} introuvable ou hors de votre périmètre.`)); setChargement(false); };
+    const finir = (e: string, trouve: boolean, quoi: string) => { setErreur(e || (trouve ? '' : `${quoi} introuvable ou hors de vos sites autorisés.`)); setChargement(false); };
     if (objet === 'article') {
       lire<ArticleStock>(supabase.from('stock_items').select(COLONNES_ARTICLE).eq('id', id), 'article').then((r) => { const a = trouver(r.lignes, id); setArticle(a); finir(r.erreur, Boolean(a), 'Article'); });
     } else if (objet === 'mouvement') {

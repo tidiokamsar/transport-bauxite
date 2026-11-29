@@ -6,6 +6,7 @@ import { FRAICHEUR_POSITION_MINUTES } from '../Dashboard/indicateurs';
 import { fraicheur, libelleAnciennete } from './controle';
 import { usePlansCarte } from '../Carte/usePlansCarte';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { OrigineChiffre } from '../ui/InfoBulle';
 
 // Supervision (D-087) : derniere transmission par voyage non termine, avec
 // son anciennete et sa source (GPS ou evenement declare). Une position
@@ -146,7 +147,7 @@ export const SupervisionDispatch = ({
           </div>
         </>
       )}
-      <p className="mt-2 text-xs text-texte-3">Source : supervision_dispatch (positions GPS lues avec le droit de suivi, sinon dernier événement déclaré au journal du voyage). Une position de plus de {FRAICHEUR_POSITION_MINUTES} min n'est jamais présentée comme en direct.</p>
+      <p className="mt-2 text-xs text-texte-3">Positions GPS lues avec le droit de suivi, sinon dernier événement déclaré au journal du voyage <OrigineChiffre source="supervision_dispatch" />. Une position de plus de {FRAICHEUR_POSITION_MINUTES} min n'est jamais présentée comme en direct.</p>
     </Panneau>
   );
 };

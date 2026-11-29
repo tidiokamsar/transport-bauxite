@@ -9,6 +9,7 @@ import { ApercuFeuilles } from './socle/ApercuFeuilles';
 import { ETATS_VISIBLES, ROTATION_PAR, imprimerFichePeseeAgent, reimprimerFiche, routeSaisieFiche, type EtatVisible } from './socle/socle';
 import { CHAMP, dateHeure, nombre, type ContextePesee } from './peseeContexte';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Espace B (D-145) : fiches de l'agent KOGON (FCBG). CBG pese au depot ;
 // l'agent KOGON RELEVE sur sa feuille chaque pesee CBG (il ne pese pas). Une
@@ -118,7 +119,7 @@ export const PeseeFichesKogon = ({ ctx }: { ctx: ContextePesee }) => {
   })), 'fiches-pesee-agent-kogon');
 
   return <div className="space-y-5">
-    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     <AvisLimite nombre={fiches?.length} limite={1000} quoi="fiches de pesée" />
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 

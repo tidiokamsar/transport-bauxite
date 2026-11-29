@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { texteCoutKm, texteMesure } from './pneus';
 import { CELLULE, ENTETE_COLONNE, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Performance par marque et modele (D-067) : calculee par le serveur
 // (v_pneus_performance) sur les seuls pneus reformes aux mesures completes ;
@@ -31,7 +32,7 @@ export const PerformancePneus = ({ version }: { version: number }) => {
   const seuil = lignes?.find((l) => l.seuil_reforme_precoce_km !== null)?.seuil_reforme_precoce_km ?? null;
   const tri = (lignes ?? []).slice().sort((a, b) => a.marque.localeCompare(b.marque) || (a.modele === null ? 1 : b.modele === null ? -1 : a.modele.localeCompare(b.modele)));
   return <Panneau titre="Performance par marque et modèle">
-    {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {lignes === null ? <p>Chargement…</p> : lignes.length === 0 ? <SansDonnees message="Aucun pneu enregistré" /> :
       <div className="overflow-x-auto"><table className={TABLEAU}><thead><tr className="border-b text-left text-texte-3">
         <th className={ENTETE_COLONNE}>Marque · modèle</th><th className={`${ENTETE_COLONNE} text-right`}>Pris en compte</th><th className={`${ENTETE_COLONNE} text-right`}>Exclus</th>

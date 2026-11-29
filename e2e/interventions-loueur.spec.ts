@@ -56,11 +56,11 @@ test.describe('Interventions du loueur', () => {
     // D-180 : la demande se saisit par la seule fiche FM, imprimee depuis l'immobilisation.
     await page.goto('/#/interventions-loueur');
     await expect(page.getByRole('link', { name: 'Demander l\'intervention CHG-01' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Imprimer la fiche FM CHG-01' })).toHaveAttribute('href', '/maintenance/immobilisations/m1/demande-neemba');
-    await expect(page.getByRole('note').filter({ hasText: 'se saisissent par la fiche FM' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Imprimer la demande d\'intervention à Neemba CHG-01' })).toHaveAttribute('href', '/maintenance/immobilisations/m1/demande-neemba');
+    await expect(page.getByRole('note').filter({ hasText: "se saisissent par la demande d'intervention à Neemba (FM)" })).toBeVisible();
     await page.goto('/#/interventions-loueur/nouveau?immobilisation=m1');
     await expect(page.getByRole('form', { name: 'Demande d\'intervention' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Imprimer la fiche FM' })).toHaveAttribute('href', '/maintenance/immobilisations/m1/demande-neemba');
+    await expect(page.getByRole('link', { name: 'Imprimer la demande d\'intervention à Neemba (FM)' })).toHaveAttribute('href', '/maintenance/immobilisations/m1/demande-neemba');
     expect(appels).toHaveLength(0);
   });
 

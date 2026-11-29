@@ -15,9 +15,37 @@
 // Limite connue : les textes construits a l'execution (libelles renvoyes par
 // le serveur, gabarits de fiches) ne sont pas vus ; le comptage est donc un
 // minimum.
+//
+// Lot S2 (vocabulaire, D-261 proposee), options ajoutees sans changer la
+// methode de l'audit :
+//   --sortie <fichier.json>  ecrit ailleurs que vocabulaire.json (mesure
+//                            apres, sans ecraser la reference de l'audit) ;
+//   --src <dossier>          lit un autre arbre src/ (extrait d'un commit) ;
+//   --detail <fichier.txt>   liste chaque chaine technique, par fichier ;
+//   --replient <A,B,...>     composants qui replient leur attribut source
+//                            (par defaut ceux du lot S2, voir REPLIEES).
+// Le resultat ajoute `mesure_s2` : pour chaque famille, les chaines visibles
+// d'emblee et celles repliees dans une info-bulle (attribut `source` des
+// composants qui le replient : Provenance, CarteIndicateur, Historique,
+// OrigineChiffre, Verite, ValeurVerite, TonnageVerite), et une famille plus
+// fine « code de fiche seul » (un code qui n'est pas entre parentheses apres
+// le nom complet de la fiche).
 import ts from 'typescript';
-import { join } from 'node:path';
-import { RACINE, chargerTs, ecrireJson, fichiers, lireTexte, rel } from './outils.mjs';
+import { writeFileSync } from 'node:fs';
+import { isAbsolute, join, relative } from 'node:path';
+import { RACINE, chargerTs, ecrireJson, fichiers, lireTexte } from './outils.mjs';
+
+const option = (nom) => { const i = process.argv.indexOf(nom); return i > 0 ? process.argv[i + 1] : undefined; };
+const SORTIE = option('--sortie') ?? 'vocabulaire.json';
+const SRC = option('--src') ? (isAbsolute(option('--src')) ? option('--src') : join(RACINE, option('--src'))) : join(RACINE, 'src');
+const DETAIL = option('--detail');
+// Composants qui replient leur attribut `source` (info-bulle ou attribut title).
+// Avant le lot S2 (a8ac199), seuls Verite, ValeurVerite et TonnageVerite le
+// repliaient (attribut title) ; Provenance, CarteIndicateur et Historique
+// l'ecrivaient en clair : mesurer l'etat d'avant avec --replient Verite,ValeurVerite,TonnageVerite.
+const REPLIEES = new Set(option('--replient')?.split(',') ?? ['Provenance', 'CarteIndicateur', 'Historique', 'OrigineChiffre', 'Verite', 'ValeurVerite', 'TonnageVerite']);
+// Fichiers que le lot S2 ne modifie pas (mandat : Mon travail, accueil, coquille, routes).
+const HORS_LOT = /^src\/(components\/(MonTravail|Dashboard|Layout)\/|routes\/)/;
 
 const ATTRIBUTS = new Set(['libelle', 'titre', 'label', 'aria-label', 'placeholder', 'title', 'aide', 'description', 'vide', 'message',
   'sousTitre', 'libelleSoumettre', 'libelleConfirmer', 'messageSucces', 'note', 'source', 'libelleMotif', 'libelleObjet', 'legende', 'alt', 'module']);
@@ -79,11 +107,19 @@ const FAMILLES = [
   ['reference au cahier des charges (CDC, lot, T4...)', /\bCDC\b|\blot [A-Z]?\d/],
 ];
 
+// Code de fiche seul : code qui n'est pas entre parentheses apres le nom
+// complet (« Fiche de rotation du camion (FR) » est conforme, « Saisir la FR »
+// ne l'est pas). Les numeros imprimes (FR-AAMMJJ-NNN) ne sont pas des codes seuls.
+const CODES_FICHE = 'FR|FP|FC|FKM|FCBG|FCL|FJC|FTC|FST|FRE|FINV|FDEM|FPN|FRET|FPR|FCS|FIMM|FM|FSEC|FACC|FINC|FENV';
+const CODE_SEUL = new RegExp(`\\b(${CODES_FICHE})\\b(?!-)`);
+const sansCodesEntreParentheses = (t) => t.replace(new RegExp(`\\((?:[^()]*?[,;]\\s*)?(?:${CODES_FICHE})\\)`, 'g'), '');
+const estCodeSeul = (t) => CODE_SEUL.test(sansCodesEntreParentheses(t));
+
 const chaines = [];
-const ajouter = (texte, fichier, ligne, nature) => {
+const ajouter = (texte, fichier, ligne, nature, repliee = false) => {
   const t = String(texte).replace(/\s+/g, ' ').trim();
   if (t.length < 2 || !/[a-zA-ZÀ-ÿ]{2}/.test(t)) return;
-  chaines.push({ texte: t, fichier, ligne, nature });
+  chaines.push({ texte: t, fichier, ligne, nature, repliee });
 };
 
 const litteral = (e) => {
@@ -96,13 +132,16 @@ const litteral = (e) => {
 const analyser = (chemin) => {
   const kind = chemin.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const source = ts.createSourceFile(chemin, lireTexte(chemin), ts.ScriptTarget.Latest, true, kind);
-  const fichier = rel(chemin);
+  const fichier = `src/${relative(SRC, chemin).replaceAll('\\', '/')}`;
   const ligneDe = (n) => source.getLineAndCharacterOfPosition(n.getStart()).line + 1;
   const visiter = (n) => {
     if (ts.isJsxText(n)) ajouter(n.getText(), fichier, ligneDe(n), 'texte');
     else if (ts.isJsxAttribute(n) && ATTRIBUTS.has(n.name.getText()) && n.initializer) {
       const v = ts.isJsxExpression(n.initializer) ? litteral(n.initializer.expression) : litteral(n.initializer);
-      if (v !== null) ajouter(v, fichier, ligneDe(n), `attribut ${n.name.getText()}`);
+      // Attribut source d'un composant qui le replie (info-bulle, title) : compte a part.
+      const balise = ts.isJsxOpeningElement(n.parent.parent) || ts.isJsxSelfClosingElement(n.parent.parent) ? n.parent.parent.tagName.getText() : '';
+      const repliee = n.name.getText() === 'source' && REPLIEES.has(balise);
+      if (v !== null) ajouter(v, fichier, ligneDe(n), `attribut ${n.name.getText()}`, repliee);
     } else if (ts.isPropertyAssignment(n) && PROPRIETES.has(n.name.getText().replace(/['"]/g, ''))) {
       const v = litteral(n.initializer);
       if (v !== null) ajouter(v, fichier, ligneDe(n), `propriete ${n.name.getText()}`);
@@ -127,7 +166,7 @@ const analyser = (chemin) => {
   visiter(source);
 };
 
-const sources = fichiers(join(RACINE, 'src'), (n) => /\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n) && !n.endsWith('.d.ts'));
+const sources = fichiers(SRC, (n) => /\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n) && !n.endsWith('.d.ts'));
 sources.forEach(analyser);
 
 const cat = await chargerTs('src/routes/catalogue.ts');
@@ -151,6 +190,38 @@ const termes = TERMES.map(([terme, re, proposition]) => ({ terme, proposition, .
   .filter((t) => t.occurrences > 0).sort((a, b) => b.occurrences - a.occurrences);
 const familles = FAMILLES.map(([famille, re]) => ({ famille, ...compter(re) }));
 
+// Mesure du lot S2 : visibles d'emblee / repliees / hors lot, et code de fiche seul.
+const repartition = (test) => {
+  const trouves = chaines.filter(test);
+  const visibles = trouves.filter((c) => !c.repliee);
+  return {
+    total: trouves.length,
+    visibles_d_emblee: visibles.length,
+    repliees_info_bulle: trouves.length - visibles.length,
+    visibles_hors_lot: visibles.filter((c) => HORS_LOT.test(c.fichier)).length,
+    visibles_dans_le_lot: visibles.filter((c) => !HORS_LOT.test(c.fichier)).length,
+    fichiers_visibles: new Set(visibles.map((c) => c.fichier)).size,
+  };
+};
+const mesureS2 = {
+  definitions: {
+    visibles_d_emblee: 'chaine affichee sans geste (texte, libelle, sous-titre, note, attribut source rendu en clair)',
+    repliees_info_bulle: 'attribut source d\'un composant qui le replie sous « D\'où vient ce chiffre ? » ou dans un attribut title',
+    visibles_hors_lot: 'dans les fichiers que le lot S2 ne modifie pas (Mon travail, accueil, coquille, routes : lot D-258)',
+  },
+  familles: [
+    ...FAMILLES.map(([famille, re]) => ({ famille, ...repartition((c) => re.test(c.texte)) })),
+    { famille: 'code de fiche seul (sans son nom complet)', ...repartition((c) => estCodeSeul(c.texte)) },
+  ],
+  termes_demandes: ['réconciliation', 'rapprochement / rapprocher', 'CMUP', 'périmètre', 'niveau de vérité / vérité', 'source A / source B']
+    .map((nom) => { const t = TERMES.find(([n]) => n === nom); return { terme: nom, ...repartition((c) => t[1].test(c.texte)) }; }),
+};
+if (DETAIL) {
+  const lignes = chaines.filter((c) => FAMILLES.slice(0, 4).some(([, re]) => re.test(c.texte)) || estCodeSeul(c.texte))
+    .map((c) => `${c.fichier}:${c.ligne} [${c.repliee ? 'repliee' : 'visible'}] [${c.nature}] ${c.texte.slice(0, 200)}`);
+  writeFileSync(DETAIL, `${lignes.join('\n')}\n`);
+}
+
 const resultat = {
   methode: 'compte dans le code (statique) : chaines affichees relevees dans l\'arbre syntaxique de src/ (hors tests) ; minimum, les textes produits par le serveur ne sont pas vus',
   genere_le: new Date().toISOString(),
@@ -159,9 +230,11 @@ const resultat = {
   libelles_du_menu: libellesMenu.length,
   termes,
   marques_techniques: familles,
+  mesure_s2: mesureS2,
 };
 const parNature = chaines.reduce((a, c) => { const k = c.nature.split(' ')[0]; a[k] = (a[k] ?? 0) + 1; return a; }, {});
 console.log(`${sources.length} fichiers, ${chaines.length} chaines affichees`, parNature);
 for (const t of termes) console.log(`${String(t.occurrences).padStart(4)} (${String(t.fichiers).padStart(3)} fichiers, menu ${t.dans_le_menu.length}) ${t.terme}`);
 for (const f of familles) console.log(`${String(f.occurrences).padStart(4)} (${String(f.fichiers).padStart(3)} fichiers) ${f.famille}`);
-console.log(`Ecrit : ${ecrireJson('vocabulaire.json', resultat)}`);
+for (const f of mesureS2.familles) console.log(`${String(f.visibles_d_emblee).padStart(4)} visibles (${f.visibles_dans_le_lot} dans le lot, ${f.visibles_hors_lot} hors lot), ${f.repliees_info_bulle} repliees : ${f.famille}`);
+console.log(`Ecrit : ${ecrireJson(SORTIE, resultat)}`);

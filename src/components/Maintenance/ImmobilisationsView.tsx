@@ -21,6 +21,7 @@ import { ImpressionFiche } from '../Fiches/socle/ImpressionFiche';
 import { ImpressionFicheDemandeNeemba } from './DemandeNeemba';
 import { DocumentOfficielPeriode } from '../Documents/DocumentOfficielPeriode';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { AideEcran } from '../ui/AideEcran';
 
 // Immobilisations des engins loues (D-022, D-025) aux pages standard
 // (D-090) : liste du mois (arrets, duree, imputation), synthese, fiche avec
@@ -79,10 +80,10 @@ const EtatNeemba = () => {
 
 // D-180 : la declaration se fait par la fiche FIMM ; ancienne adresse de la
 // declaration directe (#/immobilisations/nouveau) renvoyee vers la fiche.
-const TEXTE_FIMM = "Les immobilisations se déclarent par la fiche FIMM : Imprimer, puis Saisir une fiche. L'engin n'est arrêté qu'à la validation par une autre personne.";
+const TEXTE_FIMM = "Les immobilisations se déclarent par la fiche d'immobilisation (FIMM) : Imprimer, puis Saisir une fiche. L'engin n'est arrêté qu'à la validation par une autre personne.";
 const RenvoiImmobilisation = () => (
   <RenvoiFiche titre="Déclarer une immobilisation" texte={TEXTE_FIMM} saisir={routeSaisieRemise()}
-    imprimer={{ libelle: 'Imprimer une fiche FIMM', vers: routeAction(VUE_IMMOBILISATIONS, 'fiche', 'imprimer') }}
+    imprimer={{ libelle: 'Imprimer une fiche d\'immobilisation (FIMM)', vers: routeAction(VUE_IMMOBILISATIONS, 'fiche', 'imprimer') }}
     retour={{ libelle: 'Immobilisations', vers: adresseCanonique(`#/${VUE_IMMOBILISATIONS}`) }} />
 );
 
@@ -219,7 +220,8 @@ const ListeImmobilisations = () => {
     <PageListe
       vue={VUE_IMMOBILISATIONS}
       titre="Immobilisations"
-      sousTitre="Engins loués à Nimba Mining : arrêts, durée et imputation (loueur ou exploitant)"
+      sousTitre="Engins loués à Neemba : arrêts, durée et imputation (loueur ou exploitant)"
+      aide={<AideEcran vue="immobilisations" />}
       lignes={liste}
       erreur={erreur}
       colonnes={colonnes}

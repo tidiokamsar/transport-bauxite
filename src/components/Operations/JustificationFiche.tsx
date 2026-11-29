@@ -62,7 +62,7 @@ export const ActionJustification = ({ id, retrait }: { id: string; retrait: bool
         const t = trouver(v.lignes, id);
         setVoyage(t); setReference(t?.reference ?? '');
         setDerniere(j.lignes ? j.lignes[0] ?? null : undefined);
-        setErreur(v.erreur || j.erreur || (t ? '' : 'Voyage introuvable ou hors de votre périmètre.'));
+        setErreur(v.erreur || j.erreur || (t ? '' : 'Voyage introuvable ou hors de vos sites autorisés.'));
       });
   }, [id]);
   const enVigueur = derniere?.statut === 'justifiee';

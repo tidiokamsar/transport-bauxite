@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { BadgeVerite } from './Verite';
+import { OrigineChiffre } from './InfoBulle';
 import type { NiveauVerite } from './niveauxVerite';
 
 // Carte d'indicateur commune (refonte visuelle, D-222 proposee ; CDC 8) :
-// chaque chiffre affiche sa periode, sa source, sa fiabilite et son heure.
+// chaque chiffre affiche sa periode, sa source, sa fiabilite et son heure
+// (source repliee sous « D'où vient ce chiffre ? », lot S2, D-261 proposee).
 // Valeur absente (null) = « Sans données », jamais 0 ni une valeur supposee.
 // Aucun calcul ici : le module fournit la valeur lue ou calculee par le
 // serveur. Utilisable par les tableaux de bord et les syntheses de liste.
@@ -62,7 +64,7 @@ export const CarteIndicateur = ({
         {fiabilite && <BadgeVerite niveau={absente ? 'absent' : fiabilite} libelle={absente ? undefined : libelleFiabilite} />}
         <span>{periode}</span>
         <span aria-hidden="true">·</span>
-        <span>Source : {source}</span>
+        <OrigineChiffre source={source} />
         <span aria-hidden="true">·</span>
         <span>{heure ? `lu à ${heureCourte(heure)}` : 'non lu'}</span>
       </div>

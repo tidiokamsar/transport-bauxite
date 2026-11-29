@@ -27,7 +27,7 @@ export const PageStatutCompte = ({ id, action }: { id: string; action: 'desactiv
       .then(({ data, error }) => {
         if (!actif) return;
         if (error) setErreurChargement(`Compte indisponible : ${error.message}`);
-        else if (!data) setErreurChargement('Compte introuvable ou hors de votre périmètre.');
+        else if (!data) setErreurChargement('Compte introuvable ou hors de vos sites autorisés.');
         else setCompte(data as Compte);
         setChargement(false);
       });

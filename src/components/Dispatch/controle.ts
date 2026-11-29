@@ -3,6 +3,7 @@
 // 20261121210000) ; ces fonctions expliquent et preparent les appels.
 import type { TeintePuce } from '../ui/Panneau';
 import { FRAICHEUR_POSITION_MINUTES } from '../Dashboard/indicateurs';
+import { messageLisible } from '../../lib/erreurs';
 
 // ---------------------------------------------------------------------------
 // Shifts : referentiel (work_shifts) et instance (postes)
@@ -156,6 +157,9 @@ export const libelleAnciennete = (min: number | null) => {
   return h < 48 ? `il y a ${h} h ${String(Math.round(min % 60)).padStart(2, '0')}` : `il y a ${Math.floor(h / 24)} j`;
 };
 
-/** Message d'erreur serveur : conflit de version (SQLSTATE 40001) explicite. */
+/**
+ * Message d'erreur serveur : conflit de version (SQLSTATE 40001) explicite ;
+ * les autres messages passent par lib/erreurs (message brut traduit, lot S2).
+ */
 export const messageErreur = (e: { code?: string; message: string }) =>
-  e.code === '40001' ? `Conflit : ${e.message}` : e.message;
+  e.code === '40001' ? `Conflit : ${e.message}` : messageLisible(e);

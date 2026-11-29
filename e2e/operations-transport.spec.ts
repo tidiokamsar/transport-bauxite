@@ -154,7 +154,7 @@ test.describe('Operations transport (D-088)', () => {
     await simulerApi(page, JEU);
     await capturer(page, 'controles_voyage', []);
     await aller(page, '#/trips/t1?onglet=tickets');
-    const officiel = fiche(page).getByRole('region', { name: 'Relevé officiel CBG (source A)' });
+    const officiel = fiche(page).getByRole('region', { name: 'Relevé officiel CBG', exact: true });
     await expect(officiel).toContainText('RCBG-11');
     await expect(officiel).toContainText('41,2');
     const kogon = fiche(page).getByRole('region', { name: 'Ticket de réception et rectifications (saisie KOGON)' });

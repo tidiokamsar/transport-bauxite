@@ -10,6 +10,7 @@ import { calculerCalage, coinsPlan, formaterErreur, lireAffine, type PointCalage
 import { Panneau, Provenance, Puce } from '../ui/Panneau';
 import { classesBouton } from '../ui/classesBouton';
 import { CELLULE, ENTETE_COLONNE, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Ecran de calage d'un plan de site (D-206 proposee) : image privee
 // (piece jointe D-083), paires de points (clic sur l'image puis clic sur la
@@ -167,7 +168,7 @@ export const CalagePlan = ({ plan, utilisateur, peutEcrire, tuilesServeur, onCha
       <div className="space-y-3 text-sm">
         <p className="text-texte-2">{plan.site_nom} · source : {plan.source_document}{plan.date_document ? ` (${new Date(plan.date_document).toLocaleDateString('fr-FR')})` : ' (date inconnue)'} · créé par {plan.cree_par_nom ?? 'inconnu'}
           {plan.cale_par_nom && <> · calé par {plan.cale_par_nom}</>}{plan.valide_par_nom && <> · validé par {plan.valide_par_nom}</>}</p>
-        {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-danger-texte">{erreur}</p>}
+        {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
         {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-succes-texte">{message}</p>}
         {etape && <p role="status" className="text-texte-2">{etape}</p>}
 

@@ -14,6 +14,7 @@ import { arianeModule } from '../ui/pages';
 import { ecrireRoute, routeAction, routeDetail } from '../ui/routeur';
 import { CANAUX_RELANCE, MODES_ENCAISSEMENT, NIVEAUX_RELANCE, VUE_FACTURES, VUE_RECOUVREMENT, lireMontant, montant } from './facturation';
 import { COLONNES_CREANCE, encaissementInterdit, niveauSuivant, relanceInterdite, type Creance } from './creances';
+import { TexteErreur } from '../ui/Etats';
 
 // Fiche d'une creance (D-031, D-090) : du, encaisse, reste et retard ;
 // encaissements et relances (relations et historique) ; actions encaisser
@@ -204,7 +205,7 @@ export const LettreRelance = ({ id, niveau }: { id: string; niveau: number }) =>
           <button type="button" onClick={() => window.print()} disabled={!c || !r} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
         </div>
       </div>
-      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>
+      {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>
         : !c || !r ? <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>
           : (
             <div className="zone-impression rounded-2xl bg-bordure/70 p-4 sm:p-6">

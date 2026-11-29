@@ -78,7 +78,7 @@ test.describe('Rapports', () => {
     await simulerApi(page, jeu);
     await page.route('**/rest/v1/rpc/rapport_periodique', (route) => repondre(route, sansDonnees));
     await ouvrirRapports(page);
-    await expect(page.getByText('Aucun enregistrement pour ces paramètres dans votre périmètre.')).toBeVisible();
+    await expect(page.getByText('Aucun enregistrement pour ces paramètres dans vos sites autorisés.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Figer' })).toBeDisabled();
   });

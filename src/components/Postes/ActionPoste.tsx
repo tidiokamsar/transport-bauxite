@@ -13,7 +13,7 @@ import {
   ACTIONS_POSTE, CATEGORIES_EVENEMENT, COLONNES_POSTE, MODULE_POSTES, VUE_POSTES, actionPosteInterdite,
   type ActionPoste, type Poste,
 } from './postes';
-import { FICHES_POSTE, TEXTE_FICHES_POSTE, routeImpressionFichePoste } from './typesFichesPoste';
+import { TEXTE_FICHES_POSTE, routeImpressionFichePoste } from './typesFichesPoste';
 
 // Actions d'un poste en pleine page (D-048, D-090, remplace les
 // window.prompt) : chacune par sa fonction serveur existante ; pas de motif
@@ -53,7 +53,7 @@ export const ActionPosteVue = ({ id, action }: { id: string; action: string; req
       setMembres((e.lignes ?? []).filter((m) => m.poste_id === id));
       setChauffeurs((d.data ?? []) as { id: string; name: string }[]);
       setEngins((v.data ?? []) as { id: string; registration: string; site_id: string | null }[]);
-      setErreur(p.erreur || e.erreur || (ligne ? '' : 'Poste introuvable ou hors de votre périmètre.'));
+      setErreur(p.erreur || e.erreur || (ligne ? '' : 'Poste introuvable ou hors de vos sites autorisés.'));
       if (ligne) {
         const [sh, si] = await Promise.all([
           supabase.from('work_shifts').select('id, display_name').eq('id', ligne.shift_id),
@@ -79,7 +79,7 @@ export const ActionPosteVue = ({ id, action }: { id: string; action: string; req
     const type = a === 'pointer' ? 'presence_poste' : 'cloture_poste';
     return (
       <RenvoiFiche titre={TITRES[a]} texte={TEXTE_FICHES_POSTE} saisir={routeSaisieFiche(VUE_POSTES)}
-        imprimer={{ libelle: `Imprimer la ${FICHES_POSTE[type].code}`, vers: routeImpressionFichePoste(type, id) }}
+        imprimer={{ libelle: type === 'presence_poste' ? 'Imprimer la feuille de présence (FPR)' : 'Imprimer la fiche de clôture (FCS)', vers: routeImpressionFichePoste(type, id) }}
         retour={{ libelle: reference, vers: routeDetail(VUE_POSTES, id) }} />
     );
   }
@@ -89,7 +89,7 @@ export const ActionPosteVue = ({ id, action }: { id: string; action: string; req
   }> = {
     affecter: {
       pret: Boolean(champs.chauffeur), confirmer: 'Affecter', succes: champs.camion ? 'Chauffeur affecté au camion pour ce poste.' : 'Chauffeur ajouté au poste.',
-      description: 'Le chauffeur rejoint l\'équipe du poste sur le camion choisi : c\'est cette affectation que la tablette du camion propose à l\'ouverture du service, et que le dispatch reprend. Une relève (second chauffeur sur le même camion) reste possible. Sa présence se pointe ensuite par la fiche FPR.',
+      description: 'Le chauffeur rejoint l\'équipe du poste sur le camion choisi : c\'est cette affectation que la tablette du camion propose à l\'ouverture du service, et que le dispatch reprend. Une relève (second chauffeur sur le même camion) reste possible. Sa présence se pointe ensuite sur la feuille de présence (FPR).',
       executer: () => supabase.rpc('affecter_au_poste', { p_poste_id: id, p_driver_id: champs.chauffeur, p_vehicle_id: champs.camion || null }),
       champs: (
         <>

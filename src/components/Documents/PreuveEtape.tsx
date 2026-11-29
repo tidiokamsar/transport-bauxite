@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent as EvenementPointeur } f
 import { supabase } from '../../lib/supabase';
 import { empreinteSha256, formaterTaille, TAILLE_MAX } from '../../lib/piecesJointes';
 import { MENTIONS_PREUVE_ETAPE, typeScan, type NaturePreuveEtape } from './documents';
+import { TexteErreur } from '../ui/Etats';
 
 // Preuve d'etape (D-255) : signature manuscrite tracee a l'ecran ou scan du
 // papier signe pour l'etape ouverte. Depot en trois temps, comme les pieces
@@ -130,7 +131,7 @@ export const PreuveEtape = ({ documentId, cachet, motif, onFait }: {
         <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" aria-label="Scan du papier signé"
           onChange={(e) => setScan(e.target.files?.[0] ?? null)} className="block text-xs" />
       )}
-      {erreur && <p role="alert" className="rounded bg-danger-doux p-2 text-xs text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded bg-danger-doux p-2 text-xs text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {etape && <p role="status" className="text-xs text-texte-3">{etape}</p>}
       <button type="button" onClick={valider} disabled={!!etape} className="rounded-lg bg-green-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
         {nature === 'signature_ecran' ? 'Valider la signature de l’étape' : 'Clore l’étape avec le scan'}

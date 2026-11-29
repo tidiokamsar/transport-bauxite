@@ -138,7 +138,7 @@ export const ActionFournisseurVue = ({ id, action, requete }: { id: string; acti
     },
     document: {
       titre: 'Ajouter un document administratif', confirmer: 'Enregistrer le document', motif: 'aucun', succes: 'Document enregistré.', pret: erreursDocument.length === 0,
-      description: 'Métadonnées et référence de la pièce papier ou GED ; le dépôt de fichier n\'est pas pris en charge pour les fournisseurs (D-083).',
+      description: 'Métadonnées et référence de la pièce papier ou GED ; le dépôt de fichier n\'est pas pris en charge pour les fournisseurs.',
       executer: () => supabase.rpc('enregistrer_document_fournisseur', {
         p_fournisseur: id, p_type: piece.type, p_reference_piece: piece.reference.trim() || null, p_numero: piece.numero.trim() || null,
         p_date_emission: piece.emission || null, p_date_expiration: piece.expiration || null, p_libelle: piece.libelle.trim() || null,

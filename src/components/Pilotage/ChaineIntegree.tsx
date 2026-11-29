@@ -6,6 +6,8 @@ import { usePerimetreBorne } from '../../lib/usePerimetreBorne';
 import { FIABILITE, TONNAGE_NON_DEFINITIF, type Fiabilite } from './pilotage';
 import { MentionTonnage } from './TonnageProvisoireRetenu';
 import { cumuler, lireTonnage, type CumulTonnage } from './tonnage';
+import { OrigineChiffre } from '../ui/InfoBulle';
+import { TexteErreur } from '../ui/Etats';
 
 // Chaine integree (D-121 a D-126) : vues consolidees du Command Center et
 // tracabilite. Toutes les valeurs viennent de fonctions serveur ; aucune
@@ -125,7 +127,7 @@ export const ChaineIntegree = ({ debut, fin, site }: { debut: string; fin: strin
           </button>
         ))}
       </div>
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
       {chargement && <p role="status" className="text-sm text-stone-500">Chargement…</p>}
 
       {!chargement && onglet === 'situation' && (situation?.length === 0
@@ -143,7 +145,7 @@ export const ChaineIntegree = ({ debut, fin, site }: { debut: string; fin: strin
                   <p className="mt-1 text-2xl font-black text-stone-900">{l.texte ?? valeur(l.valeur, l.unite)}</p>
                   {l.detail && <p className="text-xs text-orange-800">{l.detail}</p>}
                   {TONNAGE_NON_DEFINITIF[l.code] && <p className="mt-1 text-xs text-amber-800">{TONNAGE_NON_DEFINITIF[l.code]}</p>}
-                  <p className="mt-1 text-xs text-stone-500">Source : {l.source}{l.nature === 'instantane' ? " · valeur à l'heure du calcul" : ''}</p>
+                  <p className="mt-1 text-xs text-stone-500"><OrigineChiffre source={l.source} />{l.nature === 'instantane' ? " · valeur à l'heure du calcul" : ''}</p>
                 </div>
               ))}
             </div>
@@ -278,7 +280,7 @@ export const TraceabiliteIndicateur = ({ code, libelle, debut, fin, site, onFerm
       <div className="mb-3 flex justify-end">
         <button onClick={onFermer} className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm">Fermer</button>
       </div>
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
       {lignes === null ? <p role="status" className="text-sm text-stone-500">Chargement…</p>
         : lignes.length === 0 ? <SansDonnees message="Aucune opération source" detail="Aucune ligne ne compose cet indicateur sur la période et le périmètre." />
           : (

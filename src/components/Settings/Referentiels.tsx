@@ -4,6 +4,7 @@ import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { useAuth } from '../../contexts/AuthContext';
 import { CodesTemps } from './CodesTemps';
+import { TexteErreur } from '../ui/Etats';
 
 // Referentiels (D-064) : devises et unites tenues par l'administrateur,
 // codes reellement saisis confrontes au referentiel (codes_utilises), et
@@ -34,7 +35,7 @@ const TableCodes = ({ titre, lignes, fonction, placeholder, onChange }: {
   };
   return (
     <Panneau titre={titre}>
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       <div className="mb-3 flex flex-wrap gap-2">
         <input aria-label={`Code ${titre}`} value={code} onChange={(e) => setCode(e.target.value)} placeholder={placeholder} className={`w-32 ${CHAMP}`} />
         <input aria-label={`Libellé ${titre}`} value={libelle} onChange={(e) => setLibelle(e.target.value)} placeholder="Libellé" className={`flex-1 ${CHAMP}`} />
@@ -90,7 +91,7 @@ export const Referentiels = () => {
 
   return (
     <div className="space-y-6">
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       <div className="grid gap-6 xl:grid-cols-2">
         <TableCodes titre="Devises" lignes={devises} fonction="enregistrer_devise" placeholder="GNF" onChange={charger} />
         <TableCodes titre="Unités de mesure" lignes={unites} fonction="enregistrer_unite" placeholder="tonne" onChange={charger} />

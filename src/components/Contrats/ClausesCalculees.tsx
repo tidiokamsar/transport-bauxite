@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { TYPES_CLAUSE } from './types';
+import { TexteErreur } from '../ui/Etats';
 
 // Clauses chiffrees calculees depuis un rapport de performance remis
 // (D-065). Le serveur propose ; l'humain applique (ligne de facture ou avoir,
@@ -63,7 +64,7 @@ export const ClausesCalculees = ({ contratId, nature, peutDecider, version }: { 
   return (
     <Panneau titre="Clauses chiffrées calculées">
       {message && <p className={`mb-3 rounded-lg p-3 text-sm ${message.ok ? 'bg-succes-doux text-succes-texte' : 'bg-danger-doux text-danger-texte'}`}>{message.texte}</p>}
-      {erreurLecture && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurLecture}</p>}
+      {erreurLecture && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreurLecture}</TexteErreur></p>}
       {calculs === null ? (erreurLecture ? null : <div className="h-12" />) : calculs.length === 0 ? (
         <SansDonnees message="Aucun calcul" detail="Saisissez les clauses dans le dossier contractuel, puis calculez-les depuis un rapport remis." />
       ) : (

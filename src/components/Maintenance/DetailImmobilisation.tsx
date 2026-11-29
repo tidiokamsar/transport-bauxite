@@ -92,7 +92,7 @@ export const DetailImmobilisation = ({ id }: { id: string }) => {
         { id: 'informations', libelle: 'Informations', contenu: (
           <div className="space-y-3">
             {interventionEnCours && i.statut === 'ouverte' && (
-              <p className="rounded-lg bg-info-doux p-3 text-sm text-info-texte">Intervention du loueur en cours : sa fin se saisit dans Interventions Neemba ; la remise en service se constate sur la fiche FRET, validée par le chef d'exploitation.</p>
+              <p className="rounded-lg bg-info-doux p-3 text-sm text-info-texte">Intervention du loueur en cours : sa fin se saisit dans Interventions Neemba ; la remise en service se constate sur la fiche de remise en service (FRET), validée par le chef d'exploitation.</p>
             )}
             <Informations groupes={[
               { titre: 'Arrêt', champs: [

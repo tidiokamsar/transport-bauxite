@@ -37,7 +37,7 @@ export const EtiquettesStock = ({ article }: { article?: string }) => {
         ? { vers: cheminFicheArticle(article), libelle: 'Retour à la fiche' }
         : { vers: ecrireRoute({ vue: VUE_STOCK, mode: 'liste', requete: { onglet: 'articles' } }), libelle: 'Retour aux articles' }}
       candidats={candidats} erreur={l.erreur || undefined} unitaire={Boolean(article)}
-      vide={article ? 'Article introuvable dans votre périmètre.' : 'Aucun article actif dans votre périmètre.'}
+      vide={article ? 'Article introuvable dans vos sites autorisés.' : 'Aucun article actif dans vos sites autorisés.'}
     />
   );
 };

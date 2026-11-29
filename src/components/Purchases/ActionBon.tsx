@@ -45,7 +45,7 @@ export const ActionBonVue = ({ id, action, requete }: { id: string; action: stri
       const ligne = trouver(b.lignes, id);
       setBon(ligne);
       setReceptions((r.lignes ?? []).filter((x) => x.purchase_order_id === id));
-      setErreur(b.erreur || r.erreur || (ligne ? '' : 'Bon de commande introuvable ou hors de votre périmètre.'));
+      setErreur(b.erreur || r.erreur || (ligne ? '' : 'Bon de commande introuvable ou hors de vos sites autorisés.'));
       setChargement(false);
     });
   }, [id]);
@@ -67,8 +67,8 @@ export const ActionBonVue = ({ id, action, requete }: { id: string; action: stri
   if (a === 'receptionner') {
     return (
       <RenvoiFiche titre={TITRES[a]} saisir={routeSaisieFiche(VUE_STOCK)}
-        texte={`La réception du bon ${bon?.po_number ?? ''} se saisit par la fiche FRE du magasin (numéro du bon sur la fiche) : Imprimer, puis Saisir une fiche dans Stocks. L'entrée en stock se fait à la validation par une autre personne.`}
-        imprimer={{ libelle: 'Imprimer une fiche FRE', vers: routeImpressionFicheStock('entree_magasin') }}
+        texte={`La réception du bon ${bon?.po_number ?? ''} se saisit par la fiche de réception de commande (FRE) du magasin (numéro du bon sur la fiche) : Imprimer, puis Saisir une fiche dans Stocks. L'entrée en stock se fait à la validation par une autre personne.`}
+        imprimer={{ libelle: 'Imprimer une fiche de réception de commande (FRE)', vers: routeImpressionFicheStock('entree_magasin') }}
         retour={{ libelle: bon?.po_number ?? 'Bon de commande', vers: routeDetail(VUE_ACHATS, id) }} />
     );
   }

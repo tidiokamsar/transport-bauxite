@@ -15,6 +15,7 @@ import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { AvisLimite } from '../ui/AvisLimite';
 import { routeDetail } from '../ui/routeur';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Georeperage (D-158, lot 7) : un seul referentiel geographique, celui des
 // Sites et infrastructures (v_zones_site). Zones et voies saisies par liste
@@ -204,7 +205,7 @@ export default function GeofencingView() {
           <button onClick={recalculer} disabled={busy} className="inline-flex items-center gap-1 rounded-lg border border-bordure-forte px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Recalculer les événements</button>
         </div>
       </header>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       <AvisLimite nombre={evenements.length} limite={500} quoi="passages de zone" />
       {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
@@ -254,7 +255,7 @@ export default function GeofencingView() {
                 {choisie.alerte_entree && <> <Puce teinte="rouge">Alerte à l’entrée</Puce></>}{choisie.alerte_sortie && <> <Puce teinte="orange">Alerte à la sortie</Puce></>}</p>
               <p className="text-texte-2">{choisie.surface_m2 !== null ? `Surface ${(Number(choisie.surface_m2) / 10000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ha` : choisie.longueur_m !== null ? `Longueur ${(Number(choisie.longueur_m) / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km` : 'Sans géométrie'}</p>
               <p className="text-xs text-texte-3">Validité : {choisie.valide_du ? formaterHeure(choisie.valide_du) : 'sans début'} → {choisie.valide_au ? formaterHeure(choisie.valide_au) : 'sans fin'}</p>
-              {choisie.geofence_zone_id && <p className="text-xs text-texte-3">Reprise de l’ancien référentiel geofence_zones (ligne d’origine conservée).</p>}
+              {choisie.geofence_zone_id && <p className="text-xs text-texte-3">Zone reprise de l’ancienne liste des zones (ligne d’origine conservée).</p>}
               {peutEcrire && choisie.statut !== 'archivee' && (
                 <div className="flex flex-wrap gap-2 pt-2">
                   <button onClick={() => ouvrir(choisie)} className="rounded border border-bordure-forte px-2 py-1 text-xs">Modifier</button>
@@ -277,7 +278,7 @@ export default function GeofencingView() {
                 <option value="">Aucune : saisie libre</option>{importees.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.libelle} ({LIBELLES_TYPES_ZONE[l.type] ?? l.type})</option>)}</select></label>
             )}
             <label className="text-sm">Site{estVoie(c('type')) || c('type').startsWith('zone_') ? '' : ' *'}<select disabled={!!c('id') || !!c('import')} value={c('site')} onChange={(e) => poser('site', e.target.value)} className={CHAMP}>
-              <option value="">Sans site (périmètre global)</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
+              <option value="">Sans site (tous les sites)</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
             <label className="text-sm">Type *<select disabled={!!c('id') || !!c('import')} value={c('type')} onChange={(e) => poser('type', e.target.value)} className={CHAMP}>
               {TYPES_GEOREPERAGE.map((t) => <option key={t} value={t}>{LIBELLES_TYPES_ZONE[t]}</option>)}</select></label>
             <label className="text-sm">Code *<input disabled={!!c('id') || !!c('import')} value={c('code')} onChange={(e) => poser('code', e.target.value)} className={CHAMP} /></label>

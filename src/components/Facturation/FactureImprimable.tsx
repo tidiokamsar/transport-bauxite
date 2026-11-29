@@ -6,6 +6,7 @@ import { arianeModule } from '../ui/pages';
 import { lire, trouver } from '../ui/lecture';
 import { routeDetail } from '../ui/routeur';
 import { VUE_FACTURES, libelleFacture, montant, type Facture } from './facturation';
+import { TexteErreur } from '../ui/Etats';
 
 // Facture ou avoir imprimable (D-029) : identite de la societe, client,
 // lignes, totaux, bloc de signature du Directeur General. Tant que le
@@ -134,7 +135,7 @@ export const ApercuFacture = ({ id }: { id: string }) => {
           <button type="button" onClick={() => window.print()} disabled={!donnees} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
         </div>
       </div>
-      {erreur ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>
+      {erreur ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>
         : !donnees ? <p role="status" className="py-8 text-center text-sm text-stone-500">Chargement…</p>
           : <div className="rounded-2xl bg-stone-200/70 p-4 sm:p-6"><DocumentFacture facture={donnees} societe={societe} /></div>}
     </div>

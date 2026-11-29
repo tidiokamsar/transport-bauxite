@@ -6,6 +6,7 @@ import { classesBouton } from '../ui/classesBouton';
 import { routeListe } from '../ui/routeur';
 import { lireCsvZones } from './importZones';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Import d'une liste de noms de zones a valider (D-206 proposee) : CSV
 // « code ; type ; libelle ». Rien n'est cree au referentiel : chaque ligne
@@ -72,7 +73,7 @@ export const ImportZonesPanel = ({ sites, peutEcrire }: { sites: Lib[]; peutEcri
 
   return (
     <div className="space-y-4">
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {peutEcrire && (
         <Panneau titre="Importer une liste de zones à valider">
           <p className="mb-3 text-sm text-texte-2">Une ligne par zone : <code>code;type;libellé</code> (point-virgule, virgule ou tabulation ; en-tête facultatif). Le type est un code

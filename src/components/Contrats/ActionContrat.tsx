@@ -102,7 +102,7 @@ export const ActionContrat = ({ id, action, requete }: { id: string; action: str
       <PageAction
         {...commun}
         titre={`${renouveler ? 'Renouvellement' : 'Dénonciation'} · ${c?.reference ?? ''}`.trim()}
-        description={c && <>Fin actuelle : {jour(c.date_fin)}{c.preavis_jours != null ? ` · préavis ${c.preavis_jours} jours` : ''}. L'événement est enregistré avec son motif (fonction serveur, D-065).</>}
+        description={c && <>Fin actuelle : {jour(c.date_fin)}{c.preavis_jours != null ? ` · préavis ${c.preavis_jours} jours` : ''}. L'événement est enregistré avec son motif.</>}
         motif="obligatoire"
         motifMinimum={1}
         libelleConfirmer="Enregistrer"

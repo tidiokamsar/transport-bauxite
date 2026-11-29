@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { TexteErreur } from '../ui/Etats';
 
 // Cloture des rotations d'une facture emise (lot T3, KD-06). La cloture est
 // un geste humain : le serveur (cloturer_rotations_facture) ne clot que les
@@ -51,6 +52,6 @@ export const ClotureRotations = ({ factureId, tripIds, peutEcrire }: { factureId
         </>}
       </div>}
     {message && <p role="status" className="mt-2 text-succes-texte">{message}</p>}
-    {erreur && <p role="alert" className="mt-2 rounded bg-danger-doux p-2 text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="mt-2 rounded bg-danger-doux p-2 text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
   </section>;
 };

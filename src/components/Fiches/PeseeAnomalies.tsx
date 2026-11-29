@@ -6,6 +6,7 @@ import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { AvisLimite } from '../ui/AvisLimite';
 import { actionsPossibles, CLASSES, LIBELLES_ACTION, MOTIF_EXIGE, STATUTS_ANOMALIE, type ActionAnomalie } from './pesee';
 import { CHAMP, dateHeure, type ContextePesee } from './peseeContexte';
+import { TexteErreur } from '../ui/Etats';
 
 // Espace D : anomalies de pesee et validations. Chaque action passe par
 // agir_anomalie_pesee (serveur juge des transitions et des droits) et
@@ -82,7 +83,7 @@ export const PeseeAnomalies = ({ ctx }: { ctx: ContextePesee }) => {
   const preuveManquante = saisie.action === 'accepter_ecart_justifie' && a?.categorie === 'ecart_poids' && !saisie.preuve.trim();
 
   return <div className="space-y-5">
-    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     <AvisLimite nombre={anomalies?.length} limite={500} quoi="anomalies" />
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
     <Panneau titre="Anomalies de pesée" action={<button onClick={exporter} disabled={visibles.length === 0} className="flex items-center gap-2 rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter CSV</button>}>

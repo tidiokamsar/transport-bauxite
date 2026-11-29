@@ -15,6 +15,7 @@ import {
 } from './socle';
 import { RenvoiFiche } from '../Fiches/socle/RenvoiFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
+import { TexteErreur } from '../ui/Etats';
 
 // Actions metier du module Pneus en pleine page (D-090) : chacune appelle
 // la fonction serveur D-091 ; motif obligatoire quand le serveur l'exige,
@@ -52,7 +53,7 @@ export const ActionPneu = ({ idRoute, action }: { idRoute: string; action: strin
     const engin = cible.prefixe === 'engin' ? cible.id : undefined;
     return (
       <RenvoiFiche titre={TITRES_PAR_FICHE[action] ?? 'Pneu'} texte={TEXTE_FICHES_PNEUS} saisir={routeSaisieFiche(VUE_PNEUS)}
-        imprimer={{ libelle: fiche === 'fpn' ? 'Imprimer une fiche FPN' : 'Imprimer une fiche FPM', vers: routeImpressionFichePneu(fiche, engin) }}
+        imprimer={{ libelle: fiche === 'fpn' ? 'Imprimer une fiche d\'inspection pneumatique (FPN)' : 'Imprimer une fiche de mouvement de pneu (FPM)', vers: routeImpressionFichePneu(fiche, engin) }}
         retour={{ libelle: 'Pneus', vers: cible.prefixe ? routeDetail(VUE_PNEUS, idRoute) : routeDetail(VUE_PNEUS, cible.id) }} />
     );
   }
@@ -92,7 +93,7 @@ const ActionSurPneu = ({ id, action }: { id: string; action: string }) => {
   const commun = {
     vue: VUE_PNEUS, module: MODULE_PNEUS, reference: pneu?.code_sigtb ?? 'Pneu', id,
     chargement: pneuL.lignes === null || itvL.lignes === null || propL.lignes === null,
-    erreurChargement: [pneuL.erreur, itvL.erreur, propL.erreur].filter(Boolean).join(' ') || (pneuL.lignes && !pneu ? 'Pneu introuvable ou hors de votre périmètre.' : undefined),
+    erreurChargement: [pneuL.erreur, itvL.erreur, propL.erreur].filter(Boolean).join(' ') || (pneuL.lignes && !pneu ? 'Pneu introuvable ou hors de vos sites autorisés.' : undefined),
   };
   const nombres = (...cles: string[]) => cles.every((k) => !nombreInvalide(val(k)));
   const champNombre = (k: string, libelle: string, aide?: string) => (
@@ -158,7 +159,7 @@ const ActionSurPneu = ({ id, action }: { id: string; action: string }) => {
           {rechapage && (
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium text-texte-2">Critères d'acceptation de la carcasse</legend>
-              {criteres.erreur && <p role="alert" className="text-sm text-danger-texte">{criteres.erreur}</p>}
+              {criteres.erreur && <p role="alert" className="text-sm text-danger-texte"><TexteErreur>{criteres.erreur}</TexteErreur></p>}
               {applicables.length === 0 ? <p className="text-sm text-texte-3">Aucun critère applicable paramétré.</p> : applicables.map((c) => (
                 <label key={c.code} className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="min-w-[14rem]">{c.libelle} ({c.code}){c.bloquant ? ' · bloquant' : ''} *</span>
@@ -293,7 +294,7 @@ const ActionParametrage = ({ idRoute, prefixe, id, action }: { idRoute: string; 
     <PageAction vue={VUE_PNEUS} module={MODULE_PNEUS} reference={prefixe === 'configuration' ? `Configuration ${o?.code ?? ''}` : 'Seuils'} id={idRoute}
       titre={prefixe === 'configuration' ? `Retirer la configuration ${o?.code ?? ''}` : 'Désactiver ces seuils'} motif="obligatoire" motifMinimum={1} danger
       libelleConfirmer={prefixe === 'configuration' ? 'Retirer' : 'Désactiver'} chargement={objet.lignes === null} erreurChargement={objet.erreur || (objet.lignes && !o ? 'Paramètre introuvable.' : undefined)}
-      interdit={!droits.parametrage ? 'Paramétrage réservé à l\'administrateur ou à un approbateur de la maintenance à périmètre global.' : o && !o.actif ? 'Déjà inactif.' : null}
+      interdit={!droits.parametrage ? 'Paramétrage réservé à l\'administrateur ou à un approbateur de la maintenance autorisé sur tous les sites.' : o && !o.actif ? 'Déjà inactif.' : null}
       description={prefixe === 'configuration' ? 'Refusé par le serveur si des pneus sont montés sur un engin de ce modèle. Journalisé avant/après.' : 'Les alertes fondées sur ces seuils cessent. Journalisé.'}
       messageSucces={prefixe === 'configuration' ? 'Configuration retirée.' : 'Seuils désactivés.'} versApres={routeEspace('parametrage')}
       onExecuter={(motif) => appeler(prefixe === 'configuration' ? 'retirer_configuration_pneus' : 'desactiver_seuils_pneus', { p_id: id, p_motif: motif })} />

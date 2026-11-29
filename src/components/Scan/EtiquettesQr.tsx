@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { classesBouton } from '../ui/classesBouton';
 import { MARGE_QR, cheminSvgQr, matriceQr } from './qr';
+import { TexteErreur } from '../ui/Etats';
 
 // Etiquettes QR (D-219) : planche A4 de 24 etiquettes (3 x 8, 62 x 34 mm,
 // marges d'impression 12 mm de la feuille commune .zone-impression) ou
@@ -93,7 +94,7 @@ export const PageEtiquettes = ({ titre, description, retour, candidats, erreur, 
         </button>
       </div>
 
-      {erreur && <p role="alert" className="pas-imprime rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="pas-imprime rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
       {!candidats && !erreur && <p role="status" className="pas-imprime py-8 text-center text-sm text-stone-500">Chargement…</p>}
       {candidats && !candidats.length && <p role="status" className="pas-imprime rounded-lg bg-stone-50 p-4 text-sm text-stone-600">{vide}</p>}
 

@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { STATUT_VALEUR, texteCmp, texteValeur, type StatutValeur } from './stock';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Valorisation au cout moyen pondere (D-067), calculee par le serveur
 // (valorisation_articles_stock) a partir des seules entrees valorisees :
@@ -42,7 +43,7 @@ export const ValorisationStock = ({ version, article, depot }: { version: number
 
   const lignes = detail.filter((x) => !choisi || x.warehouse_id === choisi);
   return <Panneau titre="Valorisation (coût moyen pondéré)">
-    {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {depots === null ? <p>Chargement…</p> : depots.length === 0 ? <SansDonnees message="Aucun stock à valoriser" /> : <>
       <div className="overflow-x-auto"><table className={TABLEAU}><thead><tr className="border-b text-left text-texte-3">
         <th className={ENTETE_COLONNE}>Dépôt</th><th className={`${ENTETE_COLONNE} text-right`}>Articles</th><th className={`${ENTETE_COLONNE} text-right`}>Valeur</th><th className={ENTETE_COLONNE}>Fiabilité</th><th className={ENTETE_COLONNE} /></tr></thead>

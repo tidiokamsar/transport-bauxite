@@ -30,6 +30,7 @@ import { FichesLiees } from '../Fiches/FichesLiees';
 import { LienFiche } from '../Fiches/socle/LienFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { COLONNES_VOYAGE, type Voyage } from '../Trips/types';
+import { TexteErreur } from '../ui/Etats';
 import {
   COLONNES_JOURNAL, FAMILLES, RESULTATS, SOURCES, STATUTS, avecContexte, contexteDepuisRequete, deFamille, estSuspendu,
   estVerifiable, fichesDuJournal, historiqueDepuisJournal, syntheseControles, trierChronologie, type Controle, type LigneJournal,
@@ -77,7 +78,7 @@ export const TableJournal = ({ lignes, vide, verifier }: { lignes: LigneJournal[
       { libelle: 'Corrige', valeur: (l) => (l.corrige_ref ? <code className="text-xs">{l.corrige_ref.split(':')[0]}</code> : '—') },
       { libelle: 'Action', valeur: (l) => { const v = verifier?.(l); return v ? <a href={v} className="text-lien hover:underline">Vérifier</a> : '—'; } },
     ]}
-    note="Journal unifié (vue v_journal_voyage) : chaque ligne vient de sa table d'origine, sans recopie. Une correction est une nouvelle ligne qui cite la précédente."
+    note="Historique unique du voyage : chaque ligne vient de son enregistrement d'origine, sans recopie. Une correction est une nouvelle ligne qui cite la précédente."
   />
 );
 
@@ -245,7 +246,7 @@ export const DetailVoyage = ({ id }: { id: string }) => {
                 {ticket === null && estEtat(etat) && LIVRES_SANS_TICKET.includes(etat) && (
                   <section aria-label="Ticket CBG absent" className="rounded-2xl border border-attention-point/40 bg-attention-doux p-4 text-sm text-attention-texte">
                     <p role="status">Aucun ticket CBG : le numéro du ticket se note sur la fiche de rotation (FR) ; il compte à la validation de la fiche, le poids vient du relevé CBG.</p>
-                    {peutEcrire && <a href={routeSaisieFiche(VUE_VOYAGES, fr?.numero)} className="mt-2 inline-block rounded-lg bg-surface px-3 py-2 font-semibold text-lien">Saisir la fiche FR</a>}
+                    {peutEcrire && <a href={routeSaisieFiche(VUE_VOYAGES, fr?.numero)} className="mt-2 inline-block rounded-lg bg-surface px-3 py-2 font-semibold text-lien">Saisir la fiche de rotation (FR)</a>}
                     {/* D-243 : lecture du ticket par photo, confirmee par la personne. */}
                     {peutEcrire && <a href={adresseCanonique(`#/tickets-cbg/ocr?voyage=${encodeURIComponent(id)}`)} className="ml-2 mt-2 inline-block rounded-lg bg-surface px-3 py-2 font-semibold text-lien">Lire un ticket (photo)</a>}
                   </section>
@@ -308,13 +309,13 @@ export const DetailVoyage = ({ id }: { id: string }) => {
                   { libelle: 'Motif', valeur: (l) => (typeof l.donnees?.motif === 'string' ? l.donnees.motif : '—') },
                   { libelle: 'Remplace', valeur: (l) => (l.corrige_ref ? 'décision précédente' : '—') },
                 ]}
-                note="La dernière décision non refusée est l'affectation courante ; les précédentes restent au journal (decisions_dispatch)." />
+                note="La dernière décision non refusée est l'affectation courante ; les précédentes restent dans l'historique des affectations." />
             ),
           },
           { id: 'etapes', libelle: 'Étapes', compte: journal ? deFamille(lignes, FAMILLES.etapes).length : null,
             contenu: <TableJournal lignes={journal ? deFamille(lignes, FAMILLES.etapes) : null} vide="Aucune étape enregistrée." verifier={verifier} /> },
           { id: 'chronologie', libelle: 'Chronologie', compte: journal?.length ?? null,
-            contenu: erreurJournal ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurJournal}</p>
+            contenu: erreurJournal ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreurJournal}</TexteErreur></p>
               : <TableJournal lignes={journal} vide="Aucun événement enregistré." verifier={verifier} /> },
           { id: 'journal', libelle: 'Journal',
             contenu: <JournalMetier tripId={id} vehiculeIds={[voyage?.vehicle_id, voyage?.loader_vehicle_id]} chauffeurId={voyage?.driver_id} /> },
@@ -324,24 +325,24 @@ export const DetailVoyage = ({ id }: { id: string }) => {
                 <FichesVoyage tripId={id} departSiteId={voyage?.departure_site_id ?? null} />
                 <FichesLiees titre="Fiches liées au voyage" colonne="trip_id" valeur={id} siteId={voyage?.departure_site_id ?? null} types={['collecte_tickets', 'incident', 'securite', 'accident']} />
 
-                <TableJournal lignes={journal ? deFamille(lignes, FAMILLES.fiches) : null} vide="Aucune rotation déclarée sur une fiche FR." verifier={verifier} />
+                <TableJournal lignes={journal ? deFamille(lignes, FAMILLES.fiches) : null} vide="Aucune rotation déclarée sur une fiche de rotation (FR)." verifier={verifier} />
               </div>
             ),
           },
           {
             id: 'tickets', libelle: 'Tickets CBG', contenu: (
               <div className="space-y-4">
-                <Relation<LigneJournal> titre="Relevé officiel CBG (source A)" lignes={journal ? deFamille(lignes, FAMILLES.officielCbg) : null} erreur={erreurJournal}
+                <Relation<LigneJournal> titre="Relevé officiel CBG" lignes={journal ? deFamille(lignes, FAMILLES.officielCbg) : null} erreur={erreurJournal}
                   vide="Aucune ligne du relevé officiel CBG rapprochée de ce voyage." cle={(l) => l.id}
                   colonnes={[{ libelle: 'Relevé', valeur: (l) => String(l.donnees?.releve ?? '—') }, { libelle: 'Ticket', valeur: (l) => String(l.donnees?.ticket ?? '—') },
                     { libelle: 'Net (t)', valeur: (l) => num(l.donnees?.net) }, { libelle: 'Date', valeur: (l) => l.date_operation?.slice(0, 10) ?? '—' },
                     { libelle: 'Annulé', valeur: (l) => (l.annule ? 'oui' : 'non') }]}
-                  note="Valeurs officielles CBG, jamais écrasées (D-081)." />
+                  note="Valeurs officielles CBG, jamais écrasées." />
                 <Relation<LigneJournal> titre="Ticket de réception et rectifications (saisie KOGON)" lignes={journal ? deFamille(lignes, FAMILLES.ticketKogon) : null}
                   erreur={erreurJournal} vide="Aucun ticket CBG saisi pour ce voyage." cle={(l) => l.id}
                   colonnes={[{ libelle: 'Événement', valeur: (l) => l.libelle }, { libelle: 'Net (t)', valeur: (l) => num(l.donnees?.net ?? (l.donnees?.nouveau as Record<string, unknown> | undefined)?.net) },
                     { libelle: 'Saisi le', valeur: (l) => dt(l.date_saisie) }, { libelle: 'Statut', valeur: (l) => <StatutEvt statut={l.statut} /> }]} />
-                <Relation<LigneJournal> titre="Relevé terrain KOGON (source B)" lignes={journal ? deFamille(lignes, FAMILLES.releveKogon) : null} erreur={erreurJournal}
+                <Relation<LigneJournal> titre="Relevé terrain KOGON" lignes={journal ? deFamille(lignes, FAMILLES.releveKogon) : null} erreur={erreurJournal}
                   vide="Aucun relevé terrain KOGON relié." cle={(l) => l.id}
                   colonnes={[{ libelle: 'Ticket observé', valeur: (l) => String(l.donnees?.ticket ?? '—') }, { libelle: 'Net (t)', valeur: (l) => num(l.donnees?.net) },
                     { libelle: 'Remplacé', valeur: (l) => (l.annule ? 'oui' : 'non') }]}
@@ -359,7 +360,7 @@ export const DetailVoyage = ({ id }: { id: string }) => {
           {
             id: 'controles', libelle: 'Contrôles', compte: controles ? synth.alertes : null, contenu: (
               <section aria-label="Contrôles du voyage" className="space-y-2">
-                {erreurControles ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurControles}</p>
+                {erreurControles ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreurControles}</TexteErreur></p>
                   : controles === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
                     : (
                       <ul className="divide-y divide-bordure rounded-2xl border border-bordure bg-surface shadow-carte">

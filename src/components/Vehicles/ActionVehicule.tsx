@@ -28,7 +28,7 @@ export const ActionVehicule = ({ id, action }: { id: string; action: string }) =
     lire<Vehicle>(supabase.from('v_vehicules').select(COLONNES_VEHICULE).eq('id', id), 'engin').then((r) => {
       const v = trouver(r.lignes, id);
       setVehicule(v);
-      setErreur(r.erreur || (v ? '' : 'Engin introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || (v ? '' : 'Engin introuvable ou hors de vos sites autorisés.'));
       setChargement(false);
     });
   }, [id]);

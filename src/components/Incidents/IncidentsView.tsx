@@ -8,6 +8,7 @@ import { GRAVITES, STATUTS_INCIDENT, TYPES_INCIDENT } from '../Hse/hse';
 import { useRoute } from '../ui/routeur';
 import { BoutonsFichesHse, PageFicheHse } from './FichesHse';
 import { VUE_INCIDENTS } from './routesHse';
+import { TexteErreur } from '../ui/Etats';
 
 // Incidents HSE (D-054) : declaration rattachee a un voyage, un engin ou
 // un site ; analyse (cause), actions correctives avec responsable et
@@ -125,7 +126,7 @@ const RegistreIncidents = () => {
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     <AvisLimite nombre={incidents?.length} limite={200} quoi="incidents" />
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 

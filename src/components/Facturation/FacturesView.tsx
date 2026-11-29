@@ -13,6 +13,7 @@ import { STATUTS_FACTURE, VUE_FACTURES, libelleFacture, montant, type Facture } 
 import { DetailFacture } from './DetailFacture';
 import { ActionFactureVue } from './ActionFacture';
 import { ApercuFacture } from './FactureImprimable';
+import { AideEcran } from '../ui/AideEcran';
 
 // Factures et avoirs clients (phase 3, D-029) au standard des pages
 // (D-090). Le charge de contrats genere (depuis la reconciliation), soumet
@@ -90,6 +91,7 @@ const ListeFactures = () => {
       vue={VUE_FACTURES}
       titre="Facturation"
       sousTitre="Factures et avoirs clients : préparés par le chargé de contrats, signés par le Directeur Général"
+      aide={<AideEcran vue="invoices" />}
       serveur={serveur}
       erreur={erreur}
       colonnes={colonnes}

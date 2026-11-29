@@ -8,6 +8,7 @@ import {
   type CapaciteSaisie, type Horizon, type ResultatScenario, type Scenario, type StatTrajet,
 } from './simulation';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Simulation et comparaison de scenarios d'affectation (D-066). Lecture
 // seule : statistiques observees par destination (statistiques_trajets) et
@@ -95,7 +96,7 @@ export const SimulationScenarios = ({
           {[7, 14, 30, 60].map((j) => <option key={j} value={j}>{j} derniers jours</option>)}</select></label>
         <label>Mesures minimales<input aria-label="Mesures minimales par trajet" inputMode="numeric" value={minMesures} onChange={(e) => setMinMesures(Math.max(1, Math.floor(Number(e.target.value) || 1)))} className={`mt-1 block w-24 ${CHAMP}`} /></label>
       </div>
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
 
       {erreur ? null : horizon === 'shift' && !shift ? (
         <SansDonnees message="Aucun shift choisi" detail="L'horizon « shift » demande un shift actif ; choisissez l'horizon journée ou enregistrez les shifts." />

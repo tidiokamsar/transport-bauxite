@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { bornesMois } from '../Finance/finance';
+import { TexteErreur } from '../ui/Etats';
 
 // Evaluation periodique du loueur (D-065) sur la grille D-059 reutilisee
 // (grille « loueur ») : criteres et poids saisis par l'administrateur, notes
@@ -109,7 +110,7 @@ export const EvaluationLoueurView = () => {
           <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois évalué" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
         </div>
       </div>
-      {erreurLecture && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurLecture}</p>}
+      {erreurLecture && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreurLecture}</TexteErreur></p>}
       {message && <p className={`rounded-lg p-3 text-sm ${message.ok ? 'bg-succes-doux text-succes-texte' : 'bg-danger-doux text-danger-texte'}`}>{message.texte}</p>}
 
       <Panneau titre="Indicateurs mesurés de la période">

@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Puce, SansDonnees } from '../ui/Panneau';
 import { SANCTIONS, SOURCES_INFRACTION, TYPES_INFRACTION, infractionValide, sanctionEnVigueur, type Infraction, type Sanction } from './infractions';
+import { TexteErreur } from '../ui/Etats';
 
 // Infractions du chauffeur dans sa fiche (D-066) : registre append-only,
 // correction par annulation motivee ; sanction decidee par une personne
@@ -99,7 +100,7 @@ export const InfractionsChauffeur = ({ chauffeurId }: { chauffeurId: string }) =
             className="rounded-lg border border-bordure-forte px-3 py-1.5 text-sm font-medium text-texte-2 hover:bg-surface-2">Enregistrer une infraction</button>
         )}
       </div>
-      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {message && <p role="status" className="mb-2 rounded-lg bg-succes-doux p-2 text-sm text-succes-texte">{message}</p>}
 
       {saisie && (
@@ -120,7 +121,7 @@ export const InfractionsChauffeur = ({ chauffeurId }: { chauffeurId: string }) =
         </div>
       )}
 
-      {erreurLecture && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">{erreurLecture}</p>}
+      {erreurLecture && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte"><TexteErreur>{erreurLecture}</TexteErreur></p>}
       {infractions === null ? (erreurLecture ? null : <p className="text-sm text-texte-3">Chargement…</p>) : infractions.length === 0 ? (
         <SansDonnees message="Aucune infraction enregistrée" />
       ) : (

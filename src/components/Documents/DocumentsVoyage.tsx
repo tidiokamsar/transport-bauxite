@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { DocumentImprimable } from './DocumentImprimable';
 import { STATUTS_DOCUMENT, type StatutDocument } from './documents';
+import { TexteErreur } from '../ui/Etats';
 
 // Documents rattaches a un voyage (D-131), generes depuis les donnees du
 // module Voyages. Le document est une photographie ; il ne modifie pas le
@@ -42,7 +43,7 @@ export const DocumentsVoyage = ({ tripId, peutEcrire }: { tripId: string; peutEc
           <FilePlus2 className="h-4 w-4" /> Générer la fiche de rotation (FR)
         </button>
       )}
-      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {docs === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
         : docs.length === 0 ? <SansDonnees message="Aucun document" detail="Générer la fiche de rotation depuis ce voyage." />
           : (

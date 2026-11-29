@@ -77,7 +77,7 @@ export const PageDetail = ({
         <FilAriane elements={arianeModule(vue, module, { libelle: reference })} />
         {retour}
         {erreur ? <MessageErreur>{erreur}</MessageErreur>
-          : introuvable ? <SansDonnees message="Fiche introuvable" detail="Cet élément n'existe pas ou n'est pas visible avec vos droits (périmètre de site)." />
+          : introuvable ? <SansDonnees message="Fiche introuvable" detail="Cet élément n'existe pas ou n'est pas visible avec vos droits (sites autorisés)." />
             : <Chargement />}
       </div>
     );

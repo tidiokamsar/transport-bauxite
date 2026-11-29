@@ -23,6 +23,7 @@ import { ImpressionFiche } from '../Fiches/socle/ImpressionFiche';
 import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { FICHES_FLOTTE, estCodeFicheFlotte, routeImpressionFicheFlotte } from './fichesFlotte';
+import { AideEcran } from '../ui/AideEcran';
 
 // Registre de la flotte (D-062) au standard des pages (D-090) : liste,
 // fiche consolidee, creation et modification en pleine page, actions de
@@ -125,6 +126,7 @@ const ListeVehicules = () => {
       vue={VUE_VEHICULES}
       titre="Véhicules et engins"
       sousTitre="Registre de la flotte : propriété, contrat, statut opérationnel et fiche détaillée"
+      aide={<AideEcran vue="vehicles" />}
       lignes={vehicules}
       erreur={erreur}
       colonnes={colonnes}

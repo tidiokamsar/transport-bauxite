@@ -36,7 +36,7 @@ const ModifierOrdre = ({ id }: { id: string }) => {
     lire<Ordre>(supabase.from('maintenance_orders').select(COLONNES_ORDRE).eq('id', id), 'ordre de travail').then((r) => {
       const o = trouver(r.lignes, id);
       setOrdre(o);
-      setErreur(r.erreur || (o ? '' : 'Ordre introuvable ou hors de votre périmètre.'));
+      setErreur(r.erreur || (o ? '' : 'Ordre introuvable ou hors de vos sites autorisés.'));
     });
   }, [id]);
   return ordre ? <FormulaireOrdre key={ordre.id} ordre={ordre} /> : <FormulaireOrdre chargement={!erreur} erreurChargement={erreur} />;
@@ -96,7 +96,7 @@ const ListeOrdres = () => {
     <PageListe
       vue={VUE_ORDRES}
       titre="Ordres de travail"
-      sousTitre="Numéro attribué par le serveur ; un ordre s'annule avec un motif, il ne se supprime pas. Les pièces sortent et reviennent par les fiches FST et FRS du magasin (Stocks : Imprimer, puis Saisir une fiche)."
+      sousTitre="Numéro attribué par le système ; un ordre s'annule avec un motif, il ne se supprime pas. Les pièces sortent et reviennent par les fiches de sortie (FST) et de retour en stock (FRS) du magasin (Stocks : Imprimer, puis Saisir une fiche)."
       lignes={ordres}
       limite={500}
       erreur={erreur}
@@ -112,7 +112,7 @@ const ListeOrdres = () => {
       )}
       synthese={(
         <div className="space-y-3">
-          <p className="rounded-lg border border-bordure bg-surface-2 p-3 text-xs text-texte-2">Les engins loués relèvent de Neemba (D-022, D-025) : leurs pannes se suivent dans Immobilisations et Interventions Neemba.</p>
+          <p className="rounded-lg border border-bordure bg-surface-2 p-3 text-xs text-texte-2">Les engins loués relèvent de Neemba : leurs pannes se suivent dans Immobilisations et Interventions Neemba.</p>
           <div className="grid gap-3 sm:grid-cols-4">
             {([['Ouverts', 'open'], ['En cours', 'in_progress'], ['Terminés', 'completed'], ['Annulés', 'cancelled']] as const).map(([l, s]) => (
               <div key={s} className="rounded-2xl border border-bordure bg-surface p-4"><p className="text-xs text-texte-3">{l}</p><p className="text-2xl font-black">{ordres === null ? '—' : compte(s)}</p></div>

@@ -9,6 +9,7 @@ import { poserAnnonce, routeDetail } from '../ui/routeur';
 import { erreurVentilation, lignesVentilationServeur, type LigneVentilation } from './planAvance';
 import { COLONNES_OBJECTIF, MODULE_PLANIFICATION, VUE_PLANIFICATION, type ObjectifVersion } from './objectifs';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Ventilation d'un objectif par destination et par contrat client (D-063).
 // Ecrite une fois par ventiler_objectif ; pour la changer, l'objectif se
@@ -52,7 +53,7 @@ export const BlocVentilation = ({ lignes, erreur, nomSite, tonnesObjectif, peutV
         )}
       </header>
       {erreur ? (
-        <p className="rounded-lg bg-danger-doux p-2 text-xs text-danger-texte" role="alert">{erreur}</p>
+        <p className="rounded-lg bg-danger-doux p-2 text-xs text-danger-texte" role="alert"><TexteErreur>{erreur}</TexteErreur></p>
       ) : lignes.length === 0 ? (
         <p className="text-xs text-texte-3">Non ventilé : l'objectif vaut pour toutes les destinations et tous les contrats.</p>
       ) : (
@@ -109,7 +110,7 @@ export const FormulaireVentilation = ({ id }: { id: string }) => {
     ]).then(([o, s, c]) => {
       const x = trouver(o.lignes, id);
       setObjectif(x);
-      setErreurChargement(o.erreur || (x ? (x.statut === 'actif' ? '' : 'Seul un objectif en vigueur se ventile.') : 'Objectif introuvable ou hors de votre périmètre.'));
+      setErreurChargement(o.erreur || (x ? (x.statut === 'actif' ? '' : 'Seul un objectif en vigueur se ventile.') : 'Objectif introuvable ou hors de vos sites autorisés.'));
       const sites = (s.data ?? []) as { id: string; name: string }[];
       setDestinations(sites);
       setErreurContrats(c.error ? 'Contrats clients indisponibles : ' + c.error.message : '');
@@ -144,7 +145,7 @@ export const FormulaireVentilation = ({ id }: { id: string }) => {
         return { vers: routeDetail(VUE_PLANIFICATION, id, 'relations') };
       }}
     >
-      {erreurContrats && <p className="rounded-lg bg-danger-doux p-2 text-xs text-danger-texte" role="alert">{erreurContrats}</p>}
+      {erreurContrats && <p className="rounded-lg bg-danger-doux p-2 text-xs text-danger-texte" role="alert"><TexteErreur>{erreurContrats}</TexteErreur></p>}
       {!erreurContrats && contrats.length === 0 && (
         <p className="rounded-lg bg-surface-2 p-2 text-xs text-texte-3">Aucun contrat client actif visible avec vos droits : ventilation par destination seulement.</p>
       )}

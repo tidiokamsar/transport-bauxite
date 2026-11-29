@@ -69,7 +69,8 @@ test.describe('Tableau de bord', () => {
     await expect(page.getByText('En mouvement (1)')).toBeVisible();
     await expect(page.getByText('Position ancienne (1)')).toBeVisible();
     await expect(page.getByText('2,30 L/T')).toBeVisible();
-    await expect(page.getByText('Source : indicateurs_pilotage', { exact: false }).first()).toBeVisible();
+    await expect(page.getByText('Source : indicateurs_pilotage', { exact: false }).first()).toBeAttached();
+    await expect(page.getByRole('button', { name: 'D\'où vient ce chiffre ?' }).first()).toBeVisible();
     await expect(page.getByText('mouvements_carburant', { exact: false }).first()).toBeVisible();
     await expect.poll(() => appels.length).toBeGreaterThanOrEqual(2);
     expect(appels[0]).toMatchObject({ p_debut: appels[0].p_fin });

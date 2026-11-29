@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { CELLULE, CONTENEUR_TABLEAU_LIBRE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { CLASSES_TEMPS, IMPUTATIONS_TEMPS, SAISIES_TEMPS, libelleClasse, libelleImputation } from '../Postes/categoriesTemps';
+import { TexteErreur } from '../ui/Etats';
 
 // Catalogue des codes de temps et d'arrets (D-231) : classe du modele GMG,
 // imputation (KOGON, Neemba, CBG, externe ou a definir), qui peut le declarer,
@@ -52,7 +53,7 @@ export const CodesTemps = ({ admin }: { admin: boolean }) => {
         Classe (modèle GMG), imputation et déclarant de chaque code. Les codes « calculé » mesurent les phases du cycle à partir des étapes du voyage ;
         les autres sont déclarés par le chauffeur (tablette) ou par le bureau. Codes initiaux : référentiel de travail à valider ; imputation à saisir.
       </p>
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {admin && (
         <div className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           <input aria-label="Code" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="Code (ex. NP-CAR)" className={`font-mono ${CHAMP}`} />

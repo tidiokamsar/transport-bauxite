@@ -13,6 +13,7 @@ import {
   type Champ, type Hypothese, type LigneResultat, type Projection, type Scenario, type TypeHypothese,
 } from './simulationServeur';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Ecran Simulation du Dispatch (D-165, lot 15) : scenarios, hypotheses,
 // lancement, resultats SIMULATED stockes et compares. Rien n'est ecrit dans
@@ -71,7 +72,7 @@ export const ListeSimulations = ({ site, nomSite, shifts }: { site: string; nomS
         <button onClick={() => naviguer(routeNouveau('dispatch-simulation'))} className={`${BOUTON_PRINCIPAL} inline-flex items-center gap-2`}>
           <Plus className="h-4 w-4" aria-hidden="true" /> Nouveau scénario
         </button>}>
-        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
         {scenarios === null ? <p role="status" className="py-6 text-center text-sm text-texte-3">Chargement…</p>
           : scenarios.length === 0 ? <SansDonnees message="Aucun scénario" detail="Créer un scénario : base = état réel d'un shift ou d'une journée à un instant, puis hypothèses." />
             : (
@@ -233,7 +234,7 @@ const FormulaireHypothese = ({ scenario, vehicules, ouvrages, sites, onAjoute }:
           </ChampPage>
         )}
       </div>
-      {erreur && <p role="alert" className="mt-2 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mt-2 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       <div className="mt-3 flex justify-end">
         <button onClick={ajouter} disabled={enCours} className={`${BOUTON_PRINCIPAL} inline-flex items-center gap-2`}><Plus className="h-4 w-4" aria-hidden="true" /> Ajouter l'hypothèse</button>
       </div>
@@ -411,8 +412,8 @@ export const PageScenario = ({ id, sites, shifts }: { id: string; sites: Site[];
   const comparaison = resultats.filter((r) => compares.has(r.id)).sort((a, b) => a.numero - b.numero);
 
   if (autorise === false) return <SansDonnees message="Simulation non autorisée" detail="Réservée à l'exploitation, au dispatch et à l'administrateur." />;
-  if (scenario === undefined) return erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p> : <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>;
-  if (scenario === null) return <SansDonnees message="Scénario introuvable" detail="Inexistant ou hors de votre périmètre." />;
+  if (scenario === undefined) return erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p> : <p role="status" className="py-8 text-center text-sm text-texte-3">Chargement…</p>;
+  if (scenario === null) return <SansDonnees message="Scénario introuvable" detail="Inexistant ou hors de vos sites autorisés." />;
   const actives = hypotheses.filter((h) => !h.retiree_le);
 
   return (
@@ -423,7 +424,7 @@ export const PageScenario = ({ id, sites, shifts }: { id: string; sites: Site[];
         <p className="text-sm text-texte-3">{nomSite.get(scenario.site_id) ?? 'Site'} · {scenario.date_base} · {scenario.shift_id ? shifts.find((s) => s.id === scenario.shift_id)?.display_name ?? 'Shift' : 'Journée'} · projection depuis {dateHeure(scenario.instant_base)}{scenario.description ? ` · ${scenario.description}` : ''}</p>
       </div>
       <BandeauSimulation />
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {info && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{info}</p>}
 
       <Panneau titre={`Hypothèses (${actives.length} actives)`}>

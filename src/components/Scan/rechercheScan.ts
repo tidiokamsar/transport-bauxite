@@ -55,7 +55,7 @@ const verifierFiche = async (objet: ObjetScan, id: string): Promise<ResultatRech
   const r = await supabase.from(TABLE[objet]).select(objet === 'engin' ? COLONNES_ENGIN : 'id').eq('id', id).limit(1);
   if (r.error) return { message: `Recherche impossible : ${r.error.message}` };
   const trouve = ((r.data ?? []) as unknown as LigneEngin[]).find((l) => l.id === id);
-  if (!trouve) return { message: `Aucun ${LIBELLE_OBJET[objet]} pour cette étiquette dans votre périmètre.` };
+  if (!trouve) return { message: `Aucun ${LIBELLE_OBJET[objet]} pour cette étiquette dans vos sites autorisés.` };
   return objet === 'engin' ? { id, engin: { registration: trouve.registration ?? '', vehicle_type: trouve.vehicle_type } } : { id };
 };
 

@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import type { VoyageRef } from './peseeContexte';
+import { TexteErreur } from '../ui/Etats';
 
 // Dossier de pesee d'un voyage (D-122), servi par dossier_pesee. Valeurs
 // originales du ticket, tare figee, net CBG (qui fait foi), net SIGTB
@@ -70,7 +71,7 @@ export const DossierPeseeVoyage = ({ voyages }: { voyages: VoyageRef[] }) => {
         </div>
       </Panneau>
 
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {!choisi ? <SansDonnees message="Aucun voyage sélectionné" detail="Choisir une référence pour ouvrir son dossier de pesée." />
         : !dossier ? <p role="status" className="text-sm text-texte-3">Chargement du dossier…</p>
           : (
@@ -89,7 +90,7 @@ export const DossierPeseeVoyage = ({ voyages }: { voyages: VoyageRef[] }) => {
                       <div><dt className="text-xs text-texte-3">Source de la tolérance</dt><dd className="font-semibold">{c.source_tolerance ?? 'non paramétrée'}</dd></div>
                       <div><dt className="text-xs text-texte-3">Ticket</dt><dd className="font-semibold">{dossier.ticket?.ticket ?? '—'}</dd></div>
                     </dl>
-                    <p className="text-xs text-texte-3">{c.regle}. Le net CBG fait foi ; le net SIGTB reste un contrôle (D-096).</p>
+                    <p className="text-xs text-texte-3">{c.regle}. Le net CBG fait foi ; le net SIGTB reste un contrôle.</p>
                   </div>
                 )}
               </Panneau>

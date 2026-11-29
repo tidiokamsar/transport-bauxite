@@ -4,6 +4,7 @@ import { Printer, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { FAMILLES, imageCachet } from './documents';
 import { cheminSvgQr, matriceQr } from '../Scan/qr';
+import { TexteErreur } from '../ui/Etats';
 
 // Rendu imprimable d'un document (D-131). Le contenu vient de
 // document_payload : donnees figees au moment de la generation, aucune
@@ -129,7 +130,7 @@ export const DocumentImprimable = ({ documentId, vierge, copie, onFermer }: { do
         </div>
       </div>
 
-      {erreur && <p role="alert" className="mx-auto max-w-[210mm] rounded-lg bg-red-50 p-3 text-sm text-red-700">{erreur}</p>}
+      {erreur && <p role="alert" className="mx-auto max-w-[210mm] rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
       {!payload && !erreur && <p className="mx-auto max-w-[210mm] text-sm text-stone-600">Chargement du document…</p>}
 
       {payload && (

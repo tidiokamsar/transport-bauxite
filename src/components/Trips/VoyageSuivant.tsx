@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { SANCTIONS_CONDUITE, SELECTION_SANCTIONS_CONDUITE, sanctionsConduiteParChauffeur } from '../Drivers/infractions';
 import { ENCHAINABLES, recommanderSuivant, type ChauffeurEtat, type EnginEtat, type Suivant, type VoyageSimple } from './enchainement';
 import type { Voyage } from './types';
+import { TexteErreur } from '../ui/Etats';
 
 // Reaffectation directe apres livraison (D-066), depuis la fiche du voyage
 // livre : recommandation affichee, decision du dispatcher par
@@ -88,7 +89,7 @@ export const VoyageSuivant = ({ voyage, onModifie }: { voyage: Voyage; onModifie
     <section className="border-b border-bordure px-6 py-4" aria-label="Voyage suivant">
       <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-texte-2"><Repeat className="h-4 w-4" /> Voyage suivant</h3>
       {erreurLecture ? (
-        <p role="alert" className="rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">{erreurLecture}</p>
+        <p role="alert" className="rounded-lg bg-danger-doux p-2 text-sm text-danger-texte"><TexteErreur>{erreurLecture}</TexteErreur></p>
       ) : proposition === null ? <p className="text-sm text-texte-3">Chargement…</p> : !proposition.possible ? (
         <p className="text-sm text-texte-2">Enchaînement impossible : {proposition.raison}</p>
       ) : (
@@ -108,7 +109,7 @@ export const VoyageSuivant = ({ voyage, onModifie }: { voyage: Voyage; onModifie
         </>
       )}
       {message && <p role="status" className="mt-2 rounded-lg bg-succes-doux p-2 text-sm text-succes-texte">{message}</p>}
-      {erreur && <p role="alert" className="mt-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mt-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     </section>
   );
 };

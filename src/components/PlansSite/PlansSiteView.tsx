@@ -10,6 +10,7 @@ import { CalagePlan, type Plan } from './CalagePlan';
 import { ImportZonesPanel } from './ImportZonesPanel';
 import { PistesDistances } from './PistesDistances';
 import { CELLULE, ENTETE_COLONNE, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Plans de site (D-206 proposee) : plans recales (image privee, calage
 // affine, validation par une autre personne), pistes et distances de
@@ -97,7 +98,7 @@ export const PlansSiteView = () => {
             className={classesBouton(onglet === o.id ? 'principal' : 'secondaire', 'sm')}>{o.libelle}</button>
         ))}
       </div>
-      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
       {onglet === 'plans' && (

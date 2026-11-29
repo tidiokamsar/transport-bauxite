@@ -42,7 +42,7 @@ export const ActionOrdreVue = ({ id, action, requete }: { id: string; action: st
       lire<Ordre>(supabase.from('maintenance_orders').select(COLONNES_ORDRE).eq('id', id), 'ordre de travail').then((r) => {
         const o = trouver(r.lignes, id);
         setOrdre(o);
-        return r.erreur || (o ? '' : 'Ordre introuvable ou hors de votre périmètre.');
+        return r.erreur || (o ? '' : 'Ordre introuvable ou hors de vos sites autorisés.');
       }),
     ];
     if (action === 'annuler-mouvement') {
@@ -74,9 +74,9 @@ export const ActionOrdreVue = ({ id, action, requete }: { id: string; action: st
     return (
       <RenvoiFiche titre={TITRES[a]} saisir={routeSaisieFiche(VUE_STOCK)}
         texte={sortie
-          ? `Les sorties de pièces se saisissent par la fiche FST du magasin (numéro de l'ordre ${reference} sur la ligne) : Imprimer, puis Saisir une fiche.`
-          : 'Les retours de pièces se saisissent par la fiche FRS du magasin (sortie d\'origine citée) : Imprimer, puis Saisir une fiche.'}
-        imprimer={{ libelle: sortie ? 'Imprimer une fiche FST' : 'Imprimer une fiche FRS', vers: routeImpressionFicheStock(sortie ? 'sortie_magasin' : 'retour_stock') }}
+          ? `Les sorties de pièces se saisissent par la fiche de sortie de stock (FST) du magasin (numéro de l'ordre ${reference} sur la ligne) : Imprimer, puis Saisir une fiche.`
+          : 'Les retours de pièces se saisissent par la fiche de retour en stock (FRS) du magasin (sortie d\'origine citée) : Imprimer, puis Saisir une fiche.'}
+        imprimer={{ libelle: sortie ? 'Imprimer une fiche de sortie de stock (FST)' : 'Imprimer une fiche de retour en stock (FRS)', vers: routeImpressionFicheStock(sortie ? 'sortie_magasin' : 'retour_stock') }}
         retour={{ libelle: reference, vers: routeDetail(VUE_ORDRES, id, 'relations') }} />
     );
   }

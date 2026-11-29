@@ -19,6 +19,7 @@ import { VUE_PLEINS } from './carburant';
 import { ValeurVerite } from '../ui/Verite';
 import { natureCarburantFiche, veriteCarburant } from '../ui/niveauxVerite';
 import { COLONNES_PLEIN, FichePlein, type Plein } from './PagesPlein';
+import { AideEcran } from '../ui/AideEcran';
 
 // Pleins et remplissages de cuve (D-030, D-062) au standard des pages
 // (D-090) : liste du mois, fiche d'un plein (mouvement de cuve lie,
@@ -46,7 +47,7 @@ export const PleinsView = () => {
 // Ancienne adresse « Saisir un plein » : renvoi vers la fiche de distribution.
 const SaisieDirecteRetiree = () => (
   <Panneau titre="Saisie directe d'un plein retirée">
-    <p className="text-sm text-texte-2">Chaque plein passe par la fiche de distribution FC : imprimer la feuille, la faire remplir et signer, la saisir, puis la faire valider par une autre personne.</p>
+    <p className="text-sm text-texte-2">Chaque plein passe par la fiche de distribution de carburant (FC) : imprimer la feuille, la faire remplir et signer, la saisir, puis la faire valider par une autre personne.</p>
     <div className="mt-3 flex flex-wrap gap-2">
       <a href={routeImpressionFicheCarburant()} className="rounded-lg bg-action-survol px-3 py-2 text-sm font-semibold text-action-texte">Imprimer une fiche de distribution</a>
       <a href={routeSaisieFiche(VUE_PLEINS)} className="rounded-lg border border-bordure px-3 py-2 text-sm font-semibold text-texte-2">Saisir une fiche</a>
@@ -158,7 +159,8 @@ const ListePleins = () => {
       <PageListe
         vue={VUE_PLEINS}
         titre="Distribution aux engins"
-        sousTitre="Chaque plein vient d'une fiche de distribution FC validée ; prix et factures suivis dans « Livraisons et factures CBG »"
+        sousTitre="Chaque plein vient d'une fiche de distribution de carburant (FC) validée ; prix et factures suivis dans « Livraisons et factures CBG »"
+        aide={<AideEcran vue="fuel" />}
         lignes={pleins}
         erreur={erreur}
         colonnes={colonnes}

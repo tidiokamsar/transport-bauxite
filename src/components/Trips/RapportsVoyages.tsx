@@ -7,6 +7,7 @@ import { formatNombre } from '../Dashboard/indicateurs';
 import { buildCSV } from '../../lib/exports';
 import { AXES, libelleLigne, lignesCsv, type Axe, type LigneRapportVoyages } from './rapports';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Rapports par camion, chauffeur, site et shift sur une periode (D-066) :
 // rapport_voyages (SECURITY INVOKER, droits et perimetre du lecteur).
@@ -61,7 +62,7 @@ export const RapportsVoyages = () => {
           {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
       </div>
-      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {lignes === null ? <p className="text-sm text-texte-3">Chargement…</p> : lignes.length === 0 ? (
         <SansDonnees message="Sans données" detail="Aucun voyage ni incident sur la période et le périmètre choisis." />
       ) : (
@@ -90,7 +91,7 @@ export const RapportsVoyages = () => {
                 <td className={`${CELLULE} text-right`}>{l.litiges}</td>
               </tr>))}</tbody>
           </table>
-          <p className="mt-2 text-xs text-texte-3">{total.voyages} voyage(s), {total.livres} livré(s). Tonnes : accepté, sinon reçu, sinon chargé (D-023). Cycle : arrivée au chargement → livraison ; rotation : arrivée au chargement → arrivée au chargement suivante du même camion (même jour, même shift) ; entre parenthèses le nombre de mesures. Litiges : voyages passés par l'état litige.</p>
+          <p className="mt-2 text-xs text-texte-3">{total.voyages} voyage(s), {total.livres} livré(s). Tonnes : accepté, sinon reçu, sinon chargé. Cycle : arrivée au chargement → livraison ; rotation : arrivée au chargement → arrivée au chargement suivante du même camion (même jour, même shift) ; entre parenthèses le nombre de mesures. Litiges : voyages passés par l'état litige.</p>
         </div>
       )}
       <Provenance source={`rapport_voyages du ${new Date(debut).toLocaleDateString('fr-FR')} au ${new Date(fin).toLocaleDateString('fr-FR')}, voyages, journal des événements et incidents ; périmètre du lecteur`} heure={heure} />

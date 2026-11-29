@@ -89,7 +89,7 @@ export const DetailPlanPreventif = ({ id }: { id: string }) => {
           <div className="space-y-4">
             {location && (
               <p className="rounded-lg border border-attention-point/30 bg-attention-doux p-3 text-sm text-attention-texte">
-                Cet engin figure au contrat de location {location.reference} ({location.contrepartie}) : sa maintenance relève du loueur (D-022, D-025).
+                Cet engin figure au contrat de location {location.reference} ({location.contrepartie}) : sa maintenance relève du loueur.
               </p>
             )}
             <Informations groupes={[
@@ -123,7 +123,7 @@ export const DetailPlanPreventif = ({ id }: { id: string }) => {
                 { libelle: 'Relevé le', valeur: (r) => new Date(r.releve_le).toLocaleString('fr-FR') },
                 { libelle: 'Compteur', valeur: (r) => km(r.valeur_km) },
               ]}
-              note="Source : relevés compteur en vigueur (v_releves_compteur, D-043), 10 derniers." />
+              note="Relevés de compteur en vigueur, 10 derniers." />
             <Relation titre="Ordres de travail de l'engin" lignes={ordres.lignes} erreur={ordres.erreur} cle={(o) => o.id} vide="Aucun ordre de travail pour cet engin"
               lien={(o) => routeDetail(VUE_ORDRES, o.id)}
               colonnes={[

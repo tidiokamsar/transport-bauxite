@@ -48,7 +48,7 @@ test.describe('Organisation et administration', () => {
     await expect(perimetre.getByText('Tous les sites')).toBeVisible();
     const sansAcces = page.locator('tr', { hasText: 'Ibrahima Test' });
     await expect(sansAcces.getByText('Aucun site en vigueur')).toBeVisible();
-    await expect(perimetre.getByRole('button', { name: 'Rétablir le périmètre global' })).toHaveCount(0);
+    await expect(perimetre.getByRole('button', { name: "Rétablir l'accès à tous les sites" })).toHaveCount(0);
     await expect(page.locator('tr', { hasText: 'Mamadou Test' }).first().getByText('Mine Nimba')).toBeVisible();
     await page.getByLabel('Compte à affecter').selectOption('u1');
     await page.getByLabel('Site d\'affectation').selectOption('s2');
@@ -59,8 +59,8 @@ test.describe('Organisation et administration', () => {
     expect(envois.find((e) => e.fn === 'affecter_site')?.corps).toMatchObject({
       p_utilisateur: 'u1', p_site: 's2', p_debut: '2026-11-20', p_fin: null, p_motif: 'Renfort',
     });
-    await sansAcces.getByRole('button', { name: 'Rétablir le périmètre global' }).click();
-    await sansAcces.getByLabel('Motif du retour au périmètre global').fill('Affectation saisie par erreur');
+    await sansAcces.getByRole('button', { name: "Rétablir l'accès à tous les sites" }).click();
+    await sansAcces.getByLabel("Motif du retour à l'accès à tous les sites").fill('Affectation saisie par erreur');
     await sansAcces.getByRole('button', { name: 'Valider' }).click();
     await expect.poll(() => envois.filter((e) => e.fn === 'retablir_perimetre_global').length).toBe(1);
     expect(envois.find((e) => e.fn === 'retablir_perimetre_global')?.corps).toMatchObject({

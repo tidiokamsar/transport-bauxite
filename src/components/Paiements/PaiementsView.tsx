@@ -11,6 +11,7 @@ import { ActionPaiementVue } from './ActionPaiement';
 import { FormulairePaiement } from './FormulairePaiement';
 import { SituationPaiements } from './SituationPaiements';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Paiements fournisseurs (D-055) au standard des pages (D-090) : SIGTB
 // n'execute aucun paiement. Il enregistre le bon a payer (plafonne au reste
@@ -70,7 +71,7 @@ const ListePaiements = () => {
     <div className="space-y-4">
     <SituationPaiements />
     <Panneau titre="Pièces payables">
-      {erreurPieces ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurPieces}</p>
+      {erreurPieces ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreurPieces}</TexteErreur></p>
         : pieces === null ? <p role="status" className="text-sm text-texte-3">Chargement…</p>
           : pieces.length === 0 ? <SansDonnees message="Aucune facture contrôlée ni bon de commande reçu" /> : (
             <div className="overflow-x-auto"><table className={TABLEAU} aria-label="Pièces payables"><thead><tr className="border-b text-left text-texte-3">

@@ -22,9 +22,11 @@ export const FilAriane = ({ elements }: { elements: ElementAriane[] }) => (
   </nav>
 );
 
-export const EnTetePage = ({ titre, sousTitre, ariane, actions, icone, statut, avant, className = '' }: {
+export const EnTetePage = ({ titre, sousTitre, aide, ariane, actions, icone, statut, avant, className = '' }: {
   titre: ReactNode;
   sousTitre?: ReactNode;
+  /** Aide contextuelle sous le sous-titre (ui/AideEcran, lot S2). */
+  aide?: ReactNode;
   /** Fil d'Ariane au-dessus du titre. */
   ariane?: ElementAriane[];
   /** Boutons de la page, deja filtres par les droits. */
@@ -53,6 +55,7 @@ export const EnTetePage = ({ titre, sousTitre, ariane, actions, icone, statut, a
             {statut}
           </h1>
           {sousTitre && <div className="mt-1 max-w-3xl text-sm text-texte-3">{sousTitre}</div>}
+          {aide && <div className="mt-2">{aide}</div>}
         </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

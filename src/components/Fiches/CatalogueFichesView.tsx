@@ -5,6 +5,7 @@ import { Panneau, Puce } from '../ui/Panneau';
 import { CachetsAdmin } from '../Documents/CachetsAdmin';
 import { DocumentImprimable, type Payload } from '../Documents/DocumentImprimable';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TexteErreur } from '../ui/Etats';
 
 // Catalogue versionne des fiches (D-104, T2 ; catalogue de reference D-144) :
 // source documentaire unique, lisible par le web et le mobile. Les fonctions
@@ -91,7 +92,7 @@ export const CatalogueFichesView = () => {
     <div className="space-y-4">
       <div>
         <h2 className="text-2xl font-black text-texte">Catalogue des fiches</h2>
-        <p className="text-texte-3">Catalogue de référence (D-144) : champs, règles, profils et rattachements aux modules. L’état affiché est l’intégration réelle dans l’application ; les fonctions serveur font autorité.</p>
+        <p className="text-texte-3">Catalogue de référence : champs, règles, profils et rattachements aux modules. L’état affiché est l’intégration réelle dans l’application ; les fonctions serveur font autorité.</p>
       </div>
       {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       {fiches === null ? <div className="h-16" /> : fiches.length === 0 ? (
@@ -149,7 +150,7 @@ export const CatalogueFichesView = () => {
                   </div>
                 )}
                 <p className="mt-4 border-t border-dashed border-bordure pt-2 text-xs text-texte-3">
-                  Synchronisation : lot idempotent par client_id (D-103) · Audit : journal append-only du cycle (D-089)
+                  Sans réseau : chaque saisie n'est enregistrée qu'une fois au retour du réseau · Historique du cycle conservé, sans effacement
                 </p>
               </Panneau>
             </div>
@@ -173,7 +174,7 @@ export const CatalogueFichesView = () => {
       )}
       <Panneau titre="Modèles documentaires (toutes les fiches)">
         <p className="mb-2 text-xs text-texte-3">La fiche vierge remise à l’agent est la fiche numérotée du cycle, imprimée depuis son module. Le gabarit ci-dessous est un secours sans numéro, journalisé, non signable. Les documents renseignés se génèrent depuis la fiche, l’objet du module ou la période.</p>
-        {erreurDoc && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreurDoc}</p>}
+        {erreurDoc && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreurDoc}</TexteErreur></p>}
         <div className="overflow-x-auto">
           <table className={TABLEAU} aria-label="Modèles documentaires">
             <thead><tr className="border-b border-bordure text-left text-texte-3">
