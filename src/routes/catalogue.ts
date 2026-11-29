@@ -76,6 +76,8 @@ export const ROUTES: DefRoute[] = [
   d('tco-analysis', '/pilotage/analyses/cout-tonne', 'pilotage', 'Coût par engin', ['reports']),
   d('cycles', '/pilotage/cycles', 'pilotage', 'Cycles et files d\'attente', ['trips']),
   d('jumeau-numerique', '/pilotage/jumeau', 'pilotage', 'Jumeau numérique', ['trips', 'gps_tracking']),
+  // D-244 : previsions et proposition optimisee du dispatch (page a part).
+  d('previsions', '/pilotage/previsions', 'pilotage', 'Prévisions et optimisation', ['trips', 'planning', 'maintenance', 'fuel']),
   // 3. Operations (chaine J1)
   d('planification', '/operations/planification', 'operations', 'Planification', ['planning']),
   d('postes', '/operations/postes', 'operations', 'Postes de travail', ['trips']),

@@ -72,6 +72,12 @@ const IoTDashboardView = lazy(() => import('../components/IoT/IoTDashboardView')
 const GeofencingView = lazy(() => import('../components/Geofencing/GeofencingView'));
 const CyclesView = lazy(() => import('../components/Cycles/CyclesView').then(m => ({ default: m.CyclesView })));
 const JumeauView = lazy(() => import('../components/Jumeau/JumeauView').then(m => ({ default: m.JumeauView })));
+// Ecrans editeur references par ECRANS sans import sur main (erreurs TS2304 constatees le 2026-11-29).
+const EditeurLicencesView = lazy(() => import('../components/Editeur/EditeurLicencesView').then(m => ({ default: m.EditeurLicencesView })));
+const EditeurSupportView = lazy(() => import('../components/Editeur/EditeurSupportView').then(m => ({ default: m.EditeurSupportView })));
+const MaLicenceView = lazy(() => import('../components/Editeur/MaLicenceView').then(m => ({ default: m.MaLicenceView })));
+const EditeurCatalogueView = lazy(() => import('../components/Editeur/EditeurCatalogueView').then(m => ({ default: m.EditeurCatalogueView })));
+const PrevisionsView = lazy(() => import('../components/Previsions/PrevisionsView').then(m => ({ default: m.PrevisionsView })));
 const ControlesDepartView = lazy(() => import('../components/Hse/ControlesDepartView').then(m => ({ default: m.ControlesDepartView })));
 const PaiementsView = lazy(() => import('../components/Paiements/PaiementsView').then(m => ({ default: m.PaiementsView })));
 const FinanceView = lazy(() => import('../components/Finance/FinanceView').then(m => ({ default: m.FinanceView })));
@@ -119,6 +125,7 @@ const ECRANS: Record<string, Rendu> = {
   'gps-tracking': () => <GPSTrackingView />,
   geofencing: () => <GeofencingView />,
   'jumeau-numerique': () => <JumeauView />,
+  previsions: () => <PrevisionsView />,
   cycles: () => <CyclesView />,
   'route-history': () => <RouteHistoryView />,
   fuel: () => <FuelView />,
