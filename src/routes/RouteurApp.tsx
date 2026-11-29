@@ -32,6 +32,8 @@ const FacturesNeembaView = lazy(() => import('../components/Contrats/FacturesNee
 const TripsView = lazy(() => import('../components/Trips/TripsView').then(m => ({ default: m.TripsView })));
 const SecuriteCompte = lazy(() => import('../components/Auth/SecuriteCompte').then(m => ({ default: m.SecuriteCompte })));
 const SaisiesHorsLigneView = lazy(() => import('../components/Offline/SaisiesHorsLigneView').then(m => ({ default: m.SaisiesHorsLigneView })));
+const ChefPosteView = lazy(() => import('../components/Postes/ChefPosteView').then(m => ({ default: m.ChefPosteView })));
+const DemandesAtelierView = lazy(() => import('../components/Maintenance/DemandesAtelierView').then(m => ({ default: m.DemandesAtelierView })));
 const PostesView = lazy(() => import('../components/Postes/PostesView').then(m => ({ default: m.PostesView })));
 const InterventionsLoueurView = lazy(() => import('../components/Maintenance/InterventionsLoueurView').then(m => ({ default: m.InterventionsLoueurView })));
 const TicketsCbgView = lazy(() => import('../components/Fiches/TicketsCbgView').then(m => ({ default: m.TicketsCbgView })));
@@ -111,6 +113,7 @@ const ECRANS: Record<string, Rendu> = {
   'securite-compte': () => <SecuriteCompte />,
   'saisies-hors-ligne': () => <SaisiesHorsLigneView />,
   postes: () => <PostesView />,
+  'mon-poste-chef': () => <ChefPosteView />,
   'tickets-cbg': () => <TicketsCbgView />,
   habilitations: () => <HabilitationsView />,
   kilometrage: () => <KilometrageView />,
@@ -128,6 +131,7 @@ const ECRANS: Record<string, Rendu> = {
   'fuel-stocks': () => <StocksCarburantView />,
   'fuel-sensors': () => <FuelSensorsView />,
   'interventions-loueur': () => <InterventionsLoueurView />,
+  'demandes-atelier': () => <DemandesAtelierView />,
   immobilisations: () => <ImmobilisationsView />,
   maintenance: () => <MaintenanceView />,
   preventive: () => <PreventiveMaintenanceView />,

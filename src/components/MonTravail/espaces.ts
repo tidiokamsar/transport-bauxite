@@ -68,6 +68,11 @@ const ETAPES_A_CONFIRMER: DefCompteur = { table: 'v_etapes_voyage_a_confirmer', 
 const A_QUALIFIER: DefCompteur = {
   table: 'v_evenements_operationnels', libelle: 'événements terrain à qualifier', filtres: [{ op: 'eq', col: 'statut', val: 'a_qualifier' }],
 };
+// D-240 (lot M7) : demandes d'intervention interne a l'atelier KOGON.
+const DEMANDE_ATELIER: Tuile = {
+  id: 'demande-atelier', libelle: "Signaler une panne à l'atelier", aide: "Demande d'intervention interne (D-240)", vers: routeNouveau('demandes-atelier'), vue: 'demandes-atelier',
+  compteur: { table: 'demandes_atelier', libelle: "demandes à l'atelier non traitées (visibles par vous)", filtres: [{ op: 'in', col: 'statut', val: ['nouvelle', 'prise_en_charge'] }] },
+};
 const nouveauObjet = (vue: string, objet: string) => ecrireRoute({ vue, mode: 'nouveau', requete: { objet } });
 const SCANNER = 'Action sans compteur : ouvre la caméra pour lire une étiquette QR.';
 
@@ -85,13 +90,14 @@ export const ESPACES: Espace[] = [
       { id: 'km', libelle: 'Relevé kilométrique', aide: 'Compteurs des voyages', vers: routeListe('kilometrage'), vue: 'kilometrage', ecriture: 'trips', compteur: fichesASaisir('releve_kilometrique', 'FKM') },
       { id: 'ticket', libelle: 'Ticket CBG', aide: 'Relevé de pesée de l\'agent (FCBG)', vers: routeSaisieFiche('tickets-cbg'), vue: 'tickets-cbg', ecriture: 'trips', compteur: fichesASaisir('collecte_tickets', 'FCBG') },
       { id: 'probleme', libelle: 'Déclarer un problème', aide: 'Panne, accident, anomalie (D-216)', vers: routeNouveau('evenements-terrain'), vue: 'evenements-terrain', compteur: A_QUALIFIER },
+      DEMANDE_ATELIER,
     ],
   },
   {
     id: 'chef-poste', libelle: 'Chef de poste', module: 'trips', approbation: true, tableauDeBord: 'supervision',
     description: 'Superviseur : vue du poste, fiches à contrôler, validations, clôture et consignes.',
     tuiles: [
-      { id: 'poste', libelle: 'Vue du poste', aide: 'Équipe, présences, rotations', vers: routeListe('postes'), vue: 'postes', compteur: POSTES_DU_JOUR },
+      { id: 'poste', libelle: 'Mon poste', aide: 'Équipe, rotations, étapes, consignes, clôture (D-240)', vers: routeListe('mon-poste-chef'), vue: 'mon-poste-chef', compteur: POSTES_DU_JOUR },
       { id: 'presences', libelle: 'Présences (FPR)', aide: 'Feuille de présence du poste', vers: routeSaisieFiche('postes'), vue: 'postes', ecriture: 'trips', compteur: fichesASaisir('presence_poste', 'FPR') },
       { id: 'controler', libelle: 'Fiches à contrôler', aide: 'Saisies en attente de validation', vers: routeListe('mes-validations'), vue: 'mes-validations',
         compteur: { table: 'fiches_terrain', libelle: 'fiches saisies, à contrôler', filtres: [{ op: 'eq', col: 'etat', val: 'a_controler' }] } },
@@ -143,6 +149,8 @@ export const ESPACES: Espace[] = [
         compteur: { table: 'v_interventions_loueur', libelle: 'interventions non remises en service', filtres: [{ op: 'in', col: 'statut', val: ['demandee', 'prise_en_charge', 'terminee'] }] } },
       { id: 'ordres', libelle: 'Ordres de travail', aide: 'Ouverts et en cours', vers: routeListe('maintenance'), vue: 'maintenance',
         compteur: { table: 'maintenance_orders', libelle: 'ordres ouverts ou en cours', filtres: [{ op: 'in', col: 'status', val: ['open', 'in_progress'] }] } },
+      { id: 'demandes', libelle: "Demandes à l'atelier", aide: 'Pannes signalées par le terrain (D-240)', vers: routeListe('demandes-atelier'), vue: 'demandes-atelier',
+        compteur: DEMANDE_ATELIER.compteur },
       { id: 'remise', libelle: 'Remise en service (FRET)', aide: 'Fiche de retour atelier', vers: routeSaisieFiche('immobilisations'), vue: 'immobilisations', ecriture: 'maintenance', compteur: fichesASaisir('retour_atelier', 'FRET') },
     ],
   },
