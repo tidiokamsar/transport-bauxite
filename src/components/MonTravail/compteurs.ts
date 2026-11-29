@@ -1,4 +1,4 @@
-// Compteurs reels de Mon travail (lot M5, D-230 ; lot S1, D-258 proposee) :
+// Compteurs reels de Mon travail (lot M5, D-230 ; lot S1, D-260 proposee) :
 // nombre exact de lignes d'une table ou vue existante, lu avec les droits du
 // compte (RLS et perimetre de site appliques par le serveur), et lien direct
 // sur le premier objet concerne. Une lecture refusee rend « indisponible »

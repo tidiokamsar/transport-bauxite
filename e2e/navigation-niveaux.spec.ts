@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { ADMIN, SITE_MINE, repondre, simulerApi, type Jeu } from './api-simulee';
 
-// Navigation par niveaux et accueil par role (lot S1, D-258 proposee), API
+// Navigation par niveaux et accueil par role (lot S1, D-260 proposee), API
 // simulee. Les droits de chaque compte sont ceux de la matrice role x module
 // extraite de la base rejouee (docs/simplification/donnees/matrice-roles.json) :
 // le menu, l'espace d'arrivee de Mon travail, la cloche, la recherche et le

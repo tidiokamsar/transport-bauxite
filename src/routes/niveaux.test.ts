@@ -7,7 +7,7 @@ import {
   ecransDuCatalogue, estEcranEditeur, libelleRole, menuParNiveaux, niveauDeVue, quotidienDuRole,
 } from './niveaux';
 
-// Navigation par niveaux (lot S1, D-258 proposee) : classement seulement,
+// Navigation par niveaux (lot S1, D-260 proposee) : classement seulement,
 // aucun droit change ; tout ecran du menu d'origine garde une place.
 
 interface Droit { role: string; module: string; can_view: boolean }

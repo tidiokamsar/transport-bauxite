@@ -15,7 +15,7 @@ import { compter, lirePremier, type Compte } from './compteurs';
 // Espaces par metier (lot M5, D-230) : une colonne sur telephone, gros
 // boutons (>= 48 px), un compteur reel par tuile. L'espace propose se deduit
 // des droits du compte ; le choix courant est dans l'adresse (?espace=), le
-// defaut est memorise sur ce poste, sinon celui du role (lot S1, D-258
+// defaut est memorise sur ce poste, sinon celui du role (lot S1, D-260
 // proposee). Chaque tuile ouvre l'ecran existant ; « Affecter un camion »
 // ouvre le Dispatch sur le premier voyage du jour a affecter.
 

@@ -8,7 +8,7 @@ import { routeListe } from '../ui/routeur';
 import { SansDonnees } from '../ui/Panneau';
 import { filtrerEcrans } from './catalogueEcrans';
 
-// « Tous les modules » (lot S1, D-258 proposee) : la liste complete des
+// « Tous les modules » (lot S1, D-260 proposee) : la liste complete des
 // ecrans que le compte peut ouvrir, menu compris et ecrans ouverts depuis Mon
 // travail ou un module. Rien n'est retire du produit en allegeant le menu :
 // tout ecran autorise se retrouve ici, range par section et filtrable par son

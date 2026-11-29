@@ -20,7 +20,7 @@ import { EspacesMetier } from './EspacesMetier';
 // rapides permises par les droits, et pour le droit contracts le poste du
 // charge de contrats (ancien onglet « Mon poste », D-139). Lecture seule.
 // D-230 (lot M5) : en tete, l'espace du metier (telephone d'abord), deduit des
-// droits du compte (EspacesMetier). Lot S1 (D-258 proposee) : Mon travail est
+// droits du compte (EspacesMetier). Lot S1 (D-260 proposee) : Mon travail est
 // l'accueil par role ; espace d'arrivee deduit du role, puis quatre sections
 // « À faire maintenant » (file mes_validations, lien direct sur l'objet),
 // « En cours », « Terminé aujourd'hui » et « À surveiller » (compteurs exacts

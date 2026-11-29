@@ -95,7 +95,7 @@ export const DispatchView = () => {
   // Ancienne adresse ?onglet=<cle> : remplacee par la sous-page.
   const ancienne = redirectionOnglet(route);
   useEffect(() => { if (ancienne) naviguer(ancienne, { remplacer: true }); }, [ancienne]);
-  // Lot S1 (D-258 proposee) : « Affecter un camion » de Mon travail ouvre le
+  // Lot S1 (D-260 proposee) : « Affecter un camion » de Mon travail ouvre le
   // Dispatch du jour sur le voyage a affecter (?voyage=) : ligne mise en
   // evidence et amenee a l'ecran une fois, decision laissee a l'utilisateur.
   const voyageCible = route.requete.voyage ?? null;

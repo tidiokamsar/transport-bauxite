@@ -67,7 +67,7 @@ export const ROUTES: DefRoute[] = [
   d('securite-compte', '/mon-compte/securite', 'accueil', 'Sécurité du compte', 'connecte', { horsMenu: 'cache' }),
   d('saisies-hors-ligne', '/mon-compte/saisies-hors-ligne', 'accueil', 'Saisies hors connexion', 'connecte', { horsMenu: 'cache' }),
   d('quick-actions', '/actions-rapides', 'accueil', 'Actions rapides', ['dashboard'], { horsMenu: 'cache' }),
-  // Lot S1 (D-258 proposee) : liste complete des ecrans autorises, ouverte par
+  // Lot S1 (D-260 proposee) : liste complete des ecrans autorises, ouverte par
   // le lien « Tous les modules » du menu (navigation par niveaux, niveaux.ts).
   d('tous-les-modules', '/tous-les-modules', 'accueil', 'Tous les modules', 'connecte', { horsMenu: 'cache' }),
   d('introuvable', '/introuvable', 'accueil', 'Page introuvable', 'connecte', { horsMenu: 'cache' }),

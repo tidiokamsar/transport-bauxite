@@ -6,7 +6,7 @@ import { routeDeVue } from '../../routes/catalogue';
 import { ESPACES, type DefCompteur, type Filtre } from './espaces';
 import { INDICATEURS, SECTIONS, indicateursVisibles } from './sections';
 
-// Compteurs de Mon travail (lot S1, D-258 proposee) : chaque compteur lit une
+// Compteurs de Mon travail (lot S1, D-260 proposee) : chaque compteur lit une
 // table ou une vue creee par une migration, sur des colonnes qui y figurent ;
 // aucun nombre n'est calcule cote client.
 

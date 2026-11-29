@@ -22,7 +22,7 @@ import { libelleRole } from '../../routes/niveaux';
 // si une instance (postes) est ouverte ou en cours ; sinon la puce dit la
 // plage horaire configuree, « non ouvert », ou « hors plage horaire ». Une
 // lecture impossible n'est plus confondue avec « aucun shift defini ».
-// Lot S1 (D-258 proposee) : la cloche, la boite des validations et la puce du
+// Lot S1 (D-260 proposee) : la cloche, la boite des validations et la puce du
 // shift ne menent qu'a un ecran que le compte peut ouvrir (canAccessModule) ;
 // sans droit, la cloche n'est pas affichee et les alertes ne sont pas lues.
 

@@ -1,4 +1,4 @@
-// Lot S1 (D-258 proposee) : tableaux avant et apres de
+// Lot S1 (D-260 proposee) : tableaux avant et apres de
 // docs/simplification/02_NAVIGATION_ACCUEIL.md, generes depuis les mesures
 // (aucun chiffre recopie a la main). Avant : reference de l'audit
 // (donnees/*.json, commit 28c5981). Apres : donnees/apres-s1/*.json

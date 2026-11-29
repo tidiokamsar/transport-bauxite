@@ -315,18 +315,15 @@ node docs/simplification/donnees/scripts/comparer-s1.mjs
 Les captures « avant » se prennent contre un build du commit d'origine
 (`MESURE_DOSSIER=avant-s1`, bloc E seul).
 
-## 12. Décision proposée D-258
+## 12. Décision proposée D-260
 
-Numéro à confirmer à la fusion : dans `docs/SIGTB_2.0_DECISIONS.md` de
-`origin/main`, D-258 (note de géolocalisation facultative, compte éditeur) et
-D-259 (gabarits commerciaux) sont déjà prises par des décisions du propriétaire
-du 2026-11-29. Le numéro de cette décision, cité « D-258 proposée » dans le
-code et ce document, est à remplacer par le prochain numéro libre au moment de
-la consigner. La décision D-258 existante confirme d'ailleurs le comportement
+Numéro attribué à la fusion (2026-11-29) : D-260, car D-258 (note de géolocalisation facultative,
+compte éditeur) et D-259 (gabarits commerciaux) étaient déjà prises par des décisions du propriétaire.
+La décision D-258 existante confirme d'ailleurs le comportement
 du point 4 : le compte éditeur déclaré dans `comptes_editeur` garde le Publisher
 Center (`est_editeur()` vrai), les autres administrateurs ne le voient plus.
 
-**D-258 (proposée, lot S1 du mandat de simplification) : navigation par
+**D-260 (proposée, lot S1 du mandat de simplification) : navigation par
 niveaux et accueil par rôle.**
 
 1. Le menu latéral a trois niveaux : « Mon travail » et 4 à 8 écrans quotidiens

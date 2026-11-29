@@ -6,7 +6,7 @@ import { A_AFFECTER } from '../Dispatch/recommandation';
 import { ESPACES, ETATS_A_AFFECTER, choisirEspace, espacesDisponibles, lienDispatchVoyage, tuilesVisibles, type Droits } from './espaces';
 
 // Espaces par metier (D-230) : proposes selon les droits, tuiles vers des ecrans existants.
-// Lot S1 (D-258 proposee) : espaces Dispatch, Parc, Finance, Direction ;
+// Lot S1 (D-260 proposee) : espaces Dispatch, Parc, Finance, Direction ;
 // espace d'arrivee du role ; chef de poste propose aux roles d'exploitation.
 
 const droits = (lecture: string[], ecriture: string[] = [], approbation: string[] = [], role: string | null = null): Droits => ({

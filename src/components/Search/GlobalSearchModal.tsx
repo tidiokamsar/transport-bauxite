@@ -11,7 +11,7 @@ import { SOURCES_RECHERCHE, filtreOu, motifRecherche, presenter, type TypeResult
 // Recherche globale (D-061) : une requete par type de resultat, colonnes
 // reelles, limitee aux ecrans accessibles ; la RLS et le perimetre site
 // s'appliquent. Un type en erreur est signale, jamais remplace par du vide
-// silencieux. Lot S1 (D-258 proposee) : un resultat ouvre directement la
+// silencieux. Lot S1 (D-260 proposee) : un resultat ouvre directement la
 // fiche de l'objet trouve (engin, chauffeur, voyage, ordre, facture, site) ;
 // les ecrans autorises dont le nom correspond sont proposes en tete ;
 // « Aucun résultat » n'est dit qu'une fois la recherche faite.

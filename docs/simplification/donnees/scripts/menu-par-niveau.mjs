@@ -1,4 +1,4 @@
-// Lot S1 (D-258 proposee) : entrees du menu par niveau et par role, comptees
+// Lot S1 (D-260 proposee) : entrees du menu par niveau et par role, comptees
 // dans le code (statique), comparees a la reference de l'audit
 // (menu-par-role.json, entrees visibles avant S1).
 //

@@ -1,4 +1,4 @@
-// Sections de Mon travail (lot S1, D-258 proposee ; mandat de simplification,
+// Sections de Mon travail (lot S1, D-260 proposee ; mandat de simplification,
 // section 4 : ce qui se passe, ce qui est fini, ce qui demande attention).
 // « À faire maintenant » est la file serveur mes_validations (lien direct sur
 // chaque objet) ; les trois autres sections sont des compteurs exacts lus

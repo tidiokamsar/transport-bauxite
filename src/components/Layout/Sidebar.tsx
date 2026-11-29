@@ -8,7 +8,7 @@ import { useSite } from '../../contexts/SiteContext';
 import { Embleme, NOM_PRODUIT, SOUS_TITRE_PRODUIT } from '../Brand/Marque';
 import { versionAffichee } from '../../lib/versionAffichee';
 
-// Menu lateral (refonte visuelle, D-222 proposee). Lot S1 (D-258 proposee) :
+// Menu lateral (refonte visuelle, D-222 proposee). Lot S1 (D-260 proposee) :
 // trois niveaux classes par role dans src/routes/niveaux.ts. Niveau 1 « Mon
 // travail » et les ecrans quotidiens du role, en tete et toujours visibles ;
 // niveau 2 « Suivi et contrôle » regroupe par processus, replie ; niveau 3

@@ -5,7 +5,7 @@
 // compteur lu dans une table ou une vue existante (RLS et perimetre de site
 // appliques par le serveur) ; sans compteur, la tuile affiche « - » et le dit.
 // Fichier pur (sans React), teste par vitest.
-// Lot S1 (D-258 proposee) : espaces Dispatch, Parc, Finance et Direction ;
+// Lot S1 (D-260 proposee) : espaces Dispatch, Parc, Finance et Direction ;
 // tuiles « Affecter un camion » (premier voyage du jour a affecter),
 // « Véhicules disponibles », « Stock des cuves », « Activités facturables » et
 // rapprochements ; espace d'arrivee deduit du role (src/routes/niveaux.ts).

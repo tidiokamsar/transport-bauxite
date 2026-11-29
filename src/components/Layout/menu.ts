@@ -1,5 +1,5 @@
 // Menu lateral : icones des ecrans et des sections (doc 19, KD-10, lot T4).
-// Depuis le lot S1 (D-258 proposee), le menu est classe par niveaux
+// Depuis le lot S1 (D-260 proposee), le menu est classe par niveaux
 // (src/routes/niveaux.ts) ; les sections des piliers restent celles de la
 // page « Tous les modules ».
 import {

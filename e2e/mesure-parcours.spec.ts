@@ -13,7 +13,7 @@ import { ADMIN, SITE_DEPOT, SITE_MINE, repondre, simulerApi, type Jeu } from './
 //   MESURE_PARCOURS=1 E2E_PORT=5521 E2E_OUT_DIR=dist-e2e-mesure \
 //     npx playwright test e2e/mesure-parcours.spec.ts
 //
-// Mesure « apres » d'un lot (simplification S1, D-258 proposee) :
+// Mesure « apres » d'un lot (simplification S1, D-260 proposee) :
 // MESURE_DOSSIER=apres-s1 ecrit dans donnees/apres-s1/ et captures/apres-s1/,
 // sans ecraser la reference de l'audit. Le bloc E capture le menu a 1440 et
 // 375 px (MESURE_DOSSIER=avant-s1 contre le build d'origine pour l'avant).

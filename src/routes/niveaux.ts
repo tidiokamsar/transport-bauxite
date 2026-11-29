@@ -1,4 +1,4 @@
-// Navigation par niveaux et accueil par role (lot S1, D-258 proposee ; mandat
+// Navigation par niveaux et accueil par role (lot S1, D-260 proposee ; mandat
 // de simplification du 2026-11-29, sections 5.5, 9 et 11). Fichier de
 // configuration lisible : il CLASSE les ecrans de la table des routes
 // (catalogue.ts) pour l'affichage, il ne donne ni ne retire aucun droit.

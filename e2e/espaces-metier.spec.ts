@@ -39,7 +39,7 @@ test.describe('Espaces par metier (D-230)', () => {
     await expect(choix.getByRole('button', { name: 'Magasin' })).toHaveCount(0);
     await expect(choix.getByRole('button', { name: 'Maintenance' })).toHaveCount(0);
 
-    // Lot S1 (D-258 proposee) : arrivee sur l'espace du role (Chef de poste
+    // Lot S1 (D-260 proposee) : arrivee sur l'espace du role (Chef de poste
     // pour le responsable d'exploitation), puis choix de l'espace Production.
     await expect(page.getByRole('heading', { name: 'Espace Chef de poste' })).toBeVisible();
     await choix.getByRole('button', { name: 'Production' }).click();
