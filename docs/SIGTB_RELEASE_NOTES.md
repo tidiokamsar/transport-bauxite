@@ -1,5 +1,9 @@
 # SIGTB : notes de version
 
+## Version deployee : seuils des previsions valides (D-245), 2026-11-29
+
+- Les 19 seuils, fenetres, poids et bornes de fiabilite des previsions (D-244) sont valides par le proprietaire a leur valeur proposee ; l'onglet « Seuils et poids » les affiche « confirme ». Validation tracee au journal des parametres ; migration `20270115090000_validation_seuils_previsions`.
+
 ## Version non deployee : lecture OCR des tickets CBG (D-243), 2026-11-29
 
 - Pesee CBG, « Lire un ticket (photo) » et lien depuis la fiche voyage : la photo est lue dans le navigateur (tesseract.js 7.0.0, fra+eng), deposee en piece du voyage ; les champs proposes (ticket, date et heure, immatriculation, brut, tare, net, unite, site) portent un niveau de confiance ; la personne corrige puis confirme (ticket rattache par `rattacher_ticket_cbg`) ou rejette avec motif.

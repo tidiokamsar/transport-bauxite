@@ -18,7 +18,7 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(42);
+SELECT plan(43);
 
 DELETE FROM public.settings WHERE key = 'controle_depart_exige';
 DELETE FROM public.habilitations_requises;
@@ -104,7 +104,8 @@ SELECT ok(NOT has_table_privilege('authenticated', 'public.propositions_optimise
   AND NOT has_table_privilege('authenticated', 'public.intervalles_entretien', 'INSERT')
   AND NOT has_table_privilege('authenticated', 'public.previsions_parametres', 'UPDATE'),
   'aucune ecriture directe : fonctions serveur seulement');
-SELECT ok((SELECT bool_and(a_confirmer) FROM public.previsions_parametres), 'seuils et poids par defaut marques a confirmer');
+SELECT ok((SELECT NOT bool_or(a_confirmer) FROM public.previsions_parametres), 'seuils et poids valides par le proprietaire (D-245)');
+SELECT ok((SELECT count(*) >= 19 FROM public.previsions_parametres_journal WHERE motif LIKE '%D-245%'), 'validation D-245 tracee au journal');
 SELECT ok(public.prevision_exemple(ARRAY['dec0de00-0000-4000-b258-0000000000a9'::uuid], NULL), 'identifiant dec0de00- : exemple');
 SELECT ok(public.prevision_exemple(ARRAY['00000000-0000-4000-b258-0000000000a1'::uuid], 'DEMO-X'), 'reference DEMO- : exemple');
 SELECT ok(NOT public.prevision_exemple(ARRAY['00000000-0000-4000-b258-0000000000a1'::uuid], 'T258-H1'), 'ligne reelle : pas exemple');
