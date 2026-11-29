@@ -1,21 +1,16 @@
-// Menu lateral : dix sections sous les piliers (doc 19, KD-10, lot T4),
-// construit depuis la table des routes (src/routes/catalogue.ts).
+// Menu lateral : icones des ecrans et des sections (doc 19, KD-10, lot T4).
+// Depuis le lot S1 (D-258 proposee), le menu est classe par niveaux
+// (src/routes/niveaux.ts) ; les sections des piliers restent celles de la
+// page « Tous les modules ».
 import {
   LayoutDashboard, Truck, Home, Landmark, ShieldCheck, Users, MapPin, Fuel, Wrench, FileText, BarChart3, Settings,
   CircleDot, Package, ShoppingCart, Banknote, UserCog, Bell, Gauge,
-  Cog, FileStack, Brain, MapPinned, Radio, TrendingUp, Radar,
+  Cog, FileStack, Brain, MapPinned, Radio, TrendingUp, Radar, MessageSquare, Boxes, Sparkles, Hammer, TabletSmartphone as IconeTerrain,
   Target, Calculator, Activity, AlertTriangle, CalendarDays, Route, Waypoints,
   ShieldAlert, Briefcase, Timer, ClipboardList, Scale, Wallet, Handshake, Receipt, Building, BadgeCheck, ClipboardCheck, Inbox, Armchair, Clock, Smartphone, Map as IconeCarte, Hourglass, KeyRound, type LucideIcon,
 } from 'lucide-react';
 import { NOM_PRODUIT } from '../Brand/Marque';
-import { ANCIENNES_VUES, PILIERS, ROUTES, libelleDeVue, type Pilier } from '../../routes/catalogue';
-
-export interface MenuItem {
-  id: string;
-  label: string;
-  icon: LucideIcon;
-  children?: MenuItem[];
-}
+import { ANCIENNES_VUES, libelleDeVue, type Pilier } from '../../routes/catalogue';
 
 // Historique des retraits (D-139, D-191, D-147) : fiches terrain atteintes
 // depuis les modules et Mes validations ; paie et ecrans de materiel non
@@ -59,6 +54,22 @@ const ICONES: Record<string, LucideIcon> = {
   'operations-anomalies': AlertTriangle,
   'operations-journal': Activity,
   'operations-controles': ClipboardCheck,
+  'operations-charge': Boxes,
+  'operations-messages': MessageSquare,
+  'carte-evenements': IconeCarte,
+  previsions: Sparkles,
+  'mon-poste-chef': Timer,
+  'demandes-atelier': Hammer,
+  'terrain-carburant': IconeTerrain,
+  'terrain-magasin': IconeTerrain,
+  'terrain-pneus': IconeTerrain,
+  'ma-licence': KeyRound,
+  'plans-site': IconeCarte,
+  delais: Clock,
+  'versions-application': Smartphone,
+  'editeur-licences': KeyRound,
+  'editeur-catalogue': FileStack,
+  'editeur-support': Handshake,
   vehicles: Truck,
   drivers: Users,
   habilitations: BadgeCheck,
@@ -104,14 +115,11 @@ const ICONES: Record<string, LucideIcon> = {
   infrastructures: Building,
 };
 
-/** Dix sections, chacune avec les ecrans de son pilier presents au menu. */
-export const MENU: MenuItem[] = PILIERS.map((p) => ({
-  id: `pilier-${p.id}`,
-  label: p.libelle,
-  icon: ICONES_PILIERS[p.id],
-  children: ROUTES.filter((r) => r.pilier === p.id && !r.horsMenu)
-    .map((r) => ({ id: r.vue, label: r.libelle, icon: ICONES[r.vue] ?? FileText })),
-}));
+/** Icone d'un ecran (entree du menu, Tous les modules). */
+export const iconeDeVue = (vue: string): LucideIcon => ICONES[vue] ?? FileText;
+
+/** Icone d'une section de piliers (Tous les modules). */
+export const iconeDePilier = (pilier: Pilier): LucideIcon => ICONES_PILIERS[pilier];
 
 /** Ecran reellement ouvert par une entree (ancienne vue comprise). */
 export const resoudreVue = (id: string): string => ANCIENNES_VUES[id]?.vue ?? id;

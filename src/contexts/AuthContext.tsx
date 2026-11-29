@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, Profile } from '../lib/supabase';
-import { droitDeVue } from '../routes/catalogue';
+import { droitDeVue, routeDeVue } from '../routes/catalogue';
 
 interface Permission {
   module: string;
@@ -23,6 +23,17 @@ interface AuthContextType {
   /** sansDelegation : droit propre seulement (un droit recu ne se redelegue pas, D-064). */
   hasPermission: (module: string, action: 'view' | 'create' | 'edit' | 'delete' | 'approve', sansDelegation?: boolean) => boolean;
   canAccessModule: (moduleId: string) => boolean;
+  /**
+   * Ecran a montrer dans l'interface (menu, Tous les modules, recherche, Mon
+   * travail) : canAccessModule, et pour les ecrans du Publisher Center le
+   * compte doit etre un compte de l'editeur (est_editeur() du serveur, qui
+   * garde deja toutes les operations editeur). Masquage d'interface seulement
+   * (lot S1) : aucun droit n'est change, la garde des routes reste
+   * canAccessModule et le serveur reste seul juge.
+   */
+  voitEcran: (vue: string) => boolean;
+  /** Compte de l'editeur (est_editeur()) ; false tant que non confirme par le serveur. */
+  estEditeur: boolean;
   /** Erreur du dernier chargement des delegations recues (D-064), null si aucune. */
   erreurDelegations: string | null;
   rafraichirDelegations: () => Promise<void>;
@@ -50,6 +61,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Delegations recues en vigueur (D-064), statut calcule par le serveur.
   const [delegationsRecues, setDelegationsRecues] = useState<{ module: string; niveau: string; donne_lecture: boolean }[]>([]);
   const [erreurDelegations, setErreurDelegations] = useState<string | null>(null);
+  const [estEditeur, setEstEditeur] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -76,6 +88,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           setDroitsSpecifiques([]);
           setDelegationsRecues([]);
           setErreurDelegations(null);
+          setEstEditeur(false);
         }
       })();
     });
@@ -101,6 +114,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       await fetchPermissions(data.role);
       await fetchDroitsSpecifiques(userId);
       await fetchDelegationsRecues(userId);
+      await fetchEstEditeur();
       await updateLastLogin();
     }
   };
@@ -134,6 +148,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setErreurDelegations(null);
     setDelegationsRecues(((data ?? []) as { delegue: string; module: string; niveau: string; statut: string; donne_lecture: boolean }[])
       .filter(d => d.delegue === userId && d.statut === 'active'));
+  };
+
+  // Compte de l'editeur (Publisher Center) : lu tel quel du serveur
+  // (est_editeur, migration 20270107090000) ; une erreur ou une reponse autre
+  // que true laisse les ecrans editeur masques (le serveur les refuserait).
+  const fetchEstEditeur = async () => {
+    const { data, error } = await supabase.rpc('est_editeur');
+    setEstEditeur(!error && data === true);
   };
 
   const fetchPermissions = async (role: string) => {
@@ -214,6 +236,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       .some((m) => hasPermission(m, 'view'));
   };
 
+  const voitEcran = (vue: string): boolean =>
+    canAccessModule(vue) && (routeDeVue(vue)?.pilier !== 'editeur' || estEditeur);
+
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({
       email,
@@ -234,6 +259,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setProfile(null);
       setPermissions([]);
       setDroitsSpecifiques([]);
+      setEstEditeur(false);
     }
   };
 
@@ -249,6 +275,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         signOut,
         hasPermission,
         canAccessModule,
+        voitEcran,
+        estEditeur,
         erreurDelegations,
         rafraichirDelegations,
       }}

@@ -6,7 +6,7 @@ import { NOM_PRODUIT } from '../components/Brand/Marque';
 import { BOUTON_SECONDAIRE } from '../components/ui/Fenetre';
 import { FilAriane } from '../components/ui/PageDetail';
 import type { RouteApp } from '../components/ui/routeur';
-import { PILIERS, VUE_INTROUVABLE, droitDeVue, libelleDeVue, pilierDeVue, routeDeVue } from './catalogue';
+import { VUE_INTROUVABLE, droitDeVue, libelleDeVue, pilierDeVue, routeDeVue } from './catalogue';
 
 // Aiguillage des ecrans (lot T4, T4-01) : remplace le switch de renderView
 // d'App.tsx. Ordre applique : ecran connu (sinon « introuvable »), droit de
@@ -107,11 +107,13 @@ const MessagesChauffeurs = lazy(() => import('../components/Operations/MessagesC
 const MesValidationsView = lazy(() => import('../components/Notifications/MesValidationsView').then(m => ({ default: m.MesValidationsView })));
 const QuickActionsPanel = lazy(() => import('../components/QuickActions/QuickActionsPanel'));
 const MonTravailView = lazy(() => import('../components/MonTravail/MonTravailView').then(m => ({ default: m.MonTravailView })));
+const TousLesModulesView = lazy(() => import('../components/Navigation/TousLesModulesView').then(m => ({ default: m.TousLesModulesView })));
 
 type Rendu = (ctx: { route: RouteApp; onAllerA: (vue: string) => void; peutLire: (vue: string) => boolean }) => ReactNode;
 
 const ECRANS: Record<string, Rendu> = {
   'mon-travail': ({ onAllerA }) => <MonTravailView onAllerA={onAllerA} />,
+  'tous-les-modules': () => <TousLesModulesView />,
   dashboard: () => <DashboardView />,
   vehicles: () => <VehiclesView />,
   appareils: () => <AppareilsView />,
@@ -278,7 +280,7 @@ export const PageIntrouvable = ({ adresse }: { adresse?: string }) => (
         <SearchX className="h-6 w-6 text-texte-3" aria-hidden="true" /> Introuvable ou hors de votre périmètre
       </h1>
       {adresse && <p className="mt-2 break-all text-sm text-texte-2">Adresse demandée : <code>{adresse}</code></p>}
-      <p className="mt-2 text-sm text-texte-2">Choisissez un écran dans le menu ({PILIERS.length} sections).</p>
+      <p className="mt-2 text-sm text-texte-2">Choisissez un écran dans le menu, ou dans « Tous les modules » (liste complète des écrans autorisés).</p>
       <a href="/" className={`mt-4 inline-block ${BOUTON_SECONDAIRE}`}>Retour à l'accueil</a>
     </section>
   </div>
