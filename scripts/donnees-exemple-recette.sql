@@ -1103,7 +1103,7 @@ BEGIN
     ELSE
       EXECUTE format('SELECT count(*) FROM %s x WHERE NOT EXISTS (SELECT 1 FROM demo_avant a WHERE a.t = %L::regclass AND a.h = md5(x::text))',
                      r.t, r.t) INTO n;
-      IF n > 0 AND NOT (r.t::text = ANY (ARRAY['sigtb_demonstration', 'public.sigtb_demonstration', 'incidents_journal', 'public.incidents_journal', 'interventions_journal', 'public.interventions_journal', 'alertes_actualisation', 'public.alertes_actualisation', 'positions_gps', 'public.positions_gps', 'infrastructures_site_versions', 'public.infrastructures_site_versions'])) THEN
+      IF n > 0 AND NOT (r.t::text = ANY (ARRAY['sigtb_demonstration', 'public.sigtb_demonstration', 'incidents_journal', 'public.incidents_journal', 'interventions_journal', 'public.interventions_journal', 'alertes_actualisation', 'public.alertes_actualisation', 'positions_gps', 'public.positions_gps', 'infrastructures_site_versions', 'public.infrastructures_site_versions', 'journal_tenancy', 'public.journal_tenancy'])) THEN
         v_erreurs := v_erreurs || format('%s : %s ligne(s) creee(s) sans identifiant uuid (purge impossible) ; ', r.t, n);
       END IF;
     END IF;
