@@ -104,6 +104,8 @@ export const LISTE_BLANCHE_INITIALE: readonly string[] = [
   'inspecter_pneu_detail',
   // D-231 : debut ou fin d'arret declare par un compte.
   'declarer_arret_compte',
+  // D-240 : demande d'intervention interne a l'atelier KOGON.
+  'creer_demande_atelier',
 ];
 
 export const TAILLE_LOT = 50;
