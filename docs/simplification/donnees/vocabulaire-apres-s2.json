@@ -1,6 +1,6 @@
 {
   "methode": "compte dans le code (statique) : chaines affichees relevees dans l'arbre syntaxique de src/ (hors tests) ; minimum, les textes produits par le serveur ne sont pas vus",
-  "genere_le": "2026-11-29T13:05:49.593Z",
+  "genere_le": "2026-11-29T13:10:31.733Z",
   "fichiers_lus": 505,
   "chaines_affichees": 10066,
   "libelles_du_menu": 85,
@@ -102,18 +102,6 @@
       ]
     },
     {
-      "terme": "périmètre",
-      "proposition": "Vos sites (sites que vous avez le droit de voir)",
-      "occurrences": 45,
-      "fichiers": 31,
-      "dans_le_menu": [],
-      "exemples": [
-        "src/components/Dispatch/PanneauSimulation.tsx:143 « Périmètre »",
-        "src/components/Planning/ClotureProduction.tsx:148 « Périmètre : »",
-        "src/components/Planning/ClotureProduction.tsx:171 « Périmètre : »"
-      ]
-    },
-    {
       "terme": "réconciliation",
       "proposition": "Contrôle du mois avant facture",
       "occurrences": 37,
@@ -179,6 +167,18 @@
         "src/components/Editeur/EditeurCatalogueView.tsx:46 « Module »",
         "src/components/Editeur/EditeurSupportView.tsx:71 « Module »",
         "src/components/Fiches/CatalogueFichesView.tsx:181 « Module »"
+      ]
+    },
+    {
+      "terme": "périmètre",
+      "proposition": "Vos sites (sites que vous avez le droit de voir)",
+      "occurrences": 29,
+      "fichiers": 22,
+      "dans_le_menu": [],
+      "exemples": [
+        "src/components/Dispatch/PanneauSimulation.tsx:143 « Périmètre »",
+        "src/components/Planning/ClotureProduction.tsx:148 « Périmètre : »",
+        "src/components/Planning/ClotureProduction.tsx:171 « Périmètre : »"
       ]
     },
     {
@@ -418,33 +418,6 @@
       "exemples": ["src/routes/catalogue.ts:20 « Pilotage »","src/components/Pilotage/CentrePilotageView.tsx:120 « Centre de pilotage »"]
     },
     {
-      "terme": "source A / source B",
-      "proposition": "Ticket CBG / relevé du terrain",
-      "occurrences": 2,
-      "fichiers": 1,
-      "dans_le_menu": [],
-      "exemples": [
-        "src/components/Operations/DetailVoyage.tsx:335 « Relevé officiel CBG (source A) »",
-        "src/components/Operations/DetailVoyage.tsx:345 « Relevé terrain KOGON (source B) »"
-      ]
-    },
-    {
-      "terme": "CMUP",
-      "proposition": "Prix moyen du carburant en stock",
-      "occurrences": 1,
-      "fichiers": 1,
-      "dans_le_menu": [],
-      "exemples": ["src/components/Fuel/StocksCarburantView.tsx:139 « CMUP (TTC / L) »"]
-    },
-    {
-      "terme": "niveau de vérité / vérité",
-      "proposition": "Fiabilité du chiffre (mesuré, déclaré, validé)",
-      "occurrences": 1,
-      "fichiers": 1,
-      "dans_le_menu": [],
-      "exemples": ["src/components/Fiches/TicketsCbgView.tsx:118 « Niveaux de vérité des poids »"]
-    },
-    {
       "terme": "jumeau numérique",
       "proposition": "Carte du site en direct",
       "occurrences": 1,
@@ -573,18 +546,18 @@
         "visibles_dans_le_lot": 36,
         "fichiers_visibles": 20
       },
-      {"terme":"CMUP","total":1,"visibles_d_emblee":1,"repliees_info_bulle":0,"visibles_hors_lot":0,"visibles_dans_le_lot":1,"fichiers_visibles":1},
-      {"terme":"périmètre","total":45,"visibles_d_emblee":29,"repliees_info_bulle":16,"visibles_hors_lot":1,"visibles_dans_le_lot":28,"fichiers_visibles":18},
+      {"terme":"CMUP","total":0,"visibles_d_emblee":0,"repliees_info_bulle":0,"visibles_hors_lot":0,"visibles_dans_le_lot":0,"fichiers_visibles":0},
+      {"terme":"périmètre","total":29,"visibles_d_emblee":16,"repliees_info_bulle":13,"visibles_hors_lot":1,"visibles_dans_le_lot":15,"fichiers_visibles":11},
       {
         "terme": "niveau de vérité / vérité",
-        "total": 1,
-        "visibles_d_emblee": 1,
+        "total": 0,
+        "visibles_d_emblee": 0,
         "repliees_info_bulle": 0,
         "visibles_hors_lot": 0,
-        "visibles_dans_le_lot": 1,
-        "fichiers_visibles": 1
+        "visibles_dans_le_lot": 0,
+        "fichiers_visibles": 0
       },
-      {"terme":"source A / source B","total":2,"visibles_d_emblee":2,"repliees_info_bulle":0,"visibles_hors_lot":0,"visibles_dans_le_lot":2,"fichiers_visibles":1}
+      {"terme":"source A / source B","total":0,"visibles_d_emblee":0,"repliees_info_bulle":0,"visibles_hors_lot":0,"visibles_dans_le_lot":0,"fichiers_visibles":0}
     ]
   }
 }
