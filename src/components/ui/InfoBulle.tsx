@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { HelpCircle } from 'lucide-react';
 
-// Info-bulle legere (lot S2 du mandat de simplification, D-259 proposee) :
+// Info-bulle legere (lot S2 du mandat de simplification, D-260 proposee) :
 // une question courte (« D'où vient ce chiffre ? ») ouvre un texte replie.
 // Visible au survol, ou au toucher et au clavier (bouton bascule ; Echap
 // referme). Le texte reste dans le document, masque tant que la bulle est

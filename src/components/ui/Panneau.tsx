@@ -31,7 +31,7 @@ export const Panneau = ({
 /**
  * Mention obligatoire d'un indicateur (CDC 8) : source et heure. L'heure
  * reste visible ; la source technique (table, vue, regle) est repliee sous
- * « D'où vient ce chiffre ? » (lot S2, D-259 proposee), jamais retiree.
+ * « D'où vient ce chiffre ? » (lot S2, D-260 proposee), jamais retiree.
  */
 export const Provenance = ({ source, heure, question }: { source: string; heure?: Date | null; question?: string }) => (
   <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-texte-3">

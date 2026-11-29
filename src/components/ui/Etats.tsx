@@ -73,7 +73,7 @@ const DetailTechnique = ({ detail }: { detail: string }) => (
 
 /**
  * Message d'erreur (serveur ou lecture) ; rien si vide. Un texte est rendu
- * lisible par lib/erreurs (lot S2, D-259 proposee) : un message brut de la
+ * lisible par lib/erreurs (lot S2, D-260 proposee) : un message brut de la
  * base devient une phrase du metier, son detail technique reste replie.
  */
 export const MessageErreur = ({ children, className = '' }: { children: ReactNode; className?: string }) => {

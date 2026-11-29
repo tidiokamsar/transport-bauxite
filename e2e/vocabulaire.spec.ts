@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { PROFIL, repondre, simulerApi } from './api-simulee';
 
-// Vocabulaire metier et aides contextuelles (lot S2, D-259 proposee) avec
+// Vocabulaire metier et aides contextuelles (lot S2, D-260 proposee) avec
 // l'API simulee : la source technique d'un chiffre reste consultable sous
 // « D'où vient ce chiffre ? » ; un message brut de la base est traduit, son
 // detail technique reste replie ; l'aide de l'ecran est sous le titre.

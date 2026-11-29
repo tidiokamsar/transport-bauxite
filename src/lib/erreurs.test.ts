@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estMessageTechnique, MESSAGE_INCONNU, MESSAGES_PAR_CODE, messageLisible, sansRenvoiDecision, traduireErreur } from './erreurs';
 
-describe('traduireErreur (lot S2, D-259 proposee)', () => {
+describe('traduireErreur (lot S2, D-260 proposee)', () => {
   it('traduit les codes courants quand le message est brut', () => {
     expect(traduireErreur({ code: '42501', message: 'permission denied for table trips' }).message)
       .toBe('Vous n\'avez pas le droit de faire cette action sur ce site.');
