@@ -13,7 +13,7 @@ import {
   ACTIONS_POSTE, CATEGORIES_EVENEMENT, COLONNES_POSTE, MODULE_POSTES, VUE_POSTES, actionPosteInterdite,
   type ActionPoste, type Poste,
 } from './postes';
-import { FICHES_POSTE, TEXTE_FICHES_POSTE, routeImpressionFichePoste } from './typesFichesPoste';
+import { TEXTE_FICHES_POSTE, routeImpressionFichePoste } from './typesFichesPoste';
 
 // Actions d'un poste en pleine page (D-048, D-090, remplace les
 // window.prompt) : chacune par sa fonction serveur existante ; pas de motif
@@ -79,7 +79,7 @@ export const ActionPosteVue = ({ id, action }: { id: string; action: string; req
     const type = a === 'pointer' ? 'presence_poste' : 'cloture_poste';
     return (
       <RenvoiFiche titre={TITRES[a]} texte={TEXTE_FICHES_POSTE} saisir={routeSaisieFiche(VUE_POSTES)}
-        imprimer={{ libelle: `Imprimer la ${FICHES_POSTE[type].code}`, vers: routeImpressionFichePoste(type, id) }}
+        imprimer={{ libelle: type === 'presence_poste' ? 'Imprimer la feuille de présence (FPR)' : 'Imprimer la fiche de clôture (FCS)', vers: routeImpressionFichePoste(type, id) }}
         retour={{ libelle: reference, vers: routeDetail(VUE_POSTES, id) }} />
     );
   }

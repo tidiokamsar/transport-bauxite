@@ -19,7 +19,8 @@ test.describe('Vocabulaire et aides (lot S2)', () => {
     await page.goto('/pilotage/commandement');
     await expect(page.getByText('À quoi sert cet écran :')).toBeVisible();
     const carte = page.getByTestId('kpi-litres_distribues');
-    const source = carte.getByRole('tooltip');
+    // Bulle fermee : masquee (hors de l'arbre d'accessibilite), texte present dans la page.
+    const source = carte.getByRole('tooltip', { includeHidden: true });
     await expect(source).toHaveText('Source : mouvements_carburant');
     await expect(source).toBeHidden();
     const question = carte.getByRole('button', { name: 'D\'où vient ce chiffre ?' });

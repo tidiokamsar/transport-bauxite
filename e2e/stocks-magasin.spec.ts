@@ -35,7 +35,7 @@ test.describe('Stocks magasin', () => {
     // D-180 : entree, sortie, transfert, retour et inventaire par les fiches du magasin.
     await expect(page.getByRole('link', { name: 'Sortie', exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Entrée', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('note').filter({ hasText: 'se saisissent par les fiches FRE, FST, FTR, FRS et FINV' })).toBeVisible();
+    await expect(page.getByRole('note').filter({ hasText: "se saisissent par les fiches de réception (FRE), de sortie (FST), de transfert (FTR), de retour en stock (FRS) et d'inventaire (FINV)" })).toBeVisible();
     await page.goto('/#/stock/nouveau?objet=exit');
     await expect(page.getByRole('form', { name: 'Sortie de stock' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Imprimer une fiche de sortie de stock (FST)' })).toHaveAttribute('href', /fiche\/imprimer\?type=sortie_magasin/);

@@ -50,7 +50,7 @@ test.describe('Saisie des sites (D-079)', () => {
     await page.getByRole('button', { name: 'Fiche Mine Nimba' }).click();
     await page.getByRole('link', { name: 'Modifier' }).click();
     const f = page.getByRole('form', { name: 'Modifier le site' });
-    await expect(f.getByLabel('Organisation', { exact: true })).toHaveValue('o1');
+    await expect(f.getByLabel(/^Organisation/)).toHaveValue('o1');
     await expect(f.getByLabel('Responsable du site (compte actif)')).toHaveValue('u2');
     await f.getByLabel('Ville *').fill('Lola');
     // Motif exige pour modifier un site enregistre (lot T2).

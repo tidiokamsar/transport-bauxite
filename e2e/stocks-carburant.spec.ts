@@ -80,7 +80,7 @@ test.describe('Registre carburant', () => {
     await page.route('**/rest/v1/rpc/receptionner_livraison_cbg', (route) => { receptions.push(route.request().postDataJSON()); return repondre(route, 'r1'); });
     await ouvrir(page);
     await expect(page.getByRole('link', { name: 'Réception CBG', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('note').filter({ hasText: 'se saisissent par les fiches FCL, FTC et FJC' })).toBeVisible();
+    await expect(page.getByRole('note').filter({ hasText: "se saisissent par les fiches de réception en cuve (FCL), de transfert entre cuves (FTC) et d'inventaire de cuve (FJC)" })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Imprimer une fiche de réception CBG' })).toHaveAttribute('href', '/carburant/cuves/fiche/imprimer?type=FCL');
     // Ancienne adresse de la saisie directe : renvoi vers la fiche, sans formulaire.
     await page.goto('/#/fuel-stocks/nouveau?objet=reception&stockage=s1');
