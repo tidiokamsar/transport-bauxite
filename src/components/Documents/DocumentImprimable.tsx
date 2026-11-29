@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Printer, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { FAMILLES, imageCachet } from './documents';
+import { cheminSvgQr, matriceQr } from '../Scan/qr';
 
 // Rendu imprimable d'un document (D-131). Le contenu vient de
 // document_payload : donnees figees au moment de la generation, aucune
@@ -140,6 +141,20 @@ export const DocumentImprimable = ({ documentId, vierge, copie, onFermer }: { do
               <p className="text-[10px]">{payload.donnees.societe?.adresse ?? ''} {payload.donnees.societe?.ville ?? ''} {payload.donnees.societe?.telephone ?? ''}</p>
             </div>
             <div className="text-right text-[10px]">
+              {payload.reference && (() => {
+                // QR de verification : pointe vers la page publique, la reference
+                // dans l'URL. Un echec de calcul (reference trop longue) n'empeche
+                // jamais l'impression du document lui-meme.
+                try {
+                  const m = matriceQr(`${location.origin}/verifier.html?numero=${encodeURIComponent(payload.reference)}`);
+                  const cote = m.taille + 8;
+                  return (
+                    <svg viewBox={`0 0 ${cote} ${cote}`} className="ml-auto mb-1 h-16 w-16" aria-hidden="true">
+                      <path d={cheminSvgQr(m)} fill="black" />
+                    </svg>
+                  );
+                } catch { return null; }
+              })()}
               <p className="font-bold">{FAMILLES[payload.famille] ?? payload.famille}</p>
               <p>Réf. <b>{payload.reference ?? 'sans numéro'}</b></p>
               {copie ? <p className="font-bold">COPIE n° {copie}</p> : null}

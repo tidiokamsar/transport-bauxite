@@ -137,6 +137,7 @@ const ECRANS: Record<string, Rendu> = {
   suppliers: () => <SuppliersView />,
   'editeur-licences': () => <EditeurLicencesView />,
   'editeur-support': () => <EditeurSupportView />,
+  'ma-licence': () => <MaLicenceView />,
   'editeur-catalogue': () => <EditeurCatalogueView />,
   fiches: () => <FichesView />,
   engagements: () => <EngagementsView />,

@@ -62,6 +62,8 @@ export const ROUTES: DefRoute[] = [
   d('dashboard', '/tableau-de-bord', 'accueil', 'Tableau de bord', 'connecte', { sousTitre: 'Vue globale des opérations de transport de bauxite' }),
   d('mes-validations', '/validations', 'accueil', 'Mes validations', ['dashboard']),
   d('notifications', '/notifications', 'accueil', 'Notifications', ['dashboard'], { horsMenu: 'cache' }),
+  // Enterprise : l'etat de la licence de son organisation (lecture seule).
+  d('ma-licence', '/ma-licence', 'accueil', 'Ma licence', 'connecte'),
   d('securite-compte', '/mon-compte/securite', 'accueil', 'Sécurité du compte', 'connecte', { horsMenu: 'cache' }),
   d('saisies-hors-ligne', '/mon-compte/saisies-hors-ligne', 'accueil', 'Saisies hors connexion', 'connecte', { horsMenu: 'cache' }),
   d('quick-actions', '/actions-rapides', 'accueil', 'Actions rapides', ['dashboard'], { horsMenu: 'cache' }),

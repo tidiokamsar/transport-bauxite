@@ -1,0 +1,61 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vérification d'un document SIGTB</title><style>
+:root{--fond:#faf7f4;--texte:#2b211b;--accent:#7c2d12;--bord:#e5dcd4;--doux:#6b5b50;--ok:#166534;--okfond:#f0fdf4;--ko:#991b1b;--kofond:#fef2f2}
+@media (prefers-color-scheme:dark){:root{--fond:#1a1411;--texte:#efe7e1;--accent:#f0a070;--bord:#3a2e27;--doux:#b8a89c;--ok:#4ade80;--okfond:#113627;--ko:#f87171;--kofond:#3b1212}}
+*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.55 system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{color:var(--accent);font-size:20px}p.aide{color:var(--doux)}
+input{width:100%;padding:10px;font-size:15px;border:1px solid var(--bord);border-radius:8px;background:transparent;color:inherit}
+button{width:100%;margin-top:10px;padding:10px;font-size:15px;font-weight:600;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+dl{margin-top:16px;border:1px solid var(--bord);border-radius:8px;overflow:hidden}
+dt{padding:8px 12px 2px;font-size:12px;color:var(--doux);text-transform:uppercase;letter-spacing:.04em}
+dd{padding:0 12px 10px;margin:0;font-weight:600;word-break:break-all}
+.fond{background:var(--okfond)}.fond dt{color:var(--ok)}
+.ko{background:var(--kofond)}.ko dt{color:var(--ko)}
+footer{margin-top:24px;font-size:12px;color:var(--doux)}
+</style></head><body><main>
+<h1>Vérification d'un document SIGTB</h1>
+<p class="aide">Saisissez le numéro imprimé sur le document (ou scannez son QR code). Le service rend les faits de fiabilité du document — jamais son contenu.</p>
+<form id="f"><input id="numero" placeholder="Numéro du document (ex. ETAT-CBG-2026-000001)" autocomplete="off" required><button>Vérifier</button></form>
+<div id="resultat"></div>
+<footer>SIGTB · Kogon Mining SARL — le service interroge la base officielle de l'éditeur. Aucune donnée opérationnelle n'est exposée.</footer>
+</main><script>
+var f = document.getElementById('f'), n = document.getElementById('numero'), r = document.getElementById('resultat');
+var depuisQr = new URLSearchParams(location.search).get('numero');
+if (depuisQr) { n.value = depuisQr; }
+function ligne(dt, dd) { return '<dt>' + dt + '</dt><dd>' + dd + '</dd>'; }
+function affiche(v) {
+  if (!v.trouve) {
+    r.innerHTML = '<dl class="ko">' + ligne('Résultat', 'Document inconnu du service officiel') + ligne('Numéro demandé', v.numero) + '</dl>';
+    return;
+  }
+  var statut = v.statut || 'inconnu';
+  var remplace = v.remplace_par ? ' (remplacé par ' + v.remplace_par + ')' : '';
+  r.innerHTML = '<dl class="fond">'
+    + ligne('Document', v.numero)
+    + ligne('Famille', v.famille || '—')
+    + ligne('Statut officiel', statut + remplace)
+    + ligne('Version', String(v.version_document ?? '—'))
+    + ligne('Empreinte SHA-256', v.empreinte_sha256 || '—')
+    + ligne('Généré le', v.genere_le ? new Date(v.genere_le).toLocaleString('fr-FR') : '—')
+    + (v.archive_le ? ligne('Archivé le', new Date(v.archive_le).toLocaleString('fr-FR')) : '')
+    + '</dl>';
+}
+f.addEventListener('submit', function (e) {
+  e.preventDefault();
+  var numero = n.value.trim();
+  if (!numero) return;
+  r.innerHTML = '<p class="aide">Vérification en cours…</p>';
+  fetch(location.origin + '/rest/v1/rpc/verifier_document', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': window.__SIGTB_ANON__, 'Authorization': 'Bearer ' + window.__SIGTB_ANON__ },
+    body: JSON.stringify({ p_numero: numero })
+  }).then(function (rep) { return rep.ok ? rep.json() : Promise.reject(rep.status); })
+    .then(function (v) { affiche(Array.isArray(v) ? v[0] : v); })
+    .catch(function () { r.innerHTML = '<dl class="ko">' + ligne('Résultat', 'Service indisponible — réessayez plus tard') + '</dl>'; });
+});
+var s = document.createElement('script');
+s.src = location.origin + '/verifier-cle.js';
+s.onload = function () { if (window.__SIGTB_ANON__ && depuisQr) { f.requestSubmit(); } };
+s.onerror = function () { r.innerHTML = '<dl class="ko">' + ligne('Résultat', 'Configuration du service incomplète (verifier-cle.js absent)') + '</dl>'; };
+document.head.appendChild(s);
+</script></body></html>

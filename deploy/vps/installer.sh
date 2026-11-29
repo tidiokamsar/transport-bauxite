@@ -73,6 +73,17 @@ else
 fi
 chmod 600 "$PILE/.env"
 
+# 3bis. Cle publique pour la page de verification des documents (Enterprise).
+# L'ANON_KEY est une cle publique par conception : servie aux navigateurs,
+# elle ne donne que l'acces RPC autorise par la RLS (verifier_document).
+if [ -f "$PILE/.env" ] && grep -q '^ANON_KEY=' "$PILE/.env"; then
+  mkdir -p /opt/sigtb/web/current
+  ANON="$(grep '^ANON_KEY=' "$PILE/.env" | cut -d= -f2-)"
+  printf 'window.__SIGTB_ANON__ = "%s";
+' "$ANON" > /opt/sigtb/web/current/verifier-cle.js
+  echo "Cle de verification servie : /opt/sigtb/web/current/verifier-cle.js"
+fi
+
 # 4. Demarrage.
 cd "$PILE"
 docker compose up -d --remove-orphans
