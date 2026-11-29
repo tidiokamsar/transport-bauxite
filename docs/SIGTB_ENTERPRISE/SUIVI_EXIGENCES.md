@@ -26,11 +26,14 @@ Statuts : À auditer · À réaliser · En cours · Implémenté · Testé · Va
 | XIII.23 Support Center | **Implémenté + Testé** | demandes_support, interventions_support (acces 1-72 h, motivés, journalisés, support_actif_pour), résolution par l'éditeur ; écran éditeur |
 | XIV.24 Modèle de données et API | En cours | Inventaire fait ; conventions Lot 2 respectées (migrations additives, SECURITY DEFINER search_path vide, journaux append-only) |
 | XV.25-27 Tests | À réaliser (nouveaux) | pgTAP de séparation inter-clients, OWASP ASVS/MASVS ; CI bloquée (facturation) |
-| XVI.28 Contrats commerciaux | **Bloqué (gabarits prêts)** | docs/commercial/DOCUMENTS_COMMERCIAUX_SIGTB.md (10 gabarits) ; validation juridique au droit guinéen (propriétaire) |
+| XVI.28 Contrats commerciaux | **Implémenté + Validé (propriétaire)** | 10 gabarits validés par le propriétaire le 2026-11-29 (D-259) et utilisables ; réserve consignée : validation sans avis d'avocat indépendant, revue juridique facultative avant signature avec un client tiers |
 | XVII.29-31 Ordre des lots, rapport, suivi | En cours | Ce tableau + audit ; Lots 2-8 planifiés |
 | CI/CD | **Bloqué** | Compte GitHub verrouillé (facturation) — action propriétaire |
 
 ## Journal des travaux
+
+- 2026-11-29 — Validation juridique des gabarits commerciaux par le propriétaire (D-259) : les 10 gabarits passent du statut Bloqué à Validé (propriétaire) ; réserve « avis d'avocat indépendant non produit » consignée dans le registre et en tête du document. Point restant propriétaire : CI facturation GitHub, sauvegardes hors site.
+- 2026-11-29 — Tarifs validés et déployés :
 
 - 2026-11-29 — Tarifs validés et déployés : grille du propriétaire (÷2) appliquée en production (migration 20270112100000, release 88bed97, sauvegarde sigtb-20261129T054250Z.dump). Restes propriétaire : CI facturation, sauvegardes hors site, validation juridique des gabarits.
 - 2026-11-29 — Decisions proprietaire appliquees (D-258) :
