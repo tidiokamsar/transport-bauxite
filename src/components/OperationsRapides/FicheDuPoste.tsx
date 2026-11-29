@@ -6,6 +6,7 @@ import { jourLocal } from '../../lib/contexteSaisie';
 import { messageLisible } from '../../lib/erreurs';
 import { libelleFiche } from '../../lib/vocabulaire';
 import { MessageErreur } from '../ui/Etats';
+import { AvisLimite } from '../ui/AvisLimite';
 import { SansDonnees } from '../ui/Panneau';
 import { useRoute } from '../ui/routeur';
 import { ETATS_A_SAISIR } from '../MonTravail/espaces';
@@ -105,6 +106,7 @@ export const FicheDuPoste = ({ genre }: { genre: Genre }) => {
                 ))}
               </ul>
             )}
+        <AvisLimite nombre={fiches?.length} limite={50} quoi="fiches" />
         <a href={impression} className={`${BOUTON_RAPIDE}`}><Printer className="h-5 w-5" aria-hidden="true" /> Imprimer la fiche du poste</a>
       </Bloc>
       <p className="text-sm text-texte-3">{d.regle}</p>
