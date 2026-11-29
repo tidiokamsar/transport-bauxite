@@ -7,7 +7,9 @@
  * Regles :
  * - seulement les listes de la doc 22 section 8.2 : referentiels (engins,
  *   chauffeurs, sites, shifts) et, depuis D-210, listes du terrain (fiches
- *   du poste, postes de travail) ; ni montants de factures, ni donnees RH,
+ *   du poste, postes de travail) et, depuis D-241, referentiels des saisies
+ *   terrain (cuves, livraisons a receptionner, depots, articles, pneus,
+ *   positions, ordres de travail) ; ni montants de factures, ni donnees RH,
  *   ni indicateurs ;
  * - rattachees au compte (`auth.uid`) : un compte ne lit jamais la copie
  *   d'un autre ; elles viennent de requetes faites sous sa session (RLS) ;
@@ -20,7 +22,10 @@
  *   les copies ne touche jamais une saisie en attente.
  */
 
-export const VUES_COPIABLES: readonly string[] = ['vehicles', 'drivers', 'sites', 'shifts', 'fiches', 'postes'];
+export const VUES_COPIABLES: readonly string[] = ['vehicles', 'drivers', 'sites', 'shifts', 'fiches', 'postes',
+  // D-241 (lot M8) : referentiels des saisies terrain (cuves, livraisons CBG non receptionnees, depots,
+  // articles, pneus et positions des engins, ordres de travail ouverts) ; aucun montant ni prix.
+  'terrain-cuves', 'terrain-livraisons', 'terrain-depots', 'terrain-articles', 'terrain-pneus', 'terrain-positions', 'terrain-ordres', 'terrain-engins', 'terrain-sites'];
 /** Listes qui dependent d'un contexte (date, site choisi) : copiees et relues pour ce contexte seulement. */
 export const VUES_A_CONTEXTE: readonly string[] = ['fiches'];
 /** Copies gardees au plus par compte et par liste a contexte (les plus recentes) : D-210, revue M-2. */

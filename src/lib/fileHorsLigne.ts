@@ -104,6 +104,14 @@ export const LISTE_BLANCHE_INITIALE: readonly string[] = [
   'inspecter_pneu_detail',
   // D-231 : debut ou fin d'arret declare par un compte.
   'declarer_arret_compte',
+  // D-241 (lot M8) : carburant, magasin par scan et pneus, idempotents par p_cle_client.
+  'receptionner_livraison_cbg_terrain',
+  'saisir_inventaire_carburant_terrain',
+  'transferer_carburant_terrain',
+  'mouvement_stock_terrain',
+  'monter_pneu',
+  'demonter_pneu',
+  'permuter_pneu_terrain',
 ];
 
 export const TAILLE_LOT = 50;

@@ -3,7 +3,7 @@ import { LIBELLE_OBJET, choisirCorrespondance, messageIntrouvable, motifExact, t
 
 // Recherche d'un code lu (D-219) dans le perimetre de l'utilisateur (RLS) :
 // pneus par code SIGTB, numero de serie ou numero saisi ; articles par
-// item_code ; engins par immatriculation exacte (D-233). Le resultat du
+// item_code ou code-barres fabricant (D-241) ; engins par immatriculation exacte (D-233). Le resultat du
 // serveur est verifie ligne a ligne (choisirCorrespondance) : une fiche ne
 // s'ouvre que sur un code identique.
 
@@ -11,7 +11,7 @@ import { LIBELLE_OBJET, choisirCorrespondance, messageIntrouvable, motifExact, t
 export type ResultatRecherche = { id: string; engin?: { registration: string; vehicle_type: string | null } } | { message: string };
 
 interface LignePneu { id: string; code_sigtb: string | null; numero_serie: string | null; tire_number: string | null }
-interface LigneArticle { id: string; item_code: string | null }
+interface LigneArticle { id: string; item_code: string | null; code_barres_fabricant: string | null }
 export interface LigneEngin { id: string; registration: string | null; vehicle_type: string | null }
 
 const COLONNES_ENGIN = 'id, registration, vehicle_type';
@@ -31,11 +31,13 @@ const rechercherPneu = async (code: string): Promise<ResultatRecherche> => {
   return p ? { id: p.id } : { message: messageIntrouvable('pneu', code.trim()) };
 };
 
+// D-241 : un article se trouve aussi par le code-barres de son fabricant, quand il est renseigne.
 const rechercherArticle = async (code: string): Promise<ResultatRecherche> => {
-  const reponses = await Promise.all(variantes(code).map((v) => supabase.from('stock_items').select('id, item_code').eq('item_code', v).limit(5)));
+  const reponses = await Promise.all(['item_code', 'code_barres_fabricant'].flatMap((champ) => variantes(code)
+    .map((v) => supabase.from('stock_items').select('id, item_code, code_barres_fabricant').eq(champ, v).limit(5))));
   const erreur = reponses.find((r) => r.error)?.error;
   if (erreur) return { message: `Recherche impossible : ${erreur.message}` };
-  const a = choisirCorrespondance(reponses.flatMap((r) => (r.data ?? []) as LigneArticle[]), code, ['item_code']);
+  const a = choisirCorrespondance(reponses.flatMap((r) => (r.data ?? []) as LigneArticle[]), code, ['item_code', 'code_barres_fabricant']);
   return a ? { id: a.id } : { message: messageIntrouvable('article', code.trim()) };
 };
 

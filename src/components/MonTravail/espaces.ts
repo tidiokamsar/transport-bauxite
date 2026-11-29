@@ -110,6 +110,9 @@ export const ESPACES: Espace[] = [
       { id: 'reception', libelle: 'Réception CBG', aide: 'Livraison de carburant', vers: routeNouveau('livraisons-cbg'), vue: 'livraisons-cbg', ecriture: 'fuel', compteur: fichesASaisir('livraison_carburant', 'FCL') },
       { id: 'inventaire', libelle: 'Inventaire de cuve', aide: 'Jaugeage (FJC)', vers: nouveauObjet('fuel-stocks', 'inventaire'), vue: 'fuel-stocks', ecriture: 'fuel', compteur: fichesASaisir('inventaire_cuve', 'FJC') },
       { id: 'transfert', libelle: 'Transfert entre cuves', aide: 'Fiche FTC', vers: nouveauObjet('fuel-stocks', 'transfert'), vue: 'fuel-stocks', ecriture: 'fuel', compteur: fichesASaisir('transfert_cuves', 'FTC') },
+      // D-241 : saisie directe sur telephone, sans reseau (file hors ligne).
+      { id: 'terrain', libelle: 'Saisie sur le terrain', aide: 'Réception CBG, inventaire, transfert, même sans réseau', vers: routeListe('terrain-carburant'), vue: 'terrain-carburant', ecriture: 'fuel',
+        sansCompteur: 'Action sans compteur : saisie directe, envoyée dès que le réseau revient.' },
     ],
   },
   {
@@ -120,6 +123,8 @@ export const ESPACES: Espace[] = [
       { id: 'sortie', libelle: 'Sortie de stock', aide: 'Fiche FST', vers: nouveauObjet('stock', 'exit'), vue: 'stock', ecriture: 'stock', compteur: fichesASaisir('sortie_magasin', 'FST') },
       { id: 'reception', libelle: 'Réception', aide: 'Entrée en stock (FRE)', vers: nouveauObjet('stock', 'entry'), vue: 'stock', ecriture: 'stock', compteur: fichesASaisir('entree_magasin', 'FRE') },
       { id: 'inventaire', libelle: 'Inventaire', aide: 'Comptage (FINV)', vers: nouveauObjet('stock', 'inventaire'), vue: 'stock', ecriture: 'stock', compteur: fichesASaisir('inventaire', 'FINV') },
+      { id: 'terrain', libelle: 'Sortie ou entrée par scan', aide: 'Scan de l\'article, même sans réseau (D-241)', vers: routeListe('terrain-magasin'), vue: 'terrain-magasin', ecriture: 'stock',
+        sansCompteur: 'Action sans compteur : saisie directe, envoyée dès que le réseau revient.' },
       { id: 'demande', libelle: 'Demande d\'approvisionnement', aide: 'Fiche FDEM', vers: routeSaisieFiche('purchases'), vue: 'purchases', compteur: fichesASaisir('demande_approvisionnement', 'FDEM') },
     ],
   },
@@ -128,6 +133,8 @@ export const ESPACES: Espace[] = [
     description: 'Scanner un pneu, inspection, déclarer un dommage.',
     tuiles: [
       { id: 'scanner', libelle: 'Scanner un pneu', aide: 'Étiquette QR (D-219)', vue: 'tires', scanner: 'pneu', sansCompteur: SCANNER },
+      { id: 'terrain', libelle: 'Monter, démonter, permuter', aide: 'Après scan du pneu et du camion, même sans réseau (D-241)', vers: routeListe('terrain-pneus'), vue: 'terrain-pneus', ecriture: 'vehicles',
+        sansCompteur: 'Action sans compteur : saisie directe, envoyée dès que le réseau revient.' },
       { id: 'inspection', libelle: 'Inspection (FPN)', aide: 'Saisir la fiche d\'inspection', vers: routeSaisieFiche('tires'), vue: 'tires', ecriture: 'vehicles', compteur: fichesASaisir('intervention_pneumatique', 'FPN') },
       { id: 'dommage', libelle: 'Déclarer un dommage', aide: 'Problème de pneumatique (D-216)', vers: routeNouveau('evenements-terrain'), vue: 'evenements-terrain',
         compteur: { table: 'v_evenements_operationnels', libelle: 'problèmes de pneumatique à qualifier', filtres: [{ op: 'eq', col: 'type', val: 'probleme_pneumatique' }, { op: 'eq', col: 'statut', val: 'a_qualifier' }] } },
