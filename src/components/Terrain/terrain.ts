@@ -10,7 +10,7 @@
 import { lotsPourMouvement, type SuiviArticle } from '../Stock/stock';
 import type { PlanScan } from '../Scan/codesScan';
 
-/** Fonctions de la liste blanche (migration 20270110100000). */
+/** Fonctions de la liste blanche (migration 20270113100000). */
 export const FONCTION_TERRAIN = {
   reception: 'receptionner_livraison_cbg_terrain',
   inventaire: 'saisir_inventaire_carburant_terrain',

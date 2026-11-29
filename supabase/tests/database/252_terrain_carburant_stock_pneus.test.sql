@@ -1,5 +1,5 @@
 -- Tests (D-241) : saisies terrain carburant, magasin par scan et pneus
--- (migration 20270110100000_terrain_carburant_stock_pneus). Inscription a la
+-- (migration 20270113100000_terrain_carburant_stock_pneus). Inscription a la
 -- liste blanche (comptes seulement), signature unique, idempotence par cle
 -- client en appel direct et par la porte, cle reutilisee pour une autre
 -- operation refusee, droits du module verifies par la fonction d'origine,
