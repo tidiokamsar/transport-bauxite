@@ -74,6 +74,13 @@ export interface Espace {
   approbation?: boolean;
   /** Espace propose a ces roles seulement (presentation, jamais un droit). */
   pourRoles?: RoleConnu[];
+  /**
+   * Espace masque a ces roles (presentation) : les espaces de saisie
+   * operationnelle ne sont pas proposes aux profils de direction — ils
+   * consultent par le Tableau de bord et decident dans Mes validations
+   * (decision du proprietaire, 2026-12-03 : « trop d'information »).
+   */
+  horsRoles?: RoleConnu[];
   /** Vue metier du tableau de bord (D-251), proposee aux responsables (droit d'approbation). */
   tableauDeBord: string;
   tuiles: Tuile[];
@@ -173,7 +180,7 @@ const CREANCES: Tuile = {
 
 export const ESPACES: Espace[] = [
   {
-    id: 'production', libelle: 'Production', module: 'trips', tableauDeBord: 'production',
+    id: 'production', horsRoles: ROLES_DIRECTION, libelle: 'Production', module: 'trips', tableauDeBord: 'production',
     description: 'Pointeur : poste du jour, rotations, étapes à confirmer, fiches du poste, relevés et tickets.',
     tuiles: [
       CHARGER,
@@ -192,7 +199,7 @@ export const ESPACES: Espace[] = [
     ],
   },
   {
-    id: 'chef-poste', libelle: 'Chef de poste', module: 'trips', approbation: true, tableauDeBord: 'supervision',
+    id: 'chef-poste', horsRoles: ROLES_DIRECTION, libelle: 'Chef de poste', module: 'trips', approbation: true, tableauDeBord: 'supervision',
     description: 'Superviseur : vue du poste, fiches à contrôler, validations, clôture et consignes.',
     tuiles: [
       AFFECTER,
@@ -210,7 +217,7 @@ export const ESPACES: Espace[] = [
     ],
   },
   {
-    id: 'dispatch', libelle: 'Dispatch', module: 'trips', tableauDeBord: 'dispatch',
+    id: 'dispatch', horsRoles: ROLES_DIRECTION, libelle: 'Dispatch', module: 'trips', tableauDeBord: 'dispatch',
     description: 'Dispatching : affecter les camions du jour, suivre les rotations et les problèmes.',
     tuiles: [
       AFFECTER,
@@ -239,7 +246,7 @@ export const ESPACES: Espace[] = [
     ],
   },
   {
-    id: 'carburant', libelle: 'Carburant', module: 'fuel', tableauDeBord: 'carburant',
+    id: 'carburant', horsRoles: ROLES_DIRECTION, libelle: 'Carburant', module: 'fuel', tableauDeBord: 'carburant',
     description: 'Pompiste : distribution, réception CBG, inventaire de cuve, transfert.',
     tuiles: [
       { id: 'fc', libelle: 'Distribution (FC)', aide: 'Fiches de distribution du jour, numéro déjà rempli', vers: routeListe('saisie-plein'), vue: 'saisie-plein', ecriture: 'fuel', compteur: fichesASaisir('carburant', 'FC') },
@@ -253,7 +260,7 @@ export const ESPACES: Espace[] = [
     ],
   },
   {
-    id: 'magasin', libelle: 'Magasin', module: 'stock', tableauDeBord: 'stocks',
+    id: 'magasin', horsRoles: ROLES_DIRECTION, libelle: 'Magasin', module: 'stock', tableauDeBord: 'stocks',
     description: 'Magasinier : scanner, sortie, réception, inventaire, demande d\'approvisionnement.',
     tuiles: [
       { id: 'scanner', libelle: 'Scanner un article', aide: 'Étiquette QR (D-219)', vue: 'stock', scanner: 'article', sansCompteur: SCANNER },
@@ -266,7 +273,7 @@ export const ESPACES: Espace[] = [
     ],
   },
   {
-    id: 'pneus', libelle: 'Pneus', module: 'vehicles', tableauDeBord: 'pneus',
+    id: 'pneus', horsRoles: ROLES_DIRECTION, libelle: 'Pneus', module: 'vehicles', tableauDeBord: 'pneus',
     description: 'Scanner un pneu, inspection, déclarer un dommage.',
     tuiles: [
       { id: 'scanner', libelle: 'Scanner un pneu', aide: 'Étiquette QR (D-219)', vue: 'tires', scanner: 'pneu', sansCompteur: SCANNER },
@@ -278,7 +285,7 @@ export const ESPACES: Espace[] = [
     ],
   },
   {
-    id: 'maintenance', libelle: 'Maintenance', module: 'maintenance', tableauDeBord: 'maintenance',
+    id: 'maintenance', horsRoles: ROLES_DIRECTION, libelle: 'Maintenance', module: 'maintenance', tableauDeBord: 'maintenance',
     description: 'Immobilisations, interventions Neemba, ordres de travail, remise en service.',
     tuiles: [
       IMMOBILISATIONS,
@@ -351,6 +358,7 @@ export const espacesDisponibles = (d: Droits): Espace[] =>
   ESPACES.filter((e) => d.a(e.module, 'view')
     && (!e.approbation || d.a(e.module, 'approve') || roleParmi(d.role, ROLES_EXPLOITATION))
     && (!e.pourRoles || roleParmi(d.role, e.pourRoles))
+    && (!e.horsRoles || !roleParmi(d.role, e.horsRoles))
     && tuilesVisibles(e, d).length > 0);
 
 /** Adresse de la vue metier du tableau de bord (D-251). */
