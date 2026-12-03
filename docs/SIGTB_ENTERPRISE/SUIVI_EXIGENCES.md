@@ -32,6 +32,9 @@ Statuts : À auditer · À réaliser · En cours · Implémenté · Testé · Va
 
 ## Journal des travaux
 
+- 2026-12-03 — Matrice de roles par metier (D-260) : migration 20270114110000 appliquee en production et recette (retraits hors perimetre, settings reserve admin, chaque role resserre) ; matrice finale documentee dans docs/commercial/MATRICE_ROLES_MODULES.md. Le Tableau de bord et Mon travail suivent les droits (deploiement fd1292f). Note exploitation : la PWA garde l'ancienne version en cache — un rechargement force (Ctrl+Shift+R) ou deux rechargements sont necessaires apres chaque deploiement.
+- 2026-12-03 — Navigation par profil déployée (fd1292f) :
+
 - 2026-12-03 — Navigation par profil déployée (fd1292f) : Ma licence retirée du menu client (éditeur seulement) ; onglets du Tableau de bord filtrés par droits (BAH ne voit plus que Finances ; direction générale réservée director/admin) ; périmètre de BAH strictement contrats et facturation (6 retraits journalisés : trips, fuel, stock, purchases, hr, costs). Audit des 13 comptes : conforme. Restes propriétaire : CI facturation GitHub, sauvegardes hors site.
 - 2026-11-29 — CORRECTIF DE SECURITE
 
