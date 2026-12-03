@@ -32,6 +32,9 @@ Statuts : À auditer · À réaliser · En cours · Implémenté · Testé · Va
 
 ## Journal des travaux
 
+- 2026-12-03 — Diagnostic « MaLicenceView is not defined » et différences de navigation entre postes : le serveur sert af9377a (sain — le bundle contient les chunks MaLicenceView, vérifié) ; l'erreur vient du CACHE PWA des postes qui mélangent des morceaux de 51864f2 (build du 29/11 déployé par la session Codex, qui référençait Ma licence sans charger son composant) et de 88bed97. La navigation groupée « facilitée » EST déployée et visible. Guérison par poste : recharger (bandeau « Nouvelle version disponible » → Mettre à jour), sinon F12 → Application → Service workers → Unregister + Effacer les données du site, puis recharger. Compte de test créé puis supprimé (aucune trace résiduelle).
+- 2026-12-03 — Mon travail épuré pour la direction (retour DG « trop d'information ») :
+
 - 2026-12-03 — Mon travail épuré pour la direction (retour DG « trop d'information ») : espaces de saisie opérationnelle masqués aux rôles director/admin ; DG = Direction, Finance, Parc consultation ; déployé (af9377a). Rappel PWA : rechargement forcé pour voir la nouvelle version.
 - 2026-12-03 — Matrice de roles par metier (D-260) :
 
