@@ -32,6 +32,9 @@ Statuts : À auditer · À réaliser · En cours · Implémenté · Testé · Va
 
 ## Journal des travaux
 
+- 2026-12-03 — Navigation par profil déployée (fd1292f) : Ma licence retirée du menu client (éditeur seulement) ; onglets du Tableau de bord filtrés par droits (BAH ne voit plus que Finances ; direction générale réservée director/admin) ; périmètre de BAH strictement contrats et facturation (6 retraits journalisés : trips, fuel, stock, purchases, hr, costs). Audit des 13 comptes : conforme. Restes propriétaire : CI facturation GitHub, sauvegardes hors site.
+- 2026-11-29 — CORRECTIF DE SECURITE
+
 - 2026-11-29 — CORRECTIF DE SECURITE (production, migration 20270113100000) : `is_admin()` désormais borné à la licence de l'organisation. Constat : lors du test de suspension par le propriétaire, un profil `admin` de l'organisation démonstration continuait de lire les données métier — les politiques de lecture portent `has_module_view(module) OR is_admin()` et `is_admin()` était hors de la porte licence. Après correction, prouvé en production en une session SQL : licence suspendue → is_admin false, hmv trips false, lecture métier = 0 ; réactivation → accès rendu intégralement. Organisations sans licence : comportement historique inchangé. Notes d'exploitation : (a) les mutations de licence exigent le compte éditeur (garde vérifié) ; (b) le déploiement d'une migration doit se faire avec le dépôt COMPLET (migrations + tests) — une première tentative avec migrations seules a enregistré la version sans appliquer la fonction ; (c) recommandé au propriétaire : faire les tests de suspension sur la recette ou sur LIC-DEMO-EXEMPLE seulement.
 - 2026-11-29 — Validation juridique des gabarits commerciaux par le propriétaire (D-259) :
 
