@@ -7,7 +7,7 @@ import {
   CircleDot, Package, ShoppingCart, Banknote, UserCog, Bell, Gauge,
   Cog, FileStack, Brain, MapPinned, Radio, TrendingUp, Radar, MessageSquare, Boxes, Sparkles, Hammer, TabletSmartphone as IconeTerrain,
   Target, Calculator, Activity, AlertTriangle, CalendarDays, Route, Waypoints,
-  ShieldAlert, Briefcase, Timer, ClipboardList, Scale, Wallet, Handshake, Receipt, Building, BadgeCheck, ClipboardCheck, Inbox, Armchair, Clock, Smartphone, Map as IconeCarte, Hourglass, KeyRound, type LucideIcon,
+  ShieldAlert, Briefcase, Timer, ClipboardList, Scale, Wallet, Handshake, Receipt, Building, BadgeCheck, ClipboardCheck, Inbox, Armchair, Clock, Smartphone, Map as IconeCarte, Hourglass, type LucideIcon,
 } from 'lucide-react';
 import { NOM_PRODUIT } from '../Brand/Marque';
 import { ANCIENNES_VUES, libelleDeVue, type Pilier } from '../../routes/catalogue';
@@ -63,7 +63,6 @@ const ICONES: Record<string, LucideIcon> = {
   'terrain-carburant': IconeTerrain,
   'terrain-magasin': IconeTerrain,
   'terrain-pneus': IconeTerrain,
-  'ma-licence': KeyRound,
   'plans-site': IconeCarte,
   delais: Clock,
   'versions-application': Smartphone,
