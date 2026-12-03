@@ -27,15 +27,15 @@ describe('Precache du service worker (T6-02)', () => {
     expect(() => injecterPrecache(modele, "x';alert(1)//", [])).toThrow('invalide');
   });
 
-  it('le modele n\'appelle pas skipWaiting a l\'installation et exclut les donnees', () => {
+  it('le modele appelle skipWaiting a l\'installation (D-261) et exclut les donnees', () => {
     const modele = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
     const install = modele.slice(modele.indexOf("addEventListener('install'"), modele.indexOf("addEventListener('message'"));
-    expect(install).not.toContain('skipWaiting()');
+    expect(install).toContain('self.skipWaiting()');
     expect(modele).toMatch(/rest\|auth\|storage\|functions\|realtime\|pg\|graphql/);
   });
 });
 
-describe('Mise a jour proposee (T6-03)', () => {
+describe('Mise a jour silencieuse (D-261)', () => {
   it('reporte le rechargement pendant un envoi', () => {
     expect(motifReportMiseAJour({ envoye: 0, enEnvoi: false })).toBeNull();
     expect(motifReportMiseAJour({ envoye: 2, enEnvoi: false })).toContain('Envoi de saisies');
