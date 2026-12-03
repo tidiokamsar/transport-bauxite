@@ -6,6 +6,7 @@ import { useSite } from '../../contexts/SiteContext';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { CarteIndicateur } from '../ui/CarteIndicateur';
 import { classesBouton } from '../ui/classesBouton';
+import { useAuth } from '../../contexts/AuthContext';
 import { routeListe } from '../ui/routeur';
 import { useFiltresTdb } from './useFiltresTdb';
 import { FIABILITE } from '../Pilotage/pilotage';
@@ -80,7 +81,28 @@ const CarteKpi = ({ carte, periode }: { carte: Carte; periode: string }) => {
   );
 };
 
+// Acces par profil (decision du proprietaire, 2026-12-03) : un onglet du
+// tableau de bord n'est visible que si le compte a le module associe (au
+// moins un) ou exerce le role correspondant. La direction generale et la
+// supervision sont en plus bornees a leurs roles.
+const ACCES_ONGLET_TDB: Record<RoleTdb, { modules: string[]; roles?: string[] }> = {
+  dg: { modules: [], roles: ['director', 'admin'] },
+  exploitation: { modules: ['trips', 'planning'] },
+  parc: { modules: ['vehicles'] },
+  finances: { modules: ['invoices', 'costs'] },
+  dispatch: { modules: ['trips'] },
+  production: { modules: ['planning', 'trips'] },
+  maintenance: { modules: ['maintenance'] },
+  carburant: { modules: ['fuel'] },
+  pneus: { modules: ['vehicles'] },
+  stocks: { modules: ['stock'] },
+  achats: { modules: ['purchases'] },
+  hse: { modules: ['reports', 'trips'] },
+  supervision: { modules: ['trips'], roles: ['operations_manager', 'admin', 'director'] },
+};
+
 export const TableauParRole = () => {
+  const { hasPermission, profile } = useAuth();
   const { f, changer, aujourdhui } = useFiltresTdb();
   const { sites } = useSite();
   const [lu, setLu] = useState<Lu>({ courants: null, precedents: null, erreur: '', cle: '', echec: false });
@@ -118,7 +140,13 @@ export const TableauParRole = () => {
       .then(({ data, error }) => setEngins(error ? [] : (data ?? []) as { id: string; registration: string }[]));
   }, []);
 
-  const role = ROLES_TDB.find((r) => r.id === f.role) ?? ROLES_TDB[0];
+  const monRole = profile?.role ?? null;
+  const ongletVisible = useCallback((id: RoleTdb) => {
+    const a = ACCES_ONGLET_TDB[id];
+    if (a.roles?.some((r) => r === monRole)) return true;
+    return a.modules.some((m) => hasPermission(m, 'view'));
+  }, [hasPermission, monRole]);
+  const role = ROLES_TDB.find((r) => r.id === f.role && ongletVisible(r.id)) ?? ROLES_TDB.find((r) => ongletVisible(r.id)) ?? ROLES_TDB[0];
   const chargement = lu.cle !== cle;
   const cartes = lu.courants && !lu.echec ? cartesDuRole(f.role, lu.courants, lu.precedents) : [];
   const alertes = lu.courants && !lu.echec ? alertesActionnables(lu.courants, f.role) : [];
@@ -146,7 +174,7 @@ export const TableauParRole = () => {
         {[{ titre: 'Direction et fonctions', metier: false }, { titre: 'Métiers', metier: true }].map((g) => (
           <div key={g.titre} className="flex flex-wrap items-center gap-2">
             <span className="w-full text-xs font-semibold uppercase tracking-wide text-texte-3 sm:w-44">{g.titre}</span>
-            {ROLES_TDB.filter((r) => ROLES_METIERS.has(r.id) === g.metier).map((r) => (
+            {ROLES_TDB.filter((r) => ROLES_METIERS.has(r.id) === g.metier && ongletVisible(r.id)).map((r) => (
               <button key={r.id} type="button" aria-pressed={r.id === f.role} onClick={() => changer({ role: r.id })}
                 className={classesBouton(r.id === f.role ? 'principal' : 'secondaire', 'sm')}>{r.libelle}</button>
             ))}
