@@ -36,9 +36,16 @@ const EXCLUS = /^\/(rest|auth|storage|functions|realtime|pg|graphql|telechargeme
 const DELAI_NAVIGATION_MS = 4000;
 
 self.addEventListener('install', (event) => {
-  // Pas de skipWaiting : la mise a jour est proposee, jamais imposee (T6-03).
-  const fichiers = PRECACHE.length > 0 ? PRECACHE : ['/', '/favicon.svg', '/manifest.webmanifest'];
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(fichiers)));
+  // Mise a jour silencieuse et automatique (D-261, decision du proprietaire
+  // du 2026-12-03, remplaçant T6-03 pour l'application web) : le nouveau
+  // service worker prend le controle des qu'il est installe ; la page se
+  // recharge toute seule (controllerchange, lib/miseAJour). Les saisies du
+  // terrain restent protegees : hors ligne il n'y a pas de detection de mise
+  // a jour, et les saisies en cours persistent dans la file locale.
+  event.waitUntil(self.skipWaiting().then(() => {
+    const fichiers = PRECACHE.length > 0 ? PRECACHE : ['/', '/favicon.svg', '/manifest.webmanifest'];
+    return caches.open(CACHE).then((c) => c.addAll(fichiers));
+  }));
 });
 
 self.addEventListener('message', (event) => {
