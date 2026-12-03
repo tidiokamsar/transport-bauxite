@@ -32,6 +32,9 @@ Statuts : À auditer · À réaliser · En cours · Implémenté · Testé · Va
 
 ## Journal des travaux
 
+- 2026-12-03 — Mon travail épuré pour la direction (retour DG « trop d'information ») : espaces de saisie opérationnelle masqués aux rôles director/admin ; DG = Direction, Finance, Parc consultation ; déployé (af9377a). Rappel PWA : rechargement forcé pour voir la nouvelle version.
+- 2026-12-03 — Matrice de roles par metier (D-260) :
+
 - 2026-12-03 — Matrice de roles par metier (D-260) : migration 20270114110000 appliquee en production et recette (retraits hors perimetre, settings reserve admin, chaque role resserre) ; matrice finale documentee dans docs/commercial/MATRICE_ROLES_MODULES.md. Le Tableau de bord et Mon travail suivent les droits (deploiement fd1292f). Note exploitation : la PWA garde l'ancienne version en cache — un rechargement force (Ctrl+Shift+R) ou deux rechargements sont necessaires apres chaque deploiement.
 - 2026-12-03 — Navigation par profil déployée (fd1292f) :
 
