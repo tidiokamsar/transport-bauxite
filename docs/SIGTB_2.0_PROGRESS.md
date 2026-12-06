@@ -167,3 +167,11 @@ Le deploiement groupe des lots 2 a 9 est autorise par D-129 ; il reste soumis a 
 - Etat : **Developpe et teste** (branche `lot-23/documents-reprise`), non fusionne, non deploye.
 - Migration `20261130090000_documents_reprise.sql` (additive, idempotente) ; test pgTAP 78 reecrit (43 assertions).
 - Serveur seulement ; l'integration des documents dans les modules est le lot suivant.
+
+## 2026-12-06 - Recentrage, lot R0 (coherence et inventaire)
+
+- Mandat : `docs/recentrage/00_MISSION.md` (5 decembre 2026) ; suivi detaille par etape dans `docs/SIGTB_MASTER_EXECUTION_PLAN.md`, section 0.
+- Etat : **Developpe** sur la branche `docs/recentrage-kit` ; non fusionne a la redaction de cette entree ; aucun deploiement (arret obligatoire du mandat).
+- Registre : D-264 a D-275 ; errata des doublons et de 51 statuts perimes. `CLAUDE.md` : etat au 2026-12-06.
+- Migration `20270116090000_r0_is_admin_borne_licence.sql` (additive, idempotente) ; pgTAP 320 (8 assertions) ; `appliquer-migrations.sh` et `controle-ordre-migrations.sh` corriges ; revue independante faite, constats corriges.
+- Rejeu : 201 migrations sur 201 ; pgTAP rouge sur `main` depuis la matrice des roles du 2026-12-03 (D-275), liste dans le plan maitre.
