@@ -31,6 +31,9 @@
       `purchases` ou `stock`), donc ni `v_reste_a_payer` : politiques
       `lecture_paiements` pour `has_module_view('invoices')`, le bon de
       commande borne par `bon_commande_permis` comme sa politique `lecture` ;
+      les factures du loueur restent bornees par la politique RESTRICTIVE
+      `perimetre_site` (D-225, combinee en ET a toute politique permissive) :
+      sans site, elles ne sont lues que par un profil global ;
     - le charge de contrats controle les factures Neemba (chaine J2) mais ne
       lit plus les immobilisations (lecture par `maintenance`), d'ou une
       disponibilite sans donnees dans `mesures_loueur` (`fiabilite_engins`,

@@ -18,7 +18,7 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(16);
+SELECT plan(17);
 
 INSERT INTO public.sites (id, name, type) VALUES
   ('00000000-0000-4000-9000-0000000321a1', 'Site R0 engins A (test)', 'mine'),
@@ -86,7 +86,7 @@ SELECT is((SELECT count(*)::int FROM public.releves_compteur WHERE id = '0000000
           'charge de contrats : voit le releve de l''engin de son site');
 RESET ROLE;
 
--- 11-16. Pieces de paiement (comptable) et immobilisations (charge de contrats).
+-- 11-17. Pieces de paiement (comptable) et immobilisations (charge de contrats).
 SELECT pg_temp.se_connecter(NULL);
 INSERT INTO public.contrats (id, reference, intitule, nature, contrepartie, devise, date_debut, statut) VALUES
   ('00000000-0000-4000-9000-0000000321e1', 'TEST-R0-LOC', 'Location R0 (test)', 'location', 'Loueur', 'USD', '2001-01-01', 'actif');
@@ -111,6 +111,8 @@ SELECT is((SELECT count(*)::int FROM public.factures_fournisseur WHERE id = '000
 RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-0000000321c2');
 SET LOCAL ROLE authenticated;
+SELECT is((SELECT count(*)::int FROM public.factures_fournisseur WHERE id = '00000000-0000-4000-9000-0000000321e2'), 0,
+          'comptable affecte a un site : ne lit pas la facture du loueur (perimetre_site restrictive, D-225)');
 SELECT is((SELECT count(*)::int FROM public.purchase_orders WHERE id = '00000000-0000-4000-9000-0000000321e6'), 1,
           'comptable : lit le bon de commande a payer du depot de son site');
 SELECT is((SELECT count(*)::int FROM public.purchase_orders WHERE id = '00000000-0000-4000-9000-0000000321e7'), 0,
