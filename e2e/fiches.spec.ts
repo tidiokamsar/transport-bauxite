@@ -171,6 +171,7 @@ test.describe('Fiches (socle D-138, moteur generique D-170)', () => {
           { cle: 'rang', libelle: 'N°', type: 'rang' },
           { cle: 'heure', libelle: 'Heure', type: 'heure' },
           { cle: 'engin', libelle: 'Engin', type: 'engin' },
+          { cle: 'compteur', libelle: 'Compteur', type: 'compteur' },
           { cle: 'litres', libelle: 'Litres', type: 'litres' },
           { cle: 'signature', libelle: 'Signature', type: 'signature' },
         ] },
@@ -187,13 +188,15 @@ test.describe('Fiches (socle D-138, moteur generique D-170)', () => {
     await page.getByLabel('Index fin').fill('5180');
     await page.getByLabel('Heure ligne 1').fill('08:00');
     await page.getByLabel('Engin ligne 1').fill('CAT-980L-01');
+    // D-233 : le compteur de l'engin est exige a chaque distribution.
+    await page.getByLabel('Compteur ligne 1').fill('12450');
     await page.getByLabel('Litres ligne 1').fill('180');
     await page.getByLabel('Signature ligne 1').check();
     await page.getByRole('button', { name: 'Enregistrer la saisie' }).click();
     await expect.poll(() => saisies.length).toBe(1);
     expect(saisies[0]).toMatchObject({
       p_fiche_id: 'f3', p_version: 1, p_entete: { index_pompe_debut: '5000', index_pompe_fin: '5180' },
-      p_lignes: [{ rang: 1, engin: 'CAT-980L-01', litres: '180', signature: true }],
+      p_lignes: [{ rang: 1, engin: 'CAT-980L-01', compteur: '12450', litres: '180', signature: true }],
     });
     const ligne = (saisies[0].p_lignes as Record<string, unknown>[])[0];
     expect(String(ligne.heure)).toMatch(/^\d{4}-\d{2}-\d{2}T/);

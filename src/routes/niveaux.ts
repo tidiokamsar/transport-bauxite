@@ -87,7 +87,7 @@ export const SUIVI_ET_CONTROLE: GroupeNiveau[] = [
 /** Niveau 3 « Administration et avancé ». */
 export const ADMINISTRATION_ET_AVANCE: GroupeNiveau[] = [
   { id: 'referentiels', libelle: 'Référentiels', vues: ['suppliers', 'sites', 'shifts', 'infrastructures', 'plans-site', 'appareils'] },
-  { id: 'parametres', libelle: 'Paramètres et licence', vues: ['settings', 'delais', 'versions-application', 'ma-licence'] },
+  { id: 'parametres', libelle: 'Paramètres', vues: ['settings', 'delais', 'versions-application'] },
   { id: 'technique', libelle: 'Suivi technique et historiques', vues: ['operations-journal', 'route-history', 'fleet-intelligence', 'geofencing', 'jumeau-numerique'] },
   { id: 'editeur', libelle: 'Publisher Center', vues: ['editeur-licences', 'editeur-catalogue', 'editeur-support'] },
 ];

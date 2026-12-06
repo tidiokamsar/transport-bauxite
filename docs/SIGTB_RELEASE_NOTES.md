@@ -1,5 +1,14 @@
 # SIGTB : notes de version
 
+## Version non deployee : lot R0 du recentrage (coherence), 2026-12-06
+
+A mettre en ligne par le proprietaire avec `deploy/vps/r0/deployer.sh` (procedure et retour arriere en tete du script). Ce qui change a la mise en ligne :
+- **Interface a jour** : la version servie depuis le 2026-12-03 est une ancienne compilation (index.html du 2026-11-29) ; la mise en ligne publie l'interface de `main`, dont la navigation par niveaux (D-260) et la saisie rapide (D-262), puis verifie octet pour octet ce que sert le site.
+- **Matrice des roles (D-275)** : deja en vigueur en production ; sa version est seulement enregistree (aucun droit modifie par cette etape).
+- **Lecture des pieces de leur domaine pour les roles contrats et finance (D-276)** : le charge de contrats et le comptable revoient les engins de leur site (releves kilometriques, validation des distances, remplissage des engagements) ; le comptable revoit les factures du loueur et les bons de commande a payer ; le charge de contrats revoit les immobilisations pour le controle du loueur. Lecture seule, sans les modules Flotte, Achats ou Maintenance.
+- **Administrateur borne a la licence** (migration `20270116090000`) : deja en vigueur en production (posee hors migration) ; la migration la rend reproductible en recette et au rejeu, sans changement de comportement en production.
+- **Mise hors ligne** : les fichiers de l'interface deja en cache restent servis hors reseau (service worker, `ignoreVary`).
+
 ## Version deployee : seuils des previsions valides (D-245), 2026-11-29
 
 - Les 19 seuils, fenetres, poids et bornes de fiabilite des previsions (D-244) sont valides par le proprietaire a leur valeur proposee ; l'onglet « Seuils et poids » les affiche « confirme ». Validation tracee au journal des parametres ; migration `20270115090000_validation_seuils_previsions`.

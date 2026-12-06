@@ -31,12 +31,14 @@ INSERT INTO public.profiles (id, role, full_name, status) VALUES
   ('00000000-0000-4000-b120-000000000004', 'operations_manager', 'Sans maintenance T120', 'active')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = NULL;
 -- Lecteur complet : maintenance et voyages (postes) ; lecteur sans droit sur les postes.
+-- D-276 (2026-12-06) : le module contrats lit aussi les immobilisations ; le
+-- lecteur sans droit sur les immobilisations (04) n'a donc plus les contrats.
 INSERT INTO public.droits_utilisateur (utilisateur, module, niveau)
 SELECT '00000000-0000-4000-b120-000000000002'::uuid, m, 'lecture' FROM unnest(ARRAY['maintenance', 'trips', 'reports']) m
 UNION ALL
 SELECT '00000000-0000-4000-b120-000000000003'::uuid, m, n FROM (VALUES ('maintenance', 'lecture'), ('trips', 'aucun'), ('planning', 'aucun')) x(m, n)
 UNION ALL
-SELECT '00000000-0000-4000-b120-000000000004'::uuid, m, n FROM (VALUES ('maintenance', 'aucun'), ('trips', 'lecture'), ('contracts', 'lecture')) x(m, n)
+SELECT '00000000-0000-4000-b120-000000000004'::uuid, m, n FROM (VALUES ('maintenance', 'aucun'), ('trips', 'lecture'), ('contracts', 'aucun')) x(m, n)
 ON CONFLICT (utilisateur, module) DO UPDATE SET niveau = EXCLUDED.niveau;
 
 INSERT INTO public.sites (id, name, type) VALUES ('00000000-0000-4000-b120-0000000000a1', 'Mine T120', 'mine');

@@ -25,7 +25,9 @@ INSERT INTO auth.users (id, email) VALUES
 INSERT INTO public.profiles (id, role, full_name, status) VALUES
   ('00000000-0000-4000-9000-000000000010', 'admin', 'Admin D-036', 'active'),
   ('00000000-0000-4000-9000-000000000011', 'driver', 'Chauffeur D-036', 'active'),
-  ('00000000-0000-4000-9000-000000000012', 'accountant', 'Comptable D-036', 'active'),
+  -- D-275 (matrice confirmee le 2026-12-06) : le comptable n'a plus le module
+  -- hr ; le retrait d'un module du role se teste sur le directeur, qui le garde.
+  ('00000000-0000-4000-9000-000000000012', 'director', 'Directeur D-036', 'active'),
   ('00000000-0000-4000-9000-000000000013', 'accountant', 'Inactif D-036', 'inactive')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, full_name = EXCLUDED.full_name, status = EXCLUDED.status;
 
@@ -65,7 +67,7 @@ SELECT is(public.has_module_write('hr'), false, 'l''attribution lecture ne donne
 SELECT is(public.has_module_write('trips'), true, 'le chauffeur ecrit les voyages apres attribution ecriture');
 RESET ROLE;
 
--- Retrait : le comptable perd un module de son role.
+-- Retrait : le directeur perd un module de son role (D-275 : le comptable n'a plus hr).
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000000010');
 SELECT lives_ok(
   $$SELECT public.definir_droit_module('00000000-0000-4000-9000-000000000012', 'hr', 'aucun', 'rotation du poste')$$,
@@ -74,11 +76,12 @@ RESET ROLE;
 
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000000012');
 SET LOCAL ROLE authenticated;
-SELECT is(public.has_module_view('hr'), false, 'le comptable ne lit plus les RH apres retrait');
+SELECT is(public.has_module_view('hr'), false, 'le directeur ne lit plus les RH apres retrait');
 SELECT is((SELECT count(*)::int FROM public.employees), 0,
   'la policy de lecture suit le retrait (employees invisibles)');
 SELECT is(public.has_module_write('invoices'), true,
-  'le comptable garde les autres modules de son role (factures)');
+  'le directeur garde les autres modules de son role (factures)');
+
 RESET ROLE;
 
 -- Retour au reglage du role.

@@ -22,7 +22,9 @@ INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-a300-000000000003', 'admin.d053@exemple.invalid');
 INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
   ('00000000-0000-4000-a300-000000000001', 'logistician', 'Logistique D-053', 'active', NULL),
-  ('00000000-0000-4000-a300-000000000002', 'accountant', 'Comptable D-053', 'active', NULL),
+  -- D-275 (matrice confirmee le 2026-12-06) : le comptable n'a plus les achats ;
+  -- l'approbation des bons revient a la direction (can_approve sur purchases).
+  ('00000000-0000-4000-a300-000000000002', 'director', 'Directeur D-053', 'active', NULL),
   ('00000000-0000-4000-a300-000000000003', 'admin', 'Admin D-053', 'active', NULL)
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id;
 INSERT INTO public.sites (id, name, type) VALUES ('00000000-0000-4000-a300-0000000000a1', 'Site D-053', 'depot');
@@ -33,6 +35,11 @@ INSERT INTO public.suppliers (id, supplier_number, supplier_type, company_name) 
 INSERT INTO public.stock_items (id, item_code, name, unit_of_measure) VALUES
   ('00000000-0000-4000-a300-0000000000e1', 'TEST-ART-D053', 'Filtre D-053', 'piece');
 DELETE FROM public.settings WHERE key = 'achats_validation_separee';
+-- D-275 : le directeur ecrit les stocks par son role ; ce directeur approbateur
+-- est borne a la lecture des stocks (droit individuel D-036) pour garder le
+-- controle « reception : droit d'ecriture des stocks requis ».
+INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
+  ('00000000-0000-4000-a300-000000000002', 'stock', 'lecture');
 
 -- Logistique : brouillon et soumission
 SELECT pg_temp.se_connecter('00000000-0000-4000-a300-000000000001');
@@ -58,7 +65,8 @@ SELECT public.soumettre_bon_commande((SELECT id FROM bc2));
 SELECT throws_ok($$SELECT public.decider_bon_commande((SELECT id FROM bc2), true)$$, '42501', NULL, 'le demandeur n''approuve pas son bon');
 RESET ROLE;
 
--- Comptable : rejet motive, approbation
+-- Direction (approbateur, D-275) : rejet motive, approbation
+
 SELECT pg_temp.se_connecter('00000000-0000-4000-a300-000000000002');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$SELECT public.decider_bon_commande((SELECT id FROM bc2), false)$$, '22023', NULL, 'rejet sans motif refuse');

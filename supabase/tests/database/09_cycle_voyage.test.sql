@@ -68,10 +68,12 @@ RESET ROLE;
 
 SELECT pg_temp.se_connecter('00000000-0000-4000-8800-000000000002');
 SET LOCAL ROLE authenticated;
+-- D-275 (matrice confirmee le 2026-12-06) : le chauffeur n'a plus que le
+-- tableau de bord sur le web ; il ne lit plus les voyages ni leur journal.
 SELECT throws_ok($$SELECT public.avancer_voyage((SELECT id FROM v), 'IN_TRANSIT', now())$$,
-  '42501', NULL, 'un chauffeur (lecture seule) ne fait pas avancer le voyage');
-SELECT is((SELECT count(*)::int FROM public.trip_events WHERE trip_id = (SELECT id FROM v)), 5,
-  'un chauffeur lit le journal du voyage');
+  '42501', NULL, 'un chauffeur (sans ecriture des voyages) ne fait pas avancer le voyage');
+SELECT is((SELECT count(*)::int FROM public.trip_events WHERE trip_id = (SELECT id FROM v)), 0,
+  'D-275 : un chauffeur ne lit plus le journal du voyage');
 RESET ROLE;
 
 SELECT * FROM finish();

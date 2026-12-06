@@ -34,6 +34,14 @@ agents en parallèle, sur l'état de `main` à cette date.
 | 25 | Portails partenaires | [MODULE_25](MODULE_25_portails_partenaires.md) | Extension à déclencheur |
 | 26 | Intelligence opérationnelle et IA | [MODULE_26](MODULE_26_intelligence_operationnelle_ia.md) | Extension à déclencheur |
 
+## Fiches du client (lot R0 du recentrage, 2026-12-06)
+
+Les fiches HSEC 1 à 5, Pesage pont-bascule et Pointage chargement du client
+sont rattachées aux fiches existantes du moteur dans
+[FICHES_CLIENT_HSEC_PESAGE_POINTAGE](FICHES_CLIENT_HSEC_PESAGE_POINTAGE.md)
+(D-266, D-267). Gabarits « à confirmer » tant que les PDF du client ne sont
+pas déposés dans `docs/fiches-client/`.
+
 ## Défauts bloquants relevés par le catalogue et lots de correction
 
 État au 2026-11-17 (`date -u`), `main` 33ab8ef. Dernière release consignée au

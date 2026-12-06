@@ -9,6 +9,50 @@ Documents liés : [matrice de couverture](SIGTB_MODULE_COVERAGE_MATRIX.md) (éta
 
 Ce plan ordonne les lots. Les lots du CDC 2.0 (LOT 00 à 19) restent la nomenclature du suivi ; chaque lot ci-dessous indique le LOT CDC auquel il se rattache.
 
+## 0. Mandat de recentrage du 5 decembre 2026 (lots R0 a R8)
+
+> **Erratum du 2026-12-06 (regle D-070).** Le journal de la section 5 n'a pas ete tenu apres le 2026-11-17 ; le travail du 2026-11-17 au 2026-12-03 est consigne dans `docs/SIGTB_2.0_PROGRESS.md`, le registre des decisions (D-090 a D-262) et `docs/SIGTB_RELEASE_NOTES.md`. A partir du 2026-12-06, l'avancement du mandat de recentrage est tenu ici, apres chaque etape.
+
+Mandat : `docs/recentrage/00_MISSION.md` (remplace le mandat global du 24 novembre et le mandat de simplification du 29 novembre, archives dans `docs/archive/mandats-externes/`, D-272). Ordre : R0 a R8. Arrets obligatoires (section 9 du mandat) : aucun deploiement en production, aucune purge ni premiere saisie reelle, aucune suppression definitive, aucune operation financiere reelle, aucune modification des droits d'un utilisateur reel ; l'agent prepare, le proprietaire declenche.
+
+Point de depart constate (lecture seule) : `main` `dc9c35a` ; production web `71de0c1`, 198 versions de migration enregistrees (max `20270115090000`) ; 200 fichiers de migration dans le depot (199 versions).
+
+| Lot | Contenu | Etat | Preuve |
+|---|---|---|---|
+| R0 | Coherence (decisions, CLAUDE.md, migrations) et inventaire | En cours | Branche `docs/recentrage-kit` |
+| R1 | Disponibilite calculee, dossiers equipement et chauffeur | A faire | |
+| R2 | HSEC 1 et 2 qui bloquent le Dispatch | A faire | |
+| R3 | Journee de shift complete, journee de reference en E2E contre une vraie base | A faire | |
+| R4 | Carburant, tarifs, couts et performance | A faire | |
+| R5 | GPS embarques via connecteur et carte unique | A faire | |
+| R6 | Application Android des agents | A faire | |
+| R7 | Interfaces et design | A faire | |
+| R8 | HSEC 3 a 5 | A faire | |
+
+### Journal du recentrage
+
+| Date (`date -u`) | Lot | Etape | Resultat et preuve |
+|---|---|---|---|
+| 2026-12-06 | R0 | Kit du proprietaire verse au depot | `docs/recentrage/`, `docs/fiches-client/LISEZ-MOI.md` (aucun PDF fourni) ; commit 8502521 |
+| 2026-12-06 | R0 | Registre | D-264 a D-272 (D1 a D9), D-273 et D-274 (renumerotation des doublons D-102 et D-261), D-275 (matrice des roles appliquee sans decision ni enregistrement) ; errata dates des doublons D-037 et D-144 et de 51 statuts perimes (branches verifiees ancetres de `main` et de `71de0c1`) ; mentions « Remplacee par » ajoutees aux statuts, aucune entree reecrite ; commit f3ec1b1 |
+| 2026-12-06 | R0 | CLAUDE.md et mandats externes | Etat connu au 2026-12-06 (Sangaredi, Android 0.6.0 et PWA reserves aux agents, donnees reelles et jeu d'exemple en production, deploiement « toujours demander », GPS embarques, ENTERPRISE gele) ; section 9 : HSE leve pour HSEC 1 et 2, GPS par tablette remplace ; mandats du 24 et du 29 novembre archives ; commit 637c829 |
+| 2026-12-06 | R0 | Version de migration en double `20270113100000` | Constat : `admin_borne_licence` et `terrain_carburant_stock_pneus` ; le script d'application enregistre une version une fois ; production : borne de licence presente (appliquee a la main), recette : absente ; base neuve : fonctions terrain absentes. Correction : migration additive `20270116090000_r0_is_admin_borne_licence.sql` (is_admin a l'identique), pgTAP 320 (7 assertions, aucun test ne couvrait la borne), `appliquer-migrations.sh` applique tous les fichiers d'une version non enregistree, `controle-ordre-migrations.sh` refuse toute nouvelle version en double ; commit 352efae |
+| 2026-12-06 | R0 | Matrice des roles `20270114110000` | Effets en vigueur en production et en recette, version non enregistree : le prochain `appliquer-migrations.sh` s'arreterait (code 3). Script pret, non lance : `deploy/vps/r0/enregistrer-matrice-roles.sh` (apercu par defaut, `CONFIRMER=oui` pour ecrire, controle des 11 effets, controle apres, retour arriere documente). A lancer par le proprietaire avant tout deploiement (D-275) |
+| 2026-12-06 | R0 | Catalogue des fiches | `docs/catalogue/FICHES_CLIENT_HSEC_PESAGE_POINTAGE.md` : HSEC 1 a 5, Pesage, Pointage rattaches aux fiches existantes (FAV, FEV, FACC, FCBG, FR, FP), gabarits « a confirmer » faute de PDF |
+| 2026-12-06 | R0 | Documents contradictoires | Errata dates en tete de `30_TELEMATIQUE_ET_MOBILITE.md`, `SIGTB_GPS_ANDROID_SPEC.md`, `SIGTB_GEOSPATIAL_SPEC.md` (D-264, D-265) |
+| 2026-12-06 | R0 | Branches | `docs/recentrage/R0_BRANCHES_FUSIONNEES.md` : 311 branches distantes fusionnees, proposees a la suppression, rien supprime ; seule non fusionnee : `simplification/saisie-directe` (D-263, garee, R3 ou R4) |
+| 2026-12-06 | R0 | Rejeu et attribution des rouges | Rejeu de la branche : 201 migrations sur 201 ; pgTAP 111 fichiers verts, 27 rouges identiques a ceux de `main` `dc9c35a` (rejeu de reference le meme jour : 200 migrations, 111 verts, memes 27 rouges) ; ils viennent de la matrice des roles `20270114110000` (D-275), aucun test n'ayant ete aligne. Ligne de base des rouges pour R1 a R8 : 02, 08, 09, 10, 13, 14, 18, 20, 25, 27, 32, 36, 38, 39, 42, 47, 48, 51, 52, 53, 54, 56, 71, 103, 112, 142, 244. Aucun droit modifie (arret 5) : question au proprietaire |
+| 2026-12-06 | R0 | Typecheck et unitaires | `main` avait 4 erreurs TypeScript depuis le 2026-12-03 (imports `RoleTdb` et `KeyRound` retires) : corrige (0 erreur, lint 9 avertissements, cliquet vert). Vitest : 1 rouge preexistant (`src/routes/niveaux.test.ts` : « ma-licence », masquee par a95e296 (D-259), restait classee dans la section Parametres) corrige ; 857 verts. Second rejeu apres corrections : 201 migrations, 112 fichiers verts dont le 320 (8 assertions), memes 27 rouges que `main` |
+| 2026-12-06 | R0 | **Interface en ligne perimee** (lecture seule) | Les releases web `fd1292f`, `af9377a` et `71de0c1` (mises en ligne le 2026-12-03, 15:46) portent un `index.html` du 2026-11-29 06:03 qui charge `assets/index-CTtzEnJe.js` : l'interface servie n'a ni la navigation par niveaux (D-260) ni la saisie rapide (D-262), et ses quatre ecrans editeur pointent vers des composants non definis. La base, elle, est a jour. L'ancien controle apres deploiement comparait le premier `index-*.js` alphabetique, pas le point d'entree. Controle fiable ajoute : `deploy/vps/r0/verifier-front.sh` (lecture seule ; constate ECHEC sur la production). Redeploiement prepare, non declenche (arret 1) |
+| 2026-12-06 | R0 | E2E | Suite complete : 256 verts, 2 rouges preexistants (aussi rouges sur `main`) : test FC sans le compteur exige par D-233 (test aligne) ; hors ligne, fichiers precaches non servis quand la reponse porte `Vary: Origin` (service worker : `ignoreVary` pour les fichiers a empreinte). Les deux fichiers E2E repasses : 8 verts |
+| 2026-12-06 | R0 | **Reponses du proprietaire** (question groupee unique de la session) | (1) interface : Claude prepare, le proprietaire lance -> `deploy/vps/r0/deployer.sh` ; (2) matrice des roles confirmee -> D-275 acceptee, 27 tests alignes ; (3) 311 branches fusionnees supprimees (verifiees une a une, noms et SHA dans `docs/recentrage/R0_BRANCHES_SUPPRIMEES.tsv`) ; (4) la session « Transport Bauxite (fork) » s'arrete, la session principale reprend son perimetre (consigne transmise) |
+| 2026-12-06 | R0 | Inventaire par entite | `docs/SIGTB_MODULE_COVERAGE_MATRIX.md` section 6 : 108 entites (69 fonctionne, 31 partiel, 5 manquant, 2 demonstration, 1 doublon), doublons, ecrans et fonctions morts, manques rattaches aux lots R1 a R8, points non verifies ; commit ae3e429 |
+| 2026-12-06 | R0 | Mise en ligne preparee (non lancee) | `deploy/vps/r0/deployer.sh` (compilation avant toute ecriture serveur, sauvegarde verifiee, matrice, migrations et pgTAP avec nombre de fichiers verts = nombre de fichiers, bascule atomique, retour arriere reverifie) ; `verifier-front.sh` compare index.html, sw.js et point d'entree octet pour octet (constat : le site sert les fichiers du serveur sans transformation) ; `appliquer-migrations.sh` : un fichier pgTAP sans assertion est un echec ; revue independante (4 importants, 6 mineurs) puis contre-revue conforme ; commit 5b64363 |
+| 2026-12-06 | R0 | Matrice enregistree en recette | `enregistrer-matrice-roles.sh sigtb-recette-db` : 12 controles a 0 ecart, version `20270114110000` enregistree (06:00 UTC) ; production : apercu seulement, l'enregistrement est l'etape 4 de `deployer.sh` lance par le proprietaire |
+| 2026-12-06 | R0 | Tests alignes sur D-275 | 26 fichiers pgTAP alignes (aucun plan ni aucune assertion retires, aucun test saute) ; revue independante : acteurs coherents avec la matrice, trois droits individuels de contournement signales puis retires (18, 27, 38, 53) ; commit f8fba89 |
+| 2026-12-06 | R0 | **D-276** (defaut revele par l'alignement) | Le charge de contrats et le comptable ne lisaient plus les pieces de leur domaine (engins sous les releves et le remplissage, factures du loueur et bons de commande a payer, immobilisations du controle Neemba) : migration `20270116100000` (lectures seules bornees, `disponibilite_engins` alignee), test 321 ; revue et contre-revue conformes |
+| 2026-12-06 | R0 | Rejeu final de la branche | 202 migrations sur 202 ; 140 fichiers pgTAP verts sur 140, 4 367 assertions (log `rejeu-r0-final4`, apres l'assertion negative du test 321 demandee par la revue de securite) ; E2E 258 verts, 23 sautes, 0 echec (API simulee) ; typecheck 0, lint 9 avertissements (cliquet tenu), ecritures directes 0 ; vitest 857 verts (123 fichiers) |
+
 ## 1. Phase 0 : reprise (réalisée le 2026-11-15)
 
 | Contrôle | Résultat |

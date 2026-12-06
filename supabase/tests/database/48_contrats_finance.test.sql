@@ -63,6 +63,12 @@ INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
   ('00000000-0000-4000-a650-000000000005', 'contract_manager', 'Charge site D-065', 'active', '00000000-0000-4000-a650-000000000a51'),
   ('00000000-0000-4000-a650-000000000006', 'contract_manager', 'Second charge D-065', 'active', NULL)
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id;
+-- D-275 (matrice confirmee le 2026-12-06) : le charge de contrats n'a plus les
+-- achats ; or l'imputation budgetaire d'un bon de commande exige l'ecriture des
+-- achats. Le test porte sur les budgets : l'ecriture des achats est donnee au
+-- charge 01 par droit individuel (D-036).
+INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
+  ('00000000-0000-4000-a650-000000000001', 'purchases', 'ecriture');
 
 INSERT INTO public.contrats (id, reference, intitule, nature, contrepartie, devise, date_debut, date_fin, statut, preavis_jours, renouvellement) VALUES
   ('00000000-0000-4000-a650-0000000000c1', 'TEST-D065-CBG', 'Transport test', 'client', 'Client D-065', 'USD', '2001-01-01',

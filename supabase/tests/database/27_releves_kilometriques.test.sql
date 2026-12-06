@@ -24,6 +24,11 @@ INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
   ('00000000-0000-4000-9900-000000000001', 'contract_manager', 'Saisie releves', 'active', NULL),
   ('00000000-0000-4000-9900-000000000002', 'contract_manager', 'Controle distances', 'active', NULL)
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id;
+-- D-275 (matrice confirmee le 2026-12-06) et D-276 : le charge de contrats
+-- n'a plus le module des engins, mais lit les engins de son perimetre par la
+-- politique lecture_contrats_finance ; il voit donc les releves, sans droit
+-- individuel (le test 112 le verifie aussi pour « Distance a valider »).
+
 INSERT INTO public.sites (id, name, type) VALUES
   ('00000000-0000-4000-9900-0000000000a1', 'Mine km test', 'mine'),
   ('00000000-0000-4000-9900-0000000000a2', 'Depot km test', 'depot');

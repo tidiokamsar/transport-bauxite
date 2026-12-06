@@ -26,7 +26,9 @@ INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-a590-000000000005', 'chauffeur.d059@exemple.invalid');
 INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
   ('00000000-0000-4000-a590-000000000001', 'logistician', 'Logistique D-059', 'active', NULL),
-  ('00000000-0000-4000-a590-000000000002', 'accountant', 'Comptable D-059', 'active', NULL),
+  -- D-275 (matrice confirmee le 2026-12-06) : le comptable n'a plus les achats ;
+  -- suspension et reactivation (approbation des achats) reviennent a la direction.
+  ('00000000-0000-4000-a590-000000000002', 'director', 'Directeur D-059', 'active', NULL),
   ('00000000-0000-4000-a590-000000000003', 'admin', 'Admin D-059', 'active', NULL),
   ('00000000-0000-4000-a590-000000000004', 'maintenance_chief', 'Mecanicien D-059', 'active', NULL),
   ('00000000-0000-4000-a590-000000000005', 'driver', 'Chauffeur D-059', 'active', NULL)
@@ -114,7 +116,8 @@ SELECT pg_temp.se_connecter('00000000-0000-4000-a590-000000000001');
 SELECT throws_ok($$UPDATE public.evaluations_fournisseurs SET note_globale = 1 WHERE id = (SELECT id FROM ev1)$$, '42501', NULL,
   'evaluation non modifiable, meme hors API');
 
--- Comptable : suspension motivee
+-- Direction (approbation des achats, D-275) : suspension motivee
+
 SELECT pg_temp.se_connecter('00000000-0000-4000-a590-000000000002');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$SELECT public.suspendre_fournisseur((SELECT id FROM f2), ' ')$$, '22023', NULL, 'suspension sans motif refusee');

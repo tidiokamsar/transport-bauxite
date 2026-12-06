@@ -32,6 +32,10 @@ INSERT INTO public.factures_fournisseur (id, contrat_id, numero_fournisseur, dat
   ('00000000-0000-4000-a500-0000000000f1', '00000000-0000-4000-a500-0000000000c1', 'D055-F1', '2001-02-01', '2001-01-01', '2001-01-31', 'USD', 1000, 1180, 'conforme'),
   ('00000000-0000-4000-a500-0000000000f2', '00000000-0000-4000-a500-0000000000c1', 'D055-F2', '2001-03-01', '2001-02-01', '2001-02-28', 'USD', 900, NULL, 'saisie');
 DELETE FROM public.settings WHERE key = 'paiements_validation_separee';
+-- D-275 et D-276 : le comptable n'a plus le module contracts ; il lit les
+-- factures du loueur et les bons de commande a payer par les politiques
+-- lecture_paiements (module invoices), sans droit individuel.
+
 
 SELECT pg_temp.se_connecter('00000000-0000-4000-a500-000000000001');
 SET LOCAL ROLE authenticated;

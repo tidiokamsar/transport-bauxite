@@ -1,5 +1,7 @@
 # SIGTB : spécification géospatiale (lots 5, 6 et 7 ; D-156, D-158)
 
+> **Erratum du 2026-12-06 (lot R0, regle D-070).** La source de position continue est desormais le GPS embarque des camions, recu par un connecteur (D-265) ; la reception par tablette (`appareil_envoyer_positions`, politique D-151 point A9) n'est plus la voie prevue. `positions_gps` reste la source unique. Le texte ci-dessous est conserve tel quel.
+
 Lots 6 et 7 (intelligence flotte, trajets, géorepérage, référentiel unique) : sections 10 à 16, D-158.
 
 Statut du lot 5 : développé et testé (pgTAP `81_positions_gps`, 48 assertions), non fusionné, non déployé. Aucune position réelle tant qu'aucune tablette ni aucun boîtier n'est en service (critère de sortie du lot 3). Migration `supabase/migrations/20261203090000_positions_gps.sql`.

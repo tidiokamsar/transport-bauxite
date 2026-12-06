@@ -35,11 +35,13 @@ VALUES ('00000000-0000-4000-9000-0000000000b1', 'TEST-D021-T1', current_date, '0
 INSERT INTO public.employees (id, employee_number, first_name, last_name, position, department, hire_date)
 VALUES ('00000000-0000-4000-9000-0000000000c1', 'TEST-D021-E1', 'Test', 'D021', 'Chauffeur', 'Transport', current_date);
 
--- Chauffeur : lit voyages et matrice, ne lit pas les employes, n'ecrit pas.
+-- Chauffeur : lit la matrice de son role, ne lit ni voyages ni employes, n'ecrit pas.
+-- D-275 (matrice confirmee le 2026-12-06) : le chauffeur n'a plus que le
+-- tableau de bord sur le web (son outil est l'application Android).
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000000001');
 SET LOCAL ROLE authenticated;
-SELECT is((SELECT count(*)::int FROM public.trips WHERE id = '00000000-0000-4000-9000-0000000000b1'), 1,
-  'un chauffeur lit les voyages');
+SELECT is((SELECT count(*)::int FROM public.trips WHERE id = '00000000-0000-4000-9000-0000000000b1'), 0,
+  'D-275 : un chauffeur ne lit plus les voyages');
 SELECT ok((SELECT count(*) FROM public.role_permissions WHERE role = 'driver') > 0,
   'un chauffeur lit la matrice de son role (menus)');
 SELECT is((SELECT count(*)::int FROM public.employees), 0, 'un chauffeur ne lit pas les employes');
@@ -49,11 +51,13 @@ SELECT throws_ok(
 SELECT is((SELECT count(*)::int FROM public.settings), 0, 'un chauffeur ne lit pas les parametres');
 RESET ROLE;
 
--- Comptable : lit les employes, ne cree pas de voyage.
+-- Comptable : ne lit plus les employes, ne cree pas de voyage.
+-- D-275 (matrice confirmee le 2026-12-06) : le comptable garde dashboard,
+-- invoices, costs, reports et trips ; le module hr lui est retire.
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000000002');
 SET LOCAL ROLE authenticated;
-SELECT is((SELECT count(*)::int FROM public.employees WHERE id = '00000000-0000-4000-9000-0000000000c1'), 1,
-  'un comptable lit les employes');
+SELECT is((SELECT count(*)::int FROM public.employees WHERE id = '00000000-0000-4000-9000-0000000000c1'), 0,
+  'D-275 : un comptable ne lit plus les employes');
 SELECT throws_ok(
   $$INSERT INTO public.trips (reference, planned_date) VALUES ('TEST-D021-T3', current_date)$$,
   '42501', NULL, 'un comptable ne cree pas de voyage');

@@ -653,8 +653,11 @@ SELECT pg_temp.se_connecter('00000000-0000-4000-b640-000000000007');
 SET LOCAL ROLE authenticated;
 SELECT is(public.has_module_write('trips'), false, 'delegation expiree : plus en vigueur');
 SELECT is((SELECT statut FROM public.mes_delegations() WHERE id = (SELECT id FROM dlg2)), 'expiree', 'statut expiree affiche');
-SELECT is(public.has_module_view('trips'), (SELECT can_view FROM public.role_permissions WHERE role = 'driver' AND module = 'trips'),
+-- D-275 (matrice confirmee le 2026-12-06) : le chauffeur n'a plus de ligne trips
+-- dans la matrice ; le droit du role vaut alors refus (coalesce a false).
+SELECT is(public.has_module_view('trips'), coalesce((SELECT can_view FROM public.role_permissions WHERE role = 'driver' AND module = 'trips'), false),
   'delegation expiree : la lecture revient au seul droit du role');
+
 RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-b640-000000000005');
 SET LOCAL ROLE authenticated;

@@ -26,9 +26,13 @@ INSERT INTO auth.users (id, email) VALUES
 INSERT INTO public.sites (id, name, type) VALUES
   ('00000000-0000-4000-9700-0000000000a1', 'Mine carburant test', 'mine'),
   ('00000000-0000-4000-9700-0000000000a2', 'Autre site carburant', 'depot');
+-- D-275 (matrice confirmee le 2026-12-06) : le charge de contrats n'ecrit plus
+-- le carburant ; saisie et controle du registre passent au logisticien
+-- (magasin et carburant), qui detient l'ecriture carburant.
 INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
-  ('00000000-0000-4000-9700-000000000001', 'contract_manager', 'Saisie A', 'active', NULL),
-  ('00000000-0000-4000-9700-000000000002', 'contract_manager', 'Controle B', 'active', NULL),
+  ('00000000-0000-4000-9700-000000000001', 'logistician', 'Saisie A', 'active', NULL),
+  ('00000000-0000-4000-9700-000000000002', 'logistician', 'Controle B', 'active', NULL),
+
   ('00000000-0000-4000-9700-000000000003', 'maintenance_chief', 'Chef maintenance', 'active', NULL),
   ('00000000-0000-4000-9700-000000000004', 'admin', 'Admin autre site', 'active', '00000000-0000-4000-9700-0000000000a2')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id;
