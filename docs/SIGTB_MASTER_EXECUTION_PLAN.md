@@ -51,7 +51,7 @@ Point de depart constate (lecture seule) : `main` `dc9c35a` ; production web `71
 | 2026-12-06 | R0 | Matrice enregistree en recette | `enregistrer-matrice-roles.sh sigtb-recette-db` : 12 controles a 0 ecart, version `20270114110000` enregistree (06:00 UTC) ; production : apercu seulement, l'enregistrement est l'etape 4 de `deployer.sh` lance par le proprietaire |
 | 2026-12-06 | R0 | Tests alignes sur D-275 | 26 fichiers pgTAP alignes (aucun plan ni aucune assertion retires, aucun test saute) ; revue independante : acteurs coherents avec la matrice, trois droits individuels de contournement signales puis retires (18, 27, 38, 53) ; commit f8fba89 |
 | 2026-12-06 | R0 | **D-276** (defaut revele par l'alignement) | Le charge de contrats et le comptable ne lisaient plus les pieces de leur domaine (engins sous les releves et le remplissage, factures du loueur et bons de commande a payer, immobilisations du controle Neemba) : migration `20270116100000` (lectures seules bornees, `disponibilite_engins` alignee), test 321 ; revue et contre-revue conformes |
-| 2026-12-06 | R0 | Rejeu final de la branche | 202 migrations sur 202 ; 140 fichiers pgTAP verts sur 140, 4 366 assertions (log `rejeu-r0-final3`) ; typecheck 0, lint 9 avertissements (cliquet tenu), ecritures directes 0 ; vitest 857 verts (123 fichiers) |
+| 2026-12-06 | R0 | Rejeu final de la branche | 202 migrations sur 202 ; 140 fichiers pgTAP verts sur 140, 4 367 assertions (log `rejeu-r0-final4`, apres l'assertion negative du test 321 demandee par la revue de securite) ; E2E 258 verts, 23 sautes, 0 echec (API simulee) ; typecheck 0, lint 9 avertissements (cliquet tenu), ecritures directes 0 ; vitest 857 verts (123 fichiers) |
 
 ## 1. Phase 0 : reprise (réalisée le 2026-11-15)
 
