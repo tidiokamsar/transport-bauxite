@@ -51,16 +51,25 @@ if [ -n "$MAX_APPLIQUEE" ]; then
 fi
 
 APPLIQUEES=0
+# Une version portee par plusieurs fichiers (doublon historique 20270113100000,
+# lot R0) : quand elle n'est pas encore enregistree, tous ses fichiers sont
+# appliques, dans l'ordre du rejeu, et la version est enregistree une fois.
+VERSION_APPLIQUEE_ICI=""
 for chemin in $(ls "$DEPOT"/supabase/migrations/*.sql | sort); do
   f=$(basename "$chemin")
   version=${f%%_*}
   nom=${f#*_}; nom=${nom%.sql}
-  deja=$(psql_admin -tA -c "select 1 from supabase_migrations.schema_migrations where version = '$version'")
-  [ "$deja" = "1" ] && continue
+  if [ "$version" != "$VERSION_APPLIQUEE_ICI" ]; then
+    deja=$(psql_admin -tA -c "select 1 from supabase_migrations.schema_migrations where version = '$version'")
+    [ "$deja" = "1" ] && continue
+  fi
   echo "Application de $f"
   psql_admin -1 -v ON_ERROR_STOP=1 -f "/tmp/sigtb/migrations/$f" >/dev/null
-  psql_admin -v ON_ERROR_STOP=1 -c \
-    "insert into supabase_migrations.schema_migrations (version, name) values ('$version', '$nom')"
+  if [ "$version" != "$VERSION_APPLIQUEE_ICI" ]; then
+    psql_admin -v ON_ERROR_STOP=1 -c \
+      "insert into supabase_migrations.schema_migrations (version, name) values ('$version', '$nom')"
+  fi
+  VERSION_APPLIQUEE_ICI=$version
   APPLIQUEES=$((APPLIQUEES + 1))
 done
 echo "Migrations appliquees : $APPLIQUEES"

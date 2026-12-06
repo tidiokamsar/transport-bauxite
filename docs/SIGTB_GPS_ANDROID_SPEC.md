@@ -1,5 +1,7 @@
 # SIGTB Terrain : application Android (lot 3)
 
+> **Erratum du 2026-12-06 (lot R0, regle D-070).** Le parcours chauffeur (code chauffeur, mode camion, espace chauffeur) est remplace par D-264 : aucun chauffeur n'utilise l'application, qui devient l'outil des agents (lot R6). La collecte continue de position par la tablette est remplacee par D-265 (GPS embarques via connecteur, lot R5). Le texte ci-dessous est conserve tel quel.
+
 Date : 2026-11-22 (`date -u`). Branches `lot-android/sigtb-terrain` (création, base `0906aa4`), puis `lot-android/alignement` (alignement sur la production `dfc929b`, base `f1c1fa6`). Décision : D-153. Références : CDC directeur 3.1 B, 5.2, 6 et 7 ; `docs/SIGTB_ARCHITECTURE_CIBLE.md` 3.2, 4, 7 et 8 ; `docs/SIGTB_API_CONTRACTS.md` ; `docs/SIGTB_DATA_MODEL.md` 3.1 et 3.2 ; D-150 et D-151.
 
 ## 1. Statut

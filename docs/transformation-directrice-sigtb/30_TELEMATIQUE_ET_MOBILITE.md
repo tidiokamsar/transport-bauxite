@@ -1,5 +1,7 @@
 # 30. Telematique et mobilite
 
+> **Erratum du 2026-12-06 (lot R0, regle D-070).** Deux hypotheses de ce document sont remplacees : aucun chauffeur n'utilise l'application (D-264 : tablettes et telephones reserves aux agents, rattaches a un site, jamais a un camion) ; la localisation continue vient des GPS embarques des camions, recus par un connecteur independant du fournisseur (D-265), et non de la tablette. Le texte ci-dessous est conserve tel quel.
+
 Groupe B. Redige le 2026-11-22 (`date -u` : 2026-11-22 23:36 UTC). Sources web consultees le 2026-11-22. Conventions **[PD]** publiquement documente, **[AN]** analyse, comme au document 03.
 
 ## 1. Position de depart : D-190

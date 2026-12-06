@@ -28,5 +28,17 @@ for f in $(printf "%s\n" $AJOUTEES $INDEXEES $NON_SUIVIES | sort -u); do
     STATUT=1
   fi
 done
-[ "$STATUT" -eq 0 ] && echo "Ordre des migrations : conforme (maximum de $REF : $MAX_REF)"
+# Versions en double (lot R0, 2026-12-06) : deploy/vps/appliquer-migrations.sh
+# enregistre une version une seule fois ; deux fichiers de meme version
+# divergent entre le rejeu et une base deja en service. Seul le doublon
+# historique 20270113100000 est tolere (corrige par 20270116090000).
+TOLERES="20270113100000"
+DOUBLONS=$(ls supabase/migrations/ | grep -E '^[0-9]{14}_' | cut -d_ -f1 | sort | uniq -d || true)
+for v in $DOUBLONS; do
+  case " $TOLERES " in
+    *" $v "*) ;;
+    *) echo "::error::version $v portee par plusieurs fichiers de supabase/migrations"; STATUT=1 ;;
+  esac
+done
+[ "$STATUT" -eq 0 ] && echo "Ordre des migrations : conforme (maximum de $REF : $MAX_REF ; aucune version en double hors doublon historique)"
 exit "$STATUT"
