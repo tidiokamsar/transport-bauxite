@@ -43,7 +43,7 @@ jobs:
       - name: Rejeu et tests RLS
         run: bash scripts/rejeu-migrations.sh --tests
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: rapport-rejeu-migrations
@@ -70,7 +70,7 @@ jobs:
       - name: Tests E2E
         run: npm run test:e2e
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: rapport-playwright
