@@ -1352,6 +1352,8 @@ Synthèse : 108 entités ; 69 « fonctionne », 31 « partiel », 5 « manquant 
 
 Réserve sur les tests : l'inventaire a été établi en lecture seule. Les 27 fichiers pgTAP rouges depuis la matrice des rôles (D-275, constat e) n'y comptent pas comme preuve ; 7 entités (Évaluation Neemba, Prévention HSE, Fermeture de site, Site, Référentiels, Société, Réglages) sont « partiel » pour cette seule raison. Leur état sera revu quand l'alignement des tests sur D-275 sera vert au rejeu ; la révision sera consignée ici par un erratum daté.
 
+> **Erratum du 2026-12-06 (règle D-070).** L'alignement des tests sur D-275 est vert au rejeu (202 migrations, 140 fichiers pgTAP, 4 366 assertions, commit f8fba89). Les 7 entités ci-dessus (Évaluation Neemba, Prévention HSE, Fermeture de site, Site, Référentiels, Société, Réglages) passent de « partiel » à « fonctionne » ; la synthèse devient : 76 « fonctionne », 24 « partiel », 5 « manquant », 2 « démonstration », 1 « doublon ». Les lignes du tableau 6.1 gardent leur texte d'origine. L'alignement a révélé un défaut corrigé par D-276 : le chargé de contrats et le comptable ne lisaient plus les engins, les factures du loueur, les bons de commande à payer ni les immobilisations de leur domaine.
+
 
 Methode :
 1. Sources lues dans le worktree `wt-r0` : 201 migrations `supabase/migrations` (derniere definition de chaque fonction, `DROP`, deplacements dynamiques vers `archive_bolt`), 139 fichiers pgTAP `supabase/tests/database`, 525 fichiers `src` hors tests, routes `src/routes/catalogue.ts` et `src/routes/RouteurApp.tsx`, Kotlin `android/app/src/main`, Edge `supabase/functions`, liste blanche `sync_operations_autorisees` (36 fonctions, toutes actives).
