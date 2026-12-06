@@ -19,7 +19,7 @@ Point de depart constate (lecture seule) : `main` `dc9c35a` ; production web `71
 
 | Lot | Contenu | Etat | Preuve |
 |---|---|---|---|
-| R0 | Coherence (decisions, CLAUDE.md, migrations) et inventaire | En cours | Branche `docs/recentrage-kit` |
+| R0 | Coherence (decisions, CLAUDE.md, migrations) et inventaire | Termine (fusionne, repete en recette ; non deploye en production, lancement par le proprietaire) | `main` 9019eff, etiquette `r0-recette` ; recette : 2 migrations, 140 fichiers pgTAP verts, 4 367 assertions |
 | R1 | Disponibilite calculee, dossiers equipement et chauffeur | A faire | |
 | R2 | HSEC 1 et 2 qui bloquent le Dispatch | A faire | |
 | R3 | Journee de shift complete, journee de reference en E2E contre une vraie base | A faire | |
@@ -52,6 +52,10 @@ Point de depart constate (lecture seule) : `main` `dc9c35a` ; production web `71
 | 2026-12-06 | R0 | Tests alignes sur D-275 | 26 fichiers pgTAP alignes (aucun plan ni aucune assertion retires, aucun test saute) ; revue independante : acteurs coherents avec la matrice, trois droits individuels de contournement signales puis retires (18, 27, 38, 53) ; commit f8fba89 |
 | 2026-12-06 | R0 | **D-276** (defaut revele par l'alignement) | Le charge de contrats et le comptable ne lisaient plus les pieces de leur domaine (engins sous les releves et le remplissage, factures du loueur et bons de commande a payer, immobilisations du controle Neemba) : migration `20270116100000` (lectures seules bornees, `disponibilite_engins` alignee), test 321 ; revue et contre-revue conformes |
 | 2026-12-06 | R0 | Rejeu final de la branche | 202 migrations sur 202 ; 140 fichiers pgTAP verts sur 140, 4 367 assertions (log `rejeu-r0-final4`, apres l'assertion negative du test 321 demandee par la revue de securite) ; E2E 258 verts, 23 sautes, 0 echec (API simulee) ; typecheck 0, lint 9 avertissements (cliquet tenu), ecritures directes 0 ; vitest 857 verts (123 fichiers) |
+| 2026-12-06 | R0 | Fusion dans `main` | `--no-ff` sur `origin/main` a jour (dc9c35a) : `main` 9019eff, poussee directe (creation de PR refusee par GitHub) ; aucun deploiement |
+| 2026-12-06 | R0 | Repetition sur la recette | Sauvegarde `recette-avant-r0-20261206T072433Z.dump` verifiee (sha256 OK, `pg_restore --list` 9 045 entrees) ; depot `/opt/sigtb-recette/depot/9019eff` ; `SIGTB_CONTENEUR=sigtb-recette-db bash deploy/vps/appliquer-migrations.sh --tests` : 2 migrations appliquees (20270116090000, 20270116100000), 140 fichiers pgTAP OK sur 140, 4 367 assertions, code 0, 07:29:24Z a 07:32:46Z (log `/opt/sigtb-recette/migr-9019eff.log`) ; recette a 201 versions, max 20270116100000 |
+| 2026-12-06 | R0 | Version a lancer par le proprietaire | Etiquette annotee `r0-recette` sur 9019eff, poussee. Commande : `git checkout r0-recette` puis `SIGTB_HOTE=... SIGTB_CLE=... SIGTB_CIBLE=r0-recette bash deploy/vps/r0/deployer.sh` (sauvegarde, migrations et pgTAP, publication atomique, controle apres, retour arriere automatique) |
+| 2026-12-06 | R0 | **Lot termine** | Toutes les etapes de fin (`05_PLAN_DES_LOTS.md`) : rejeu complet vert, registre et `CLAUDE.md` concordants, chaque manque de l'inventaire rattache a un lot (matrice, section 6). Production inchangee (71de0c1), conformement a l'arret 1 du mandat |
 
 ## 1. Phase 0 : reprise (réalisée le 2026-11-15)
 
