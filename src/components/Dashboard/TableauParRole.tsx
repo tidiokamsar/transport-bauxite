@@ -12,7 +12,7 @@ import { useFiltresTdb } from './useFiltresTdb';
 import { FIABILITE } from '../Pilotage/pilotage';
 import {
   alertesActionnables, cartesDuRole, dureeJours, heureCalcul, periodePrecedente,
-  periodeRaccourci, RACCOURCIS, ROLES_METIERS, ROLES_TDB, roleUtiliseMetiers, texteValeur, type Carte, type IndicateurTdb,
+  periodeRaccourci, RACCOURCIS, ROLES_METIERS, ROLES_TDB, roleUtiliseMetiers, texteValeur, type Carte, type IndicateurTdb, type RoleTdb,
 } from './tableauRole';
 
 // Tableaux de bord par role (D-223 proposee) : Direction generale,
