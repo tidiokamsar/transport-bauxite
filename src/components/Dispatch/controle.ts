@@ -182,7 +182,7 @@ export const LIBELLES_CONTROLE: Record<string, string> = {
 
 /** Detail lisible des controles D-277 ; les autres gardent le detail du serveur. */
 export const DETAILS_CONTROLE: Record<string, string> = {
-  hse_bloquant: 'Aucun défaut bloquant ouvert du contrôle avant départ ni, si le réglage l’exige, de défaut critique sur un pneu monté, pour le camion et l’engin de chargement.',
+  hse_bloquant: 'Aucun défaut bloquant ouvert du contrôle avant départ ni, si le réglage l’exige, de défaut critique sur un pneu monté, pour le camion et l’engin de chargement. Pour un voyage passé saisi après coup : signalé sans bloquer, le départ est jugé à son heure.',
   etat_connu: 'Non bloquant : statut du camion renseigné et au plus une rotation physique ouverte ; plusieurs rotations ouvertes signalent une rotation à clore ou à annuler. Seul un statut absent fait refuser l’affectation par le serveur.',
   arret_ouvert: 'Un arrêt déclaré est ouvert pour ce camion : le clore avant de l’engager.',
 };

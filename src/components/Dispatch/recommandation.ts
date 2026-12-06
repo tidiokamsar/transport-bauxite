@@ -81,13 +81,18 @@ export const enginNonAffectable = (etat: string | null | undefined) => etat === 
 
 /**
  * Camion dont l'affectation est refusee par le serveur (D-277 apres revue) :
- * immobilise, bloque HSE, indisponible, ou inconnu faute de statut. Un camion
- * inconnu pour rotations multiples n'est pas refuse : il est seulement ecarte
- * de la recommandation.
+ * immobilise ou indisponible toujours ; bloque HSE ou inconnu faute de statut
+ * seulement pour un voyage du jour ou a venir (un voyage passe saisi apres
+ * coup n'est pas juge sur l'etat courant). Un camion inconnu pour rotations
+ * multiples n'est pas refuse : il est seulement ecarte de la recommandation.
  */
-export const camionRefuseParServeur = (e: EtatCalcule | undefined): boolean =>
-  Boolean(e && (e.etat === 'immobilise' || e.etat === 'bloque_hse' || e.etat === 'indisponible'
-    || (e.etat === 'inconnu' && e.motif === 'statut_absent')));
+export const camionRefuseParServeur = (e: EtatCalcule | undefined, voyagePasse = false): boolean =>
+  Boolean(e && (e.etat === 'immobilise' || e.etat === 'indisponible'
+    || (!voyagePasse && (e.etat === 'bloque_hse' || (e.etat === 'inconnu' && e.motif === 'statut_absent')))));
+
+/** Engin de chargement refuse par le serveur : immobilise toujours, bloque HSE pour un voyage du jour ou a venir. */
+export const enginRefuseParServeur = (e: EtatCalcule | undefined, voyagePasse = false): boolean =>
+  Boolean(e && (e.etat === 'immobilise' || (!voyagePasse && e.etat === 'bloque_hse')));
 
 /** Confiance : 4 criteres de qualite des donnees, chacun nomme s'il manque. */
 export const evaluerConfiance = (q: { chauffeurConnu: boolean; cycleConnu: boolean; capaciteConnue: boolean; habilitationsLues: boolean }) => {

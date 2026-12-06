@@ -451,7 +451,8 @@ export const DispatchView = () => {
       <FenetreDecision key={voyages === null ? 'lecture' : 'lu'} mode={mode} voyageId={route.id} reference={v?.reference ?? 'Voyage'}
         recommandation={r} raison={raison} camions={camionsSite} chauffeurs={chauffeursDispo} engins={enginsSite}
         version={versions.get(route.id) ?? 0} versRetour={adresseOnglet(dernierOnglet.current)}
-        chargement={voyages === null} interdit={interdit} onDecide={charger} etats={etats} />
+        chargement={voyages === null} interdit={interdit} onDecide={charger} etats={etats}
+        voyagePasse={Boolean(v && v.planned_date < aujourdhui())} />
     );
   }
 
@@ -612,7 +613,8 @@ export const DispatchView = () => {
               </ul>
             </Panneau>
           )}
-          {pret && <EtatsCamionsDispatch camions={camionsDuSite} etats={etats} immobilises={immobilises} erreur={erreurEtats} heure={heure} />}
+          {pret && <EtatsCamionsDispatch camions={camionsDuSite} etats={etats} immobilises={immobilises} erreur={erreurEtats} heure={heure}
+            datePassee={date < aujourdhui()} />}
           <Provenance source="voyages du shift, flotte, immobilisations, état opérationnel calculé (v_etats_flotte, D-277), habilitations et chauffeurs ; recommandation par règles fixes (camion le moins chargé, chauffeur habituel sur 14 jours, file de chargement la plus courte) ; décisions historisées" heure={heure} />
           {site && <SimulationScenarios date={date} site={site} shift={shift} shifts={shifts} nomSite={nomSite} camionsDisponibles={camionsSite.length} />}
         </>

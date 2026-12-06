@@ -10,16 +10,18 @@ import { camionRefuseParServeur, etatNonAffectable, type Engin } from './recomma
 // part, et raison d'exclusion de la recommandation. Lecture seule ; le
 // serveur refuse de toute facon l'affectation d'un camion bloque.
 
-const raisonExclusion = (c: Engin, e: EtatCalcule | undefined, immobilises: Set<string>): string | null => {
+const statutFlotte = (s: string | null | undefined) => (s ? LIBELLES_STATUT_FLOTTE[s] ?? s : 'non renseigné');
+
+const raisonExclusion = (c: Engin, e: EtatCalcule | undefined, immobilises: Set<string>, datePassee: boolean): string | null => {
   if (etatNonAffectable(e?.etat)) {
-    return `exclu : ${libelleEtatOperationnel(e?.etat)}${camionRefuseParServeur(e) ? '' : ' (affectation non refusée par le serveur)'}`;
+    return `exclu : ${libelleEtatOperationnel(e?.etat)}${camionRefuseParServeur(e, datePassee) ? '' : ' (affectation non refusée par le serveur)'}`;
   }
   if (immobilises.has(c.id)) return 'exclu : immobilisation ouverte';
-  if (c.status !== 'active') return `exclu : statut de flotte « ${LIBELLES_STATUT_FLOTTE[c.status] ?? c.status} »`;
+  if (c.status !== 'active') return `exclu : statut de flotte « ${statutFlotte(c.status)} »`;
   return null;
 };
 
-export const EtatsCamionsDispatch = ({ camions, etats, immobilises, erreur, heure }: {
+export const EtatsCamionsDispatch = ({ camions, etats, immobilises, erreur, heure, datePassee = false }: {
   /** Camions du site de chargement (ou sans site), hors vendus. */
   camions: Engin[];
   /** Etat calcule par camion ; undefined = non lu. */
@@ -27,6 +29,8 @@ export const EtatsCamionsDispatch = ({ camions, etats, immobilises, erreur, heur
   immobilises: Set<string>;
   erreur: string;
   heure: Date | null;
+  /** Date du Dispatch passee : blocage HSE et statut absent ne sont pas refuses par le serveur (D-277). */
+  datePassee?: boolean;
 }) => (
   <Panneau titre={`État opérationnel des camions du site (${camions.length})`}>
     {erreur && <MessageErreur className="mb-3">{erreur}</MessageErreur>}
@@ -44,12 +48,12 @@ export const EtatsCamionsDispatch = ({ camions, etats, immobilises, erreur, heur
           <tbody>
             {camions.map((c) => {
               const e = etats?.get(c.id);
-              const exclusion = raisonExclusion(c, e, immobilises);
+              const exclusion = raisonExclusion(c, e, immobilises, datePassee);
               return (
                 <tr key={c.id} className={`${LIGNE_TABLEAU} align-top`}>
                   <td className={`${CELLULE} font-semibold text-texte`}>{c.registration}</td>
                   <td className={CELLULE}>{etats ? <EtatOperationnelDetaille etat={e?.etat} depuis={e?.depuis} motif={e?.motif} /> : <span className="text-texte-3">non lu</span>}</td>
-                  <td className={`${CELLULE} text-texte-2`}>{LIBELLES_STATUT_FLOTTE[c.status] ?? c.status}</td>
+                  <td className={`${CELLULE} text-texte-2`}>{statutFlotte(c.status)}</td>
                   <td className={CELLULE}>{exclusion ? <Puce teinte="rouge">{exclusion}</Puce> : <Puce teinte="vert">proposable</Puce>}</td>
                 </tr>
               );

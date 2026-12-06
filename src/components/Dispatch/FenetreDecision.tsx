@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { PageAction } from '../ui/PageAction';
-import { camionRefuseParServeur, enginNonAffectable, etatNonAffectable, instantane, type Chauffeur, type Engin, type Recommandation } from './recommandation';
+import { camionRefuseParServeur, enginNonAffectable, enginRefuseParServeur, etatNonAffectable, instantane, type Chauffeur, type Engin, type Recommandation } from './recommandation';
 import { detailControle, libelleControle, messageErreur } from './controle';
 import { libelleEtatOperationnel, type EtatCalcule } from '../Carte/carte';
 import { EtatOperationnelDetaille } from '../Carte/EtatOperationnel';
@@ -22,8 +22,9 @@ const CONFIANCE = { elevee: 'élevée', moyenne: 'moyenne', faible: 'faible' } a
 // fichier conserve (references documentaires). Lot R1 (D-277) : etat
 // operationnel calcule de chaque camion et engin propose ; un camion
 // immobilise, bloque HSE, indisponible ou sans statut, un engin immobilise
-// ou bloque HSE, n'est pas selectionnable (le serveur le refuse) ; un camion
-// inconnu pour rotations multiples reste selectionnable, marque non recommande.
+// ou bloque HSE, n'est pas selectionnable (le serveur le refuse ; blocage HSE
+// et statut absent seulement pour un voyage du jour ou a venir) ; un camion
+// ecarte sans refus serveur reste selectionnable, marque non recommande.
 
 type Controle = {
   code: string;
@@ -57,6 +58,7 @@ export const FenetreDecision = ({
   interdit,
   onDecide,
   etats,
+  voyagePasse = false,
 }: {
   mode: ModeDecision;
   voyageId: string;
@@ -78,6 +80,8 @@ export const FenetreDecision = ({
   onDecide: () => void;
   /** Etat calcule par engin (v_etats_flotte) ; undefined = non lu. */
   etats?: Map<string, EtatCalcule>;
+  /** Voyage dont la date prevue est passee : le serveur ne le juge pas sur l'etat courant (D-277). */
+  voyagePasse?: boolean;
 }) => {
   const [camion, setCamion] = useState(recommandation?.camion?.id ?? '');
   const [chauffeur, setChauffeur] = useState(recommandation?.chauffeur?.id ?? '');
@@ -217,7 +221,7 @@ export const FenetreDecision = ({
                 <span className="mb-1 block font-medium text-texte-2">Camion</span>
                 <select value={camion} onChange={(e) => setCamion(e.target.value)} className={CHAMP_FENETRE}>
                   <option value="">Choisir</option>
-                  {camions.map((c) => option(c, camionRefuseParServeur, etatNonAffectable))}
+                  {camions.map((c) => option(c, (x) => camionRefuseParServeur(x, voyagePasse), etatNonAffectable))}
                 </select>
               </label>
               {camion && etats && (
@@ -237,7 +241,7 @@ export const FenetreDecision = ({
                 <span className="mb-1 block font-medium text-texte-2">Chargeuse ou pelle</span>
                 <select value={engin} onChange={(e) => setEngin(e.target.value)} className={CHAMP_FENETRE}>
                   <option value="">Aucune</option>
-                  {engins.map((c) => option(c, (x) => enginNonAffectable(x?.etat), enginNonAffectable))}
+                  {engins.map((c) => option(c, (x) => enginRefuseParServeur(x, voyagePasse), enginNonAffectable))}
                 </select>
               </label>
             </>

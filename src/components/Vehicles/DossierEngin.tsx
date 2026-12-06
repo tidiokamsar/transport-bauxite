@@ -37,8 +37,8 @@ const jour = (d: string | null) => (d ? new Date(d.length === 10 ? `${d}T00:00:0
 
 /** Ce que fait l'utilisateur quand l'etat calcule bloque (messages des gardes D-277). */
 const QUE_FAIRE: Record<string, string> = {
-  bloque_hse: 'Affectation et départ refusés par le serveur : lever le défaut bloquant (section « Défauts ouverts ») ou remettre le pneu en service.',
-  statut_absent: 'Affectation refusée par le serveur : renseigner le statut de flotte du camion.',
+  bloque_hse: 'Affectation (voyage du jour ou à venir) et départ refusés par le serveur : lever le défaut bloquant (section « Défauts ouverts ») ou remettre le pneu en service.',
+  statut_absent: 'Affectation refusée par le serveur (voyage du jour ou à venir) : renseigner le statut de flotte du camion.',
   rotations_multiples: 'Plusieurs rotations ouvertes : clore ou annuler celle qui est restée ouverte. L’affectation n’est pas refusée par le serveur, mais le Dispatch ne recommande pas ce camion.',
   en_attente: 'Un arrêt déclaré est ouvert : le clore avant d’engager l’engin.',
 };

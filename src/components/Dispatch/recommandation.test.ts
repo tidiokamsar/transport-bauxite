@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { camionRefuseParServeur, raisonReaffectation, recommander, voyagesAPreparer, type Chauffeur, type Engin, type VoyageShift } from './recommandation';
+import { camionRefuseParServeur, enginRefuseParServeur, raisonReaffectation, recommander, voyagesAPreparer, type Chauffeur, type Engin, type VoyageShift } from './recommandation';
 
 const DATE = '2026-11-10';
 const MINE = 'mine';
@@ -122,5 +122,15 @@ describe('refus serveur distinct de l’exclusion de la recommandation (D-277 ap
     for (const e of [x('en_rotation', 'rotation'), x('en_attente', 'arret'), x('disponible'), x(null), undefined]) {
       expect(camionRefuseParServeur(e)).toBe(false);
     }
+  });
+  it('voyage passe saisi apres coup : blocage HSE et statut absent non refuses, immobilise et indisponible toujours', () => {
+    expect(camionRefuseParServeur(x('bloque_hse', 'defaut_bloquant'), true)).toBe(false);
+    expect(camionRefuseParServeur(x('inconnu', 'statut_absent'), true)).toBe(false);
+    expect(camionRefuseParServeur(x('immobilise', 'immobilisation'), true)).toBe(true);
+    expect(camionRefuseParServeur(x('indisponible', 'statut_flotte'), true)).toBe(true);
+    expect(enginRefuseParServeur(x('bloque_hse', 'pneu_critique'))).toBe(true);
+    expect(enginRefuseParServeur(x('bloque_hse', 'pneu_critique'), true)).toBe(false);
+    expect(enginRefuseParServeur(x('immobilise', 'immobilisation'), true)).toBe(true);
+    expect(enginRefuseParServeur(x('inconnu', 'rotations_multiples'))).toBe(false);
   });
 });

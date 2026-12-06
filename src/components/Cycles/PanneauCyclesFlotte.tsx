@@ -46,22 +46,22 @@ export const PanneauCyclesFlotte = ({ siteId }: { siteId: string | null }) => {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
         <div className="rounded-xl border border-bordure p-3">
           <p className="text-xs text-texte-3">Camions en mouvement</p>
-          <p className="text-xl font-black">{etats === null ? '—' : gpsVisible ? compte((x) => x.deplacement === 'mouvement') : 'masqué'}</p>
+          <p className="text-xl font-black">{etats === null ? 'non lu' : gpsVisible ? compte((x) => x.deplacement === 'mouvement') : 'masqué'}</p>
           <p className="text-[11px] text-texte-3">positions qualifiées{gpsVisible ? '' : ' (D-151)'}</p>
         </div>
         <div className="rounded-xl border border-bordure p-3">
           <p className="text-xs text-texte-3">Immobilisés ou indisponibles</p>
-          <p className="text-xl font-black">{etats === null ? '—' : compte((x) => x.etat_operationnel === 'immobilise' || x.etat_operationnel === 'indisponible')}</p>
+          <p className="text-xl font-black">{etats === null ? 'non lu' : compte((x) => x.etat_operationnel === 'immobilise' || x.etat_operationnel === 'indisponible')}</p>
           <p className="text-[11px] text-texte-3">immobilisation ouverte, statut de flotte non actif</p>
         </div>
         <div className="rounded-xl border border-bordure p-3">
           <p className="text-xs text-texte-3">Bloqués HSE</p>
-          <p className="text-xl font-black">{etats === null ? '—' : compte((x) => x.etat_operationnel === 'bloque_hse')}</p>
+          <p className="text-xl font-black">{etats === null ? 'non lu' : compte((x) => x.etat_operationnel === 'bloque_hse')}</p>
           <p className="text-[11px] text-texte-3">défaut bloquant ouvert ou pneu critique</p>
         </div>
         <div className="rounded-xl border border-bordure p-3">
           <p className="text-xs text-texte-3">Disponibles</p>
-          <p className="text-xl font-black">{etats === null ? '—' : compte((x) => x.etat_operationnel === 'disponible')}</p>
+          <p className="text-xl font-black">{etats === null ? 'non lu' : compte((x) => x.etat_operationnel === 'disponible')}</p>
           <p className="text-[11px] text-texte-3">ni blocage, ni rotation, ni poste, ni voyage affecté</p>
         </div>
         {INDICATEURS.map((code) => {
