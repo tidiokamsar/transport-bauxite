@@ -12,12 +12,14 @@ import { TareEngin } from './TareEngin';
 import { ChargeCibleEngin } from './ChargeCibleEngin';
 import { ImprimerFicheEngin } from './ImprimerFicheEngin';
 import { DefautsOuverts, RelevesCamion } from './DefautsVehicule';
+import { DossierEngin, EtatOperationnelEngin } from './DossierEngin';
 import { RemisesServiceListe } from '../Maintenance/RemiseService';
 import { CAUSES, STATUTS_IMMOBILISATION, libelleImputation } from '../Maintenance/immobilisations';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
 import { routeAction, routeDetail, routeModifier } from '../ui/routeur';
 import { routeEtiquettesEngins } from '../Scan/codesScan';
+import { LIBELLES_STATUT_FLOTTE } from '../Carte/carte';
 import type { Vehicle } from '../../types/vehicle';
 import { TexteErreur } from '../ui/Etats';
 import { BoutonsSaisieRapide } from '../OperationsRapides/BoutonsSaisieRapide';
@@ -30,7 +32,9 @@ import {
 // en fenetre) : informations et synthese consolidee, relations (voyages,
 // immobilisations, pleins, controles, documents), historique (journal de la
 // flotte et immobilisations), actions selon droits et statut. Un bloc hors
-// des droits de l'utilisateur reste « non visible », jamais vide.
+// des droits de l'utilisateur reste « non visible », jamais vide. Lot R1
+// (D-277) : etat operationnel calcule en tete, distinct du statut
+// administratif, puis dossier de l'engin (DossierEngin).
 
 interface Synthese {
   immobilisations: number | null; heures_immobilisation: number | null; immobilisation_ouverte_depuis: string | null;
@@ -127,6 +131,7 @@ export const DetailVehicule = ({ id }: { id: string }) => {
       onglets={!v ? [] : [
         { id: 'informations', libelle: 'Informations', contenu: (
           <div className="space-y-4">
+            <EtatOperationnelEngin vehicleId={id} statutFlotte={v.status ?? null} />
             {/* Lot S3 (D-262 proposee) : saisies rapides de ce camion (camion repris dans chaque saisie). */}
             {!reforme && <BoutonsSaisieRapide camion={id} titre="Saisies rapides pour cet engin" />}
             <Informations groupes={[
@@ -137,7 +142,7 @@ export const DetailVehicule = ({ id }: { id: string }) => {
                 ['Transporteur', v.transporteur], ['Contrat', v.contrat_id ? v.contrat_reference ?? 'Rattaché (non visible)' : null]] },
               { titre: 'Échéances', champs: [['Assurance', v.insurance_expiry ? <>{date(v.insurance_expiry)} <Puce teinte={etatEcheance(v.insurance_expiry, aujourdhui).teinte}>{etatEcheance(v.insurance_expiry, aujourdhui).texte}</Puce></> : null],
                 ['Visite technique', v.technical_inspection_expiry ? <>{date(v.technical_inspection_expiry)} <Puce teinte={etatEcheance(v.technical_inspection_expiry, aujourdhui).teinte}>{etatEcheance(v.technical_inspection_expiry, aujourdhui).texte}</Puce></> : null]] },
-              { titre: 'Statut administratif', champs: [['Statut opérationnel', st?.libelle], ['Décision', v.statut_admin], ['Depuis', v.statut_admin_depuis ? date(v.statut_admin_depuis) : null], ['Motif', v.statut_admin_motif]] },
+              { titre: 'Statut administratif', champs: [['Statut du registre', st?.libelle], ['Statut de flotte', v.status ? LIBELLES_STATUT_FLOTTE[v.status] ?? v.status : null], ['Décision', v.statut_admin], ['Depuis', v.statut_admin_depuis ? date(v.statut_admin_depuis) : null], ['Motif', v.statut_admin_motif]] },
             ]} />
             <section aria-label="Synthèse de l'engin" className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
               <h2 className="mb-3 font-bold text-texte">Synthèse consolidée</h2>
@@ -159,6 +164,7 @@ export const DetailVehicule = ({ id }: { id: string }) => {
             {/* D-232 : défauts ouverts du contrôle avant départ et relèves de passation. */}
             <DefautsOuverts vehicleId={id} />
             <RelevesCamion vehicleId={id} />
+            <DossierEngin vehicleId={id} immatriculation={v.registration ?? null} reforme={reforme} />
           </div>
         ) },
         { id: 'tare', libelle: 'Tare de référence', contenu: <TareEngin vehicleId={id} peutEcrire={peutEcrire} /> },

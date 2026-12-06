@@ -12,9 +12,12 @@ import { arianeModule } from '../ui/pages';
 import { avecContexte, contexteDepuisRequete, correspondRessources, dateDuContexte } from '../Operations/journal';
 import { BandeauContexte } from '../Operations/BandeauContexte';
 import {
-  A_AFFECTER, TYPES_ENGIN, camionDisponible, chauffeurDisponible, instantane, raisonReaffectation, recommander,
+  A_AFFECTER, TYPES_CAMION, TYPES_ENGIN, camionDisponible, chauffeurDisponible, instantane, raisonReaffectation, recommander,
   type Chauffeur, type Engin, type Recommandation,
 } from './recommandation';
+import { libelleEtatOperationnel, libelleMotifEtat, type EtatCalcule } from '../Carte/carte';
+import { EtatOperationnelDetaille } from '../Carte/EtatOperationnel';
+import { EtatsCamionsDispatch } from './EtatsCamionsDispatch';
 import { COLONNES_VOYAGE, type Voyage } from '../Trips/types';
 import { messageErreur, shiftHoraire, type VueVoyages } from './controle';
 import { FenetreDecision, type ModeDecision } from './FenetreDecision';
@@ -40,7 +43,9 @@ import { TexteErreur } from '../ui/Etats';
 // modifie ou refuse ; chaque decision passe par affecter_voyage (controle de
 // version) puis decider_affectation, et est historisee. Le filtre date, site
 // et shift n'est jamais un shift actif : l'etat de l'instance (postes) est
-// affiche dans l'onglet Shift.
+// affiche dans l'onglet Shift. Lot R1 (D-277) : etat operationnel calcule de
+// chaque camion (v_etats_flotte) affiche ; un camion immobilise, bloque HSE,
+// inconnu ou indisponible n'est jamais recommande.
 
 const aujourdhui = () => {
   const d = new Date();
@@ -81,6 +86,8 @@ export const DispatchView = () => {
   const [nonHabilites, setNonHabilites] = useState<Map<string, string> | undefined>(undefined);
   const [engagesAilleurs, setEngagesAilleurs] = useState<Map<string, string>>(new Map());
   const [cycleMin, setCycleMin] = useState<number | null>(null);
+  const [etats, setEtats] = useState<Map<string, EtatCalcule> | undefined>(undefined);
+  const [erreurEtats, setErreurEtats] = useState('');
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
   const [actualisation, setActualisation] = useState(0);
@@ -152,7 +159,7 @@ export const DispatchView = () => {
       setHabitudes(new Map());
       return;
     }
-    const [rV, rH, rI, rHab, rE, rC] = await Promise.all([
+    const [rV, rH, rI, rHab, rE, rC, rEt] = await Promise.all([
       supabase.from('trips').select(COLONNES_VOYAGE)
         .eq('planned_date', date).eq('departure_site_id', site).eq('shift_id', shift).order('reference'),
       supabase.from('trips').select('vehicle_id, driver_id').eq('departure_site_id', site)
@@ -163,6 +170,7 @@ export const DispatchView = () => {
       supabase.from('trips').select('vehicle_id, driver_id, shift_id').gte('planned_date', decaler(date, -1)).lte('planned_date', date)
         .in('etat', ENGAGES).not('driver_id', 'is', null).limit(2000),
       supabase.rpc('durees_voyages', { p_debut: decaler(date, -14), p_fin: decaler(date, -1) }),
+      supabase.from('v_etats_flotte').select('vehicle_id, etat_operationnel, etat_depuis, etat_motif').limit(5000),
     ]);
     if (rV.error) {
       setErreur('Voyages non lus : ' + rV.error.message);
@@ -172,6 +180,15 @@ export const DispatchView = () => {
       setVoyages((rV.data ?? []) as Voyage[]);
     }
     setImmobilises(new Set(((rI.data ?? []) as { vehicle_id: string }[]).map((i) => i.vehicle_id)));
+    // Etat calcule (D-277) non lu : aucune exclusion par l'ecran, le serveur refuse a l'affectation.
+    if (rEt.error) {
+      setEtats(undefined);
+      setErreurEtats(`État opérationnel des camions non lu (${messageErreur(rEt.error)}) : le serveur contrôle à l'affectation.`);
+    } else {
+      setErreurEtats('');
+      setEtats(new Map(((rEt.data ?? []) as { vehicle_id: string; etat_operationnel: string | null; etat_depuis: string | null; etat_motif: string | null }[])
+        .map((x) => [x.vehicle_id, { etat: x.etat_operationnel, depuis: x.etat_depuis, motif: x.etat_motif }])));
+    }
     // Habilitations non lues : l'ecran ne les verifie pas, le serveur si.
     setNonHabilites(rHab.error || !Array.isArray(rHab.data) ? undefined
       : new Map((rHab.data as { driver_id: string; manquant: string }[]).map((h) => [h.driver_id, h.manquant])));
@@ -230,8 +247,9 @@ export const DispatchView = () => {
     for (const s of suspensions) dernier.set(s.trip_id, s.action);
     return new Set([...dernier].filter(([, a]) => a === 'suspension').map(([id]) => id));
   }, [suspensions]);
-  const contexte = useMemo(() => ({ immobilises, nonHabilites, chauffeursEngages: engagesAilleurs, cycleMin }),
-    [immobilises, nonHabilites, engagesAilleurs, cycleMin]);
+  const etatsCodes = useMemo(() => etats && new Map([...etats].flatMap(([id, e]): [string, string][] => (e.etat ? [[id, e.etat]] : []))), [etats]);
+  const contexte = useMemo(() => ({ immobilises, nonHabilites, chauffeursEngages: engagesAilleurs, cycleMin, etats: etatsCodes }),
+    [immobilises, nonHabilites, engagesAilleurs, cycleMin, etatsCodes]);
 
   const { aAffecter, aReaffecter, recommandations } = useMemo(() => {
     const liste = voyages ?? [];
@@ -242,6 +260,11 @@ export const DispatchView = () => {
         const raison = base
           ?? (v.etat === 'ASSIGNED' && v.vehicle_id && immobilises.has(v.vehicle_id)
             ? `Camion ${camionParId.get(v.vehicle_id)?.registration ?? ''} immobilisé`
+            // D-277 : depart refuse (bloque HSE) ou etat inconnu (statut absent, ou plusieurs
+            // rotations ouvertes : signalement, pas un refus serveur) : le voyage est a reaffecter.
+            : v.etat === 'ASSIGNED' && v.vehicle_id && (etatsCodes?.get(v.vehicle_id) === 'bloque_hse' || etatsCodes?.get(v.vehicle_id) === 'inconnu')
+              ? `Camion ${camionParId.get(v.vehicle_id)?.registration ?? ''} : ${libelleEtatOperationnel(etatsCodes?.get(v.vehicle_id))}`
+                + `${etats?.get(v.vehicle_id)?.motif ? ` (${libelleMotifEtat(etats.get(v.vehicle_id)?.motif)})` : ''}`
             : v.etat === 'ASSIGNED' && v.driver_id && nonHabilites?.has(v.driver_id)
               ? `${chauffeurParId.get(v.driver_id)?.name ?? 'Chauffeur'} non habilité (${nonHabilites.get(v.driver_id)})`
               : null);
@@ -265,9 +288,11 @@ export const DispatchView = () => {
       contexte,
     });
     return { aAffecter, aReaffecter, recommandations: new Map(recommandations.map((r) => [r.voyageId, r])) };
-  }, [voyages, camionParId, chauffeurParId, date, engins, chauffeurs, habitudes, sanctions, contexte, immobilises, nonHabilites]);
+  }, [voyages, camionParId, chauffeurParId, date, engins, chauffeurs, habitudes, sanctions, contexte, immobilises, nonHabilites, etats, etatsCodes]);
 
   const camionsSite = engins.filter((e) => camionDisponible(e) && !immobilises.has(e.id) && (e.site_id === null || e.site_id === site));
+  // Tous les camions du site (hors vendus), pour l'affichage de leur etat calcule.
+  const camionsDuSite = engins.filter((e) => TYPES_CAMION.includes(e.vehicle_type) && e.status !== 'sold' && (e.site_id === null || e.site_id === site));
   const enginsSite = engins.filter((e) => e.status === 'active' && !immobilises.has(e.id) && TYPES_ENGIN.includes(e.vehicle_type) && (e.site_id === null || e.site_id === site));
   const chauffeursDispo = chauffeurs.filter((c) => chauffeurDisponible(c, date) && !nonHabilites?.has(c.id));
   const nonTermines = (voyages ?? []).filter((v) => !TERMINES.includes(v.etat ?? '')).length;
@@ -350,6 +375,11 @@ export const DispatchView = () => {
     r.impossible ? <span className="font-medium text-danger-texte">{r.impossible}</span> : (
       <>
         <p className="font-semibold text-texte">{[r.camion?.registration, r.chauffeur?.name, r.engin?.registration].filter(Boolean).join(' · ')}</p>
+        {r.camion && etats && (
+          <div className="mt-1" aria-label={`État opérationnel de ${r.camion.registration}`}>
+            <EtatOperationnelDetaille etat={etats.get(r.camion.id)?.etat} depuis={etats.get(r.camion.id)?.depuis} motif={etats.get(r.camion.id)?.motif} />
+          </div>
+        )}
         <ul className="mt-0.5 space-y-0.5 text-xs text-texte-3">{r.explications.map((e) => <li key={e}>{e}</li>)}</ul>
         <p className="mt-0.5 text-xs text-texte-3">
           Confiance {r.confiance === 'elevee' ? 'élevée' : r.confiance}
@@ -421,7 +451,8 @@ export const DispatchView = () => {
       <FenetreDecision key={voyages === null ? 'lecture' : 'lu'} mode={mode} voyageId={route.id} reference={v?.reference ?? 'Voyage'}
         recommandation={r} raison={raison} camions={camionsSite} chauffeurs={chauffeursDispo} engins={enginsSite}
         version={versions.get(route.id) ?? 0} versRetour={adresseOnglet(dernierOnglet.current)}
-        chargement={voyages === null} interdit={interdit} onDecide={charger} />
+        chargement={voyages === null} interdit={interdit} onDecide={charger} etats={etats}
+        voyagePasse={Boolean(v && v.planned_date < aujourdhui())} />
     );
   }
 
@@ -582,7 +613,9 @@ export const DispatchView = () => {
               </ul>
             </Panneau>
           )}
-          <Provenance source="voyages du shift, flotte, immobilisations, habilitations et chauffeurs ; recommandation par règles fixes (camion le moins chargé, chauffeur habituel sur 14 jours, file de chargement la plus courte) ; décisions historisées" heure={heure} />
+          {pret && <EtatsCamionsDispatch camions={camionsDuSite} etats={etats} immobilises={immobilises} erreur={erreurEtats} heure={heure}
+            datePassee={date < aujourdhui()} />}
+          <Provenance source="voyages du shift, flotte, immobilisations, état opérationnel calculé (v_etats_flotte, D-277), habilitations et chauffeurs ; recommandation par règles fixes (camion le moins chargé, chauffeur habituel sur 14 jours, file de chargement la plus courte) ; décisions historisées" heure={heure} />
           {site && <SimulationScenarios date={date} site={site} shift={shift} shifts={shifts} nomSite={nomSite} camionsDisponibles={camionsSite.length} />}
         </>
       )}

@@ -9,6 +9,7 @@ import { Puce } from '../ui/Panneau';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
 import { routeAction, routeModifier } from '../ui/routeur';
+import { AptitudeShift, HistoriqueAffectation } from './AffectationsChauffeur';
 import { CodeTablette } from './CodeTablette';
 import { InfractionsChauffeur } from './InfractionsChauffeur';
 import { NoteGeolocalisation } from './NoteGeolocalisation';
@@ -21,7 +22,9 @@ import { CONTRATS_CHAUFFEUR, STATUTS_CHAUFFEUR, VUE_CHAUFFEURS, actionChauffeurP
 // sanctions (registre D-066, actions motivees), historique reconstitue des
 // evenements horodates en base (habilitations, infractions, sanctions,
 // creation du dossier). Les modifications du dossier lui-meme ne sont pas
-// journalisees : l'ecart est affiche.
+// journalisees : l'ecart est affiche. Lot R1 : historique d'affectation
+// (equipes de poste) et aptitude du shift (HSEC 1, lot R2) ; permis expire
+// seulement si sa date est passee (aucun seuil d'alerte invente).
 
 interface Voyage { id: string; reference: string; planned_date: string | null; etat: string | null }
 
@@ -73,7 +76,8 @@ export const DetailChauffeur = ({ id }: { id: string }) => {
     })),
   );
   const erreurHistorique = habilitations.erreur || infractions.erreur || sanctions.erreur;
-  const expiration = d ? joursAvant(d.license_expiry, aujourdhui) : 0;
+  // Valide le jour meme de l'echeance (meme regle que le controle serveur permis_valide) ; aucun seuil d'alerte.
+  const permisExpire = d?.license_expiry ? joursAvant(d.license_expiry, aujourdhui) < 0 : false;
 
   return (
     <PageDetail
@@ -93,16 +97,19 @@ export const DetailChauffeur = ({ id }: { id: string }) => {
       ]}
       onglets={!d ? [] : [
         { id: 'informations', libelle: 'Informations', contenu: (
+          <div className="space-y-4">
           <Informations groupes={[
             { titre: 'Identité et contact', champs: [['Nom', d.name], ['ID employé', d.employee_id], ['Téléphone', d.phone], ['Email', d.email], ['Date de naissance', d.birth_date ? date(d.birth_date) : null], ['Adresse', d.address]] },
             { titre: 'Permis', champs: [['Numéro', d.license_number], ['Catégorie', d.license_category],
-              ['Expiration', <>{date(d.license_expiry)} {expiration < 0 ? <Puce teinte="rouge">Expiré</Puce> : expiration <= 30 ? <Puce teinte="orange">Expire dans {expiration} j</Puce> : <Puce teinte="vert">Valide</Puce>}</>],
+              ['Expiration', d.license_expiry ? <>{date(d.license_expiry)} {permisExpire ? <Puce teinte="rouge">Expiré</Puce> : <Puce teinte="vert">Valide</Puce>}</> : null],
               ['Certificat médical', d.health_certificate_expiry ? date(d.health_certificate_expiry) : null]] },
             { titre: 'Contrat', champs: [['Embauche', date(d.hire_date)], ['Type de contrat', CONTRATS_CHAUFFEUR[d.contract_type] ?? d.contract_type],
               ['Salaire de base', d.base_salary === null ? null : `${d.base_salary.toLocaleString('fr-FR')} GNF`],
               ['Site', d.site_id ? sites.find((s) => s.id === d.site_id)?.name ?? 'Site non visible' : 'Global (tous sites)'], ['Statut', statut?.libelle]] },
             { titre: 'Urgence et notes', champs: [['Contact d\'urgence', d.emergency_contact_name], ['Téléphone d\'urgence', d.emergency_contact_phone], ['Notes', d.notes]] },
           ]} />
+          <AptitudeShift />
+          </div>
         ) },
         { id: 'relations', libelle: 'Relations', contenu: (
           <div className="grid gap-4 lg:grid-cols-2">
@@ -113,6 +120,7 @@ export const DetailChauffeur = ({ id }: { id: string }) => {
               note="Saisie et révocation dans Flotte → Habilitations."
               colonnes={[{ libelle: 'Type', valeur: (h) => TYPES_HABILITATION[h.type] ?? h.type }, { libelle: 'Délivrée le', valeur: (h) => date(h.delivre_le) },
                 { libelle: 'Expire le', valeur: (h) => date(h.expire_le) }, { libelle: 'État', valeur: (h) => { const e = etatHabilitation(h, aujourdhui); return <Puce teinte={e.teinte}>{e.texte}</Puce>; } }]} />
+            <div className="lg:col-span-2"><HistoriqueAffectation chauffeurId={id} /></div>
           </div>
         ) },
         { id: 'infractions', libelle: 'Infractions', compte: siens(infractions.lignes)?.filter((i) => i.statut === 'enregistree').length ?? null,

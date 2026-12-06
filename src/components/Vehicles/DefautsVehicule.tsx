@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { ListePieces } from '../ui/PiecesJointes';
 import { TexteErreur } from '../ui/Etats';
+import { PAS_DE_DROIT_LECTURE, estRefusDeDroit } from '../ui/lecture';
 import {
   COLONNES_DEFAUT, COLONNES_RELEVE, MOTIF_LEVEE_MIN, libelleCompteur, libelleIncoherence, libelleNiveau, motifLeveeValide,
   rattachementValide, type DefautVehicule, type ReleveCamion,
@@ -28,6 +29,7 @@ export const DefautsOuverts = ({ vehicleId, titre = 'Défauts ouverts' }: { vehi
   const [immos, setImmos] = useState<Cible[]>([]);
   const [ordres, setOrdres] = useState<Cible[]>([]);
   const [erreur, setErreur] = useState('');
+  const [erreurLecture, setErreurLecture] = useState('');
   const [message, setMessage] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
   const [levee, setLevee] = useState<{ id: string; motif: string; piece: string } | null>(null);
@@ -39,7 +41,13 @@ export const DefautsOuverts = ({ vehicleId, titre = 'Défauts ouverts' }: { vehi
     let q = supabase.from('defauts_vehicule').select(COLONNES_DEFAUT).eq('statut', 'ouvert').order('constate_le', { ascending: true });
     if (vehicleId) q = q.eq('vehicle_id', vehicleId);
     const { data, error } = await q;
-    if (error) { setErreur(`Lecture impossible (défauts) : ${error.message}`); setDefauts([]); return; }
+    // Une lecture refusee n'est jamais presentee comme « aucun defaut ».
+    if (error) {
+      setErreurLecture(estRefusDeDroit(error) ? `${PAS_DE_DROIT_LECTURE} (défauts).` : `Lecture impossible (défauts) : ${error.message}`);
+      setDefauts(null);
+      return;
+    }
+    setErreurLecture('');
     const liste = (data ?? []) as unknown as DefautVehicule[];
     setDefauts(liste);
     setHeure(new Date());
@@ -86,15 +94,16 @@ export const DefautsOuverts = ({ vehicleId, titre = 'Défauts ouverts' }: { vehi
 
   return (
     <Panneau titre={titre} action={<button onClick={charger} className="flex items-center gap-1 rounded border border-bordure px-2 py-1 text-xs"><RefreshCw className="h-3 w-3" /> Actualiser</button>}>
+      {erreurLecture && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreurLecture}</TexteErreur></p>}
       {erreur && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {message && <p role="status" className="mb-2 rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
-      {defauts === null ? <p>Chargement…</p> : defauts.length === 0 ? <SansDonnees message="Aucun défaut ouvert" detail="Un point non conforme d'un contrôle avant départ ouvre un défaut du camion." /> :
+      {defauts === null ? (erreurLecture ? null : <p>Chargement…</p>) : defauts.length === 0 ? <SansDonnees message="Aucun défaut ouvert" detail="Un point non conforme d'un contrôle avant départ ouvre un défaut du camion." /> :
         <ul className="divide-y divide-bordure text-sm">{defauts.map((d) => <li key={d.id} className="py-2">
           <AlertTriangle className="mr-1 inline h-4 w-4 text-danger-texte" aria-hidden="true" />
           {!vehicleId && <b>{engin.get(d.vehicle_id) ?? 'Engin non visible'} · </b>}
           <b>{d.libelle}</b> {d.bloquant ? <Puce teinte="rouge">Bloquant</Puce> : <Puce teinte="orange">Non bloquant</Puce>}
           <span className="block text-xs text-texte-2">Constaté le {quand(d.constate_le)} ({d.source === 'tablette' ? 'tablette du camion' : 'bureau'}) : {d.observation}</span>
-          {d.nb_constats > 1 && <span className="block text-xs text-texte-2">Reconstaté {d.nb_constats - 1} fois, dernier le {quand(d.dernier_constat_le)} : {d.derniere_observation}</span>}
+          <span className="block text-xs text-texte-2">{d.nb_constats} constat{d.nb_constats > 1 ? 's' : ''}{d.nb_constats > 1 && <>, dernier le {quand(d.dernier_constat_le)} : {d.derniere_observation}</>}</span>
           {(d.immobilisation_id || d.ordre_travail_id) && <span className="block text-xs text-texte-3">
             Rattaché : {[d.immobilisation_id && 'immobilisation', d.ordre_travail_id && 'ordre de travail'].filter(Boolean).join(' et ')}</span>}
           {peutLever && levee?.id !== d.id && rattachement?.id !== d.id && <span className="mt-1 flex gap-1">
