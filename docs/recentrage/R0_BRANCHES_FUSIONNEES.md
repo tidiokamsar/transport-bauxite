@@ -1,15 +1,8 @@
 # Branches distantes fusionnees (lot R0, 2026-12-06)
 
-Liste etablie par `git fetch --prune origin` puis `git branch -r --merged origin/main` (origin/main = dc9c35a). Toutes ces branches sont contenues dans `main` : leur suppression ne perd aucun commit. **Rien n'a ete supprime** : la suppression des branches est un arret obligatoire du mandat (section 9, point 3) ; elle attend l'accord du proprietaire (`10_A_FOURNIR_PAR_LE_PROPRIETAIRE.md`).
+Liste etablie par `git fetch --prune origin` puis `git branch -r --merged origin/main` (origin/main = dc9c35a). Toutes ces branches etaient contenues dans `main`.
 
-Commande prete, a lancer seulement apres accord (supprime les branches distantes de la liste, une par une, sans forcer) :
-
-```bash
-git fetch --prune origin
-sed -n 's/^- `origin\/\(.*\)`$/\1/p' docs/recentrage/R0_BRANCHES_FUSIONNEES.md | while read b; do
-  git merge-base --is-ancestor "origin/$b" origin/main && git push origin --delete "$b"
-done
-```
+> **Supprimees le 2026-12-06** sur accord du proprietaire (question groupee du lot R0, option « Supprimer les 311 »). Chaque branche a ete reverifiee ancetre de `origin/main` juste avant sa suppression ; 311 sur 311 supprimees. Noms et SHA conserves dans `R0_BRANCHES_SUPPRIMEES.tsv` (recreation : `git push origin <sha>:refs/heads/<nom>`). Restent sur GitHub : `main`, `docs/recentrage-kit` (lot R0) et `simplification/saisie-directe` (D-263, garee).
 
 ## Branche non fusionnee (a conserver)
 
