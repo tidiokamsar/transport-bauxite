@@ -6,7 +6,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 
-SELECT plan(38);
+SELECT plan(39);
 
 CREATE FUNCTION pg_temp.tablette(p_jeton text) RETURNS void
 LANGUAGE sql AS $$
@@ -236,6 +236,15 @@ SELECT set_config('t.sync3', public.appareil_synchroniser(jsonb_build_array(
 RESET ROLE;
 SELECT is(current_setting('t.sync3')::jsonb -> 0 -> 'resultat' -> 'valeur' ->> 'resultat', 'reserves',
   'point non bloquant non conforme : avec reserves');
+-- D-277 : un point de nouveau conforme ne leve pas le defaut bloquant ouvert au
+-- premier controle (D-232) ; le camion reste bloque HSE jusqu'a la levee,
+-- decision motivee de la maintenance (ou de l'administrateur).
+SELECT pg_temp.se_connecter('00000000-0000-4000-d217-000000000001');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$SELECT public.lever_defaut_vehicule(d.id, 'Reparation faite et verifiee', NULL) FROM public.defauts_vehicule d
+                   WHERE d.vehicle_id = '00000000-0000-4000-d217-0000000000b1' AND d.statut = 'ouvert' AND d.bloquant$$,
+  'levee du defaut bloquant par une decision motivee (D-232), prealable au depart (D-277)');
+RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-d217-000000000002');
 SET LOCAL ROLE authenticated;
 SELECT lives_ok($$SELECT public.avancer_voyage('00000000-0000-4000-d217-0000000000f1', 'AT_LOADING', current_setting('t.horodatage')::timestamptz)$$,
