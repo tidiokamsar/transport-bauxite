@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Applique les migrations du depot a la base SIGTB du VPS (D-017).
 # Usage (root, sur le serveur) : bash deploy/vps/appliquer-migrations.sh [--tests]
+#   SIGTB_CONTENEUR=sigtb-recette-db : repetition sur la base de recette (lot R0)
 #
 # Chaque fichier de supabase/migrations non encore applique est execute
 # dans sa propre transaction (arret au premier echec), puis enregistre dans
@@ -10,7 +11,7 @@
 set -euo pipefail
 
 DEPOT="$(cd "$(dirname "$0")/../.." && pwd)"
-CONTENEUR=sigtb-db
+CONTENEUR="${SIGTB_CONTENEUR:-sigtb-db}"
 TESTS=0
 [ "${1:-}" = "--tests" ] && TESTS=1
 

@@ -14,10 +14,15 @@
 #     enregistree : elle l'est avant les migrations (sinon le script
 #     d'application s'arrete sur le controle d'ordre).
 #
-# Usage, depuis la racine d'une copie de main a jour et propre (ce script
-# doit etre fusionne dans main), sur un poste qui a la cle SSH du serveur
-# (l'adresse du serveur n'est jamais dans le depot) :
-#   SIGTB_HOTE=root@<adresse> SIGTB_CLE=~/.ssh/<cle> bash deploy/vps/r0/deployer.sh
+# Usage, depuis la racine d'une copie propre, extraite sur la version a
+# mettre en ligne, sur un poste qui a la cle SSH du serveur (l'adresse du
+# serveur n'est jamais dans le depot) :
+#   git fetch --tags origin && git checkout <version repetee en recette>
+#   SIGTB_HOTE=root@<adresse> SIGTB_CLE=~/.ssh/<cle> SIGTB_CIBLE=<version> bash deploy/vps/r0/deployer.sh
+# SIGTB_CIBLE : etiquette ou commit repete en recette (par defaut origin/main,
+# c'est-a-dire tout ce qui est fusionne au moment du lancement). La copie doit
+# etre exactement sur cette version, et la version doit etre fusionnee dans
+# main (ancetre de origin/main).
 #
 # Etapes : 0 controles locaux ; 1 compilation de l'interface (avant toute
 # ecriture sur le serveur : un echec ne laisse rien a moitie fait) ;
@@ -50,14 +55,17 @@ trap 'rm -rf "$TMPD"' EXIT
 HORO=$(date -u +%Y%m%dT%H%M%SZ)
 
 echo "== 0. controles locaux"
-git fetch -q origin
+git fetch -q --tags origin
+CIBLE="${SIGTB_CIBLE:-origin/main}"
 SHA=$(git rev-parse --short HEAD)
-[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "ARRET : HEAD n'est pas origin/main a jour"; exit 1; }
+CIBLE_SHA=$(git rev-parse --verify -q "$CIBLE^{commit}") || { echo "ARRET : version $CIBLE introuvable"; exit 1; }
+[ "$(git rev-parse HEAD)" = "$CIBLE_SHA" ] || { echo "ARRET : la copie n'est pas sur $CIBLE (git checkout $CIBLE)"; exit 1; }
+git merge-base --is-ancestor "$CIBLE_SHA" origin/main || { echo "ARRET : $CIBLE n'est pas fusionnee dans main"; exit 1; }
 [ -z "$(git status --porcelain -- supabase src public deploy scripts)" ] \
   || { echo "ARRET : copie modifiee ou fichiers non suivis :"; git status --porcelain -- supabase src public deploy scripts; exit 1; }
 bash scripts/controle-ordre-migrations.sh
 NB_TESTS=$(git ls-files 'supabase/tests/database/*.test.sql' | wc -l | tr -d ' ')
-echo "main $SHA ; $NB_TESTS fichiers pgTAP attendus"
+echo "version $CIBLE ($SHA) ; $NB_TESTS fichiers pgTAP attendus"
 
 echo "== 1. compilation de l'interface (lecture seule sur le serveur)"
 ANON=$(distant "grep '^ANON_KEY=' /opt/sigtb/pile/.env | cut -d= -f2-")
