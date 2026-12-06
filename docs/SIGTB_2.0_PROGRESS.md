@@ -178,3 +178,15 @@ Le deploiement groupe des lots 2 a 9 est autorise par D-129 ; il reste soumis a 
 - Erratum du 2026-12-06 (D-070) a la ligne precedente : les 27 fichiers rouges sont alignes sur la matrice D-275 confirmee (commit f8fba89) ; l'alignement a revele D-276 (lecture des pieces de leur domaine pour contrats et finance, migration `20270116100000`, pgTAP 321). Rejeu final : 202 migrations, 140 fichiers pgTAP verts, 4 367 assertions ; E2E 258 verts (API simulee).
 - Mise en ligne preparee, non lancee (arret obligatoire du mandat) : `deploy/vps/r0/deployer.sh` (version repetee en recette, `SIGTB_CIBLE`), `verifier-front.sh`, notes de version.
 - Erratum du 2026-12-06 (D-070) a la ligne « Etat » : **Fusionne** dans `main` (9019eff) et **repete en recette** le 2026-12-06 (2 migrations appliquees, 140 fichiers pgTAP verts, 4 367 assertions, code 0) ; etiquette `r0-recette` a lancer par le proprietaire. Production inchangee (71de0c1). Lot R0 termine.
+
+## 2026-12-06 - Recentrage, lot R1 (disponibilite et dossiers)
+
+- Mandat : `docs/recentrage/05_PLAN_DES_LOTS.md`, R1 ; suivi par etape dans `docs/SIGTB_MASTER_EXECUTION_PLAN.md`, section 0.
+- Etat : **Developpe et teste** sur `lot-r1/disponibilite` (D-277, serveur et web) et `lot-r1/imputations` (D-278) ; fusion et repetition en recette a suivre ; aucun deploiement en production (arret obligatoire du mandat).
+- D-277 : etat operationnel calcule cote serveur en neuf etats (`etat_operationnel_engin`, `v_etats_flotte`, `v_dernieres_positions`), statut administratif distinct ; refus serveur d'affectation (camion ou engin bloque HSE, statut absent, pour un voyage du jour ou a venir) et de depart (blocage HSE anterieur au depart) ; regle pneu critique parametrable, desactivee par defaut. Migration `20270117090000` ; pgTAP 322 (55 assertions) ; revue (15 constats) et contre-revue (4 mineurs) traitees.
+- D-278 : imputations CBG et partagee ; migration `20270117100000` ; pgTAP 323 (36 assertions) ; revue (8 constats) traitee ; interface livree dans le meme lot.
+- Interface : etat calcule sur la carte, les cycles de flotte, le jumeau, l'intelligence de flotte, le suivi GPS et le Dispatch (raison d'exclusion, refus serveur explique) ; dossier equipement (etat et conduite a tenir, pneus montes, tare de reference, traceur GPS, maintenance, etiquette QR, defauts) ; fiche chauffeur (historique d'affectation, permis expire a la date) ; reglage pneu dans le parametrage.
+- Inventaire R1 : test pgTAP 324 de la fiche employe (16 assertions), jusque-la absent.
+- Controles : typecheck 0, lint 0 erreur et 9 avertissements (baseline 9), vitest 875 verts, build OK, E2E 258 verts (API simulee) ; rejeu complet vert (204 migrations, 142 fichiers pgTAP) avant les corrections de la revue D-278, a refaire sur la version fusionnee.
+- Restes nommes : tableau de bord et liste des chauffeurs encore sur le statut du registre ; tare tracteur et remorque non distinguee ; aptitude du conducteur par shift (HSEC 1) au lot R2.
+
