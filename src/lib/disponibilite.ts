@@ -32,6 +32,11 @@ export interface LigneDisponibilite {
   periode: string;
   source: string;
   calcule_le: string;
+  // D-278 : arrets imputables a CBG et partages, rendus en fin de ligne ; comptes
+  // dans la DO (heures_arret_total), jamais dans les heures du loueur. NULL si
+  // non lisible ; absents d'un serveur anterieur a D-278 (alors « sans donnees »).
+  heures_arret_cbg: number | null;
+  heures_arret_partagee: number | null;
 }
 
 export interface Synthese {
@@ -41,6 +46,10 @@ export interface Synthese {
   dm: number | null;
   do: number | null;
   loueur: number | null;
+  /** Heures d'arret imputables a CBG (D-278) ; null si aucune ligne ne les rend. */
+  cbg: number | null;
+  /** Heures d'arret partagees, part a arbitrer au rapprochement (D-278) ; null si aucune ligne ne les rend. */
+  partagee: number | null;
   arretsNonClasses: number;
   heuresMarche: number | null;
   pannes: number;
@@ -61,6 +70,12 @@ export const syntheseDisponibilite = (lignes: LigneDisponibilite[]): Synthese =>
   const tech = somme(avec, (l) => num(l.heures_arret_technique));
   const tout = somme(avec, (l) => num(l.heures_arret_total));
   const loueur = somme(avec, (l) => num(l.heures_arret_loueur));
+  // Heures a part (D-278) : sommees sur les seules lignes qui les rendent, jamais 0 par defaut.
+  // La DO les contient deja (heures_arret_total) : elles ne s'y ajoutent pas une seconde fois.
+  const aPart = (f: (l: LigneDisponibilite) => number | null | undefined) => {
+    const ls = avec.filter((l) => num(f(l)) !== null);
+    return ls.length ? arrondi(somme(ls, (l) => num(f(l))), 2) : null;
+  };
   const pointes = lignes.filter((l) => num(l.heures_marche) !== null);
   const marche = pointes.length ? somme(pointes, (l) => num(l.heures_marche)) : null;
   const pannesMesurees = somme(pointes, (l) => l.pannes);
@@ -73,6 +88,8 @@ export const syntheseDisponibilite = (lignes: LigneDisponibilite[]): Synthese =>
     dm: req > 0 ? arrondi(Math.max(0, 1 - tech / req) * 100) : null,
     do: req > 0 ? arrondi(Math.max(0, 1 - tout / req) * 100) : null,
     loueur: req > 0 ? arrondi((loueur / req) * 100) : null,
+    cbg: aPart((l) => l.heures_arret_cbg),
+    partagee: aPart((l) => l.heures_arret_partagee),
     arretsNonClasses: somme(lignes, (l) => l.arrets_non_classes),
     heuresMarche: marche === null ? null : arrondi(marche, 2),
     pannes: somme(lignes, (l) => l.pannes),

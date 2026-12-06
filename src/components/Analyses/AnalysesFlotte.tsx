@@ -119,6 +119,22 @@ const ClassementCauses = ({ onChange }: { onChange: () => void }) => {
   );
 };
 
+// D-278 : arrets imputables a CBG et partages, affiches a part. Ils sont dans
+// la DO (toutes causes) mais jamais dans les heures du loueur ; la part de
+// chacun dans un arret partage se decide au rapprochement avec Neemba.
+const ArretsAPart = ({ cbg, partagee, periode }: { cbg: number | null; partagee: number | null; periode: string }) => {
+  const parts = [
+    (cbg ?? 0) > 0 ? `${heures(cbg)} d'arrêt imputable à CBG` : null,
+    (partagee ?? 0) > 0 ? `${heures(partagee)} d'arrêt partagé (part à arbitrer au rapprochement)` : null,
+  ].filter((x): x is string => x !== null);
+  if (parts.length === 0) return null;
+  return (
+    <p role="status" className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">
+      {periode} : {parts.join(' ; ')}. Comptés dans la DO, jamais comme heures du loueur.
+    </p>
+  );
+};
+
 /** Disponibilite et fiabilite des engins (T5-02) : DM, DO, utilisation, MTBF et MTTR sur bases correctes. */
 export const FiabiliteEnginsView = () => {
   const [jours, setJours] = useState(30);
@@ -150,6 +166,7 @@ export const FiabiliteEnginsView = () => {
         ['MTTR (pannes closes)', heures(s.mttr)],
       ]} />
       {s.arretsNonClasses > 0 && <p role="status" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">{s.arretsNonClasses} arrêt(s) de cause non classée exclu(s) de la DM : classer les causes ci-dessous.</p>}
+      <ArretsAPart cbg={s.cbg} partagee={s.partagee} periode="Sur la période" />
       {lignes !== null && s.engins > s.enginsAvecPostes && <p className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">{s.engins - s.enginsAvecPostes} engin(s) sans poste sur leur site dans la période ou sans arrêts lisibles avec vos droits : DM et DO non calculables pour eux (jamais 100 %).</p>}
       <Panneau titre="Par catégorie">
         {lignes === null ? <Chargement /> : categories.length === 0 ? <SansDonnees message="Aucun engin" /> : (
@@ -157,13 +174,16 @@ export const FiabiliteEnginsView = () => {
             <thead><tr className="border-b border-bordure text-left text-texte-3">
               <th className={ENTETE_COLONNE}>Catégorie</th><th className={`${ENTETE_COLONNE} text-right`}>Engins</th><th className={`${ENTETE_COLONNE} text-right`}>Heures requises</th>
               <th className={`${ENTETE_COLONNE} text-right`}>DM</th><th className={`${ENTETE_COLONNE} text-right`}>DO</th><th className={`${ENTETE_COLONNE} text-right`}>Imputable au loueur</th>
+              <th className={`${ENTETE_COLONNE} text-right`}>Arrêt CBG</th><th className={`${ENTETE_COLONNE} text-right`}>Arrêt partagé (à arbitrer)</th>
               <th className={`${ENTETE_COLONNE} text-right`}>MTBF</th><th className={`${ENTETE_COLONNE} text-right`}>Arrêts non classés</th>
             </tr></thead>
             <tbody>{categories.map((c) => (
               <tr key={c.categorie} className={LIGNE_TABLEAU}>
                 <td className={`${CELLULE} font-semibold`}>{c.categorie}</td><td className={`${CELLULE} text-right`}>{c.engins}</td>
                 <td className={`${CELLULE} text-right`}>{heures(c.heuresRequises)}</td><td className={`${CELLULE} text-right`}>{pct(c.dm)}</td>
-                <td className={`${CELLULE} text-right`}>{pct(c.do)}</td><td className={`${CELLULE} text-right`}>{pct(c.loueur)}</td><td className={`${CELLULE} text-right`}>{heures(c.mtbf)}</td>
+                <td className={`${CELLULE} text-right`}>{pct(c.do)}</td><td className={`${CELLULE} text-right`}>{pct(c.loueur)}</td>
+                <td className={`${CELLULE} text-right`}>{heures(c.cbg)}</td><td className={`${CELLULE} text-right`}>{heures(c.partagee)}</td>
+                <td className={`${CELLULE} text-right`}>{heures(c.mtbf)}</td>
                 <td className={`${CELLULE} text-right`}>{c.arretsNonClasses ? <Puce teinte="orange">{c.arretsNonClasses} exclu(s) de la DM</Puce> : '0'}</td>
               </tr>
             ))}</tbody>
@@ -176,7 +196,8 @@ export const FiabiliteEnginsView = () => {
             <thead><tr className="border-b border-bordure text-left text-texte-3">
               <th className={ENTETE_COLONNE}>Engin</th><th className={`${ENTETE_COLONNE} text-right`}>Heures requises</th><th className={`${ENTETE_COLONNE} text-right`}>DM</th>
               <th className={`${ENTETE_COLONNE} text-right`}>DO</th><th className={`${ENTETE_COLONNE} text-right`}>Utilisation</th><th className={`${ENTETE_COLONNE} text-right`}>Pannes</th>
-              <th className={`${ENTETE_COLONNE} text-right`}>MTBF</th><th className={`${ENTETE_COLONNE} text-right`}>MTTR</th><th className={ENTETE_COLONNE}>Fiabilité</th>
+              <th className={`${ENTETE_COLONNE} text-right`}>MTBF</th><th className={`${ENTETE_COLONNE} text-right`}>MTTR</th>
+              <th className={`${ENTETE_COLONNE} text-right`}>Arrêt CBG</th><th className={`${ENTETE_COLONNE} text-right`}>Arrêt partagé (à arbitrer)</th><th className={ENTETE_COLONNE}>Fiabilité</th>
             </tr></thead>
             <tbody>{lignes.map((x) => (
               <tr key={x.vehicle_id} className={`${LIGNE_TABLEAU} align-top`}>
@@ -185,12 +206,13 @@ export const FiabiliteEnginsView = () => {
                 <td className={`${CELLULE} text-right`}>{pct(x.do_pct)}</td><td className={`${CELLULE} text-right`}>{pct(x.utilisation_pct)}</td>
                 <td className={`${CELLULE} text-right`}>{x.pannes}</td><td className={`${CELLULE} text-right`}>{heures(x.mtbf_heures, 0)}</td>
                 <td className={`${CELLULE} text-right`}>{heures(x.mttr_heures)}</td>
+                <td className={`${CELLULE} text-right`}>{heures(x.heures_arret_cbg)}</td><td className={`${CELLULE} text-right`}>{heures(x.heures_arret_partagee)}</td>
                 <td className={CELLULE}><Puce teinte={FIABILITE[x.fiabilite].teinte}>{FIABILITE[x.fiabilite].libelle}</Puce></td>
               </tr>
             ))}</tbody>
           </table></div>
         )}
-        <Provenance source={`${periode ? `période du ${periode} ; ` : ''}heures requises = postes du site (horaires des shifts) ; arrêts = immobilisations intersectées avec ces heures ; DM = arrêts techniques ; DO = toutes causes ; MTBF = heures de marche des fiches validées / pannes (cause panne) ; MTTR = durée moyenne des pannes closes`} heure={heure} />
+        <Provenance source={`${periode ? `période du ${periode} ; ` : ''}heures requises = postes du site (horaires des shifts) ; arrêts = immobilisations intersectées avec ces heures ; DM = arrêts techniques ; DO = toutes causes ; MTBF = heures de marche des fiches validées / pannes (cause panne) ; MTTR = durée moyenne des pannes closes ; arrêts CBG et partagés : dans la DO, jamais au loueur (part du partagé à arbitrer au rapprochement)`} heure={heure} />
       </Panneau>
       <ClassementCauses onChange={charger} />
     </div>
@@ -282,6 +304,7 @@ export const SanteFlotteView = () => {
         ['Disponibilité opérationnelle 30 jours', dispo.do === null ? '—' : `${n(dispo.do, 1)} %`],
         ['Voyages livrés 30 jours', String([...voyages.values()].reduce((s, x) => s + x, 0))],
       ]} />
+      <ArretsAPart cbg={dispo.cbg} partagee={dispo.partagee} periode="Sur 30 jours" />
       <Panneau titre="Engins">
         {liste.length === 0 ? <SansDonnees message="Aucun engin" /> : (
           <div className="overflow-x-auto"><table className={TABLEAU}>

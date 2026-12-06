@@ -1542,6 +1542,7 @@ Donnees simulees : aucun `Math.random` dans `src` hors tests ; seul le Dispatch 
 - Dossier chauffeur : aucun HSEC 1 par shift ; la double affectation sur un shift est deja refusee (`decider_affectation`, « Chauffeur deja affecte »).
 - Pneu : propositions d'immobilisation (`proposer_immobilisation_pneu`, `pneus_seuils`) sans blocage automatique verifie d'un defaut critique.
 - Employes : `enregistrer_employe` et `changer_statut_employe` sans pgTAP.
+- Etat au 2026-12-06, lot R1 (branches `lot-r1/disponibilite`, `lot-r1/imputations`, non fusionnees a la redaction) : neuf etats calcules et lus par le Dispatch (D-277) ; refus serveur d'affectation et de depart d'un engin bloque HSE ; CBG et partagee (D-278) ; dossier equipement (traceur par `appareils_associations` et `iot_devices`, pas `vehicles.gps_device_id`), QR, tare de reference ; historique d'affectation du chauffeur ; regle pneu critique parametrable ; pgTAP 324 des employes. Restent : tare tracteur et remorque non distinguee ; tableau de bord et liste des chauffeurs sur le statut du registre ; HSEC 1 par shift au lot R2.
 
 **R2 HSEC 1 et 2**
 - Aucune trace de HSEC 1 ou 2 dans les migrations, `src` ou Android (seulement `docs/catalogue/FICHES_CLIENT_HSEC_PESAGE_POINTAGE.md`).

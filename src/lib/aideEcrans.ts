@@ -57,7 +57,7 @@ export const AIDES_ECRANS: Record<string, AideEcran> = {
   },
   immobilisations: {
     aQuoiSert: 'Suivre les engins à l\'arrêt : déclaration, durée, intervention du loueur et remise en service.',
-    prochaineEtape: 'Pour un engin loué, demander l\'intervention à Neemba ; la remise en service se constate sur sa fiche.',
+    prochaineEtape: 'Arrêt imputé au loueur, partagé ou à déterminer : demander l\'intervention à Neemba (pas pour un arrêt imputé à KOGON ou à CBG) ; la remise en service se constate sur sa fiche.',
   },
   'interventions-loueur': {
     aQuoiSert: 'Suivre les demandes d\'intervention envoyées à Neemba et leurs délais.',

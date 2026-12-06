@@ -46,7 +46,8 @@ test.describe('Écrans remis à niveau', () => {
     await rpc(page, 'disponibilite_engins', [
       { ...base, vehicle_id: 'v2', registration: 'RC-1002', heures_requises: 12, heures_arret_technique: 2, heures_arret_total: 3, heures_arret_loueur: 2,
         arrets_non_classes: 1, dm_pct: 83.3, do_pct: 75, pointages: 1, heures_marche: 8, utilisation_pct: 88.9, pannes: 2, mtbf_heures: 4,
-        arrets_techniques_clos: 2, mttr_heures: 1.5, fiabilite: 'partielle', raison: '1 arret(s) de cause non classee (pneumatique) exclu(s) de la DM' },
+        arrets_techniques_clos: 2, mttr_heures: 1.5, fiabilite: 'partielle', raison: '1 arret(s) de cause non classee (pneumatique) exclu(s) de la DM',
+        heures_arret_cbg: 1, heures_arret_partagee: 0.5 },
       { ...base, vehicle_id: 'v1', registration: 'RC-1001', heures_requises: null, heures_arret_technique: null, heures_arret_total: null, heures_arret_loueur: null,
         arrets_non_classes: 0, dm_pct: null, do_pct: null, pointages: 0, heures_marche: null, utilisation_pct: null, pannes: 0, mtbf_heures: null,
         arrets_techniques_clos: 0, mttr_heures: null, fiabilite: 'sans_donnees', raison: 'aucun poste sur le site de l\'engin dans la periode' },
@@ -62,6 +63,10 @@ test.describe('Écrans remis à niveau', () => {
     await expect(page.getByText('100,0 %')).toHaveCount(0);
     await expect(page.getByRole('row', { name: /^Panne Technique/ })).toBeVisible();
     await expect(page.getByRole('row', { name: /^Pneumatique Non classée/ })).toBeVisible();
+    // D-278 : arrets CBG et partages a part ; colonnes absentes (RC-1001) : sans donnees, jamais 0.
+    await expect(page.getByText('Sur la période : 1,0 h d\'arrêt imputable à CBG ; 0,5 h d\'arrêt partagé (part à arbitrer au rapprochement). Comptés dans la DO, jamais comme heures du loueur.')).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Arrêt partagé (à arbitrer)' }).first()).toBeVisible();
+    await expect(page.getByRole('row', { name: /^RC-1002/ })).toContainText('0,5 h');
     await page.screenshot({ path: 'test-results/disponibilite.png', fullPage: true });
   });
 

@@ -1,9 +1,13 @@
+import type { TeintePuce } from '../ui/Panneau';
+
 // Immobilisations des engins loues (D-022, D-025) : libelles et calculs
 // purs. Une immobilisation ouverte court jusqu'a maintenant ; une duree
 // se borne toujours a la periode consultee.
 
 export type Cause = 'panne' | 'maintenance_planifiee' | 'pneumatique' | 'accident' | 'attente_piece' | 'autre';
-export type Imputation = 'loueur' | 'exploitant' | 'a_determiner';
+// D-278 : cbg (arret imputable au client) et partagee (repartition decidee au
+// rapprochement avec Neemba, jamais calculee par le systeme).
+export type Imputation = 'loueur' | 'exploitant' | 'cbg' | 'partagee' | 'a_determiner';
 
 export const CAUSES: Record<Cause, string> = {
   panne: 'Panne',
@@ -14,10 +18,48 @@ export const CAUSES: Record<Cause, string> = {
   autre: 'Autre',
 };
 
-export const IMPUTATIONS: Record<Imputation, { libelle: string; teinte: 'violet' | 'orange' | 'gris' }> = {
-  loueur: { libelle: 'Loueur', teinte: 'violet' },
-  exploitant: { libelle: 'Exploitant', teinte: 'orange' },
-  a_determiner: { libelle: 'À déterminer', teinte: 'gris' },
+/**
+ * Source unique des libelles d'imputation (D-278) : forme longue alignee sur
+ * le gabarit FIMM v4 (listes de choix, fiches), forme courte pour les
+ * tableaux. Ordre = ordre du gabarit.
+ */
+export const IMPUTATIONS: Record<Imputation, { libelle: string; court: string; teinte: TeintePuce }> = {
+  loueur: { libelle: 'Neemba (loueur)', court: 'Loueur', teinte: 'violet' },
+  exploitant: { libelle: 'KOGON (exploitant)', court: 'Exploitant', teinte: 'orange' },
+  cbg: { libelle: 'CBG (client)', court: 'CBG', teinte: 'bleu' },
+  partagee: { libelle: 'Partagée (part à arbitrer au rapprochement)', court: 'Partagée', teinte: 'orange' },
+  a_determiner: { libelle: 'À déterminer', court: 'À déterminer', teinte: 'gris' },
+};
+
+export const IMPUTATIONS_ORDRE = Object.keys(IMPUTATIONS) as Imputation[];
+
+export const estImputation = (code: string): code is Imputation => Object.prototype.hasOwnProperty.call(IMPUTATIONS, code);
+
+/** Libelle d'une imputation (forme longue ou courte) ; code brut si la valeur est inconnue. */
+export const libelleImputation = (code: string, forme: 'long' | 'court' = 'long'): string =>
+  (estImputation(code) ? IMPUTATIONS[code][forme === 'court' ? 'court' : 'libelle'] : code);
+
+export const teinteImputation = (code: string): TeintePuce => (estImputation(code) ? IMPUTATIONS[code].teinte : 'gris');
+
+/** Options d'une liste de choix d'imputation (forme longue, ordre du gabarit). */
+export const OPTIONS_IMPUTATION: [Imputation, string][] = IMPUTATIONS_ORDRE.map((k) => [k, IMPUTATIONS[k].libelle]);
+
+/**
+ * Regle unique « le loueur peut intervenir » (D-278), comme le serveur
+ * (demander_intervention_loueur, imprimer_fiche_intervention_loueur) : arret
+ * impute au loueur, partage ou a determiner ; jamais un arret impute a
+ * l'exploitant ou a CBG. Toute autre valeur est refusee.
+ */
+export const IMPUTATIONS_INTERVENTION_LOUEUR: readonly Imputation[] = ['loueur', 'partagee', 'a_determiner'];
+
+export const loueurPeutIntervenir = (code: string): boolean => (IMPUTATIONS_INTERVENTION_LOUEUR as readonly string[]).includes(code);
+
+/** Phrase affichee quand le loueur ne peut pas intervenir ; null s'il le peut. */
+export const motifSansInterventionLoueur = (code: string): string | null => {
+  if (loueurPeutIntervenir(code)) return null;
+  if (code === 'exploitant') return 'Immobilisation imputée à l\'exploitant : pas d\'intervention Neemba.';
+  if (code === 'cbg') return 'Immobilisation imputée à CBG : pas d\'intervention Neemba.';
+  return `Imputation « ${code} » : pas d'intervention Neemba.`;
 };
 
 export interface Immobilisation {
@@ -39,15 +81,38 @@ export const heuresDansPeriode = (i: Pick<Immobilisation, 'debut' | 'fin'>, du: 
   return Math.max(0, fin - debut) / 3_600_000;
 };
 
-/** Total des heures par imputation sur la periode. */
+const zeroParImputation = (): Record<Imputation, number> =>
+  Object.fromEntries(IMPUTATIONS_ORDRE.map((k) => [k, 0])) as Record<Imputation, number>;
+
+/** Total des heures par imputation sur la periode (une valeur inconnue n'entre dans aucune case). */
 export const totalParImputation = (liste: Immobilisation[], du: Date, au: Date, maintenant: Date): Record<Imputation, number> => {
-  const total: Record<Imputation, number> = { loueur: 0, exploitant: 0, a_determiner: 0 };
+  const total = zeroParImputation();
   for (const i of liste) {
-    if (i.statut === 'annulee') continue;
+    if (i.statut === 'annulee' || !estImputation(i.imputation)) continue;
     total[i.imputation] += heuresDansPeriode(i, du, au, maintenant);
   }
   return total;
 };
+
+/** Heures par engin et par imputation sur la periode. */
+export const heuresParEngin = (liste: Immobilisation[], du: Date, au: Date, maintenant: Date): Map<string, Record<Imputation, number>> => {
+  const lignes = new Map<string, Record<Imputation, number>>();
+  for (const i of liste) {
+    if (i.statut === 'annulee' || !estImputation(i.imputation)) continue;
+    const l = lignes.get(i.vehicle_id) ?? zeroParImputation();
+    l[i.imputation] += heuresDansPeriode(i, du, au, maintenant);
+    lignes.set(i.vehicle_id, l);
+  }
+  return lignes;
+};
+
+/**
+ * Toutes les heures d'arret de la periode, quelle que soit l'imputation
+ * (D-278 : un arret CBG ou partage reduit la disponibilite, sans etre une
+ * heure du loueur). Base de la disponibilite : jamais surestimee.
+ */
+export const heuresArret = (liste: Immobilisation[], du: Date, au: Date, maintenant: Date): number =>
+  liste.reduce((s, i) => s + (i.statut === 'annulee' ? 0 : heuresDansPeriode(i, du, au, maintenant)), 0);
 
 /**
  * Disponibilite d'une flotte sur la periode = 1 - heures immobilisees /
@@ -81,7 +146,8 @@ export const bornesMois = (mois: string): { du: Date; au: Date } => {
 
 export const VUE_IMMOBILISATIONS = 'immobilisations';
 export const MODULE_IMMOBILISATIONS = 'Immobilisations';
-export const AIDE_IMPUTATION = 'Contrat Nimba Mining (D-022) : maintenance à la charge du loueur, pneus et carburant à la charge de l\'exploitant.';
+export const AIDE_IMPUTATION = 'Contrat de location Neemba : maintenance à la charge du loueur, pneus et carburant à la charge de l\'exploitant (KOGON). '
+  + 'CBG : arrêt imputable au client, sans intervention Neemba. Partagée : intervention Neemba possible ; la part de chacun se décide au rapprochement, jamais calculée par SIGTB.';
 
 export const COLONNES_IMMOBILISATION = 'id, vehicle_id, debut, fin, cause, imputation, description, reference_loueur, statut, declare_par, declare_le, cloture_par, cloture_le';
 export interface ImmobilisationFiche extends Immobilisation { declare_par: string | null; declare_le: string; cloture_par: string | null; cloture_le: string | null }

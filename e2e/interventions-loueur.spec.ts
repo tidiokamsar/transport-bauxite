@@ -64,6 +64,30 @@ test.describe('Interventions du loueur', () => {
     expect(appels).toHaveLength(0);
   });
 
+  test('D-278 : arret partage propose a la demande, arret CBG ou exploitant exclu', async ({ page }) => {
+    const filtres: (string | null)[] = [];
+    page.on('request', (r) => {
+      const u = new URL(r.url());
+      if (u.pathname.endsWith('/rest/v1/immobilisations')) filtres.push(u.searchParams.get('imputation'));
+    });
+    await simulerApi(page, {
+      ...jeu,
+      immobilisations: [
+        { id: 'm3', vehicle_id: 'v3', debut: ilYa(6), cause: 'panne', imputation: 'partagee', description: 'Panne contestée', statut: 'ouverte' },
+        { id: 'm4', vehicle_id: 'v4', debut: ilYa(5), cause: 'autre', imputation: 'cbg', description: 'Attente CBG', statut: 'ouverte' },
+        { id: 'm5', vehicle_id: 'v1', debut: ilYa(4), cause: 'pneumatique', imputation: 'exploitant', description: 'Crevaison', statut: 'ouverte' },
+      ],
+      vehicles: [...jeu.vehicles, { id: 'v3', registration: 'CHG-03' }, { id: 'v4', registration: 'CHG-04' }],
+    });
+    await ouvrir(page);
+    await expect(page.getByRole('link', { name: 'Imprimer la demande d\'intervention à Neemba CHG-03' })).toHaveAttribute('href', '/maintenance/immobilisations/m3/demande-neemba');
+    await expect(page.getByText('Imputation partagée (part à arbitrer au rapprochement)')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Imprimer la demande d\'intervention à Neemba CHG-04' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Imprimer la demande d\'intervention à Neemba CHG-01' })).toHaveCount(0);
+    // La requete porte la meme regle que le serveur.
+    expect(filtres).toContain('in.(loueur,partagee,a_determiner)');
+  });
+
   test('refus motive exige ; decision refusee a la personne qui a saisi la fin', async ({ page }) => {
     await simulerApi(page, jeu);
     const appels: Record<string, unknown>[] = [];

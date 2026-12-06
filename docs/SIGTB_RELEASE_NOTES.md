@@ -1,5 +1,15 @@
 # SIGTB : notes de version
 
+## Version non deployee : lot R1 du recentrage (disponibilite et dossiers), 2026-12-06
+
+Ce qui change a la mise en ligne (apres R0 ; mise en ligne par le proprietaire) :
+- **Etat operationnel calcule** (D-277) : chaque engin a un etat parmi neuf (disponible, preaffecte, en poste, en rotation, en attente, immobilise, bloque HSE, indisponible, inconnu), avec motif et heure de debut quand elle est connue ; le statut du registre reste affiche a part. Carte, cycles de flotte, jumeau, suivi GPS, intelligence de flotte, Dispatch et fiche engin le montrent.
+- **Refus du serveur** : un camion ou un engin de chargement bloque HSE (defaut bloquant ouvert, ou pneu critique si la regle est activee) ne peut plus etre affecte a un voyage du jour ou a venir, ni partir ; un camion sans statut au registre ne peut plus etre affecte. Le Dispatch explique le refus et la conduite a tenir.
+- **Regle pneu** : Parametres > Pneus, « Blocage de l'affectation (Dispatch) », desactivee par defaut (a valider par le responsable maintenance).
+- **Imputations d'immobilisation CBG et partagee** (D-278) : a la declaration et dans la fiche FIMM. Un arret CBG n'ouvre pas de demande Neemba ; un arret partage l'admet, sans repartition calculee. Rapport loueur, etat Neemba et disponibilite montrent ces heures a part ; le controle des factures Neemba signale le partage sans changer aucun montant.
+- **Dossier equipement** dans la fiche engin (pneus montes, tare de reference, traceur GPS, maintenance, etiquette QR, defauts) ; **historique d'affectation** dans la fiche chauffeur.
+- Migrations `20270117090000`, `20270117100000` (additives) ; aucune donnee modifiee.
+
 ## Version non deployee : lot R0 du recentrage (coherence), 2026-12-06
 
 A mettre en ligne par le proprietaire avec `deploy/vps/r0/deployer.sh` (procedure et retour arriere en tete du script). Ce qui change a la mise en ligne :

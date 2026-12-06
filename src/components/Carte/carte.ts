@@ -43,6 +43,8 @@ export interface PositionCamion {
   trip_id: string | null;
   trip_reference: string | null;
   trip_etat: string | null;
+  /** Statut administratif de la flotte (vehicles.status, D-277) ; absent hors de v_dernieres_positions. */
+  statut_flotte?: string | null;
 }
 
 export type CouleursCarte = Record<EtatGps | 'selection', string>;
@@ -162,18 +164,18 @@ export const LIBELLES_GPS_COMMUNICATION: Record<string, string> = {
   hors_ligne: 'Terminal hors ligne',
 };
 
-export const LIBELLES_ETAT_OPERATIONNEL: Record<string, string> = {
-  immobilise: 'Immobilisé (déclaration)',
-  indisponible: 'Indisponible (flotte)',
-  en_voyage: 'En voyage',
-  en_poste: 'En poste',
-  disponible: 'Disponible',
-};
+// Etat operationnel calcule (D-277) : defini dans ./etats, reexporte ici.
+export {
+  ETATS_NON_AFFECTABLES, LIBELLES_ETAT_OPERATIONNEL, LIBELLES_MOTIF_ETAT, LIBELLES_STATUT_FLOTTE, TEINTES_ETAT_OPERATIONNEL,
+  formaterDepuis, libelleEtatOperationnel, libelleMotifEtat,
+} from './etats';
+export type { EtatCalcule } from './etats';
 
 export const LIBELLES_ECART: Record<string, string> = {
   immobilise_en_mouvement: 'Déclaré immobilisé ou indisponible, mais en mouvement',
   voyage_immobile: 'Voyage en route, mais immobilisation prolongée',
   mouvement_hors_service: 'En mouvement sans voyage ni poste',
+  bloque_en_mouvement: 'Bloqué HSE, mais en mouvement',
 };
 
 /** Duree lisible ; null = inconnue (jamais 0 par defaut). */

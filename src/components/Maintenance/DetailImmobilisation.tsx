@@ -10,8 +10,8 @@ import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements
 import { lire, trouver, type Lecture } from '../ui/lecture';
 import { routeAction, routeDetail } from '../ui/routeur';
 import {
-  CAUSES, COLONNES_IMMOBILISATION, IMPUTATIONS, MODULE_IMMOBILISATIONS, STATUTS_IMMOBILISATION, VUE_IMMOBILISATIONS, actionImmobilisationInterdite, formatDuree,
-  heuresDansPeriode, type ActionImmobilisation, type ImmobilisationFiche,
+  CAUSES, COLONNES_IMMOBILISATION, MODULE_IMMOBILISATIONS, STATUTS_IMMOBILISATION, VUE_IMMOBILISATIONS, actionImmobilisationInterdite, formatDuree,
+  heuresDansPeriode, libelleImputation, loueurPeutIntervenir, teinteImputation, type ActionImmobilisation, type ImmobilisationFiche,
 } from './immobilisations';
 import { LIBELLE_STATUT_INTERVENTION, VUE_INTERVENTIONS } from './interventions';
 import { RemisesServiceListe } from './RemiseService';
@@ -57,7 +57,7 @@ export const DetailImmobilisation = ({ id }: { id: string }) => {
   const reference = i ? `${engin || 'Engin'} · ${CAUSES[i.cause] ?? i.cause} du ${new Date(i.debut).toLocaleDateString('fr-FR')}` : 'Immobilisation';
   const interventionEnCours = (interventions.lignes ?? []).some((x) => x.statut !== 'remise_validee');
   const possible = (a: ActionImmobilisation) => Boolean(i) && interventions.lignes !== null && actionImmobilisationInterdite(a, i?.statut ?? 'annulee', peutEcrire, interventionEnCours) === null;
-  const demandePossible = Boolean(i) && peutEcrire && i?.statut === 'ouverte' && i.imputation !== 'exploitant' && interventions.lignes !== null && !interventionEnCours;
+  const demandePossible = Boolean(i) && peutEcrire && i?.statut === 'ouverte' && loueurPeutIntervenir(i.imputation) && interventions.lignes !== null && !interventionEnCours;
 
   const historique: EvenementHistorique[] | null = i && journal.lignes ? fusionnerHistoriques(
     journal.lignes.length > 0
@@ -101,7 +101,7 @@ export const DetailImmobilisation = ({ id }: { id: string }) => {
                 ['Cause', CAUSES[i.cause] ?? i.cause], ['Description', i.description],
               ] },
               { titre: 'Imputation', champs: [
-                ['Imputation', <Puce key="imp" teinte={IMPUTATIONS[i.imputation]?.teinte ?? 'gris'}>{IMPUTATIONS[i.imputation]?.libelle ?? i.imputation}</Puce>],
+                ['Imputation', <Puce key="imp" teinte={teinteImputation(i.imputation)}>{libelleImputation(i.imputation)}</Puce>],
                 ['Référence d\'intervention du loueur', i.reference_loueur],
                 ['Déclarée le', dateHeure(i.declare_le)], ['Clôturée le', dateHeure(i.cloture_le)],
               ] },

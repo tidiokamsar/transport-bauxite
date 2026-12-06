@@ -14,7 +14,7 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(15);
+SELECT plan(19);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-a400-000000000001', 'admin.d054@exemple.invalid'),
@@ -54,16 +54,17 @@ SELECT throws_ok($$SELECT public.enregistrer_controle_depart('00000000-0000-4000
 SELECT throws_ok($$SELECT public.enregistrer_controle_depart('00000000-0000-4000-a400-0000000000b1',
   '[{"point": "00000000-0000-4000-a400-0000000000e1", "resultat": "non_conforme"}, {"point": "00000000-0000-4000-a400-0000000000e2", "resultat": "conforme"}]'::jsonb)$$,
   '22023', NULL, 'non-conformite sans observation : refusee');
-CREATE TEMP TABLE c1 AS SELECT public.enregistrer_controle_depart('00000000-0000-4000-a400-0000000000b1',
-  '[{"point": "00000000-0000-4000-a400-0000000000e1", "resultat": "non_conforme", "observation": "Pedale molle"}, {"point": "00000000-0000-4000-a400-0000000000e2", "resultat": "conforme"}]'::jsonb,
-  p_date => now()) AS id;
-SELECT is((SELECT resultat FROM public.controles_depart WHERE id = (SELECT id FROM c1)), 'non_conforme', 'point bloquant non conforme : controle non conforme');
-
+-- D-277 : le camion est affecte avant le controle ; un camion a defaut bloquant
+-- ouvert n'est plus affectable (bloque HSE).
 -- Voyage affecte : depart refuse tant que le dernier controle est non conforme
 SELECT is(public.preparer_voyages(current_date, '00000000-0000-4000-a400-0000000000a1', '00000000-0000-4000-a400-0000000000a2', NULL, 1), 1, 'voyage prepare');
 CREATE TEMP TABLE v AS SELECT id FROM public.trips WHERE departure_site_id = '00000000-0000-4000-a400-0000000000a1';
 GRANT SELECT ON v TO authenticated;
 SELECT public.decider_affectation((SELECT id FROM v), 'acceptee', '00000000-0000-4000-a400-0000000000b1', '00000000-0000-4000-a400-0000000000c1', NULL);
+CREATE TEMP TABLE c1 AS SELECT public.enregistrer_controle_depart('00000000-0000-4000-a400-0000000000b1',
+  '[{"point": "00000000-0000-4000-a400-0000000000e1", "resultat": "non_conforme", "observation": "Pedale molle"}, {"point": "00000000-0000-4000-a400-0000000000e2", "resultat": "conforme"}]'::jsonb,
+  p_date => now()) AS id;
+SELECT is((SELECT resultat FROM public.controles_depart WHERE id = (SELECT id FROM c1)), 'non_conforme', 'point bloquant non conforme : controle non conforme');
 SELECT throws_ok($$SELECT public.avancer_voyage((SELECT id FROM v), 'AT_LOADING', now())$$,
   '22023', NULL, 'controle non conforme : depart refuse');
 SELECT public.enregistrer_controle_depart('00000000-0000-4000-a400-0000000000b1',
@@ -72,6 +73,26 @@ SELECT public.enregistrer_controle_depart('00000000-0000-4000-a400-0000000000b1'
 -- controle_depart_du_jour n'est plus executable par les comptes (D-072, R3-7).
 RESET ROLE;
 SELECT is(public.controle_depart_du_jour('00000000-0000-4000-a400-0000000000b1', current_date), 'reserves', 'apres reparation : conforme avec reserves');
+-- D-277 : le defaut bloquant reste ouvert (D-232) jusqu'a sa levee motivee.
+SELECT is((SELECT count(*)::int FROM public.defauts_vehicule
+            WHERE vehicle_id = '00000000-0000-4000-a400-0000000000b1' AND statut = 'ouvert' AND bloquant), 1,
+  'controle avec reserves : le defaut bloquant reste ouvert (D-232)');
+SELECT pg_temp.se_connecter('00000000-0000-4000-a400-000000000002');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$SELECT public.avancer_voyage((SELECT id FROM v), 'AT_LOADING', now())$$, '22023',
+  'Depart refuse : camion TEST-D054-1 bloque HSE (defaut_bloquant) : reaffecter le voyage depuis le Dispatch, ou lever le blocage',
+  'avant la levee : depart refuse, camion bloque HSE (D-277)');
+RESET ROLE;
+SELECT pg_temp.se_connecter('00000000-0000-4000-a400-000000000001');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$SELECT public.lever_defaut_vehicule(d.id, 'Plaquettes remplacees et verifiees', NULL) FROM public.defauts_vehicule d
+                   WHERE d.vehicle_id = '00000000-0000-4000-a400-0000000000b1' AND d.statut = 'ouvert' AND d.bloquant$$,
+  'levee motivee du defaut bloquant avant le depart (D-232, D-277)');
+RESET ROLE;
+SELECT is((SELECT count(*)::int FROM public.defauts_vehicule
+            WHERE vehicle_id = '00000000-0000-4000-a400-0000000000b1' AND statut = 'ouvert' AND bloquant), 0,
+  'defaut bloquant leve');
+SELECT pg_temp.se_connecter('00000000-0000-4000-a400-000000000002');
 SET LOCAL ROLE authenticated;
 SELECT lives_ok($$SELECT public.avancer_voyage((SELECT id FROM v), 'AT_LOADING', now())$$, 'depart autorise');
 SELECT throws_ok($$UPDATE public.controles_depart SET resultat = 'conforme' WHERE id = (SELECT id FROM c1)$$, '42501', NULL, 'controle non modifiable');

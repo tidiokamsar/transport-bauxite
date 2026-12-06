@@ -12,11 +12,14 @@ import { TareEngin } from './TareEngin';
 import { ChargeCibleEngin } from './ChargeCibleEngin';
 import { ImprimerFicheEngin } from './ImprimerFicheEngin';
 import { DefautsOuverts, RelevesCamion } from './DefautsVehicule';
+import { DossierEngin, EtatOperationnelEngin } from './DossierEngin';
 import { RemisesServiceListe } from '../Maintenance/RemiseService';
+import { CAUSES, STATUTS_IMMOBILISATION, libelleImputation } from '../Maintenance/immobilisations';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
 import { routeAction, routeDetail, routeModifier } from '../ui/routeur';
 import { routeEtiquettesEngins } from '../Scan/codesScan';
+import { LIBELLES_STATUT_FLOTTE } from '../Carte/carte';
 import type { Vehicle } from '../../types/vehicle';
 import { TexteErreur } from '../ui/Etats';
 import { BoutonsSaisieRapide } from '../OperationsRapides/BoutonsSaisieRapide';
@@ -29,7 +32,9 @@ import {
 // en fenetre) : informations et synthese consolidee, relations (voyages,
 // immobilisations, pleins, controles, documents), historique (journal de la
 // flotte et immobilisations), actions selon droits et statut. Un bloc hors
-// des droits de l'utilisateur reste « non visible », jamais vide.
+// des droits de l'utilisateur reste « non visible », jamais vide. Lot R1
+// (D-277) : etat operationnel calcule en tete, distinct du statut
+// administratif, puis dossier de l'engin (DossierEngin).
 
 interface Synthese {
   immobilisations: number | null; heures_immobilisation: number | null; immobilisation_ouverte_depuis: string | null;
@@ -40,6 +45,7 @@ interface Synthese {
 }
 interface Journal { id: string; action: string; motif: string | null; le: string; auteur: string | null; apres: Record<string, unknown> | null }
 interface Immobilisation { id: string; debut: string; fin: string | null; cause: string; imputation: string; statut: string }
+const libelleCause = (c: string) => CAUSES[c as keyof typeof CAUSES] ?? c;
 interface Plein { id: string; transaction_date: string; reference: string; volume_liters: number; total_cost: number | null }
 interface Controle { id: string; effectue_le: string; resultat: string }
 interface Voyage { id: string; reference: string; planned_date: string | null; etat: string | null }
@@ -94,8 +100,8 @@ export const DetailVehicule = ({ id }: { id: string }) => {
       detail: j.action === 'propriete' && j.apres ? `${libellePropriete(j.apres.propriete as string | null)}${j.apres.proprietaire ? ` · ${j.apres.proprietaire as string}` : ''}` : null,
     })),
     (immos.lignes ?? []).flatMap((i) => [
-      { id: `immobilisations-${i.id}-debut`, le: i.debut, libelle: 'Immobilisation déclarée', detail: `${i.cause} · imputation ${i.imputation}`, source: 'immobilisations' },
-      ...(i.fin ? [{ id: `immobilisations-${i.id}-fin`, le: i.fin, libelle: 'Fin d\'immobilisation', detail: i.cause, source: 'immobilisations' }] : []),
+      { id: `immobilisations-${i.id}-debut`, le: i.debut, libelle: 'Immobilisation déclarée', detail: `${libelleCause(i.cause)} · imputation ${libelleImputation(i.imputation)}`, source: 'immobilisations' },
+      ...(i.fin ? [{ id: `immobilisations-${i.id}-fin`, le: i.fin, libelle: 'Fin d\'immobilisation', detail: libelleCause(i.cause), source: 'immobilisations' }] : []),
     ]),
   );
 
@@ -125,6 +131,7 @@ export const DetailVehicule = ({ id }: { id: string }) => {
       onglets={!v ? [] : [
         { id: 'informations', libelle: 'Informations', contenu: (
           <div className="space-y-4">
+            <EtatOperationnelEngin vehicleId={id} statutFlotte={v.status ?? null} />
             {/* Lot S3 (D-262 proposee) : saisies rapides de ce camion (camion repris dans chaque saisie). */}
             {!reforme && <BoutonsSaisieRapide camion={id} titre="Saisies rapides pour cet engin" />}
             <Informations groupes={[
@@ -135,7 +142,7 @@ export const DetailVehicule = ({ id }: { id: string }) => {
                 ['Transporteur', v.transporteur], ['Contrat', v.contrat_id ? v.contrat_reference ?? 'Rattaché (non visible)' : null]] },
               { titre: 'Échéances', champs: [['Assurance', v.insurance_expiry ? <>{date(v.insurance_expiry)} <Puce teinte={etatEcheance(v.insurance_expiry, aujourdhui).teinte}>{etatEcheance(v.insurance_expiry, aujourdhui).texte}</Puce></> : null],
                 ['Visite technique', v.technical_inspection_expiry ? <>{date(v.technical_inspection_expiry)} <Puce teinte={etatEcheance(v.technical_inspection_expiry, aujourdhui).teinte}>{etatEcheance(v.technical_inspection_expiry, aujourdhui).texte}</Puce></> : null]] },
-              { titre: 'Statut administratif', champs: [['Statut opérationnel', st?.libelle], ['Décision', v.statut_admin], ['Depuis', v.statut_admin_depuis ? date(v.statut_admin_depuis) : null], ['Motif', v.statut_admin_motif]] },
+              { titre: 'Statut administratif', champs: [['Statut du registre', st?.libelle], ['Statut de flotte', v.status ? LIBELLES_STATUT_FLOTTE[v.status] ?? v.status : null], ['Décision', v.statut_admin], ['Depuis', v.statut_admin_depuis ? date(v.statut_admin_depuis) : null], ['Motif', v.statut_admin_motif]] },
             ]} />
             <section aria-label="Synthèse de l'engin" className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
               <h2 className="mb-3 font-bold text-texte">Synthèse consolidée</h2>
@@ -157,6 +164,7 @@ export const DetailVehicule = ({ id }: { id: string }) => {
             {/* D-232 : défauts ouverts du contrôle avant départ et relèves de passation. */}
             <DefautsOuverts vehicleId={id} />
             <RelevesCamion vehicleId={id} />
+            <DossierEngin vehicleId={id} immatriculation={v.registration ?? null} reforme={reforme} />
           </div>
         ) },
         { id: 'tare', libelle: 'Tare de référence', contenu: <TareEngin vehicleId={id} peutEcrire={peutEcrire} /> },
@@ -173,7 +181,8 @@ export const DetailVehicule = ({ id }: { id: string }) => {
                 { libelle: 'Échéance', valeur: (x) => { const e = etatEcheance(x.expiry_date, aujourdhui, x.status === 'archived'); return <><span className="mr-2">{date(x.expiry_date)}</span><Puce teinte={e.teinte}>{e.texte}</Puce></>; } }]} />
             <Relation titre="Immobilisations" lignes={immos.lignes} erreur={immos.erreur} cle={(x) => x.id} vide="Aucune immobilisation"
               colonnes={[{ libelle: 'Début', valeur: (x) => date(x.debut) }, { libelle: 'Fin', valeur: (x) => (x.fin ? date(x.fin) : 'en cours') },
-                { libelle: 'Cause', valeur: (x) => x.cause }, { libelle: 'Imputation', valeur: (x) => x.imputation }, { libelle: 'Statut', valeur: (x) => x.statut }]} />
+                { libelle: 'Cause', valeur: (x) => libelleCause(x.cause) }, { libelle: 'Imputation', valeur: (x) => libelleImputation(x.imputation, 'court') },
+                { libelle: 'Statut', valeur: (x) => STATUTS_IMMOBILISATION[x.statut as keyof typeof STATUTS_IMMOBILISATION]?.libelle ?? x.statut }]} />
             <Relation titre="Pleins" lignes={pleins.lignes} erreur={pleins.erreur} cle={(x) => x.id} vide="Aucun plein"
               colonnes={[{ libelle: 'Date', valeur: (x) => date(x.transaction_date) }, { libelle: 'Référence', valeur: (x) => <span className="font-mono text-xs">{x.reference}</span> },
                 { libelle: 'Volume', valeur: (x) => `${formatNombre(Number(x.volume_liters))} L` }, { libelle: 'Coût', valeur: (x) => (x.total_cost === null ? 'prix non connu' : formatNombre(Number(x.total_cost))) }]} />

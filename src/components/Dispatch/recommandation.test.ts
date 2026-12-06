@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { raisonReaffectation, recommander, voyagesAPreparer, type Chauffeur, type Engin, type VoyageShift } from './recommandation';
+import { camionRefuseParServeur, enginRefuseParServeur, raisonReaffectation, recommander, voyagesAPreparer, type Chauffeur, type Engin, type VoyageShift } from './recommandation';
 
 const DATE = '2026-11-10';
 const MINE = 'mine';
@@ -60,11 +60,77 @@ describe('recommandation du dispatch', () => {
     expect(raisonReaffectation(voyage('4', { etat: 'IN_TRANSIT', vehicle_id: 'c1', driver_id: 'a' }), camions, chauffeurs, DATE)).toBeNull();
   });
 
+  describe('etat operationnel calcule (D-277)', () => {
+    const v = voyage('1');
+    const base = { date: DATE, voyages: [v], cibles: [{ voyage: v }], chauffeurs: [chauffeur('a', 'Alpha')], habitudes: new Map<string, string>() };
+
+    it.each(['bloque_hse', 'inconnu', 'immobilise', 'indisponible'])('ne propose jamais un camion %s', (etat) => {
+      const [r] = recommander({ ...base, engins: [camion('c1'), camion('c2')], contexte: { etats: new Map([['c1', etat], ['c2', 'disponible']]) } });
+      expect(r.camion?.id).toBe('c2');
+    });
+
+    it('tous les camions exclus : impossible, aucune proposition', () => {
+      const etats = new Map([['c1', 'bloque_hse'], ['c2', 'inconnu'], ['c3', 'immobilise'], ['c4', 'indisponible']]);
+      const [r] = recommander({ ...base, engins: [camion('c1'), camion('c2'), camion('c3'), camion('c4'), engin('l1')], contexte: { etats } });
+      expect(r).toMatchObject({ camion: null, chauffeur: null, impossible: 'Aucun camion disponible sur le site' });
+    });
+
+    it('etats non bloquants (rotation, poste, arret, preaffecte) : camion propose', () => {
+      for (const etat of ['en_rotation', 'en_poste', 'en_attente', 'preaffecte', 'disponible']) {
+        const [r] = recommander({ ...base, engins: [camion('c1')], contexte: { etats: new Map([['c1', etat]]) } });
+        expect(r.camion?.id).toBe('c1');
+      }
+    });
+
+    it('engin de chargement bloque HSE ou immobilise : ecarte', () => {
+      const [r] = recommander({
+        ...base, engins: [camion('c1'), engin('l1'), engin('l2'), engin('p1', 'excavator')],
+        contexte: { etats: new Map([['l1', 'bloque_hse'], ['l2', 'immobilise']]) },
+      });
+      expect(r.engin?.id).toBe('p1');
+    });
+
+    it('etat absent ou non lu : pas d\'exclusion, controle laisse au serveur et annonce', () => {
+      const [lu] = recommander({ ...base, engins: [camion('c1')], contexte: { etats: new Map() } });
+      expect(lu.camion?.id).toBe('c1');
+      expect(lu.contraintes).toContain('État opérationnel calculé : ni immobilisé, ni bloqué HSE, ni inconnu, ni indisponible');
+      const [nonLu] = recommander({ ...base, engins: [camion('c1')] });
+      expect(nonLu.camion?.id).toBe('c1');
+      expect(nonLu.contraintes).toContain('État opérationnel non lu : contrôlé par le serveur');
+    });
+  });
+
   it('nombre de voyages a preparer depuis l\'objectif', () => {
     expect(voyagesAPreparer(null, 40, 0)).toBeNull();
     expect(voyagesAPreparer({ tonnes_cible: 4800, voyages_cible: 118 }, 40, 18)).toMatchObject({ nombre: 100 });
     expect(voyagesAPreparer({ tonnes_cible: 4800, voyages_cible: null }, 40, 0)).toMatchObject({ nombre: 120 });
     expect(voyagesAPreparer({ tonnes_cible: 4800, voyages_cible: null }, null, 0)).toBeNull();
     expect(voyagesAPreparer({ tonnes_cible: 100, voyages_cible: 2 }, 40, 5)).toMatchObject({ nombre: 0 });
+  });
+});
+
+describe('refus serveur distinct de l’exclusion de la recommandation (D-277 apres revue)', () => {
+  const x = (etat: string | null, motif: string | null = null) => ({ etat, depuis: null, motif });
+  it('refuses : immobilise, bloque HSE, indisponible (statut ou hors flotte), inconnu sans statut', () => {
+    for (const e of [x('immobilise', 'immobilisation'), x('bloque_hse', 'defaut_bloquant'), x('indisponible', 'statut_flotte'),
+      x('indisponible', 'hors_flotte'), x('inconnu', 'statut_absent')]) {
+      expect(camionRefuseParServeur(e)).toBe(true);
+    }
+  });
+  it('inconnu pour rotations multiples : ecarte de la recommandation, mais pas refuse par le serveur', () => {
+    expect(camionRefuseParServeur(x('inconnu', 'rotations_multiples'))).toBe(false);
+    for (const e of [x('en_rotation', 'rotation'), x('en_attente', 'arret'), x('disponible'), x(null), undefined]) {
+      expect(camionRefuseParServeur(e)).toBe(false);
+    }
+  });
+  it('voyage passe saisi apres coup : blocage HSE et statut absent non refuses, immobilise et indisponible toujours', () => {
+    expect(camionRefuseParServeur(x('bloque_hse', 'defaut_bloquant'), true)).toBe(false);
+    expect(camionRefuseParServeur(x('inconnu', 'statut_absent'), true)).toBe(false);
+    expect(camionRefuseParServeur(x('immobilise', 'immobilisation'), true)).toBe(true);
+    expect(camionRefuseParServeur(x('indisponible', 'statut_flotte'), true)).toBe(true);
+    expect(enginRefuseParServeur(x('bloque_hse', 'pneu_critique'))).toBe(true);
+    expect(enginRefuseParServeur(x('bloque_hse', 'pneu_critique'), true)).toBe(false);
+    expect(enginRefuseParServeur(x('immobilise', 'immobilisation'), true)).toBe(true);
+    expect(enginRefuseParServeur(x('inconnu', 'rotations_multiples'))).toBe(false);
   });
 });

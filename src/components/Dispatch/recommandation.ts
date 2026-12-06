@@ -3,6 +3,7 @@
 // serveur (decider_affectation) controle les contraintes non negociables.
 
 import { avertissementSanction, type SanctionConduite } from '../Drivers/infractions';
+import { ETATS_NON_AFFECTABLES, type EtatCalcule } from '../Carte/etats';
 
 export interface VoyageShift {
   id: string;
@@ -63,7 +64,35 @@ export interface ContexteRecommandation {
   chauffeursEngages?: Map<string, string>;
   /** Temps de cycle moyen observe (min), null si non mesure. */
   cycleMin?: number | null;
+  /**
+   * Etat operationnel calcule par le serveur (D-277, v_etats_flotte) : id -> code.
+   * Undefined = non lu (le serveur controle a l'affectation). Un engin absent
+   * de la carte n'est pas exclu : seul un etat lu et bloquant l'exclut.
+   */
+  etats?: Map<string, string>;
 }
+
+/** Camion exclu par son etat calcule : immobilise, bloque HSE, inconnu ou indisponible (D-277). */
+export const etatNonAffectable = (etat: string | null | undefined) =>
+  Boolean(etat && (ETATS_NON_AFFECTABLES as readonly string[]).includes(etat));
+
+/** Engin de chargement exclu par son etat calcule : immobilise ou bloque HSE (refus serveur, D-277). */
+export const enginNonAffectable = (etat: string | null | undefined) => etat === 'immobilise' || etat === 'bloque_hse';
+
+/**
+ * Camion dont l'affectation est refusee par le serveur (D-277 apres revue) :
+ * immobilise ou indisponible toujours ; bloque HSE ou inconnu faute de statut
+ * seulement pour un voyage du jour ou a venir (un voyage passe saisi apres
+ * coup n'est pas juge sur l'etat courant). Un camion inconnu pour rotations
+ * multiples n'est pas refuse : il est seulement ecarte de la recommandation.
+ */
+export const camionRefuseParServeur = (e: EtatCalcule | undefined, voyagePasse = false): boolean =>
+  Boolean(e && (e.etat === 'immobilise' || e.etat === 'indisponible'
+    || (!voyagePasse && (e.etat === 'bloque_hse' || (e.etat === 'inconnu' && e.motif === 'statut_absent')))));
+
+/** Engin de chargement refuse par le serveur : immobilise toujours, bloque HSE pour un voyage du jour ou a venir. */
+export const enginRefuseParServeur = (e: EtatCalcule | undefined, voyagePasse = false): boolean =>
+  Boolean(e && (e.etat === 'immobilise' || (!voyagePasse && e.etat === 'bloque_hse')));
 
 /** Confiance : 4 criteres de qualite des donnees, chacun nomme s'il manque. */
 export const evaluerConfiance = (q: { chauffeurConnu: boolean; cycleConnu: boolean; capaciteConnue: boolean; habilitationsLues: boolean }) => {
@@ -117,12 +146,14 @@ export const raisonReaffectation = (
 /**
  * Recommandations pour les voyages a (re)affecter, dans l'ordre des
  * references. Regles :
- * - camion : actif, benne, du site de chargement (ou sans site), le moins
- *   de voyages sur le shift, puis immatriculation ;
+ * - camion : actif, benne, du site de chargement (ou sans site), dont l'etat
+ *   calcule (D-277) n'est ni immobilise, ni bloque HSE, ni inconnu, ni
+ *   indisponible, le moins de voyages sur le shift, puis immatriculation ;
  * - chauffeur : celui deja au volant de ce camion sur le shift, sinon le
  *   chauffeur habituel du camion (14 jours) s'il est libre, sinon un
  *   chauffeur libre (sur aucun camion du shift), par nom ;
- * - engin : chargeuse ou pelle active du site la moins chargee.
+ * - engin : chargeuse ou pelle active du site, ni immobilisee ni bloquee
+ *   HSE, la moins chargee.
  * Chaque proposition compte dans les suivantes (charge simulee).
  */
 export const recommander = ({
@@ -150,6 +181,7 @@ export const recommander = ({
   const nonHabilites = contexte.nonHabilites;
   const engagesAilleurs = contexte.chauffeursEngages ?? new Map<string, string>();
   const cycleMin = contexte.cycleMin ?? null;
+  const etats = contexte.etats;
   // Chauffeur utilisable : actif, permis valide, habilite (si lu), pas engage
   // avec un autre camion hors du shift.
   const utilisable = (c: Chauffeur, camion: string) =>
@@ -177,7 +209,8 @@ export const recommander = ({
       const site = voyage.departure_site_id;
       const explications: string[] = [];
       const camions = engins
-        .filter((e) => camionDisponible(e) && !immobilises.has(e.id) && e.id !== exclureCamion && (e.site_id === null || e.site_id === site))
+        .filter((e) => camionDisponible(e) && !immobilises.has(e.id) && !etatNonAffectable(etats?.get(e.id)) && e.id !== exclureCamion
+          && (e.site_id === null || e.site_id === site))
         .sort((a, b) => (chargeCamion.get(a.id) ?? 0) - (chargeCamion.get(b.id) ?? 0) || parImmat(a, b));
 
       let camion: Engin | null = null;
@@ -216,7 +249,8 @@ export const recommander = ({
       }
 
       const engin = engins
-        .filter((e) => e.status === 'active' && !immobilises.has(e.id) && TYPES_ENGIN.includes(e.vehicle_type) && (e.site_id === null || e.site_id === site))
+        .filter((e) => e.status === 'active' && !immobilises.has(e.id) && !enginNonAffectable(etats?.get(e.id)) && TYPES_ENGIN.includes(e.vehicle_type)
+          && (e.site_id === null || e.site_id === site))
         .sort((a, b) => (chargeEngin.get(a.id) ?? 0) - (chargeEngin.get(b.id) ?? 0) || parImmat(a, b))[0] ?? null;
       if (engin) explications.push(`${engin.registration} : ${chargeEngin.get(engin.id) ?? 0} voyage(s) à charger, la file la plus courte`);
       else explications.push('Aucune chargeuse ou pelle active sur le site');
@@ -236,6 +270,7 @@ export const recommander = ({
       const capacite = camion?.capacity_tonnes ?? null;
       const contraintes = impossible ? [] : [
         'Camion actif, de type benne, du site de chargement, sans immobilisation ouverte',
+        etats ? 'État opérationnel calculé : ni immobilisé, ni bloqué HSE, ni inconnu, ni indisponible' : 'État opérationnel non lu : contrôlé par le serveur',
         `Permis du chauffeur valide le ${date}`,
         nonHabilites ? 'Habilitations requises valides à la date du voyage' : 'Habilitations non lues : contrôlées par le serveur',
         'Chauffeur sur un seul camion du shift',

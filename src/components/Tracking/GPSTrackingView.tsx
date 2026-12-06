@@ -3,8 +3,8 @@ import { MapPinned, RefreshCw, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { CarteCommune } from '../Carte/CarteCommune';
 import {
-  COULEURS_DEFAUT, LIBELLES_ETAT_GPS, LIBELLES_FRAICHEUR, LIBELLES_QUALITE, fusionnerCouleurs, formaterAge, formaterCap, formaterHeure,
-  urlTuiles, type CouleursCarte, type EtatGps, type PositionCamion,
+  COULEURS_DEFAUT, LIBELLES_ETAT_GPS, LIBELLES_FRAICHEUR, LIBELLES_QUALITE, LIBELLES_STATUT_FLOTTE, fusionnerCouleurs, formaterAge, formaterCap, formaterHeure,
+  libelleEtatOperationnel, urlTuiles, type CouleursCarte, type EtatGps, type PositionCamion,
 } from '../Carte/carte';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { routeDetail, routeListe } from '../ui/routeur';
@@ -177,7 +177,9 @@ const FicheCamion = ({ p, couleurs }: { p: PositionCamion; couleurs: CouleursCar
         {p.appareil_batterie !== null ? ` · batterie ${p.appareil_batterie} %` : ''}
         {p.appareil_derniere_communication ? ` · vu ${formaterHeure(p.appareil_derniere_communication)}` : ''}
       </Ligne>
-      <Ligne libelle="État opérationnel">{p.etat_operationnel ?? '—'}</Ligne>
+      {/* D-277 : etat calcule par le serveur ; le statut administratif de la flotte est une autre information. */}
+      <Ligne libelle="État opérationnel">{libelleEtatOperationnel(p.etat_operationnel)}</Ligne>
+      <Ligne libelle="Statut flotte">{p.statut_flotte ? LIBELLES_STATUT_FLOTTE[p.statut_flotte] ?? p.statut_flotte : 'non renseigné'}</Ligne>
     </dl>
     <div className="flex flex-wrap gap-2 text-xs">
       <a className="rounded-lg border border-bordure-forte px-2 py-1 hover:bg-surface-2" href={routeDetail('vehicles', p.vehicle_id)}>Fiche camion</a>

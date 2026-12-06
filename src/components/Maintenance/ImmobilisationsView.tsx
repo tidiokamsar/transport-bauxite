@@ -8,8 +8,8 @@ import { adresseCanonique, routeAction, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { formatNombre } from '../Dashboard/indicateurs';
 import {
-  CAUSES, IMPUTATIONS, STATUTS_IMMOBILISATION, VUE_IMMOBILISATIONS, bornesMois, disponibilite, formatDuree, heuresDansPeriode, totalParImputation,
-  type Cause, type Immobilisation, type Imputation,
+  CAUSES, IMPUTATIONS, IMPUTATIONS_ORDRE, STATUTS_IMMOBILISATION, VUE_IMMOBILISATIONS, bornesMois, disponibilite, formatDuree, heuresArret, heuresDansPeriode,
+  heuresParEngin, libelleImputation, teinteImputation, totalParImputation, type Cause, type Immobilisation, type Imputation,
 } from './immobilisations';
 import { MentionFiche, RenvoiFiche } from '../Fiches/socle/RenvoiFiche';
 import { DetailImmobilisation } from './DetailImmobilisation';
@@ -87,6 +87,15 @@ const RenvoiImmobilisation = () => (
     retour={{ libelle: 'Immobilisations', vers: adresseCanonique(`#/${VUE_IMMOBILISATIONS}`) }} />
 );
 
+// D-278 : une tuile par imputation ; les heures CBG et partagees ne sont jamais des heures du loueur.
+const TUILES_IMPUTATION: Record<Imputation, string> = {
+  loueur: 'Heures à la charge du loueur',
+  exploitant: 'Heures à la charge de l\'exploitant',
+  cbg: 'Heures imputables à CBG',
+  partagee: 'Heures partagées (part à arbitrer au rapprochement)',
+  a_determiner: 'Heures à imputer',
+};
+
 const moisCourant = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -131,17 +140,13 @@ const ListeImmobilisations = () => {
   const flotte = engins.filter((e) => e.status !== 'sold');
   const ouvertes = (liste ?? []).filter((i) => i.statut === 'ouverte');
   const totaux = totalParImputation(liste ?? [], du, au, maintenant);
-  const dispo = disponibilite(totaux.loueur + totaux.exploitant + totaux.a_determiner, flotte.length, du, au, maintenant);
+  // D-278 : toutes les heures d'arret (CBG et partagees comprises) reduisent la disponibilite.
+  const dispo = disponibilite(heuresArret(liste ?? [], du, au, maintenant), flotte.length, du, au, maintenant);
 
-  const parEngin = useMemo(() => {
-    const lignes = new Map<string, Record<Imputation, number>>();
-    for (const i of liste ?? []) {
-      const l = lignes.get(i.vehicle_id) ?? { loueur: 0, exploitant: 0, a_determiner: 0 };
-      l[i.imputation] += heuresDansPeriode(i, du, au, maintenant);
-      lignes.set(i.vehicle_id, l);
-    }
-    return [...lignes.entries()].sort((a, b) => (immat.get(a[0]) ?? '').localeCompare(immat.get(b[0]) ?? ''));
-  }, [liste, du, au, maintenant, immat]);
+  const parEngin = useMemo(
+    () => [...heuresParEngin(liste ?? [], du, au, maintenant).entries()].sort((a, b) => (immat.get(a[0]) ?? '').localeCompare(immat.get(b[0]) ?? '')),
+    [liste, du, au, maintenant, immat],
+  );
 
   const colonnes = useMemo<ColonneListe<Immobilisation>[]>(() => [
     { id: 'engin', libelle: 'Engin', valeur: (i) => immat.get(i.vehicle_id) ?? 'Engin' },
@@ -150,8 +155,8 @@ const ListeImmobilisations = () => {
     { id: 'duree', libelle: 'Durée (mois)', alignement: 'droite', valeur: (i) => Number(heuresDansPeriode(i, du, au, maintenant).toFixed(2)),
       rendu: (i) => formatDuree(heuresDansPeriode(i, du, au, maintenant)) },
     { id: 'cause', libelle: 'Cause', valeur: (i) => CAUSES[i.cause] ?? i.cause },
-    { id: 'imputation', libelle: 'Imputation', valeur: (i) => IMPUTATIONS[i.imputation]?.libelle ?? i.imputation,
-      rendu: (i) => <Puce teinte={IMPUTATIONS[i.imputation]?.teinte ?? 'gris'}>{IMPUTATIONS[i.imputation]?.libelle ?? i.imputation}</Puce> },
+    { id: 'imputation', libelle: 'Imputation', valeur: (i) => libelleImputation(i.imputation, 'court'),
+      rendu: (i) => <Puce teinte={teinteImputation(i.imputation)}>{libelleImputation(i.imputation, 'court')}</Puce> },
     { id: 'statut', libelle: 'Statut', valeur: (i) => STATUTS_IMMOBILISATION[i.statut]?.libelle ?? i.statut,
       rendu: (i) => <Puce teinte={STATUTS_IMMOBILISATION[i.statut]?.teinte ?? 'gris'}>{STATUTS_IMMOBILISATION[i.statut]?.libelle ?? i.statut}</Puce> },
     { id: 'description', libelle: 'Description', valeur: (i) => `${i.description}${i.reference_loueur ? ` · réf. ${i.reference_loueur}` : ''}` },
@@ -159,7 +164,7 @@ const ListeImmobilisations = () => {
 
   const filtres = useMemo<FiltreListe<Immobilisation>[]>(() => [
     { id: 'statut', libelle: 'Statut', options: [{ valeur: 'ouverte', libelle: 'En cours' }, { valeur: 'cloturee', libelle: 'Clôturée' }], correspond: (i, v) => i.statut === v },
-    { id: 'imputation', libelle: 'Imputation', options: (Object.keys(IMPUTATIONS) as Imputation[]).map((k) => ({ valeur: k, libelle: IMPUTATIONS[k].libelle })), correspond: (i, v) => i.imputation === v },
+    { id: 'imputation', libelle: 'Imputation', options: IMPUTATIONS_ORDRE.map((k) => ({ valeur: k, libelle: IMPUTATIONS[k].libelle })), correspond: (i, v) => i.imputation === v },
     { id: 'cause', libelle: 'Cause', options: (Object.keys(CAUSES) as Cause[]).map((k) => ({ valeur: k, libelle: CAUSES[k] })), correspond: (i, v) => i.cause === v },
   ], []);
 
@@ -170,13 +175,11 @@ const ListeImmobilisations = () => {
         Mois
         <input type="month" value={mois} onChange={(e) => e.target.value && setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
       </label>
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="Synthèse du mois">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Synthèse du mois">
         {[
           ['Engins arrêtés maintenant', liste ? `${ouvertes.length} / ${flotte.length}` : '—'],
           ['Disponibilité du mois', dispo === null ? '—' : `${formatNombre(dispo, 1)} %`],
-          ['Heures à la charge du loueur', liste ? `${formatNombre(totaux.loueur, 1)} h` : '—'],
-          ['Heures à la charge de l\'exploitant', liste ? `${formatNombre(totaux.exploitant, 1)} h` : '—'],
-          ['Heures à imputer', liste ? `${formatNombre(totaux.a_determiner, 1)} h` : '—'],
+          ...IMPUTATIONS_ORDRE.map((k) => [TUILES_IMPUTATION[k], liste ? `${formatNombre(totaux[k], 1)} h` : '—']),
         ].map(([l, v]) => (
           <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
             <p className="text-sm text-texte-3">{l}</p>
@@ -189,24 +192,25 @@ const ListeImmobilisations = () => {
           {formatNombre(totaux.a_determiner, 1)} h restent à imputer : à trancher avant le rapprochement des heures avec le loueur.
         </p>
       )}
+      {totaux.partagee > 0 && (
+        <p className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte">
+          {formatNombre(totaux.partagee, 1)} h d'arrêt à imputation partagée : jamais comptées au loueur ; la part de chacun se décide au rapprochement des heures avec Neemba.
+        </p>
+      )}
       <Panneau titre="Heures par engin">
         {parEngin.length === 0 ? <SansDonnees message="Sans données" /> : (
           <table className={TABLEAU}>
             <thead>
               <tr className="border-b border-bordure text-left text-texte-3">
                 <th className={ENTETE_COLONNE}>Engin</th>
-                <th className={`${ENTETE_COLONNE} text-right`}>Loueur</th>
-                <th className={`${ENTETE_COLONNE} text-right`}>Exploitant</th>
-                <th className={`${ENTETE_COLONNE} text-right`}>À imputer</th>
+                {IMPUTATIONS_ORDRE.map((k) => <th key={k} className={`${ENTETE_COLONNE} text-right`}>{IMPUTATIONS[k].court}</th>)}
               </tr>
             </thead>
             <tbody>
               {parEngin.map(([id, l]) => (
                 <tr key={id} className={LIGNE_TABLEAU}>
                   <td className={`${CELLULE} font-semibold text-texte`}>{immat.get(id) ?? '—'}</td>
-                  <td className={`${CELLULE} text-right`}>{formatNombre(l.loueur, 1)} h</td>
-                  <td className={`${CELLULE} text-right`}>{formatNombre(l.exploitant, 1)} h</td>
-                  <td className={`${CELLULE} text-right`}>{formatNombre(l.a_determiner, 1)} h</td>
+                  {IMPUTATIONS_ORDRE.map((k) => <td key={k} className={`${CELLULE} text-right`}>{formatNombre(l[k], 1)} h</td>)}
                 </tr>
               ))}
             </tbody>
@@ -220,7 +224,7 @@ const ListeImmobilisations = () => {
     <PageListe
       vue={VUE_IMMOBILISATIONS}
       titre="Immobilisations"
-      sousTitre="Engins loués à Neemba : arrêts, durée et imputation (loueur ou exploitant)"
+      sousTitre="Engins loués à Neemba : arrêts, durée et imputation (loueur, exploitant, CBG, partagée ou à déterminer)"
       aide={<AideEcran vue="immobilisations" />}
       lignes={liste}
       erreur={erreur}
@@ -246,7 +250,7 @@ const ListeImmobilisations = () => {
       nomExport={`immobilisations-${mois}`}
       vide={{ message: 'Aucun arrêt ce mois-ci', detail: 'Tous les engins sont en service sur la période.' }}
       onActualiser={charger}
-      provenance={<Provenance source="immobilisations déclarées (heures réelles de début et de fin), bornées au mois ; disponibilité = 1 - heures d'arrêt / (engins x heures écoulées)" heure={heure} />}
+      provenance={<Provenance source="immobilisations déclarées (heures réelles de début et de fin), bornées au mois ; disponibilité = 1 - heures d'arrêt de toutes imputations, CBG et partagées comprises / (engins x heures écoulées)" heure={heure} />}
     />
   );
 };

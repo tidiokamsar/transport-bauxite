@@ -4,6 +4,7 @@
 import type { TeintePuce } from '../ui/Panneau';
 import { FRAICHEUR_POSITION_MINUTES } from '../Dashboard/indicateurs';
 import { messageLisible } from '../../lib/erreurs';
+import { LIBELLES_MOTIF_ETAT } from '../Carte/etats';
 
 // ---------------------------------------------------------------------------
 // Shifts : referentiel (work_shifts) et instance (postes)
@@ -157,9 +158,52 @@ export const libelleAnciennete = (min: number | null) => {
   return h < 48 ? `il y a ${h} h ${String(Math.round(min % 60)).padStart(2, '0')}` : `il y a ${Math.floor(h / 24)} j`;
 };
 
+// ---------------------------------------------------------------------------
+// Controles avant affectation (controles_avant_affectation) : libelles lisibles
+// ---------------------------------------------------------------------------
+
+/** Libelle accentue de chaque controle ; un code inconnu garde le libelle du serveur. */
+export const LIBELLES_CONTROLE: Record<string, string> = {
+  camion_actif: 'Camion disponible',
+  chauffeur_actif: 'Chauffeur disponible',
+  permis_valide: 'Permis valide à la date',
+  habilitations: 'Habilitations du chauffeur',
+  tare_validee: 'Tare de référence validée',
+  capacite_renseignee: 'Capacité renseignée',
+  immobilisation: 'Aucune immobilisation ouverte',
+  affectation_concurrente: 'Aucune affectation concurrente',
+  contrat_actif: 'Contrat applicable',
+  documents_valides: 'Documents du camion à jour',
+  // D-277 : etat operationnel calcule.
+  hse_bloquant: 'Aucun blocage HSE',
+  etat_connu: 'État du camion connu',
+  arret_ouvert: 'Aucun arrêt ouvert',
+};
+
+/** Detail lisible des controles D-277 ; les autres gardent le detail du serveur. */
+export const DETAILS_CONTROLE: Record<string, string> = {
+  hse_bloquant: 'Aucun défaut bloquant ouvert du contrôle avant départ ni, si le réglage l’exige, de défaut critique sur un pneu monté, pour le camion et l’engin de chargement. Pour un voyage passé saisi après coup : signalé sans bloquer, le départ est jugé à son heure.',
+  etat_connu: 'Non bloquant : statut du camion renseigné et au plus une rotation physique ouverte ; plusieurs rotations ouvertes signalent une rotation à clore ou à annuler. Seul un statut absent fait refuser l’affectation par le serveur.',
+  arret_ouvert: 'Un arrêt déclaré est ouvert pour ce camion : le clore avant de l’engager.',
+};
+
+export const libelleControle = (c: { code: string; libelle: string }) => LIBELLES_CONTROLE[c.code] ?? c.libelle;
+export const detailControle = (c: { code: string; detail: string }) => DETAILS_CONTROLE[c.code] ?? c.detail;
+
+/**
+ * Codes de motif de l'etat calcule (D-277) cites entre parentheses dans un
+ * refus du serveur (« Camion bloque HSE (defaut_bloquant) ») : remplaces par
+ * leur libelle. Tout autre texte est garde tel quel.
+ */
+export const motifsLisibles = (message: string) => message.replace(/\(([a-z_]+)\)/g, (tout, code: string) => {
+  const l = LIBELLES_MOTIF_ETAT[code];
+  return l ? `(${l.charAt(0).toLowerCase()}${l.slice(1)})` : tout;
+});
+
 /**
  * Message d'erreur serveur : conflit de version (SQLSTATE 40001) explicite ;
- * les autres messages passent par lib/erreurs (message brut traduit, lot S2).
+ * les autres messages passent par lib/erreurs (message brut traduit, lot S2),
+ * apres remplacement des codes de motif D-277.
  */
 export const messageErreur = (e: { code?: string; message: string }) =>
-  e.code === '40001' ? `Conflit : ${e.message}` : messageLisible(e);
+  e.code === '40001' ? `Conflit : ${e.message}` : messageLisible({ ...e, message: motifsLisibles(e.message ?? '') });

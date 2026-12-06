@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ATTRIBUTION_OSM, COULEURS_DEFAUT, TUILES_OSM, attributionTuiles, coordonneesVersGeoJSON, formaterAge, formaterCap, formaterDuree, fusionnerCouleurs, geoJSONVersTexte,
+  LIBELLES_ECART, LIBELLES_ETAT_OPERATIONNEL, LIBELLES_MOTIF_ETAT, TEINTES_ETAT_OPERATIONNEL, formaterDepuis, libelleEtatOperationnel, libelleMotifEtat,
   lireGeoJSON, pointsDe, urlTuiles,
 } from './carte';
 
@@ -54,5 +55,30 @@ describe('formes du referentiel geographique (D-158)', () => {
     expect(formaterDuree(null)).toBe('inconnue');
     expect(formaterDuree(600)).toBe('10 min');
     expect(formaterDuree(3900)).toBe('1 h 05');
+  });
+});
+
+describe('etat operationnel calcule (D-277)', () => {
+  it('neuf etats, chacun avec libelle et teinte ; en_voyage absent', () => {
+    const codes = ['immobilise', 'bloque_hse', 'inconnu', 'indisponible', 'en_attente', 'en_rotation', 'en_poste', 'preaffecte', 'disponible'];
+    expect(Object.keys(LIBELLES_ETAT_OPERATIONNEL)).toEqual(codes);
+    expect(Object.keys(TEINTES_ETAT_OPERATIONNEL).sort()).toEqual([...codes].sort());
+    expect(LIBELLES_ETAT_OPERATIONNEL.en_voyage).toBeUndefined();
+    expect(libelleEtatOperationnel('bloque_hse')).toBe('Bloqué HSE');
+  });
+
+  it('absence : « Sans données », motif nul, heure inconnue jamais remplacee', () => {
+    expect(libelleEtatOperationnel(null)).toBe('Sans données');
+    expect(libelleMotifEtat(null)).toBeNull();
+    expect(formaterDepuis(null)).toBe('heure inconnue');
+    for (const code of ['immobilisation', 'defaut_bloquant', 'pneu_critique', 'defaut_bloquant_et_pneu_critique', 'statut_absent',
+      'rotations_multiples', 'statut_flotte', 'hors_flotte', 'arret', 'rotation', 'poste', 'voyage_affecte']) {
+      expect(LIBELLES_MOTIF_ETAT[code]).toBeTruthy();
+    }
+    expect(LIBELLES_MOTIF_ETAT.hors_flotte).toBe('Hors flotte (vendu)');
+  });
+
+  it('ecart bloque HSE en mouvement (v_etats_flotte.ecart)', () => {
+    expect(LIBELLES_ECART.bloque_en_mouvement).toBe('Bloqué HSE, mais en mouvement');
   });
 });

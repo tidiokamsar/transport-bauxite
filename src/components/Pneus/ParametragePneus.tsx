@@ -21,6 +21,9 @@ const REGLAGES_PNEUS: ReglagePneu[] = [
     effet: 'Refuse la remise en service directe après rechapage ou réparation : passage par le contrôle et la décision.' },
   { cle: 'pneu_blocage_proposition_immobilisation_actif', libelle: 'Proposition d\'immobilisation élargie', booleen: true,
     effet: 'En plus du défaut critique, une inspection sous le seuil de remplacement ou recommandant « immobiliser » propose l\'immobilisation de l\'engin (décision humaine).' },
+  // D-277 : lu par etat_operationnel_calcule (etat « Bloqué HSE »), la garde d'affectation et la garde au depart.
+  { cle: 'pneu_blocage_affectation_actif', libelle: 'Blocage de l\'affectation (Dispatch)', booleen: true,
+    effet: 'Un défaut critique ouvert sur un pneu monté rend le camion Bloqué HSE : affectation et départ refusés par le serveur jusqu\'à la remise en service du pneu.' },
   { cle: 'pneu_configuration_exigee', libelle: 'Configuration de positions exigée', booleen: true,
     effet: 'Refuse le montage sur un engin dont le modèle n\'a pas de configuration de positions.' },
   { cle: 'pneu_profondeur_min_mm', libelle: 'Surveillance : profondeur', booleen: false, unite: 'mm',
