@@ -9,6 +9,39 @@ Documents liés : [matrice de couverture](SIGTB_MODULE_COVERAGE_MATRIX.md) (éta
 
 Ce plan ordonne les lots. Les lots du CDC 2.0 (LOT 00 à 19) restent la nomenclature du suivi ; chaque lot ci-dessous indique le LOT CDC auquel il se rattache.
 
+## 0. Mandat de recentrage du 5 decembre 2026 (lots R0 a R8)
+
+> **Erratum du 2026-12-06 (regle D-070).** Le journal de la section 5 n'a pas ete tenu apres le 2026-11-17 ; le travail du 2026-11-17 au 2026-12-03 est consigne dans `docs/SIGTB_2.0_PROGRESS.md`, le registre des decisions (D-090 a D-262) et `docs/SIGTB_RELEASE_NOTES.md`. A partir du 2026-12-06, l'avancement du mandat de recentrage est tenu ici, apres chaque etape.
+
+Mandat : `docs/recentrage/00_MISSION.md` (remplace le mandat global du 24 novembre et le mandat de simplification du 29 novembre, archives dans `docs/archive/mandats-externes/`, D-272). Ordre : R0 a R8. Arrets obligatoires (section 9 du mandat) : aucun deploiement en production, aucune purge ni premiere saisie reelle, aucune suppression definitive, aucune operation financiere reelle, aucune modification des droits d'un utilisateur reel ; l'agent prepare, le proprietaire declenche.
+
+Point de depart constate (lecture seule) : `main` `dc9c35a` ; production web `71de0c1`, 198 versions de migration enregistrees (max `20270115090000`) ; 200 fichiers de migration dans le depot (199 versions).
+
+| Lot | Contenu | Etat | Preuve |
+|---|---|---|---|
+| R0 | Coherence (decisions, CLAUDE.md, migrations) et inventaire | En cours | Branche `docs/recentrage-kit` |
+| R1 | Disponibilite calculee, dossiers equipement et chauffeur | A faire | |
+| R2 | HSEC 1 et 2 qui bloquent le Dispatch | A faire | |
+| R3 | Journee de shift complete, journee de reference en E2E contre une vraie base | A faire | |
+| R4 | Carburant, tarifs, couts et performance | A faire | |
+| R5 | GPS embarques via connecteur et carte unique | A faire | |
+| R6 | Application Android des agents | A faire | |
+| R7 | Interfaces et design | A faire | |
+| R8 | HSEC 3 a 5 | A faire | |
+
+### Journal du recentrage
+
+| Date (`date -u`) | Lot | Etape | Resultat et preuve |
+|---|---|---|---|
+| 2026-12-06 | R0 | Kit du proprietaire verse au depot | `docs/recentrage/`, `docs/fiches-client/LISEZ-MOI.md` (aucun PDF fourni) ; commit 8502521 |
+| 2026-12-06 | R0 | Registre | D-264 a D-272 (D1 a D9), D-273 et D-274 (renumerotation des doublons D-102 et D-261), D-275 (matrice des roles appliquee sans decision ni enregistrement) ; errata dates des doublons D-037 et D-144 et de 51 statuts perimes (branches verifiees ancetres de `main` et de `71de0c1`) ; mentions « Remplacee par » ajoutees aux statuts, aucune entree reecrite ; commit f3ec1b1 |
+| 2026-12-06 | R0 | CLAUDE.md et mandats externes | Etat connu au 2026-12-06 (Sangaredi, Android 0.6.0 et PWA reserves aux agents, donnees reelles et jeu d'exemple en production, deploiement « toujours demander », GPS embarques, ENTERPRISE gele) ; section 9 : HSE leve pour HSEC 1 et 2, GPS par tablette remplace ; mandats du 24 et du 29 novembre archives ; commit 637c829 |
+| 2026-12-06 | R0 | Version de migration en double `20270113100000` | Constat : `admin_borne_licence` et `terrain_carburant_stock_pneus` ; le script d'application enregistre une version une fois ; production : borne de licence presente (appliquee a la main), recette : absente ; base neuve : fonctions terrain absentes. Correction : migration additive `20270116090000_r0_is_admin_borne_licence.sql` (is_admin a l'identique), pgTAP 320 (7 assertions, aucun test ne couvrait la borne), `appliquer-migrations.sh` applique tous les fichiers d'une version non enregistree, `controle-ordre-migrations.sh` refuse toute nouvelle version en double ; commit 352efae |
+| 2026-12-06 | R0 | Matrice des roles `20270114110000` | Effets en vigueur en production et en recette, version non enregistree : le prochain `appliquer-migrations.sh` s'arreterait (code 3). Script pret, non lance : `deploy/vps/r0/enregistrer-matrice-roles.sh` (apercu par defaut, `CONFIRMER=oui` pour ecrire, controle des 11 effets, controle apres, retour arriere documente). A lancer par le proprietaire avant tout deploiement (D-275) |
+| 2026-12-06 | R0 | Catalogue des fiches | `docs/catalogue/FICHES_CLIENT_HSEC_PESAGE_POINTAGE.md` : HSEC 1 a 5, Pesage, Pointage rattaches aux fiches existantes (FAV, FEV, FACC, FCBG, FR, FP), gabarits « a confirmer » faute de PDF |
+| 2026-12-06 | R0 | Documents contradictoires | Errata dates en tete de `30_TELEMATIQUE_ET_MOBILITE.md`, `SIGTB_GPS_ANDROID_SPEC.md`, `SIGTB_GEOSPATIAL_SPEC.md` (D-264, D-265) |
+| 2026-12-06 | R0 | Branches | `docs/recentrage/R0_BRANCHES_FUSIONNEES.md` : 311 branches distantes fusionnees, proposees a la suppression, rien supprime ; seule non fusionnee : `simplification/saisie-directe` (D-263, garee, R3 ou R4) |
+
 ## 1. Phase 0 : reprise (réalisée le 2026-11-15)
 
 | Contrôle | Résultat |
