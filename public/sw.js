@@ -98,8 +98,11 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.pathname.startsWith('/assets/')) {
+    // Fichiers a empreinte, immuables : la reponse precachee convient quel que
+    // soit l'en-tete Vary (un script module est demande avec Origin, la
+    // reponse precachee ne l'avait pas ; constat du lot R0, 2026-12-06).
     event.respondWith(
-      caches.match(req).then((trouve) => trouve || fetch(req).then((rep) => {
+      caches.match(req, { ignoreVary: true }).then((trouve) => trouve || fetch(req).then((rep) => {
         if (rep.ok) { const copie = rep.clone(); void caches.open(CACHE).then((c) => c.put(req, copie)); }
         return rep;
       })),
