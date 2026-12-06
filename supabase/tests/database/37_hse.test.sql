@@ -14,7 +14,7 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(16);
+SELECT plan(19);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-a400-000000000001', 'admin.d054@exemple.invalid'),
@@ -74,12 +74,24 @@ SELECT public.enregistrer_controle_depart('00000000-0000-4000-a400-0000000000b1'
 RESET ROLE;
 SELECT is(public.controle_depart_du_jour('00000000-0000-4000-a400-0000000000b1', current_date), 'reserves', 'apres reparation : conforme avec reserves');
 -- D-277 : le defaut bloquant reste ouvert (D-232) jusqu'a sa levee motivee.
+SELECT is((SELECT count(*)::int FROM public.defauts_vehicule
+            WHERE vehicle_id = '00000000-0000-4000-a400-0000000000b1' AND statut = 'ouvert' AND bloquant), 1,
+  'controle avec reserves : le defaut bloquant reste ouvert (D-232)');
+SELECT pg_temp.se_connecter('00000000-0000-4000-a400-000000000002');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$SELECT public.avancer_voyage((SELECT id FROM v), 'AT_LOADING', now())$$, '22023',
+  'Depart refuse : camion TEST-D054-1 bloque HSE (defaut_bloquant) : reaffecter le voyage depuis le Dispatch, ou lever le blocage',
+  'avant la levee : depart refuse, camion bloque HSE (D-277)');
+RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-a400-000000000001');
 SET LOCAL ROLE authenticated;
 SELECT lives_ok($$SELECT public.lever_defaut_vehicule(d.id, 'Plaquettes remplacees et verifiees', NULL) FROM public.defauts_vehicule d
                    WHERE d.vehicle_id = '00000000-0000-4000-a400-0000000000b1' AND d.statut = 'ouvert' AND d.bloquant$$,
   'levee motivee du defaut bloquant avant le depart (D-232, D-277)');
 RESET ROLE;
+SELECT is((SELECT count(*)::int FROM public.defauts_vehicule
+            WHERE vehicle_id = '00000000-0000-4000-a400-0000000000b1' AND statut = 'ouvert' AND bloquant), 0,
+  'defaut bloquant leve');
 SELECT pg_temp.se_connecter('00000000-0000-4000-a400-000000000002');
 SET LOCAL ROLE authenticated;
 SELECT lives_ok($$SELECT public.avancer_voyage((SELECT id FROM v), 'AT_LOADING', now())$$, 'depart autorise');

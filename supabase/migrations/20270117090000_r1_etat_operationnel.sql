@@ -38,9 +38,11 @@
      saisi apres coup n'est pas juge sur l'etat courant.
   4. Refus au depart : camion ou engin de chargement bloque HSE par un
      constat anterieur ou egal a l'heure du depart saisie.
-  5. Controles affiches : `hse_bloquant` (bloquant), `etat_connu` et
-     `arret_ouvert` (non bloquants), lus sur les faits, pas sur l'ordre de
-     priorite des etats.
+  5. Controles affiches : `hse_bloquant` (bloquant, sauf pour un voyage
+     passe saisi apres coup : signale sans bloquer, comme la garde),
+     `etat_connu` et `arret_ouvert` (non bloquants), lus sur les faits, pas
+     sur l'ordre de priorite des etats ; aucun controle rendu si l'engin ou
+     la chargeuse sort du perimetre de site de l'appelant (`site_permis`).
   6. `v_etats_flotte` : etat calcule, colonnes `etat_depuis` et
      `etat_motif` ajoutees en fin ; poste ouvert ou demarre ; statut absent
      inclus, engins vendus exclus ; ecart `bloque_en_mouvement`. Details
@@ -506,6 +508,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
       LEFT JOIN public.drivers d ON d.id = p_driver
       LEFT JOIN public.contrats c ON c.id = v.contrat_id
      WHERE t.id = p_trip AND public.voyage_permis(t.id)
+       -- D-277 (contre-revue) : engin et chargeuse du perimetre de l'appelant, sinon aucun controle.
+       AND (p_vehicle IS NULL OR public.site_permis((SELECT x.site_id FROM public.vehicles x WHERE x.id = p_vehicle)))
+       AND (p_loader IS NULL OR public.site_permis((SELECT x.site_id FROM public.vehicles x WHERE x.id = p_loader)))
   ), documents AS (
     SELECT x.vehicule_id,
            count(DISTINCT vd.document_type) AS presents
@@ -572,7 +577,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
     SELECT 'hse_bloquant', 'Aucun blocage HSE',
            NOT EXISTS (SELECT 1 FROM unnest(ARRAY[p_vehicle, p_loader]) AS g(id)
                          CROSS JOIN LATERAL public.blocage_hse(g.id) b),
-           true, 'Aucun defaut bloquant ouvert du controle avant depart ni, si le reglage l''exige, de defaut critique sur un pneu monte, pour le camion et l''engin de chargement (D-277)', 'defauts_vehicule / pneus'
+           coalesce((SELECT x.planned_date FROM contexte x) >= current_date, true),
+           'Aucun defaut bloquant ouvert du controle avant depart ni, si le reglage l''exige, de defaut critique sur un pneu monte, pour le camion et l''engin de chargement (D-277) ; voyage passe saisi apres coup : signale sans bloquer, le depart est juge a son heure', 'defauts_vehicule / pneus'
     UNION ALL
     SELECT 'etat_connu', 'Etat du camion connu',
            NOT EXISTS (SELECT 1 FROM public.vehicles v WHERE v.id = p_vehicle AND v.status IS NULL)
@@ -744,3 +750,4 @@ SELECT c.vehicle_id, v.registration AS immatriculation, v.site_id, si.name AS si
      ORDER BY tr.planned_date DESC NULLS LAST, tr.created_at DESC NULLS LAST LIMIT 1) t ON true;
 COMMENT ON VIEW public.v_dernieres_positions IS 'D-156 : derniere position par camion, age et fraicheur sur l''heure de capture (seuils gps_fraicheur_*), qualite, etat GPS (CDC 7.1), appareil, chauffeur, service, rotation en cours ; etat_operationnel = etat calcule D-277 (le statut administratif est dans statut_flotte) ; droits de l''appelant (D-151).';
 REVOKE ALL ON public.v_dernieres_positions FROM PUBLIC, anon;
+GRANT SELECT ON public.v_dernieres_positions TO authenticated, service_role;

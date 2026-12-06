@@ -24,7 +24,7 @@ $$;
 CREATE FUNCTION pg_temp.etat(p_vehicle uuid) RETURNS text
 LANGUAGE sql AS $$ SELECT e.etat FROM public.etat_operationnel_calcule(p_vehicle) e $$;
 
-SELECT plan(53);
+SELECT plan(55);
 
 SELECT pg_temp.se_connecter(NULL);
 -- Reglages lus par les gardes : fixes pour le test (annules a la fin).
@@ -269,7 +269,7 @@ SELECT lives_ok($$UPDATE public.trips SET vehicle_id = '00000000-0000-4000-9000-
   'ecriture sans compte (reprise, purge) : aucun refus D-277');
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000322c01');
 
--- 42-46. Controles affiches au Dispatch, lus sur les faits.
+-- 42-48. Controles affiches au Dispatch, lus sur les faits, bornes au perimetre.
 SELECT is((SELECT row(ok, bloquant)::text FROM public.controles_avant_affectation('00000000-0000-4000-9000-000000322600',
              '00000000-0000-4000-9000-000000322b02', NULL, '00000000-0000-4000-9000-000000322b0b') WHERE code = 'hse_bloquant'),
   row(false, true)::text, 'controle hse_bloquant : non satisfait et bloquant');
@@ -285,8 +285,16 @@ SELECT is((SELECT row(ok, bloquant)::text FROM public.controles_avant_affectatio
 SELECT is((SELECT count(*)::int FROM public.controles_avant_affectation('00000000-0000-4000-9000-000000322600',
              '00000000-0000-4000-9000-000000322b0a', NULL, NULL) WHERE code IN ('hse_bloquant', 'etat_connu', 'arret_ouvert') AND ok), 3,
   'engin sans fait ouvert : les trois controles sont satisfaits');
+SELECT is((SELECT row(ok, bloquant)::text FROM public.controles_avant_affectation('00000000-0000-4000-9000-000000322601',
+             '00000000-0000-4000-9000-000000322b02', NULL, NULL) WHERE code = 'hse_bloquant'),
+  row(false, false)::text, 'voyage passe saisi apres coup : blocage HSE signale sans bloquer (comme la garde)');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000322c02');
+SELECT is((SELECT count(*)::int FROM public.controles_avant_affectation('00000000-0000-4000-9000-000000322600',
+             '00000000-0000-4000-9000-000000322b0c', NULL, NULL)), 0,
+  'controles : aucun resultat pour un engin hors du perimetre de l''appelant');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000322c01');
 
--- 47-49. Refus au depart (garde_depart_ressources, D-142), juge a l'heure du depart saisie.
+-- 49-51. Refus au depart (garde_depart_ressources, D-142), juge a l'heure du depart saisie.
 SELECT throws_ok($$INSERT INTO public.trip_events (trip_id, etat_avant, etat_apres, survenu_le, origine)
                    VALUES ('00000000-0000-4000-9000-0000003226d1', 'ASSIGNED', 'AT_LOADING', now(), 'declare')$$,
   '22023', 'Depart refuse : camion TEST-R1-B02 bloque HSE (defaut_bloquant) : reaffecter le voyage depuis le Dispatch, ou lever le blocage',
@@ -299,14 +307,14 @@ SELECT lives_ok($$INSERT INTO public.trip_events (trip_id, etat_avant, etat_apre
                   VALUES ('00000000-0000-4000-9000-0000003226d1', 'ASSIGNED', 'AT_LOADING', '2001-03-01 10:00+00', 'declare')$$,
   'depart saisi apres coup, anterieur au constat du defaut : accepte');
 
--- 50-51. Doubles affectations incompatibles (gardes existantes, D-087 et postes).
+-- 52-53. Doubles affectations incompatibles (gardes existantes, D-087 et postes).
 SELECT throws_ok($$UPDATE public.trips SET vehicle_id = '00000000-0000-4000-9000-000000322b07', driver_id = '00000000-0000-4000-9000-000000322d03'
                     WHERE id = '00000000-0000-4000-9000-000000322600'$$,
   '22023', 'Camion engage sur un autre voyage avec un autre chauffeur', 'double affectation : camion deja en rotation avec un autre chauffeur');
 SELECT throws_ok($$SELECT public.affecter_au_poste('00000000-0000-4000-9000-000000322502', '00000000-0000-4000-9000-000000322d01', NULL)$$,
   '22023', 'Chauffeur deja affecte a un autre poste du meme shift', 'double affectation : chauffeur deja dans un autre poste du meme shift');
 
--- 52-53. La levee reste une decision ; apres elle, l'engin redevient disponible.
+-- 54-55. La levee reste une decision ; apres elle, l'engin redevient disponible.
 SELECT lives_ok($$SELECT public.lever_defaut_vehicule(
                     (SELECT d.id FROM public.defauts_vehicule d
                       WHERE d.vehicle_id = '00000000-0000-4000-9000-000000322b0b' AND d.statut = 'ouvert'),
