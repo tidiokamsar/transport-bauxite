@@ -46,3 +46,4 @@ playwright/.cache/
 
 # Moteur OCR copie depuis node_modules (scripts/copier-ocr.mjs, D-243)
 public/ocr/
+node_modules_endommage/
