@@ -25,7 +25,9 @@ INSERT INTO auth.users (id, email) VALUES
 
 INSERT INTO public.profiles (id, role, full_name) VALUES
   ('00000000-0000-4000-b000-000000000001', 'driver', 'Chauffeur RLS'),
-  ('00000000-0000-4000-b000-000000000002', 'accountant', 'Comptable RLS')
+  -- D-275 (matrice confirmee le 2026-12-06) : le comptable n'a plus le module
+  -- hr ; le cas positif passe au directeur, qui garde l'ecriture hr par son role.
+  ('00000000-0000-4000-b000-000000000002', 'director', 'Directeur RLS')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, full_name = EXCLUDED.full_name;
 
 -- Un bulletin existant, cible de la tentative de modification.
@@ -83,12 +85,13 @@ SELECT is(
   100::bigint,
   'un chauffeur ne peut pas modifier un bulletin de paie');
 
--- Comptable : ecriture autorisee sur le module hr (role_permissions).
+-- Directeur : ecriture autorisee sur le module hr (role_permissions ; D-275,
+-- le comptable ne l'a plus).
 SELECT pg_temp.se_connecter('00000000-0000-4000-b000-000000000002');
 SET LOCAL ROLE authenticated;
 
 SELECT is(public.has_module_write('hr'), true,
-  'un comptable a l''ecriture sur le module hr');
+  'un directeur a l''ecriture sur le module hr (D-275)');
 
 RESET ROLE;
 

@@ -16,13 +16,17 @@ $$;
 
 SELECT plan(18);
 
--- Droits derives de la ligne trips (D-023)
+-- Droits derives de la ligne trips (D-023). D-275 (matrice confirmee le
+-- 2026-12-06) : le comptable et le charge de contrats lisent les voyages sans
+-- planification ; pour tous les autres roles, la ligne planning reste derivee.
 SELECT is(
-  (SELECT count(*)::int FROM public.role_permissions p
-   JOIN public.role_permissions t ON t.role = p.role AND t.module = 'trips'
-   WHERE p.module = 'planning' AND p.can_view = t.can_view AND p.can_create = t.can_delete AND p.can_edit = t.can_delete),
-  (SELECT count(*)::int FROM public.role_permissions WHERE module = 'trips'),
-  'module planning : une ligne par role, derivee des droits sur les voyages');
+  (SELECT array_agg(t.role::text || CASE WHEN p.role IS NULL THEN ' sans planification' ELSE ' ecart' END ORDER BY t.role::text)
+     FROM public.role_permissions t
+     LEFT JOIN public.role_permissions p ON p.role = t.role AND p.module = 'planning'
+    WHERE t.module = 'trips'
+      AND NOT coalesce(p.can_view = t.can_view AND p.can_create = t.can_delete AND p.can_edit = t.can_delete, false)),
+  ARRAY['accountant sans planification', 'contract_manager sans planification'],
+  'module planning derive des droits sur les voyages, sauf comptable et charge de contrats (D-275)');
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8a00-000000000001', 'operations.plan@exemple.invalid'),

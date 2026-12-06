@@ -28,8 +28,12 @@ INSERT INTO auth.users (id, email) VALUES
 INSERT INTO public.sites (id, name, type) VALUES
   ('00000000-0000-4000-b700-0000000000a1', 'Mine S1 B700', 'mine'),
   ('00000000-0000-4000-b700-0000000000a2', 'Port B700', 'port');
+-- D-275 (matrice confirmee le 2026-12-06) : le charge de contrats n'ecrit plus
+-- la maintenance ; l'intervention du loueur (N1) est saisie par un chef
+-- maintenance, qui detient l'ecriture maintenance.
 INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
-  ('00000000-0000-4000-b700-000000000001', 'contract_manager', 'Saisie B700', 'active', NULL),
+  ('00000000-0000-4000-b700-000000000001', 'maintenance_chief', 'Saisie B700', 'active', NULL),
+
   ('00000000-0000-4000-b700-000000000002', 'logistician', 'Logistique B700', 'active', NULL),
   ('00000000-0000-4000-b700-000000000003', 'operations_manager', 'Chef S1 B700', 'active', '00000000-0000-4000-b700-0000000000a1'),
   ('00000000-0000-4000-b700-000000000004', 'admin', 'Admin B700', 'active', NULL),

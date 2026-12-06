@@ -191,6 +191,11 @@ SELECT is((SELECT module || ' ' || ecran || ' ' || severity FROM public.alerts W
 RESET ROLE;
 
 -- 2. Ecriture directe interdite, resolution motivee et habilitee
+-- D-275 (matrice confirmee le 2026-12-06) : le chauffeur n'a plus que le
+-- tableau de bord et aucun role ne lit la maintenance sans l'ecrire ; le
+-- lecteur sans ecriture est obtenu par droit individuel (D-036).
+INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
+  ('00000000-0000-4000-a680-000000000004', 'maintenance', 'lecture');
 SELECT pg_temp.se_connecter('00000000-0000-4000-a680-000000000004');
 SET LOCAL ROLE authenticated;
 SELECT is((SELECT count(*)::integer FROM public.alerts WHERE reference_id = '00000000-0000-4000-a680-0000000000d1'), 1,

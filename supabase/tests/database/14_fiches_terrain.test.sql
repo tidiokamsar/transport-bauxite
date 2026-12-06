@@ -21,8 +21,11 @@ DELETE FROM public.settings WHERE key = 'controle_depart_exige';
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8e00-000000000001', 'contrats.fiches@exemple.invalid'),
   ('00000000-0000-4000-8e00-000000000002', 'chauffeur.fiches@exemple.invalid');
+-- D-275 (matrice confirmee le 2026-12-06) : le charge de contrats n'ecrit plus
+-- le carburant ; les fiches terrain (rotations et carburant) sont saisies par
+-- le chef d'exploitation, qui detient voyages et carburant dans la matrice.
 INSERT INTO public.profiles (id, role, full_name, status) VALUES
-  ('00000000-0000-4000-8e00-000000000001', 'contract_manager', 'Charge fiches', 'active'),
+  ('00000000-0000-4000-8e00-000000000001', 'operations_manager', 'Exploitation fiches', 'active'),
   ('00000000-0000-4000-8e00-000000000002', 'driver', 'Chauffeur fiches', 'active')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status;
 INSERT INTO public.sites (id, name, type) VALUES

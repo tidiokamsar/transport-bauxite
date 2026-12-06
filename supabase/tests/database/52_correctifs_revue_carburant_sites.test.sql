@@ -25,9 +25,13 @@ INSERT INTO auth.users (id, email) VALUES
 INSERT INTO public.sites (id, name, type) VALUES
   ('00000000-0000-4000-c520-0000000000a1', 'Site A D-072', 'mine'),
   ('00000000-0000-4000-c520-0000000000a2', 'Site B D-072', 'depot');
+-- D-275 (matrice confirmee le 2026-12-06) : le charge de contrats n'ecrit plus
+-- le carburant ; saisie et controle passent au logisticien (magasin et
+-- carburant). Le compte 04 garde ses droits individuels (D-036) ci-dessous.
 INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
-  ('00000000-0000-4000-c520-000000000001', 'contract_manager', 'Saisie D-072', 'active', NULL),
-  ('00000000-0000-4000-c520-000000000002', 'contract_manager', 'Controle D-072', 'active', NULL),
+  ('00000000-0000-4000-c520-000000000001', 'logistician', 'Saisie D-072', 'active', NULL),
+  ('00000000-0000-4000-c520-000000000002', 'logistician', 'Controle D-072', 'active', NULL),
+
   ('00000000-0000-4000-c520-000000000003', 'admin', 'Admin site A D-072', 'active', '00000000-0000-4000-c520-0000000000a1'),
   ('00000000-0000-4000-c520-000000000004', 'contract_manager', 'CM site B D-072', 'active', '00000000-0000-4000-c520-0000000000a2')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id;

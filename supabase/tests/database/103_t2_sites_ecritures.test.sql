@@ -29,6 +29,15 @@ INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
   ('00000000-0000-4000-b103-000000000003', 'accountant', 'Comptable T103', 'active', NULL),
   ('00000000-0000-4000-b103-000000000004', 'accountant', 'Inactif T103', 'inactive', NULL)
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id;
+-- D-275 (matrice confirmee le 2026-12-06) : les parametres sont reserves a
+-- l'administration ; la direction n'y ecrit plus par son role. Le test porte
+-- sur les gardes de definir_site (droit parametres, perimetre, organisations
+-- reservees a l'administrateur) : l'ecriture des parametres est donnee aux deux
+-- directeurs par droit individuel (D-036), sans les rendre administrateurs.
+INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
+  ('00000000-0000-4000-b103-000000000001', 'settings', 'ecriture'),
+  ('00000000-0000-4000-b103-000000000002', 'settings', 'ecriture');
+
 
 SELECT ok(NOT has_function_privilege('anon', 'public.definir_site(uuid, jsonb, text)', 'execute'),
   'anon n''execute pas definir_site');

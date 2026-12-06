@@ -20,9 +20,13 @@ SELECT plan(13);
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-9e00-000000000001', 'maintenance.a.d049@exemple.invalid'),
   ('00000000-0000-4000-9e00-000000000002', 'maintenance.b.d049@exemple.invalid');
+-- D-275 (matrice confirmee le 2026-12-06) : le charge de contrats n'ecrit plus
+-- la maintenance ; les interventions du loueur sont saisies et validees par des
+-- chefs maintenance, qui detiennent l'ecriture maintenance.
 INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
-  ('00000000-0000-4000-9e00-000000000001', 'contract_manager', 'Saisie A', 'active', NULL),
-  ('00000000-0000-4000-9e00-000000000002', 'contract_manager', 'Controle B', 'active', NULL)
+  ('00000000-0000-4000-9e00-000000000001', 'maintenance_chief', 'Saisie A', 'active', NULL),
+  ('00000000-0000-4000-9e00-000000000002', 'maintenance_chief', 'Controle B', 'active', NULL)
+
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id;
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status) VALUES
   ('00000000-0000-4000-9e00-0000000000b1', 'TEST-D049-CHG', 'Test', 10, 'loader', 'immobilized'),

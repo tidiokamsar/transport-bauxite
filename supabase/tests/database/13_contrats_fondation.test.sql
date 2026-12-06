@@ -16,8 +16,11 @@ $$;
 SELECT plan(17);
 
 SELECT is((SELECT raison_sociale FROM public.societe WHERE id = 1), 'Kogon Mining SARL', 'raison sociale de la societe');
-SELECT is((SELECT count(*)::int FROM public.role_permissions WHERE module = 'contracts'),
-  (SELECT count(DISTINCT role)::int FROM public.role_permissions), 'module contracts : une ligne par role');
+-- D-275 (matrice confirmee le 2026-12-06) : le module contracts n'est plus
+-- ouvert a tous les roles ; seuls l'administration, la direction et le charge
+-- de contrats le lisent.
+SELECT is((SELECT array_agg(role::text ORDER BY role::text) FROM public.role_permissions WHERE module = 'contracts' AND can_view),
+  ARRAY['admin', 'contract_manager', 'director', 'manager'], 'D-275 : module contracts lu par administration, direction et charge de contrats');
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8d00-000000000001', 'contrats.test@exemple.invalid'),
@@ -29,16 +32,18 @@ INSERT INTO public.profiles (id, role, full_name, status) VALUES
   ('00000000-0000-4000-8d00-000000000003', 'accountant', 'Comptable contrats', 'active')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status;
 
--- Charge de contrats : droits de demarrage (D-026), sans administration
+-- Charge de contrats : droits de son metier, sans administration. D-275
+-- (matrice confirmee le 2026-12-06) remplace les droits de demarrage de D-026 :
+-- contrats, facturation, couts et voyages seulement.
 SELECT pg_temp.se_connecter('00000000-0000-4000-8d00-000000000001');
 SET LOCAL ROLE authenticated;
 SELECT is(
   (SELECT array_agg(m ORDER BY m) FROM unnest(ARRAY['contracts', 'invoices', 'costs', 'purchases', 'hr', 'trips',
     'maintenance', 'fuel', 'vehicles', 'planning', 'settings']) m WHERE public.has_module_write(m)),
-  ARRAY['contracts', 'costs', 'fuel', 'hr', 'invoices', 'maintenance', 'planning', 'purchases', 'settings', 'trips', 'vehicles'],
-  'ecriture sur les modules decides au demarrage');
+  ARRAY['contracts', 'costs', 'invoices', 'trips'],
+  'D-275 : ecriture sur contrats, couts, factures et voyages seulement');
 SELECT is(public.is_admin(), false, 'pas administrateur : la gestion des comptes lui reste fermee');
-SELECT is(public.has_module_write('stock'), false, 'stocks en lecture seule');
+SELECT is(public.has_module_write('stock'), false, 'pas d''ecriture sur les stocks');
 
 INSERT INTO public.contrats (id, reference, intitule, nature, contrepartie, devise, date_debut, delai_paiement_jours)
 VALUES ('00000000-0000-4000-8d00-0000000000c1', 'TEST-CBG-01', 'Transport de bauxite', 'client', 'CBG', 'USD', '2026-01-01', 30);
@@ -72,15 +77,19 @@ SELECT throws_ok($$DELETE FROM public.contrats WHERE id = '00000000-0000-4000-8d
 SELECT throws_ok($$INSERT INTO public.journal_contrats (table_cible, ligne_id, action) VALUES ('x', gen_random_uuid(), 'INSERT')$$,
   '42501', NULL, 'journal non modifiable directement');
 
--- T2-15 (D-200 proposee) : la fiche societe s'ecrit par definir_societe (motif).
-SELECT public.definir_societe('{"nif":"NIF-TEST"}'::jsonb, 'NIF communique');
-SELECT is((SELECT nif FROM public.societe WHERE id = 1), 'NIF-TEST', 'fiche societe modifiable (module parametres)');
+-- T2-15 (D-200 proposee) : la fiche societe s'ecrit par definir_societe (motif),
+-- avec le droit d'ecriture des parametres. D-275 (matrice confirmee le
+-- 2026-12-06) : les parametres sont reserves a l'administration ; le charge de
+-- contrats n'y ecrit plus (chemin positif : test 142, droit individuel D-036).
+SELECT throws_ok($$SELECT public.definir_societe('{"nif":"NIF-TEST"}'::jsonb, 'NIF communique')$$,
+  '42501', NULL, 'D-275 : fiche societe refusee au charge de contrats (parametres reserves a l''administration)');
 RESET ROLE;
 
--- Comptable : lecture seule ; chauffeur : aucun acces
+-- Comptable : aucun acces aux contrats (D-275) ; chauffeur : aucun acces
 SELECT pg_temp.se_connecter('00000000-0000-4000-8d00-000000000003');
 SET LOCAL ROLE authenticated;
-SELECT is((SELECT count(*)::int FROM public.contrats WHERE reference = 'TEST-CBG-01'), 1, 'un comptable lit les contrats');
+-- D-275 (matrice confirmee le 2026-12-06) : le comptable n'a plus le module contracts.
+SELECT is((SELECT count(*)::int FROM public.contrats WHERE reference = 'TEST-CBG-01'), 0, 'D-275 : un comptable ne lit plus les contrats');
 SELECT throws_ok($$INSERT INTO public.contrats (reference, intitule, nature, contrepartie, devise, date_debut)
   VALUES ('TEST-Y', 'y', 'client', 'CBG', 'USD', '2026-01-01')$$, '42501', NULL, 'un comptable ne cree pas de contrat');
 RESET ROLE;

@@ -24,9 +24,14 @@ INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8f71-000000000001', 'saisie.cycle@exemple.invalid'),
   ('00000000-0000-4000-8f71-000000000002', 'validation.cycle@exemple.invalid'),
   ('00000000-0000-4000-8f71-000000000003', 'chauffeur.cycle@exemple.invalid');
+-- D-275 (matrice confirmee le 2026-12-06) : le charge de contrats n'ecrit plus
+-- carburant ni maintenance ; le cycle des fiches terrain (rotations, pointages,
+-- carburant) est saisi et valide par des chefs d'exploitation, qui detiennent
+-- voyages, carburant et maintenance dans la matrice.
 INSERT INTO public.profiles (id, role, full_name, status) VALUES
-  ('00000000-0000-4000-8f71-000000000001', 'contract_manager', 'Saisie cycle', 'active'),
-  ('00000000-0000-4000-8f71-000000000002', 'contract_manager', 'Validation cycle', 'active'),
+  ('00000000-0000-4000-8f71-000000000001', 'operations_manager', 'Saisie cycle', 'active'),
+  ('00000000-0000-4000-8f71-000000000002', 'operations_manager', 'Validation cycle', 'active'),
+
   ('00000000-0000-4000-8f71-000000000003', 'driver', 'Chauffeur cycle', 'active')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status;
 INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES

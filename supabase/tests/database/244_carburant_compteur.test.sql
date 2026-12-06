@@ -22,8 +22,11 @@ SELECT plan(25);
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8244-000000000001', 'pompiste.d233@exemple.invalid'),
   ('00000000-0000-4000-8244-000000000002', 'sans.carburant.d233@exemple.invalid');
+-- D-275 (matrice confirmee le 2026-12-06) : le charge de contrats n'ecrit plus
+-- le carburant ; le pompiste est un logisticien (magasin et carburant).
 INSERT INTO public.profiles (id, role, full_name, status) VALUES
-  ('00000000-0000-4000-8244-000000000001', 'contract_manager', 'Pompiste D-233', 'active'),
+  ('00000000-0000-4000-8244-000000000001', 'logistician', 'Pompiste D-233', 'active'),
+
   ('00000000-0000-4000-8244-000000000002', 'driver', 'Sans carburant D-233', 'active')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status;
 INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES

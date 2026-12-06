@@ -34,7 +34,10 @@ INSERT INTO public.sites (id, name, type) VALUES
 INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
   ('00000000-0000-4000-c540-000000000001', 'logistician', 'Logistique R3', 'active', NULL),
   ('00000000-0000-4000-c540-000000000002', 'accountant', 'Comptable A R3', 'active', NULL),
-  ('00000000-0000-4000-c540-000000000003', 'accountant', 'Comptable B R3', 'active', NULL),
+  -- D-275 (matrice confirmee le 2026-12-06) : le comptable n'a plus les achats ;
+  -- l'approbation des bons et des paiements (B) revient a la direction.
+  ('00000000-0000-4000-c540-000000000003', 'director', 'Direction B R3', 'active', NULL),
+
   ('00000000-0000-4000-c540-000000000004', 'driver', 'Chauffeur R3', 'active', NULL),
   ('00000000-0000-4000-c540-000000000011', 'admin', 'Admin R3', 'active', NULL),
   ('00000000-0000-4000-c540-000000000012', 'maintenance_chief', 'Maintenance R3', 'active', NULL),

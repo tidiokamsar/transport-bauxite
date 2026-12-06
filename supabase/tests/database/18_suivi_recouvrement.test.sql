@@ -26,6 +26,10 @@ INSERT INTO public.profiles (id, role, full_name, status) VALUES
   ('00000000-0000-4000-9200-000000000001', 'contract_manager', 'Charge suivi', 'active'),
   ('00000000-0000-4000-9200-000000000002', 'driver', 'Chauffeur suivi', 'active')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status;
+-- D-275 (matrice confirmee le 2026-12-06) et D-276 : le charge de contrats
+-- n'a plus le module des engins, mais lit les engins de son perimetre par la
+-- politique lecture_contrats_finance ; le remplissage du realise reste mesurable
+-- sans droit individuel.
 INSERT INTO public.contrats (id, reference, intitule, nature, contrepartie, devise, date_debut, statut, delai_paiement_jours) VALUES
   ('00000000-0000-4000-9200-0000000000c1', 'TEST-SUIVI-NEEMBA', 'Location', 'location', 'Neemba', 'USD', '2001-01-01', 'actif', 30);
 INSERT INTO public.contrat_versions (id, contrat_id, numero, intitule, date_effet) VALUES

@@ -21,7 +21,9 @@ INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-a600-000000000002', 'comptable.d056@exemple.invalid');
 INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
   ('00000000-0000-4000-a600-000000000001', 'logistician', 'Logistique D-056', 'active', NULL),
-  ('00000000-0000-4000-a600-000000000002', 'accountant', 'Comptable D-056', 'active', NULL)
+  -- D-275 (matrice confirmee le 2026-12-06) : le comptable n'a plus les achats ;
+  -- l'approbation des bons revient a la direction (can_approve sur purchases).
+  ('00000000-0000-4000-a600-000000000002', 'director', 'Directeur D-056', 'active', NULL)
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id;
 INSERT INTO public.sites (id, name, type) VALUES ('00000000-0000-4000-a600-0000000000a1', 'Site D-056', 'depot');
 INSERT INTO public.warehouses (id, name, code, warehouse_type, site_id) VALUES
@@ -29,6 +31,12 @@ INSERT INTO public.warehouses (id, name, code, warehouse_type, site_id) VALUES
 INSERT INTO public.suppliers (id, supplier_number, supplier_type, company_name) VALUES
   ('00000000-0000-4000-a600-0000000000f1', 'TEST-F-D056', 'parts', 'Fournisseur D-056');
 DELETE FROM public.settings WHERE key = 'achats_validation_separee';
+-- D-275 : le directeur ecrit les stocks par son role ; ce directeur approbateur
+-- est borne a la lecture des stocks (droit individuel D-036), pour garder
+-- « plus rien a faire pour l'approbateur (pas de droit stock) ».
+INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
+  ('00000000-0000-4000-a600-000000000002', 'stock', 'lecture');
+
 
 SELECT pg_temp.se_connecter('00000000-0000-4000-a600-000000000001');
 SET LOCAL ROLE authenticated;

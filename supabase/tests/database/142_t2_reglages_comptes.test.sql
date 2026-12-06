@@ -28,6 +28,12 @@ INSERT INTO public.profiles (id, role, full_name, status, site_id, phone) VALUES
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id, phone = EXCLUDED.phone;
 -- Etat connu du reglage, pose hors API (aucune activation par ce test).
 DELETE FROM public.settings WHERE key IN ('mfa_exige', 'tolerance_poids_cbg_t');
+-- D-275 (matrice confirmee le 2026-12-06) : les parametres sont reserves a
+-- l'administration ; la direction n'y ecrit plus par son role. Le test garde un
+-- non-administrateur titulaire de l'ecriture des parametres, par droit
+-- individuel (D-036) : fiche societe permise, reglages et comptes refuses.
+INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
+  ('00000000-0000-4000-b142-000000000002', 'settings', 'ecriture');
 
 -- Droits refuses (direction : pas administrateur).
 SELECT pg_temp.se_connecter('00000000-0000-4000-b142-000000000002');
@@ -40,7 +46,8 @@ SELECT throws_ok($$ SELECT public.definir_point_controle_depart(NULL, '{"libelle
   '42501', NULL, 'points de controle reserves a l''administrateur');
 SELECT throws_ok($$ SELECT public.modifier_profil_utilisateur('00000000-0000-4000-b142-000000000003', '{"full_name":"X"}'::jsonb, 'Essai') $$,
   '42501', NULL, 'profil d''un autre compte refuse hors administrateur');
--- Fiche societe : droit parametres (direction) suffit, motif exige.
+-- Fiche societe : droit parametres (direction, droit individuel D-275) suffit, motif exige.
+
 SELECT throws_ok($$ SELECT public.definir_societe('{"ville":"Kamsar"}'::jsonb, NULL) $$,
   '22023', NULL, 'fiche societe sans motif refusee');
 SELECT lives_ok($$ SELECT public.definir_societe('{"ville":"Kamsar"}'::jsonb, 'Siege confirme') $$,
