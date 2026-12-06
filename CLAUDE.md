@@ -7,6 +7,11 @@ facture : CBG ; loueur des engins : Neemba. Code initial genere par Bolt, repris
 
 ## Documents de reference (lire avant d'agir)
 
+- `docs/recentrage/00_MISSION.md` : mandat en cours (5 decembre 2026, lots
+  R0 a R8). Il prevaut sur les mandats anterieurs pour l'ordre des travaux ;
+  le registre des decisions prevaut sur lui (D-272). Les mandats externes
+  sont archives dans `docs/archive/mandats-externes/` et ne sont pas
+  normatifs.
 - `docs/SIGTB_2.0_CAHIER_DES_CHARGES.md` : CDC 2.0, seule reference
   fonctionnelle. `docs/specs/CONFORMITE_DECLAREE_BOLT.md` est une archive
   aux affirmations fausses : ne jamais s'y fier.
@@ -184,7 +189,8 @@ Revue indépendante obligatoire : tout lot qui touche une politique RLS, une fon
 | Assistance vocale, langues locales | Une demande exprimée par les agents de terrain pendant la recette J1 |
 | Signature électronique | Le cadre juridique applicable, fourni par le propriétaire |
 | Portails Neemba, CBG, fournisseurs | L'accord du partenaire concerné et un test d'isolation RLS vert |
-| GPS et capteurs | GPS par tablette et télématique levés pour le développement par D-150 ; capteurs carburant et boîtiers après choix du matériel ; l'application fonctionne sans |
+| GPS et capteurs | GPS par tablette et télématique levés pour le développement par D-150 ; capteurs carburant et boîtiers après choix du matériel ; l'application fonctionne sans. Erratum du 2026-12-06 (D-070) : « GPS par tablette » est remplacé par D-265 (GPS embarqués des camions, reçus par un connecteur ; plus de collecte continue par l'appareil) |
+| HSE (fiches HSEC du client) | Levé par D-266 (2026-12-06) pour HSEC 1 et 2, qui conditionnent le Dispatch dès J1 (lot R2) ; HSEC 3 à 5 restent en J4 (lot R8) |
 
 ### 10. Règles conservées sans changement
 
@@ -245,7 +251,40 @@ PR quand la dette diminue ; ne jamais les remonter.
   (typecheck, lint, build, tests), impact RLS et mise a jour de
   `docs/SIGTB_2.0_PROGRESS.md`.
 
-## Etat connu (2026-11-08, complete le 2026-11-15 : voir le plan maitre pour l'etat a jour)
+## Etat connu au 2026-12-06 (lot R0 du recentrage, verifie)
+
+Cet etat prevaut sur l'historique qui suit (erratum D-070) ; le plan maitre
+porte l'etat a jour par lot.
+
+- Site : mine de Sangaredi, prefecture de Boke (D-199). Les mentions de
+  Nimba plus bas sont historiques.
+- Mobile : application Android « SIGTB Terrain » (`android/`, version
+  0.6.0) et PWA hors ligne. Depuis D-264, elles sont reservees aux agents
+  (pointeurs, peseurs, pompistes, HSE, chefs de poste) ; aucun chauffeur
+  n'utilise l'application, le chauffeur est le sujet des fiches. La mention
+  « mobile absent » plus bas est historique.
+- Donnees : des donnees reelles existent en production, a cote du jeu
+  d'exemple recharge le 2026-11-24 (D-257, identifiants `dec0de00-`). Les
+  mentions « demonstration purgee » plus bas sont historiques. La purge du
+  jeu d'exemple est un arret obligatoire.
+- Deploiement : tout deploiement en production est « toujours demander »
+  (bloc 1, section 4 ; mandat du 5 decembre, section 9). L'agent prepare
+  sauvegarde, script, controle apres et retour arriere, et ne declenche pas.
+- Production constatee pendant le lot R0 (lecture seule) : web `71de0c1`, 198 versions de
+  migration enregistrees (la plus haute `20270115090000`). Ecarts consignes
+  en R0 : `20270114110000_matrice_roles_metier.sql` en vigueur mais non
+  enregistree (D-275) ; version `20270113100000` portee par deux fichiers.
+- GPS : localisation continue par les GPS embarques des camions, recus par
+  un connecteur (D-265) ; plus de collecte continue par l'appareil.
+- HSE : HSEC 1 et 2 conditionnent le Dispatch des J1 (D-266) ; HSEC 3 a 5
+  en J4.
+- Perimetre : SIGTB ENTERPRISE (licences, multi-organisations, centre
+  editeur) gele jusqu'a la validation de J1 et J2 (D-271) ; Contrats hors
+  menu, ecran « Tarifs et couts » (D-269).
+- Qualite (cliquet `.github/ci-baseline.env`) : 0 erreur TypeScript,
+  9 avertissements lint, 0 ecriture directe.
+
+## Historique de l'etat connu (2026-11-08, complete jusqu'au 2026-11-24)
 
 - Erratum du 2026-11-23 (D-199) : l'exploitation est a la mine de Sangaredi (prefecture de Boke), pas aux monts Nimba ; la ligne suivante garde le texte historique.
 - Contexte d'exploitation (D-011, precise par D-033) : site de Nimba,
