@@ -21,7 +21,13 @@ LANGUAGE sql AS $$
   SELECT id FROM public.organisations WHERE raison_sociale = 'Kogon Mining SARL' LIMIT 1;
 $$;
 
-SELECT plan(7);
+SELECT plan(8);
+
+-- 0. Precondition : l'organisation reelle et sa licence active existent
+--    (semees par 20270108090000, comme au test 171).
+SELECT ok((SELECT count(*) > 0 FROM public.licences
+            WHERE organisation = (SELECT pg_temp.org_kogon()) AND statut = 'active'),
+          'precondition : Kogon Mining SARL a une licence active');
 
 -- 1-2. Definition : SECURITY DEFINER, search_path vide, borne de licence.
 SELECT is((SELECT prosecdef FROM pg_proc WHERE oid = 'public.is_admin()'::regprocedure), true,
@@ -52,8 +58,11 @@ UPDATE public.profiles SET organisation_id = NULL
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-0000000003a1');
 SELECT is(public.is_admin(), true, 'admin KOGON, licence active : is_admin vrai');
 
--- 4. Licence suspendue : il ne l'est plus.
+-- 4. Licence suspendue : il ne l'est plus. Le statut fait partie du contenu
+--    signe : on re-signe apres la modification (role postgres du test), sinon
+--    verifier_licence repondrait « signature_invalide » et non « suspendue ».
 UPDATE public.licences SET statut = 'suspendue' WHERE organisation = (SELECT pg_temp.org_kogon());
+SELECT public.signer_licence(id) FROM public.licences WHERE organisation = (SELECT pg_temp.org_kogon());
 SELECT is(public.verifier_licence((SELECT pg_temp.org_kogon()), NULL), 'suspendue',
           'licence KOGON suspendue (controle du test)');
 SELECT is(public.is_admin(), false, 'admin KOGON, licence suspendue : is_admin faux');

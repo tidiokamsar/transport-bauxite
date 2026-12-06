@@ -53,24 +53,33 @@ fi
 APPLIQUEES=0
 # Une version portee par plusieurs fichiers (doublon historique 20270113100000,
 # lot R0) : quand elle n'est pas encore enregistree, tous ses fichiers sont
-# appliques, dans l'ordre du rejeu, et la version est enregistree une fois.
+# appliques, dans l'ordre du rejeu, et la version n'est enregistree qu'apres
+# le dernier d'entre eux. Un echec au milieu laisse la version non
+# enregistree : la relance reapplique le groupe (fichiers idempotents).
+mapfile -t FICHIERS < <(ls "$DEPOT"/supabase/migrations/*.sql | sort)
 VERSION_APPLIQUEE_ICI=""
-for chemin in $(ls "$DEPOT"/supabase/migrations/*.sql | sort); do
-  f=$(basename "$chemin")
+NOM_VERSION=""
+for ((i = 0; i < ${#FICHIERS[@]}; i++)); do
+  f=$(basename "${FICHIERS[$i]}")
   version=${f%%_*}
   nom=${f#*_}; nom=${nom%.sql}
   if [ "$version" != "$VERSION_APPLIQUEE_ICI" ]; then
     deja=$(psql_admin -tA -c "select 1 from supabase_migrations.schema_migrations where version = '$version'")
     [ "$deja" = "1" ] && continue
+    VERSION_APPLIQUEE_ICI=$version
+    NOM_VERSION=$nom
   fi
   echo "Application de $f"
   psql_admin -1 -v ON_ERROR_STOP=1 -f "/tmp/sigtb/migrations/$f" >/dev/null
-  if [ "$version" != "$VERSION_APPLIQUEE_ICI" ]; then
-    psql_admin -v ON_ERROR_STOP=1 -c \
-      "insert into supabase_migrations.schema_migrations (version, name) values ('$version', '$nom')"
-  fi
-  VERSION_APPLIQUEE_ICI=$version
   APPLIQUEES=$((APPLIQUEES + 1))
+  suivante=""
+  if [ $((i + 1)) -lt ${#FICHIERS[@]} ]; then
+    g=$(basename "${FICHIERS[$((i + 1))]}"); suivante=${g%%_*}
+  fi
+  if [ "$suivante" != "$version" ]; then
+    psql_admin -v ON_ERROR_STOP=1 -c \
+      "insert into supabase_migrations.schema_migrations (version, name) values ('$version', '$NOM_VERSION')"
+  fi
 done
 echo "Migrations appliquees : $APPLIQUEES"
 
