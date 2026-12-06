@@ -7,8 +7,10 @@
     `declarer_immobilisation` et `corriger_immobilisation`, qui s'en remettent
     a la contrainte (aucune liste en dur).
   - Listes en dur : `fiche_ligne_immobilisation` (FIMM, 20261206120000) ;
-    `demander_intervention_loueur` (20261120104000) ; gabarit FIMM v3
-    (20261206120000), options d'imputation.
+    `demander_intervention_loueur` (20261120104000) ;
+    `imprimer_fiche_intervention_loueur` (FM, 20261206120000) ; gabarit FIMM
+    v3 (20261206120000), options d'imputation ; regle de validation de la FM
+    au catalogue des fiches.
   - Lectures par imputation : `rapport_loueur` (20261118090000),
     `etat_neemba_donnees` et modele ETAT-NEEMBA v2 (20261206140000),
     `disponibilite_engins` (20270116100000), `controler_facture_fournisseur`
@@ -26,14 +28,16 @@
      les fiches et documents deja crees gardent leur version.
   3. FIMM : les deux valeurs acceptees a la validation ; ecart d'information
      pour l'arret partage.
-  4. FM et demande d'intervention : un arret partage admet une intervention
-     du loueur ; un arret imputable a CBG, comme a l'exploitant, non.
+  4. FM (impression, controle) et demande d'intervention : un arret partage
+     admet une intervention du loueur ; un arret imputable a CBG, comme a
+     l'exploitant, non. La demande controle le perimetre avant l'imputation.
   5. Rapport loueur, etat Neemba et disponibilite : heures CBG et partagees a
      part (la disponibilite gagne deux colonnes en fin : DROP puis CREATE,
      droits reemis).
   6. Controle des factures du loueur : constat d'information pour les heures
-     partagees ; aucune part n'est calculee, deduite ni ajoutee aux heures
-     d'arret loueur. Aucun montant ne change.
+     partagees de la periode de la facture, quelle que soit l'unite du tarif,
+     un seul par ligne ; aucune part n'est calculee, deduite ni ajoutee aux
+     heures d'arret loueur. Aucun montant ne change.
 
   La repartition d'un arret partage n'est jamais calculee : elle se decide
   au rapprochement avec Neemba (le systeme recommande, l'humain decide).
@@ -75,7 +79,7 @@ WITH derniere AS (
 )
 INSERT INTO public.documents_modeles (code, version, nom, famille, module, orientation, objectif, sections,
   cachet_physique_requis, type_fiche, objet_type, jeu_donnees, periodique, etats_source)
-SELECT n.code, n.version + 1, n.nom, n.famille, n.module, n.orientation,
+SELECT n.code, (SELECT max(x.version) FROM public.documents_modeles x WHERE x.code = n.code) + 1, n.nom, n.famille, n.module, n.orientation,
        n.objectif || ' Imputations CBG et partagee (D-278).', n.sections_d278::jsonb,
        n.cachet_physique_requis, n.type_fiche, n.objet_type, n.jeu_donnees, n.periodique, n.etats_source
   FROM nouvelle n
@@ -88,17 +92,30 @@ INSERT INTO public.documents_circuits (modele_code, modele_version, ordre, group
 SELECT c.modele_code, m.version, c.ordre, c.groupe, c.role_requis, c.libelle, c.type_etape, c.cachet_requis, c.cachet,
        c.obligatoire, c.delai_heures, c.module_requis, c.cachet_organisation, c.cachet_service
   FROM public.documents_modeles m
-  JOIN public.documents_circuits c ON c.modele_code = m.code AND c.modele_version = m.version - 1 AND c.actif
+  JOIN public.documents_circuits c ON c.modele_code = m.code AND c.actif
+   AND c.modele_version = (SELECT max(x.version) FROM public.documents_modeles x
+                            WHERE x.code = m.code AND x.version < m.version AND x.actif AND x.objectif NOT LIKE '%(D-278)%')
  WHERE m.code IN ('FIMM', 'ETAT-NEEMBA') AND m.objectif LIKE '%(D-278)%'
+   -- premiere version portant le marqueur : une version future qui en herite n'est pas visee
+   AND NOT EXISTS (SELECT 1 FROM public.documents_modeles y
+                    WHERE y.code = m.code AND y.version < m.version AND y.objectif LIKE '%(D-278)%')
 ON CONFLICT (modele_code, modele_version, ordre) DO NOTHING;
 
 -- Les deux nouvelles versions doivent exister (sinon le texte du gabarit a change : a reprendre a la main).
 DO $$
 BEGIN
-  IF (SELECT count(*) FROM public.documents_modeles WHERE code IN ('FIMM', 'ETAT-NEEMBA') AND objectif LIKE '%(D-278)%') <> 2 THEN
+  IF (SELECT count(DISTINCT code) FROM public.documents_modeles WHERE code IN ('FIMM', 'ETAT-NEEMBA') AND objectif LIKE '%(D-278)%') <> 2 THEN
     RAISE EXCEPTION 'D-278 : nouvelles versions FIMM et ETAT-NEEMBA non creees (texte du gabarit different de celui attendu)';
   END IF;
 END $$;
+
+-- Catalogue des fiches : regle de validation de la FM (documentation, idempotent).
+UPDATE public.fiches_catalogue c SET regles_validation = (
+  SELECT jsonb_agg(CASE WHEN t.e = to_jsonb('imputation loueur/exploitant exigee'::text)
+                        THEN to_jsonb('pas d''intervention pour un arret impute a l''exploitant ou a CBG ; arret partage admis, repartition decidee au rapprochement (D-278)'::text)
+                        ELSE t.e END ORDER BY t.o)
+    FROM jsonb_array_elements(c.regles_validation) WITH ORDINALITY t(e, o))
+ WHERE c.code = 'FM' AND c.regles_validation ? 'imputation loueur/exploitant exigee';
 
 -- 3. FIMM : imputations acceptees a la validation (reprise de 20261206120000) -------------
 CREATE OR REPLACE FUNCTION public.fiche_ligne_immobilisation(p_fiche public.fiches_terrain, l jsonb)
@@ -263,13 +280,13 @@ BEGIN
   IF NOT FOUND OR m.statut <> 'ouverte' THEN
     RAISE EXCEPTION 'Immobilisation ouverte introuvable' USING ERRCODE = '22023';
   END IF;
+  IF NOT public.vehicule_permis(m.vehicle_id) THEN
+    RAISE EXCEPTION 'Hors perimetre : engin d''un autre site' USING ERRCODE = '42501';
+  END IF;
   -- D-278 : arret partage, intervention possible ; arret imputable a CBG, comme a l'exploitant, non.
   IF m.imputation NOT IN ('loueur', 'partagee', 'a_determiner') THEN
     RAISE EXCEPTION 'Immobilisation imputee % : pas d''intervention du loueur',
       CASE m.imputation WHEN 'cbg' THEN 'a CBG' ELSE 'a l''exploitant' END USING ERRCODE = '22023';
-  END IF;
-  IF NOT public.vehicule_permis(m.vehicle_id) THEN
-    RAISE EXCEPTION 'Hors perimetre : engin d''un autre site' USING ERRCODE = '42501';
   END IF;
   IF p_quand IS NULL OR p_quand > now() + interval '5 minutes' OR p_quand < m.debut THEN
     RAISE EXCEPTION 'Heure de la demande requise, apres le debut de l''immobilisation et pas dans le futur' USING ERRCODE = '22023';
@@ -285,6 +302,62 @@ BEGIN
   RETURNING id INTO v_id;
   PERFORM public.journaliser_intervention(v_id, 'demande', NULL, 'demandee', NULL);
   RETURN v_id;
+END;
+$$;
+
+-- 6 bis. Impression de la FM (reprise de 20261206120000) : refus pour un arret CBG -------
+CREATE OR REPLACE FUNCTION public.imprimer_fiche_intervention_loueur(
+  p_immobilisation_id uuid, p_agent text DEFAULT NULL, p_motif text DEFAULT NULL
+)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  i public.immobilisations; v public.vehicles; v_id uuid; v_numero text; v_creee boolean := false; v_copie integer; v_active text;
+BEGIN
+  IF NOT public.has_module_write('maintenance') THEN
+    RAISE EXCEPTION 'Droit d''ecriture sur la maintenance requis' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO i FROM public.immobilisations WHERE id = p_immobilisation_id FOR UPDATE;
+  IF NOT FOUND OR NOT public.vehicule_permis(i.vehicle_id) THEN
+    RAISE EXCEPTION 'Immobilisation introuvable ou hors de votre perimetre' USING ERRCODE = 'P0002';
+  END IF;
+  SELECT f.id, f.numero INTO v_id, v_numero FROM public.fiches_terrain f
+   WHERE f.type = 'intervention_loueur' AND f.immobilisation_id = i.id AND f.etat NOT IN ('annulee', 'validee', 'archivee')
+   LIMIT 1;
+  IF v_id IS NULL THEN
+    IF i.statut <> 'ouverte' THEN
+      RAISE EXCEPTION 'Immobilisation % : une demande d''intervention ne s''imprime que pour une immobilisation ouverte', i.statut
+        USING ERRCODE = '22023';
+    END IF;
+    -- D-278 : arret imputable a CBG, comme a l'exploitant : pas de demande au loueur.
+    IF i.imputation IN ('exploitant', 'cbg') THEN
+      RAISE EXCEPTION 'Immobilisation imputee % : pas d''intervention Neemba',
+        CASE i.imputation WHEN 'cbg' THEN 'a CBG' ELSE 'a l''exploitant' END USING ERRCODE = '22023';
+    END IF;
+    SELECT x.numero INTO v_active FROM public.interventions_loueur x WHERE x.immobilisation_id = i.id AND x.statut <> 'remise_validee' LIMIT 1;
+    IF v_active IS NOT NULL THEN
+      RAISE EXCEPTION 'Intervention % deja demandee pour cette immobilisation' , v_active USING ERRCODE = '22023';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.fiches_catalogue c WHERE c.code = 'FM' AND c.active) THEN
+      RAISE EXCEPTION 'Fiche FM desactivee au catalogue' USING ERRCODE = '22023';
+    END IF;
+    SELECT * INTO v FROM public.vehicles WHERE id = i.vehicle_id;
+    IF v.site_id IS NULL THEN
+      RAISE EXCEPTION 'Engin % sans site : le rattacher a un site avant d''imprimer sa fiche', v.registration USING ERRCODE = '22023';
+    END IF;
+    IF NOT public.site_permis(v.site_id) THEN
+      RAISE EXCEPTION 'Hors perimetre : site non autorise' USING ERRCODE = '42501';
+    END IF;
+    -- Origine « preparation » comme la FRET : l'unicite est celle de
+    -- l'immobilisation (fiches_terrain_fm_active), pas engin x jour.
+    v_numero := public.fiche_numero_suivant('intervention_loueur', current_date);
+    INSERT INTO public.fiches_terrain (numero, type, date_fiche, site_id, vehicle_id, agent, note, origine, etat, immobilisation_id)
+    VALUES (v_numero, 'intervention_loueur', current_date, v.site_id, i.vehicle_id, nullif(btrim(coalesce(p_agent, '')), ''),
+            'Demande d''intervention Neemba, immobilisation du ' || to_char(i.debut, 'DD/MM/YYYY HH24:MI'), 'preparation', 'preparee', i.id)
+    RETURNING id INTO v_id;  -- journal de creation : declencheur fiches_terrain_creation_journal
+    v_creee := true;
+  END IF;
+  v_copie := public.tracer_impression_fiche(v_id, p_agent, NULL, 'immobilisation', i.id, p_motif);
+  RETURN jsonb_build_object('fiche_id', v_id, 'numero', v_numero, 'exemplaire', v_copie, 'creee', v_creee);
 END;
 $$;
 
@@ -828,14 +901,6 @@ BEGIN
            WHERE p.vehicle_id = l.vehicle_id AND fi.date_fiche BETWEEN s.debut AND s.fin;
           v_arret := coalesce(v_arret, 0) + coalesce((SELECT sum(heures) FROM public.heures_immobilisation(s.debut::timestamptz, (s.fin + 1)::timestamptz) h
             WHERE h.vehicle_id = l.vehicle_id AND h.imputation = 'loueur'), 0);
-          -- D-278 : arret partage, information seulement ; aucune part n'est calculee ni deduite.
-          SELECT sum(h.heures) INTO v_partage
-            FROM public.heures_immobilisation(s.debut::timestamptz, (s.fin + 1)::timestamptz) h
-           WHERE h.vehicle_id = l.vehicle_id AND h.imputation = 'partagee';
-          IF v_partage > 0 THEN
-            v_constat := concat_ws(' ; ', v_constat,
-              format('%s h d''immobilisation a imputation partagee : part du loueur a arbitrer (hors heures d''arret loueur)', round(v_partage, 2)));
-          END IF;
           IF v_sans_hp > 0 THEN
             v_constat := concat_ws(' ; ', v_constat,
               format('%s pointage(s) valide(s) sans heures productives : a completer, heures non verifiables', v_sans_hp));
@@ -907,6 +972,16 @@ BEGIN
       IF v_unite_facturee IS NOT NULL AND v_unite IS NOT NULL AND v_unite_facturee <> v_unite THEN
         v_constat := concat_ws(' ; ', v_constat,
           format('Facturee en %s, contrat en %s : quantites non comparables', v_unite_facturee, v_unite));
+      END IF;
+      -- D-278 : arret partage sur la periode de la facture, quelle que soit l'unite du tarif,
+      -- un seul constat par ligne ; information seulement : aucune part n'est calculee,
+      -- deduite ni ajoutee aux heures d'arret loueur, aucun montant ne change.
+      SELECT sum(h.heures) INTO v_partage
+        FROM public.heures_immobilisation(f.periode_debut::timestamptz, (f.periode_fin + 1)::timestamptz) h
+       WHERE h.vehicle_id = l.vehicle_id AND h.imputation = 'partagee';
+      IF v_partage > 0 THEN
+        v_constat := concat_ws(' ; ', v_constat,
+          format('%s h d''immobilisation a imputation partagee : part du loueur a arbitrer (hors heures d''arret loueur)', round(v_partage, 2)));
       END IF;
     END IF;
 
