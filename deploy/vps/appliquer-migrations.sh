@@ -97,11 +97,16 @@ if [ "$TESTS" -eq 1 ]; then
   STATUT=0
   for t in "$DEPOT"/supabase/tests/database/*.test.sql; do
     n=$(basename "$t")
-    sortie=$(docker exec "$CONTENEUR" psql -U postgres -d postgres -X -q -t -f "/tmp/sigtb/tests/database/$n" 2>&1 || true)
-    if grep -qE '^\s*not ok|ERROR|# Looks like' <<< "$sortie"; then
-      echo "ECHEC $n"; grep -E '^\s*not ok|^\s*#|ERROR' <<< "$sortie" | sed 's/^/    /'; STATUT=1
+    code_test=0
+    sortie=$(docker exec "$CONTENEUR" psql -U postgres -d postgres -X -q -t -f "/tmp/sigtb/tests/database/$n" 2>&1) || code_test=$?
+    nb_ok=$(grep -cE '^\s*ok [0-9]+' <<< "$sortie" || true)
+    # Comme le rejeu (scripts/rejeu-migrations.sh) : un fichier sans aucune
+    # assertion executee (psql: error, conteneur absent) ou une sortie non
+    # nulle de psql est un echec, jamais « 0 assertions » OK (revue R0).
+    if [ "$code_test" -ne 0 ] || [ "$nb_ok" -eq 0 ] || grep -qE '^\s*not ok|ERROR|FATAL|psql: error|# Looks like' <<< "$sortie"; then
+      echo "ECHEC $n"; grep -E '^\s*not ok|^\s*#|ERROR|FATAL|psql: error|Error response' <<< "$sortie" | sed 's/^/    /' || true; STATUT=1
     else
-      echo "OK    $n : $(grep -cE '^\s*ok [0-9]+' <<< "$sortie") assertions"
+      echo "OK    $n : $nb_ok assertions"
     fi
   done
   exit "$STATUT"

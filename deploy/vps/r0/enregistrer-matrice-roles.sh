@@ -80,6 +80,9 @@ select 'dispatcher hors domaine', count(*)
   from public.role_permissions where role::text = 'dispatcher'
    and module in ('fuel', 'maintenance', 'stock', 'esg', 'ai_analytics', 'iot')
 union all
+select 'role_permissions vide (controle de presence)', case when exists (
+  select 1 from public.role_permissions where role::text = 'admin' and module = 'settings') then 0 else 1 end
+union all
 select 'driver : autre module que dashboard', count(*)
   from public.role_permissions where role::text = 'driver' and module <> 'dashboard';
 SQL
