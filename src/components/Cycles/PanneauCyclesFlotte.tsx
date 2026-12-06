@@ -9,7 +9,8 @@ import { TexteErreur } from '../ui/Etats';
 // et etats de la flotte, ajoutes au tableau de bord existant sans le
 // refaire. Sources serveur : indicateurs_cycles (fiabilite = part des
 // rotations couvertes) et v_etats_flotte (deplacement sur positions
-// qualifiees, etat operationnel des sources metier). Sans donnees : affiche.
+// qualifiees, etat operationnel calcule par le serveur, D-277). Sans
+// donnees : affiche.
 
 interface Etat { etat_operationnel: string; deplacement: string; positions_visibles: boolean }
 
@@ -42,21 +43,26 @@ export const PanneauCyclesFlotte = ({ siteId }: { siteId: string | null }) => {
   return (
     <Panneau titre="Cycles et flotte (aujourd'hui)" action={<a href={routeListe('cycles')} className="text-sm text-info-texte underline">Détail des cycles</a>}>
       {erreur && <p role="alert" className="mb-2 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
         <div className="rounded-xl border border-bordure p-3">
           <p className="text-xs text-texte-3">Camions en mouvement</p>
           <p className="text-xl font-black">{etats === null ? '—' : gpsVisible ? compte((x) => x.deplacement === 'mouvement') : 'masqué'}</p>
           <p className="text-[11px] text-texte-3">positions qualifiées{gpsVisible ? '' : ' (D-151)'}</p>
         </div>
         <div className="rounded-xl border border-bordure p-3">
-          <p className="text-xs text-texte-3">Immobilisés</p>
+          <p className="text-xs text-texte-3">Immobilisés ou indisponibles</p>
           <p className="text-xl font-black">{etats === null ? '—' : compte((x) => x.etat_operationnel === 'immobilise' || x.etat_operationnel === 'indisponible')}</p>
-          <p className="text-[11px] text-texte-3">immobilisations, statut de flotte</p>
+          <p className="text-[11px] text-texte-3">immobilisation ouverte, statut de flotte non actif</p>
+        </div>
+        <div className="rounded-xl border border-bordure p-3">
+          <p className="text-xs text-texte-3">Bloqués HSE</p>
+          <p className="text-xl font-black">{etats === null ? '—' : compte((x) => x.etat_operationnel === 'bloque_hse')}</p>
+          <p className="text-[11px] text-texte-3">défaut bloquant ouvert ou pneu critique</p>
         </div>
         <div className="rounded-xl border border-bordure p-3">
           <p className="text-xs text-texte-3">Disponibles</p>
           <p className="text-xl font-black">{etats === null ? '—' : compte((x) => x.etat_operationnel === 'disponible')}</p>
-          <p className="text-[11px] text-texte-3">ni voyage, ni poste, ni immobilisation</p>
+          <p className="text-[11px] text-texte-3">ni blocage, ni rotation, ni poste, ni voyage affecté</p>
         </div>
         {INDICATEURS.map((code) => {
           const i = kpi?.find((x) => x.indicateur === code);
@@ -70,7 +76,7 @@ export const PanneauCyclesFlotte = ({ siteId }: { siteId: string | null }) => {
         })}
       </div>
       {kpi !== null && kpi.length === 0 && <div className="mt-3"><SansDonnees message="Aucune rotation engagée aujourd'hui" /></div>}
-      <Provenance source="indicateurs_cycles (moyenne du jour, date prévue des rotations) ; v_etats_flotte" heure={luLe} />
+      <Provenance source="indicateurs_cycles (moyenne du jour, date prévue des rotations) ; v_etats_flotte (état opérationnel calculé par le serveur, D-277)" heure={luLe} />
     </Panneau>
   );
 };

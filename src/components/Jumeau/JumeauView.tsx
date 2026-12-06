@@ -5,7 +5,7 @@ import { useSite } from '../../contexts/SiteContext';
 import { CarteCommune } from '../Carte/CarteCommune';
 import { CoucheZones, type ZoneCarte } from '../Carte/CoucheZones';
 import {
-  COULEURS_DEFAUT, LIBELLES_ETAT_OPERATIONNEL, formaterAge, formaterHeure, fusionnerCouleurs, urlTuiles,
+  COULEURS_DEFAUT, formaterAge, formaterHeure, fusionnerCouleurs, libelleEtatOperationnel, libelleMotifEtat, urlTuiles,
   type CouleursCarte, type EtatGps, type PositionCamion,
 } from '../Carte/carte';
 import { LIBELLES_ZONE_FILE, formaterDureeCycle, type FileAttente } from '../Cycles/cycles';
@@ -23,7 +23,8 @@ import { routeDetail } from '../ui/routeur';
 // marqueurs ne sont pas affiches. Capacite non saisie = « inconnue ».
 
 interface EtatFlotte {
-  vehicle_id: string; immatriculation: string; site_id: string | null; site_nom: string | null; etat_operationnel: string;
+  vehicle_id: string; immatriculation: string; site_id: string | null; site_nom: string | null; etat_operationnel: string | null;
+  etat_motif: string | null;
   trip_id: string | null; trip_reference: string | null; trip_etat: string | null; deplacement: string; gps_communication: string;
   position_id: number | null; latitude: number | null; longitude: number | null; vitesse_kmh: number | null; qualite: string | null;
   capture_le: string | null; age_s: number | null; positions_visibles: boolean; calcule_le: string;
@@ -147,7 +148,7 @@ export const JumeauView = () => {
           </div>
           {choisi && (
             <p className="mt-2 text-sm text-texte-2">
-              <span className="font-semibold">{choisi.immatriculation}</span> · {LIBELLES_ETAT_OPERATIONNEL[choisi.etat_operationnel] ?? choisi.etat_operationnel}
+              <span className="font-semibold">{choisi.immatriculation}</span> · {libelleEtatOperationnel(choisi.etat_operationnel)}
               {' · '}position qualifiée {formaterAge(choisi.age_s)} ({formaterHeure(choisi.capture_le)})
               {choisi.trip_id && <> · <a className="text-info-texte underline" href={routeDetail('trips', choisi.trip_id)}>{choisi.trip_reference}</a> ({choisi.trip_etat})</>}
             </p>
@@ -203,16 +204,16 @@ export const JumeauView = () => {
         <Panneau titre="Camions et engins">
           {liste.length === 0 ? <SansDonnees /> : (
             <ul className="space-y-1 text-sm">
-              <li>Camions : {camions.length} · en mouvement {camions.filter((x) => x.deplacement === 'mouvement').length} · immobilisés {camions.filter((x) => x.etat_operationnel === 'immobilise').length} · disponibles {camions.filter((x) => x.etat_operationnel === 'disponible').length}</li>
+              <li>Camions : {camions.length} · en mouvement {camions.filter((x) => x.deplacement === 'mouvement').length} · immobilisés {camions.filter((x) => x.etat_operationnel === 'immobilise').length} · bloqués HSE {camions.filter((x) => x.etat_operationnel === 'bloque_hse').length} · disponibles {camions.filter((x) => x.etat_operationnel === 'disponible').length}</li>
               <li>Sans position qualifiée récente : {liste.filter((x) => x.deplacement === 'inconnu').length}</li>
               {engins.map((x) => (
-                <li key={x.vehicle_id} className="text-xs">{x.immatriculation} ({vehicules.get(x.vehicle_id)?.vehicle_type === 'excavator' ? 'pelle' : 'chargeuse'}) · {LIBELLES_ETAT_OPERATIONNEL[x.etat_operationnel] ?? x.etat_operationnel}
+                <li key={x.vehicle_id} className="text-xs">{x.immatriculation} ({vehicules.get(x.vehicle_id)?.vehicle_type === 'excavator' ? 'pelle' : 'chargeuse'}) · {libelleEtatOperationnel(x.etat_operationnel)}{x.etat_motif ? ` (${libelleMotifEtat(x.etat_motif)})` : ''}
                   {' · '}capacité {vehicules.get(x.vehicle_id)?.capacity_tonnes ? `${vehicules.get(x.vehicle_id)!.capacity_tonnes} t` : 'inconnue'}</li>
               ))}
               {engins.length === 0 && <li className="text-xs text-texte-3">Aucune chargeuse ni pelle enregistrée dans la flotte.</li>}
             </ul>
           )}
-          <Provenance source="v_etats_flotte (déplacement sur positions qualifiées, état opérationnel des sources métier) ; vehicles (type, capacité saisie)" heure={luLe} />
+          <Provenance source="v_etats_flotte (déplacement sur positions qualifiées ; état opérationnel calculé par le serveur, D-277) ; vehicles (type, capacité saisie)" heure={luLe} />
         </Panneau>
 
         <Panneau titre={`Alertes et dossiers ouverts (${dossiers.length})`}>

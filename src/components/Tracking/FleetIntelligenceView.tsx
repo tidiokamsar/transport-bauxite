@@ -3,9 +3,10 @@ import { Activity, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { CarteCommune } from '../Carte/CarteCommune';
 import {
-  COULEURS_DEFAUT, LIBELLES_DEPLACEMENT, LIBELLES_ECART, LIBELLES_ETAT_OPERATIONNEL, LIBELLES_GPS_COMMUNICATION, LIBELLES_QUALITE,
+  COULEURS_DEFAUT, LIBELLES_DEPLACEMENT, LIBELLES_ECART, LIBELLES_ETAT_OPERATIONNEL, LIBELLES_GPS_COMMUNICATION, LIBELLES_QUALITE, LIBELLES_STATUT_FLOTTE,
   formaterAge, formaterDuree, formaterHeure, fusionnerCouleurs, urlTuiles, type CouleursCarte, type EtatGps, type PositionCamion,
 } from '../Carte/carte';
+import { EtatOperationnelDetaille } from '../Carte/EtatOperationnel';
 import { Panneau, Provenance, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { routeDetail } from '../ui/routeur';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
@@ -13,13 +14,14 @@ import { TexteErreur } from '../ui/Etats';
 
 // Intelligence flotte (D-158, CDC 5.3) : disponibilite et anomalies lues
 // dans v_etats_flotte (calcul serveur sur positions QUALIFIEES ; etat
-// operationnel repris des immobilisations, voyages, postes et statut de
-// flotte, jamais deduit du GPS). Quatre dimensions affichees separement,
-// age de la derniere capture partout, « sans donnees » quand rien.
+// operationnel calcule par le serveur, D-277 : neuf etats, motif et heure
+// « depuis », jamais deduit du GPS ; statut de flotte affiche a part).
+// Quatre dimensions affichees separement, age de la derniere capture
+// partout, « sans donnees » quand rien.
 
 interface EtatFlotte {
   vehicle_id: string; immatriculation: string; site_nom: string | null; statut_flotte: string;
-  etat_operationnel: string; immobilisation_cause: string | null; trip_id: string | null; trip_reference: string | null; trip_etat: string | null;
+  etat_operationnel: string | null; etat_depuis: string | null; etat_motif: string | null; immobilisation_cause: string | null; trip_id: string | null; trip_reference: string | null; trip_etat: string | null;
   deplacement: string; arret_depuis: string | null; gps_communication: string;
   position_id: number | null; latitude: number | null; longitude: number | null; vitesse_kmh: number | null; qualite: string | null;
   capture_le: string | null; age_s: number | null; derniere_reception_le: string | null;
@@ -84,8 +86,8 @@ export const FleetIntelligenceView = () => {
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-texte"><Activity className="h-6 w-6" /> Intelligence flotte</h1>
           <p className="text-sm text-texte-3">
-            Déplacement et GPS calculés par le serveur sur les positions qualifiées ; état opérationnel repris des déclarations
-            (immobilisations, voyages, postes), jamais déduit du GPS. Immobilisation prolongée au-delà de {parametres?.immobilisation_prolongee_min ?? '…'} min.
+            Déplacement et GPS calculés par le serveur sur les positions qualifiées ; état opérationnel calculé par le serveur
+            (immobilisations, défauts bloquants, arrêts, rotations, postes, voyages affectés, statut de flotte), jamais déduit du GPS. Immobilisation prolongée au-delà de {parametres?.immobilisation_prolongee_min ?? '…'} min.
           </p>
         </div>
         <button type="button" onClick={charger} className="inline-flex items-center gap-1 rounded-lg border border-bordure-forte px-3 py-1.5 text-sm hover:bg-surface-2">
@@ -109,7 +111,8 @@ export const FleetIntelligenceView = () => {
               <ul className="space-y-1 text-sm">{Object.entries(LIBELLES_GPS_COMMUNICATION).map(([k, v]) => <li key={k} className="flex justify-between"><span>{v}</span><b>{compte('gps_communication', k)}</b></li>)}</ul>
             </Panneau>
             <Panneau titre="État opérationnel">
-              <ul className="space-y-1 text-sm">{Object.entries(LIBELLES_ETAT_OPERATIONNEL).map(([k, v]) => <li key={k} className="flex justify-between"><span>{v}</span><b>{compte('etat_operationnel', k)}</b></li>)}</ul>
+              <ul className="space-y-1 text-sm">{Object.entries(LIBELLES_ETAT_OPERATIONNEL).map(([k, v]) => <li key={k} className="flex justify-between"><span>{v}</span><b>{compte('etat_operationnel', k)}</b></li>)}
+                {liste.some((x) => !x.etat_operationnel) && <li className="flex justify-between text-texte-3"><span>Sans données</span><b>{liste.filter((x) => !x.etat_operationnel).length}</b></li>}</ul>
             </Panneau>
             <Panneau titre="Anomalies">
               <ul className="space-y-1 text-sm">
@@ -142,13 +145,14 @@ export const FleetIntelligenceView = () => {
           <Panneau titre="Disponibilité par camion">
             <div className="overflow-x-auto"><table className={TABLEAU}>
               <thead><tr className="border-b text-left text-texte-3">
-                <th className={ENTETE_COLONNE}>Camion</th><th className={ENTETE_COLONNE}>État opérationnel</th><th className={ENTETE_COLONNE}>Déplacement</th>
+                <th className={ENTETE_COLONNE}>Camion</th><th className={ENTETE_COLONNE}>État opérationnel (motif, depuis)</th><th className={ENTETE_COLONNE}>Déplacement</th>
                 <th className={ENTETE_COLONNE}>GPS et communication</th><th className={ENTETE_COLONNE}>Dernière capture qualifiée</th><th className={ENTETE_COLONNE}>Terminal</th>
               </tr></thead>
               <tbody>{liste.map((x) => (
                 <tr key={x.vehicle_id} className={`${LIGNE_TABLEAU} align-top`}>
                   <td className={`${CELLULE} font-semibold`}>{x.immatriculation}<span className="block text-xs font-normal text-texte-3">{x.site_nom ?? 'sans site'}</span></td>
-                  <td className={CELLULE}>{LIBELLES_ETAT_OPERATIONNEL[x.etat_operationnel] ?? x.etat_operationnel}
+                  <td className={CELLULE}><EtatOperationnelDetaille etat={x.etat_operationnel} depuis={x.etat_depuis} motif={x.etat_motif} />
+                    <span className="block text-xs text-texte-3">statut de flotte : {LIBELLES_STATUT_FLOTTE[x.statut_flotte] ?? x.statut_flotte ?? 'non renseigné'}</span>
                     {x.immobilisation_cause && <span className="block text-xs text-texte-3">cause : {x.immobilisation_cause}</span>}
                     {x.trip_reference && <span className="block text-xs text-texte-3">{x.trip_reference} ({x.trip_etat})</span>}</td>
                   <td className={CELLULE}><Puce teinte={TEINTE_DEPLACEMENT[x.deplacement] ?? 'gris'}>{LIBELLES_DEPLACEMENT[x.deplacement] ?? x.deplacement}</Puce>
@@ -160,7 +164,7 @@ export const FleetIntelligenceView = () => {
                 </tr>))}
               </tbody>
             </table></div>
-            <Provenance source="v_etats_flotte (positions_gps qualifiées, immobilisations, trips, postes, vehicles ; seuils gps_*)" heure={luLe} />
+            <Provenance source="v_etats_flotte (positions_gps qualifiées ; état opérationnel calculé par etat_operationnel_engin, D-277 : immobilisations, defauts_vehicule, arrêts, trips, postes, vehicles ; seuils gps_*)" heure={luLe} />
           </Panneau>
 
           {visibles && (

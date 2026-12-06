@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  actionsPoste, calculerBesoin, dansVue, fraicheur, libelleAnciennete, libelleShiftCourant, messageErreur, motifRequis, shiftHoraire,
+  actionsPoste, calculerBesoin, dansVue, detailControle, fraicheur, libelleAnciennete, libelleControle, libelleShiftCourant, messageErreur, motifRequis,
+  motifsLisibles, shiftHoraire,
 } from './controle';
 import { evaluerConfiance, recommander, type Chauffeur, type Engin, type VoyageShift } from './recommandation';
 
@@ -134,5 +135,26 @@ describe('moteur de recommandation : contraintes et confiance (D-087)', () => {
       engins: [camion('c2'), camion('c1')], chauffeurs: [ch('b', 'Bah'), ch('a', 'Alpha')], habitudes: new Map<string, string>(),
     };
     expect(recommander(entree)).toEqual(recommander(entree));
+  });
+});
+
+describe('controles et refus sur etat operationnel calcule (D-277)', () => {
+  it('libelles lisibles des trois nouveaux controles, libelle du serveur sinon', () => {
+    expect(libelleControle({ code: 'hse_bloquant', libelle: 'Aucun blocage HSE' })).toBe('Aucun blocage HSE');
+    expect(libelleControle({ code: 'etat_connu', libelle: 'Etat du camion connu' })).toBe('État du camion connu');
+    expect(libelleControle({ code: 'arret_ouvert', libelle: 'Aucun arret ouvert' })).toBe('Aucun arrêt ouvert');
+    expect(libelleControle({ code: 'controle_futur', libelle: 'Libelle serveur' })).toBe('Libelle serveur');
+    expect(detailControle({ code: 'arret_ouvert', detail: 'Un arret declare est ouvert (D-231) (D-277)' })).not.toContain('D-277');
+    expect(detailControle({ code: 'tare_validee', detail: 'Detail serveur' })).toBe('Detail serveur');
+    expect(detailControle({ code: 'etat_connu', detail: 'x' })).toMatch(/^Non bloquant/);
+  });
+
+  it('code de motif dans un refus remplace par son libelle, autre texte garde', () => {
+    expect(motifsLisibles('Camion bloque HSE (defaut_bloquant) : affectation refusee'))
+      .toBe('Camion bloque HSE (défaut bloquant ouvert du contrôle avant départ) : affectation refusee');
+    expect(motifsLisibles('Camion immobilise (panne moteur) : affectation refusee')).toBe('Camion immobilise (panne moteur) : affectation refusee');
+    expect(motifsLisibles('Camion immobilise (code_inconnu)')).toBe('Camion immobilise (code_inconnu)');
+    expect(messageErreur({ code: '22023', message: 'Etat du camion inconnu (statut_absent) : affectation refusee ; renseigner le statut du camion' }))
+      .toBe('Etat du camion inconnu (statut de flotte non renseigné) : affectation refusee ; renseigner le statut du camion');
   });
 });
