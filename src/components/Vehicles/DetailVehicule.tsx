@@ -13,6 +13,7 @@ import { ChargeCibleEngin } from './ChargeCibleEngin';
 import { ImprimerFicheEngin } from './ImprimerFicheEngin';
 import { DefautsOuverts, RelevesCamion } from './DefautsVehicule';
 import { RemisesServiceListe } from '../Maintenance/RemiseService';
+import { CAUSES, STATUTS_IMMOBILISATION, libelleImputation } from '../Maintenance/immobilisations';
 import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements';
 import { lire, trouver, type Lecture } from '../ui/lecture';
 import { routeAction, routeDetail, routeModifier } from '../ui/routeur';
@@ -40,6 +41,7 @@ interface Synthese {
 }
 interface Journal { id: string; action: string; motif: string | null; le: string; auteur: string | null; apres: Record<string, unknown> | null }
 interface Immobilisation { id: string; debut: string; fin: string | null; cause: string; imputation: string; statut: string }
+const libelleCause = (c: string) => CAUSES[c as keyof typeof CAUSES] ?? c;
 interface Plein { id: string; transaction_date: string; reference: string; volume_liters: number; total_cost: number | null }
 interface Controle { id: string; effectue_le: string; resultat: string }
 interface Voyage { id: string; reference: string; planned_date: string | null; etat: string | null }
@@ -94,8 +96,8 @@ export const DetailVehicule = ({ id }: { id: string }) => {
       detail: j.action === 'propriete' && j.apres ? `${libellePropriete(j.apres.propriete as string | null)}${j.apres.proprietaire ? ` · ${j.apres.proprietaire as string}` : ''}` : null,
     })),
     (immos.lignes ?? []).flatMap((i) => [
-      { id: `immobilisations-${i.id}-debut`, le: i.debut, libelle: 'Immobilisation déclarée', detail: `${i.cause} · imputation ${i.imputation}`, source: 'immobilisations' },
-      ...(i.fin ? [{ id: `immobilisations-${i.id}-fin`, le: i.fin, libelle: 'Fin d\'immobilisation', detail: i.cause, source: 'immobilisations' }] : []),
+      { id: `immobilisations-${i.id}-debut`, le: i.debut, libelle: 'Immobilisation déclarée', detail: `${libelleCause(i.cause)} · imputation ${libelleImputation(i.imputation)}`, source: 'immobilisations' },
+      ...(i.fin ? [{ id: `immobilisations-${i.id}-fin`, le: i.fin, libelle: 'Fin d\'immobilisation', detail: libelleCause(i.cause), source: 'immobilisations' }] : []),
     ]),
   );
 
@@ -173,7 +175,8 @@ export const DetailVehicule = ({ id }: { id: string }) => {
                 { libelle: 'Échéance', valeur: (x) => { const e = etatEcheance(x.expiry_date, aujourdhui, x.status === 'archived'); return <><span className="mr-2">{date(x.expiry_date)}</span><Puce teinte={e.teinte}>{e.texte}</Puce></>; } }]} />
             <Relation titre="Immobilisations" lignes={immos.lignes} erreur={immos.erreur} cle={(x) => x.id} vide="Aucune immobilisation"
               colonnes={[{ libelle: 'Début', valeur: (x) => date(x.debut) }, { libelle: 'Fin', valeur: (x) => (x.fin ? date(x.fin) : 'en cours') },
-                { libelle: 'Cause', valeur: (x) => x.cause }, { libelle: 'Imputation', valeur: (x) => x.imputation }, { libelle: 'Statut', valeur: (x) => x.statut }]} />
+                { libelle: 'Cause', valeur: (x) => libelleCause(x.cause) }, { libelle: 'Imputation', valeur: (x) => libelleImputation(x.imputation, 'court') },
+                { libelle: 'Statut', valeur: (x) => STATUTS_IMMOBILISATION[x.statut as keyof typeof STATUTS_IMMOBILISATION]?.libelle ?? x.statut }]} />
             <Relation titre="Pleins" lignes={pleins.lignes} erreur={pleins.erreur} cle={(x) => x.id} vide="Aucun plein"
               colonnes={[{ libelle: 'Date', valeur: (x) => date(x.transaction_date) }, { libelle: 'Référence', valeur: (x) => <span className="font-mono text-xs">{x.reference}</span> },
                 { libelle: 'Volume', valeur: (x) => `${formatNombre(Number(x.volume_liters))} L` }, { libelle: 'Coût', valeur: (x) => (x.total_cost === null ? 'prix non connu' : formatNombre(Number(x.total_cost))) }]} />

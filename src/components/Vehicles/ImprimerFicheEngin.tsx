@@ -10,7 +10,7 @@ import { routeImpressionFicheFlotte } from './fichesFlotte';
 import { routeImpressionFichePneu } from '../Pneus/socle';
 import { routeImpressionFicheHse } from '../Incidents/routesHse';
 import { routeImpressionDemandeNeemba } from '../Maintenance/fm';
-import { VUE_IMMOBILISATIONS } from '../Maintenance/immobilisations';
+import { VUE_IMMOBILISATIONS, loueurPeutIntervenir, motifSansInterventionLoueur } from '../Maintenance/immobilisations';
 import { ecrireRoute } from '../ui/routeur';
 import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { Panneau } from '../ui/Panneau';
@@ -151,11 +151,11 @@ export const ImprimerFicheEngin = ({ vehicleId, siteId, typeEngin = null }: { ve
           <section className="rounded-lg border border-stone-200 p-3">
             <p className="font-semibold text-stone-800"><NomFiche code="FM" /></p>
             {immo === undefined ? <p role="status" className="text-stone-500">Chargement…</p>
-              : immo && immo.imputation !== 'exploitant' ? (
+              : immo && loueurPeutIntervenir(immo.imputation) ? (
                 <a href={routeImpressionDemandeNeemba(immo.id)} className={`mt-1 inline-block font-semibold ${peutMaintenance ? 'text-orange-800 hover:underline' : 'pointer-events-none text-stone-400'}`}>
                   Imprimer / Saisir la demande d'intervention de l'immobilisation ouverte
                 </a>
-              ) : <p className="text-stone-500">{immo ? "Immobilisation imputée à l'exploitant : pas d'intervention Neemba." : "Aucune immobilisation ouverte : la demande s'imprime pour un engin immobilisé."}</p>}
+              ) : <p className="text-stone-500">{immo ? motifSansInterventionLoueur(immo.imputation) : "Aucune immobilisation ouverte : la demande s'imprime pour un engin immobilisé."}</p>}
           </section>
         </div>
       )}

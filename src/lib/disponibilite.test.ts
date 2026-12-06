@@ -6,7 +6,8 @@ const ligne = (p: Partial<LigneDisponibilite>): LigneDisponibilite => ({
   heures_arret_technique: 0, heures_arret_non_technique: 0, heures_arret_non_classees: 0, arrets_non_classes: 0,
   heures_arret_total: 0, heures_arret_loueur: 0, dm_pct: 100, do_pct: 100, indisponibilite_loueur_pct: 0,
   pointages: 0, heures_marche: null, utilisation_pct: null, pannes: 0, mtbf_heures: null, arrets_techniques_clos: 0,
-  mttr_heures: null, causes_non_classees: [], fiabilite: 'mesure', raison: null, periode: '', source: '', calcule_le: '', ...p,
+  mttr_heures: null, causes_non_classees: [], fiabilite: 'mesure', raison: null, periode: '', source: '', calcule_le: '',
+  heures_arret_cbg: 0, heures_arret_partagee: 0, ...p,
 });
 
 describe('syntheseDisponibilite', () => {
@@ -29,6 +30,21 @@ describe('syntheseDisponibilite', () => {
     const s = syntheseDisponibilite([ligne({ heures_requises: 12, heures_arret_technique: null, heures_arret_total: null, heures_arret_loueur: null, dm_pct: null, do_pct: null })]);
     expect(s.dm).toBeNull();
     expect(s.enginsAvecPostes).toBe(0);
+  });
+  it('D-278 : heures CBG et partagees a part, ni dans la part loueur ni ajoutees a la DO', () => {
+    const s = syntheseDisponibilite([
+      ligne({ heures_requises: 12, heures_arret_technique: 2, heures_arret_total: 6, heures_arret_loueur: 2, heures_arret_cbg: 1, heures_arret_partagee: 3 }),
+      ligne({ heures_requises: 12, heures_arret_total: 0, heures_arret_cbg: 0, heures_arret_partagee: 0.5 }),
+    ]);
+    expect(s.loueur).toBe(8.3);
+    expect(s.do).toBe(75);
+    expect(s.cbg).toBe(1);
+    expect(s.partagee).toBe(3.5);
+  });
+  it('D-278 : colonnes absentes (serveur anterieur) ou non lisibles : null, jamais 0', () => {
+    const absente = { ...ligne({}), heures_arret_cbg: undefined, heures_arret_partagee: undefined } as unknown as LigneDisponibilite;
+    expect(syntheseDisponibilite([absente])).toMatchObject({ cbg: null, partagee: null });
+    expect(syntheseDisponibilite([ligne({ heures_arret_total: null, heures_arret_cbg: null, heures_arret_partagee: null })])).toMatchObject({ cbg: null, partagee: null });
   });
   it('MTBF sur les engins pointes seulement ; MTTR pondere par arret clos', () => {
     const s = syntheseDisponibilite([

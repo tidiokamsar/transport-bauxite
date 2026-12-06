@@ -76,6 +76,52 @@ test.describe('Immobilisations', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Immobilisation annulée' })).toBeVisible();
   });
 
+  test('imputations CBG et partagee (D-278) : heures a part, demande Neemba selon l\'imputation', async ({ page }) => {
+    await simulerApi(page, {
+      profiles: PROFIL,
+      vehicles: ENGINS,
+      immobilisations: [
+        { ...OUVERTE, id: 'i3', imputation: 'cbg', description: 'Attente au chargement CBG', reference_loueur: null },
+        { ...OUVERTE, id: 'i4', vehicle_id: 'v2', imputation: 'partagee', description: 'Panne contestée', reference_loueur: null },
+      ],
+      immobilisations_journal: [],
+      v_interventions_loueur: [],
+    });
+    await ouvrir(page);
+    const synthese = page.getByRole('region', { name: 'Synthèse du mois' });
+    await expect(synthese).toContainText('Heures imputables à CBG');
+    await expect(synthese).toContainText('Heures partagées (part à arbitrer au rapprochement)');
+    await expect(page.getByText(/h d'arrêt à imputation partagée : jamais comptées au loueur/)).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Partagée', exact: true })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'CBG', exact: true })).toBeVisible();
+
+    // Arret CBG : pas de demande au loueur (comme pour l'exploitant).
+    await page.goto('/#/immobilisations/i3');
+    const ficheCbg = page.getByRole('article', { name: /^Fiche RC-1001 · Panne/ });
+    await expect(ficheCbg.getByText('CBG (client)')).toBeVisible();
+    await expect(ficheCbg.getByRole('link', { name: 'Imprimer la demande d\'intervention Neemba (FM)' })).toHaveCount(0);
+
+    // Arret partage : demande au loueur admise, repartition au rapprochement.
+    await page.goto('/#/immobilisations/i4');
+    const fichePartagee = page.getByRole('article', { name: /^Fiche RC-1002 · Panne/ });
+    await expect(fichePartagee.getByText('Partagée (part à arbitrer au rapprochement)')).toBeVisible();
+    await expect(fichePartagee.getByRole('link', { name: 'Imprimer la demande d\'intervention Neemba (FM)' })).toBeVisible();
+  });
+
+  test('demande Neemba (FM) refusee pour un arret impute a CBG (D-278)', async ({ page }) => {
+    // Une seule ligne par table : la lecture maybeSingle de l'API simulee ne filtre pas.
+    await simulerApi(page, {
+      profiles: PROFIL,
+      vehicles: [ENGINS[0]],
+      immobilisations: [{ ...OUVERTE, id: 'i3', imputation: 'cbg', description: 'Attente au chargement CBG', reference_loueur: null }],
+    });
+    await page.setViewportSize({ width: 1600, height: 1200 });
+    await page.goto('/#/immobilisations/i3/demande-neemba');
+    await expect(page.getByText('imputation CBG (client)', { exact: false })).toBeVisible();
+    await expect(page.getByText('Immobilisation imputée à CBG : pas d\'intervention Neemba.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Imprimer la fiche' })).toBeDisabled();
+  });
+
   test('declaration directe retiree (D-180) : la fiche FIMM est la seule saisie', async ({ page }) => {
     await simulerApi(page, { profiles: PROFIL, vehicles: ENGINS });
     const corps: Record<string, unknown>[] = [];

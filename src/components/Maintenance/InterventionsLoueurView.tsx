@@ -14,6 +14,7 @@ import { ActionInterventionVue } from './ActionIntervention';
 import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
 import { MentionFiche, RenvoiFiche } from '../Fiches/socle/RenvoiFiche';
 import { routeImpressionDemandeNeemba, routeSaisieDemandeNeemba } from './fm';
+import { IMPUTATIONS_INTERVENTION_LOUEUR, libelleImputation, loueurPeutIntervenir } from './immobilisations';
 import { AideEcran } from '../ui/AideEcran';
 
 // Interventions du loueur sur les engins immobilises (D-049) aux pages
@@ -64,12 +65,14 @@ const ListeInterventions = () => {
 
   const charger = useCallback(async () => {
     const [m, i, v] = await Promise.all([
-      supabase.from('immobilisations').select('id, vehicle_id, debut, imputation, description, statut').eq('statut', 'ouverte').in('imputation', ['loueur', 'a_determiner']).order('debut'),
+      // D-278 : meme regle que le serveur (loueur, partagee, a determiner), pour la requete et le filtre.
+      supabase.from('immobilisations').select('id, vehicle_id, debut, imputation, description, statut').eq('statut', 'ouverte')
+        .in('imputation', [...IMPUTATIONS_INTERVENTION_LOUEUR]).order('debut'),
       supabase.from('v_interventions_loueur').select('*').order('demande_le', { ascending: false }).limit(500),
       supabase.from('vehicles').select('id, registration'),
     ]);
     setErreur(i.error ? `Interventions indisponibles : ${i.error.message}` : m.error ? `Immobilisations indisponibles : ${m.error.message}` : '');
-    setImmobs(((m.data ?? []) as ImmobilisationOuverte[]).filter((x) => x.statut === 'ouverte' && x.imputation !== 'exploitant'));
+    setImmobs(((m.data ?? []) as ImmobilisationOuverte[]).filter((x) => x.statut === 'ouverte' && loueurPeutIntervenir(x.imputation)));
     setInterventions(i.error ? null : (i.data ?? []) as InterventionListe[]);
     setEngins(new Map((v.data ?? []).map((x) => [x.id as string, x.registration as string])));
     setHeure(new Date());
@@ -112,7 +115,7 @@ const ListeInterventions = () => {
             <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>
                 <a href={routeDetail('immobilisations', m.id)} className="font-semibold text-action-doux-texte hover:underline">{engins.get(m.vehicle_id) ?? 'Engin'}</a>
-                {' '}· depuis le {dateHeure(m.debut)} · {m.description} {m.imputation === 'a_determiner' && <Puce teinte="orange">Imputation à déterminer</Puce>}
+                {' '}· depuis le {dateHeure(m.debut)} · {m.description} {m.imputation !== 'loueur' && <Puce teinte="orange">Imputation {libelleImputation(m.imputation).toLowerCase()}</Puce>}
               </span>
               {peutEcrire && (
                 <span className="flex flex-wrap gap-1">
@@ -149,7 +152,7 @@ const ListeInterventions = () => {
         </a>
       )}
       nomExport="interventions-loueur"
-      vide={{ message: 'Aucune intervention', detail: 'Une intervention se demande depuis une immobilisation imputée au loueur ou à imputer.' }}
+      vide={{ message: 'Aucune intervention', detail: 'Une intervention se demande depuis une immobilisation imputée au loueur, partagée ou à déterminer.' }}
       onActualiser={charger}
       provenance={<Provenance source="interventions du loueur (v_interventions_loueur : délai de prise en charge calculé par le serveur)" heure={heure} />}
     />

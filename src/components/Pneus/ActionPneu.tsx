@@ -14,6 +14,7 @@ import {
   type Intervention, type PneuLigne, type Proposition,
 } from './socle';
 import { RenvoiFiche } from '../Fiches/socle/RenvoiFiche';
+import { OPTIONS_IMPUTATION } from '../Maintenance/immobilisations';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { TexteErreur } from '../ui/Etats';
 
@@ -271,7 +272,7 @@ const ActionSurPneu = ({ id, action }: { id: string; action: string }) => {
           onExecuter={(motif) => appeler('decider_proposition_immobilisation', { p_id: prop?.id, p_accepter: val('accepter') === 'oui', p_motif: motif, p_imputation: val('accepter') === 'oui' ? val('imputation') : undefined })}>
           <Grille>
             {choix('accepter', 'Décision *', { oui: 'Accepter (immobiliser l\'engin)', non: 'Refuser' })}
-            {val('accepter') === 'oui' && choix('imputation', 'Imputation *', { loueur: 'Loueur', exploitant: 'Exploitant', a_determiner: 'À déterminer' })}
+            {val('accepter') === 'oui' && choix('imputation', 'Imputation *', Object.fromEntries(OPTIONS_IMPUTATION))}
           </Grille>
         </PageAction>
       );

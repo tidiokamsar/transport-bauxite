@@ -18,6 +18,7 @@ import {
   actionsPermises, delaiMinutes, ETATS_DOSSIER, estTermine, PRIORITES_CENTRE, ROLES_CENTRE, trierFile, VUE_CENTRE,
   type ActionDossier, type Capacite, type Dossier, type Priorite,
 } from './centreControle';
+import { OPTIONS_IMPUTATION } from '../Maintenance/immobilisations';
 
 // Centre des decisions = poste de commandement (D-068, D-160). File unique
 // des dossiers (evenements terrain D-159 et alertes D-068) triee par
@@ -283,7 +284,6 @@ const Choix = ({ libelle, valeur, onChange, options }: { libelle: string; valeur
 );
 
 const CAUSES: [string, string][] = [['panne', 'Panne'], ['maintenance_planifiee', 'Maintenance planifiée'], ['pneumatique', 'Pneumatique'], ['accident', 'Accident'], ['attente_piece', 'Attente de pièce'], ['autre', 'Autre']];
-const IMPUTATIONS: [string, string][] = [['loueur', 'Loueur'], ['exploitant', 'Exploitant'], ['a_determiner', 'À déterminer']];
 const TYPES_INCIDENT: [string, string][] = [['accident', 'Accident'], ['presque_accident', 'Presque accident'], ['blessure', 'Blessure'], ['environnement', 'Environnement'], ['materiel', 'Matériel'], ['securite', 'Sécurité'], ['autre', 'Autre']];
 const GRAVITES_INCIDENT: [string, string][] = [['minor', 'Mineure'], ['moderate', 'Modérée'], ['severe', 'Grave'], ['critical', 'Critique']];
 const CANAUX: [string, string][] = [['telephone', 'Téléphone'], ['courriel', 'Courriel'], ['courrier', 'Courrier'], ['portail', 'Portail'], ['sur_place', 'Sur place']];
@@ -342,7 +342,7 @@ const ActionDossierPage = ({ id, action }: { id: string; action: ActionDossier }
       description: d?.vehicle_id ? `Camion ${d.immatriculation} ; début = heure du fait (${quand(d.detecte_le)}). Le motif sert de description.` : 'Aucun camion sur ce dossier : immobilisation impossible ici.',
       champs: <div className="grid gap-3 sm:grid-cols-2">
         <Choix libelle="Cause *" valeur={v.cause ?? ''} onChange={champ('cause')} options={CAUSES} />
-        <Choix libelle="Imputation *" valeur={v.imputation ?? ''} onChange={champ('imputation')} options={IMPUTATIONS} />
+        <Choix libelle="Imputation *" valeur={v.imputation ?? ''} onChange={champ('imputation')} options={OPTIONS_IMPUTATION} />
       </div>,
       executer: (m) => metier({ cause: v.cause, imputation: v.imputation, description: m }) },
     incident: { titre: 'Déclarer un incident HSE', motif: 'obligatoire', min: 5, pret: !!(v.type && v.gravite), succes: 'Incident déclaré et rattaché.', description: 'Le motif sert de description ; camion, chauffeur, voyage et site du dossier sont repris.',

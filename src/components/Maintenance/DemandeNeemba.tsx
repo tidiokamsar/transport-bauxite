@@ -7,18 +7,18 @@ import { EtatFiche, LienFiche } from '../Fiches/socle/LienFiche';
 import { CHAMP_FENETRE } from '../ui/Fenetre';
 import { Panneau } from '../ui/Panneau';
 import { routeDetail } from '../ui/routeur';
-import { CAUSES, IMPUTATIONS, VUE_IMMOBILISATIONS, type Imputation } from './immobilisations';
+import { CAUSES, VUE_IMMOBILISATIONS, libelleImputation, loueurPeutIntervenir, motifSansInterventionLoueur } from './immobilisations';
 import { routeSaisieDemandeNeemba } from './fm';
 import { TexteErreur } from '../ui/Etats';
 
 // Demande d'intervention a Neemba FM (D-173, socle D-138, moteur D-170) :
-// geste 1 depuis une immobilisation ouverte imputee au loueur ou a
-// determiner (une seule FM active par immobilisation, reimpression = copie,
+// geste 1 depuis une immobilisation ouverte imputee au loueur, partagee ou a
+// determiner (D-278 ; une seule FM active par immobilisation, reimpression = copie,
 // meme numero) ; geste 3 : « Saisir une fiche » des Interventions Neemba ;
 // geste 4 : validation par une autre personne, qui seule enregistre la
 // demande (demander_intervention_loueur, serveur).
 
-interface Immo { id: string; vehicle_id: string; debut: string; cause: string; imputation: Imputation; description: string; statut: string }
+interface Immo { id: string; vehicle_id: string; debut: string; cause: string; imputation: string; description: string; statut: string }
 interface FicheFm { id: string; numero: string; etat: string }
 
 export const ImpressionFicheDemandeNeemba = ({ immobilisationId }: { immobilisationId: string }) => {
@@ -64,7 +64,7 @@ export const ImpressionFicheDemandeNeemba = ({ immobilisationId }: { immobilisat
   };
 
   if (apercu) return <ApercuFeuilles ids={[apercu]} onFermer={() => { setApercu(null); charger(); }} pleinePage />;
-  const imprimable = !!immo && (!!active || (immo.statut === 'ouverte' && immo.imputation !== 'exploitant' && !intervention));
+  const imprimable = !!immo && (!!active || (immo.statut === 'ouverte' && loueurPeutIntervenir(immo.imputation) && !intervention));
   return (
     <div className="space-y-5">
       <div>
@@ -78,7 +78,7 @@ export const ImpressionFicheDemandeNeemba = ({ immobilisationId }: { immobilisat
         <Panneau titre="Immobilisation d'origine">
           <p className="text-sm text-texte-2">
             {engin || 'Engin'} · {CAUSES[immo.cause as keyof typeof CAUSES] ?? immo.cause} depuis le {new Date(immo.debut).toLocaleString('fr-FR')} · {immo.description}
-            {' '}· imputation {IMPUTATIONS[immo.imputation]?.libelle ?? immo.imputation}
+            {' '}· imputation {libelleImputation(immo.imputation)}
           </p>
           {active && (
             <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-texte-2">
@@ -87,7 +87,7 @@ export const ImpressionFicheDemandeNeemba = ({ immobilisationId }: { immobilisat
             </p>
           )}
           {!active && immo.statut !== 'ouverte' && <p className="mt-2 text-sm text-texte-2">Immobilisation {immo.statut === 'cloturee' ? 'clôturée' : 'annulée'} : aucune demande à imprimer.</p>}
-          {!active && immo.statut === 'ouverte' && immo.imputation === 'exploitant' && <p className="mt-2 text-sm text-texte-2">Immobilisation imputée à l'exploitant : pas d'intervention Neemba.</p>}
+          {!active && immo.statut === 'ouverte' && !loueurPeutIntervenir(immo.imputation) && <p className="mt-2 text-sm text-texte-2">{motifSansInterventionLoueur(immo.imputation)}</p>}
           {!active && intervention && <p className="mt-2 text-sm text-texte-2">Intervention {intervention} déjà demandée pour cette immobilisation.</p>}
           <label className="mt-3 flex max-w-sm flex-col text-sm font-medium text-texte-2">Destinataire de la feuille
             <input value={agent} onChange={(e) => setAgent(e.target.value)} placeholder="Chef de maintenance (facultatif)" className={CHAMP_FENETRE} />
