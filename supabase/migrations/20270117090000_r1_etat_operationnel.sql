@@ -5,7 +5,8 @@
   - `v_etats_flotte` (20261203100000, D-158) calculait cinq etats par des
     jointures de l'appelant : un lecteur sans droit sur les immobilisations
     voyait « disponible » un camion immobilise ; `en_voyage` melait voyage
-    affecte et rotation physique ; aucun blocage HSE.
+    affecte et rotation physique ; aucun blocage HSE ; un statut absent
+    sortait de la vue.
   - `v_dernieres_positions` (20261203090000, D-156) exposait le statut
     administratif sous le nom `etat_operationnel`.
   - Trois sites de regles d'affectation : `garde_dispatch_disponibilite`
@@ -15,37 +16,56 @@
     D-232) ni les defauts critiques de pneu (`pneu_defaut_critique_ouvert`,
     D-141). `decider_affectation` s'en remet aux declencheurs (inchange).
   - Arret ouvert : `arret_ouvert_camion` (20261231120000, D-231), reserve
-    au service ; lu ici dans une fonction SECURITY DEFINER.
+    au service ; lu ici dans des fonctions SECURITY DEFINER.
   - Reglages pneus : liste fermee de `reglage_pneu_actif` et
-    `definir_reglage_pneu` (20261201100000, D-141).
+    `definir_reglage_pneu` (20261201100000, D-141) ; valeurs controlees par
+    `valider_reglage` (20261209140000).
 
-  1. Reglage `pneu_blocage_affectation_actif` ajoute a la liste fermee ;
-     installe a false, « a verifier », journalise (meme forme que D-141).
-  2. `etat_operationnel_calcule(engin)` : regle unique, interne (aucun droit
-     d'execution pour les comptes). `etat_operationnel_engin(engin)` :
-     lecture bornee au perimetre de site et d'organisation (`site_permis`,
-     meme regle que la RLS des engins), rend etat,
-     depuis et un code de motif, jamais de detail (cause, voyage, defaut).
-  3. Refus d'affectation : camion `bloque_hse` ou `inconnu`, engin de
-     chargement `bloque_hse`.
-  4. Refus au depart : camion ou engin de chargement `bloque_hse`.
-  5. Controles affiches : `hse_bloquant`, `etat_connu` (bloquants),
-     `arret_ouvert` (non bloquant).
+  1. Reglage `pneu_blocage_affectation_actif` ajoute a la liste fermee et au
+     controle des valeurs (true ou false) ; installe a false, « a verifier »,
+     journalise (meme forme que D-141).
+  2. `blocage_hse(engin)` : faits du blocage HSE (defaut bloquant ouvert,
+     D-232 et D-266 ; pneu critique si le reglage l'exige), constat le plus
+     ancien et code de motif. `etat_operationnel_calcule(engin)` : regle
+     unique des neuf etats. Les deux sont internes (aucun droit d'execution
+     pour les comptes). `etat_operationnel_engin(engin)` : lecture bornee par
+     la meme condition que les politiques de lecture de `vehicles` (droit
+     vehicles, contracts, invoices ou costs, ou administrateur ; et
+     `site_permis`) ; rend etat, depuis et un code de motif, jamais de
+     detail (cause, voyage, defaut).
+  3. Refus d'affectation, pour un voyage du jour ou a venir : camion bloque
+     HSE ou sans statut, engin de chargement bloque HSE. Un voyage passe
+     saisi apres coup n'est pas juge sur l'etat courant.
+  4. Refus au depart : camion ou engin de chargement bloque HSE par un
+     constat anterieur ou egal a l'heure du depart saisie.
+  5. Controles affiches : `hse_bloquant` (bloquant), `etat_connu` et
+     `arret_ouvert` (non bloquants), lus sur les faits, pas sur l'ordre de
+     priorite des etats.
   6. `v_etats_flotte` : etat calcule, colonnes `etat_depuis` et
-     `etat_motif` ajoutees en fin ; details toujours par les jointures de
-     l'appelant.
+     `etat_motif` ajoutees en fin ; poste ouvert ou demarre ; statut absent
+     inclus, engins vendus exclus ; ecart `bloque_en_mouvement`. Details
+     toujours par les jointures de l'appelant.
   7. `v_dernieres_positions` : `etat_operationnel` = etat calcule ; le
      statut administratif passe dans `statut_flotte` (colonne ajoutee en fin).
+  8. Index : rotations physiques par engin, equipes de poste par engin, fins
+     d'arret par arret.
 
   SECURITY DEFINER, search_path vide. Additive et idempotente (CREATE OR
-  REPLACE, insertion du reglage ON CONFLICT DO NOTHING). Aucune table,
-  aucune donnee modifiee hors le reglage installe.
-  Retour arriere : revert de la PR, puis migration de retour reprenant les
-  definitions precedentes (fichiers cites ci-dessus) ; le reglage reste
-  (sans effet hors de la liste fermee).
+  REPLACE, CREATE INDEX IF NOT EXISTS, insertion du reglage ON CONFLICT DO
+  NOTHING). Aucune table, aucune donnee modifiee hors le reglage installe.
+  Retour arriere (migration de retour, apres revert de la PR) :
+  - les deux vues ne peuvent pas perdre de colonnes par CREATE OR REPLACE :
+    DROP VIEW public.v_etats_flotte et public.v_dernieres_positions (aucune
+    vue n'en depend au 2026-12-06), recreation a partir des definitions
+    citees ci-dessus, puis REVOKE ALL FROM PUBLIC, anon et GRANT SELECT TO
+    authenticated, service_role ;
+  - CREATE OR REPLACE des gardes, des controles, de `reglage_pneu_actif`,
+    `definir_reglage_pneu` et `valider_reglage` depuis leurs fichiers cites ;
+  - puis DROP FUNCTION etat_operationnel_engin, etat_operationnel_calcule,
+    blocage_hse ; les index et le reglage peuvent rester (sans effet).
 */
 
--- 1. Reglage du blocage par pneu critique (liste fermee D-141) ---------------------------
+-- 1. Reglage du blocage par pneu critique (liste fermee D-141, valeur controlee) ---------
 CREATE OR REPLACE FUNCTION public.reglage_pneu_actif(p_cle text)
 RETURNS boolean
 LANGUAGE sql
@@ -86,6 +106,66 @@ BEGIN
 END;
 $$;
 
+-- Revue : le reglage de tolerance est valide par le serveur (0 a 100).
+CREATE OR REPLACE FUNCTION public.valider_reglage()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE v text := NEW.value ->> 'value'; c record;
+BEGIN
+  IF NEW.key IN ('mfa_exige', 'carburant_validation_separee', 'kilometrage_validation_separee',
+                 'achats_validation_separee', 'paiements_validation_separee', 'controle_depart_exige',
+                 'planification_cloture_separee', 'clauses_renonciation_separee',
+                 'alerte_intervention_retard_active', 'alerte_controle_non_conforme_active', 'alerte_document_expire_active',
+                 'alerte_action_corrective_retard_active', 'alerte_epi_echu_active', 'alerte_inspection_retard_active',
+                 'pneu_blocage_montage_actif', 'pneu_blocage_remise_service_actif', 'pneu_configuration_exigee',
+                 'pneu_blocage_affectation_actif')
+     OR NEW.key ~ '^alerte_pneu_[a-z_]+_active$' THEN
+    IF v IS NULL OR v NOT IN ('true', 'false') THEN
+      RAISE EXCEPTION 'Reglage % : valeur true ou false attendue', NEW.key USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key IN ('alerte_immobilisation_longue_h', 'alerte_ecart_carburant_l', 'alerte_voyage_sans_ticket_h') THEN
+    IF v IS NULL OR v !~ '^\d+(\.\d+)?$' OR v::numeric <= 0 THEN
+      RAISE EXCEPTION 'Reglage % : nombre strictement positif attendu', NEW.key USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key IN ('tolerance_poids_cbg_t', 'pneu_profondeur_min_mm', 'pneu_inspection_max_jours', 'pneu_reforme_precoce_km') THEN
+    IF v IS NULL OR v !~ '^\d+(\.\d+)?$' THEN
+      RAISE EXCEPTION 'Reglage % : nombre positif attendu', NEW.key USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key = 'tolerance_controle_loueur_pct' THEN
+    -- D-192 : pourcentage du montant attendu, de 0 a 100.
+    IF v IS NULL OR v !~ '^\d+(\.\d+)?$' OR v::numeric > 100 THEN
+      RAISE EXCEPTION 'Reglage % : pourcentage de 0 a 100 attendu (point decimal)', NEW.key USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key IN ('fournisseurs_alerte_documents_jours', 'consultation_offres_minimum', 'contrats_alerte_echeance_jours') THEN
+    IF v IS NULL OR v !~ '^\d+$' OR (NEW.key = 'consultation_offres_minimum' AND v::integer < 1) THEN
+      RAISE EXCEPTION 'Reglage % : nombre entier attendu (au moins 1 offre)', NEW.key USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key ~ '^gps_[a-z_]+$' OR NEW.key IN ('chauffeur_code_essais_max', 'chauffeur_code_blocage_minutes') THEN
+    -- Lus par gps_parametre (D-156) : entier de 1 a 999999, sinon le defaut s'appliquerait en silence.
+    IF v IS NULL OR v !~ '^[0-9]{1,6}$' OR v::integer < 1 THEN
+      RAISE EXCEPTION 'Reglage % : nombre entier de 1 a 999999 attendu', NEW.key USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key = 'carte_tuiles_url' THEN
+    IF v IS NULL OR v !~ '^https://[^ ]+\{z\}[^ ]*\{x\}[^ ]*\{y\}' THEN
+      RAISE EXCEPTION 'Reglage % : adresse https avec {z}, {x} et {y} attendue', NEW.key USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key = 'carte_couleurs' THEN
+    IF jsonb_typeof(NEW.value -> 'value') IS DISTINCT FROM 'object' THEN
+      RAISE EXCEPTION 'Reglage % : objet {etat: "#rrggbb"} attendu', NEW.key USING ERRCODE = '22023';
+    END IF;
+    FOR c IN SELECT key, value FROM jsonb_each_text(NEW.value -> 'value') LOOP
+      IF c.key NOT IN ('mouvement', 'arret', 'ancienne', 'non_qualifiee', 'anomalie', 'selection') OR c.value !~ '^#[0-9a-fA-F]{6}$' THEN
+        RAISE EXCEPTION 'Reglage % : couleur % invalide', NEW.key, c.key USING ERRCODE = '22023';
+      END IF;
+    END LOOP;
+  END IF;
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$$;
+
 DO $$
 DECLARE v_id uuid; v_motif text := 'Installation D-277 (lot R1) : blocage d''affectation par defaut critique de pneu, desactive, a verifier';
 BEGIN
@@ -99,9 +179,47 @@ BEGIN
   END IF;
 END $$;
 
--- 2. Etat operationnel calcule (D-277) ---------------------------------------------------
+-- 2. Blocage HSE et etat operationnel calcule (D-277) ------------------------------------
+-- Faits du blocage HSE, lus directement par les gardes et les controles (pas par
+-- l'ordre de priorite des etats) : defaut bloquant ouvert du controle avant depart
+-- (D-232, D-266) ; defaut critique ouvert sur un pneu monte si le reglage l'exige.
+-- depuis = constat le plus ancien encore ouvert (pneu : dernier defaut critique ouvert
+-- de chaque pneu, selon pneu_defaut_critique_ouvert, le plus ancien des pneus).
+CREATE OR REPLACE FUNCTION public.blocage_hse(p_vehicle uuid)
+RETURNS TABLE (depuis timestamptz, motif text)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_defaut timestamptz;
+  v_pneu timestamptz;
+BEGIN
+  IF p_vehicle IS NULL THEN RETURN; END IF;
+  SELECT min(d.constate_le) INTO v_defaut FROM public.defauts_vehicule d
+   WHERE d.vehicle_id = p_vehicle AND d.statut = 'ouvert' AND d.bloquant;
+  IF public.reglage_pneu_actif('pneu_blocage_affectation_actif') THEN
+    SELECT min(o.effectue_le) INTO v_pneu
+      FROM public.tires t
+      CROSS JOIN LATERAL (SELECT public.pneu_defaut_critique_ouvert(t.id) AS op) x
+      JOIN public.v_pneus_operations_effectives o ON o.id = x.op
+     WHERE t.vehicle_id = p_vehicle AND t.status = 'active';
+  END IF;
+  IF v_defaut IS NULL AND v_pneu IS NULL THEN RETURN; END IF;
+  RETURN QUERY SELECT least(v_defaut, v_pneu),
+    CASE WHEN v_defaut IS NOT NULL AND v_pneu IS NOT NULL THEN 'defaut_bloquant_et_pneu_critique'
+         WHEN v_defaut IS NOT NULL THEN 'defaut_bloquant' ELSE 'pneu_critique' END;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.blocage_hse(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.blocage_hse(uuid) TO service_role;
+COMMENT ON FUNCTION public.blocage_hse(uuid) IS
+  'D-277 (lot R1) : faits du blocage HSE d''un engin (defaut bloquant ouvert du controle avant depart, D-232 et D-266 ; defaut critique ouvert sur un pneu monte si pneu_blocage_affectation_actif), avec le constat le plus ancien et un code de motif ; aucune ligne si l''engin n''est pas bloque. Interne : lue par etat_operationnel_calcule, les gardes et les controles.';
+
 -- Premier etat vrai dans l'ordre : immobilise, bloque_hse, inconnu, indisponible,
 -- en_attente, en_rotation, en_poste, preaffecte, disponible. Aucune donnee GPS.
+-- Engin vendu : hors flotte (indisponible, motif hors_flotte ; absent de v_etats_flotte).
 CREATE OR REPLACE FUNCTION public.etat_operationnel_calcule(p_vehicle uuid)
 RETURNS TABLE (etat text, depuis timestamptz, motif text)
 LANGUAGE plpgsql
@@ -112,13 +230,16 @@ AS $$
 DECLARE
   v_statut text;
   v_le timestamptz;
-  v_defaut timestamptz;
-  v_pneu timestamptz;
   v_nb integer;
   v_arret_id uuid;
+  b record;
 BEGIN
   SELECT v.status::text INTO v_statut FROM public.vehicles v WHERE v.id = p_vehicle;
   IF NOT FOUND THEN RETURN; END IF;
+  IF v_statut = 'sold' THEN
+    RETURN QUERY SELECT 'indisponible'::text, NULL::timestamptz, 'hors_flotte'::text;
+    RETURN;
+  END IF;
 
   IF EXISTS (SELECT 1 FROM public.immobilisations i WHERE i.vehicle_id = p_vehicle AND i.statut = 'ouverte') THEN
     SELECT min(i.debut) INTO v_le FROM public.immobilisations i WHERE i.vehicle_id = p_vehicle AND i.statut = 'ouverte';
@@ -126,19 +247,9 @@ BEGIN
     RETURN;
   END IF;
 
-  SELECT min(d.constate_le) INTO v_defaut FROM public.defauts_vehicule d
-   WHERE d.vehicle_id = p_vehicle AND d.statut = 'ouvert' AND d.bloquant;
-  IF public.reglage_pneu_actif('pneu_blocage_affectation_actif') THEN
-    SELECT min(o.effectue_le) INTO v_pneu
-      FROM public.tires t
-      CROSS JOIN LATERAL (SELECT public.pneu_defaut_critique_ouvert(t.id) AS op) x
-      JOIN public.v_pneus_operations_effectives o ON o.id = x.op
-     WHERE t.vehicle_id = p_vehicle AND t.status = 'active';
-  END IF;
-  IF v_defaut IS NOT NULL OR v_pneu IS NOT NULL THEN
-    RETURN QUERY SELECT 'bloque_hse'::text, least(v_defaut, v_pneu),
-      CASE WHEN v_defaut IS NOT NULL AND v_pneu IS NOT NULL THEN 'defaut_bloquant_et_pneu_critique'
-           WHEN v_defaut IS NOT NULL THEN 'defaut_bloquant' ELSE 'pneu_critique' END;
+  SELECT * INTO b FROM public.blocage_hse(p_vehicle);
+  IF FOUND THEN
+    RETURN QUERY SELECT 'bloque_hse'::text, b.depuis, b.motif;
     RETURN;
   END IF;
 
@@ -147,14 +258,16 @@ BEGIN
     RETURN;
   END IF;
   -- Rotations physiques ouvertes, sans fenetre de date (D-277, point 3).
-  SELECT count(*), min(coalesce(
-           (SELECT max(ev.survenu_le) FROM public.trip_events ev WHERE ev.trip_id = t.id AND ev.etat_apres = 'AT_LOADING'),
-           t.planned_date::timestamptz))
-    INTO v_nb, v_le
+  SELECT count(*) INTO v_nb
     FROM public.trips t
    WHERE t.vehicle_id = p_vehicle
      AND t.etat IN ('AT_LOADING', 'LOADING', 'LOADED', 'WEIGHED_OUT', 'IN_TRANSIT', 'AT_DESTINATION', 'UNLOADING', 'WEIGHED_IN', 'INTERRUPTED');
   IF v_nb > 1 THEN
+    -- depuis = premier depart journalise des rotations ouvertes ; NULL sans depart journalise.
+    SELECT min(ev.survenu_le) INTO v_le
+      FROM public.trips t JOIN public.trip_events ev ON ev.trip_id = t.id AND ev.etat_apres = 'AT_LOADING'
+     WHERE t.vehicle_id = p_vehicle
+       AND t.etat IN ('AT_LOADING', 'LOADING', 'LOADED', 'WEIGHED_OUT', 'IN_TRANSIT', 'AT_DESTINATION', 'UNLOADING', 'WEIGHED_IN', 'INTERRUPTED');
     RETURN QUERY SELECT 'inconnu'::text, v_le, 'rotations_multiples'::text;
     RETURN;
   END IF;
@@ -171,28 +284,28 @@ BEGIN
   END IF;
 
   IF v_nb = 1 THEN
-    SELECT min(coalesce(
-             (SELECT max(ev.survenu_le) FROM public.trip_events ev WHERE ev.trip_id = t.id AND ev.etat_apres = 'AT_LOADING'),
-             t.planned_date::timestamptz))
-      INTO v_le
-      FROM public.trips t
+    -- depuis = depart journalise (dernier passage a AT_LOADING) ; NULL sans depart journalise.
+    SELECT max(ev.survenu_le) INTO v_le
+      FROM public.trips t JOIN public.trip_events ev ON ev.trip_id = t.id AND ev.etat_apres = 'AT_LOADING'
      WHERE t.vehicle_id = p_vehicle
        AND t.etat IN ('AT_LOADING', 'LOADING', 'LOADED', 'WEIGHED_OUT', 'IN_TRANSIT', 'AT_DESTINATION', 'UNLOADING', 'WEIGHED_IN', 'INTERRUPTED');
     RETURN QUERY SELECT 'en_rotation'::text, v_le, 'rotation'::text;
     RETURN;
   END IF;
 
+  -- Poste ouvert ou demarre (cycle des postes, 20261121210000).
   SELECT min(po.ouvert_le) INTO v_le
     FROM public.postes_equipe pe JOIN public.postes po ON po.id = pe.poste_id
-   WHERE pe.vehicle_id = p_vehicle AND po.statut = 'ouvert';
+   WHERE pe.vehicle_id = p_vehicle AND po.statut IN ('ouvert', 'en_cours');
   IF v_le IS NOT NULL THEN
     RETURN QUERY SELECT 'en_poste'::text, v_le, 'poste'::text;
     RETURN;
   END IF;
 
-  -- Voyage affecte non engage : a partir de la veille de sa date prevue (D-277, point 3).
+  -- Voyage affecte non engage, de la veille au lendemain de sa date prevue (D-277, point 3).
   IF EXISTS (SELECT 1 FROM public.trips t
-              WHERE t.vehicle_id = p_vehicle AND t.etat = 'ASSIGNED' AND t.planned_date >= current_date - 1) THEN
+              WHERE t.vehicle_id = p_vehicle AND t.etat = 'ASSIGNED'
+                AND t.planned_date BETWEEN current_date - 1 AND current_date + 1) THEN
     RETURN QUERY SELECT 'preaffecte'::text, NULL::timestamptz, 'voyage_affecte'::text;
     RETURN;
   END IF;
@@ -203,8 +316,10 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.etat_operationnel_calcule(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.etat_operationnel_calcule(uuid) TO service_role;
 COMMENT ON FUNCTION public.etat_operationnel_calcule(uuid) IS
-  'D-277 (lot R1) : regle unique de l''etat operationnel d''un engin (neuf etats, premier vrai : immobilise, bloque_hse, inconnu, indisponible, en_attente, en_rotation, en_poste, preaffecte, disponible), avec depuis et code de motif ; aucune donnee GPS. Interne : lue par les gardes, les controles et etat_operationnel_engin.';
+  'D-277 (lot R1) : regle unique de l''etat operationnel d''un engin (neuf etats, premier vrai : immobilise, bloque_hse, inconnu, indisponible, en_attente, en_rotation, en_poste, preaffecte, disponible ; engin vendu : indisponible, hors_flotte), avec depuis (NULL si aucun fait date) et code de motif ; aucune donnee GPS. Interne : lue par etat_operationnel_engin et les vues de flotte.';
 
+-- Lecture : meme condition que les politiques de lecture de vehicles (droit de module
+-- vehicles, contracts, invoices ou costs, ou administrateur ; et site_permis).
 CREATE OR REPLACE FUNCTION public.etat_operationnel_engin(p_vehicle uuid)
 RETURNS TABLE (etat text, depuis timestamptz, motif text)
 LANGUAGE sql
@@ -215,12 +330,21 @@ AS $$
   SELECT c.etat, c.depuis, c.motif
     FROM public.etat_operationnel_calcule(p_vehicle) c
    WHERE auth.uid() IS NULL
-      OR public.site_permis((SELECT v.site_id FROM public.vehicles v WHERE v.id = p_vehicle));
+      OR ((public.has_module_view('vehicles') OR public.is_admin()
+           OR public.has_module_view('contracts') OR public.has_module_view('invoices') OR public.has_module_view('costs'))
+          AND public.site_permis((SELECT v.site_id FROM public.vehicles v WHERE v.id = p_vehicle)));
 $$;
 REVOKE EXECUTE ON FUNCTION public.etat_operationnel_engin(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.etat_operationnel_engin(uuid) TO authenticated, service_role;
 COMMENT ON FUNCTION public.etat_operationnel_engin(uuid) IS
-  'D-277 (lot R1) : etat operationnel calcule (etat, depuis, code de motif) d''un engin du perimetre de site et d''organisation de l''appelant (site_permis, meme regle que la RLS des engins) ; aucun detail (cause, voyage, defaut), qui reste soumis a la RLS de sa table.';
+  'D-277 (lot R1) : etat operationnel calcule (etat, depuis, code de motif) d''un engin que l''appelant peut lire (meme condition que les politiques de lecture de vehicles : droit vehicles, contracts, invoices ou costs, ou administrateur, et site_permis) ; aucun detail (cause, voyage, defaut), qui reste soumis a la RLS de sa table.';
+
+-- Index des lectures de l'etat (constat de revue 12) ; trips (vehicle_id, planned_date) existe deja.
+CREATE INDEX IF NOT EXISTS idx_trips_vehicule_rotation_physique ON public.trips (vehicle_id)
+  WHERE etat IN ('AT_LOADING', 'LOADING', 'LOADED', 'WEIGHED_OUT', 'IN_TRANSIT', 'AT_DESTINATION', 'UNLOADING', 'WEIGHED_IN', 'INTERRUPTED');
+CREATE INDEX IF NOT EXISTS idx_postes_equipe_vehicule ON public.postes_equipe (vehicle_id) WHERE vehicle_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_evenements_operationnels_arret_fin ON public.evenements_operationnels ((donnees ->> 'arret_id'))
+  WHERE type = 'arret_fin';
 
 -- 3. Garde d'affectation (D-087), reprise de 20261121210000 avec les refus D-277 ---------
 CREATE OR REPLACE FUNCTION public.garde_dispatch_disponibilite()
@@ -229,7 +353,7 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-DECLARE v_cause text; e record;
+DECLARE v_cause text; b record;
 BEGIN
   IF auth.uid() IS NULL THEN RETURN NEW; END IF;
   IF NEW.vehicle_id IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.vehicle_id IS DISTINCT FROM OLD.vehicle_id) THEN
@@ -242,21 +366,25 @@ BEGIN
      AND EXISTS (SELECT 1 FROM public.immobilisations i WHERE i.vehicle_id = NEW.loader_vehicle_id AND i.statut = 'ouverte') THEN
     RAISE EXCEPTION 'Engin de chargement immobilise : affectation refusee' USING ERRCODE = '22023';
   END IF;
-  -- D-277 : etat operationnel calcule (bloque HSE, inconnu).
-  IF NEW.vehicle_id IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.vehicle_id IS DISTINCT FROM OLD.vehicle_id) THEN
-    SELECT * INTO e FROM public.etat_operationnel_calcule(NEW.vehicle_id);
-    IF e.etat = 'bloque_hse' THEN
-      RAISE EXCEPTION 'Camion bloque HSE (%) : affectation refusee ; lever le defaut ou remettre le pneu en service', e.motif
-        USING ERRCODE = '22023';
-    ELSIF e.etat = 'inconnu' THEN
-      RAISE EXCEPTION 'Etat du camion inconnu (%) : affectation refusee ; renseigner le statut ou clore la rotation restee ouverte', e.motif
-        USING ERRCODE = '22023';
+  -- D-277 : blocage HSE et statut absent, pour un voyage du jour ou a venir ; un voyage
+  -- passe saisi apres coup n'est pas juge sur l'etat courant (le depart l'est a son heure).
+  IF NEW.planned_date >= current_date THEN
+    IF NEW.vehicle_id IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.vehicle_id IS DISTINCT FROM OLD.vehicle_id) THEN
+      SELECT * INTO b FROM public.blocage_hse(NEW.vehicle_id);
+      IF FOUND THEN
+        RAISE EXCEPTION 'Camion bloque HSE (%) : affectation refusee ; lever le defaut ou remettre le pneu en service', b.motif
+          USING ERRCODE = '22023';
+      END IF;
+      IF EXISTS (SELECT 1 FROM public.vehicles v WHERE v.id = NEW.vehicle_id AND v.status IS NULL) THEN
+        RAISE EXCEPTION 'Etat du camion inconnu (statut_absent) : affectation refusee ; renseigner le statut du camion'
+          USING ERRCODE = '22023';
+      END IF;
     END IF;
-  END IF;
-  IF NEW.loader_vehicle_id IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.loader_vehicle_id IS DISTINCT FROM OLD.loader_vehicle_id) THEN
-    SELECT * INTO e FROM public.etat_operationnel_calcule(NEW.loader_vehicle_id);
-    IF e.etat = 'bloque_hse' THEN
-      RAISE EXCEPTION 'Engin de chargement bloque HSE (%) : affectation refusee', e.motif USING ERRCODE = '22023';
+    IF NEW.loader_vehicle_id IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.loader_vehicle_id IS DISTINCT FROM OLD.loader_vehicle_id) THEN
+      SELECT * INTO b FROM public.blocage_hse(NEW.loader_vehicle_id);
+      IF FOUND THEN
+        RAISE EXCEPTION 'Engin de chargement bloque HSE (%) : affectation refusee', b.motif USING ERRCODE = '22023';
+      END IF;
     END IF;
   END IF;
   IF NEW.vehicle_id IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.vehicle_id IS DISTINCT FROM OLD.vehicle_id
@@ -296,7 +424,7 @@ DECLARE
   v_jour date;
   v_manque text;
   v_quoi text := ' : reaffecter le voyage depuis le Dispatch';
-  e record;
+  b record;
 BEGIN
   IF auth.uid() IS NULL OR NOT (NEW.etat_avant = 'ASSIGNED' AND NEW.etat_apres = 'AT_LOADING') THEN
     RETURN NEW;
@@ -317,11 +445,11 @@ BEGIN
       RAISE EXCEPTION 'Depart refuse : camion % indisponible (statut %)%',
         coalesce(v.registration, '?'), coalesce(v.status::text, 'inconnu'), v_quoi USING ERRCODE = '22023';
     END IF;
-    -- D-277 : blocage HSE (defaut bloquant ouvert, pneu critique si le reglage l'exige).
-    SELECT * INTO e FROM public.etat_operationnel_calcule(t.vehicle_id);
-    IF e.etat = 'bloque_hse' THEN
+    -- D-277 : blocage HSE constate au plus tard a l'heure du depart saisie (saisie apres coup admise).
+    SELECT * INTO b FROM public.blocage_hse(t.vehicle_id);
+    IF FOUND AND b.depuis <= coalesce(NEW.survenu_le, now()) THEN
       RAISE EXCEPTION 'Depart refuse : camion % bloque HSE (%)%, ou lever le blocage',
-        coalesce(v.registration, '?'), e.motif, v_quoi USING ERRCODE = '22023';
+        coalesce(v.registration, '?'), b.motif, v_quoi USING ERRCODE = '22023';
     END IF;
   END IF;
 
@@ -334,11 +462,11 @@ BEGIN
       RAISE EXCEPTION 'Depart refuse : engin de chargement % immobilise (%)%',
         coalesce(v.registration, '?'), v_cause, v_quoi USING ERRCODE = '22023';
     END IF;
-    SELECT * INTO e FROM public.etat_operationnel_calcule(t.loader_vehicle_id);
-    IF e.etat = 'bloque_hse' THEN
+    SELECT * INTO b FROM public.blocage_hse(t.loader_vehicle_id);
+    IF FOUND AND b.depuis <= coalesce(NEW.survenu_le, now()) THEN
       SELECT * INTO v FROM public.vehicles WHERE id = t.loader_vehicle_id;
       RAISE EXCEPTION 'Depart refuse : engin de chargement % bloque HSE (%)%',
-        coalesce(v.registration, '?'), e.motif, v_quoi USING ERRCODE = '22023';
+        coalesce(v.registration, '?'), b.motif, v_quoi USING ERRCODE = '22023';
     END IF;
   END IF;
 
@@ -443,16 +571,17 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
     UNION ALL
     SELECT 'hse_bloquant', 'Aucun blocage HSE',
            NOT EXISTS (SELECT 1 FROM unnest(ARRAY[p_vehicle, p_loader]) AS g(id)
-                         CROSS JOIN LATERAL public.etat_operationnel_calcule(g.id) e
-                        WHERE g.id IS NOT NULL AND e.etat = 'bloque_hse'),
+                         CROSS JOIN LATERAL public.blocage_hse(g.id) b),
            true, 'Aucun defaut bloquant ouvert du controle avant depart ni, si le reglage l''exige, de defaut critique sur un pneu monte, pour le camion et l''engin de chargement (D-277)', 'defauts_vehicule / pneus'
     UNION ALL
     SELECT 'etat_connu', 'Etat du camion connu',
-           NOT EXISTS (SELECT 1 FROM public.etat_operationnel_calcule(p_vehicle) e WHERE e.etat = 'inconnu'),
-           true, 'Statut du camion renseigne et au plus une rotation physique ouverte (D-277)', 'vehicles / trips'
+           NOT EXISTS (SELECT 1 FROM public.vehicles v WHERE v.id = p_vehicle AND v.status IS NULL)
+           AND (SELECT count(*) FROM public.trips t WHERE t.vehicle_id = p_vehicle
+                   AND t.etat IN ('AT_LOADING', 'LOADING', 'LOADED', 'WEIGHED_OUT', 'IN_TRANSIT', 'AT_DESTINATION', 'UNLOADING', 'WEIGHED_IN', 'INTERRUPTED')) <= 1,
+           false, 'Statut du camion renseigne et au plus une rotation physique ouverte ; plusieurs rotations ouvertes signalent une rotation a clore ou a annuler (D-277)', 'vehicles / trips'
     UNION ALL
     SELECT 'arret_ouvert', 'Aucun arret ouvert',
-           NOT EXISTS (SELECT 1 FROM public.etat_operationnel_calcule(p_vehicle) e WHERE e.etat = 'en_attente'),
+           (SELECT a.id FROM public.arret_ouvert_camion(p_vehicle) a) IS NULL,
            false, 'Un arret declare est ouvert pour ce camion (D-231) : le clore avant de l''engager (D-277)', 'evenements_operationnels'
   )
   SELECT c.code, c.libelle, c.ok, c.bloquant, c.detail, c.source
@@ -491,7 +620,7 @@ WITH seuils AS (
       SELECT d.id AS appareil_id, d.device_id AS appareil_identifiant, d.derniere_communication
         FROM public.appareils_associations aa JOIN public.iot_devices d ON d.id = aa.appareil_id
        WHERE aa.vehicle_id = v.id AND aa.fin IS NULL ORDER BY aa.debut DESC LIMIT 1) a ON true
-   WHERE v.status::text <> 'sold'
+   WHERE v.status::text IS DISTINCT FROM 'sold'
 ), mouvement AS (
   SELECT b.*,
          CASE WHEN b.capture_le IS NOT NULL THEN greatest(0, floor(extract(epoch FROM now() - b.capture_le)))::bigint END AS age_s,
@@ -516,7 +645,7 @@ WITH seuils AS (
          t.id AS trip_id, t.reference AS trip_reference, t.etat AS trip_etat,
          eo.etat AS eo_etat, eo.depuis AS eo_depuis, eo.motif AS eo_motif,
          EXISTS (SELECT 1 FROM public.postes_equipe pe JOIN public.postes po ON po.id = pe.poste_id
-                  WHERE pe.vehicle_id = i.vehicle_id AND po.statut = 'ouvert') AS en_poste
+                  WHERE pe.vehicle_id = i.vehicle_id AND po.statut IN ('ouvert', 'en_cours')) AS en_poste
     FROM immobile i
     LEFT JOIN LATERAL (
       SELECT x.id, x.cause, x.debut FROM public.immobilisations x
@@ -549,6 +678,7 @@ SELECT c.vehicle_id, c.immatriculation, c.site_id, si.name AS site_nom, c.statut
        c.gps_communication, c.position_id, c.latitude, c.longitude, c.vitesse_kmh, c.qualite, c.capture_le, c.recu_le, c.age_s,
        c.derniere_reception_le, c.derniere_qualite_recue, c.appareil_id, c.appareil_identifiant, c.derniere_communication,
        CASE WHEN c.etat_operationnel IN ('immobilise', 'indisponible') AND c.deplacement = 'mouvement' THEN 'immobilise_en_mouvement'
+            WHEN c.etat_operationnel = 'bloque_hse' AND c.deplacement = 'mouvement' THEN 'bloque_en_mouvement'
             WHEN c.trip_etat IN ('LOADED', 'WEIGHED_OUT', 'IN_TRANSIT') AND c.deplacement = 'immobilisation_prolongee' THEN 'voyage_immobile'
             WHEN c.etat_operationnel = 'disponible' AND c.deplacement = 'mouvement' THEN 'mouvement_hors_service' END AS ecart,
        public.positions_lisibles() AS positions_visibles,
@@ -556,7 +686,7 @@ SELECT c.vehicle_id, c.immatriculation, c.site_id, si.name AS site_nom, c.statut
        c.eo_depuis AS etat_depuis, c.eo_motif AS etat_motif
   FROM calc c
   LEFT JOIN public.sites si ON si.id = c.site_id;
-COMMENT ON VIEW public.v_etats_flotte IS 'D-158 (CDC 5.3) : par camion, deplacement (mouvement, arret, immobilisation_prolongee, inconnu) et GPS-communication (actif, imprecis, ancien, indisponible, hors_ligne) sur positions qualifiees, etat operationnel des sources metier (jamais du GPS ; neuf etats calcules par etat_operationnel_engin, D-277, avec etat_depuis et etat_motif), ecart ; seuils gps_* ; droits de l''appelant.';
+COMMENT ON VIEW public.v_etats_flotte IS 'D-158 (CDC 5.3) : par camion, deplacement (mouvement, arret, immobilisation_prolongee, inconnu) et GPS-communication (actif, imprecis, ancien, indisponible, hors_ligne) sur positions qualifiees, etat operationnel des sources metier (jamais du GPS ; neuf etats calcules par etat_operationnel_engin, D-277, avec etat_depuis et etat_motif ; engins vendus exclus, statut absent inclus), ecart (dont bloque_en_mouvement) ; seuils gps_* ; droits de l''appelant.';
 REVOKE ALL ON public.v_etats_flotte FROM PUBLIC, anon;
 GRANT SELECT ON public.v_etats_flotte TO authenticated, service_role;
 

@@ -223,7 +223,8 @@ SELECT throws_ok($$SELECT public.avancer_voyage('00000000-0000-4000-d217-0000000
   'Depart refuse : dernier controle avant depart non conforme', 'reglage actif : depart refuse apres controle tablette non conforme');
 RESET ROLE;
 
--- Apres reparation : nouveau controle de la tablette, avec reserves, le depart passe.
+-- Apres reparation : nouveau controle de la tablette, avec reserves ; le depart passe
+-- apres la levee motivee du defaut bloquant (D-232, D-277).
 SELECT pg_temp.tablette('jeton-tablette-d217-0001');
 SET LOCAL ROLE anon;
 SELECT set_config('t.sync3', public.appareil_synchroniser(jsonb_build_array(
@@ -248,7 +249,7 @@ RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-d217-000000000002');
 SET LOCAL ROLE authenticated;
 SELECT lives_ok($$SELECT public.avancer_voyage('00000000-0000-4000-d217-0000000000f1', 'AT_LOADING', current_setting('t.horodatage')::timestamptz)$$,
-  'reglage actif : depart autorise apres controle tablette avec reserves');
+  'reglage actif : depart autorise apres controle avec reserves et levee du defaut bloquant');
 SELECT throws_ok($$SELECT public.appareil_enregistrer_controle_depart(gen_random_uuid(), now(), '[]'::jsonb)$$, '42501', NULL,
   'appel RPC direct par un compte refuse');
 RESET ROLE;
