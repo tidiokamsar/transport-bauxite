@@ -10,7 +10,7 @@ jobs:
     name: Typecheck, lint et cliquet de baseline
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -36,7 +36,7 @@ jobs:
     name: Rejeu des migrations et tests RLS (pgTAP)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Base jetable issue du rejeu (D-009 en attente) ; cliquet sur la
       # liste des echecs connus, supabase/tests/echecs-connus.txt.
@@ -54,7 +54,7 @@ jobs:
     name: Tests E2E (Playwright)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
