@@ -32,7 +32,7 @@ BEGIN
 END;
 $$;
 
-SELECT plan(34);
+SELECT plan(40);
 
 SELECT pg_temp.se_connecter(NULL);
 UPDATE public.settings SET value = jsonb_set(value, '{value}', '"false"') WHERE key = 'controle_depart_exige';
@@ -241,6 +241,27 @@ SELECT lives_ok($$SELECT public.retirer_citerne_aire('00000000-0000-4000-9000-00
 SELECT throws_ok($$SELECT pg_temp.ligne(8, '00000000-0000-4000-9000-000000332b01', 1, 60)$$,
   '22023', 'Distribution hors aire autorisee : stationner la citerne dans une aire de distribution autorisee',
   'distribution apres sortie de l''aire : refusee');
+
+-- 11 bis. Revue du 2026-12-07 : autoriser ou retirer une aire de distribution
+--     releve de l'HSE (pas du seul droit carburant) ; aire en service
+--     seulement ; motif journalise ; retrait refuse si une citerne y stationne.
+SELECT throws_ok($$SELECT public.definir_aire_distribution('00000000-0000-4000-9000-000000332903', false, 'Le pompiste ne decide pas')$$,
+  '42501', NULL, 'aire de distribution : le droit carburant seul ne suffit pas');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000332d02');
+SELECT lives_ok($$SELECT public.definir_aire_distribution('00000000-0000-4000-9000-000000332901', false, 'Bac de retention fissure')$$,
+  'HSE : autorisation retiree (aucune citerne stationnee dans l''aire)');
+SELECT is((SELECT NOT aire_distribution FROM public.infrastructures_site WHERE id = '00000000-0000-4000-9000-000000332901')
+          AND EXISTS (SELECT 1 FROM public.infrastructures_site_versions v WHERE v.infrastructure_id = '00000000-0000-4000-9000-000000332901'
+                       AND v.motif = 'Aire de distribution retiree : Bac de retention fissure'),
+  true, 'retrait applique et journalise dans les versions de la zone avec son motif');
+SELECT throws_ok($$SELECT public.definir_aire_distribution('00000000-0000-4000-9000-000000332902', true, 'Aire suspendue')$$,
+  '22023', NULL, 'une aire suspendue ne s''autorise pas pour la distribution');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000332d01');
+SELECT lives_ok($$SELECT public.stationner_citerne('00000000-0000-4000-9000-000000332c01',
+  '00000000-0000-4000-9000-000000332903', now() - interval '1 minute')$$, 'citerne stationnee dans la deuxieme aire');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000332d02');
+SELECT throws_ok($$SELECT public.definir_aire_distribution('00000000-0000-4000-9000-000000332903', false, 'Retrait pendant le stationnement')$$,
+  '22023', NULL, 'retrait refuse tant qu''une citerne est stationnee dans l''aire');
 
 -- 12. RLS : positions et derogations lisibles avec le droit fuel ou hse seulement.
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000332f01');

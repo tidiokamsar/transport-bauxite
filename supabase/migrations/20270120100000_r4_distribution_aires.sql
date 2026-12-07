@@ -594,3 +594,48 @@ COMMENT ON VIEW public.v_manque_a_gagner IS
 -- authentifiee sous les politiques des tables sources (security_invoker).
 REVOKE ALL ON public.v_revenu_voyages, public.v_revenu_admis, public.v_manque_a_gagner FROM PUBLIC, anon;
 GRANT SELECT ON public.v_revenu_voyages, public.v_revenu_admis, public.v_manque_a_gagner TO authenticated, service_role;
+
+-- ---------------------------------------------------------------------
+-- Revue du 2026-12-07 : designation d'une aire de distribution. Sans cette
+-- fonction, aucune aire ne pouvait etre autorisee (colonne sans ecrivain).
+-- L'autorisation releve de l'HSE (ou de l'administrateur), jamais du seul
+-- droit carburant : le pompiste n'autorise pas sa propre aire. Motif
+-- obligatoire, version de la zone journalisee ; retrait refuse tant qu'une
+-- citerne y est stationnee. Rien n'est efface.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.definir_aire_distribution(p_infrastructure_id uuid, p_autorisee boolean, p_motif text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE i public.infrastructures_site;
+BEGIN
+  IF NOT (public.has_module_write('hse') OR public.is_admin()) THEN
+    RAISE EXCEPTION 'Droit d''ecriture HSE requis (aire de distribution)' USING ERRCODE = '42501';
+  END IF;
+  IF p_autorisee IS NULL OR nullif(btrim(coalesce(p_motif, '')), '') IS NULL THEN
+    RAISE EXCEPTION 'Decision (autorisee ou non) et motif requis' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO i FROM public.infrastructures_site WHERE id = p_infrastructure_id FOR UPDATE;
+  IF NOT FOUND OR NOT public.site_permis(i.site_id) THEN
+    RAISE EXCEPTION 'Aire introuvable dans votre perimetre' USING ERRCODE = '42501';
+  END IF;
+  IF p_autorisee AND i.statut IS DISTINCT FROM 'en_service' THEN
+    RAISE EXCEPTION 'Aire % : seule une aire en service s''autorise pour la distribution', i.libelle USING ERRCODE = '22023';
+  END IF;
+  IF i.aire_distribution = p_autorisee THEN
+    RETURN;
+  END IF;
+  IF NOT p_autorisee AND EXISTS (SELECT 1 FROM public.positions_citerne o WHERE o.aire_id = i.id AND o.jusqu_a IS NULL) THEN
+    RAISE EXCEPTION 'Aire % : une citerne y est stationnee, la sortir de l''aire d''abord', i.libelle USING ERRCODE = '22023';
+  END IF;
+  UPDATE public.infrastructures_site SET aire_distribution = p_autorisee WHERE id = i.id;
+  PERFORM public.geo_versionner_zone(i.id, 'modification',
+    CASE WHEN p_autorisee THEN 'Aire de distribution autorisee : ' ELSE 'Aire de distribution retiree : ' END || btrim(p_motif));
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.definir_aire_distribution(uuid, boolean, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.definir_aire_distribution(uuid, boolean, text) TO authenticated;
+COMMENT ON FUNCTION public.definir_aire_distribution(uuid, boolean, text) IS
+  'D-280 (revue du 2026-12-07) : autorise ou retire une aire de distribution de la citerne mobile ; HSE ou administrateur, perimetre du site, motif journalise dans infrastructures_site_versions ; retrait refuse si une citerne y est stationnee.';
