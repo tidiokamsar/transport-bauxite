@@ -30,9 +30,11 @@ CREATE TABLE IF NOT EXISTS public.positions_citerne (
   note text CHECK (note IS NULL OR char_length(note) <= 500),
   saisi_par uuid REFERENCES auth.users(id),
   saisi_le timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT positions_citerne_periode CHECK (jusqu_a IS NULL OR jusqu_a > depuis),
-  CONSTRAINT positions_citerne_une_ouverte UNIQUE (stockage_id) WHERE jusqu_a IS NULL
+  CONSTRAINT positions_citerne_periode CHECK (jusqu_a IS NULL OR jusqu_a > depuis)
 );
+CREATE UNIQUE INDEX IF NOT EXISTS ux_positions_citerne_ouverte ON public.positions_citerne (stockage_id) WHERE jusqu_a IS NULL;
+COMMENT ON INDEX public.ux_positions_citerne_ouverte IS
+  'D-280 (R4) : une seule position ouverte par citerne mobile.';
 CREATE INDEX IF NOT EXISTS idx_positions_citerne ON public.positions_citerne (stockage_id, jusqu_a);
 
 ALTER TABLE public.positions_citerne ENABLE ROW LEVEL SECURITY;

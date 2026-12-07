@@ -205,6 +205,8 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.receptionner_livraison_cbg(uuid, uuid, timestamptz, numeric, numeric, text, text, numeric, numeric) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.receptionner_livraison_cbg(uuid, uuid, timestamptz, numeric, numeric, text, text, numeric, numeric) TO authenticated, service_role;
+-- L'ancienne signature (sans jauges) rendre les appels ambigus (42725) : supprimee apres la nouvelle.
+DROP FUNCTION IF EXISTS public.receptionner_livraison_cbg(uuid, uuid, timestamptz, numeric, numeric, text, text);
 
 -- ---------------------------------------------------------------------
 -- 3. Chargement de la citerne : compteurs avant/apres du transfert.
@@ -264,11 +266,16 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.transferer_carburant(uuid, uuid, numeric, timestamptz, text, text, numeric, numeric) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.transferer_carburant(uuid, uuid, numeric, timestamptz, text, text, numeric, numeric) TO authenticated, service_role;
+DROP FUNCTION IF EXISTS public.transferer_carburant(uuid, uuid, numeric, timestamptz, text, text);
 
 -- ---------------------------------------------------------------------
--- 4. Pieces jointes : certificat de reception et bon de distribution.
+-- 4. Pieces jointes : certificat de reception et bon de distribution
+--    (la liste reprend TOUTES les valeurs des migrations precedentes —
+--    remplacer la contrainte sans elles ecraserait les autres lots).
 -- ---------------------------------------------------------------------
 ALTER TABLE public.pieces_jointes DROP CONSTRAINT IF EXISTS pieces_jointes_objet_type_check;
 ALTER TABLE public.pieces_jointes ADD CONSTRAINT pieces_jointes_objet_type_check CHECK (objet_type IN
-  ('voyage', 'ticket_pesee_cbg', 'releve_compteur', 'releve_cbg', 'livraison_carburant_cbg',
+  ('voyage', 'ticket_pesee_cbg', 'releve_compteur', 'releve_cbg', 'livraison_carburant_cbg', 'document',
+   'pneu', 'pneu_inspection', 'pneu_intervention', 'cachet', 'fiche', 'evenement_operationnel', 'plan_site',
+   'facture', 'facture_fournisseur', 'paiement_fournisseur', 'ordre_travail', 'defaut_vehicule', 'demande_atelier',
    'reception_carburant', 'bon_carburant'));
