@@ -1,6 +1,6 @@
 # RECETTE SIGTB (D-069 reponse 3) : pile separee sigtb-recette, port 8300,
-# donnees d'exemple uniquement. Adresse sslip.io (aucune entree DNS du domaine).
-recette-sigtb.147-79-114-208.sslip.io {
+# donnees d'exemple uniquement. <domaine-recette> : nom de la recette, remplace a l'installation (jamais dans le depot, masque le 2026-12-07).
+<domaine-recette> {
 	encode zstd gzip
 
 	header {

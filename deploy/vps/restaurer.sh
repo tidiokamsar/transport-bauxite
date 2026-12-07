@@ -107,6 +107,38 @@ done
 echo "extensions du dump verifiees : $(echo $extensions_dump | tr '
 ' ' ')"
 
+# 0 bis. Schema de calcul et son role (migration 20270118140000, revue du
+#    2026-12-07) : le role sigtb_lecteur_calcul (NOLOGIN, membre
+#    d'authenticated, sans BYPASSRLS) possede cinq fonctions SECURITY DEFINER
+#    du schema public ; le schema sigtb_calcul porte la projection des engins.
+#    Un role n'est pas dans un dump de base, et pg_restore -n ne cree pas les
+#    schemas : sans ce bloc, la restauration (transaction unique,
+#    --exit-on-error) echoue sur le proprietaire des fonctions ou la vue
+#    engins_contrats_finance. Le role et le schema sont crees avec les droits
+#    de la migration ; le contenu du schema vient du dump.
+calcul_dump=$(docker exec -i "$CONTENEUR" pg_restore --list < "$DUMP" | grep -c 'sigtb_calcul\|sigtb_lecteur_calcul')
+if [ "$calcul_dump" -gt 0 ]; then
+  $PSQL <<'SQL' || { echo "ECHEC preparation du schema sigtb_calcul"; exit 1; }
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'sigtb_lecteur_calcul') THEN
+    CREATE ROLE sigtb_lecteur_calcul NOLOGIN INHERIT NOSUPERUSER NOBYPASSRLS IN ROLE authenticated;
+  END IF;
+  IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'sigtb_lecteur_calcul' AND (rolcanlogin OR rolsuper OR rolbypassrls))
+     OR pg_has_role('authenticated', 'sigtb_lecteur_calcul', 'MEMBER') THEN
+    RAISE EXCEPTION 'Role de calcul incompatible';
+  END IF;
+END $$;
+CREATE SCHEMA IF NOT EXISTS sigtb_calcul;
+REVOKE ALL ON SCHEMA sigtb_calcul FROM PUBLIC;
+REVOKE USAGE ON SCHEMA sigtb_calcul FROM anon, authenticated;
+GRANT USAGE ON SCHEMA sigtb_calcul TO sigtb_lecteur_calcul, service_role;
+SQL
+  echo "schema sigtb_calcul et role sigtb_lecteur_calcul prets"
+fi
+SCHEMAS_CALCUL=""
+[ "$calcul_dump" -gt 0 ] && SCHEMAS_CALCUL="-n sigtb_calcul"
+
 # 1. Neutralisation des droits par defaut du schema public (tous les
 #    beneficiaires autres que le role proprietaire). Les CREATE SCHEMA
 #    ci-dessous sont hors de la transaction de restauration : en cas d'echec,
@@ -135,7 +167,7 @@ SQL
 debut=$(date +%s)
 docker exec -i "$CONTENEUR" pg_restore -U supabase_admin $HOTE -d postgres \
   --clean --if-exists --single-transaction --exit-on-error \
-  -n public -n auth -n storage -n supabase_migrations -n archive_bolt < "$DUMP" > /tmp/sigtb-restauration.log 2>&1
+  -n public -n auth -n storage -n supabase_migrations -n archive_bolt $SCHEMAS_CALCUL < "$DUMP" > /tmp/sigtb-restauration.log 2>&1
 code=$?
 echo "pg_restore : code $code, $(grep -c 'error:' /tmp/sigtb-restauration.log) erreur(s), $(( $(date +%s) - debut )) s"
 grep 'error:' /tmp/sigtb-restauration.log | sort | uniq -c | sort -rn | head -5 | sed 's/^/    /'

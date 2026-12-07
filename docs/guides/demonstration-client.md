@@ -5,7 +5,7 @@ Ce parcours presente SIGTB a partir du jeu d'exemple Sangaredi (`docs/guides/don
 
 ## Avant de commencer
 
-**Adresse.** Recette : https://recette-sigtb.147-79-114-208.sslip.io. Production : https://sigtb.infranetgn.com, si le jeu y est charge.
+**Adresse.** Recette : https://<domaine-recette>. Production : https://sigtb.infranetgn.com, si le jeu y est charge.
 
 **Dates.** Elles sont relatives au jour du chargement (J) :
 - J-14 a J-8 : semaine A, facturee ;

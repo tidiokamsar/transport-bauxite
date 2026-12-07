@@ -7,7 +7,7 @@ DEPOT=$1
 BASE=/opt/sigtb-recette
 PILE=$BASE/pile
 OFFICIEL=/opt/sigtb/officiel   # modele officiel, lecture seule
-DOMAINE=recette-sigtb.147-79-114-208.sslip.io
+DOMAINE=${SIGTB_RECETTE_DOMAINE:?SIGTB_RECETTE_DOMAINE requis (nom de la recette ; jamais dans le depot)}
 mkdir -p "$PILE" "$BASE/web/releases" "$BASE/sauvegardes" "$BASE/outils"
 chmod 700 "$PILE" "$BASE/sauvegardes"
 sed -e 's/^name: sigtb$/name: sigtb-recette/' -e 's/container_name: sigtb-/container_name: sigtb-recette-/' \

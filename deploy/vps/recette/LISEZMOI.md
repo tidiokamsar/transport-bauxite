@@ -3,7 +3,7 @@
 Pile Supabase separee de la production, sur le meme VPS : `/opt/sigtb-recette`,
 conteneurs `sigtb-recette-*`, projet compose `sigtb-recette`, API sur
 `127.0.0.1:8300`, secrets propres (le script s'arrete si l'un est identique a
-la production). Adresse : https://recette-sigtb.147-79-114-208.sslip.io
+la production). Adresse : https://<domaine-recette>
 (sslip.io : aucune entree DNS du domaine ; une adresse `recette-sigtb.infranetgn.com`
 pourra la remplacer quand l'enregistrement A existera).
 

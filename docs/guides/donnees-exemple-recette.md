@@ -2,7 +2,7 @@
 
 Ordre du proprietaire du 2026-11-24 : un jeu fictif, realiste et concordant, pour voir fonctionner toute la chaine J1 (recette) et J2 (couts), ainsi que les autres modules.
 
-Recette : https://recette-sigtb.147-79-114-208.sslip.io (charge le 2026-11-24).
+Recette : https://<domaine-recette> (charge le 2026-11-24).
 
 Fichiers :
 - `scripts/donnees-exemple-recette.sql` : le jeu. Il est idempotent : s'il est deja present, rien n'est fait.

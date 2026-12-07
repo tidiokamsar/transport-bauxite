@@ -13,7 +13,7 @@ UPDATE auth.users SET aud='authenticated', role='authenticated',
   raw_app_meta_data=coalesce(raw_app_meta_data,'{\"provider\":\"email\",\"providers\":[\"email\"]}'::jsonb),
   raw_user_meta_data=coalesce(raw_user_meta_data,'{}'::jsonb)
  WHERE email LIKE '%.j1test@exemple.invalid';"
-echo "Comptes de la RECETTE SIGTB (https://recette-sigtb.147-79-114-208.sslip.io) - jamais valables en production" > $SORTIE
+echo "Comptes de la RECETTE SIGTB (https://${SIGTB_RECETTE_DOMAINE:-<domaine-recette>}) - jamais valables en production" > $SORTIE
 docker exec sigtb-recette-db psql -U supabase_admin -d postgres -X -tA -F' ' -c "
  SELECT u.id, u.email, p.role FROM auth.users u JOIN public.profiles p ON p.id=u.id WHERE u.email LIKE '%.j1test@exemple.invalid' ORDER BY u.email" |
 while read -r id email role; do
