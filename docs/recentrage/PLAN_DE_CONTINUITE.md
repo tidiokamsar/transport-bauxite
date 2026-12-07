@@ -1,0 +1,197 @@
+# Plan de continuité du recentrage (R3 à R8) pour Codex et Z.AI
+
+Rédigé le 2026-12-07 à 22:25Z (`date -u`) par la session Claude, intégratrice
+du mandat de recentrage. Il sert à continuer le travail si la session Claude
+s'arrête. Chaque agent qui reprend ajoute une ligne datée à la section 9
+(relais) et au journal du plan maître.
+
+## 0. À lire avant toute action, dans cet ordre
+
+1. `CLAUDE.md` (règles non négociables, D-069).
+2. `docs/recentrage/00_MISSION.md`, puis `05_PLAN_DES_LOTS.md` (contenu et critère de fin de chaque lot).
+3. `docs/SIGTB_MASTER_EXECUTION_PLAN.md` : tableau des lots R0 à R8 (lignes 22 à 30) et fin du journal.
+4. `docs/SIGTB_2.0_DECISIONS.md` : D-269 (Contrats hors menu, écran « Tarifs et coûts »), D-276, D-279, D-280 (R3 et R4), D-281 (annuaire des engins de Codex).
+5. Ce document.
+
+Priorité des sources : DECISIONS, puis CLAUDE.md, puis docs/recentrage.
+
+## 1. Arrêts obligatoires (mandat du propriétaire, texte exact)
+
+« Des données réelles existent en production. Prépare tout (sauvegarde,
+script, contrôle après, retour arrière), mais ne déclenche jamais : 1. un
+déploiement en production ; 2. la purge de la démonstration ou la première
+saisie réelle ; 3. une suppression définitive (données, tables, branches) ;
+4. une opération financière réelle ou une intégration payante ; 5. une
+modification des droits d'un utilisateur réel. »
+
+## 2. Règles de travail entre agents
+
+| Sujet | Règle |
+| --- | --- |
+| Migrations | Écrites et intégrées par Claude seul (mandat). Si Claude est indisponible : un agent peut préparer une migration sur sa branche, jamais l'appliquer nulle part (ni recette, ni production). Claude la relit et l'intègre à son retour. |
+| Fusion dans `main` | Claude seul, après revue indépendante (RLS, SECURITY DEFINER, argent, migration). GitHub refuse les PR : fusion locale `--no-ff` sur un `origin/main` à jour, puis push direct. Jamais de force-push. |
+| Recette | Mise à niveau seulement par `deploy/vps/recette/mettre-a-niveau.sh`, depuis un `main` intégré et revu, par Claude ou sur ordre écrit du propriétaire. Jamais une migration appliquée à la main : base et écrans doivent rester de la même version. |
+| Production | Jamais (arrêt 1). |
+| Branches | Une par tâche : `codex/<lot>-<sujet>`, `zai/<lot>-<sujet>`, partant de `origin/main` une fois la section 4, tâche T1, fusionnée (sinon de `integration/r3-r4-codex`). Push à chaque étape. Jamais de suppression de branche (arrêt 3). |
+| Git | Jamais de `git stash` nu. Commits conventionnels en français. |
+| Secrets et serveur | `.env` jamais commité ni affiché. L'adresse IP du VPS n'apparaît jamais dans le dépôt ni dans une sortie (masquer par `sed`). Images de tickets CBG jamais commitées. |
+| Données | Aucune donnée inventée ; écriture par fonction serveur ; RLS sur toute table ; SECURITY DEFINER avec `SET search_path = ''`. |
+| Tests | Lancer réellement typecheck, lint, vitest, `test:rls:rejeu`, E2E ciblés et Gradle (pour Android). Déclarer par écrit ce qui n'a pas été lancé. |
+| Langue | Français, sans emoji ni tiret long. Dates par `date -u` ; une erreur passée se corrige par un erratum daté (D-070). |
+| Revue | Chaque agent peut servir de relecteur indépendant du travail d'un autre (il ne relit pas son propre travail). Le rapport de revue est joint au journal. |
+
+## 3. Incidents du 2026-12-07 à ne pas reproduire
+
+- Z.AI a fusionné dans `main` (48eae57) les lots R3 et R4 avant leur contre-revue : `main` contient donc des défauts corrigés seulement sur `integration/r3-r4-codex`. Ne rien déployer depuis `main` tant que la tâche T1 n'est pas fusionnée.
+- Codex a appliqué ses migrations 20270118120000 à 20270118140000 à la recette sans les écrans correspondants : la recette (écrans 27c9d3e) est incohérente. Contrats et Coûts perdent les engins ; la fiche engin affiche un châssis vide et l'enregistrer l'effacerait. Ne pas enregistrer de fiche engin en recette avant la mise à niveau.
+- L'adresse du serveur figurait dans dix fichiers : retirée le 2026-12-07 (`git grep` : 0 fichier). Ne jamais la réintroduire.
+
+## 4. État exact au 2026-12-07 22:25Z
+
+| Élément | État |
+| --- | --- |
+| Production | Migrations jusqu'à `20270117100000` (R1 compris, déployé par une autre session). Écrans `71de0c1` (retour arrière de 08:59Z, décision du propriétaire). R2, R3 et R4 attendent l'accord du propriétaire. |
+| Recette | Migrations jusqu'à `20270118140000` (R2 et Codex D-281). Écrans `27c9d3e` (incohérents, voir section 3). |
+| `origin/main` | `48eae57` : R3 et R4 non corrigés (fusion Z.AI). |
+| `integration/r3-r4-codex` | Branche d'intégration : R3 et R4 corrigés, release Codex, `restaurer.sh` prouvé, écrans R4 (citernes, dérogations, manque à gagner), `definir_aire_distribution`, D-281. Plus les corrections de la contre-revue du soir (tâche T1). |
+| Migrations R3 et R4 | `20270119090000`, `20270119100000`, `20270120090000`, `20270120100000` : appliquées nulle part, encore modifiables. `20270120110000` (vue des voyages sans tare) : nouvelle. Les migrations `20270118*` sont appliquées en recette : ne plus les modifier, corriger par une nouvelle migration. |
+| Conteneurs de rejeu | Préfixe `claude-r3-rejeu-` (jetables). Script : `bash scripts/.rejeu-claude.sh --tests --garder`. |
+
+## 5. File de travail ordonnée
+
+### T1. Contre-revue R3 et R4 (Claude, en cours)
+
+Dix constats d'une revue indépendante. Ils sont corrigés sur `integration/r3-r4-codex` :
+
+1. Bloquant : sortie refusée pendant un poste démarré.
+2. `sortie_base_vie_ouverte` appelable sans droit.
+3. Contournement HSEC 1.
+4. Auto-dérogation par correction.
+5. Contrôle de tare toujours vrai : D-095 est désormais appliqué. Une affectation sans tare exige une dérogation motivée.
+6. Comptable : prix « non lisible » distinct de « sans tarif ».
+7. Engins invisibles pour les rôles contrats et finance.
+8. Camion jamais revenu affiché « en poste ».
+9. Stationnement antidaté.
+10. Bouton d'ouverture sans le droit `trips`.
+
+Preuves : `supabase/tests/database/333_r3_r4_contre_revue.test.sql` (25 assertions) et ajouts au test 332 (45 assertions).
+
+Il reste, dans cet ordre :
+
+1. Rejeu complet vert.
+2. Nouvelle revue indépendante du correctif.
+3. Fusion `--no-ff` dans `main`.
+4. Mise à niveau de la recette, puis étiquette `r3-recette`.
+
+Si Claude s'arrête avant la fin :
+- un agent qui n'a pas écrit ces corrections en fait la revue (diff `9caefd4..integration/r3-r4-codex`) ;
+- il relance le rejeu ;
+- il consigne le résultat au journal.
+
+La fusion et la recette attendent Claude, ou un ordre écrit du propriétaire.
+
+### T2. Écran « Tarifs et coûts » (R4, D-269) : sans migration, confiable à Z.AI ou Codex
+
+- **Déjà écrit** : `src/components/Contrats/tarifsCouts.ts` et son test.
+  - Lignes de tarif par contrat : la version en vigueur est marquée, l'historique reste affiché, les brouillons sont exclus, le revenu (client) passe avant le coût.
+  - Prix moyen pondéré du litre par devise.
+- **À faire** : la vue `src/components/Contrats/TarifsCoutsView.tsx` et la route `tarifs-couts` (`/finance/tarifs-couts`) dans `src/routes/catalogue.ts`, `RouteurApp.tsx`, `niveaux.ts` et `Aide/aide.ts`.
+- **Lecture** :
+  - `contrats`, `contrat_versions` et `contrat_tarifs` (droit `contracts`) ;
+  - `livraisons_carburant_cbg` (`prix_litre`, `volume_litres`, `devise` ; une devise NULL reste « devise inconnue ») ;
+  - `cmup_carburant_cuves()` (coût moyen pondéré par cuve, D-237).
+- **Écriture** : aucune dans l'écran.
+  - « Modifier par avenant » renvoie vers la page existante du dossier : `ecrireRoute({ vue: 'contrats', mode: 'action', id: <contrat>, action: 'tarif', requete: { version, tarif } })` (`src/components/ui/routeur.ts`). Elle appelle `modifier_tarif_par_avenant`, qui ne réécrit jamais le passé.
+  - Bouton visible seulement avec l'écriture `contracts`.
+- **Tests** : un E2E dans `e2e/r4-carburant.spec.ts`, sur l'API simulée.
+- **Fin** : typecheck 0, lint sans hausse, vitest et E2E verts.
+
+### T3. Clôture documentaire R3 et R4 (Claude, ou l'agent de T2 pour la partie écrans)
+
+- Lignes R3 et R4 du plan maître : passer « en contre-revue » à l'état réel, avec les preuves.
+- `docs/SIGTB_RELEASE_NOTES.md` : écrans R4, `definir_aire_distribution`, D-281, et le changement de comportement D-095 (tare avant la première affectation, sinon dérogation motivée).
+- `docs/SIGTB_MODULE_COVERAGE_MATRIX.md`.
+
+### T4. R5 : GPS embarqué et carte (contenu et fin : `05_PLAN_DES_LOTS.md`)
+
+- **Codex** : adaptateur du transfert JSON de Traccar et adaptateur de test sur fichier anonymisé, branchés sur `ingest_gps_data`, `positions_gps` et `appareils_associations` (existants, D-156). Couvrir les cas suivants : terminal inconnu, remplacé, suspendu, hors période, doublon, données différées.
+- **Claude** : toute migration (journal brut à durée limitée, débranchement des anciennes tables sans suppression).
+- **Z.AI** : couches de la carte commune `src/components/Carte/` (flotte, zones, pistes, carburant, maintenance, HSE, historique) et import GeoJSON/KML avec géométries invalides signalées.
+- **Interdit** : déclarer un fournisseur connecté sans position réelle reçue ; utiliser les tuiles publiques OSM en masse.
+
+### T5. R6 : application Android des agents (Codex)
+
+- **Contenu** : `05_PLAN_DES_LOTS.md`, section R6. Retrait du parcours chauffeur et de `ServiceCollecte.kt` ; droits venus du serveur ; cinq onglets ; historique à statuts ; « Fin de poste » ; données locales chiffrées par agent ; ViewModel éclaté par domaine.
+- **Construction** : `cd android && ./gradlew --no-daemon assembleDebug testDebugUnitTest`. Réglages du poste : `docs/SIGTB_GPS_ANDROID_SPEC.md`, lignes 174 à 211 (`ANDROID_HOME`, JDK 21, `GRADLE_OPTS`, `local.properties` non commité, `SIGTB_ANON_KEY` factice).
+- **Côté serveur** : la dépréciation, sans suppression, des fonctions chauffeur (`chauffeurs_codes`, `services_gps_journal`, `services_appareil`) est une migration, à écrire par Claude.
+- **Fin** : APK construite ; tests JVM verts ; deux agents sur une tablette partagée hors connexion, sans perte ni changement d'auteur.
+
+### T6. R7 : interfaces (Z.AI)
+
+- **Retraits de menu** (D-269), dans `src/routes/niveaux.ts`, sans suppression d'écran ni de donnée : Contrats, Achats, Moyens généraux, Comptabilité, Paie, GED administrative. L'écran « Tarifs et coûts » remplace l'entrée Contrats pour les rôles habilités.
+- Chaque écran touché passe les huit questions de `04_ARCHITECTURE.md`.
+- Fin des parcours « imprimer, remplir, ressaisir » (`FicheDuPoste`, contrôle avant départ).
+- Aucune action affichée sans effet.
+- **Fin** : chaque ligne de la matrice de couverture a son écran, sa modale ou sa page.
+
+### T7. R8 : HSEC 3 à 5 (`07_FICHES_TERRAIN.md`)
+
+- Le circuit de l'incident jusqu'à la vérification d'efficacité, et le journal HSEC 4 sans ressaisie, demandent des migrations : Claude.
+- Les écrans viennent ensuite (Z.AI).
+- Fichiers HSEC du propriétaire attendus (voir section 8).
+
+### T8. Remise finale (Claude)
+
+Un seul document, qui contient :
+- l'état par lot et par jalon, avec les preuves ;
+- la matrice CRUD et les fiches ;
+- les retraits de menu et l'APK ;
+- les procédures de déploiement et de purge ;
+- la liste, écran par écran, de ce que le propriétaire doit saisir.
+
+Puis un compte rendu de quinze lignes.
+
+## 6. Commandes
+
+```bash
+npm ci
+npm run typecheck            # 0 erreur exigee
+npm run lint                 # avertissements en baisse, jamais en hausse
+npx vitest run
+npx playwright test e2e/<fichier>.spec.ts
+bash scripts/.rejeu-claude.sh --tests --garder   # rejeu complet + pgTAP sur base vierge
+npm run ci:locale            # CI complete locale (D-015)
+```
+
+Un test pgTAP isolé dans un conteneur conservé :
+1. `docker cp` du fichier, avec `MSYS_NO_PATHCONV=1` ;
+2. `docker exec <conteneur> psql -U postgres -h localhost -d postgres -X -q -t -f /rejeu/tests/database/<test>`.
+
+## 7. Protocole de passation
+
+1. **Début** :
+   - `git fetch` ;
+   - lire la fin du journal du plan maître et la section 9 ci-dessous ;
+   - `date -u`.
+2. Annoncer la tâche prise par une ligne en section 9 : agent, tâche, branche, heure. Si une tâche est déjà prise, ne pas la reprendre.
+3. **Fin d'étape**, consignée en section 9 et au journal :
+   - commit et push ;
+   - tests lancés, avec leurs comptes ;
+   - tests non lancés ;
+   - prochaine action.
+4. **Blocage externe** (donnée du propriétaire, accès) : le consigner, puis passer à la tâche suivante non bloquée.
+
+## 8. Attendu du propriétaire (inchangé, détail dans `10_A_FOURNIR_PAR_LE_PROPRIETAIRE.md`)
+
+- Accord pour la production de R2, R3 et R4.
+- Nom de domaine de la recette.
+- Règle HSE de la formule, PDF HSEC, règle des stupéfiants, reliquats D-276.
+- Rapports du `maintenance_chief`, D-263, KG001.
+- Tare tracteur et remorque. Depuis T1, une affectation sans tare validée exige une dérogation motivée : les tares sont à saisir avant les premières affectations réelles.
+- Pour R5 : serveur Traccar et terminaux. Pour R6 : tablettes réelles.
+
+## 9. Relais (une ligne datée par prise ou fin d'étape)
+
+| Date (UTC) | Agent | Tâche | Branche et SHA | Fait, tests, prochaine action |
+| --- | --- | --- | --- | --- |
+| 2026-12-07 22:25Z | Claude | T1 | `integration/r3-r4-codex` | Corrections des 10 constats écrites ; tests 333 (25) et 332 (45) ajoutés ; rejeu complet en cours ; ensuite revue indépendante du correctif, fusion, recette. |
