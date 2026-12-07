@@ -248,9 +248,14 @@ SELECT is((SELECT concat_ws('|', round((o_corps -> 'totaux' ->> 'heures_immo_cbg
                              round((o_corps -> 'totaux' ->> 'heures_immo_partagee')::numeric, 1)) FROM en),
   '3.0|4.0', 'etat Neemba : totaux CBG et partages');
 
+SELECT pg_temp.se_connecter('00000000-0000-4000-d278-000000000001');
+SET LOCAL ROLE authenticated;
 SELECT is((SELECT heures_loueur FROM public.fiabilite_engins('2001-03-01 00:00+00', '2001-04-01 00:00+00')
             WHERE vehicle_id = '00000000-0000-4000-d278-0000000000b1'), 2.0::numeric,
   'fiabilite des engins : seules les heures loueur, ni CBG ni partagees');
+
+RESET ROLE;
+SELECT pg_temp.se_connecter(NULL);
 
 -- 6. Modeles et droits ---------------------------------------------------------------------
 SELECT ok((SELECT sections::text LIKE '%"valeur": "cbg"%' AND sections::text LIKE '%"valeur": "partagee"%' AND objectif LIKE '%(D-278)%'

@@ -17,17 +17,19 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(6);
+SELECT plan(8);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-b000-000000000001', 'chauffeur.rls@exemple.invalid'),
-  ('00000000-0000-4000-b000-000000000002', 'comptable.rls@exemple.invalid');
+  ('00000000-0000-4000-b000-000000000002', 'directeur.rls@exemple.invalid'),
+  ('00000000-0000-4000-b000-000000000003', 'admin.paie.rls@exemple.invalid');
 
 INSERT INTO public.profiles (id, role, full_name) VALUES
   ('00000000-0000-4000-b000-000000000001', 'driver', 'Chauffeur RLS'),
   -- D-275 (matrice confirmee le 2026-12-06) : le comptable n'a plus le module
   -- hr ; le cas positif passe au directeur, qui garde l'ecriture hr par son role.
-  ('00000000-0000-4000-b000-000000000002', 'director', 'Directeur RLS')
+  ('00000000-0000-4000-b000-000000000002', 'director', 'Directeur RLS'),
+  ('00000000-0000-4000-b000-000000000003', 'admin', 'Administrateur paie RLS')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, full_name = EXCLUDED.full_name;
 
 -- Un bulletin existant, cible de la tentative de modification.
@@ -55,6 +57,9 @@ SELECT is(
 -- Chauffeur : pas d'ecriture sur le module hr.
 SELECT pg_temp.se_connecter('00000000-0000-4000-b000-000000000001');
 SET LOCAL ROLE authenticated;
+
+SELECT is((SELECT count(*)::int FROM public.payroll), 0,
+  'un chauffeur ne peut pas lire les bulletins de paie');
 
 SELECT is(public.has_module_write('hr'), false,
   'un chauffeur n''a pas l''ecriture sur le module hr');
@@ -93,6 +98,13 @@ SET LOCAL ROLE authenticated;
 SELECT is(public.has_module_write('hr'), true,
   'un directeur a l''ecriture sur le module hr (D-275)');
 
+RESET ROLE;
+
+-- La paie reste lisible par un compte administrateur actif.
+SELECT pg_temp.se_connecter('00000000-0000-4000-b000-000000000003');
+SET LOCAL ROLE authenticated;
+SELECT is((SELECT count(*)::int FROM public.payroll), 1,
+  'un administrateur peut lire le bulletin de paie');
 RESET ROLE;
 
 SELECT * FROM finish();
