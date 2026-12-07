@@ -16,6 +16,7 @@ export const LIBELLES_MODULES: Record<string, string> = {
   purchases: 'Achats et fournisseurs',
   invoices: 'Facturation',
   hr: 'Ressources humaines',
+  hse: 'HSE : prises de poste (confidentiel)',
   costs: 'Coûts',
   reports: 'Rapports',
   settings: 'Paramètres',

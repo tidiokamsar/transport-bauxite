@@ -64,6 +64,12 @@ export const REGLAGES: Reglage[] = [
     ecran: { vue: 'controles-depart', libelle: 'RH & Sécurité > Contrôles avant départ' },
   },
   {
+    cle: 'prise_poste_hse_exigee', libelle: 'Prise de poste HSE exigée au départ', type: 'booleen',
+    effet: 'Un chauffeur ne part au chargement qu’avec une prise de poste HSE (HSEC 1) du jour et du quart du voyage. Un chauffeur déclaré inapte est refusé dans tous les cas.',
+    siAbsent: 'Non exigée : seule l’inaptitude déclarée bloque.', lecteur: 'garde_depart_ressources sur trip_events (D-279)',
+    ecran: { vue: 'prises-poste', libelle: 'RH & Sécurité > Prises de poste HSE' },
+  },
+  {
     cle: 'tolerance_poids_cbg_t', libelle: 'Tolérance de poids CBG', type: 'nombre', unite: 't',
     effet: 'Écart de poids net accepté entre le relevé CBG et le ticket SIGTB avant de signaler un écart de poids.',
     siAbsent: '0 t : tout écart est signalé.', lecteur: 'rapprocher_releve_cbg (D-050)',
