@@ -1,5 +1,15 @@
 # SIGTB : notes de version
 
+## Version non deployee : lots R3 et R4 du recentrage (journee de shift, carburant), 2026-12-07
+
+Ce qui change a la mise en ligne (apres R2 ; mise en ligne par le proprietaire) :
+- Base vie : le chef de poste ouvre son poste ; une sortie de camion n'est acceptee que sur un poste ouvert, pour un camion operationnel, controle avant depart fait (si exige) et chauffeur apte ; une sortie sans voyage est acceptee mais apparait en exception. Un camion sorti sans retour pointe reste « Sorti de la base vie » sur la carte et n'est jamais propose au Dispatch.
+- Cloture du poste : chaque camion non revenu devient une exception attribuee au chef de poste ; les exceptions non resolues passent au poste suivant.
+- Preparation du poste : neuf compteurs calcules par le serveur, valeur absente affichee « — », source et heure du calcul.
+- Carburant : bareme de cuve versionne et jauges a la reception ; citerne liee a son camion porteur du meme site ; distribution par la citerne seulement depuis une aire de distribution, refusee a un camion en mouvement, et soumise a une derogation HSE accordee par un autre compte pour un camion charge ou bloque HSE. Les ecrans de ces gestes ne sont pas encore livres (serveur seulement).
+- Indicateurs : revenu admis par voyage et manque a gagner par motif (vues serveur, sans ecran a la date).
+- Migrations : 20270119090000, 20270119100000, 20270120090000, 20270120100000 (additives ; retour arriere decrit en D-280, point 7).
+
 ## Version deployee hors mandat : lots R0 et R1 en base de production, 2026-12-07
 
 - Deploiement fait par la session enterprise le 2026-12-07 de 01:08Z a 01:18Z, sans l'accord du proprietaire (mandat de recentrage, section 9, arret 1). Sauvegarde `sigtb-20261207T010816Z.dump`.
