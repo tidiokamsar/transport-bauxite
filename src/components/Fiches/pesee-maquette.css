@@ -1,0 +1,23 @@
+.pesee-maquette { color: #17212b; }
+.pesee-entete h2 { font-size: 28px; letter-spacing: -.65px; }
+.pesee-eyebrow { color: #647386; font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .06em; }
+.pesee-primary { background: #cf591c; }
+.pesee-primary:hover { background: #b84b13; }
+.pesee-regle { background: #f0f5ff; border: 1px solid #dce7f8; color: #344e78; }
+.pesee-regle strong { background: #dce8ff; color: #2855a0; border-radius: 6px; margin-right: 8px; padding: 3px 7px; font-size: 11px; }
+.pesee-tabs { border-bottom: 1px solid #e2e7ee; }
+.pesee-tabs a[role="tab"] { background: transparent; color: #526174; border: 0; border-bottom: 2px solid transparent; border-radius: 0; white-space: nowrap; }
+.pesee-tabs a[aria-selected="true"] { color: #17212b; border-bottom-color: #d86424; }
+.pesee-card { box-shadow: 0 2px 8px #17212b0b; min-width: 0; }
+.pesee-card thead { background: #fafbfd; color: #546274; font-size: 11px; text-transform: uppercase; }
+.pesee-pill { display: inline-flex; border-radius: 20px; padding: 4px 8px; font-weight: 700; font-size: 11px; color: #8a4d08; background: #fff4e3; }
+.pesee-pill[data-etat="Conforme"] { color: #136b3c; background: #eaf8ef; }
+.pesee-pill[data-etat="Net CBG manquant"] { color: #a52d32; background: #fff0ef; }
+.pesee-pill[data-etat="À rapprocher"] { color: #2855a0; background: #eaf1ff; }
+.pesee-dialog { width: min(700px, calc(100vw - 32px)); margin: auto; border-radius: 13px; background: white; color: #17212b; box-shadow: 0 20px 70px #0003; }
+.pesee-dialog::backdrop { background: #0f192676; }
+.pesee-detail-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid #e2e7ee; font-weight: 750; }
+.pesee-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 20px; gap: 13px; }
+.pesee-detail-grid div { border: 1px solid #e2e7ee; border-radius: 9px; padding: 12px; }
+.pesee-detail-grid dt { color: #526174; font-size: 11px; }
+.pesee-detail-grid dd { font-size: 16px; font-weight: 750; overflow-wrap: anywhere; }
