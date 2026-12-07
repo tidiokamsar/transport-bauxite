@@ -30,7 +30,7 @@ LANGUAGE sql AS $$
     'decision', 'apte') || p_autres;
 $$;
 
-SELECT plan(31);
+SELECT plan(44);
 
 SELECT pg_temp.se_connecter(NULL);
 UPDATE public.settings SET value = jsonb_set(value, '{value}', '"false"') WHERE key = 'controle_depart_exige';
@@ -106,7 +106,7 @@ SELECT is(((public.preparer_poste(current_date, '00000000-0000-4000-9000-0000003
   'E1/verif 4 : 4 engins disponibles (2 chargeuses, 1 pelle, 1 citerne)');
 
 -- ==================== ETAPE 2 : HSEC 1, un inapte ====================
-SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f02');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f04');
 SELECT lives_ok($$SELECT public.enregistrer_prise_poste_hse(pg_temp.fiche_pp('00000000-0000-4000-9000-000000330d25',
   jsonb_build_object('decision', 'inapte', 'motif_inaptitude', 'Alcoolemie non realisee au poste')))$$,
   'E2 : chauffeur 25 inapte (alcoolemie non realisee)');
@@ -174,6 +174,97 @@ SELECT lives_ok($$SELECT public.rattacher_ticket_cbg('00000000-0000-4000-9000-00
 SELECT throws_ok($$SELECT public.rattacher_ticket_cbg('00000000-0000-4000-9000-000000339601',
   'DEC0-TICKET-0001', 42.5, 12.0, now() - interval '40 minutes')$$,
   NULL, NULL, 'E7/verif 7 : le ticket identique est refuse (doublon)');
+
+-- ==================== ETAPES 9 et 14 (R4) : la citerne ====================
+-- La cuve fixe est etalonnee (bareme), la livraison CBG est receptionnee avec
+-- jauges converties par le serveur, la citerne mobile est chargee avec compteurs,
+-- stationnee dans l'aire autorisee et distribue a la benne immobilisee avec
+-- derogation HSE ; hors aire ou sur un camion en mouvement, refusee ; au retour
+-- de la citerne, le stock est rapproche au litre pres et l'ecart justifie.
+INSERT\ INTO\ public\.droits_utilisateur\ \(utilisateur\,\ module\,\ niveau\)\ VALUES
+\ \ \(\'00000000\-0000\-4000\-9000\-000000330f06\'\,\ \'fuel\'\,\ \'ecriture\'\)\,
+\ \ \(\'00000000\-0000\-4000\-9000\-000000330f04\'\,\ \'fuel\'\,\ \'ecriture\'\)
+ON\ CONFLICT\ \(utilisateur\,\ module\)\ DO\ UPDATE\ SET\ niveau\ \=\ EXCLUDED\.niveau\;
+-- La benne 03 est immobilisee des l'etape 9 (l'etape 10 verifie sa disparition du Dispatch).
+INSERT\ INTO\ public\.immobilisations\ \(vehicle_id\,\ debut\,\ cause\,\ imputation\,\ description\,\ statut\,\ declare_par\)
+\ \ VALUES\ \(\'00000000\-0000\-4000\-9000\-000000330b03\'\,\ now\(\)\ \-\ interval\ \'30\ minutes\'\,\ \'panne\'\,\ \'loueur\'\,
+\ \ \ \ \ \ \ \ \ \ \'Panne\ declaree\ pendant\ le\ shift\'\,\ \'ouverte\'\,\ \'00000000\-0000\-4000\-9000\-000000330f01\'\)\;
+INSERT INTO public.infrastructures_site (id, site_id, code, libelle, type, statut, aire_distribution) VALUES
+  ('00000000-0000-4000-9000-000000339901', '00000000-0000-4000-9000-000000330a01', 'DEC0-AIRE', 'Aire de ravitaillement autorisee', 'station_carburant', 'en_service', true);
+INSERT INTO public.stockages_carburant (id, code, libelle, type, site_id, capacite_litres, vehicle_id) VALUES
+  ('00000000-0000-4000-9000-000000330c90', 'DEC0-CUVE', 'Cuve fixe dec0de00', 'cuve_fixe',
+   '00000000-0000-4000-9000-000000330a01', 50000, NULL),
+  ('00000000-0000-4000-9000-000000330c91', 'DEC0-CITERNE', 'Citerne mobile dec0de00', 'citerne_mobile',
+   '00000000-0000-4000-9000-000000330a01', 8000, '00000000-0000-4000-9000-000000330c04');
+INSERT INTO public.livraisons_carburant_cbg (reference, date_livraison, site_id, volume_litres, prix_litre, devise, document_ref)
+VALUES ('DEC0-LIV-CARB', current_date, '00000000-0000-4000-9000-000000330a01', 6000, 8500, 'GNF', 'CERT-DEC0-0001');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f06');
+SELECT lives_ok($$SELECT public.definir_bareme_cuve('00000000-0000-4000-9000-000000330c90',
+  '[{"hauteur_cm": 50, "volume_litres": 10000}, {"hauteur_cm": 150, "volume_litres": 30000},
+    {"hauteur_cm": 250, "volume_litres": 50000}]'::jsonb)$$,
+  'E9 : bareme de la cuve fixe enregistre (cuve etalonnee)');
+SELECT is(public.volume_bareme('00000000-0000-4000-9000-000000330c90', 100), 20000.00,
+  'E9 : lecture de jauge convertie par interpolation du bareme');
+SELECT lives_ok($$SELECT public.receptionner_livraison_cbg(
+  (SELECT id FROM public.livraisons_carburant_cbg WHERE reference = 'DEC0-LIV-CARB'),
+  '00000000-0000-4000-9000-000000330c90', now(), 6000, 6000, 'jauge', NULL, 80, 110)$$,
+  'E9 : reception CBG avec jauges avant/apres');
+SELECT is((SELECT volume_jauge_litres FROM public.receptions_carburant LIMIT 1), 6000.00,
+  'E9 : volume des jauges converti par le bareme (24000 - 18000)');
+SELECT lives_ok($$SELECT public.transferer_carburant('00000000-0000-4000-9000-000000330c90',
+  '00000000-0000-4000-9000-000000330c91', 5000, now() - interval '25 minutes', 'DEC0-CHG-1',
+  NULL, 400, 5400)$$,
+  'E9 : citerne chargee depuis la cuve (compteurs avant/apres)');
+SELECT lives_ok($$SELECT public.stationner_citerne('00000000-0000-4000-9000-000000330c91',
+  '00000000-0000-4000-9000-000000339901', now() - interval '20 minutes')$$,
+  'E9 : citerne stationnee dans l''aire de ravitaillement autorisee');
+INSERT INTO public.fiches_terrain (numero, type, date_fiche, site_id, shift_id, stockage_id, agent, etat, version)
+VALUES ('DEC0-FC-CARB', 'carburant', current_date, '00000000-0000-4000-9000-000000330a01',
+        '00000000-0000-4000-9000-000000330e01', '00000000-0000-4000-9000-000000330c91',
+        'Pompiste dec0de00', 'a_saisir', 1);
+SELECT lives_ok($$SELECT public.saisir_ligne_carburant(
+  (SELECT id FROM public.fiches_terrain WHERE numero = 'DEC0-FC-CARB'), 1,
+  jsonb_build_object('vehicle_id', '00000000-0000-4000-9000-000000330b03',
+                     'distribue_le', now(), 'litres', 300,
+                     'index_pompe_debut', 5400, 'index_pompe_fin', 5700,
+                     'derogation_hse_par', '00000000-0000-4000-9000-000000330f02',
+                     'derogation_hse_motif', 'Ravitaillement autorise par l''HSE : benne immobilisee sur l''aire, bras en securite'))$$,
+  'E9/verif 14 : ravitaillement de la benne immobilisee sur l''aire autorisee, avec derogation HSE');
+UPDATE public.positions_citerne SET jusqu_a = now()
+ WHERE stockage_id = '00000000-0000-4000-9000-000000330c91' AND jusqu_a IS NULL;
+SELECT throws_ok($$SELECT public.saisir_ligne_carburant(
+  (SELECT id FROM public.fiches_terrain WHERE numero = 'DEC0-FC-CARB'), 2,
+  jsonb_build_object('vehicle_id', '00000000-0000-4000-9000-000000330b01',
+                     'distribue_le', now(), 'litres', 100))$$,
+  '22023', NULL, 'E9/verif 14 : distribution hors de l''aire autorisee refusee');
+INSERT INTO public.trips (reference, planned_date, shift_id, vehicle_id, departure_site_id, etat)
+VALUES ('DEC0-T90', current_date - 1, '00000000-0000-4000-9000-000000330e01',
+        '00000000-0000-4000-9000-000000330b01', '00000000-0000-4000-9000-000000330a01', 'IN_TRANSIT');
+UPDATE public.trips SET etat = 'IN_TRANSIT', arrival_site_id = '00000000-0000-4000-9000-000000330a02'
+ WHERE reference = 'DEC0-T90';
+SELECT throws_ok($$SELECT public.saisir_ligne_carburant(
+  (SELECT id FROM public.fiches_terrain WHERE numero = 'DEC0-FC-CARB'), 2,
+  jsonb_build_object('vehicle_id', '00000000-0000-4000-9000-000000330b01',
+                     'distribue_le', now(), 'litres', 100))$$,
+  '22023', NULL, 'E9/verif 14 : distribution sur un camion en mouvement refusee');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f04');
+SELECT lives_ok($$SELECT public.decider_mouvement_carburant(
+  (SELECT id FROM public.mouvements_carburant WHERE type = 'reception'), true, 'Volumes jauges et compteur coherents')$$,
+  'E14 : la reception carburant est validee par une autre personne');
+SELECT lives_ok($$SELECT public.decider_mouvement_carburant(
+  (SELECT id FROM public.mouvements_carburant WHERE type = 'transfert_entree'), true, 'Compteurs de la citerne coherents')$$,
+  'E14 : le chargement de la citerne est valide par une autre personne');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f06');
+SELECT lives_ok($$SELECT public.saisir_inventaire_carburant('00000000-0000-4000-9000-000000330c91',
+  now(), 4997, 'jauge', 'Retour de la citerne : 3 litres de differentiel constates au jaugeage')$$,
+  'E14 : inventaire de retour de la citerne (mesure physique)');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f04');
+SELECT lives_ok($$SELECT public.decider_inventaire_carburant(
+  (SELECT id FROM public.inventaires_carburant ORDER BY cree_le DESC LIMIT 1), true,
+  'Ecart de 3 litres justifie par le differenciel de jaugeage constate au retour')$$,
+  'E14 : l''ecart d''inventaire est justifie et valide par une autre personne');
+SELECT is(public.solde_stockage_carburant('00000000-0000-4000-9000-000000330c91'), 4997,
+  'E14/verif 13 : le stock de la citerne est rapproche au litre pres (ajustement = ecart valide)');
 
 -- ==================== ETAPE 10 : immobilisation, jamais annoncee disponible ====================
 SELECT lives_ok($$INSERT INTO public.immobilisations (vehicle_id, debut, cause, imputation, description, statut, declare_par)
