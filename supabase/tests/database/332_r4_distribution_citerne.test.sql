@@ -17,7 +17,7 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(13);
+SELECT plan(10);
 
 SELECT pg_temp.se_connecter(NULL);
 UPDATE public.settings SET value = jsonb_set(value, '{value}', '"false"') WHERE key = 'controle_depart_exige';

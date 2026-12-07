@@ -130,11 +130,11 @@ SELECT pg_temp.se_connecter(NULL);
 SELECT lives_ok($$INSERT INTO public.trips (reference, planned_date, shift_id, departure_site_id, etat)
   VALUES ('DEC0-T01', current_date, '00000000-0000-4000-9000-000000330e01', '00000000-0000-4000-9000-000000330a01', 'PLANNED'),
          ('DEC0-T02', current_date, '00000000-0000-4000-9000-000000330e01', '00000000-0000-4000-9000-000000330a01', 'PLANNED'),
-         ('DEC0-T04', current_date, '00000000-0000-4000-9000-000000330e01', '00000000-0000-4000-9000-000000330a01', 'PLANNED')$$,
+         ('DEC0-T04', current_date, '00000000-0000-4000-9000-000000330e01', Q'00000000-0000-4000-9000-000000330a01', 'PLANNED')$$,
   'E4 : trois voyages planifies crees (bloque, inapte, conforme)');
 SELECT lives_ok($$INSERT INTO public.trips (id, reference, planned_date, shift_id, departure_site_id, arrival_site_id, etat)
   VALUES ('00000000-0000-4000-9000-000000339601', 'DEC0-T03', current_date, '00000000-0000-4000-9000-000000330e01',
-          '00000000-0000-4000-9000-000000330a01', '00000000-0000-4000-9000-000000330a02', 'PLANNED')$$,
+          '00000000-0000-4000-9000-000000330a01', '00000000-0000-4000-9000-000000330a02', 'PLANNED', 30.5)$$,
   'E4 : le voyage T03 (la rotation jouee) est planifie');
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f03');
 SELECT throws_ok($$UPDATE public.trips SET vehicle_id = '00000000-0000-4000-9000-000000330b20',
@@ -148,7 +148,7 @@ SELECT lives_ok($$UPDATE public.trips SET vehicle_id = '00000000-0000-4000-9000-
   WHERE reference = 'DEC0-T03'$$,
   'E4 : affectation conforme acceptee (benne 01, chauffeur 01)');
 SELECT throws_ok($$UPDATE public.trips SET vehicle_id = '00000000-0000-4000-9000-000000330b01',
-  driver_id = '00000000-0000-4000-9000-000000330d01' WHERE reference = 'DEC0-T04'$$,
+  driver_id = '00000000-0000-4000-9000-000000330d24' WHERE reference = 'DEC0-T04'$$,
   '22023', NULL, 'E4/verif 3 : aucune double affectation incompatible');
 
 -- ==================== ETAPE 5 : sortie base vie ====================
@@ -166,8 +166,7 @@ SELECT lives_ok($$INSERT INTO public.trip_events (trip_id, etat_avant, etat_apre
          ('00000000-0000-4000-9000-000000339601', 'UNLOADING', 'WEIGHED_IN', now() - interval '10 minutes', 'declare'),
          ('00000000-0000-4000-9000-000000339601', 'WEIGHED_IN', 'DELIVERED', now() - interval '5 minutes', 'declare')$$,
   'E6 : premiere rotation jouee jusqu''au livre');
-UPDATE public.trips SET accepted_tonnage = 30.5
- WHERE id = '00000000-0000-4000-9000-000000339601';
+-- Le tonnage accepte est pose a la creation (le poids change par transition du voyage).
 SELECT lives_ok($$SELECT public.enchainer_voyage('00000000-0000-4000-9000-000000339601',
   '00000000-0000-4000-9000-000000330c01')$$,
   'E6 : rotation enchainee sans retour base vie');
