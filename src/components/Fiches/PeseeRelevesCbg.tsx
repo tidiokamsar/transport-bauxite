@@ -24,7 +24,7 @@ interface Lecture extends AnalyseImport { fichier: string; empreinte: string }
 
 const STATUT = { importe: ['À rapprocher', 'orange'], rapproche: ['Rapproché', 'vert'], annule: ['Annulé', 'gris'] } as const;
 
-export const PeseeRelevesCbg = ({ ctx, onRapproche }: { ctx: ContextePesee; onRapproche: (id: string) => void }) => {
+export const PeseeRelevesCbg = ({ ctx, onRapproche, importSeul = false }: { ctx: ContextePesee; onRapproche: (id: string) => void; importSeul?: boolean }) => {
   const [releves, setReleves] = useState<Releve[] | null>(null);
   const [lecture, setLecture] = useState<Lecture | null>(null);
   const [champs, setChamps] = useState<Record<string, string>>({});
@@ -101,7 +101,7 @@ export const PeseeRelevesCbg = ({ ctx, onRapproche }: { ctx: ContextePesee; onRa
         className="mt-3 flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50"><FileUp className="h-4 w-4" /> Importer le relevé</button>
     </Panneau>}
 
-    <Panneau titre="Relevés officiels CBG">
+    {!importSeul && <Panneau titre="Relevés officiels CBG">
       {releves === null ? <p className="text-sm text-texte-3">Chargement des relevés…</p> : releves.length === 0 ? <SansDonnees message="Aucun relevé importé" /> :
         <ul className="divide-y divide-bordure text-sm">{releves.map((r) => <li key={r.id} className="py-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -121,6 +121,6 @@ export const PeseeRelevesCbg = ({ ctx, onRapproche }: { ctx: ContextePesee; onRa
             <button onClick={() => setAnnulation(null)} className="rounded border border-bordure-forte px-3 py-2 text-sm">Abandonner</button>
           </div>}
         </li>)}</ul>}
-    </Panneau>
+    </Panneau>}
   </div>;
 };
