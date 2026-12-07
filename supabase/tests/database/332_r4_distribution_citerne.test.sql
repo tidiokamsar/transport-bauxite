@@ -76,7 +76,7 @@ SELECT lives_ok($$SELECT public.saisir_ligne_carburant(
   (SELECT id FROM public.fiches_terrain WHERE numero = 'TEST-D4-FC-1'), 1,
   jsonb_build_object('vehicle_id', '00000000-0000-4000-9000-000000332b01',
                      'driver_id', '00000000-0000-4000-9000-000000332f01',
-                     'distribue_le', now(), 'litres', 120,
+                     'distribue_le', now(), 'litres', 120, 'compteur_km', 120000,
                      'index_pompe_debut', 1000, 'index_pompe_fin', 1120,
                      'destinataire_confirme', true, 'destinataire_nom', 'Chauffeur R4 dist'))$$,
   'distribution dans l''aire autorisee : acceptee');
@@ -85,12 +85,12 @@ SELECT lives_ok($$SELECT public.saisir_ligne_carburant(
 SELECT throws_ok($$SELECT public.saisir_ligne_carburant(
   (SELECT id FROM public.fiches_terrain WHERE numero = 'TEST-D4-FC-1'), 2,
   jsonb_build_object('vehicle_id', '00000000-0000-4000-9000-000000332b02',
-                     'distribue_le', now(), 'litres', 80))$$,
+                     'distribue_le', now(), 'litres', 80, 'compteur_km', 121500))$$,
   '22023', NULL, 'engin immobilise sans derogation : refuse');
 SELECT throws_ok($$SELECT public.saisir_ligne_carburant(
   (SELECT id FROM public.fiches_terrain WHERE numero = 'TEST-D4-FC-1'), 2,
   jsonb_build_object('vehicle_id', '00000000-0000-4000-9000-000000332b02',
-                     'distribue_le', now(), 'litres', 80,
+                     'distribue_le', now(), 'litres', 80, 'compteur_km', 121500,
                      'derogation_hse_par', '00000000-0000-4000-9000-000000332d01',
                      'derogation_hse_motif', 'Auto-derogation interdite'))$$,
   '22023', NULL, 'derogation par le saisisseur lui-meme : refuse');
@@ -99,7 +99,7 @@ SELECT throws_ok($$SELECT public.saisir_ligne_carburant(
 SELECT lives_ok($$SELECT public.saisir_ligne_carburant(
   (SELECT id FROM public.fiches_terrain WHERE numero = 'TEST-D4-FC-1'), 2,
   jsonb_build_object('vehicle_id', '00000000-0000-4000-9000-000000332b02',
-                     'distribue_le', now(), 'litres', 80,
+                     'distribue_le', now(), 'litres', 80, 'compteur_km', 121500,
                      'derogation_hse_par', '00000000-0000-4000-9000-000000332d02',
                      'derogation_hse_motif', 'Repli autorise par l''HSE : plein avant remorquage securise'))$$,
   'derogation HSE legitime : distribution acceptee');
@@ -108,14 +108,14 @@ SELECT lives_ok($$SELECT public.saisir_ligne_carburant(
 SELECT throws_ok($$SELECT public.saisir_ligne_carburant(
   (SELECT id FROM public.fiches_terrain WHERE numero = 'TEST-D4-FC-1'), 3,
   jsonb_build_object('vehicle_id', '00000000-0000-4000-9000-000000332b02',
-                     'distribue_le', now(), 'litres', 50,
+                     'distribue_le', now(), 'litres', 50, 'compteur_km', 122000,
                      'derogation_hse_par', '00000000-0000-4000-9000-000000332d01',
                      'derogation_hse_motif', 'Le pompiste ne decide pas de la HSE'))$$,
   '22023', NULL, 'derogation par un compte sans droit hse : refusee');
 SELECT throws_ok($$SELECT public.saisir_ligne_carburant(
   (SELECT id FROM public.fiches_terrain WHERE numero = 'TEST-D4-FC-1'), 3,
   jsonb_build_object('vehicle_id', '00000000-0000-4000-9000-000000332b02',
-                     'distribue_le', now(), 'litres', 50,
+                     'distribue_le', now(), 'litres', 50, 'compteur_km', 122000,
                      'derogation_hse_par', '00000000-0000-4000-9000-000000332d02'))$$,
   '22023', NULL, 'derogation sans motif : refusee');
 

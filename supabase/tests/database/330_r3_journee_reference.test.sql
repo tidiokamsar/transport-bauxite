@@ -125,7 +125,7 @@ SELECT throws_ok($$INSERT INTO public.trips (reference, planned_date, shift_id, 
   VALUES ('DEC0-T01', current_date, '00000000-0000-4000-9000-000000330e01',
           '00000000-0000-4000-9000-000000330b20', '00000000-0000-4000-9000-000000330d24',
           '00000000-0000-4000-9000-000000330a01', 'ASSIGNED')$$,
-  '42501', NULL, 'E4 : la creation d''un voyage affecte est refusee par la garde du cycle');
+  '22023', NULL, 'E4 : la creation d''un voyage affecte est refusee (garde du Dispatch ou du cycle)');
 SELECT pg_temp.se_connecter(NULL);
 SELECT lives_ok($$INSERT INTO public.trips (reference, planned_date, shift_id, departure_site_id, etat)
   VALUES ('DEC0-T01', current_date, '00000000-0000-4000-9000-000000330e01', '00000000-0000-4000-9000-000000330a01', 'PLANNED'),
