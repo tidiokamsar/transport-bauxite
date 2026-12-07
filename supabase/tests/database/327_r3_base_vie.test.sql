@@ -29,7 +29,7 @@ LANGUAGE sql AS $$
     'decision', 'apte') || p_autres;
 $$;
 
-SELECT plan(39);
+SELECT plan(41);
 
 SELECT pg_temp.se_connecter(NULL);
 UPDATE public.settings SET value = jsonb_set(value, '{value}', '"false"') WHERE key = 'controle_depart_exige';
@@ -76,10 +76,22 @@ INSERT INTO public.immobilisations (vehicle_id, debut, cause, imputation, descri
   ('00000000-0000-4000-9000-000000327b02', now() - interval '2 hours', 'panne', 'loueur',
    'Immobilisation de test R3', 'ouverte', '00000000-0000-4000-9000-000000327c01');
 
--- 1. Sortie de base vie du camion operationnel.
+-- 1. Sortie de base vie : autorisee par le chef du poste ouvert (kit 07) ;
+--    sans voyage affecte, tracee en exception attribuee au chef.
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000327c01');
+SELECT throws_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000327b01', 'sortie', now() - interval '1 hour')$$,
+  '22023', 'Sortie refusee : aucun poste ouvert sur le site (autorisation du chef de poste requise)',
+  'sortie sans poste ouvert : refusee (autorisation du chef de poste)');
+SELECT lives_ok($$SELECT public.ouvrir_poste(current_date, '00000000-0000-4000-9000-000000327e01', '00000000-0000-4000-9000-000000327a01')$$,
+  'le chef de poste ouvre son poste');
 SELECT isnt(public.pointer_base_vie('00000000-0000-4000-9000-000000327b01', 'sortie', now() - interval '1 hour'), NULL,
   'sortie de base vie enregistree');
+SELECT is((SELECT p.autorise_par::text || ' / ' || e.attribue_a::text
+             FROM public.pointages_base_vie p
+             JOIN public.exceptions_poste e ON e.vehicle_id = p.vehicle_id AND e.categorie = 'sortie_sans_voyage'
+            WHERE p.vehicle_id = '00000000-0000-4000-9000-000000327b01' AND p.type = 'sortie' LIMIT 1),
+  '00000000-0000-4000-9000-000000327c01 / 00000000-0000-4000-9000-000000327c01',
+  'sortie autorisee par le chef du poste ; sans voyage affecte : exception attribuee au chef');
 
 -- 2-3. Gardes de sortie.
 SELECT throws_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000327b01', 'sortie', now())$$,
@@ -148,9 +160,7 @@ SELECT is(((public.preparer_poste(current_date, '00000000-0000-4000-9000-0000003
 SELECT is(((public.preparer_poste(current_date, '00000000-0000-4000-9000-000000327e01', '00000000-0000-4000-9000-000000327a01'))->>'deja_affectes')::int, 1,
   'preparation : un camion deja affecte compte');
 
--- 14. Ouverture : le chef de poste ouvre son poste ; designer un tiers lui est refuse.
-SELECT lives_ok($$SELECT public.ouvrir_poste(current_date, '00000000-0000-4000-9000-000000327e01', '00000000-0000-4000-9000-000000327a01')$$,
-  'le chef de poste ouvre son poste');
+-- 14. Ouverture (poste A ouvert a l'etape 1) : designer un tiers est refuse au chef.
 SELECT throws_ok($$SELECT public.ouvrir_poste(current_date, '00000000-0000-4000-9000-000000327e02', '00000000-0000-4000-9000-000000327a01',
   '00000000-0000-4000-9000-000000327c02')$$,
   '42501', NULL, 'designation d''un tiers par le chef de poste : refusee');
@@ -199,11 +209,12 @@ SELECT lives_ok($$SELECT public.signaler_exception(
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000327c02');
 SELECT lives_ok($$SELECT public.ouvrir_poste(current_date + 1, '00000000-0000-4000-9000-000000327e01', '00000000-0000-4000-9000-000000327a01')$$,
   'poste du lendemain ouvert par la direction');
-SELECT is((SELECT count(*)::int FROM public.exceptions_poste WHERE statut = 'reprise'
+SELECT is((SELECT string_agg(categorie, ',' ORDER BY categorie) FROM public.exceptions_poste WHERE statut = 'reprise'
              AND reprise_dans_poste = (SELECT id FROM public.postes WHERE date_poste = current_date + 1
                                         AND shift_id = '00000000-0000-4000-9000-000000327e01'
-                                        AND site_id = '00000000-0000-4000-9000-000000327a01')), 1,
-  'reprise structuree : l''exception ouverte suit le poste suivant');
+                                        AND site_id = '00000000-0000-4000-9000-000000327a01')),
+  'anomalie,sortie_sans_voyage,sortie_sans_voyage',
+  'reprise structuree : les exceptions non resolues du poste clos suivent le poste suivant (la resolue reste)');
 
 -- 18. Restrictions des exceptions.
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000327c03');

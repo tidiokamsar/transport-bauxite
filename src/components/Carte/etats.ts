@@ -16,6 +16,7 @@ export const LIBELLES_ETAT_OPERATIONNEL: Record<string, string> = {
   en_attente: 'En attente (arrêt)',
   en_rotation: 'En rotation',
   en_poste: 'En poste',
+  sorti_base_vie: 'Sorti de la base vie',
   preaffecte: 'Préaffecté',
   disponible: 'Disponible',
 };
@@ -34,6 +35,7 @@ export const LIBELLES_MOTIF_ETAT: Record<string, string> = {
   rotation: 'Rotation en cours',
   poste: 'Dans l’équipe d’un poste ouvert ou en cours',
   voyage_affecte: 'Voyage affecté, non engagé (prévu entre hier et demain)',
+  sortie_base_vie_ouverte: 'Sorti de la base vie sans retour pointé',
 };
 
 /** Teinte d'affichage de l'etat calcule (Puce). */
@@ -43,6 +45,7 @@ export const TEINTES_ETAT_OPERATIONNEL: Record<string, 'vert' | 'bleu' | 'orange
   inconnu: 'gris',
   indisponible: 'gris',
   en_attente: 'orange',
+  sorti_base_vie: 'orange',
   en_rotation: 'violet',
   en_poste: 'bleu',
   preaffecte: 'bleu',

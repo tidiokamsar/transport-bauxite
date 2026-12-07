@@ -21,6 +21,12 @@ interface Exception {
   vehicle_id: string | null; driver_id: string | null; attribue_a: string | null;
 }
 
+const LIBELLES_STATUT_POSTE: Record<string, string> = { planifie: 'planifié', ouvert: 'ouvert', cloture: 'clôturé', valide: 'validé' };
+const LIBELLES_CATEGORIE_EXCEPTION: Record<string, string> = {
+  non_retour: 'Camion non revenu', sortie_sans_voyage: 'Sortie sans voyage affecté',
+  sortie_sans_autorisation: 'Sortie sans autorisation', anomalie: 'Anomalie', autre: 'Autre',
+};
+
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const heureLocale = () => { const d = new Date(); d.setSeconds(0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const quand = (v: string) => new Date(v).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
@@ -50,12 +56,14 @@ export const PreparationPoste = () => {
   const [camions, setCamions] = useState<Lib[]>([]);
   const [agents, setAgents] = useState<Lib[]>([]);
   const [compteurs, setCompteurs] = useState<Compteurs | null>(null);
+  const [calculeLe, setCalculeLe] = useState<string | null>(null);
   const [posteOuvert, setPosteOuvert] = useState<string | null>(null);
   const [pointages, setPointages] = useState<Pointage[] | null>(null);
   const [exceptions, setExceptions] = useState<Exception[] | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [saisie, setSaisie] = useState({ vehicle_id: '', type: 'sortie', survenu_le: heureLocale(), note: '' });
+  const [attribution, setAttribution] = useState<{ id: string; agent: string } | null>(null);
 
   const lireDroits = useCallback(async () => {
     const [t, p] = await Promise.all([
@@ -83,27 +91,36 @@ export const PreparationPoste = () => {
     if (!quart && sh.data?.length) setQuart((sh.data[0] as { id: string }).id);
     if (!site && si.data?.length) setSite((si.data[0] as { id: string }).id);
     if (!quart || !site) return;
-    const [c, po, pb, ex, vg, pr] = await Promise.all([
+    // Revue R3 : pointages du site et du jour du poste (la veille comprise pour
+    // le quart de nuit) ; exceptions non resolues des postes du site.
+    const veille = new Date(new Date(`${jour}T00:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
+    const [c, po, pb, ex, vg, pr, ps] = await Promise.all([
       supabase.rpc('preparer_poste', { p_date: jour, p_shift_id: quart, p_site_id: site }),
       supabase.from('postes').select('id, statut').eq('date_poste', jour).eq('shift_id', quart).eq('site_id', site).limit(1),
       supabase.from('pointages_base_vie').select('id, type, survenu_le, horloge_ecartee, note, vehicle_id')
-        .gte('survenu_le', `${jour}T00:00:00Z`).lt('survenu_le', `${jour}T23:59:59Z`)
+        .eq('site_id', site).gte('survenu_le', `${veille}T12:00:00Z`).lt('survenu_le', `${jour}T23:59:59Z`)
         .order('survenu_le', { ascending: false }),
-      supabase.from('exceptions_poste').select('id, categorie, description, statut, vehicle_id, driver_id, attribue_a')
-        .order('cree_le', { ascending: false }),
+      supabase.from('exceptions_poste').select('id, categorie, description, statut, vehicle_id, driver_id, attribue_a, poste_id')
+        .neq('statut', 'resolue').order('cree_le', { ascending: false }),
       supabase.from('vehicles').select('id, registration').order('registration'),
       supabase.from('profiles').select('id, full_name').eq('status', 'active').order('full_name'),
+      supabase.from('postes').select('id').eq('site_id', site),
     ]);
-    setErreur(sh.error?.message ?? si.error?.message ?? c.error?.message ?? po.error?.message ?? pb.error?.message ?? ex.error?.message ?? vg.error?.message ?? pr.error?.message ?? '');
-    setCompteurs((c.data ?? null) as Compteurs | null);
+    setErreur(sh.error?.message ?? si.error?.message ?? c.error?.message ?? po.error?.message ?? pb.error?.message ?? ex.error?.message ?? vg.error?.message ?? pr.error?.message ?? ps.error?.message ?? '');
+    setCompteurs(c.error ? null : ((c.data ?? null) as Compteurs | null));
+    setCalculeLe(c.error ? null : new Date().toISOString());
     setPosteOuvert(po.data?.length ? (po.data[0] as { statut: string }).statut : null);
-    setPointages((pb.data ?? []) as Pointage[]);
-    setExceptions((ex.data ?? []) as Exception[]);
+    setPointages(pb.error ? null : (pb.data ?? []) as Pointage[]);
+    const postesSite = new Set((ps.data ?? []).map((x) => (x as { id: string }).id));
+    setExceptions(ex.error ? null : ((ex.data ?? []) as (Exception & { poste_id: string })[]).filter((e) => postesSite.has(e.poste_id)));
     setCamions((vg.data ?? []).map((x) => ({ id: x.id as string, libelle: x.registration as string })));
     setAgents((pr.data ?? []).map((x) => ({ id: x.id as string, libelle: (x.full_name as string | null) ?? '?' })));
   }, [droits, jour, quart, site]);
 
-  useEffect(() => { charger(); }, [charger]);
+  // Revue R3 : les droits sont lus au montage (sans cet appel l'ecran restait
+  // sur « Chargement… »).
+  useEffect(() => { void lireDroits(); }, [lireDroits]);
+  useEffect(() => { void charger(); }, [charger]);
 
   const nomCamion = (id: string | null) => camions.find((c) => c.id === id)?.libelle ?? '—';
   const nomAgent = (id: string | null) => agents.find((a) => a.id === id)?.libelle ?? 'à attribuer';
@@ -114,7 +131,7 @@ export const PreparationPoste = () => {
     const { error } = await supabase.rpc('pointer_base_vie', {
       p_vehicle: saisie.vehicle_id, p_type: type,
       p_survenu_le: new Date(saisie.survenu_le).toISOString(),
-      p_poste_id: posteOuvert ? (compteurs?.poste_id as string ?? null) : null,
+      p_poste_id: posteOuvert === 'ouvert' ? (compteurs?.poste_id as string ?? null) : null,
       p_note: saisie.note.trim() || null,
     });
     setBusy(false);
@@ -142,14 +159,12 @@ export const PreparationPoste = () => {
     await charger();
   };
 
-  const attribuer = async (id: string) => {
-    const a = window.prompt('Identifiant du compte à qui attribuer (laisser vide pour passer) :');
-    if (!a) return;
-    const cible = agents.find((x) => x.libelle.toLowerCase() === a.trim().toLowerCase());
-    if (!cible) { setErreur('Compte introuvable dans la liste des agents actifs.'); return; }
+  const attribuer = async () => {
+    if (!attribution?.agent) { setErreur("Choisir le compte à qui attribuer l'exception."); return; }
     setErreur('');
-    const { error } = await supabase.rpc('attribuer_exception', { p_exception: id, p_attribue_a: cible.id });
+    const { error } = await supabase.rpc('attribuer_exception', { p_exception: attribution.id, p_attribue_a: attribution.agent });
     if (error) { setErreur(error.message); return; }
+    setAttribution(null);
     await charger();
   };
 
@@ -175,23 +190,24 @@ export const PreparationPoste = () => {
         {quarts.map((q) => <option key={q.id} value={q.id}>{q.libelle}</option>)}</select></label>
       <label>Site <select value={site} onChange={(e) => setSite(e.target.value)} className="ml-1 rounded border border-bordure-forte px-2 py-1">
         {sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
-      {posteOuvert && <Puce teinte="succes">Poste {posteOuvert === 'ouvert' ? 'ouvert' : posteOuvert}</Puce>}
+      {posteOuvert && <Puce teinte={posteOuvert === 'ouvert' ? 'vert' : posteOuvert === 'planifie' ? 'bleu' : 'gris'}>Poste {LIBELLES_STATUT_POSTE[posteOuvert] ?? posteOuvert}</Puce>}
     </div>
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 
     <Panneau titre="Les neuf compteurs">
-      {!compteurs ? <p>Chargement…</p> :
+      {!compteurs ? (erreur ? <SansDonnees message="Compteurs indisponibles (voir l'erreur ci-dessus)" /> : <p>Chargement…</p>) :
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {COMPTEURS.map(([cle, titre, sousTitre], i) => <div key={cle} className="rounded-xl border border-bordure bg-surface p-3">
             <p className="text-xs text-texte-3">{i + 1}. {titre}</p>
-            <p className="text-2xl font-black text-texte">{compteurs[cle] ?? 0}</p>
+            <p className="text-2xl font-black text-texte">{compteurs[cle] ?? '—'}</p>
             <p className="text-xs text-texte-3">{sousTitre}</p>
           </div>)}
         </div>}
+      {compteurs && calculeLe && <p className="pt-2 text-xs text-texte-3">Source : serveur (preparer_poste), jour {jour}, quart et site choisis ; calculé à {quand(calculeLe)}. « — » = sans données.</p>}
       <div className="flex flex-wrap gap-2 pt-2">
-        {peutEcrire && posteOuvert === null && <button onClick={ouvrir} disabled={busy} className="rounded-lg bg-action px-3 py-2 text-sm font-bold text-white">Ouvrir le poste (chef de poste)</button>}
-        {(Number(compteurs?.ecarts_horloge ?? 0) > 0) && <Puce teinte="alerte">{compteurs?.ecarts_horloge} écart(s) d'horloge signalé(s) aujourd'hui</Puce>}
+        {peutEcrire && (posteOuvert === null || posteOuvert === 'planifie') && <button onClick={ouvrir} disabled={busy} className="rounded-lg bg-action px-3 py-2 text-sm font-bold text-white">Ouvrir le poste (chef de poste)</button>}
+        {(Number(compteurs?.ecarts_horloge ?? 0) > 0) && <Puce teinte="orange">{compteurs?.ecarts_horloge} écart(s) d'horloge signalé(s) sur le poste</Puce>}
       </div>
     </Panneau>
 
@@ -210,25 +226,35 @@ export const PreparationPoste = () => {
           <button onClick={() => pointer('retour')} disabled={busy} className="flex items-center gap-1 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><LogIn className="h-4 w-4" /> Retour</button>
         </>}
       </div>
-      {pointages === null ? <p>Chargement…</p> : pointages.length === 0 ? <SansDonnees message="Aucun pointage aujourd'hui" /> :
+      {pointages === null ? <p>Chargement…</p> : pointages.length === 0 ? <SansDonnees message="Aucun pointage sur ce site pour ce jour" /> :
         <ul className="divide-y divide-bordure text-sm">
           {pointages.map((p) => <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <span><b>{p.type === 'sortie' ? 'Sortie' : 'Retour'}</b> · {nomCamion(p.vehicle_id)} · {quand(p.survenu_le)}
-              {p.horloge_ecartee && <Puce teinte="alerte"><AlertTriangle className="mr-1 inline h-3 w-3" />horloge de l'appareil écartée</Puce>}
+              {p.horloge_ecartee && <Puce teinte="orange"><AlertTriangle className="mr-1 inline h-3 w-3" />horloge de l'appareil écartée</Puce>}
               {p.note && <span className="block text-xs text-texte-3">{p.note}</span>}</span>
           </li>)}
         </ul>}
     </Panneau>
 
     <Panneau titre="Exceptions du poste">
-      {exceptions === null ? <p>Chargement…</p> : exceptions.length === 0 ? <SansDonnees message="Aucune exception" /> :
+      {exceptions === null ? <p>Chargement…</p> : exceptions.length === 0 ? <SansDonnees message="Aucune exception non résolue sur ce site" /> :
         <ul className="divide-y divide-bordure text-sm">
           {exceptions.map((e) => <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <span><Puce teinte={e.statut === 'resolue' ? 'succes' : e.statut === 'reprise' ? 'info' : 'alerte'}>{e.statut}</Puce>
-              {' '}<b>{e.categorie}</b> · {e.vehicle_id ? nomCamion(e.vehicle_id) : ''} {e.description}
+            <span><Puce teinte={e.statut === 'reprise' ? 'bleu' : 'orange'}>{e.statut === 'reprise' ? 'reprise' : 'ouverte'}</Puce>
+              {' '}<b>{LIBELLES_CATEGORIE_EXCEPTION[e.categorie] ?? e.categorie}</b> · {e.vehicle_id ? nomCamion(e.vehicle_id) : ''} {e.description}
               <span className="block text-xs text-texte-3">Attribuée à : {nomAgent(e.attribue_a)}</span></span>
-            {peutEcrire && e.statut !== 'resolue' && <span className="flex gap-2">
-              <button onClick={() => attribuer(e.id)} className="rounded-lg border border-bordure bg-surface px-2 py-1 text-xs">Attribuer</button>
+            {peutEcrire && e.statut !== 'resolue' && <span className="flex flex-wrap items-center gap-2">
+              {attribution?.id === e.id
+                ? <>
+                  <label className="text-xs">Attribuer à <select aria-label="Compte attributaire" value={attribution.agent}
+                    onChange={(ev) => setAttribution({ id: e.id, agent: ev.target.value })}
+                    className="ml-1 rounded border border-bordure-forte px-2 py-1">
+                    <option value="">—</option>
+                    {agents.map((a) => <option key={a.id} value={a.id}>{a.libelle}</option>)}</select></label>
+                  <button onClick={attribuer} className="rounded-lg bg-action px-2 py-1 text-xs font-bold text-white">Valider l'attribution</button>
+                  <button onClick={() => setAttribution(null)} className="rounded-lg border border-bordure bg-surface px-2 py-1 text-xs">Annuler</button>
+                </>
+                : <button onClick={() => setAttribution({ id: e.id, agent: e.attribue_a ?? '' })} className="rounded-lg border border-bordure bg-surface px-2 py-1 text-xs">Attribuer</button>}
               <button onClick={() => resoudre(e.id)} className="rounded-lg border border-bordure bg-surface px-2 py-1 text-xs">Résoudre</button>
             </span>}
           </li>)}

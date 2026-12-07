@@ -37,12 +37,16 @@ CREATE TABLE IF NOT EXISTS public.pointages_base_vie (
   saisi_le timestamptz NOT NULL DEFAULT clock_timestamp(),
   pointeur uuid NOT NULL REFERENCES auth.users(id),
   source text NOT NULL DEFAULT 'bureau' CHECK (source IN ('bureau', 'tablette')),
+  autorise_par uuid REFERENCES auth.users(id),
   note text CHECK (note IS NULL OR char_length(note) <= 500),
   CONSTRAINT pointages_base_vie_chronologie CHECK (heure_appareil IS NULL OR heure_appareil <= survenu_le + interval '1 day')
 );
 CREATE INDEX IF NOT EXISTS idx_pointages_base_vie ON public.pointages_base_vie (vehicle_id, survenu_le);
 CREATE INDEX IF NOT EXISTS idx_pointages_base_vie_jour ON public.pointages_base_vie (site_id, survenu_le);
 
+ALTER TABLE public.pointages_base_vie ADD COLUMN IF NOT EXISTS autorise_par uuid REFERENCES auth.users(id);
+COMMENT ON COLUMN public.pointages_base_vie.autorise_par IS
+  'D-280 (R3, revue) : chef du poste ouvert qui autorise la sortie (responsable du poste rattache) ; NULL pour un retour.';
 ALTER TABLE public.pointages_base_vie ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.pointages_base_vie FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.pointages_base_vie TO authenticated, service_role;
@@ -54,7 +58,7 @@ CREATE TRIGGER garde_append_only BEFORE UPDATE OR DELETE ON public.pointages_bas
   FOR EACH ROW EXECUTE FUNCTION public.garde_append_only_hse();
 
 COMMENT ON TABLE public.pointages_base_vie IS
-  'D-280 (lot R3, etapes 1-2) : pointages de sortie et de retour de la base vie, append-only. Une sortie ouverte (sans retour posterieur) tient l''engin hors de l''etat disponible, meme a la cloture du poste ; l''autorisation de sortie est serveur (engin operationnel, chauffeur du voyage affecte apte). Trois horloges : survenu_le (reelle declaree), heure_appareil (saisie de l''appareil), saisi_le (serveur) ; un ecart d''horloge de plus de 10 minutes est signale (horloge_ecartee).';
+  'D-280 (lot R3, etapes 1-2) : pointages de sortie et de retour de la base vie, append-only. Une sortie ouverte (sans retour posterieur) tient l''engin hors de l''etat disponible, meme a la cloture du poste ; la sortie est autorisee par le serveur (poste ouvert du site, son chef autorise ; engin operationnel ; HSEC 2 du poste si exige ; chauffeur du voyage affecte apte HSEC 1). Trois horloges : survenu_le (reelle declaree), heure_appareil (heure de l''appareil a la saisie), saisi_le (serveur) ; un ecart de plus de 10 minutes entre l''heure declaree et l''heure de l''appareil est signale (horloge_ecartee).';
 
 -- Sortie ouverte d'un engin : la derniere sortie sans retour posterieur.
 CREATE OR REPLACE FUNCTION public.sortie_base_vie_ouverte(p_vehicle uuid)
@@ -73,7 +77,65 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.sortie_base_vie_ouverte(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.sortie_base_vie_ouverte(uuid) TO authenticated, service_role;
 
+-- Revue R3 : controle avant depart (HSEC 2) rattache a la FENETRE du poste
+-- (fenetre_planification, minuit inclus) et non au jour calendaire : un
+-- depart du shift de nuit a 00:30 garde le controle fait a 22:30. Le
+-- controle compte s'il est fait dans les 3 heures qui precedent le debut du
+-- poste ou apres (jusqu'a sa fin sans p_a), au plus tard a l'heure consideree.
+-- Sans quart connu : jour calendaire (regle d'origine, 20261117120000).
+CREATE OR REPLACE FUNCTION public.controle_depart_poste(p_vehicle uuid, p_date date, p_shift uuid, p_a timestamptz DEFAULT NULL)
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  WITH f AS (SELECT x.debut, x.fin FROM public.fenetre_planification(p_date, p_shift) x WHERE p_shift IS NOT NULL LIMIT 1)
+  SELECT c.resultat FROM public.controles_depart c
+   WHERE c.vehicle_id = p_vehicle
+     AND (p_a IS NULL OR c.effectue_le <= p_a)
+     AND CASE WHEN EXISTS (SELECT 1 FROM f)
+              THEN c.effectue_le >= (SELECT f.debut FROM f) - interval '3 hours'
+                   AND (p_a IS NOT NULL OR c.effectue_le < (SELECT f.fin FROM f))
+              ELSE c.effectue_le::date = coalesce(p_date, (p_a AT TIME ZONE 'UTC')::date) END
+   ORDER BY c.effectue_le DESC, c.saisi_le DESC LIMIT 1;
+$$;
+REVOKE EXECUTE ON FUNCTION public.controle_depart_poste(uuid, date, uuid, timestamptz) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.controle_depart_poste(uuid, date, uuid, timestamptz) TO service_role;
+COMMENT ON FUNCTION public.controle_depart_poste(uuid, date, uuid, timestamptz) IS
+  'D-280 (R3, revue) : resultat du dernier controle avant depart (HSEC 2) dans la fenetre du poste (3 h avant son debut jusqu''a sa fin, au plus tard p_a) ; jour calendaire sans quart.';
+
+-- Reprise de garde_controle_depart (20261120102000) : fenetre du poste du voyage.
+CREATE OR REPLACE FUNCTION public.garde_controle_depart()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE v_exige boolean; t public.trips; v_res text;
+BEGIN
+  IF auth.uid() IS NULL OR NOT (NEW.etat_avant = 'ASSIGNED' AND NEW.etat_apres = 'AT_LOADING') THEN RETURN NEW; END IF;
+  SELECT coalesce((SELECT (s.value ->> 'value') = 'true' FROM public.settings s WHERE s.key = 'controle_depart_exige'), false) INTO v_exige;
+  IF NOT v_exige THEN RETURN NEW; END IF;
+  SELECT * INTO t FROM public.trips x WHERE x.id = NEW.trip_id;
+  -- Un controle saisi apres l'heure du depart ne l'autorise pas.
+  v_res := public.controle_depart_poste(t.vehicle_id,
+                                        CASE WHEN t.shift_id IS NULL THEN NEW.survenu_le::date ELSE t.planned_date END,
+                                        t.shift_id, NEW.survenu_le);
+  IF v_res IS NULL THEN
+    RAISE EXCEPTION 'Depart refuse : aucun controle avant depart du camion ce jour' USING ERRCODE = '22023';
+  END IF;
+  IF v_res = 'non_conforme' THEN
+    RAISE EXCEPTION 'Depart refuse : dernier controle avant depart non conforme' USING ERRCODE = '22023';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.garde_controle_depart() FROM PUBLIC, anon, authenticated;
+
 -- Pointage de base vie : sortie (autorisee par le serveur) ou retour.
+-- Kit 07 : camion par QR, chauffeur affecte (lecture), HSEC 1 et 2 verifies,
+-- autorisation du chef de poste, heure reelle de sortie (revue R3, D-280).
 CREATE OR REPLACE FUNCTION public.pointer_base_vie(
   p_vehicle uuid, p_type text, p_survenu_le timestamptz,
   p_poste_id uuid DEFAULT NULL, p_voyage_id uuid DEFAULT NULL,
@@ -88,36 +150,56 @@ DECLARE
   v_id uuid;
   v_site uuid;
   v_sortie public.pointages_base_vie;
+  po public.postes;
   v_jour date;
   v_quart uuid;
+  v_voyage uuid := p_voyage_id;
   v_driver uuid;
+  v_candidats integer;
+  v_etat text;
+  v_aptitude text;
+  v_controle text;
 BEGIN
   IF NOT (public.has_module_write('trips') OR public.has_module_write('planning')) THEN
     RAISE EXCEPTION 'Droit d''ecriture sur l''exploitation requis (pointage base vie)' USING ERRCODE = '42501';
   END IF;
-  IF p_type NOT IN ('sortie', 'retour') THEN
+  IF p_type IS NULL OR p_type NOT IN ('sortie', 'retour') THEN
     RAISE EXCEPTION 'Type de pointage : sortie ou retour' USING ERRCODE = '22023';
+  END IF;
+  IF p_source IS NULL OR p_source NOT IN ('bureau', 'tablette') THEN
+    RAISE EXCEPTION 'Source du pointage : bureau ou tablette' USING ERRCODE = '22023';
   END IF;
   SELECT v.site_id INTO v_site FROM public.vehicles v WHERE v.id = p_vehicle;
   IF NOT FOUND THEN RAISE EXCEPTION 'Engin requis' USING ERRCODE = '22023'; END IF;
-  IF v_site IS NULL OR NOT public.site_permis(v_site) THEN
+  IF v_site IS NULL THEN
+    RAISE EXCEPTION 'Engin sans site : le rattacher a un site avant de pointer la base vie' USING ERRCODE = '22023';
+  END IF;
+  IF NOT public.site_permis(v_site) THEN
     RAISE EXCEPTION 'Engin hors de votre perimetre' USING ERRCODE = '42501';
   END IF;
   IF p_survenu_le IS NULL OR p_survenu_le > now() + interval '5 minutes' THEN
     RAISE EXCEPTION 'Heure reelle du pointage requise, pas dans le futur' USING ERRCODE = '22023';
   END IF;
-  IF p_poste_id IS NOT NULL AND NOT EXISTS (
-       SELECT 1 FROM public.postes po WHERE po.id = p_poste_id AND po.site_id = v_site) THEN
-    RAISE EXCEPTION 'Poste d''un autre site : pointage rattache au poste du site de l''engin' USING ERRCODE = '22023';
+  IF p_poste_id IS NOT NULL THEN
+    SELECT * INTO po FROM public.postes x WHERE x.id = p_poste_id;
+    IF NOT FOUND OR po.site_id <> v_site THEN
+      RAISE EXCEPTION 'Poste d''un autre site : pointage rattache au poste du site de l''engin' USING ERRCODE = '22023';
+    END IF;
+  ELSE
+    -- Poste ouvert du site : celui dont la fenetre couvre l'heure du pointage,
+    -- sinon le dernier ouvert (sortie avant la prise de shift).
+    SELECT x.* INTO po FROM public.postes x
+     WHERE x.site_id = v_site AND x.statut = 'ouvert'
+     ORDER BY EXISTS (SELECT 1 FROM public.fenetre_planification(x.date_poste, x.shift_id) f
+                       WHERE f.debut <= p_survenu_le AND f.fin > p_survenu_le) DESC,
+              x.ouvert_le DESC
+     LIMIT 1;
   END IF;
   IF p_voyage_id IS NOT NULL AND NOT EXISTS (
        SELECT 1 FROM public.trips t WHERE t.id = p_voyage_id AND t.vehicle_id = p_vehicle) THEN
     RAISE EXCEPTION 'Voyage non affecte a cet engin' USING ERRCODE = '22023';
   END IF;
-
-  -- Jour et quart du pointage : ceux du poste rattache, sinon le jour courant.
-  SELECT po.date_poste, po.shift_id INTO v_jour, v_quart FROM public.postes po WHERE po.id = p_poste_id;
-  v_jour := coalesce(v_jour, current_date);
+  v_jour := po.date_poste; v_quart := po.shift_id;
 
   PERFORM pg_advisory_xact_lock(hashtextextended('sigtb.pointage_base_vie.' || p_vehicle::text, 0));
   SELECT * INTO v_sortie FROM public.sortie_base_vie_ouverte(p_vehicle);
@@ -135,6 +217,11 @@ BEGIN
       RAISE EXCEPTION 'Sortie de base vie : heure reelle posterieure au dernier retour de l''engin requise'
         USING ERRCODE = '22023';
     END IF;
+    -- Autorisation du chef de poste : un poste ouvert du site (son responsable autorise).
+    IF po.id IS NULL OR po.statut <> 'ouvert' THEN
+      RAISE EXCEPTION 'Sortie refusee : aucun poste ouvert sur le site (autorisation du chef de poste requise)'
+        USING ERRCODE = '22023';
+    END IF;
     IF EXISTS (SELECT 1 FROM public.immobilisations i WHERE i.vehicle_id = p_vehicle AND i.statut = 'ouverte') THEN
       RAISE EXCEPTION 'Sortie refusee : engin immobilise' USING ERRCODE = '22023';
     END IF;
@@ -142,15 +229,38 @@ BEGIN
     IF FOUND THEN
       RAISE EXCEPTION 'Sortie refusee : engin bloque HSE' USING ERRCODE = '22023';
     END IF;
-    -- Chauffeur du voyage affecte du jour (ou de la veille) : apte au jour et quart, sinon pas de sortie.
-    SELECT t.driver_id INTO v_driver FROM public.trips t
-     WHERE t.vehicle_id = p_vehicle AND t.driver_id IS NOT NULL
-       AND t.planned_date BETWEEN v_jour - 1 AND v_jour + 1
-       AND t.etat IN ('ASSIGNED', 'PLANNED')
-     ORDER BY t.planned_date DESC LIMIT 1;
-    IF v_driver IS NOT NULL
-       AND public.aptitude_chauffeur(v_driver, v_jour, v_quart) = 'inapte' THEN
-      RAISE EXCEPTION 'Sortie refusee : chauffeur du voyage affecte inapte (prise de poste HSE)' USING ERRCODE = '22023';
+    v_etat := (public.etat_operationnel_calcule(p_vehicle)).etat;
+    IF v_etat IN ('immobilise', 'bloque_hse', 'inconnu', 'indisponible') THEN
+      RAISE EXCEPTION 'Sortie refusee : engin non operationnel (etat %)', v_etat USING ERRCODE = '22023';
+    END IF;
+    -- HSEC 2 : controle avant depart du poste, quand le reglage l'exige.
+    IF coalesce((SELECT (st.value ->> 'value') = 'true' FROM public.settings st WHERE st.key = 'controle_depart_exige'), false) THEN
+      v_controle := public.controle_depart_poste(p_vehicle, v_jour, v_quart, p_survenu_le);
+      IF v_controle IS NULL OR v_controle = 'non_conforme' THEN
+        RAISE EXCEPTION 'Sortie refusee : controle avant depart (HSEC 2) du poste absent ou non conforme' USING ERRCODE = '22023';
+      END IF;
+    END IF;
+    -- Chauffeur affecte : celui du voyage designe, sinon du voyage planifie ou
+    -- affecte de l'engin pour le jour et le quart du poste (un seul).
+    IF v_voyage IS NULL THEN
+      SELECT count(DISTINCT t.driver_id), min(t.id::text)::uuid INTO v_candidats, v_voyage FROM public.trips t
+       WHERE t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED')
+         AND t.planned_date = v_jour AND t.shift_id IS NOT DISTINCT FROM v_quart;
+      IF v_candidats > 1 THEN
+        RAISE EXCEPTION 'Sortie refusee : plusieurs voyages du poste avec des chauffeurs differents ; designer le voyage'
+          USING ERRCODE = '22023';
+      END IF;
+    END IF;
+    SELECT t.driver_id INTO v_driver FROM public.trips t WHERE t.id = v_voyage;
+    IF v_driver IS NOT NULL THEN
+      -- HSEC 1 : aptitude du jour et du quart du poste (regle du depart, D-279).
+      v_aptitude := public.hse_aptitude_calculee(v_driver, v_jour, v_quart, p_survenu_le);
+      IF v_aptitude = 'inapte' THEN
+        RAISE EXCEPTION 'Sortie refusee : chauffeur du voyage affecte inapte (prise de poste HSE)' USING ERRCODE = '22023';
+      END IF;
+      IF v_aptitude = 'en_attente' AND public.prise_poste_hse_exigee() THEN
+        RAISE EXCEPTION 'Sortie refusee : prise de poste HSE du chauffeur absente (reglage prise_poste_hse_exigee)' USING ERRCODE = '22023';
+      END IF;
     END IF;
   ELSIF p_type = 'retour' THEN
     IF v_sortie.id IS NULL THEN
@@ -163,14 +273,21 @@ BEGIN
   END IF;
 
   INSERT INTO public.pointages_base_vie (vehicle_id, site_id, type, poste_id, voyage_id, survenu_le,
-    heure_appareil, horloge_ecartee, pointeur, source, note)
-  VALUES (p_vehicle, v_site, p_type, p_poste_id, p_voyage_id, p_survenu_le,
+    heure_appareil, horloge_ecartee, pointeur, source, autorise_par, note)
+  VALUES (p_vehicle, v_site, p_type, po.id, v_voyage, p_survenu_le,
     p_appareil_le,
-    p_appareil_le IS NOT NULL AND abs(extract(epoch FROM (p_appareil_le - clock_timestamp()))) > 600,
-    auth.uid(),
-    CASE WHEN p_source IN ('bureau', 'tablette') THEN p_source ELSE 'bureau' END,
+    p_appareil_le IS NOT NULL AND abs(extract(epoch FROM (p_appareil_le - p_survenu_le))) > 600,
+    auth.uid(), p_source,
+    CASE WHEN p_type = 'sortie' THEN po.responsable_id END,
     nullif(btrim(coalesce(p_note, '')), ''))
   RETURNING id INTO v_id;
+  -- Sortie sans voyage affecte : acceptee (jamais bloquer un engin sain) mais
+  -- tracee en exception attribuee au chef du poste (revue R3).
+  IF p_type = 'sortie' AND v_voyage IS NULL THEN
+    INSERT INTO public.exceptions_poste (poste_id, vehicle_id, categorie, description, attribue_a, attribue_par, attribue_le, cree_par)
+    VALUES (po.id, p_vehicle, 'sortie_sans_voyage', 'Sortie de base vie sans voyage affecte au poste',
+            po.responsable_id, auth.uid(), now(), auth.uid());
+  END IF;
   RETURN v_id;
 END;
 $$;
@@ -185,7 +302,7 @@ CREATE TABLE IF NOT EXISTS public.exceptions_poste (
   poste_id uuid NOT NULL REFERENCES public.postes(id),
   vehicle_id uuid REFERENCES public.vehicles(id),
   driver_id uuid REFERENCES public.drivers(id),
-  categorie text NOT NULL CHECK (categorie IN ('non_retour', 'sortie_sans_autorisation', 'anomalie', 'autre')),
+  categorie text NOT NULL CHECK (categorie IN ('non_retour', 'sortie_sans_autorisation', 'sortie_sans_voyage', 'anomalie', 'autre')),
   description text NOT NULL CHECK (char_length(btrim(description)) >= 5),
   attribue_a uuid REFERENCES public.profiles(id),
   attribue_par uuid REFERENCES auth.users(id),
@@ -201,6 +318,9 @@ CREATE TABLE IF NOT EXISTS public.exceptions_poste (
   CONSTRAINT exceptions_poste_resolue CHECK (statut <> 'resolue' OR resolu_le IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS idx_exceptions_poste ON public.exceptions_poste (poste_id, statut);
+ALTER TABLE public.exceptions_poste DROP CONSTRAINT IF EXISTS exceptions_poste_categorie_check;
+ALTER TABLE public.exceptions_poste ADD CONSTRAINT exceptions_poste_categorie_check
+  CHECK (categorie IN ('non_retour', 'sortie_sans_autorisation', 'sortie_sans_voyage', 'anomalie', 'autre'));
 
 ALTER TABLE public.exceptions_poste ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.exceptions_poste FROM PUBLIC, anon, authenticated;
@@ -455,6 +575,7 @@ BEGIN
   -- Un chef de poste (ou un responsable de site) ouvre pour lui-meme ;
   -- designer un tiers est reserve a la direction ou a l'administration.
   SELECT pr.role::text INTO v_role_ouvreur FROM public.profiles pr WHERE pr.id = auth.uid();
+  v_role_ouvreur := coalesce(v_role_ouvreur, '');
   IF p_responsable IS NOT NULL AND p_responsable <> auth.uid()
      AND v_role_ouvreur NOT IN ('admin', 'director') THEN
     RAISE EXCEPTION 'Ouverture du poste : le chef de poste s''ouvre son propre poste ; la designation d''un tiers est reservee a la direction'
@@ -468,6 +589,12 @@ BEGIN
    WHERE date_poste = p_date AND shift_id = p_shift_id AND site_id = p_site_id FOR UPDATE;
   IF FOUND AND v_existant.statut <> 'planifie' THEN
     RAISE EXCEPTION 'Poste deja ouvert pour ce shift, ce site et cette date' USING ERRCODE = '22023';
+  END IF;
+  -- Revue R3 : un poste planifie avec un chef designe s'ouvre par ce chef (ou
+  -- par la direction), jamais par un autre redacteur.
+  IF v_existant.id IS NOT NULL AND v_existant.responsable_id IS NOT NULL
+     AND v_existant.responsable_id <> auth.uid() AND v_role_ouvreur NOT IN ('admin', 'director') THEN
+    RAISE EXCEPTION 'Ouverture du poste : reservee au chef de poste designe (ou a la direction)' USING ERRCODE = '42501';
   END IF;
   -- Passation : consignes du dernier poste clos du site.
   SELECT p.consignes_sortie INTO v_passation FROM public.postes p
@@ -491,10 +618,13 @@ BEGIN
   END IF;
   -- D-280 : reprise structuree des anomalies — les exceptions ouvertes des
   -- postes precedents du site suivent le nouveau poste.
+  -- Revue R3 : seules les exceptions d'un poste CLOS passent au suivant, et
+  -- une exception non resolue suit chaque nouveau poste (reprise en chaine).
   UPDATE public.exceptions_poste e SET statut = 'reprise', reprise_dans_poste = v_id
-   WHERE e.statut = 'ouverte' AND e.reprise_dans_poste IS NULL
+   WHERE e.statut <> 'resolue' AND e.reprise_dans_poste IS DISTINCT FROM v_id
      AND EXISTS (SELECT 1 FROM public.postes p
-                  WHERE p.id = e.poste_id AND p.site_id = p_site_id AND p.id <> v_id);
+                  WHERE p.id = coalesce(e.reprise_dans_poste, e.poste_id) AND p.site_id = p_site_id
+                    AND p.id <> v_id AND p.statut IN ('cloture', 'valide'));
   RETURN v_id;
 END;
 $$;
@@ -507,6 +637,31 @@ GRANT EXECUTE ON FUNCTION public.ouvrir_poste(date, uuid, uuid, uuid, text) TO a
 --    exception attribuee au responsable du poste. Aucun retour declare
 --    automatiquement (verification 5 de la journee de reference).
 -- ---------------------------------------------------------------------
+-- Revue R3 : engins sortis de la base vie sans retour, rattaches au poste :
+-- equipe du poste, pointages rattaches au poste, ou sorties du site dans la
+-- fenetre du poste ; la sortie reste ouverte (aucun retour posterieur).
+CREATE OR REPLACE FUNCTION public.engins_sortis_poste(p_poste_id uuid)
+RETURNS TABLE (vehicle_id uuid)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  WITH p AS (SELECT * FROM public.postes x WHERE x.id = p_poste_id),
+  candidats AS (
+    SELECT pe.vehicle_id FROM public.postes_equipe pe, p WHERE pe.poste_id = p.id AND pe.vehicle_id IS NOT NULL
+    UNION
+    SELECT pb.vehicle_id FROM public.pointages_base_vie pb, p WHERE pb.poste_id = p.id AND pb.type = 'sortie'
+    UNION
+    SELECT pb.vehicle_id FROM public.pointages_base_vie pb, p
+      CROSS JOIN LATERAL public.fenetre_planification(p.date_poste, p.shift_id) f
+     WHERE pb.site_id = p.site_id AND pb.type = 'sortie' AND pb.survenu_le >= f.debut AND pb.survenu_le < f.fin)
+  SELECT c.vehicle_id FROM candidats c
+   WHERE EXISTS (SELECT 1 FROM public.sortie_base_vie_ouverte(c.vehicle_id) s WHERE s.id IS NOT NULL);
+$$;
+REVOKE EXECUTE ON FUNCTION public.engins_sortis_poste(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.engins_sortis_poste(uuid) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.cloturer_poste(p_poste_id uuid, p_consignes_sortie text, p_rapport text DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -541,11 +696,12 @@ BEGIN
     'presents', (SELECT count(*) FROM public.postes_equipe WHERE poste_id = p.id AND present),
     'absents', (SELECT count(*) FROM public.postes_equipe WHERE poste_id = p.id AND NOT present),
     'evenements', (SELECT count(*) FROM public.postes_evenements WHERE poste_id = p.id),
-    'camions_non_revenus', (SELECT count(*) FROM public.postes_equipe pe
-                             WHERE pe.poste_id = p.id AND pe.vehicle_id IS NOT NULL
-                               AND EXISTS (SELECT 1 FROM public.sortie_base_vie_ouverte(pe.vehicle_id))),
+    'camions_non_revenus', (SELECT count(*) FROM public.engins_sortis_poste(p.id) x),
     'ecarts_horloge', (SELECT count(*) FROM public.pointages_base_vie pb
-                        WHERE pb.site_id = p.site_id AND pb.survenu_le::date = p.date_poste AND pb.horloge_ecartee),
+                        WHERE pb.horloge_ecartee AND (pb.poste_id = p.id
+                           OR (pb.poste_id IS NULL AND pb.site_id = p.site_id AND EXISTS (
+                                 SELECT 1 FROM public.fenetre_planification(p.date_poste, p.shift_id) f
+                                  WHERE pb.survenu_le >= f.debut AND pb.survenu_le < f.fin)))),
     'fige_le', now()) INTO v_bilan;
   UPDATE public.postes SET statut = 'cloture', consignes_sortie = btrim(p_consignes_sortie),
     rapport = nullif(btrim(coalesce(p_rapport, '')), ''), bilan = v_bilan, cloture_par = auth.uid(), cloture_le = now()
@@ -553,15 +709,12 @@ BEGIN
   -- D-280 : un camion de l'equipe sorti de la base vie sans pointage de retour
   -- reste en exception, attribuee au responsable du poste. Aucun retour declare.
   INSERT INTO public.exceptions_poste (poste_id, vehicle_id, categorie, description, attribue_a, attribue_par, attribue_le, cree_par)
-  SELECT p.id, pe.vehicle_id, 'non_retour',
+  SELECT p.id, x.vehicle_id, 'non_retour',
     'Sortie de base vie sans pointage de retour a la cloture du poste',
     p.responsable_id, auth.uid(), now(), auth.uid()
-   FROM public.postes_equipe pe
-   WHERE pe.poste_id = p.id AND pe.vehicle_id IS NOT NULL
-     AND EXISTS (SELECT 1 FROM public.sortie_base_vie_ouverte(pe.vehicle_id))
-     AND NOT EXISTS (SELECT 1 FROM public.exceptions_poste e
-                      WHERE e.poste_id = p.id AND e.vehicle_id = pe.vehicle_id
-                        AND e.categorie = 'non_retour' AND e.statut <> 'resolue');
+   FROM public.engins_sortis_poste(p.id) x
+   WHERE NOT EXISTS (SELECT 1 FROM public.exceptions_poste e
+                      WHERE e.vehicle_id = x.vehicle_id AND e.categorie = 'non_retour' AND e.statut <> 'resolue');
   IF NOT EXISTS (SELECT 1 FROM public.postes_journal j WHERE j.poste_id = p.id AND j.etat_apres = 'cloture'
                     AND j.transaction_id = txid_current()) THEN
     INSERT INTO public.postes_journal (poste_id, etat_avant, etat_apres, auteur) VALUES (p.id, p.statut, 'cloture', auth.uid());
@@ -618,13 +771,12 @@ BEGIN
                        CROSS JOIN LATERAL public.etat_operationnel_calcule(v.id) e
                        WHERE v.site_id = p_site_id AND v.status = 'active' AND v.vehicle_type = 'tipper'
                          AND e.etat IN ('disponible', 'preaffecte', 'en_poste', 'en_rotation')
-                         AND public.controle_depart_du_jour(v.id, p_date) IN ('conforme', 'reserves')),
+                         AND public.controle_depart_poste(v.id, p_date, p_shift_id) IN ('conforme', 'reserves')),
     'camions_a_verifier', (SELECT count(*) FROM public.vehicles v
                        CROSS JOIN LATERAL public.etat_operationnel_calcule(v.id) e
                        WHERE v.site_id = p_site_id AND v.status = 'active' AND v.vehicle_type = 'tipper'
                          AND (((e.etat IN ('disponible', 'preaffecte', 'en_poste', 'en_rotation'))
-                                 AND (public.controle_depart_du_jour(v.id, p_date) IS NULL
-                                      OR public.controle_depart_du_jour(v.id, p_date) = 'non_conforme')
+                                 AND coalesce(public.controle_depart_poste(v.id, p_date, p_shift_id), 'non_conforme') = 'non_conforme'
                               OR e.etat = 'sorti_base_vie'))),
     'camions_immobilises', (SELECT count(*) FROM public.vehicles v
                        CROSS JOIN LATERAL public.etat_operationnel_calcule(v.id) e
@@ -638,9 +790,12 @@ BEGIN
                        WHERE t.departure_site_id = p_site_id AND t.planned_date = p_date AND t.shift_id = p_shift_id
                          AND t.vehicle_id IS NOT NULL AND t.etat NOT IN ('CANCELLED', 'DRAFT')),
     'ecarts_horloge', (SELECT count(*) FROM public.pointages_base_vie pb
-                        WHERE pb.site_id = p_site_id AND pb.survenu_le::date = p_date AND pb.horloge_ecartee),
+                        WHERE pb.site_id = p_site_id AND pb.horloge_ecartee
+                          AND ((v_poste_id IS NOT NULL AND pb.poste_id = v_poste_id)
+                               OR EXISTS (SELECT 1 FROM public.fenetre_planification(p_date, p_shift_id) f
+                                           WHERE pb.survenu_le >= f.debut AND pb.survenu_le < f.fin))),
     'exceptions_ouvertes', (SELECT count(*) FROM public.exceptions_poste e
-                        WHERE e.statut = 'ouverte'
+                        WHERE e.statut <> 'resolue'
                           AND EXISTS (SELECT 1 FROM public.postes p WHERE p.id = e.poste_id AND p.site_id = p_site_id)));
 END;
 $$;

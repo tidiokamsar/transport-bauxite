@@ -1558,6 +1558,7 @@ Donnees simulees : aucun `Math.random` dans `src` hors tests ; seul le Dispatch 
 - Fiche Pesage du client (D-267) non alignee sur `saisir_fiche_pesee_agent` ; OCR sans ecran de gabarits.
 - Pointages FP et pleins FC passent par une feuille imprimee puis ressaisie (`src/components/OperationsRapides/FicheDuPoste.tsx`) ; la saisie FC accepte deja le scan du camion (D-233), la saisie FP non.
 - Declaration d'arret par un agent connecte sans ecran (`declarer_arret_compte`).
+- Etat au 2026-12-07, lot R3 (branche `lot-r4/carburant`, non fusionnee a la redaction, D-280) : sortie et retour base vie (`pointages_base_vie`, `pointer_base_vie`) avec autorisation du chef de poste et controles HSEC 1 et 2 ; preparation en neuf compteurs (`preparer_poste`, ecran `PreparationPoste`) ; exceptions de poste (`exceptions_poste`, non-retour, sortie sans voyage) reprises en chaine ; tests pgTAP 327 a 330. Restent : `contexte_scan`, `avancer_voyage` hors ligne, fiche Pesage client, FP par scan, ecran de declaration d'arret.
 
 **R4 carburant, tarifs, performance**
 - Ecran « Tarifs et couts » absent ; la route `contrats` (« Dossier contractuel ») et le pilier « Contrats et finance » restent au menu (`src/routes/catalogue.ts`).
@@ -1565,6 +1566,7 @@ Donnees simulees : aucun `Math.random` dans `src` hors tests ; seul le Dispatch 
 - Citerne : type `citerne_mobile` existe (`20261115090000_registre_carburant.sql`) mais ni QR de citerne, ni aires autorisees, ni distribution par scan citerne puis benne, ni rapprochement au retour. Existent deja : scan QR du camion sur une ligne FC et compteur exige a chaque distribution (D-233, `SaisieFiche.tsx`, `compteurCarburant.ts`, `20261231110000_carburant_compteur.sql`).
 - Encaissement ni annulable ni corrigeable (aucune fonction d'annulation).
 - Manque a gagner et equilibrage : non verifies dans le code.
+- Etat au 2026-12-07, lot R4 (meme branche, D-280) : serveur seulement. Jauges et bareme versionne a la reception, chargement de citerne avec compteurs, aires de distribution et positions de la citerne (`stationner_citerne`, `retirer_citerne_aire`), garde de distribution (transit refuse, derogation HSE accordee par un autre compte pour un camion charge ou bloque), vues `v_revenu_voyages`, `v_revenu_admis`, `v_manque_a_gagner` ; tests pgTAP 331 et 332. Restent : tous les ecrans R4, QR de citerne, rapprochement au retour, annulation d'encaissement, ecran Tarifs et couts.
 
 **R5 GPS embarque et carte**
 - Aucun connecteur de GPS embarque (aucune mention de Traccar dans `supabase`, `src`, `android`, `deploy`) ; positions recues de la tablette (`ServiceCollecte.kt`, `appareil_envoyer_positions`) ou de l'Edge `iot-ingestion`.

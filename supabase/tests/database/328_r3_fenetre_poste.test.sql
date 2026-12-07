@@ -2,7 +2,7 @@
 -- etape 3 : fenetre du poste au lieu de la date calendaire. Un voyage planifie hier pour
 -- un shift qui traverse minuit n'est pas un voyage passe tant que la fenetre du shift est
 -- ouverte : les gardes (blocage HSE, chauffeur inapte) s'y appliquent encore. Les shifts
--- de test sont ancrés sur now() (marge de 1 h) pour rester deterministes a toute heure.
+-- de test ont des heures fixes choisies pour rester deterministes a toute heure.
 -- Jeu isole ; fuseau UTC (Conakry = UTC) ; tout est annule.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
@@ -39,13 +39,14 @@ DELETE FROM public.habilitations_requises;
 
 INSERT INTO public.sites (id, name, type) VALUES
   ('00000000-0000-4000-9000-000000328a01', 'Site R3 fenetre (test)', 'mine');
--- Shift traversant minuit, fenetre OUVERTE : hier + (now()+5h) -> aujourd'hui + (now()+1h).
+-- Revue R3 : heures FIXES, deterministes a toute heure du rejeu.
+-- Shift de 24 h traversant minuit (23:59:59 -> 23:59:59) : la fenetre du
+-- voyage d'hier [hier 23:59:59, aujourd'hui 23:59:59] est toujours ouverte.
 INSERT INTO public.work_shifts (id, name, display_name, start_time, end_time, shift_order) VALUES
-  ('00000000-0000-4000-9000-000000328e01', 'test_nuit_ouverte', 'Nuit ouverte R3',
-   (now() + interval '5 hours')::time, (now() + interval '1 hour')::time, 328),
--- Shift traversant minuit, fenetre FERMEE : hier + (now()+3h) -> aujourd'hui + (now()-1h).
-  ('00000000-0000-4000-9000-000000328e02', 'test_nuit_fermee', 'Nuit fermee R3',
-   (now() + interval '3 hours')::time, (now() - interval '1 hour')::time, 329);
+  ('00000000-0000-4000-9000-000000328e01', 'test_nuit_ouverte', 'Nuit ouverte R3', '23:59:59', '23:59:59', 328),
+-- Shift traversant minuit qui finit a minuit (00:00:01 -> 00:00:00) : la
+-- fenetre du voyage d'hier [hier 00:00:01, aujourd'hui 00:00] est toujours fermee.
+  ('00000000-0000-4000-9000-000000328e02', 'test_nuit_fermee', 'Nuit fermee R3', '00:00:01', '00:00:00', 329);
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status, site_id) VALUES
   ('00000000-0000-4000-9000-000000328b01', 'TEST-FN-B01', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-9000-000000328a01');
 INSERT INTO auth.users (id, email) VALUES

@@ -6,7 +6,7 @@ import { PageListe } from '../ui/PageListe';
 import { Provenance, Puce, ReferentielVide } from '../ui/Panneau';
 import { SANS_SHIFT, SANS_SITE } from '../ui/referentiels';
 import { LienVue } from '../ui/LienVue';
-import { routeNouveau, useRoute } from '../ui/routeur';
+import { routeAction, routeNouveau, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { COLONNES_POSTE, LIBELLE_STATUT_POSTE, VUE_POSTES, teintePoste, type Poste } from './postes';
 import { DetailPoste } from './DetailPoste';
@@ -121,7 +121,7 @@ const ListePostes = () => {
       libelleOuverture={(p) => `Fiche du poste ${nomShift.get(p.shift_id) ?? ''} ${nomSite.get(p.site_id) ?? ''} ${jour(p.date_poste)}`.replace(/\s+/g, ' ').trim()}
       actions={<>
         {ouvrable && (
-          <a href="#/postes/preparation" className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
+          <a href={routeAction(VUE_POSTES, 'preparation', 'compteurs')} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
             <ClipboardList className="h-4 w-4" /> Préparation du poste
           </a>
         )}
