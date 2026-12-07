@@ -130,9 +130,9 @@ SELECT pg_temp.se_connecter(NULL);
 SELECT lives_ok($$INSERT INTO public.trips (reference, planned_date, shift_id, departure_site_id, etat)
   VALUES ('DEC0-T01', current_date, '00000000-0000-4000-9000-000000330e01', '00000000-0000-4000-9000-000000330a01', 'PLANNED'),
          ('DEC0-T02', current_date, '00000000-0000-4000-9000-000000330e01', '00000000-0000-4000-9000-000000330a01', 'PLANNED'),
-         ('DEC0-T04', current_date, '00000000-0000-4000-9000-000000330e01', Q'00000000-0000-4000-9000-000000330a01', 'PLANNED')$$,
+         ('DEC0-T04', current_date, '00000000-0000-4000-9000-000000330e01', '00000000-0000-4000-9000-000000330a01', 'PLANNED')$$,
   'E4 : trois voyages planifies crees (bloque, inapte, conforme)');
-SELECT lives_ok($$INSERT INTO public.trips (id, reference, planned_date, shift_id, departure_site_id, arrival_site_id, etat)
+SELECT lives_ok($$INSERT INTO public.trips (id, reference, planned_date, shift_id, departure_site_id, arrival_site_id, etat, accepted_tonnage)
   VALUES ('00000000-0000-4000-9000-000000339601', 'DEC0-T03', current_date, '00000000-0000-4000-9000-000000330e01',
           '00000000-0000-4000-9000-000000330a01', '00000000-0000-4000-9000-000000330a02', 'PLANNED', 30.5)$$,
   'E4 : le voyage T03 (la rotation jouee) est planifie');
