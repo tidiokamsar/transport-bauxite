@@ -277,7 +277,7 @@ const FormulaireTarifDirect = ({ contrat, versionId, tarif }: { contrat: Contrat
   });
   const [engins, setEngins] = useState<{ id: string; registration: string }[]>([]);
   useEffect(() => {
-    supabase.from('vehicles').select('id, registration').order('registration')
+    supabase.from('engins_contrats_finance').select('id, registration').order('registration')
       .then(({ data }) => setEngins((data as { id: string; registration: string }[] | null) ?? []));
   }, []);
   const prix = nombre(f.prix);

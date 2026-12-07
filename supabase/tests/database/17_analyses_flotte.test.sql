@@ -18,6 +18,13 @@ INSERT INTO public.immobilisations (vehicle_id, debut, fin, cause, imputation, d
   ('00000000-0000-4000-9100-0000000000b1', '2026-10-05 00:00+00', '2026-10-05 20:00+00', 'attente_piece', 'loueur', 'x', 'cloturee'),
   ('00000000-0000-4000-9100-0000000000b1', '2026-10-08 00:00+00', '2026-10-08 06:00+00', 'maintenance_planifiee', 'exploitant', 'x', 'cloturee');
 
+-- Les indicateurs du parc sont lus avec les droits d'un lecteur du parc.
+INSERT INTO auth.users(id,email) VALUES ('00000000-0000-4000-9100-000000000017','parc17@exemple.invalid');
+INSERT INTO public.profiles(id,role,full_name,status)
+VALUES ('00000000-0000-4000-9100-000000000017','fleet_manager','Parc test 17','active')
+ON CONFLICT(id) DO UPDATE SET role=excluded.role, status=excluded.status;
+SET LOCAL request.jwt.claim.sub = '00000000-0000-4000-9100-000000000017';
+SET LOCAL ROLE authenticated;
 SELECT is((SELECT (heures_periode, heures_arret, pannes, mttr_heures, mtbf_heures, disponibilite_pct, heures_loueur)::text
   FROM public.fiabilite_engins('2026-10-01 00:00+00', '2026-10-11 00:00+00') WHERE vehicle_id = '00000000-0000-4000-9100-0000000000b1'),
   '(240.0,36.0,2,15.0,102.0,85.0,30.0)', 'arrets, pannes, MTTR, MTBF et disponibilite');
@@ -25,6 +32,8 @@ SELECT is((SELECT (pannes, mttr_heures, disponibilite_pct)::text
   FROM public.fiabilite_engins('2026-10-01 00:00+00', '2026-10-11 00:00+00') WHERE vehicle_id = '00000000-0000-4000-9100-0000000000b2'),
   '(0,,100.0)', 'sans panne : MTTR non calculable, disponibilite pleine');
 
+RESET ROLE;
+SET LOCAL request.jwt.claim.sub = '';
 INSERT INTO public.drivers (id, name, license_number, license_category, license_expiry, hire_date) VALUES
   ('00000000-0000-4000-9100-0000000000c1', 'Chauffeur perf', 'P-1', 'C', '2030-01-01', '2020-01-01');
 INSERT INTO public.trips (id, reference, planned_date, vehicle_id, driver_id, etat, net_weight, net_weight_reception, accepted_tonnage) VALUES

@@ -24,7 +24,7 @@ $$;
 CREATE FUNCTION pg_temp.etat(p_vehicle uuid) RETURNS text
 LANGUAGE sql AS $$ SELECT e.etat FROM public.etat_operationnel_calcule(p_vehicle) e $$;
 
-SELECT plan(55);
+SELECT plan(56);
 
 SELECT pg_temp.se_connecter(NULL);
 -- Reglages lus par les gardes : fixes pour le test (annules a la fin).
@@ -219,10 +219,10 @@ SELECT is((SELECT count(*)::int FROM public.etat_operationnel_engin('00000000-00
 RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000322c03');
 SET LOCAL ROLE authenticated;
-SELECT is((SELECT row(etat_operationnel, etat_motif, immobilisation_cause IS NULL, immobilisation_id IS NULL)::text
-             FROM public.v_etats_flotte WHERE vehicle_id = '00000000-0000-4000-9000-000000322b01'),
-  row('immobilise', 'immobilisation', true, true)::text,
-  'lecteur des factures : etat juste (immobilise, plus « disponible »), sans la cause ni l''immobilisation (RLS)');
+SELECT is((SELECT count(*)::int FROM public.v_etats_flotte WHERE vehicle_id = '00000000-0000-4000-9000-000000322b01'),
+  0,'lecteur des factures : pas de fiche operationnelle detaillee');
+SELECT is((SELECT etat FROM public.etat_operationnel_engin('00000000-0000-4000-9000-000000322b01')),
+  'immobilise','lecteur des factures : etat synthetique autorise pour le controle');
 RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000322c01');
 SET LOCAL ROLE authenticated;

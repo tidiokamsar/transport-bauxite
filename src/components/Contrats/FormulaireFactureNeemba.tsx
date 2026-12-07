@@ -30,7 +30,7 @@ export const FormulaireFactureNeemba = () => {
   useEffect(() => {
     Promise.all([
       supabase.from('contrats').select('id, reference, contrepartie, devise, nature').eq('nature', 'location').order('reference'),
-      supabase.from('vehicles').select('id, registration').order('registration'),
+      supabase.from('engins_contrats_finance').select('id, registration').order('registration'),
       supabase.from('contrat_tarifs').select('categorie_materiel'),
     ]).then(([c, v, t]) => {
       setErreurChargement(c.error ? `Contrats indisponibles : ${c.error.message}` : '');

@@ -241,7 +241,8 @@ SELECT lives_ok($$INSERT INTO public.trip_events (trip_id, etat_avant, etat_apre
 -- 34. Levee de l'inaptitude par une autre personne habilitee, avec motif.
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000325c02');
 SELECT public.enregistrer_prise_poste_hse(pg_temp.fiche('00000000-0000-4000-9000-000000325d01',
-  '{"motif_correction": "Test refait, negatif, devant temoin"}'));
+  jsonb_build_object('motif_correction', 'Test refait, negatif, devant temoin',
+                     'effectue_le', now() - interval '30 minutes')));
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000325c03');
 SELECT is(public.aptitude_chauffeur('00000000-0000-4000-9000-000000325d01', current_date, '00000000-0000-4000-9000-000000325e01'), 'apte',
   'inaptitude levee par un autre agent : apte');

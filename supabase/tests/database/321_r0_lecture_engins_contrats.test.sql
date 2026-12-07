@@ -18,7 +18,7 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(17);
+SELECT plan(34);
 
 INSERT INTO public.sites (id, name, type) VALUES
   ('00000000-0000-4000-9000-0000000321a1', 'Site R0 engins A (test)', 'mine'),
@@ -26,33 +26,58 @@ INSERT INTO public.sites (id, name, type) VALUES
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status, site_id) VALUES
   ('00000000-0000-4000-9000-0000000321b1', 'TEST-R0-ENG-A', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-9000-0000000321a1'),
   ('00000000-0000-4000-9000-0000000321b2', 'TEST-R0-ENG-B', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-9000-0000000321a2');
+UPDATE public.vehicles SET chassis_number = 'CHASSIS-SENSIBLE-A', gps_device_id = 'TRACEUR-SENSIBLE-A',
+  gps_device_active = true, purchase_cost = 120000, current_value = 80000
+ WHERE id = '00000000-0000-4000-9000-0000000321b1';
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-9000-0000000321c1', 'contrats.r0.engins@exemple.invalid'),
   ('00000000-0000-4000-9000-0000000321c2', 'compta.r0.engins@exemple.invalid'),
   ('00000000-0000-4000-9000-0000000321c3', 'chauffeur.r0.engins@exemple.invalid'),
-  ('00000000-0000-4000-9000-0000000321c4', 'compta.global.r0.engins@exemple.invalid');
+  ('00000000-0000-4000-9000-0000000321c4', 'compta.global.r0.engins@exemple.invalid'),
+  ('00000000-0000-4000-9000-0000000321c5', 'parc.r0.engins@exemple.invalid');
 INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
   ('00000000-0000-4000-9000-0000000321c1', 'contract_manager', 'Contrats R0 (test)', 'active', '00000000-0000-4000-9000-0000000321a1'),
   ('00000000-0000-4000-9000-0000000321c2', 'accountant', 'Comptable R0 (test)', 'active', '00000000-0000-4000-9000-0000000321a1'),
   ('00000000-0000-4000-9000-0000000321c3', 'driver', 'Chauffeur R0 (test)', 'active', '00000000-0000-4000-9000-0000000321a1'),
-  ('00000000-0000-4000-9000-0000000321c4', 'accountant', 'Comptable global R0 (test)', 'active', NULL)
+  ('00000000-0000-4000-9000-0000000321c4', 'accountant', 'Comptable global R0 (test)', 'active', NULL),
+  ('00000000-0000-4000-9000-0000000321c5', 'fleet_manager', 'Parc R0 (test)', 'active', '00000000-0000-4000-9000-0000000321a1')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id;
 
 -- 1. La politique existe, en lecture seule.
 SELECT is((SELECT cmd FROM pg_policies WHERE schemaname = 'public' AND tablename = 'vehicles'
-            AND policyname = 'lecture_contrats_finance'), 'SELECT',
-          'vehicles : politique lecture_contrats_finance en lecture seule');
+            AND policyname = 'lecture_contrats_finance'), NULL::text,
+          'vehicles : politique de lecture du registre complet retiree');
+SELECT is(has_table_privilege('authenticated', 'public.vehicles', 'SELECT'), false,
+          'vehicles : aucune permission SELECT globale ; seules les colonnes explicitement accordees sont accessibles');
 
 -- 2-5. Charge de contrats : pas de module Flotte, lecture de l'engin de son
 --      site, pas de l'engin d'un autre site, aucune ecriture.
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-0000000321c1');
 SET LOCAL ROLE authenticated;
 SELECT is(public.has_module_view('vehicles'), false, 'charge de contrats : module des engins toujours retire (D-275)');
-SELECT is((SELECT count(*)::int FROM public.vehicles WHERE id = '00000000-0000-4000-9000-0000000321b1'), 1,
+SELECT is((SELECT count(*)::int FROM public.engins_contrats_finance WHERE id = '00000000-0000-4000-9000-0000000321b1'), 1,
           'charge de contrats : lit l''engin de son site');
-SELECT is((SELECT count(*)::int FROM public.vehicles WHERE id = '00000000-0000-4000-9000-0000000321b2'), 0,
+SELECT is((SELECT count(*)::int FROM public.engins_contrats_finance WHERE id = '00000000-0000-4000-9000-0000000321b2'), 0,
           'charge de contrats : ne lit pas l''engin d''un autre site');
+SELECT is((SELECT count(*)::int FROM public.vehicles WHERE registration='TEST-R0-ENG-A'),0,'Contrats : aucun acces direct au registre du parc');
+SELECT throws_ok('SELECT capacity_tonnes FROM sigtb_calcul.engins', '42501', NULL, 'Contrats : projection interne inaccessible par SQL');
+SELECT is(pg_has_role('authenticated','sigtb_lecteur_calcul','MEMBER'),false,'Le role applicatif ne peut prendre le role interne');
+SELECT columns_are('public','engins_contrats_finance',ARRAY['id','registration'],'Annuaire : seulement identifiant et immatriculation');
+SELECT ok(NOT has_column_privilege('authenticated', 'public.vehicles', 'chassis_number', 'SELECT')
+          AND NOT has_column_privilege('authenticated', 'public.vehicles', 'gps_device_id', 'SELECT')
+          AND NOT has_column_privilege('authenticated', 'public.vehicles', 'gps_device_active', 'SELECT')
+          AND NOT has_column_privilege('authenticated', 'public.vehicles', 'purchase_cost', 'SELECT')
+          AND NOT has_column_privilege('authenticated', 'public.vehicles', 'current_value', 'SELECT'),
+          'charge de contrats : aucun privilege SQL sur les colonnes sensibles');
+SELECT throws_ok($$SELECT chassis_number FROM public.vehicles WHERE id = '00000000-0000-4000-9000-0000000321b1'$$,
+  '42501', NULL, 'charge de contrats : lecture directe du chassis refusee par PostgreSQL');
+SELECT throws_ok($$SELECT * FROM public.vehicles WHERE id = '00000000-0000-4000-9000-0000000321b1'$$,
+  '42501', NULL, 'charge de contrats : SELECT * refuse meme par acces direct API/base');
+SELECT is((SELECT count(*)::int FROM public.vehicule_champs_confidentiels('00000000-0000-4000-9000-0000000321b1')),
+  0, 'charge de contrats : fonction confidentielle refusee sans module vehicles');
+SELECT is((SELECT chassis_number FROM public.v_vehicules WHERE id = '00000000-0000-4000-9000-0000000321b1'), NULL::text,
+  'charge de contrats : vue du registre ne revele pas le chassis');
 UPDATE public.vehicles SET capacity_tonnes = 41 WHERE id = '00000000-0000-4000-9000-0000000321b1';
 RESET ROLE;
 SELECT is((SELECT capacity_tonnes FROM public.vehicles WHERE id = '00000000-0000-4000-9000-0000000321b1'), 40::numeric,
@@ -62,14 +87,31 @@ SELECT is((SELECT capacity_tonnes FROM public.vehicles WHERE id = '00000000-0000
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-0000000321c2');
 SET LOCAL ROLE authenticated;
 SELECT is(public.has_module_view('vehicles'), false, 'comptable : module des engins retire (D-275)');
-SELECT is((SELECT count(*)::int FROM public.vehicles WHERE id = '00000000-0000-4000-9000-0000000321b1'), 1,
+SELECT is((SELECT count(*)::int FROM public.engins_contrats_finance WHERE id = '00000000-0000-4000-9000-0000000321b1'), 1,
           'comptable : lit l''engin de son site (couts, factures)');
+SELECT is((SELECT count(*)::int FROM public.vehicule_champs_confidentiels('00000000-0000-4000-9000-0000000321b1')),
+  0, 'comptable : fonction confidentielle refusee sans module vehicles');
+SELECT is((SELECT count(*)::int FROM public.vehicles WHERE registration='TEST-R0-ENG-A'),0,'Finance : aucun acces direct au registre du parc');
+SELECT is((SELECT count(*)::int FROM public.engins_contrats_finance WHERE registration='TEST-R0-ENG-B'),0,'Finance : annuaire borne au site');
+RESET ROLE;
+
+-- Le profil Parc conserve le besoin legitime, mais uniquement via la fonction
+-- controlee et dans son perimetre de site ; pas par acces direct a la table.
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-0000000321c5');
+SET LOCAL ROLE authenticated;
+SELECT is(public.has_module_view('vehicles'), true, 'chef de parc : droit vehicles present');
+SELECT is((SELECT chassis_number FROM public.vehicule_champs_confidentiels('00000000-0000-4000-9000-0000000321b1')),
+  'CHASSIS-SENSIBLE-A', 'chef de parc : chassis lisible par fonction autorisee');
+SELECT is((SELECT count(*)::int FROM public.vehicule_champs_confidentiels('00000000-0000-4000-9000-0000000321b2')),
+  0, 'chef de parc : fonction confidentielle reste bornee au site');
+SELECT throws_ok($$SELECT gps_device_id FROM public.vehicles WHERE id = '00000000-0000-4000-9000-0000000321b1'$$,
+  '42501', NULL, 'chef de parc : acces direct au traceur refuse, meme avec module vehicles');
 RESET ROLE;
 
 -- 8. Chauffeur (ni engins, ni contrats, ni factures, ni couts) : rien.
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-0000000321c3');
 SET LOCAL ROLE authenticated;
-SELECT is((SELECT count(*)::int FROM public.vehicles WHERE id = '00000000-0000-4000-9000-0000000321b1'), 0,
+SELECT is((SELECT count(*)::int FROM public.engins_contrats_finance WHERE id = '00000000-0000-4000-9000-0000000321b1'), 0,
           'chauffeur : aucune lecture des engins');
 RESET ROLE;
 

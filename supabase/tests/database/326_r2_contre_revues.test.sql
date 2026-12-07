@@ -29,7 +29,7 @@ LANGUAGE sql AS $$
     'decision', 'apte') || p_autres;
 $$;
 
-SELECT plan(7);
+SELECT plan(16);
 
 SELECT pg_temp.se_connecter(NULL);
 DELETE FROM public.settings WHERE key = 'prise_poste_hse_exigee';
@@ -55,7 +55,8 @@ INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
   ('00000000-0000-4000-9000-000000326c02', 'hse', 'ecriture')
 ON CONFLICT (utilisateur, module) DO UPDATE SET niveau = EXCLUDED.niveau;
 INSERT INTO public.drivers (id, name, license_number, license_category, license_expiry, hire_date, site_id) VALUES
-  ('00000000-0000-4000-9000-000000326d01', 'Chauffeur CR R2', 'TEST-CR-P1', 'C', '2099-01-01', '2020-01-01', '00000000-0000-4000-9000-000000326a01');
+  ('00000000-0000-4000-9000-000000326d01', 'Chauffeur CR R2', 'TEST-CR-P1', 'C', '2099-01-01', '2020-01-01', '00000000-0000-4000-9000-000000326a01'),
+  ('00000000-0000-4000-9000-000000326d02', 'Chauffeur CR second', 'TEST-CR-P2', 'C', '2099-01-01', '2020-01-01', '00000000-0000-4000-9000-000000326a01');
 INSERT INTO public.trips (id, reference, planned_date, shift_id, vehicle_id, driver_id, departure_site_id, etat) VALUES
   ('00000000-0000-4000-9000-000000326601', 'TEST-CR-T01', current_date, '00000000-0000-4000-9000-000000326e01',
    '00000000-0000-4000-9000-000000326b01', '00000000-0000-4000-9000-000000326d01', '00000000-0000-4000-9000-000000326a01', 'ASSIGNED');
@@ -72,8 +73,14 @@ SELECT isnt(public.enregistrer_prise_poste_hse(pg_temp.fiche('00000000-0000-4000
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000326c02');
 SELECT throws_ok($$SELECT public.enregistrer_prise_poste_hse(pg_temp.fiche('00000000-0000-4000-9000-000000326d01',
   jsonb_build_object('decision', 'apte', 'motif_correction', 'Second alcootest negatif a l''arrivee', 'effectue_le', now() - interval '3 hours')))$$,
-  '22023', 'Correction de prise de poste : heure reelle posterieure a la ligne remplacee requise',
+  '22023', 'Correction de prise de poste : heure reelle strictement posterieure a la ligne remplacee requise',
   'correction antidatee avant la ligne remplacee : refusee');
+
+-- L'egalite doit aussi etre refusee : sinon la correction remplace l'inaptitude au meme instant.
+SELECT throws_ok($$SELECT public.enregistrer_prise_poste_hse(pg_temp.fiche('00000000-0000-4000-9000-000000326d01',
+  jsonb_build_object('decision', 'apte', 'motif_correction', 'Second alcootest negatif a l''arrivee', 'effectue_le', now() - interval '2 hours')))$$,
+  '22023', 'Correction de prise de poste : heure reelle strictement posterieure a la ligne remplacee requise',
+  'correction a la meme heure que l''inaptitude : refusee');
 
 -- 3. La meme correction a une heure posterieure a la constatation passe.
 SELECT lives_ok($$SELECT public.enregistrer_prise_poste_hse(pg_temp.fiche('00000000-0000-4000-9000-000000326d01',
@@ -84,6 +91,28 @@ SELECT lives_ok($$SELECT public.enregistrer_prise_poste_hse(pg_temp.fiche('00000
 SELECT is(public.hse_aptitude_calculee('00000000-0000-4000-9000-000000326d01', current_date,
          '00000000-0000-4000-9000-000000326e01', now() - interval '2 hours'), 'inapte',
   'aptitude a T-2h : inapte (la levee ne remonte pas avant la constatation)');
+SELECT is(public.hse_aptitude_calculee('00000000-0000-4000-9000-000000326d01', current_date,
+         '00000000-0000-4000-9000-000000326e01', now() - interval '30 minutes'), 'inapte',
+  'correction saisie tardivement : l''heure d''effet ne precede pas son enregistrement serveur');
+SELECT is(public.hse_aptitude_calculee('00000000-0000-4000-9000-000000326d01', current_date,
+         '00000000-0000-4000-9000-000000326e01',
+         (SELECT saisi_le + interval '1 millisecond' FROM public.hse_prises_poste
+           WHERE driver_id = '00000000-0000-4000-9000-000000326d01' AND remplace_id IS NOT NULL)), 'apte',
+  'correction valide : effet a partir de son enregistrement serveur');
+
+-- Une saisie initiale tardive « apte » ne peut pas non plus autoriser le passe.
+SELECT lives_ok($$SELECT public.enregistrer_prise_poste_hse(
+  pg_temp.fiche('00000000-0000-4000-9000-000000326d02',
+    jsonb_build_object('date_poste', current_date, 'effectue_le', now() - interval '1 hour')))$$,
+  'prise de poste apte saisie en retard : enregistrement accepte pour le suivi');
+SELECT is(public.hse_aptitude_calculee('00000000-0000-4000-9000-000000326d02', current_date,
+         '00000000-0000-4000-9000-000000326e01', now()), 'en_attente',
+  'prise de poste apte initiale tardive : aucune autorisation avant saisie serveur');
+SELECT is(public.hse_aptitude_calculee('00000000-0000-4000-9000-000000326d02', current_date,
+         '00000000-0000-4000-9000-000000326e01',
+         (SELECT saisi_le + interval '1 millisecond' FROM public.hse_prises_poste
+           WHERE driver_id = '00000000-0000-4000-9000-000000326d02' AND date_poste = current_date)), 'apte',
+  'prise de poste apte initiale tardive : autorisation apres saisie serveur');
 
 -- 5-6. Depart antidate dans la fenetre ou l'inaptitude tenait encore : refuse,
 --      sans exposer le motif (message « inapte » seulement).
@@ -94,10 +123,28 @@ SELECT throws_ok($$INSERT INTO public.trip_events (trip_id, etat_avant, etat_apr
 SELECT is((SELECT count(*)::int FROM public.trip_events
    WHERE trip_id = '00000000-0000-4000-9000-000000326601'), 0, 'aucun evenement de depart enregistre');
 
--- 7. Un depart a une heure posterieure a la levee passe (l'aptitude y est bonne).
-SELECT lives_ok($$INSERT INTO public.trip_events (trip_id, etat_avant, etat_apres, survenu_le, origine)
+-- 7. Un depart antidate avant l'enregistrement de la levee reste refuse.
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000326c02');
+SELECT throws_ok($$INSERT INTO public.trip_events (trip_id, etat_avant, etat_apres, survenu_le, origine)
   VALUES ('00000000-0000-4000-9000-000000326601', 'ASSIGNED', 'AT_LOADING', now() - interval '30 minutes', 'declare')$$,
+  '22023', NULL, 'depart antidate avant enregistrement de la levee : refuse');
+SELECT is((SELECT count(*)::int FROM public.trip_events
+   WHERE trip_id = '00000000-0000-4000-9000-000000326601'), 0, 'aucun evenement de depart antidate enregistre');
+-- 8. Un depart posterieur a la saisie de la levee est accepte.
+SELECT lives_ok($$INSERT INTO public.trip_events (trip_id, etat_avant, etat_apres, survenu_le, origine)
+  VALUES ('00000000-0000-4000-9000-000000326601', 'ASSIGNED', 'AT_LOADING', now() + interval '1 minute', 'declare')$$,
   'depart posterieur a la levee : accepte');
+
+-- Une inaptitude tardive conserve son effet historique apres une nouvelle levee.
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000326c01');
+SELECT public.enregistrer_prise_poste_hse(pg_temp.fiche('00000000-0000-4000-9000-000000326d02',
+  jsonb_build_object('decision','inapte','motif_inaptitude','Observation tardive','motif_correction','Nouveau controle','effectue_le',now() - interval '45 minutes')));
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000326c02');
+SELECT public.enregistrer_prise_poste_hse(pg_temp.fiche('00000000-0000-4000-9000-000000326d02',
+  jsonb_build_object('motif_correction','Controle ulterieur','effectue_le',now() - interval '15 minutes')));
+SELECT is(public.hse_aptitude_calculee('00000000-0000-4000-9000-000000326d02',current_date,
+  '00000000-0000-4000-9000-000000326e01',now() - interval '30 minutes'),'inapte',
+  'inaptitude corrective tardive maintenue dans l historique apres la levee');
 
 SELECT * FROM finish();
 ROLLBACK;

@@ -44,7 +44,7 @@ export const DetailFactureNeemba = ({ id }: { id: string }) => {
       .then((r) => setLignes({ ...r, lignes: r.lignes && r.lignes.filter((l) => l.facture_id === id) }));
     lire<RegulF>(supabase.from('regularisations_fournisseur').select('*').eq('facture_id', id).order('date_regularisation'), 'régularisations')
       .then((r) => setReguls({ ...r, lignes: r.lignes && r.lignes.filter((g) => g.facture_id === id) }));
-    supabase.from('vehicles').select('id, registration').then(({ data }) => setEngins((data ?? []) as { id: string; registration: string }[]));
+    supabase.from('engins_contrats_finance').select('id, registration').then(({ data }) => setEngins((data ?? []) as { id: string; registration: string }[]));
   }, [id]);
 
   const f = trouver(facture.lignes, id);

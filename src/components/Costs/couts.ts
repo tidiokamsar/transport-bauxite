@@ -4,7 +4,7 @@
 
 export const VUE_COUTS = 'costs';
 export const MODULE_COUTS = 'Coûts directs';
-export const COLONNES_COUT = '*, cost_categories(name, category_type), vehicles(registration), sites(name)';
+export const COLONNES_COUT = '*, cost_categories(name, category_type), vehicles:engin_du_cout(registration), sites(name)';
 
 export interface Cout {
   id: string; numero: string | null; date: string; description: string; amount: number; devise: string | null; reference: string | null;

@@ -72,7 +72,19 @@ export const DetailVehicule = ({ id }: { id: string }) => {
   const [heure, setHeure] = useState<Date | null>(null);
 
   useEffect(() => {
-    lire<Vehicle>(supabase.from('v_vehicules').select(COLONNES_VEHICULE).eq('id', id), 'engin').then(setVehicule);
+    void lire<Vehicle>(supabase.from('v_vehicules').select(COLONNES_VEHICULE).eq('id', id), 'engin').then(async (r) => {
+      const trouve = trouver(r.lignes, id);
+      if (!trouve) { setVehicule(r); return; }
+      const { data, error } = await supabase.rpc('vehicule_champs_confidentiels', { p_vehicle: id });
+      const confidentiel = Array.isArray(data) ? data[0] : data;
+      setVehicule({
+        ...r,
+        erreur: r.erreur || error?.message || '',
+        lignes: r.lignes?.map((ligne) => ligne.id === id
+          ? { ...ligne, chassis_number: confidentiel?.chassis_number ?? null }
+          : ligne) ?? null,
+      });
+    });
     lire<Synthese & { vehicle_id: string }>(supabase.from('v_fiche_vehicule').select('*').eq('vehicle_id', id), 'synthèse').then((r) => {
       setSynthese({ lignes: r.lignes && r.lignes.filter((s) => s.vehicle_id === id), erreur: r.erreur });
       setHeure(new Date());
