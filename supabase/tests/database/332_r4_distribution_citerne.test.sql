@@ -30,7 +30,7 @@ INSERT INTO public.sites (id, name, type) VALUES
 INSERT INTO public.work_shifts (id, name, display_name, start_time, end_time, shift_order) VALUES
   ('00000000-0000-4000-9000-000000332e01', 'test_r4_dist', 'Shift dist R4', '06:00', '18:00', 332);
 INSERT INTO public.infrastructures_site (id, site_id, code, libelle, type, statut, aire_distribution) VALUES
-  ('00000000-0000-4000-9000-000000332g01', '00000000-0000-4000-9000-000000332a01', 'AIRE-DIST', 'Aire de distribution R4', 'station_carburant', 'en_service', true),
+  ('00000000-0000-4000-9000-000000332901', '00000000-0000-4000-9000-000000332a01', 'AIRE-DIST', 'Aire de distribution R4', 'station_carburant', 'en_service', true),
   ('00000000-0000-4000-9000-000000332g02', '00000000-0000-4000-9000-000000332a01', 'AIRE-HS', 'Aire hors service R4', 'station_carburant', 'hors_service', true);
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status, site_id) VALUES
   ('00000000-0000-4000-9000-000000332b01', 'TEST-D4-B01', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-9000-000000332a01'),
@@ -68,7 +68,7 @@ SELECT throws_ok($$SELECT public.stationner_citerne('00000000-0000-4000-9000-000
   '00000000-0000-4000-9000-000000332g02', now() - interval '1 hour')$$,
   '22023', NULL, 'stationnement dans une aire hors service : refuse');
 SELECT lives_ok($$SELECT public.stationner_citerne('00000000-0000-4000-9000-000000332c01',
-  '00000000-0000-4000-9000-000000332g01', now() - interval '1 hour')$$,
+  '00000000-0000-4000-9000-000000332901', now() - interval '1 hour')$$,
   'citerne stationnee dans l''aire de distribution autorisee');
 
 -- 2. Distribution d'un litre a l'engin sain : acceptee.

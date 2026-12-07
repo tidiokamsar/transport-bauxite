@@ -81,11 +81,11 @@ SELECT ('00000000-0000-4000-9000-' || '000000330f' || lpad(g::text, 2, '0'))::uu
   FROM generate_series(1, 8) g
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id;
 INSERT INTO public.droits_utilisateur (utilisateur, module, niveau)
-SELECT '00000000-0000-4000-9000-000000330f01', m, 'ecriture' FROM unnest(ARRAY['trips','planning','hse']) m
+SELECT '00000000-0000-4000-9000-000000330f01'::uuid, m, 'ecriture' FROM unnest(ARRAY['trips','planning','hse']) m
 UNION ALL
-SELECT '00000000-0000-4000-9000-000000330f02', m, 'ecriture' FROM unnest(ARRAY['hse','trips']) m
+SELECT '00000000-0000-4000-9000-000000330f02'::uuid, m, 'ecriture' FROM unnest(ARRAY['hse','trips']) m
 UNION ALL
-SELECT '00000000-0000-4000-9000-000000330f03', m, 'ecriture' FROM unnest(ARRAY['trips','planning']) m
+SELECT '00000000-0000-4000-9000-000000330f03'::uuid, m, 'ecriture' FROM unnest(ARRAY['trips','planning']) m
 ON CONFLICT (utilisateur, module) DO UPDATE SET niveau = EXCLUDED.niveau;
 -- Objectif du shift A pour la verification 23 (tableau de bord = modules).
 INSERT INTO public.objectifs_production (date_plan, site_id, shift_id, version, tonnes_cible)
