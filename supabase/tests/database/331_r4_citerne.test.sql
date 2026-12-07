@@ -85,7 +85,7 @@ SELECT throws_ok($$SELECT public.receptionner_livraison_cbg(
 
 -- 8-9. Chargement de la citerne avec compteurs coherents.
 SELECT lives_ok($$SELECT public.transferer_carburant('00000000-0000-4000-9000-000000331c01',
-  '00000000-0000-4000-9000-000000331c02', 6000, now(), 'TEST-R4-TR-1', NULL, 100, 700)$$,
+  '00000000-0000-4000-9000-000000331c02', 6000, now(), 'TEST-R4-TR-1', NULL, 100, 6100)$$,
   'chargement de la citerne avec compteurs avant/apres');
 SELECT is((SELECT note FROM public.mouvements_carburant WHERE compteur_avant IS NOT NULL LIMIT 1), NULL,
   'compteurs coherents avec le volume : aucune note d''ecart');
@@ -120,7 +120,7 @@ SELECT pg_temp.se_connecter(NULL);
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$SELECT public.definir_bareme_cuve('00000000-0000-4000-9000-000000331c01',
   '[{"hauteur_cm": 10, "volume_litres": 500}, {"hauteur_cm": 20, "volume_litres": 900}]'::jsonb)$$,
-  '42501', 'Droit d''ecriture carburant requis (bareme de cuve)', 'bareme sans droit fuel : refuse');
+  '42501', 'Droit d''ecriture sur le carburant requis', 'bareme sans droit fuel : refuse');
 RESET ROLE;
 
 SELECT * FROM finish();
