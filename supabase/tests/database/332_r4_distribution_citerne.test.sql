@@ -31,7 +31,7 @@ INSERT INTO public.work_shifts (id, name, display_name, start_time, end_time, sh
   ('00000000-0000-4000-9000-000000332e01', 'test_r4_dist', 'Shift dist R4', '06:00', '18:00', 332);
 INSERT INTO public.infrastructures_site (id, site_id, code, libelle, type, statut, aire_distribution) VALUES
   ('00000000-0000-4000-9000-000000332901', '00000000-0000-4000-9000-000000332a01', 'AIRE-DIST', 'Aire de distribution R4', 'station_carburant', 'en_service', true),
-  ('00000000-0000-4000-9000-000000332902', '00000000-0000-4000-9000-000000332a01', 'AIRE-HS', 'Aire hors service R4', 'station_carburant', 'suspendue', true);
+  ('00000000-0000-4000-9000-000000332902', '00000000-0000-4000-9000-000000332a01', 'AIRE-SUSP', 'Aire suspendue R4', 'station_carburant', 'suspendue', true);
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status, site_id) VALUES
   ('00000000-0000-4000-9000-000000332b01', 'TEST-D4-B01', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-9000-000000332a01'),
   ('00000000-0000-4000-9000-000000332b02', 'TEST-D4-B02', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-9000-000000332a01'),
@@ -39,9 +39,6 @@ INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, veh
 INSERT INTO public.stockages_carburant (id, code, libelle, type, site_id, capacite_litres, vehicle_id) VALUES
   ('00000000-0000-4000-9000-000000332c01', 'TEST-D4-CIT', 'Citerne mobile dist R4', 'citerne_mobile',
    '00000000-0000-4000-9000-000000332a01', 8000, '00000000-0000-4000-9000-000000332b03');
-INSERT INTO public.immobilisations (vehicle_id, debut, cause, imputation, description, statut, declare_par) VALUES
-  ('00000000-0000-4000-9000-000000332b02', now() - interval '2 hours', 'panne', 'loueur',
-   'Immobilisation de test distribution', 'ouverte', '00000000-0000-4000-9000-000000332d01');
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-9000-000000332d01', 'fuel.d4@exemple.invalid'),
   ('00000000-0000-4000-9000-000000332d02', 'hse.d4@exemple.invalid');
@@ -55,6 +52,9 @@ INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
 ON CONFLICT (utilisateur, module) DO UPDATE SET niveau = EXCLUDED.niveau;
 INSERT INTO public.drivers (id, name, license_number, license_category, license_expiry, hire_date, site_id) VALUES
   ('00000000-0000-4000-9000-000000332f01', 'Chauffeur R4 dist', 'TEST-D4-P1', 'C', '2099-01-01', '2020-01-01', '00000000-0000-4000-9000-000000332a01');
+INSERT INTO public.immobilisations (vehicle_id, debut, cause, imputation, description, statut, declare_par) VALUES
+  ('00000000-0000-4000-9000-000000332b02', now() - interval '2 hours', 'panne', 'loueur',
+   'Immobilisation de test distribution', 'ouverte', '00000000-0000-4000-9000-000000332d01');
 
 -- Fiche carburant saisissable du quart (distribution par la citerne).
 INSERT INTO public.fiches_terrain (numero, type, date_fiche, site_id, shift_id, stockage_id, agent, etat, version)
@@ -66,7 +66,7 @@ VALUES ('TEST-D4-FC-1', 'carburant', current_date, '00000000-0000-4000-9000-0000
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000332d01');
 SELECT throws_ok($$SELECT public.stationner_citerne('00000000-0000-4000-9000-000000332c01',
   '00000000-0000-4000-9000-000000332902', now() - interval '1 hour')$$,
-  '22023', NULL, 'stationnement dans une aire hors service : refuse');
+  '22023', NULL, 'stationnement dans une aire suspendue : refuse');
 SELECT lives_ok($$SELECT public.stationner_citerne('00000000-0000-4000-9000-000000332c01',
   '00000000-0000-4000-9000-000000332901', now() - interval '1 hour')$$,
   'citerne stationnee dans l''aire de distribution autorisee');
