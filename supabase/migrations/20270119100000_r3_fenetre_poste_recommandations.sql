@@ -837,7 +837,7 @@ AS $$
       AND t.planned_date >= p_jusqua - greatest(1, least(p_jours, 90))
       AND t.planned_date < p_jusqua
       AND t.etat IN ('DELIVERED', 'ACCEPTED', 'CLOSED', 'DISPUTED')
-\ \ \ \ \ \ AND\ t\.vehicle_id\ IS\ NOT\ NULL
+      AND t.vehicle_id IS NOT NULL
       LEFT JOIN public.v_tonnage_voyages v ON v.trip_id = t.id
   ),
   par_jour AS (
