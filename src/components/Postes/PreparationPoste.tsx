@@ -21,7 +21,9 @@ interface Exception {
   vehicle_id: string | null; driver_id: string | null; attribue_a: string | null;
 }
 
-const LIBELLES_STATUT_POSTE: Record<string, string> = { planifie: 'planifié', ouvert: 'ouvert', cloture: 'clôturé', valide: 'validé' };
+const LIBELLES_STATUT_POSTE: Record<string, string> = { planifie: 'planifié', ouvert: 'ouvert', en_cours: 'démarré', cloture: 'clôturé', valide: 'validé', annule: 'annulé' };
+// Un poste demarre (en_cours) reste exploitable comme un poste ouvert (contre-revue du 2026-12-07).
+const exploitable = (statut: string | null) => statut === 'ouvert' || statut === 'en_cours';
 const LIBELLES_CATEGORIE_EXCEPTION: Record<string, string> = {
   non_retour: 'Camion non revenu', sortie_sans_voyage: 'Sortie sans voyage affecté',
   sortie_sans_autorisation: 'Sortie sans autorisation', anomalie: 'Anomalie', autre: 'Autre',
@@ -44,7 +46,7 @@ const COMPTEURS: [string, string, string][] = [
 ];
 
 export const PreparationPoste = () => {
-  const [droits, setDroits] = useState<{ lire: boolean; ecrire: boolean } | null>(null);
+  const [droits, setDroits] = useState<{ lire: boolean; ecrire: boolean; ouvrir: boolean } | null>(null);
   const peutLire = droits?.lire ?? false;
   const peutEcrire = (droits?.lire && droits?.ecrire) ?? false;
   const [erreur, setErreur] = useState('');
@@ -72,12 +74,13 @@ export const PreparationPoste = () => {
     ]);
     if (t.error || p.error) setErreur((t.error ?? p.error)?.message ?? '');
     const tEcriture = t.data === true && p.data === true;
-    if (tEcriture) { setDroits({ lire: true, ecrire: true }); return; }
+    if (tEcriture) { setDroits({ lire: true, ecrire: true, ouvrir: true }); return; }
     const [vpl, wpl] = await Promise.all([
       supabase.rpc('has_module_view', { p_module: 'planning' }),
       supabase.rpc('has_module_write', { p_module: 'planning' }),
     ]);
-    setDroits({ lire: vpl.data === true || t.data === true, ecrire: wpl.data === true });
+    // ouvrir_poste exige l'ecriture trips (le droit planning ne suffit pas).
+    setDroits({ lire: vpl.data === true || t.data === true, ecrire: wpl.data === true, ouvrir: false });
   }, []);
 
   const charger = useCallback(async () => {
@@ -131,7 +134,7 @@ export const PreparationPoste = () => {
     const { error } = await supabase.rpc('pointer_base_vie', {
       p_vehicle: saisie.vehicle_id, p_type: type,
       p_survenu_le: new Date(saisie.survenu_le).toISOString(),
-      p_poste_id: posteOuvert === 'ouvert' ? (compteurs?.poste_id as string ?? null) : null,
+      p_poste_id: exploitable(posteOuvert) ? (compteurs?.poste_id as string ?? null) : null,
       p_note: saisie.note.trim() || null,
     });
     setBusy(false);
@@ -190,7 +193,7 @@ export const PreparationPoste = () => {
         {quarts.map((q) => <option key={q.id} value={q.id}>{q.libelle}</option>)}</select></label>
       <label>Site <select value={site} onChange={(e) => setSite(e.target.value)} className="ml-1 rounded border border-bordure-forte px-2 py-1">
         {sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select></label>
-      {posteOuvert && <Puce teinte={posteOuvert === 'ouvert' ? 'vert' : posteOuvert === 'planifie' ? 'bleu' : 'gris'}>Poste {LIBELLES_STATUT_POSTE[posteOuvert] ?? posteOuvert}</Puce>}
+      {posteOuvert && <Puce teinte={exploitable(posteOuvert) ? 'vert' : posteOuvert === 'planifie' ? 'bleu' : 'gris'}>Poste {LIBELLES_STATUT_POSTE[posteOuvert] ?? posteOuvert}</Puce>}
     </div>
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
@@ -206,7 +209,7 @@ export const PreparationPoste = () => {
         </div>}
       {compteurs && calculeLe && <p className="pt-2 text-xs text-texte-3">Source : serveur (preparer_poste), jour {jour}, quart et site choisis ; calculé à {quand(calculeLe)}. « — » = sans données.</p>}
       <div className="flex flex-wrap gap-2 pt-2">
-        {peutEcrire && (posteOuvert === null || posteOuvert === 'planifie') && <button onClick={ouvrir} disabled={busy} className="rounded-lg bg-action px-3 py-2 text-sm font-bold text-white">Ouvrir le poste (chef de poste)</button>}
+        {peutEcrire && droits?.ouvrir && (posteOuvert === null || posteOuvert === 'planifie') && <button onClick={ouvrir} disabled={busy} className="rounded-lg bg-action px-3 py-2 text-sm font-bold text-white">Ouvrir le poste (chef de poste)</button>}
         {(Number(compteurs?.ecarts_horloge ?? 0) > 0) && <Puce teinte="orange">{compteurs?.ecarts_horloge} écart(s) d'horloge signalé(s) sur le poste</Puce>}
       </div>
     </Panneau>

@@ -10,12 +10,16 @@ export interface LigneManque {
   devise: string | null; motif: MotifManque; motif_decision: string | null;
   net_cbg_tonnes: number | null; tonnes_admissibles: number | null; tonnes_non_admises: number | null;
   prix_tonne: number | null; potentiel: number | null; revenu_admis: number | null; manque_a_gagner: number | null;
+  /** false : le prix existe peut-etre mais vos droits ne couvrent pas le dossier contractuel (module contrats). */
+  tarif_lisible: boolean;
 }
 
 export interface LigneRevenu {
   site_id: string | null; jour: string; shift_id: string | null; devise: string | null;
   voyages: number; voyages_admis: number; tonnes_admissibles: number | null;
   revenu_admis: number | null; voyages_admis_sans_tarif: number;
+  /** Voyages admis dont le prix n'est pas lisible avec vos droits (distinct de « sans tarif »). */
+  voyages_admis_tarif_non_lisible: number; tarif_lisible: boolean;
 }
 
 export const LIBELLES_MOTIF_MANQUE: Record<MotifManque, { texte: string; detail: string; perte: boolean }> = {
@@ -29,20 +33,20 @@ const ajouter = (a: number | null, b: number | null) => (b === null || b === und
 
 export interface TotalDevise {
   devise: string;
-  voyages: number; voyagesAdmis: number; sansTarif: number;
+  voyages: number; voyagesAdmis: number; sansTarif: number; tarifNonLisible: number;
   tonnesAdmissibles: number | null; revenuAdmis: number | null;
-  manque: Record<MotifManque, { voyages: number; tonnes: number | null; montant: number | null; sansTarif: number }>;
+  manque: Record<MotifManque, { voyages: number; tonnes: number | null; montant: number | null; sansTarif: number; tarifNonLisible: number }>;
 }
 
 const DEVISE_INCONNUE = '(devise inconnue)';
 
 const totalVide = (devise: string): TotalDevise => ({
-  devise, voyages: 0, voyagesAdmis: 0, sansTarif: 0, tonnesAdmissibles: null, revenuAdmis: null,
+  devise, voyages: 0, voyagesAdmis: 0, sansTarif: 0, tarifNonLisible: 0, tonnesAdmissibles: null, revenuAdmis: null,
   manque: {
-    exclu: { voyages: 0, tonnes: null, montant: null, sansTarif: 0 },
-    ecart_tonnage: { voyages: 0, tonnes: null, montant: null, sansTarif: 0 },
-    en_examen: { voyages: 0, tonnes: null, montant: null, sansTarif: 0 },
-    non_rapproche: { voyages: 0, tonnes: null, montant: null, sansTarif: 0 },
+    exclu: { voyages: 0, tonnes: null, montant: null, sansTarif: 0, tarifNonLisible: 0 },
+    ecart_tonnage: { voyages: 0, tonnes: null, montant: null, sansTarif: 0, tarifNonLisible: 0 },
+    en_examen: { voyages: 0, tonnes: null, montant: null, sansTarif: 0, tarifNonLisible: 0 },
+    non_rapproche: { voyages: 0, tonnes: null, montant: null, sansTarif: 0, tarifNonLisible: 0 },
   },
 });
 
@@ -59,6 +63,7 @@ export const totauxParDevise = (revenus: LigneRevenu[], manques: LigneManque[]):
     t.voyages += Number(r.voyages);
     t.voyagesAdmis += Number(r.voyages_admis);
     t.sansTarif += Number(r.voyages_admis_sans_tarif);
+    t.tarifNonLisible += Number(r.voyages_admis_tarif_non_lisible ?? 0);
     t.tonnesAdmissibles = ajouter(t.tonnesAdmissibles, r.tonnes_admissibles);
     t.revenuAdmis = ajouter(t.revenuAdmis, r.revenu_admis);
   }
@@ -67,7 +72,8 @@ export const totauxParDevise = (revenus: LigneRevenu[], manques: LigneManque[]):
     c.voyages += 1;
     c.tonnes = ajouter(c.tonnes, m.tonnes_non_admises);
     c.montant = ajouter(c.montant, m.manque_a_gagner);
-    if (m.prix_tonne === null) c.sansTarif += 1;
+    if (m.prix_tonne === null && m.tarif_lisible === false) c.tarifNonLisible += 1;
+    else if (m.prix_tonne === null) c.sansTarif += 1;
   }
   return [...parDevise.values()].sort((a, b) => a.devise.localeCompare(b.devise));
 };

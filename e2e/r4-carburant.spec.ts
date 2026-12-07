@@ -85,12 +85,12 @@ test.describe('R4 carburant (D-280)', () => {
     await simulerApi(page, {
       profiles: PROFIL, sites: [{ id: SITE_MINE, name: 'Mine de Sangaredi' }],
       v_revenu_admis: [{ site_id: SITE_MINE, jour: '2026-12-01', shift_id: null, devise: 'USD', voyages: 3, voyages_admis: 2,
-        tonnes_admissibles: 80, revenu_admis: 800, voyages_admis_sans_tarif: 1 }],
+        tonnes_admissibles: 80, revenu_admis: 800, voyages_admis_sans_tarif: 1, voyages_admis_tarif_non_lisible: 0, tarif_lisible: true }],
       v_manque_a_gagner: [
         { trip_id: 't1', reference: 'V-001', jour: '2026-12-01', site_id: SITE_MINE, shift_id: null, devise: 'USD', motif: 'ecart_tonnage', motif_decision: null,
-          net_cbg_tonnes: 42, tonnes_admissibles: 40, tonnes_non_admises: 2, prix_tonne: 10, potentiel: 420, revenu_admis: 400, manque_a_gagner: 20 },
+          net_cbg_tonnes: 42, tonnes_admissibles: 40, tonnes_non_admises: 2, prix_tonne: 10, potentiel: 420, revenu_admis: 400, manque_a_gagner: 20, tarif_lisible: true },
         { trip_id: 't2', reference: 'V-002', jour: '2026-12-01', site_id: SITE_MINE, shift_id: null, devise: 'USD', motif: 'non_rapproche', motif_decision: null,
-          net_cbg_tonnes: 41, tonnes_admissibles: 0, tonnes_non_admises: 41, prix_tonne: null, potentiel: null, revenu_admis: null, manque_a_gagner: null },
+          net_cbg_tonnes: 41, tonnes_admissibles: 0, tonnes_non_admises: 41, prix_tonne: null, potentiel: null, revenu_admis: null, manque_a_gagner: null, tarif_lisible: true },
       ],
     });
     await autoriser(page);
@@ -104,5 +104,24 @@ test.describe('R4 carburant (D-280)', () => {
     // Sans tarif : jamais de montant invente.
     await expect(page.getByRole('row', { name: /V-002/ })).toContainText('sans tarif');
     await expect(page.getByRole('row', { name: /V-002/ })).toContainText('—');
+  });
+
+  test("tarif non lisible (droits sans le module contrats) : jamais affiche comme « sans tarif »", async ({ page }) => {
+    await simulerApi(page, {
+      profiles: PROFIL, sites: [{ id: SITE_MINE, name: 'Mine de Sangaredi' }],
+      v_revenu_admis: [{ site_id: SITE_MINE, jour: '2026-12-01', shift_id: null, devise: null, voyages: 2, voyages_admis: 2,
+        tonnes_admissibles: 80, revenu_admis: null, voyages_admis_sans_tarif: 0, voyages_admis_tarif_non_lisible: 2, tarif_lisible: false }],
+      v_manque_a_gagner: [
+        { trip_id: 't3', reference: 'V-003', jour: '2026-12-01', site_id: SITE_MINE, shift_id: null, devise: null, motif: 'ecart_tonnage', motif_decision: null,
+          net_cbg_tonnes: 42, tonnes_admissibles: 40, tonnes_non_admises: 2, prix_tonne: null, potentiel: null, revenu_admis: null, manque_a_gagner: null, tarif_lisible: false },
+      ],
+    });
+    await autoriser(page);
+    await page.setViewportSize({ width: 1600, height: 1200 });
+    await page.goto('/finance/manque-a-gagner');
+    await expect(page.getByText('2 admis, tarif non lisible')).toBeVisible();
+    await expect(page.getByText(/admis sans tarif/)).toHaveCount(0);
+    await expect(page.getByRole('row', { name: /V-003/ })).toContainText('non lisible');
+    await expect(page.getByRole('row', { name: /V-003/ })).not.toContainText('sans tarif');
   });
 });

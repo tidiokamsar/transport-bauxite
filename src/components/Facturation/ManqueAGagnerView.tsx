@@ -75,12 +75,13 @@ export const ManqueAGagnerView = () => {
             <tbody className="divide-y divide-bordure">
               <tr><th className="py-1 pr-3 text-left font-semibold">Revenu admis</th><td className="py-1 text-right">{montant(t.revenuAdmis, t.devise)}</td>
                 <td className="py-1 pl-3 text-xs text-texte-3">{t.voyagesAdmis} voyage(s) admis sur {t.voyages} ; {tonnes(t.tonnesAdmissibles)}
-                  {t.sansTarif > 0 && <> ; <Puce teinte="orange">{t.sansTarif} admis sans tarif</Puce> (non valorisés : tarif à saisir dans le dossier contractuel)</>}</td></tr>
+                  {t.sansTarif > 0 && <> ; <Puce teinte="orange">{t.sansTarif} admis sans tarif</Puce> (non valorisés : tarif à saisir dans le dossier contractuel)</>}
+                  {t.tarifNonLisible > 0 && <> ; <Puce teinte="gris">{t.tarifNonLisible} admis, tarif non lisible</Puce> (vos droits ne couvrent pas le dossier contractuel : montants non affichés)</>}</td></tr>
               {MOTIFS.map((k) => {
                 const c = t.manque[k];
                 return <tr key={k}><th className="py-1 pr-3 text-left font-normal">{LIBELLES_MOTIF_MANQUE[k].texte}{!LIBELLES_MOTIF_MANQUE[k].perte && ' (potentiel)'}</th>
                   <td className="py-1 text-right">{c.voyages === 0 ? '—' : montant(c.montant, t.devise)}</td>
-                  <td className="py-1 pl-3 text-xs text-texte-3">{c.voyages} voyage(s), {tonnes(c.tonnes)}{c.sansTarif > 0 && `, dont ${c.sansTarif} sans tarif`} · {LIBELLES_MOTIF_MANQUE[k].detail}</td></tr>;
+                  <td className="py-1 pl-3 text-xs text-texte-3">{c.voyages} voyage(s), {tonnes(c.tonnes)}{c.sansTarif > 0 && `, dont ${c.sansTarif} sans tarif`}{c.tarifNonLisible > 0 && `, dont ${c.tarifNonLisible} au tarif non lisible`} · {LIBELLES_MOTIF_MANQUE[k].detail}</td></tr>;
               })}
             </tbody>
           </table>
@@ -102,7 +103,7 @@ export const ManqueAGagnerView = () => {
             <td className="pr-2"><a className="font-mono text-action underline" href={routeDetail('trips', l.trip_id)}><TrendingDown className="mr-1 inline h-3 w-3" />{l.reference ?? 'voyage'}</a></td>
             <td className="pr-2">{LIBELLES_MOTIF_MANQUE[l.motif].texte}{l.motif_decision && <span className="block text-xs text-texte-3">{l.motif_decision}</span>}</td>
             <td className="pr-2 text-right">{tonnes(l.net_cbg_tonnes)}</td><td className="pr-2 text-right">{tonnes(l.tonnes_admissibles)}</td>
-            <td className="pr-2 text-right">{l.prix_tonne === null ? 'sans tarif' : montant(l.prix_tonne, l.devise ?? '(devise inconnue)')}</td>
+            <td className="pr-2 text-right">{l.prix_tonne === null ? (l.tarif_lisible === false ? 'non lisible' : 'sans tarif') : montant(l.prix_tonne, l.devise ?? '(devise inconnue)')}</td>
             <td className="text-right">{montant(l.manque_a_gagner, l.devise ?? '(devise inconnue)')}</td>
           </tr>)}</tbody>
         </table></div>}

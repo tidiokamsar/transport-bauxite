@@ -170,7 +170,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
     UNION ALL
     SELECT 'tare_validee', 'Tare de reference validee',
            (SELECT EXISTS (SELECT 1 FROM contexte x
-                             WHERE EXISTS (SELECT 1 FROM public.tare_applicable(x.vehicule_id, x.planned_date)))),
+                             WHERE EXISTS (SELECT 1 FROM public.tare_applicable(x.vehicule_id, x.planned_date) ta
+                                            WHERE ta.id IS NOT NULL))),
            true, 'Une tare validee applicable doit exister avant affectation (D-095)', 'tare_references'
     UNION ALL
     SELECT 'capacite_renseignee', 'Capacite renseignee',

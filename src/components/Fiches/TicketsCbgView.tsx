@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Camera, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { lireImmatriculations } from '../../lib/immatriculations';
 import { useAuth } from '../../contexts/AuthContext';
 import { PeseeRelevesCbg } from './PeseeRelevesCbg';
 import { PeseeFichesKogon } from './PeseeFichesKogon';
@@ -54,14 +55,14 @@ export const TicketsCbgView = () => {
   const charger = useCallback(async () => {
     const [si, v, t] = await Promise.all([
       supabase.from('sites').select('id, name').order('name'),
-      supabase.from('vehicles').select('id, registration'),
+      lireImmatriculations(),
       supabase.from('trips').select('id, reference, planned_date, departure_site_id, arrival_site_id, vehicle_id, etat')
         .order('planned_date', { ascending: false }).limit(500),
     ]);
-    setErreur(si.error?.message ?? v.error?.message ?? t.error?.message ?? '');
+    setErreur(si.error?.message ?? (v.erreur || t.error?.message) ?? '');
     setCtx({
       sites: (si.data ?? []).map((x) => ({ id: x.id as string, libelle: x.name as string })),
-      engins: new Map((v.data ?? []).map((x) => [x.id as string, x.registration as string])),
+      engins: new Map(v.engins.map((x) => [x.id, x.registration])),
       voyages: (t.data ?? []) as VoyageRef[],
       peutEcrire: hasPermission('trips', 'create') || hasPermission('trips', 'edit'),
       peutValider: hasPermission('invoices', 'create') || hasPermission('invoices', 'edit'),

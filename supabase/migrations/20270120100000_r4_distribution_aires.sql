@@ -93,6 +93,12 @@ BEGIN
               AND (x.depuis >= p_depuis OR x.jusqu_a > p_depuis)) THEN
     RAISE EXCEPTION 'Stationnement anterieur a la derniere position connue de la citerne : saisir l''heure reelle' USING ERRCODE = '22023';
   END IF;
+  -- Contre-revue du 2026-12-07 : la position en cours ne se ferme pas avant
+  -- une distribution deja saisie dans son aire (garde de retirer_citerne_aire).
+  IF o.id IS NOT NULL AND EXISTS (SELECT 1 FROM public.fiches_carburant_lignes l
+              WHERE l.stockage_id = s.id AND l.aire_id = o.aire_id AND l.distribue_le >= p_depuis) THEN
+    RAISE EXCEPTION 'Stationnement anterieur a une distribution deja saisie dans l''aire precedente : saisir l''heure reelle' USING ERRCODE = '22023';
+  END IF;
   UPDATE public.positions_citerne SET jusqu_a = p_depuis WHERE stockage_id = s.id AND jusqu_a IS NULL;
   INSERT INTO public.positions_citerne (stockage_id, aire_id, depuis, note, saisi_par)
   VALUES (s.id, p_aire_id, p_depuis, nullif(btrim(coalesce(p_note, '')), ''), auth.uid())
@@ -416,10 +422,14 @@ BEGIN
      WHERE x.vehicle_id = NEW.vehicle_id AND x.annulee_le IS NULL
        AND x.debut <= NEW.distribue_le AND x.fin >= NEW.distribue_le
        AND x.accordee_par IS DISTINCT FROM v_saisisseur
+       -- Contre-revue du 2026-12-07 : ni l'auteur de l'ecriture en cours, ni
+       -- celui d'une correction (jamais d'auto-derogation par correction).
+       AND x.accordee_par IS DISTINCT FROM auth.uid()
+       AND (TG_OP = 'INSERT' OR x.accordee_par IS DISTINCT FROM NEW.modifie_par)
        AND (NEW.derogation_hse_par IS NULL OR x.accordee_par = NEW.derogation_hse_par)
      ORDER BY x.accordee_le DESC LIMIT 1;
     IF NOT FOUND THEN
-      RAISE EXCEPTION 'Distribution refusee : camion charge ou bloque HSE ; derogation HSE requise (accordee par un compte habilite hse autre que le saisisseur, pour cet engin et cette heure)' USING ERRCODE = '22023';
+      RAISE EXCEPTION 'Distribution refusee : camion charge ou bloque HSE ; derogation HSE requise (accordee par un compte habilite hse autre que le saisisseur ou l''auteur de la correction, pour cet engin et cette heure)' USING ERRCODE = '22023';
     END IF;
     NEW.derogation_id := d.id;
     NEW.derogation_hse_par := d.accordee_par;
@@ -537,7 +547,11 @@ DROP VIEW IF EXISTS public.v_revenu_voyages;
 CREATE VIEW public.v_revenu_voyages WITH (security_invoker = true) AS
 SELECT b.trip_id, b.reference, b.jour, b.site_id, b.shift_id, b.vehicle_id, b.net_cbg_tonnes,
        b.statut_ligne, b.motif_decision, b.tonnes_admissibles, b.contrat_id, c.devise,
-       public.tarif_tonne_applicable(b.contrat_id, b.vehicle_id, b.jour) AS prix_tonne
+       public.tarif_tonne_applicable(b.contrat_id, b.vehicle_id, b.jour) AS prix_tonne,
+       -- Contre-revue du 2026-12-07 : vue en security_invoker, le contrat et
+       -- ses tarifs ne se lisent qu'avec le module contrats ; sans ce droit le
+       -- prix est « non lisible », jamais « sans tarif ».
+       (public.has_module_view('contracts') OR public.is_admin()) AS tarif_lisible
 FROM (
   SELECT t.id AS trip_id, t.reference, t.planned_date AS jour, t.departure_site_id AS site_id, t.shift_id,
          t.vehicle_id, tk.net AS net_cbg_tonnes, rl.statut AS statut_ligne, rl.motif_decision,
@@ -566,11 +580,13 @@ SELECT site_id, jour, shift_id, devise,
        count(*) FILTER (WHERE tonnes_admissibles IS NOT NULL) AS voyages_admis,
        sum(tonnes_admissibles) AS tonnes_admissibles,
        round(sum(tonnes_admissibles * prix_tonne), 2) AS revenu_admis,
-       count(*) FILTER (WHERE tonnes_admissibles IS NOT NULL AND prix_tonne IS NULL) AS voyages_admis_sans_tarif
+       count(*) FILTER (WHERE tonnes_admissibles IS NOT NULL AND prix_tonne IS NULL AND tarif_lisible) AS voyages_admis_sans_tarif,
+       count(*) FILTER (WHERE tonnes_admissibles IS NOT NULL AND NOT tarif_lisible) AS voyages_admis_tarif_non_lisible,
+       bool_and(tarif_lisible) AS tarif_lisible
 FROM public.v_revenu_voyages
 GROUP BY site_id, jour, shift_id, devise;
 COMMENT ON VIEW public.v_revenu_admis IS
-  'D-280 (R4, revue) : revenu admis par site/jour/shift et devise du contrat client = somme (tonnage admissible x prix a la tonne applicable a la date du voyage) ; les voyages admis sans tarif determinable sont comptes a part, jamais valorises.';
+  'D-280 (R4, revue) : revenu admis par site/jour/shift et devise du contrat client = somme (tonnage admissible x prix a la tonne applicable a la date du voyage) ; les voyages admis sans tarif determinable sont comptes a part, jamais valorises ; sans lecture du module contrats, ils sont comptes « tarif non lisible », distincts de « sans tarif ».';
 
 CREATE VIEW public.v_manque_a_gagner WITH (security_invoker = true) AS
 SELECT trip_id, reference, jour, site_id, shift_id, devise,
@@ -585,7 +601,8 @@ SELECT trip_id, reference, jour, site_id, shift_id, devise,
        prix_tonne,
        round(net_cbg_tonnes * prix_tonne, 2) AS potentiel,
        round(coalesce(tonnes_admissibles, 0) * prix_tonne, 2) AS revenu_admis,
-       round((net_cbg_tonnes - coalesce(tonnes_admissibles, 0)) * prix_tonne, 2) AS manque_a_gagner
+       round((net_cbg_tonnes - coalesce(tonnes_admissibles, 0)) * prix_tonne, 2) AS manque_a_gagner,
+       tarif_lisible
 FROM public.v_revenu_voyages
 WHERE net_cbg_tonnes IS NOT NULL AND coalesce(tonnes_admissibles, 0) < net_cbg_tonnes;
 COMMENT ON VIEW public.v_manque_a_gagner IS

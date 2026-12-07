@@ -32,7 +32,7 @@ BEGIN
 END;
 $$;
 
-SELECT plan(40);
+SELECT plan(45);
 
 SELECT pg_temp.se_connecter(NULL);
 UPDATE public.settings SET value = jsonb_set(value, '{value}', '"false"') WHERE key = 'controle_depart_exige';
@@ -64,12 +64,14 @@ INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-9000-000000332d01', 'fuel.d4@exemple.invalid'),
   ('00000000-0000-4000-9000-000000332d02', 'hse.d4@exemple.invalid'),
   ('00000000-0000-4000-9000-000000332d03', 'fuelhse.d4@exemple.invalid'),
-  ('00000000-0000-4000-9000-000000332d04', 'dispatch.d4@exemple.invalid');
+  ('00000000-0000-4000-9000-000000332d04', 'dispatch.d4@exemple.invalid'),
+  ('00000000-0000-4000-9000-000000332d05', 'comptable.d4@exemple.invalid');
 INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
   ('00000000-0000-4000-9000-000000332d01', 'logistician', 'Pompiste R4 (test)', 'active', '00000000-0000-4000-9000-000000332a01'),
   ('00000000-0000-4000-9000-000000332d02', 'operations_manager', 'Agent HSE R4 (test)', 'active', '00000000-0000-4000-9000-000000332a01'),
   ('00000000-0000-4000-9000-000000332d03', 'operations_manager', 'Pompiste et HSE R4 (test)', 'active', '00000000-0000-4000-9000-000000332a01'),
-  ('00000000-0000-4000-9000-000000332d04', 'operations_manager', 'Dispatcher R4 (test)', 'active', '00000000-0000-4000-9000-000000332a01')
+  ('00000000-0000-4000-9000-000000332d04', 'operations_manager', 'Dispatcher R4 (test)', 'active', '00000000-0000-4000-9000-000000332a01'),
+  ('00000000-0000-4000-9000-000000332d05', 'accountant', 'Comptable R4 (test)', 'active', '00000000-0000-4000-9000-000000332a01')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id;
 INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
   ('00000000-0000-4000-9000-000000332d01', 'fuel', 'ecriture'),
@@ -77,7 +79,10 @@ INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
   ('00000000-0000-4000-9000-000000332d02', 'hse', 'ecriture'),
   ('00000000-0000-4000-9000-000000332d03', 'fuel', 'ecriture'),
   ('00000000-0000-4000-9000-000000332d03', 'hse', 'ecriture'),
-  ('00000000-0000-4000-9000-000000332d04', 'trips', 'ecriture')
+  ('00000000-0000-4000-9000-000000332d04', 'trips', 'ecriture'),
+  ('00000000-0000-4000-9000-000000332d05', 'trips', 'lecture'),
+  ('00000000-0000-4000-9000-000000332d05', 'invoices', 'lecture'),
+  ('00000000-0000-4000-9000-000000332d05', 'contracts', 'aucun')
 ON CONFLICT (utilisateur, module) DO UPDATE SET niveau = EXCLUDED.niveau;
 INSERT INTO public.immobilisations (vehicle_id, debut, cause, imputation, description, statut, declare_par) VALUES
   ('00000000-0000-4000-9000-000000332b02', now() - interval '2 hours', 'panne', 'loueur',
@@ -156,7 +161,7 @@ SELECT is((SELECT coalesce(l.derogation_hse_par::text, 'sans derogation') FROM p
 -- 4. Camion charge sans derogation : refuse ; le pompiste (sans droit hse)
 --    n'accorde pas ; la simple mention d'un agent HSE ne suffit pas.
 SELECT throws_ok($$SELECT pg_temp.ligne(3, '00000000-0000-4000-9000-000000332b04', 10, 80)$$,
-  '22023', 'Distribution refusee : camion charge ou bloque HSE ; derogation HSE requise (accordee par un compte habilite hse autre que le saisisseur, pour cet engin et cette heure)',
+  '22023', 'Distribution refusee : camion charge ou bloque HSE ; derogation HSE requise (accordee par un compte habilite hse autre que le saisisseur ou l''auteur de la correction, pour cet engin et cette heure)',
   'camion charge sans derogation : refuse');
 SELECT throws_ok($$SELECT public.accorder_derogation_distribution_hse('00000000-0000-4000-9000-000000332b04',
   'Le pompiste ne decide pas de la HSE')$$,
@@ -207,6 +212,32 @@ SELECT lives_ok($$SELECT public.accorder_derogation_distribution_hse('00000000-0
   'derogation accordee par le compte pompiste et HSE');
 SELECT throws_ok($$SELECT pg_temp.ligne(5, '00000000-0000-4000-9000-000000332b06', 10, 60)$$,
   '22023', NULL, 'auto-derogation : le saisisseur auteur de la derogation est refuse');
+
+-- 7 bis. Contre-revue du 2026-12-07 (constat 4) : l'auteur de la derogation ne
+--     reporte pas, par correction, la ligne d'un autre saisisseur sur le camion
+--     beneficiaire ; un tiers le peut (temoin), puis remet la ligne en etat.
+SELECT throws_ok($$UPDATE public.fiches_carburant_lignes SET vehicle_id = '00000000-0000-4000-9000-000000332b06',
+    modifie_par = '00000000-0000-4000-9000-000000332d03'
+  WHERE fiche_id = (SELECT id FROM public.fiches_terrain WHERE numero = 'TEST-D4-FC-1') AND rang = 1$$,
+  '22023', 'Distribution refusee : camion charge ou bloque HSE ; derogation HSE requise (accordee par un compte habilite hse autre que le saisisseur ou l''auteur de la correction, pour cet engin et cette heure)',
+  'auto-derogation par correction d''une ligne d''un autre saisisseur : refusee');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000332d04');
+SELECT lives_ok($$UPDATE public.fiches_carburant_lignes SET vehicle_id = '00000000-0000-4000-9000-000000332b06',
+    modifie_par = '00000000-0000-4000-9000-000000332d04'
+  WHERE fiche_id = (SELECT id FROM public.fiches_terrain WHERE numero = 'TEST-D4-FC-1') AND rang = 1$$,
+  'temoin : la meme correction par un tiers est couverte par la derogation');
+SELECT lives_ok($$UPDATE public.fiches_carburant_lignes SET vehicle_id = '00000000-0000-4000-9000-000000332b01',
+    modifie_par = '00000000-0000-4000-9000-000000332d04'
+  WHERE fiche_id = (SELECT id FROM public.fiches_terrain WHERE numero = 'TEST-D4-FC-1') AND rang = 1$$,
+  'temoin remis en etat (camion a l''arret, sans derogation)');
+
+-- 7 ter. Contre-revue (constat 9) : la position en cours ne se ferme pas avant
+--     une distribution deja saisie dans son aire.
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000332d01');
+SELECT throws_ok($$SELECT public.stationner_citerne('00000000-0000-4000-9000-000000332c01',
+  '00000000-0000-4000-9000-000000332903', now() - interval '15 minutes')$$,
+  '22023', 'Stationnement anterieur a une distribution deja saisie dans l''aire precedente : saisir l''heure reelle',
+  'stationnement antidate avant une distribution deja saisie dans l''aire en cours : refuse');
 
 -- 8. Derogation annulee : plus aucun effet.
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000332d02');
@@ -323,6 +354,15 @@ INSERT INTO public.contrat_versions (id, contrat_id, numero, intitule, date_effe
   ('00000000-0000-4000-9000-0000003320e3', '00000000-0000-4000-9000-0000003320c3', 0, 'Initial', '2001-01-01');
 SELECT is((SELECT coalesce(manque_a_gagner::text, 'sans tarif') FROM public.v_manque_a_gagner WHERE reference = 'TEST-R4-V4'),
   'sans tarif', 'voyage non rapproche avec deux contrats clients possibles : aucun tarif choisi arbitrairement');
+-- Contre-revue (constat 6) : sans lecture du module contrats, le prix est
+-- « non lisible », jamais compte « sans tarif ».
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000332d05');
+SET LOCAL ROLE authenticated;
+SELECT is((SELECT tarif_lisible::text || ' ' || voyages_admis || ' ' || voyages_admis_sans_tarif || ' '
+                  || voyages_admis_tarif_non_lisible || ' ' || coalesce(revenu_admis::text, 'vide')
+             FROM public.v_revenu_admis WHERE site_id = '00000000-0000-4000-9000-000000332a01' AND jour = '2001-03-05'),
+  'false 2 0 2 vide', 'comptable sans le module contrats : 2 voyages admis au tarif non lisible, aucun « sans tarif », aucun montant');
+RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;

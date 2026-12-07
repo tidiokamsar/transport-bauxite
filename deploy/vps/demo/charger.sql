@@ -239,7 +239,10 @@ SELECT pg_temp.garder('v5', public.creer_voyage(current_date, pg_temp.demo_id(1,
 SELECT public.decider_affectation(pg_temp.v('v5'), 'modifiee', pg_temp.demo_id(3, 4), pg_temp.demo_id(4, 1), pg_temp.demo_id(3, 5),
          jsonb_build_object('camion', pg_temp.demo_id(3, 3), 'chauffeur', pg_temp.demo_id(4, 1),
                             'motif_recommandation', 'camion le plus proche du front de taille (exemple)'),
-         'DEMO-T03 immobilise (freins) : DEMO-T04 retenu');
+         'DEMO-T03 immobilise (freins) : DEMO-T04 retenu',
+         -- D-095 applique depuis R3 (contre-revue du 2026-12-07) : sans tare
+         -- de reference validee, l'affectation exige une derogation motivee.
+         'Tare de reference de DEMO-T04 non encore pesee (exemple)');
 
 -- 3.4 Fiches de rotations (une par camion et par jour, D-028), remises a
 --     l'agent, saisies au retour : pesee de depart au pont-bascule de la

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, Download, FileText, Plus, Printer, Search } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { lireImmatriculations } from '../../lib/immatriculations';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
 import { Panneau, Provenance, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
@@ -75,6 +76,8 @@ const RegistreVoyages = () => {
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
   const [vehicules, setVehicules] = useState<Vehicule[]>([]);
+  // Immatriculations lisibles sans le droit Flotte (annuaire D-281) : affichage seulement.
+  const [immatriculations, setImmatriculations] = useState<Map<string, string>>(new Map());
   const [chauffeurs, setChauffeurs] = useState<Chauffeur[]>([]);
   const [shifts, setShifts] = useState<Shift[]>([]);
   // Creation de voyage en page dediee (lot T4) : /operations/voyages/nouveau.
@@ -93,8 +96,10 @@ const RegistreVoyages = () => {
       supabase.from('vehicles').select('id, registration, vehicle_type, status').order('registration'),
       supabase.from('drivers').select('id, name, status').order('name'),
       supabase.from('work_shifts').select('id, display_name').eq('is_active', true).order('shift_order'),
-    ]).then(([v, c, s]) => {
+      lireImmatriculations(),
+    ]).then(([v, c, s, im]) => {
       setVehicules((v.data ?? []) as Vehicule[]);
+      setImmatriculations(new Map(im.engins.map((x) => [x.id, x.registration])));
       setChauffeurs((c.data ?? []) as Chauffeur[]);
       setShifts((s.data ?? []) as Shift[]);
     });
@@ -134,11 +139,11 @@ const RegistreVoyages = () => {
   }, [charger]);
 
   const noms = useMemo(() => ({
-    vehicule: new Map(vehicules.map((v) => [v.id, v.registration])),
+    vehicule: new Map([...immatriculations, ...vehicules.map((v): [string, string] => [v.id, v.registration])]),
     chauffeur: new Map(chauffeurs.map((c) => [c.id, c.name])),
     site: new Map(sites.map((s) => [s.id, s.name])),
     shift: new Map(shifts.map((s) => [s.id, s.display_name])),
-  }), [vehicules, chauffeurs, sites, shifts]);
+  }), [vehicules, immatriculations, chauffeurs, sites, shifts]);
   const nom = (carte: Map<string, string>, id: string | null) => (id ? carte.get(id) ?? '—' : '—');
 
   const parPhase = useMemo(() => {

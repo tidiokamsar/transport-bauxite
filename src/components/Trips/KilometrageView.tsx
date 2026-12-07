@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Gauge, PenLine, Plus, Printer, RefreshCw, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { lireImmatriculations } from '../../lib/immatriculations';
 import { saisirHorsLigne } from '../../lib/offline';
 import { useAuth } from '../../contexts/AuthContext';
 import { exportToCSV } from '../../lib/exports';
@@ -75,7 +76,7 @@ const KilometrageVoyages = () => {
       ids.length ? supabase.from('v_releves_compteur').select('id, trip_id, moment, valeur_km, releve_le, saisi_par').in('trip_id', ids) : Promise.resolve({ data: [], error: null }),
       ids.length ? supabase.from('v_distances_voyage').select('trip_id, version, validee_charge_km, validee_retour_km, distance_reference_km, motif, valide_le').in('trip_id', ids) : Promise.resolve({ data: [], error: null }),
       supabase.from('distances_reference').select('id, site_depart_id, site_arrivee_id, distance_km, source').eq('actif', true),
-      supabase.from('vehicles').select('id, registration').order('registration'),
+      lireImmatriculations(),
       supabase.from('sites').select('id, name').order('name'),
     ]);
     setErreur(t.error?.message ?? r.error?.message ?? d.error?.message ?? ref.error?.message ?? '');
@@ -83,7 +84,7 @@ const KilometrageVoyages = () => {
     setReleves((r.data ?? []) as Releve[]);
     setDistances((d.data ?? []) as Distance[]);
     setReferences((ref.data ?? []) as Reference[]);
-    setEngins((v.data ?? []).map((x) => ({ id: x.id as string, libelle: x.registration as string })));
+    setEngins(v.engins.map((x) => ({ id: x.id, libelle: x.registration })));
     setSites((s.data ?? []).map((x) => ({ id: x.id as string, libelle: x.name as string })));
   }, [du, au]);
   useEffect(() => { charger(); }, [charger]);
