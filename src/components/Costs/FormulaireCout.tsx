@@ -37,7 +37,7 @@ export const FormulaireCout = () => {
     Promise.all([
       supabase.from('cost_categories').select('id, name').eq('active', true).order('name'),
       supabase.from('sites').select('id, name').order('name'),
-      supabase.from('vehicles').select('id, registration').order('registration'),
+      supabase.from('engins_contrats_finance').select('id, registration').order('registration'),
       // Pieces du circuit fournisseur lisibles par le compte (RLS).
       supabase.from('purchase_orders').select('id, po_number').in('status', ['approved', 'partially_received', 'received', 'closed'])
         .order('po_date', { ascending: false }).limit(200),

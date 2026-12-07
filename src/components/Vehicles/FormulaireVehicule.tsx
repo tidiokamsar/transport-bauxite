@@ -38,11 +38,19 @@ export const FormulaireVehicule = ({ id }: { id?: string }) => {
 
   useEffect(() => {
     if (!id) return;
-    lire<Vehicle>(supabase.from('v_vehicules').select(COLONNES_VEHICULE).eq('id', id), 'engin').then((r) => {
-      const v = trouver(r.lignes, id);
-      setErreurChargement(r.erreur || (v ? '' : 'Engin introuvable ou hors de vos sites autorisés.'));
+    void lire<Vehicle>(supabase.from('v_vehicules').select(COLONNES_VEHICULE).eq('id', id), 'engin').then(async (r) => {
+      const trouve = trouver(r.lignes, id);
+      if (!trouve) {
+        setErreurChargement(r.erreur || 'Engin introuvable ou hors de vos sites autorisés.');
+        setChargement(false);
+        return;
+      }
+      const { data, error } = await supabase.rpc('vehicule_champs_confidentiels', { p_vehicle: id });
+      const confidentiel = Array.isArray(data) ? data[0] : data;
+      const v = { ...trouve, chassis_number: confidentiel?.chassis_number ?? null };
+      setErreurChargement(r.erreur || error?.message || '');
       setVehicule(v);
-      if (v) initialiser(saisieDepuisVehicule(v, siteProfil));
+      initialiser(saisieDepuisVehicule(v, siteProfil));
       setChargement(false);
     });
   }, [id, initialiser, siteProfil]);

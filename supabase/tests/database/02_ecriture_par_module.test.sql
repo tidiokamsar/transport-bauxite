@@ -103,7 +103,7 @@ RESET ROLE;
 -- La paie reste lisible par un compte administrateur actif.
 SELECT pg_temp.se_connecter('00000000-0000-4000-b000-000000000003');
 SET LOCAL ROLE authenticated;
-SELECT is((SELECT count(*)::int FROM public.payroll), 1,
+SELECT is((SELECT count(*)::int FROM public.payroll WHERE id='00000000-0000-4000-b000-0000000000f1'), 1,
   'un administrateur peut lire le bulletin de paie');
 RESET ROLE;
 

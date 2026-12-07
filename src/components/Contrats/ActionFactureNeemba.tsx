@@ -154,7 +154,7 @@ const LettreNotification = ({ id }: { id: string }) => {
       lire<FactureF>(supabase.from('factures_fournisseur').select('*').eq('id', id), 'facture du loueur'),
       lire<LigneF>(supabase.from('factures_fournisseur_lignes').select('*').eq('facture_id', id).order('libelle'), 'lignes de la facture'),
       supabase.from('societe').select('raison_sociale, adresse, rccm, nif, signataire_nom, signataire_fonction').eq('id', 1).maybeSingle(),
-      supabase.from('vehicles').select('id, registration'),
+      supabase.from('engins_contrats_finance').select('id, registration'),
     ]).then(async ([r, l, s, v]) => {
       const f = trouver(r.lignes, id);
       setFacture(f);

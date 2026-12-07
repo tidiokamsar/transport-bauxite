@@ -26,7 +26,7 @@ const LIGNES = [
 ];
 const ENGINS = [{ id: 'v1', registration: 'RC-1001' }, { id: 'v2', registration: 'RC-1002' }, { id: 'v3', registration: 'RC-1003' }];
 const jeu = (facture: Record<string, unknown> = FACTURE) => ({
-  profiles: PROFIL, contrats: [CONTRAT], vehicles: ENGINS, contrat_tarifs: [{ categorie_materiel: 'Semi-remorque' }],
+  profiles: PROFIL, contrats: [CONTRAT], engins_contrats_finance: ENGINS, contrat_tarifs: [{ categorie_materiel: 'Semi-remorque' }],
   factures_fournisseur: [facture], factures_fournisseur_lignes: LIGNES, regularisations_fournisseur: [], societe: [{ raison_sociale: 'Kogon Mining SARL' }],
 });
 

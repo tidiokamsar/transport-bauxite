@@ -45,7 +45,7 @@ export const DetailContrat = ({ id }: { id: string }) => {
   const [recs, setRecs] = useState<Lecture<Reconciliation>>(attente);
 
   useEffect(() => {
-    supabase.from('vehicles').select('id, registration').then(({ data }) => setEngins(new Map(((data ?? []) as { id: string; registration: string }[]).map((e) => [e.id, e.registration]))));
+    supabase.from('engins_contrats_finance').select('id, registration').then(({ data }) => setEngins(new Map(((data ?? []) as { id: string; registration: string }[]).map((e) => [e.id, e.registration]))));
     lire<Facture>(supabase.from('factures').select('*').eq('contrat_id', id).order('prepare_le', { ascending: false }), 'factures du contrat')
       .then((r) => setFactures({ ...r, lignes: r.lignes && r.lignes.filter((f) => f.contrat_id === id) }));
     lire<Reconciliation>(supabase.from('reconciliations').select('*').eq('contrat_id', id).order('periode_debut', { ascending: false }), 'réconciliations du contrat')
