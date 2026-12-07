@@ -119,6 +119,8 @@ SELECT is((SELECT count(*)::int FROM jsonb_array_elements((public.recommander_af
   'recommandations : le chauffeur apte reste proposable');
 
 -- 8. La charge moyenne des rotations lit le tonnage du voyage (repli accepted_tonnage
+--    Le voyage livre se cree sous le compte systeme (garde du cycle).
+SELECT pg_temp.se_connecter(NULL);
 --    sans rapprochement ni ticket : la vue v_tonnage_voyages est consultee d'abord).
 SELECT lives_ok($$INSERT INTO public.trips (id, reference, planned_date, shift_id, vehicle_id, driver_id,
                              departure_site_id, arrival_site_id, etat, accepted_tonnage)

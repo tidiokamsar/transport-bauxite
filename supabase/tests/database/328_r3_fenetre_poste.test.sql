@@ -81,19 +81,24 @@ SELECT lives_ok($$SELECT public.enregistrer_prise_poste_hse(pg_temp.fiche_pp('00
   'inaptitude du shift de nuit d''hier enregistree');
 
 -- 6-7. Affectation d'un voyage d'hier : la garde s'applique si la fenetre est ouverte.
-SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000328c01');
-SELECT throws_ok($$INSERT INTO public.trips (reference, planned_date, shift_id, vehicle_id, driver_id, departure_site_id, etat)
+-- 5-6bis. Les voyages d'hier se creent planifies (garde du cycle), sous le compte
+--         systeme, puis l'affectation est jugee par les gardes au moment de l'UPDATE.
+SELECT pg_temp.se_connecter(NULL);
+SELECT lives_ok($$INSERT INTO public.trips (reference, planned_date, shift_id, departure_site_id, etat)
   VALUES ('TEST-FN-T01', current_date - 1, '00000000-0000-4000-9000-000000328e01',
-          '00000000-0000-4000-9000-000000328b01', '00000000-0000-4000-9000-000000328d01',
-          '00000000-0000-4000-9000-000000328a01', 'ASSIGNED')$$,
+          '00000000-0000-4000-9000-000000328a01', 'PLANNED')$$, 'voyage T01 planifie (fenetre ouverte)');
+SELECT lives_ok($$INSERT INTO public.trips (reference, planned_date, shift_id, departure_site_id, etat)
+  VALUES ('TEST-FN-T02', current_date - 1, '00000000-0000-4000-9000-000000328e02',
+          '00000000-0000-4000-9000-000000328a01', 'PLANNED')$$, 'voyage T02 planifie (fenetre fermee)');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000328c01');
+SELECT throws_ok($$UPDATE public.trips SET vehicle_id = '00000000-0000-4000-9000-000000328b01',
+  driver_id = '00000000-0000-4000-9000-000000328d01' WHERE reference = 'TEST-FN-T01'$$,
   '22023', NULL, 'voyage d''hier en fenetre ouverte : chauffeur inapte refuse a l''affectation');
 
 -- 8. Le meme voyage sur une fenetre fermee : un voyage passe saisi apres coup n'est pas
 --    juge sur l'etat courant (le depart l'est a son heure).
-SELECT lives_ok($$INSERT INTO public.trips (reference, planned_date, shift_id, vehicle_id, driver_id, departure_site_id, etat)
-  VALUES ('TEST-FN-T02', current_date - 1, '00000000-0000-4000-9000-000000328e02',
-          '00000000-0000-4000-9000-000000328b01', '00000000-0000-4000-9000-000000328d01',
-          '00000000-0000-4000-9000-000000328a01', 'ASSIGNED')$$,
+SELECT lives_ok($$UPDATE public.trips SET vehicle_id = '00000000-0000-4000-9000-000000328b01',
+  driver_id = '00000000-0000-4000-9000-000000328d01' WHERE reference = 'TEST-FN-T02'$$,
   'voyage d''hier en fenetre fermee : affectation acceptee (juge au depart)');
 
 -- 9-10. controles_avant_affectation : bloquant selon la fenetre (l'aptitude d'un

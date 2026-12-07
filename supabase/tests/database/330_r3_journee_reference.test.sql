@@ -73,7 +73,7 @@ SELECT ('00000000-0000-4000-9000-' || '000000330f' || lpad(g::text, 2, '0'))::uu
        'agent' || g || '.jr@exemple.invalid' FROM generate_series(1, 8) g;
 INSERT INTO public.profiles (id, role, full_name, status, site_id)
 SELECT ('00000000-0000-4000-9000-' || '000000330f' || lpad(g::text, 2, '0'))::uuid,
-       CASE g WHEN 1 THEN 'operations_manager' WHEN 2 THEN 'operations_manager'
+       CASE g WHEN 1 THEN 'operations_manager'::user_role WHEN 2 THEN 'operations_manager'
               WHEN 3 THEN 'operations_manager' WHEN 4 THEN 'operations_manager'
               WHEN 5 THEN 'operations_manager' WHEN 6 THEN 'logistician'
               WHEN 7 THEN 'maintenance_chief' ELSE 'operations_manager' END,

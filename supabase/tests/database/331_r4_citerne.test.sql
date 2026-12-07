@@ -65,7 +65,7 @@ SELECT is(public.volume_bareme('00000000-0000-4000-9000-000000331c02', 120), NUL
 
 -- 6. Reception avec jauges : conversion par le bareme du serveur.
 INSERT INTO public.livraisons_carburant_cbg (reference, date_livraison, site_id, volume_litres, prix_litre, devise, document_ref)
-VALUES ('TEST-R4-LIV-1', current_date, '00000000-0000-4000-9000-000000331a01', 10000, 8000, 'GNF', 'CERT-R4-0001');
+VALUES ('TEST-R4-LIV-1', current_date, '00000000-0000-4000-9000-000000331a01', 6000, 8000, 'GNF', 'CERT-R4-0001');
 SELECT lives_ok($$SELECT public.receptionner_livraison_cbg(
   (SELECT id FROM public.livraisons_carburant_cbg WHERE reference = 'TEST-R4-LIV-1'),
   '00000000-0000-4000-9000-000000331c01', now(), 6000, 6000, 'jauge', NULL, 120, 180)$$,
