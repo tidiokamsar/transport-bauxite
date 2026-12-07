@@ -44,6 +44,9 @@ const TerrainMagasinView = lazy(() => import('../components/Terrain/TerrainView'
 const TerrainPneusView = lazy(() => import('../components/Terrain/TerrainView').then(m => ({ default: m.TerrainPneusView })));
 const FuelView = lazy(() => import('../components/Fuel/PleinsView').then(m => ({ default: m.PleinsView })));
 const LivraisonsCbgView = lazy(() => import('../components/Fuel/LivraisonsCbgView').then(m => ({ default: m.LivraisonsCbgView })));
+const CiternesView = lazy(() => import('../components/Fuel/CiternesView').then(m => ({ default: m.CiternesView })));
+const DerogationsCarburantView = lazy(() => import('../components/Hse/DerogationsCarburantView').then(m => ({ default: m.DerogationsCarburantView })));
+const ManqueAGagnerView = lazy(() => import('../components/Facturation/ManqueAGagnerView').then(m => ({ default: m.ManqueAGagnerView })));
 const FuelDashboard = lazy(() => import('../components/Fuel/AnalyseCarburantView').then(m => ({ default: m.AnalyseCarburantView })));
 const FuelAnomaliesView = lazy(() => import('../components/Fuel/AnomaliesCarburantView').then(m => ({ default: m.AnomaliesCarburantView })));
 const StocksCarburantView = lazy(() => import('../components/Fuel/StocksCarburantView').then(m => ({ default: m.StocksCarburantView })));
@@ -152,6 +155,9 @@ const ECRANS: Record<string, Rendu> = {
   'fuel-dashboard': () => <FuelDashboard />,
   'fuel-anomalies': () => <FuelAnomaliesView />,
   'fuel-stocks': () => <StocksCarburantView />,
+  'fuel-citernes': () => <CiternesView />,
+  'derogations-carburant': () => <DerogationsCarburantView />,
+  'manque-a-gagner': () => <ManqueAGagnerView />,
   'terrain-carburant': () => <TerrainCarburantView />,
   'terrain-magasin': () => <TerrainMagasinView />,
   'terrain-pneus': () => <TerrainPneusView />,

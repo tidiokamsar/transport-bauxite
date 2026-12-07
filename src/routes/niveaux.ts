@@ -73,12 +73,12 @@ export interface GroupeNiveau { id: string; libelle: string; vues: string[] }
 
 /** Niveau 2 « Suivi et contrôle » : un groupe par processus metier. */
 export const SUIVI_ET_CONTROLE: GroupeNiveau[] = [
-  { id: 'validations', libelle: 'Validations et contrôles', vues: ['mes-validations', 'operations-controles', 'prises-poste', 'controles-depart', 'hse-prevention'] },
+  { id: 'validations', libelle: 'Validations et contrôles', vues: ['mes-validations', 'operations-controles', 'prises-poste', 'derogations-carburant', 'controles-depart', 'hse-prevention'] },
   { id: 'problemes', libelle: 'Problèmes et anomalies', vues: ['evenements-terrain', 'carte-evenements', 'operations-anomalies', 'fuel-anomalies', 'incidents', 'alerts'] },
-  { id: 'facturation', libelle: 'Mois à facturer', vues: ['tickets-cbg', 'reconciliation', 'invoices', 'recouvrement', 'factures-neemba', 'paiements'] },
+  { id: 'facturation', libelle: 'Mois à facturer', vues: ['tickets-cbg', 'reconciliation', 'invoices', 'manque-a-gagner', 'recouvrement', 'factures-neemba', 'paiements'] },
   { id: 'transport', libelle: 'Transport', vues: ['planification', 'postes', 'dispatch', 'trips', 'kilometrage', 'operations-charge', 'operations-messages'] },
   { id: 'parc', libelle: 'Parc et maintenance', vues: ['vehicles', 'drivers', 'habilitations', 'documents', 'tires', 'terrain-pneus', 'gps-tracking', 'immobilisations', 'interventions-loueur', 'maintenance', 'preventive'] },
-  { id: 'carburant-stocks', libelle: 'Carburant et stocks', vues: ['fuel', 'livraisons-cbg', 'fuel-stocks', 'fuel-dashboard', 'stock', 'purchases', 'moyens-generaux'] },
+  { id: 'carburant-stocks', libelle: 'Carburant et stocks', vues: ['fuel', 'livraisons-cbg', 'fuel-stocks', 'fuel-citernes', 'fuel-dashboard', 'stock', 'purchases', 'moyens-generaux'] },
   { id: 'contrats', libelle: 'Contrats et coûts', vues: ['contrats', 'engagements', 'comites', 'evaluation-loueur', 'budgets', 'costs'] },
   { id: 'personnel', libelle: 'Personnel', vues: ['hr-employees', 'hr-attendance'] },
   { id: 'pilotage', libelle: 'Tableaux de bord et rapports', vues: ['dashboard', 'centre-pilotage', 'reports', 'fleet-health', 'tco-analysis', 'cycles', 'previsions'] },

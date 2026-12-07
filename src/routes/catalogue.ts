@@ -143,6 +143,7 @@ export const ROUTES: DefRoute[] = [
   d('fuel', '/carburant/distribution', 'carburant', 'Distribution aux engins', ['fuel']),
   d('livraisons-cbg', '/carburant/livraisons', 'carburant', 'Livraisons et factures CBG', ['fuel']),
   d('fuel-stocks', '/carburant/cuves', 'carburant', 'Réceptions, cuves et inventaires', ['fuel']),
+  d('fuel-citernes', '/carburant/citernes', 'carburant', 'Citernes et aires de distribution', ['fuel']),
   d('fuel-dashboard', '/carburant/analyse', 'carburant', 'Analyse carburant', ['fuel']),
   d('fuel-anomalies', '/carburant/anomalies', 'carburant', 'Anomalies', ['fuel']),
   // Saisies terrain sur telephone (D-241), ouvertes depuis les espaces de « Mon travail ».
@@ -160,6 +161,7 @@ export const ROUTES: DefRoute[] = [
   d('reconciliation', '/finance/rapprochements', 'finance', 'Réconciliation mensuelle', ['invoices']),
   d('invoices', '/finance/factures', 'finance', 'Facturation', ['invoices']),
   d('recouvrement', '/finance/recouvrement', 'finance', 'Recouvrement', ['invoices']),
+  d('manque-a-gagner', '/finance/manque-a-gagner', 'finance', 'Revenu admis et manque à gagner', ['invoices', 'contracts']),
   d('factures-neemba', '/finance/factures-neemba', 'finance', 'Contrôle factures Neemba', ['contracts']),
   d('evaluation-loueur', '/finance/evaluation-neemba', 'finance', 'Évaluation Neemba', ['contracts']),
   d('paiements', '/finance/paiements', 'finance', 'Paiements fournisseurs', ['invoices']),
@@ -171,6 +173,7 @@ export const ROUTES: DefRoute[] = [
   d('hr-payroll', '/rh-hse/paie', 'rh-hse', 'Paie (non reprise)', ['hr'], { horsMenu: 'non-repris' }),
   d('controles-depart', '/rh-hse/controles-depart', 'rh-hse', 'Contrôles avant départ', ['trips']),
   d('prises-poste', '/rh-hse/prises-poste', 'rh-hse', 'Prises de poste HSE', ['hse']),
+  d('derogations-carburant', '/rh-hse/derogations-carburant', 'rh-hse', 'Dérogations de distribution carburant', ['hse', 'fuel']),
   d('incidents', '/rh-hse/incidents', 'rh-hse', 'Incidents', ['reports']),
   d('hse-prevention', '/rh-hse/prevention', 'rh-hse', 'Prévention HSE', ['trips']),
   // 10. Administration (Sites, Shifts, Infrastructures : KD-10)
