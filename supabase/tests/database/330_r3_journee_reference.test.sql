@@ -1,8 +1,9 @@
 -- Tests R3 du recentrage (D-280) : JOURNEE DE REFERENCE du shift A (kit
 -- 06_JOURNEE_DE_REFERENCE.md), rejouee sur le jeu de donnees etiquete
--- (dec0de00). Scenario joue par etapes dans une transaction pgTAP ; les
--- etapes citerne (9, 14), tablette partagee (13) et GPS (verifications
--- 9-11) dependent des lots R4-R6 et sont declarees non jouees ici.
+-- (dec0de00). Scenario joue par etapes dans une transaction pgTAP, par les
+-- fonctions serveur et les transitions du cycle (aucune ecriture directe
+-- d'etat). Etapes citerne 9 et 14 jouees (R4) ; tablette partagee (13) et
+-- GPS (verifications 9-11) dependent des lots R5-R6, non jouees ici.
 -- Couvertures ailleurs : tarif fige = tests 94/96, tare de reference =
 -- tests dedies D-095, ticket CBG unitaire = test 62, synchronisation = R6.
 -- Jeu isole ; fuseau UTC (Conakry) ; tout est annule.
@@ -30,7 +31,28 @@ LANGUAGE sql AS $$
     'decision', 'apte') || p_autres;
 $$;
 
-SELECT plan(44);
+CREATE FUNCTION pg_temp.jouer(p_trip uuid, p_etats text[], p_minutes integer[]) RETURNS void
+LANGUAGE plpgsql AS $$
+BEGIN
+  FOR i IN 1 .. array_length(p_etats, 1) LOOP
+    PERFORM public.avancer_voyage(p_trip, p_etats[i], now() - make_interval(mins => p_minutes[i]), NULL,
+      CASE WHEN p_etats[i] = 'WEIGHED_OUT' THEN jsonb_build_object('brut', 42.8, 'tare', 12.0)
+           ELSE '{}'::jsonb END);
+  END LOOP;
+END;
+$$;
+CREATE FUNCTION pg_temp.soumettre_fiche(p_numero text) RETURNS text
+LANGUAGE plpgsql AS $$
+DECLARE v_id uuid := (SELECT id FROM public.fiches_terrain WHERE numero = p_numero);
+BEGIN
+  PERFORM public.terminer_saisie_fiche(v_id, 'Fiche complete');
+  PERFORM public.soumettre_fiche_controle(v_id);
+  PERFORM public.controler_fiche(v_id);
+  RETURN (SELECT etat FROM public.fiches_terrain WHERE id = v_id);
+END;
+$$;
+
+SELECT plan(53);
 
 SELECT pg_temp.se_connecter(NULL);
 UPDATE public.settings SET value = jsonb_set(value, '{value}', '"false"') WHERE key = 'controle_depart_exige';
@@ -106,7 +128,8 @@ SELECT is(((public.preparer_poste(current_date, '00000000-0000-4000-9000-0000003
   'E1/verif 4 : 4 engins disponibles (2 chargeuses, 1 pelle, 1 citerne)');
 
 -- ==================== ETAPE 2 : HSEC 1, un inapte ====================
-SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f04');
+-- L'agent HSE (compte 02, droit hse) enregistre la prise de poste.
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f02');
 SELECT lives_ok($$SELECT public.enregistrer_prise_poste_hse(pg_temp.fiche_pp('00000000-0000-4000-9000-000000330d25',
   jsonb_build_object('decision', 'inapte', 'motif_inaptitude', 'Alcoolemie non realisee au poste')))$$,
   'E2 : chauffeur 25 inapte (alcoolemie non realisee)');
@@ -120,45 +143,59 @@ INSERT INTO public.controles_depart_points (controle_id, point_id, libelle, bloq
   ('00000000-0000-4000-9000-000000339001', '00000000-0000-4000-9000-000000330f90', 'Freins', true, 'non_conforme', 'Freins inefficaces');
 
 -- ==================== ETAPE 4 : le Dispatch ne passe ni l'inapte ni le bloque ====================
+-- Le dispatcher (compte 03) cree les voyages du shift a l'etat planifie avec
+-- leurs ressources (la garde du cycle interdit la creation directe a l'etat
+-- affecte), puis affecte par transition.
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f03');
 SELECT throws_ok($$INSERT INTO public.trips (reference, planned_date, shift_id, vehicle_id, driver_id, departure_site_id, etat)
   VALUES ('DEC0-T01', current_date, '00000000-0000-4000-9000-000000330e01',
           '00000000-0000-4000-9000-000000330b20', '00000000-0000-4000-9000-000000330d24',
-          '00000000-0000-4000-9000-000000330a01', 'ASSIGNED')$$,
+          '00000000-0000-4000-9000-000000330a01', 'PLANNED')$$,
   '22023', NULL, 'E4/verif 1 : le camion bloque n''est pas affectable');
 SELECT throws_ok($$INSERT INTO public.trips (reference, planned_date, shift_id, vehicle_id, driver_id, departure_site_id, etat)
   VALUES ('DEC0-T02', current_date, '00000000-0000-4000-9000-000000330e01',
           '00000000-0000-4000-9000-000000330b01', '00000000-0000-4000-9000-000000330d25',
-          '00000000-0000-4000-9000-000000330a01', 'ASSIGNED')$$,
-  '22023', NULL, 'E4/verif 2 : le chauffeur inapte n''est pas affectable');
+          '00000000-0000-4000-9000-000000330a01', 'PLANNED')$$,
+  '22023', 'Chauffeur inapte (prise de poste HSE) : affectation refusee ; choisir un autre chauffeur',
+  'E4/verif 2 : le chauffeur inapte n''est pas affectable');
 SELECT lives_ok($$INSERT INTO public.trips (id, reference, planned_date, shift_id, vehicle_id, driver_id, departure_site_id, arrival_site_id, etat)
   VALUES ('00000000-0000-4000-9000-000000339601', 'DEC0-T03', current_date, '00000000-0000-4000-9000-000000330e01',
           '00000000-0000-4000-9000-000000330b01', '00000000-0000-4000-9000-000000330d01',
-          '00000000-0000-4000-9000-000000330a01', '00000000-0000-4000-9000-000000330a02', 'ASSIGNED')$$,
-  'E4 : affectation conforme acceptee (benne 01, chauffeur 01)');
-SELECT throws_ok($$INSERT INTO public.trips (reference, planned_date, shift_id, vehicle_id, driver_id, departure_site_id, etat)
-  VALUES ('DEC0-T04', current_date, '00000000-0000-4000-9000-000000330e01',
-          '00000000-0000-4000-9000-000000330b01', '00000000-0000-4000-9000-000000330d01',
-          '00000000-0000-4000-9000-000000330a01', 'ASSIGNED')$$,
-  '22023', NULL, 'E4/verif 3 : aucune double affectation incompatible');
+          '00000000-0000-4000-9000-000000330a01', '00000000-0000-4000-9000-000000330a02', 'PLANNED')$$,
+  'E4 : voyage conforme planifie (benne 01, chauffeur 01)');
+SELECT lives_ok($$SELECT public.avancer_voyage('00000000-0000-4000-9000-000000339601', 'ASSIGNED', now() - interval '65 minutes')$$,
+  'E4 : affectation conforme acceptee (transition vers affecte)');
 
 -- ==================== ETAPE 5 : sortie base vie ====================
 SELECT lives_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000330b01', 'sortie',
   now() - interval '1 hour')$$, 'E5 : sortie base vie pointee (scan, heure reelle)');
 
--- ==================== ETAPE 6 : deux rotations sans retour base vie ====================
-SELECT lives_ok($$INSERT INTO public.trip_events (trip_id, etat_avant, etat_apres, survenu_le, origine)
-  VALUES ('00000000-0000-4000-9000-000000339601', 'ASSIGNED', 'AT_LOADING', now() - interval '50 minutes', 'declare'),
-         ('00000000-0000-4000-9000-000000339601', 'AT_LOADING', 'LOADED', now() - interval '45 minutes', 'declare'),
-         ('00000000-0000-4000-9000-000000339601', 'LOADED', 'WEIGHED_OUT', now() - interval '40 minutes', 'declare'),
-         ('00000000-0000-4000-9000-000000339601', 'WEIGHED_OUT', 'IN_TRANSIT', now() - interval '30 minutes', 'declare'),
-         ('00000000-0000-4000-9000-000000339601', 'IN_TRANSIT', 'AT_DESTINATION', now() - interval '20 minutes', 'declare'),
-         ('00000000-0000-4000-9000-000000339601', 'AT_DESTINATION', 'UNLOADING', now() - interval '15 minutes', 'declare'),
-         ('00000000-0000-4000-9000-000000339601', 'UNLOADING', 'WEIGHED_IN', now() - interval '10 minutes', 'declare'),
-         ('00000000-0000-4000-9000-000000339601', 'WEIGHED_IN', 'DELIVERED', now() - interval '5 minutes', 'declare')$$,
-  'E6 : premiere rotation jouee jusqu''au livre');
-UPDATE public.trips SET accepted_tonnage = 30.5
- WHERE id = '00000000-0000-4000-9000-000000339601';
+-- ==================== ETAPE 6 : rotation jouee par transitions ====================
+SELECT lives_ok($$SELECT pg_temp.jouer('00000000-0000-4000-9000-000000339601', ARRAY['AT_LOADING'], ARRAY[55])$$,
+  'E6 : arrivee au chargement');
+SELECT throws_ok($$INSERT INTO public.trips (reference, planned_date, shift_id, vehicle_id, driver_id, departure_site_id, etat)
+  VALUES ('DEC0-T04', current_date, '00000000-0000-4000-9000-000000330e01',
+          '00000000-0000-4000-9000-000000330b01', '00000000-0000-4000-9000-000000330d02',
+          '00000000-0000-4000-9000-000000330a01', 'PLANNED')$$,
+  '22023', 'Camion engage sur un autre voyage avec un autre chauffeur',
+  'E4/verif 3 : aucune double affectation incompatible (camion engage, autre chauffeur)');
+SELECT lives_ok($$SELECT pg_temp.jouer('00000000-0000-4000-9000-000000339601',
+  ARRAY['LOADING', 'LOADED', 'WEIGHED_OUT', 'IN_TRANSIT', 'AT_DESTINATION', 'UNLOADING'],
+  ARRAY[50, 45, 42, 35, 25, 20])$$,
+  'E6 : premiere rotation jouee jusqu''au dechargement');
+
+-- ==================== ETAPE 7 : ticket CBG au dechargement, doublon refuse ====================
+SELECT lives_ok($$SELECT public.rattacher_ticket_cbg('00000000-0000-4000-9000-000000339601',
+  'DEC0-TICKET-0001', 42.5, 12.0, now() - interval '15 minutes')$$,
+  'E7 : ticket CBG saisi au dechargement de la bonne rotation');
+SELECT throws_ok($$SELECT public.rattacher_ticket_cbg('00000000-0000-4000-9000-000000339601',
+  'DEC0-TICKET-0001', 42.5, 12.0, now() - interval '15 minutes')$$,
+  '22023', 'Ce voyage a deja un ticket CBG : utiliser la rectification motivee',
+  'E7/verif 7 : le ticket identique est refuse (doublon)');
+
+-- ==================== ETAPE 6 (suite) : livraison puis rotation enchainee ====================
+SELECT lives_ok($$SELECT pg_temp.jouer('00000000-0000-4000-9000-000000339601', ARRAY['DELIVERED'], ARRAY[12])$$,
+  'E6 : premiere rotation livree');
 SELECT lives_ok($$SELECT public.enchainer_voyage('00000000-0000-4000-9000-000000339601',
   '00000000-0000-4000-9000-000000330c01')$$,
   'E6 : rotation enchainee sans retour base vie');
@@ -167,28 +204,28 @@ SELECT is((SELECT count(*)::int FROM public.trips t
      AND t.planned_date = current_date AND t.etat <> 'CANCELLED'), 2,
   'E6/verif 6 : deux rotations du meme camion dans le shift');
 
--- ==================== ETAPE 7 : ticket CBG rattache, doublon refuse ====================
-SELECT lives_ok($$SELECT public.rattacher_ticket_cbg('00000000-0000-4000-9000-000000339601',
-  'DEC0-TICKET-0001', 42.5, 12.0, now() - interval '40 minutes')$$,
-  'E7 : ticket CBG rattache a la bonne rotation');
-SELECT throws_ok($$SELECT public.rattacher_ticket_cbg('00000000-0000-4000-9000-000000339601',
-  'DEC0-TICKET-0001', 42.5, 12.0, now() - interval '40 minutes')$$,
-  NULL, NULL, 'E7/verif 7 : le ticket identique est refuse (doublon)');
+-- ==================== ETAPE 10 (jouee avant la citerne) : immobilisation ====================
+-- La benne 03 tombe en panne : le chef maintenance (compte 07) la declare
+-- immobilisee ; l'etape 9 la ravitaille a l'arret sur l'aire (sans derogation).
+SELECT pg_temp.se_connecter(NULL);
+INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES
+  ('00000000-0000-4000-9000-000000330f06', 'fuel', 'ecriture'),
+  ('00000000-0000-4000-9000-000000330f04', 'fuel', 'ecriture'),
+  ('00000000-0000-4000-9000-000000330f07', 'maintenance', 'ecriture')
+ON CONFLICT (utilisateur, module) DO UPDATE SET niveau = EXCLUDED.niveau;
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f07');
+SELECT lives_ok($$SELECT public.declarer_immobilisation('00000000-0000-4000-9000-000000330b03',
+  now() - interval '30 minutes', 'panne', 'loueur', 'Panne declaree pendant le shift')$$,
+  'E10 : immobilisation de la benne 03 declaree');
 
 -- ==================== ETAPES 9 et 14 (R4) : la citerne ====================
 -- La cuve fixe est etalonnee (bareme), la livraison CBG est receptionnee avec
--- jauges converties par le serveur, la citerne mobile est chargee avec compteurs,
--- stationnee dans l'aire autorisee et distribue a la benne immobilisee avec
--- derogation HSE ; hors aire ou sur un camion en mouvement, refusee ; au retour
--- de la citerne, le stock est rapproche au litre pres et l'ecart justifie.
-INSERT\ INTO\ public\.droits_utilisateur\ \(utilisateur\,\ module\,\ niveau\)\ VALUES
-\ \ \(\'00000000\-0000\-4000\-9000\-000000330f06\'\,\ \'fuel\'\,\ \'ecriture\'\)\,
-\ \ \(\'00000000\-0000\-4000\-9000\-000000330f04\'\,\ \'fuel\'\,\ \'ecriture\'\)
-ON\ CONFLICT\ \(utilisateur\,\ module\)\ DO\ UPDATE\ SET\ niveau\ \=\ EXCLUDED\.niveau\;
--- La benne 03 est immobilisee des l'etape 9 (l'etape 10 verifie sa disparition du Dispatch).
-INSERT\ INTO\ public\.immobilisations\ \(vehicle_id\,\ debut\,\ cause\,\ imputation\,\ description\,\ statut\,\ declare_par\)
-\ \ VALUES\ \(\'00000000\-0000\-4000\-9000\-000000330b03\'\,\ now\(\)\ \-\ interval\ \'30\ minutes\'\,\ \'panne\'\,\ \'loueur\'\,
-\ \ \ \ \ \ \ \ \ \ \'Panne\ declaree\ pendant\ le\ shift\'\,\ \'ouverte\'\,\ \'00000000\-0000\-4000\-9000\-000000330f01\'\)\;
+-- jauges converties par le serveur, la citerne mobile est chargee avec
+-- compteurs, stationnee dans l'aire autorisee et distribue a la benne
+-- immobilisee (a l'arret) ; sur un camion en mouvement ou hors aire,
+-- refusee ; la fiche est validee par une autre personne (registre), puis au
+-- retour de la citerne le stock est rapproche au litre pres, ecart justifie.
+SELECT pg_temp.se_connecter(NULL);
 INSERT INTO public.infrastructures_site (id, site_id, code, libelle, type, statut, aire_distribution) VALUES
   ('00000000-0000-4000-9000-000000339901', '00000000-0000-4000-9000-000000330a01', 'DEC0-AIRE', 'Aire de ravitaillement autorisee', 'station_carburant', 'en_service', true);
 INSERT INTO public.stockages_carburant (id, code, libelle, type, site_id, capacite_litres, vehicle_id) VALUES
@@ -198,6 +235,15 @@ INSERT INTO public.stockages_carburant (id, code, libelle, type, site_id, capaci
    '00000000-0000-4000-9000-000000330a01', 8000, '00000000-0000-4000-9000-000000330c04');
 INSERT INTO public.livraisons_carburant_cbg (reference, date_livraison, site_id, volume_litres, prix_litre, devise, document_ref)
 VALUES ('DEC0-LIV-CARB', current_date, '00000000-0000-4000-9000-000000330a01', 6000, 8500, 'GNF', 'CERT-DEC0-0001');
+-- Ouverture des stockages par un inventaire initial (vides), valide par une autre personne.
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f06');
+SELECT lives_ok($$SELECT public.saisir_inventaire_carburant('00000000-0000-4000-9000-000000330c90', now() - interval '3 hours', 0, 'jauge'),
+  public.saisir_inventaire_carburant('00000000-0000-4000-9000-000000330c91', now() - interval '3 hours', 0, 'jauge')$$,
+  'E9 : inventaires d''ouverture de la cuve et de la citerne (vides)');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f04');
+SELECT is((SELECT count(public.decider_inventaire_carburant(i.id, true))::int FROM public.inventaires_carburant i
+            WHERE i.stockage_id IN ('00000000-0000-4000-9000-000000330c90', '00000000-0000-4000-9000-000000330c91')), 2,
+  'E9 : inventaires d''ouverture valides par une autre personne');
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f06');
 SELECT lives_ok($$SELECT public.definir_bareme_cuve('00000000-0000-4000-9000-000000330c90',
   '[{"hauteur_cm": 50, "volume_litres": 10000}, {"hauteur_cm": 150, "volume_litres": 30000},
@@ -207,10 +253,10 @@ SELECT is(public.volume_bareme('00000000-0000-4000-9000-000000330c90', 100), 200
   'E9 : lecture de jauge convertie par interpolation du bareme');
 SELECT lives_ok($$SELECT public.receptionner_livraison_cbg(
   (SELECT id FROM public.livraisons_carburant_cbg WHERE reference = 'DEC0-LIV-CARB'),
-  '00000000-0000-4000-9000-000000330c90', now(), 6000, 6000, 'jauge', NULL, 80, 110)$$,
+  '00000000-0000-4000-9000-000000330c90', now() - interval '40 minutes', 6000, 6000, 'jauge', NULL, 80, 110)$$,
   'E9 : reception CBG avec jauges avant/apres');
 SELECT is((SELECT volume_jauge_litres FROM public.receptions_carburant LIMIT 1), 6000.00,
-  'E9 : volume des jauges converti par le bareme (24000 - 18000)');
+  'E9 : volume des jauges converti par le bareme (22000 - 16000)');
 SELECT lives_ok($$SELECT public.transferer_carburant('00000000-0000-4000-9000-000000330c90',
   '00000000-0000-4000-9000-000000330c91', 5000, now() - interval '25 minutes', 'DEC0-CHG-1',
   NULL, 400, 5400)$$,
@@ -218,35 +264,41 @@ SELECT lives_ok($$SELECT public.transferer_carburant('00000000-0000-4000-9000-00
 SELECT lives_ok($$SELECT public.stationner_citerne('00000000-0000-4000-9000-000000330c91',
   '00000000-0000-4000-9000-000000339901', now() - interval '20 minutes')$$,
   'E9 : citerne stationnee dans l''aire de ravitaillement autorisee');
+SELECT pg_temp.se_connecter(NULL);
 INSERT INTO public.fiches_terrain (numero, type, date_fiche, site_id, shift_id, stockage_id, agent, etat, version)
 VALUES ('DEC0-FC-CARB', 'carburant', current_date, '00000000-0000-4000-9000-000000330a01',
         '00000000-0000-4000-9000-000000330e01', '00000000-0000-4000-9000-000000330c91',
         'Pompiste dec0de00', 'a_saisir', 1);
+-- La benne 05 roule (voyage joue par le cycle jusqu'au transit) pendant la distribution.
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f03');
+INSERT INTO public.trips (id, reference, planned_date, shift_id, vehicle_id, driver_id, departure_site_id, arrival_site_id, etat)
+VALUES ('00000000-0000-4000-9000-000000339690', 'DEC0-T90', current_date, '00000000-0000-4000-9000-000000330e01',
+        '00000000-0000-4000-9000-000000330b05', '00000000-0000-4000-9000-000000330d05',
+        '00000000-0000-4000-9000-000000330a01', '00000000-0000-4000-9000-000000330a02', 'PLANNED');
+SELECT pg_temp.jouer('00000000-0000-4000-9000-000000339690',
+  ARRAY['ASSIGNED', 'AT_LOADING', 'LOADING', 'LOADED', 'WEIGHED_OUT', 'IN_TRANSIT'], ARRAY[40, 38, 36, 34, 32, 30]);
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f06');
 SELECT lives_ok($$SELECT public.saisir_ligne_carburant(
   (SELECT id FROM public.fiches_terrain WHERE numero = 'DEC0-FC-CARB'), 1,
   jsonb_build_object('vehicle_id', '00000000-0000-4000-9000-000000330b03',
-                     'distribue_le', now(), 'litres', 300,
-                     'index_pompe_debut', 5400, 'index_pompe_fin', 5700,
-                     'derogation_hse_par', '00000000-0000-4000-9000-000000330f02',
-                     'derogation_hse_motif', 'Ravitaillement autorise par l''HSE : benne immobilisee sur l''aire, bras en securite'))$$,
-  'E9/verif 14 : ravitaillement de la benne immobilisee sur l''aire autorisee, avec derogation HSE');
-UPDATE public.positions_citerne SET jusqu_a = now()
- WHERE stockage_id = '00000000-0000-4000-9000-000000330c91' AND jusqu_a IS NULL;
+                     'distribue_le', now() - interval '5 minutes', 'litres', 300,
+                     'index_pompe_debut', 5400, 'index_pompe_fin', 5700, 'compteur_km', 125000))$$,
+  'E9/verif 14 : ravitaillement de la benne immobilisee (a l''arret) sur l''aire autorisee');
 SELECT throws_ok($$SELECT public.saisir_ligne_carburant(
   (SELECT id FROM public.fiches_terrain WHERE numero = 'DEC0-FC-CARB'), 2,
-  jsonb_build_object('vehicle_id', '00000000-0000-4000-9000-000000330b01',
-                     'distribue_le', now(), 'litres', 100))$$,
-  '22023', NULL, 'E9/verif 14 : distribution hors de l''aire autorisee refusee');
-INSERT INTO public.trips (reference, planned_date, shift_id, vehicle_id, departure_site_id, etat)
-VALUES ('DEC0-T90', current_date - 1, '00000000-0000-4000-9000-000000330e01',
-        '00000000-0000-4000-9000-000000330b01', '00000000-0000-4000-9000-000000330a01', 'IN_TRANSIT');
-UPDATE public.trips SET etat = 'IN_TRANSIT', arrival_site_id = '00000000-0000-4000-9000-000000330a02'
- WHERE reference = 'DEC0-T90';
+  jsonb_build_object('vehicle_id', '00000000-0000-4000-9000-000000330b05',
+                     'distribue_le', now() - interval '4 minutes', 'litres', 100, 'compteur_km', 98000))$$,
+  '22023', 'Distribution refusee : camion en mouvement (voyage en transit a l''heure de la distribution)',
+  'E9/verif 14 : distribution sur un camion en mouvement refusee');
+-- La citerne quitte l'aire (sortie a l'heure reelle) : plus aucune distribution.
+SELECT lives_ok($$SELECT public.retirer_citerne_aire('00000000-0000-4000-9000-000000330c91', now() - interval '3 minutes',
+  'Depart vers le front')$$, 'E9 : sortie d''aire de la citerne a l''heure reelle');
 SELECT throws_ok($$SELECT public.saisir_ligne_carburant(
   (SELECT id FROM public.fiches_terrain WHERE numero = 'DEC0-FC-CARB'), 2,
-  jsonb_build_object('vehicle_id', '00000000-0000-4000-9000-000000330b01',
-                     'distribue_le', now(), 'litres', 100))$$,
-  '22023', NULL, 'E9/verif 14 : distribution sur un camion en mouvement refusee');
+  jsonb_build_object('vehicle_id', '00000000-0000-4000-9000-000000330b02',
+                     'distribue_le', now() - interval '2 minutes', 'litres', 100, 'compteur_km', 87000))$$,
+  '22023', 'Distribution hors aire autorisee : stationner la citerne dans une aire de distribution autorisee',
+  'E9/verif 14 : distribution hors de l''aire autorisee refusee');
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f04');
 SELECT lives_ok($$SELECT public.decider_mouvement_carburant(
   (SELECT id FROM public.mouvements_carburant WHERE type = 'reception'), true, 'Volumes jauges et compteur coherents')$$,
@@ -255,22 +307,31 @@ SELECT lives_ok($$SELECT public.decider_mouvement_carburant(
   (SELECT id FROM public.mouvements_carburant WHERE type = 'transfert_entree'), true, 'Compteurs de la citerne coherents')$$,
   'E14 : le chargement de la citerne est valide par une autre personne');
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f06');
+SELECT is(pg_temp.soumettre_fiche('DEC0-FC-CARB'), 'a_controler',
+  'E14 : la fiche carburant de la citerne est terminee, soumise et controlee');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f04');
+SELECT lives_ok($$SELECT public.valider_fiche((SELECT id FROM public.fiches_terrain WHERE numero = 'DEC0-FC-CARB'),
+  'Ecarts examines : reception du destinataire confirmee oralement, benne immobilisee')$$,
+  'E14 : la fiche est validee par une autre personne (distribution passee au registre)');
+SELECT lives_ok($$SELECT public.decider_mouvement_carburant(
+  (SELECT id FROM public.mouvements_carburant WHERE type = 'distribution' AND reference_piece = 'DEC0-FC-CARB-01'), true,
+  'Distribution de la fiche validee : sortie de la citerne confirmee')$$,
+  'E14 : la sortie de stock de la distribution est validee au registre par une autre personne');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f06');
 SELECT lives_ok($$SELECT public.saisir_inventaire_carburant('00000000-0000-4000-9000-000000330c91',
-  now(), 4997, 'jauge', 'Retour de la citerne : 3 litres de differentiel constates au jaugeage')$$,
+  now(), 4697, 'jauge', 'Retour de la citerne : 3 litres de differentiel constates au jaugeage')$$,
   'E14 : inventaire de retour de la citerne (mesure physique)');
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f04');
 SELECT lives_ok($$SELECT public.decider_inventaire_carburant(
-  (SELECT id FROM public.inventaires_carburant ORDER BY cree_le DESC LIMIT 1), true,
-  'Ecart de 3 litres justifie par le differenciel de jaugeage constate au retour')$$,
+  (SELECT id FROM public.inventaires_carburant WHERE stockage_id = '00000000-0000-4000-9000-000000330c91'
+    ORDER BY date_mesure DESC LIMIT 1), true,
+  'Ecart de 3 litres justifie par le differentiel de jaugeage constate au retour')$$,
   'E14 : l''ecart d''inventaire est justifie et valide par une autre personne');
-SELECT is(public.solde_stockage_carburant('00000000-0000-4000-9000-000000330c91'), 4997,
-  'E14/verif 13 : le stock de la citerne est rapproche au litre pres (ajustement = ecart valide)');
+SELECT is(public.solde_stockage_carburant('00000000-0000-4000-9000-000000330c91'), 4697::numeric,
+  'E14/verif 13 : le stock de la citerne est rapproche au litre pres (5000 charges - 300 distribues - 3 d''ecart)');
 
--- ==================== ETAPE 10 : immobilisation, jamais annoncee disponible ====================
-SELECT lives_ok($$INSERT INTO public.immobilisations (vehicle_id, debut, cause, imputation, description, statut, declare_par)
-  VALUES ('00000000-0000-4000-9000-000000330b03', now() - interval '30 minutes', 'panne', 'loueur',
-          'Panne declaree pendant le shift', 'ouverte', '00000000-0000-4000-9000-000000330f01')$$,
-  'E10 : immobilisation declaree');
+-- ==================== ETAPE 10 (verification) : jamais annoncee disponible ====================
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f03');
 SELECT is((SELECT count(*)::int FROM jsonb_array_elements((public.ressources_dispatch(current_date,
            '00000000-0000-4000-9000-000000330a01', '00000000-0000-4000-9000-000000330e01')->>'camions')::jsonb) c
            WHERE c->>'id' = '00000000-0000-4000-9000-000000330b03' AND c->>'etat' = 'immobilise'), 1,
@@ -297,7 +358,8 @@ SELECT is((public.etat_operationnel_calcule('00000000-0000-4000-9000-000000330b0
 SELECT lives_ok($$SELECT public.ouvrir_poste(current_date, '00000000-0000-4000-9000-000000330e02',
   '00000000-0000-4000-9000-000000330a01')$$, 'E12 : passation au shift B (consignes de A reprises)');
 SELECT is((SELECT count(*)::int FROM public.exceptions_poste e
-   WHERE e.statut = 'reprise' AND EXISTS (SELECT 1 FROM public.postes p WHERE p.id = e.reprise_dans_poste
+   WHERE e.statut = 'reprise' AND e.categorie = 'non_retour'
+     AND EXISTS (SELECT 1 FROM public.postes p WHERE p.id = e.reprise_dans_poste
              AND p.shift_id = '00000000-0000-4000-9000-000000330e02')), 1,
   'E12 : l''exception ouverte suit le shift B (reprise structuree)');
 SELECT lives_ok($$SELECT public.ouvrir_poste(current_date + 1, '00000000-0000-4000-9000-000000330e03',

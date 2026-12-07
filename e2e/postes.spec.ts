@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, SITE_MINE, repondre, simulerApi, menuLateral } from './api-simulee';
+import { ADMIN, PROFIL, SITE_MINE, repondre, simulerApi, menuLateral } from './api-simulee';
 
 // Postes de travail (D-048) avec l'API simulee, aux pages standard (D-090) :
 // liste, fiche (passation affichee), pointage et cloture par les fiches FPR
@@ -66,5 +66,51 @@ test.describe('Postes de travail', () => {
     await expect.poll(() => appels.length).toBe(1);
     expect(appels[0]).toMatchObject({ p_date: jour, p_shift_id: 's1', p_site_id: SITE_MINE });
     await expect(page).toHaveURL(/\/operations\/postes\/p2$/);
+  });
+
+  test('preparation du poste : neuf compteurs, sortie de base vie et attribution d\'une exception (D-280)', async ({ page }) => {
+    await simulerApi(page, {
+      ...jeu,
+      work_shifts: [{ id: 's1', display_name: 'Jour', start_time: '06:00:00', end_time: '18:00:00', is_active: true }],
+      vehicles: [{ id: 'v1', registration: 'KG-101' }],
+      pointages_base_vie: [],
+      exceptions_poste: [{ id: 'e1', categorie: 'non_retour', description: 'Sortie de base vie sans pointage de retour', statut: 'ouverte',
+        vehicle_id: 'v1', driver_id: null, attribue_a: null, poste_id: 'p1' }],
+    });
+    for (const fonction of ['has_module_view', 'has_module_write']) {
+      await page.route(`**/rest/v1/rpc/${fonction}`, (route) => repondre(route, true));
+    }
+    await page.route('**/rest/v1/rpc/preparer_poste', (route) => repondre(route, {
+      poste_id: 'p1', presents: 3, chauffeurs_aptes: 2, chauffeurs_inaptes: 1, chauffeurs_en_attente: 0, camions_aptes: 4,
+      camions_a_verifier: 1, camions_immobilises: 1, engins_disponibles: 2, deja_affectes: null, ecarts_horloge: 0,
+    }));
+    const appels: { fonction: string; corps: Record<string, unknown> }[] = [];
+    for (const fonction of ['pointer_base_vie', 'attribuer_exception']) {
+      await page.route(`**/rest/v1/rpc/${fonction}`, (route) => { appels.push({ fonction, corps: route.request().postDataJSON() }); return repondre(route, 'x1'); });
+    }
+    await ouvrir(page);
+    await page.getByRole('link', { name: 'Préparation du poste' }).click();
+    await expect(page.getByRole('heading', { name: 'Préparation du poste' })).toBeVisible();
+    // Neuf compteurs du serveur ; une valeur absente s'affiche « — », jamais 0.
+    const compteurs = page.locator('div.grid > div');
+    await expect(compteurs).toHaveCount(9);
+    await expect(compteurs.filter({ hasText: 'Présents' })).toContainText('3');
+    await expect(compteurs.filter({ hasText: 'Déjà affectés' })).toContainText('—');
+    await expect(page.getByText(/Source : serveur \(preparer_poste\)/)).toBeVisible();
+    await expect(page.getByText('Poste ouvert')).toBeVisible();
+
+    // Sortie de base vie : pointee, rattachee au poste ouvert, autorisee par le serveur.
+    await page.getByLabel('Camion').selectOption('v1');
+    await page.getByRole('button', { name: 'Sortie (scan)' }).click();
+    await expect.poll(() => appels.filter((a) => a.fonction === 'pointer_base_vie').length).toBe(1);
+    expect(appels[0].corps).toMatchObject({ p_vehicle: 'v1', p_type: 'sortie', p_poste_id: 'p1' });
+
+    // Exception non resolue du site : attribuee a un compte choisi dans la liste.
+    await expect(page.getByText('Camion non revenu')).toBeVisible();
+    await page.getByRole('button', { name: 'Attribuer', exact: true }).click();
+    await page.getByLabel('Compte attributaire').selectOption(ADMIN);
+    await page.getByRole('button', { name: "Valider l'attribution" }).click();
+    await expect.poll(() => appels.filter((a) => a.fonction === 'attribuer_exception').length).toBe(1);
+    expect(appels.find((a) => a.fonction === 'attribuer_exception')?.corps).toMatchObject({ p_exception: 'e1', p_attribue_a: ADMIN });
   });
 });

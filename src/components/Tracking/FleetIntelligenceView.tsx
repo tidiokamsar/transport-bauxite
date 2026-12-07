@@ -14,7 +14,7 @@ import { TexteErreur } from '../ui/Etats';
 
 // Intelligence flotte (D-158, CDC 5.3) : disponibilite et anomalies lues
 // dans v_etats_flotte (calcul serveur sur positions QUALIFIEES ; etat
-// operationnel calcule par le serveur, D-277 : neuf etats, motif et heure
+// operationnel calcule par le serveur, D-277 : dix etats (D-280), motif et heure
 // « depuis », jamais deduit du GPS ; statut de flotte affiche a part).
 // Quatre dimensions affichees separement, age de la derniere capture
 // partout, « sans donnees » quand rien.

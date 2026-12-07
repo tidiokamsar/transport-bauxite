@@ -17,18 +17,21 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(20);
+SELECT plan(28);
 
 SELECT pg_temp.se_connecter(NULL);
 DELETE FROM public.settings WHERE key = 'validation_carburant_separee';
 
 INSERT INTO public.sites (id, name, type) VALUES
-  ('00000000-0000-4000-9000-000000331a01', 'Site R4 citerne (test)', 'mine');
+  ('00000000-0000-4000-9000-000000331a01', 'Site R4 citerne (test)', 'mine'),
+  ('00000000-0000-4000-9000-000000331a02', 'Autre site R4 (test)', 'mine');
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status, site_id) VALUES
-  ('00000000-0000-4000-9000-000000331b01', 'TEST-R4-CIT', 'Citerne R4', 0, 'tanker', 'active', '00000000-0000-4000-9000-000000331a01');
+  ('00000000-0000-4000-9000-000000331b01', 'TEST-R4-CIT', 'Citerne R4', 0, 'tanker', 'active', '00000000-0000-4000-9000-000000331a01'),
+  ('00000000-0000-4000-9000-000000331b02', 'TEST-R4-CIT-B', 'Citerne R4 autre site', 0, 'tanker', 'active', '00000000-0000-4000-9000-000000331a02');
 INSERT INTO public.stockages_carburant (id, code, libelle, type, site_id, capacite_litres) VALUES
   ('00000000-0000-4000-9000-000000331c01', 'TEST-R4-CUVE', 'Cuve fixe R4', 'cuve_fixe', '00000000-0000-4000-9000-000000331a01', 50000),
-  ('00000000-0000-4000-9000-000000331c02', 'TEST-R4-CIT', 'Citerne mobile R4', 'citerne_mobile', '00000000-0000-4000-9000-000000331a01', 8000);
+  ('00000000-0000-4000-9000-000000331c02', 'TEST-R4-CIT', 'Citerne mobile R4', 'citerne_mobile', '00000000-0000-4000-9000-000000331a01', 8000),
+  ('00000000-0000-4000-9000-000000331c04', 'TEST-R4-CUVE2', 'Cuve fixe non etalonnee R4', 'cuve_fixe', '00000000-0000-4000-9000-000000331a01', 20000);
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-9000-000000331d01', 'fuel.r4@exemple.invalid');
 INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
@@ -75,13 +78,18 @@ SELECT is((SELECT volume_jauge_litres FROM public.receptions_carburant LIMIT 1),
 SELECT is((SELECT bareme_utilise FROM public.receptions_carburant LIMIT 1), true,
   'conversion par le bareme signalee');
 
--- 7. Jauges sur une cuve non etalonnee : refusees (sinon un volume serait suppose).
+-- 7. Jauges sur une cuve non etalonnee : lectures stockees SANS conversion
+--    (kit 07) ; le volume mesure declare fait foi, aucun volume suppose.
 INSERT INTO public.livraisons_carburant_cbg (reference, date_livraison, site_id, volume_litres, prix_litre, devise, document_ref)
 VALUES ('TEST-R4-LIV-2', current_date, '00000000-0000-4000-9000-000000331a01', 5000, 8000, 'GNF', 'CERT-R4-0002');
-SELECT throws_ok($$SELECT public.receptionner_livraison_cbg(
+SELECT lives_ok($$SELECT public.receptionner_livraison_cbg(
   (SELECT id FROM public.livraisons_carburant_cbg WHERE reference = 'TEST-R4-LIV-2'),
-  '00000000-0000-4000-9000-000000331c02', now(), 3000, 3000, 'jauge', NULL, 50, 90)$$,
-  '22023', NULL, 'jauges sur cuve non etalonnee : refusees, les lectures ne sont jamais converties a l''aveugle');
+  '00000000-0000-4000-9000-000000331c04', now(), 5000, 5000, 'jauge', NULL, 50, 90)$$,
+  'jauges sur cuve non etalonnee : reception acceptee');
+SELECT is((SELECT jauge_avant_cm || '/' || jauge_apres_cm || '/' || coalesce(volume_jauge_litres::text, 'sans conversion')
+                  || '/' || bareme_utilise
+             FROM public.receptions_carburant WHERE stockage_id = '00000000-0000-4000-9000-000000331c04'),
+  '50/90/sans conversion/false', 'cuve non etalonnee : lectures stockees sans conversion, jamais de volume suppose');
 
 -- 8-9. Chargement de la citerne avec compteurs coherents.
 SELECT lives_ok($$SELECT public.transferer_carburant('00000000-0000-4000-9000-000000331c01',
@@ -104,7 +112,7 @@ SELECT throws_ok($$SELECT public.transferer_carburant('00000000-0000-4000-9000-0
   'compteur apres inferieur a avant : refuse');
 SELECT throws_ok($$SELECT public.transferer_carburant('00000000-0000-4000-9000-000000331c01',
   '00000000-0000-4000-9000-000000331c02', 500, now(), 'TEST-R4-TR-4', NULL, 100, NULL)$$,
-  '22023', 'Compteur de la citerne : lectures avant et apres requisent ensemble',
+  '22023', 'Compteur de la citerne : lectures avant et apres requises ensemble',
   'un seul compteur fourni : refuse');
 
 -- 13. Liaison citerne mobile a son engin tanker (unique).
@@ -114,6 +122,33 @@ SELECT throws_ok($$INSERT INTO public.stockages_carburant (id, code, libelle, ty
   VALUES ('00000000-0000-4000-9000-000000331c03', 'TEST-R4-CIT2', 'Deuxieme citerne', 'citerne_mobile',
           '00000000-0000-4000-9000-000000331a01', 8000, '00000000-0000-4000-9000-000000331b01')$$,
   '23505', NULL, 'deux stockages pour le meme engin : refuse');
+-- 14. Revue R4 : seule une citerne mobile se lie a un engin, du meme site.
+SELECT throws_ok($$UPDATE public.stockages_carburant SET vehicle_id = '00000000-0000-4000-9000-000000331b02'
+  WHERE id = '00000000-0000-4000-9000-000000331c01'$$,
+  '22023', 'Seule une citerne mobile se lie a un engin porteur', 'cuve fixe liee a un engin : refuse');
+SELECT throws_ok($$INSERT INTO public.stockages_carburant (id, code, libelle, type, site_id, capacite_litres, vehicle_id)
+  VALUES ('00000000-0000-4000-9000-000000331c05', 'TEST-R4-CIT3', 'Citerne liee hors site', 'citerne_mobile',
+          '00000000-0000-4000-9000-000000331a01', 8000, '00000000-0000-4000-9000-000000331b02')$$,
+  '22023', 'Engin porteur de la citerne : un engin du meme site que la citerne', 'citerne liee a un engin d''un autre site : refuse');
+
+-- 15. Revue R4 : bareme non croissant refuse ; redefinition : l'ancien bareme
+--     est ferme, jamais efface ; ecart jauges/volume mesure sans motif refuse.
+SELECT throws_ok($$SELECT public.definir_bareme_cuve('00000000-0000-4000-9000-000000331c01',
+  '[{"hauteur_cm": 100, "volume_litres": 5000}, {"hauteur_cm": 150, "volume_litres": 4000}]'::jsonb)$$,
+  '22023', 'Bareme : volume strictement croissant avec la hauteur requis', 'bareme non croissant : refuse');
+SELECT is(public.definir_bareme_cuve('00000000-0000-4000-9000-000000331c01',
+  '[{"hauteur_cm": 100, "volume_litres": 5100}, {"hauteur_cm": 200, "volume_litres": 15100}]'::jsonb), 2,
+  'bareme redefini (nouveau jaugeage)');
+SELECT is((SELECT count(*) FILTER (WHERE remplace_le IS NOT NULL) || '/' || count(*) FILTER (WHERE remplace_le IS NULL)
+             FROM public.baremes_cuve WHERE stockage_id = '00000000-0000-4000-9000-000000331c01'), '3/2',
+  'l''ancien bareme est ferme (3 points conserves), le nouveau est en vigueur (2 points)');
+SELECT is(public.volume_bareme('00000000-0000-4000-9000-000000331c01', 150), 10100.00, 'seul le bareme en vigueur est utilise');
+INSERT INTO public.livraisons_carburant_cbg (reference, date_livraison, site_id, volume_litres, prix_litre, devise, document_ref)
+VALUES ('TEST-R4-LIV-3', current_date, '00000000-0000-4000-9000-000000331a01', 6000, 8000, 'GNF', 'CERT-R4-0003');
+SELECT throws_ok($$SELECT public.receptionner_livraison_cbg(
+  (SELECT id FROM public.livraisons_carburant_cbg WHERE reference = 'TEST-R4-LIV-3'),
+  '00000000-0000-4000-9000-000000331c01', now(), 6000, 6000, 'jauge', NULL, 120, 170)$$,
+  '22023', NULL, 'jauges converties (5000 L) differentes du volume mesure (6000 L) sans motif : refuse');
 
 -- 14. Droits : sans le module fuel, le bareme est refuse.
 SELECT pg_temp.se_connecter(NULL);

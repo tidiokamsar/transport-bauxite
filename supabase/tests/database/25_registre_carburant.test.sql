@@ -110,6 +110,18 @@ SELECT is((SELECT string_agg(code || '=' || solde_litres, ',' ORDER BY code) FRO
   'TEST-CIT=2000,TEST-CUVE=3950', 'soldes apres reception et transfert');
 RESET ROLE;
 
+-- R4 (D-280, 2026-12-07) : une distribution depuis une citerne mobile exige
+-- son stationnement dans une aire de distribution autorisee a l'heure de la
+-- distribution ; la saisie directe D-028 date la ligne du jour de la fiche.
+INSERT INTO public.infrastructures_site (id, site_id, code, libelle, type, statut, aire_distribution) VALUES
+  ('00000000-0000-4000-9700-0000000000e1', '00000000-0000-4000-9700-0000000000a1', 'TEST-AIRE', 'Aire test',
+   'station_carburant', 'en_service', true);
+SELECT pg_temp.se_connecter('00000000-0000-4000-9700-000000000001');
+DO $$ BEGIN
+  PERFORM public.stationner_citerne('00000000-0000-4000-9700-0000000000c2', '00000000-0000-4000-9700-0000000000e1',
+                                    current_date::timestamptz - interval '1 hour');
+END $$;
+
 -- A : distribution par fiche carburant depuis la citerne, puis annulation
 SELECT pg_temp.se_connecter('00000000-0000-4000-9700-000000000001');
 SET LOCAL ROLE authenticated;

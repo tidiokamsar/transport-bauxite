@@ -427,7 +427,7 @@ BEGIN
    WHERE d.status::text = 'active' AND d.license_expiry >= p_date
      AND (d.site_id = p_site OR d.site_id IS NULL) AND public.site_permis(d.site_id)
      AND public.habilitations_manquantes(d.id, p_date) IS NULL
-     AND public.aptitude_chauffeur(d.id, p_date, p_shift) <> 'inapte';
+     AND public.aptitude_chauffeur(d.id, p_date, p_shift) IS DISTINCT FROM 'inapte';
 
   SELECT coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'immatriculation', v.registration,
            'file', (SELECT count(*) FROM public.trips t WHERE t.loader_vehicle_id = v.id AND t.etat IN ('AT_LOADING', 'LOADING'))::integer)
@@ -436,7 +436,9 @@ BEGIN
     FROM public.vehicles v
    WHERE v.vehicle_type::text IN ('loader', 'excavator') AND v.status::text = 'active'
      AND (v.site_id = p_site OR v.site_id IS NULL) AND public.vehicule_permis(v.id)
-     AND NOT EXISTS (SELECT 1 FROM public.immobilisations i WHERE i.vehicle_id = v.id AND i.statut = 'ouverte');
+     AND NOT EXISTS (SELECT 1 FROM public.immobilisations i WHERE i.vehicle_id = v.id AND i.statut = 'ouverte')
+     -- Revue R3 : un engin de chargement bloque HSE n'est jamais recommande.
+     AND NOT EXISTS (SELECT 1 FROM public.blocage_hse(v.id));
   SELECT coalesce(jsonb_object_agg(e->>'id', (e->>'file')::integer), '{}'::jsonb) INTO v_files FROM jsonb_array_elements(v_engins) e;
 
   SELECT max(n) INTO v_sat_max FROM (
@@ -830,7 +832,9 @@ SET search_path = ''
 AS $$
   WITH base AS (
     SELECT t.planned_date, t.vehicle_id,
-           coalesce(v.tonnes_retenues, v.tonnes_provisoires, t.accepted_tonnage, t.net_weight_reception) AS tonnes
+           -- Revue R3 : un voyage exclu au rapprochement n'apporte aucun tonnage.
+           CASE WHEN v.statut_ligne = 'exclue' THEN NULL
+                ELSE coalesce(v.tonnes_retenues, v.tonnes_provisoires, t.accepted_tonnage, t.net_weight_reception) END AS tonnes
     FROM public.trips t
     LEFT JOIN public.v_tonnage_voyages v ON v.trip_id = t.id
     WHERE t.departure_site_id = p_site_id

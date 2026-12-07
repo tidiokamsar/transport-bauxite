@@ -59,12 +59,14 @@ describe('formes du referentiel geographique (D-158)', () => {
 });
 
 describe('etat operationnel calcule (D-277)', () => {
-  it('neuf etats, chacun avec libelle et teinte ; en_voyage absent', () => {
-    const codes = ['immobilise', 'bloque_hse', 'inconnu', 'indisponible', 'en_attente', 'en_rotation', 'en_poste', 'preaffecte', 'disponible'];
+  it("dix etats dans l'ordre de la regle, chacun avec libelle et teinte ; en_voyage absent (D-277, D-280)", () => {
+    const codes = ['immobilise', 'bloque_hse', 'inconnu', 'indisponible', 'en_attente', 'en_rotation', 'en_poste', 'sorti_base_vie', 'preaffecte', 'disponible'];
     expect(Object.keys(LIBELLES_ETAT_OPERATIONNEL)).toEqual(codes);
     expect(Object.keys(TEINTES_ETAT_OPERATIONNEL).sort()).toEqual([...codes].sort());
     expect(LIBELLES_ETAT_OPERATIONNEL.en_voyage).toBeUndefined();
     expect(libelleEtatOperationnel('bloque_hse')).toBe('Bloqué HSE');
+    expect(libelleEtatOperationnel('sorti_base_vie')).toBe('Sorti de la base vie');
+    expect(LIBELLES_MOTIF_ETAT.sortie_base_vie_ouverte).toBeTruthy();
   });
 
   it('absence : « Sans données », motif nul, heure inconnue jamais remplacee', () => {
