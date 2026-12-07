@@ -195,7 +195,4 @@ Un test pgTAP isolé dans un conteneur conservé :
 | Date (UTC) | Agent | Tâche | Branche et SHA | Fait, tests, prochaine action |
 | --- | --- | --- | --- | --- |
 | 2026-12-07 22:25Z | Claude | T1 | `integration/r3-r4-codex` | Corrections des 10 constats écrites ; tests 333 (25) et 332 (45) ajoutés ; rejeu complet en cours ; ensuite revue indépendante du correctif, fusion, recette. |
-
-| Date (UTC) | Agent | Tâche | Branche et SHA | Fait, tests, prochaine action |
-| --- | --- | --- | --- | --- |
 | 2026-12-07 | Codex | Reprise T1 | `codex/reprise-r34` / `a9dfccf` | Tares validées ajoutées aux jeux 11, 30, 34 et 330. Site de départ renseigné dans le rapprochement du 332. Tests ciblés sur la base locale du rejeu précédent : 11 (17), 30 (10), 34 (10), 330 (53), 332 (45), 333 (25). Nouveau rejeu complet lancé sur base neuve. Fusion et recette après bilan et revue. |
