@@ -30,7 +30,7 @@ LANGUAGE sql AS $$
     'decision', 'apte') || p_autres;
 $$;
 
-SELECT plan(46);
+SELECT plan(47);
 
 SELECT pg_temp.se_connecter(NULL);
 UPDATE public.settings SET value = jsonb_set(value, '{value}', '"false"') WHERE key = 'controle_depart_exige';
