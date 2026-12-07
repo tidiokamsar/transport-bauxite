@@ -17,8 +17,8 @@
     `controles_avant_affectation` : derniere definition 20270117090000
     (20270117100000 ne les redefinit pas). `valider_reglage` : 20270117090000.
     `reglage_generique` : 20261215120000. `definir_point_controle_depart` :
-    20261230110000. `defaut_vehicule_ecriture_permise`, `lever_defaut_vehicule` :
-    20261231100000.
+    20261230110000. `lever_defaut_vehicule` : 20261231100000. Declencheur
+    `garde_dispatch_disponibilite` : 20261121210000.
   - Modules : `modules_catalogue`, `formule_modules` et les licences
     (20270107090000) ; les deux licences de production listent 17 modules :
     un module nouveau n'est permis que s'il est couvert par la formule.
@@ -46,10 +46,16 @@
      jamais le motif.
   4. HSEC 2 : familles d'inspection (benne, chargeuse et pelle, citerne, liste
      extensible par l'administrateur) ; compteur horaire ; preuve exigee a la
-     levee pour les points qui le demandent ; la levee est ouverte aussi au
-     droit d'ecriture `hse`. Resultats affiches : conforme = apte, reserves =
-     apte avec reserves, non conforme = immobilise (bloque HSE). Aucun point de
-     controle cree.
+     levee pour les points qui le demandent ; la levee reste au droit
+     d'ecriture maintenance ou flotte (D-180). Resultats affiches : conforme =
+     apte, reserves = apte avec reserves, non conforme = immobilise (bloque
+     HSE). Aucun point de controle cree.
+  5. Revue independante du 2026-12-07 (avant fusion) : declencheur du Dispatch
+     etendu au jour et au quart ; inaptitude d'un autre quart du jour et du
+     jour du depart ; depart saisi apres coup refuse devant une inaptitude qui
+     tient encore ; levee interdite a l'auteur d'une inaptitude du jour, tous
+     quarts ; aptitude lue sans droit hse : veille et a venir seulement ;
+     ecriture hse avec la lecture (porte de licence).
 
   SECURITY DEFINER, search_path vide. Additive et idempotente.
   Retour arriere : revert de la PR ; CREATE OR REPLACE des fonctions reprises
@@ -226,10 +232,15 @@ DROP TRIGGER IF EXISTS garde_append_only ON public.hse_prises_poste;
 CREATE TRIGGER garde_append_only BEFORE UPDATE OR DELETE ON public.hse_prises_poste
   FOR EACH ROW EXECUTE FUNCTION public.garde_append_only_hse();
 
--- Ligne courante (aucune autre ne la remplace) d'un chauffeur, d'un jour et d'un quart.
--- p_a : seules les prises de poste effectuees au plus tard a cette heure comptent (depart saisi
--- apres coup) ; NULL = toutes. p_shift NULL : tous les quarts du jour.
--- Rend 'inapte' si une ligne courante est inapte, 'apte' si une est apte, sinon 'en_attente'.
+-- Aptitude d'un chauffeur pour un jour et un quart, d'apres les prises de poste.
+-- Ligne courante : aucune autre ne la remplace. p_a (heure d'un depart) : etat au moment
+-- du depart ; NULL = etat actuel.
+--   - une inaptitude compte si elle n'etait pas levee a p_a, et si elle etait deja
+--     effectuee a p_a OU si elle est toujours courante (un depart saisi apres coup ne
+--     passe pas devant une inaptitude qui tient encore, revue R2 point 5) ;
+--   - un apte compte s'il etait effectue a p_a et non remplace a p_a.
+-- Quart du voyage d'abord ; sans prise de poste sur ce quart, une inaptitude d'un autre
+-- quart du meme jour rend inapte (revue R2 point 2) ; p_shift NULL : tous les quarts.
 CREATE OR REPLACE FUNCTION public.hse_aptitude_calculee(p_driver uuid, p_date date, p_shift uuid, p_a timestamptz DEFAULT NULL)
 RETURNS text
 LANGUAGE sql
@@ -237,24 +248,44 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  WITH courantes AS (
-    SELECT p.decision
+  WITH lignes AS (
+    SELECT p.shift_id, p.decision, p.effectue_le,
+           NOT EXISTS (SELECT 1 FROM public.hse_prises_poste n WHERE n.remplace_id = p.id) AS courante,
+           NOT EXISTS (SELECT 1 FROM public.hse_prises_poste n
+                        WHERE n.remplace_id = p.id AND (p_a IS NULL OR n.effectue_le <= p_a)) AS courante_a
       FROM public.hse_prises_poste p
      WHERE p.driver_id = p_driver AND p.date_poste = p_date
-       AND (p_shift IS NULL OR p.shift_id = p_shift)
-       AND (p_a IS NULL OR p.effectue_le <= p_a)
-       AND NOT EXISTS (SELECT 1 FROM public.hse_prises_poste n
-                        WHERE n.remplace_id = p.id AND (p_a IS NULL OR n.effectue_le <= p_a))
+  ), comptees AS (
+    SELECT l.shift_id, l.decision FROM lignes l
+     WHERE l.courante_a
+       AND ((l.decision = 'inapte' AND (p_a IS NULL OR l.effectue_le <= p_a OR l.courante))
+         OR (l.decision = 'apte' AND (p_a IS NULL OR l.effectue_le <= p_a)))
   )
   SELECT CASE WHEN p_driver IS NULL OR p_date IS NULL THEN NULL
-              WHEN EXISTS (SELECT 1 FROM courantes WHERE decision = 'inapte') THEN 'inapte'
-              WHEN EXISTS (SELECT 1 FROM courantes WHERE decision = 'apte') THEN 'apte'
+              WHEN EXISTS (SELECT 1 FROM comptees c WHERE (p_shift IS NULL OR c.shift_id = p_shift) AND c.decision = 'inapte') THEN 'inapte'
+              WHEN EXISTS (SELECT 1 FROM comptees c WHERE (p_shift IS NULL OR c.shift_id = p_shift) AND c.decision = 'apte') THEN 'apte'
+              WHEN p_shift IS NOT NULL AND EXISTS (SELECT 1 FROM comptees c WHERE c.decision = 'inapte') THEN 'inapte'
               ELSE 'en_attente' END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.hse_aptitude_calculee(uuid, date, uuid, timestamptz) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.hse_aptitude_calculee(uuid, date, uuid, timestamptz) TO service_role;
 COMMENT ON FUNCTION public.hse_aptitude_calculee(uuid, date, uuid, timestamptz) IS
-  'D-279 : aptitude du conducteur (apte, inapte, en_attente) d''apres les prises de poste courantes ; interne, lue par les gardes et les fonctions du Dispatch.';
+  'D-279 : aptitude du conducteur (apte, inapte, en_attente) d''apres les prises de poste ; interne, lue par les gardes et les fonctions du Dispatch.';
+
+-- Lecture de l'aptitude hors droit hse : jour courant, veille et a venir seulement (pas
+-- d'historique des inaptitudes, revue R2 point 11).
+CREATE OR REPLACE FUNCTION public.hse_aptitude_lisible(p_date date)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT public.has_module_view('hse')
+      OR ((public.has_module_view('trips') OR public.has_module_view('planning')) AND p_date >= current_date - 1);
+$$;
+REVOKE EXECUTE ON FUNCTION public.hse_aptitude_lisible(date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.hse_aptitude_lisible(date) TO authenticated, service_role;
 
 -- p_donnees : driver_id, date_poste, shift_id, vehicle_id, effectue_le, agent_remplace, epi_casque,
 -- epi_chaussures, epi_haute_visibilite, epi_radio, alcoolemie, alcoolemie_resultat, stupefiants,
@@ -272,7 +303,8 @@ DECLARE
   c public.hse_prises_poste;
   v_id uuid;
 BEGIN
-  IF NOT public.has_module_write('hse') THEN
+  -- Ecriture et lecture (la porte de licence ne porte que sur la lecture, revue R2 point 8).
+  IF NOT (public.has_module_write('hse') AND public.has_module_view('hse')) THEN
     RAISE EXCEPTION 'Droit d''ecriture HSE requis (prise de poste)' USING ERRCODE = '42501';
   END IF;
   IF p_donnees IS NULL OR jsonb_typeof(p_donnees) <> 'object' THEN
@@ -333,8 +365,8 @@ BEGIN
   END IF;
 
   -- Correction : la nouvelle ligne remplace la courante du meme chauffeur, jour et quart.
-  PERFORM pg_advisory_xact_lock(hashtextextended('sigtb.hse_prise_poste.' || n.driver_id::text || '.' || n.date_poste::text
-                                                 || '.' || n.shift_id::text, 0));
+  -- Verrou par chauffeur et jour (la regle de levee porte sur tous les quarts du jour).
+  PERFORM pg_advisory_xact_lock(hashtextextended('sigtb.hse_prise_poste.' || n.driver_id::text || '.' || n.date_poste::text, 0));
   SELECT p.* INTO c FROM public.hse_prises_poste p
    WHERE p.driver_id = n.driver_id AND p.date_poste = n.date_poste AND p.shift_id = n.shift_id
      AND NOT EXISTS (SELECT 1 FROM public.hse_prises_poste x WHERE x.remplace_id = p.id);
@@ -343,12 +375,24 @@ BEGIN
       RAISE EXCEPTION 'Une prise de poste existe deja pour ce chauffeur, ce jour et ce quart : motif de correction de 5 caracteres au moins requis'
         USING ERRCODE = '22023';
     END IF;
-    IF c.decision = 'inapte' AND n.decision = 'apte' AND c.agent_id = auth.uid() THEN
-      RAISE EXCEPTION 'Levee d''une inaptitude : par une autre personne habilitee que l''auteur de l''inaptitude'
-        USING ERRCODE = '42501';
-    END IF;
   ELSIF n.motif_correction IS NOT NULL THEN
     RAISE EXCEPTION 'Motif de correction sans prise de poste a corriger' USING ERRCODE = '22023';
+  END IF;
+  -- Un « apte » n'est jamais saisi par l'auteur d'une inaptitude de ce chauffeur et de ce
+  -- jour qui tient encore (chaine terminee par une inaptitude), quel que soit le quart :
+  -- ni levee directe, ni contournement par un autre quart ou par une correction
+  -- intermediaire d'un tiers (revue R2 points 4 et 10).
+  IF n.decision = 'apte' AND EXISTS (
+       WITH RECURSIVE chaine AS (
+         SELECT p.id FROM public.hse_prises_poste p
+          WHERE p.driver_id = n.driver_id AND p.date_poste = n.date_poste AND p.decision = 'inapte' AND p.agent_id = auth.uid()
+         UNION
+         SELECT s.id FROM chaine ch JOIN public.hse_prises_poste s ON s.remplace_id = ch.id
+       )
+       SELECT 1 FROM chaine ch JOIN public.hse_prises_poste f ON f.id = ch.id
+        WHERE f.decision = 'inapte' AND NOT EXISTS (SELECT 1 FROM public.hse_prises_poste x WHERE x.remplace_id = ch.id)) THEN
+    RAISE EXCEPTION 'Levee d''une inaptitude : par une autre personne habilitee que l''auteur de l''inaptitude'
+      USING ERRCODE = '42501';
   END IF;
 
   INSERT INTO public.hse_prises_poste (driver_id, date_poste, shift_id, site_id, vehicle_id, effectue_le, agent_id,
@@ -368,7 +412,8 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.enregistrer_prise_poste_hse(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.enregistrer_prise_poste_hse(jsonb) TO authenticated, service_role;
 
--- Lecture du Dispatch : apte, inapte ou en attente, rien d'autre. NULL hors droit ou perimetre.
+-- Lecture du Dispatch : apte, inapte ou en attente, rien d'autre. NULL hors droit, hors
+-- perimetre ou, sans droit hse, pour un jour anterieur a la veille.
 CREATE OR REPLACE FUNCTION public.aptitude_chauffeur(p_driver uuid, p_date date, p_shift uuid DEFAULT NULL)
 RETURNS text
 LANGUAGE sql
@@ -376,23 +421,24 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT CASE WHEN (public.has_module_view('trips') OR public.has_module_view('planning') OR public.has_module_view('hse'))
+  SELECT CASE WHEN public.hse_aptitude_lisible(p_date)
                    AND EXISTS (SELECT 1 FROM public.drivers d WHERE d.id = p_driver AND public.site_permis(d.site_id))
               THEN public.hse_aptitude_calculee(p_driver, p_date, p_shift, NULL) END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.aptitude_chauffeur(uuid, date, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.aptitude_chauffeur(uuid, date, uuid) TO authenticated, service_role;
 
--- Liste du Dispatch : chauffeurs actifs du perimetre, aptitude du jour et du quart, remplacant
--- propose par l'agent HSE pour un inapte (aucun detail de sante).
+-- Liste du Dispatch et de l'agent HSE : chauffeurs actifs du perimetre (nom compris : un
+-- agent qui n'a que le droit hse ne lit pas la table des chauffeurs), aptitude du jour et
+-- du quart, remplacant propose par l'agent HSE pour un inapte (aucun detail de sante).
 CREATE OR REPLACE FUNCTION public.aptitudes_chauffeurs(p_date date, p_shift uuid DEFAULT NULL)
-RETURNS TABLE (driver_id uuid, aptitude text, chauffeur_remplacant uuid)
+RETURNS TABLE (driver_id uuid, nom text, aptitude text, chauffeur_remplacant uuid)
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT d.id, public.hse_aptitude_calculee(d.id, p_date, p_shift, NULL),
+  SELECT d.id, d.name, public.hse_aptitude_calculee(d.id, p_date, p_shift, NULL),
          (SELECT p.chauffeur_remplacant FROM public.hse_prises_poste p
            WHERE p.driver_id = d.id AND p.date_poste = p_date AND (p_shift IS NULL OR p.shift_id = p_shift)
              AND p.decision = 'inapte' AND p.chauffeur_remplacant IS NOT NULL
@@ -400,9 +446,10 @@ AS $$
            ORDER BY p.effectue_le DESC LIMIT 1)
     FROM public.drivers d
    WHERE p_date IS NOT NULL
-     AND (public.has_module_view('trips') OR public.has_module_view('planning') OR public.has_module_view('hse'))
+     AND public.hse_aptitude_lisible(p_date)
      AND public.site_permis(d.site_id)
-     AND d.status = 'active';
+     AND d.status = 'active'
+   ORDER BY d.name;
 $$;
 REVOKE EXECUTE ON FUNCTION public.aptitudes_chauffeurs(date, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.aptitudes_chauffeurs(date, uuid) TO authenticated, service_role;
@@ -450,10 +497,10 @@ BEGIN
         RAISE EXCEPTION 'Engin de chargement bloque HSE (%) : affectation refusee', b.motif USING ERRCODE = '22023';
       END IF;
     END IF;
-    -- D-279 : chauffeur declare inapte a la prise de poste du jour et du quart du voyage.
-    IF NEW.driver_id IS NOT NULL
-       AND (TG_OP = 'INSERT' OR NEW.driver_id IS DISTINCT FROM OLD.driver_id
-            OR NEW.planned_date IS DISTINCT FROM OLD.planned_date OR NEW.shift_id IS DISTINCT FROM OLD.shift_id)
+    -- D-279 : chauffeur declare inapte a la prise de poste du jour et du quart du voyage,
+    -- verifie a chaque ecriture des ressources, du jour ou du quart d'un voyage pas encore
+    -- parti (revue R2 points 2 et 9 : changement de quart ou de camion compris).
+    IF NEW.driver_id IS NOT NULL AND NEW.etat IN ('DRAFT', 'PLANNED', 'ASSIGNED')
        AND public.hse_aptitude_calculee(NEW.driver_id, NEW.planned_date, NEW.shift_id, NULL) = 'inapte' THEN
       RAISE EXCEPTION 'Chauffeur inapte (prise de poste HSE) : affectation refusee ; choisir un autre chauffeur'
         USING ERRCODE = '22023';
@@ -480,6 +527,12 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+-- Declencheur (20261121210000) : le jour et le quart du voyage s'ajoutent aux colonnes
+-- surveillees (un voyage deplace sur un autre quart ou un autre jour est rejuge).
+DROP TRIGGER IF EXISTS garde_dispatch_disponibilite ON public.trips;
+CREATE TRIGGER garde_dispatch_disponibilite BEFORE INSERT OR UPDATE OF vehicle_id, driver_id, loader_vehicle_id, planned_date, shift_id
+  ON public.trips FOR EACH ROW EXECUTE FUNCTION public.garde_dispatch_disponibilite();
 
 -- Reprise de 20270117090000 : au depart, chauffeur inapte refuse ; prise de poste absente
 -- refusee si le reglage prise_poste_hse_exigee vaut true.
@@ -555,9 +608,12 @@ BEGIN
       RAISE EXCEPTION 'Depart refuse : chauffeur % non habilite le % (% manquant, expire ou retire)%',
         coalesce(d.name, '?'), to_char(v_jour, 'DD/MM/YYYY'), v_manque, v_quoi USING ERRCODE = '22023';
     END IF;
-    -- D-279 : prise de poste HSE du jour et du quart du voyage, effectuee au plus tard au depart.
+    -- D-279 : prise de poste HSE du jour et du quart du voyage, etat a l'heure du depart ;
+    -- une inaptitude du jour du depart (s'il differe du jour du voyage) refuse aussi.
     v_aptitude := public.hse_aptitude_calculee(t.driver_id, t.planned_date, t.shift_id, coalesce(NEW.survenu_le, now()));
-    IF v_aptitude = 'inapte' THEN
+    IF v_aptitude = 'inapte'
+       OR (v_jour IS DISTINCT FROM t.planned_date
+           AND public.hse_aptitude_calculee(t.driver_id, v_jour, NULL, coalesce(NEW.survenu_le, now())) = 'inapte') THEN
       RAISE EXCEPTION 'Depart refuse : chauffeur % inapte (prise de poste HSE)%',
         coalesce(d.name, '?'), v_quoi USING ERRCODE = '22023';
     END IF;
@@ -585,7 +641,11 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
            d.id AS chauffeur_id, d.license_expiry, d.status AS chauffeur_statut,
            c.statut AS contrat_statut, c.date_debut, c.date_fin,
            public.habilitations_manquantes(p_driver, t.planned_date) AS habilitations_manquantes,
-           public.hse_aptitude_calculee(p_driver, t.planned_date, t.shift_id, NULL) AS aptitude
+           -- Revue R2 point 3 : aptitude lue seulement avec le droit de la lire (trips, planning
+           -- ou hse ; sans hse, pas avant la veille) ; sinon les deux controles D-279 sont omis.
+           public.hse_aptitude_lisible(t.planned_date) AS aptitude_lisible,
+           CASE WHEN public.hse_aptitude_lisible(t.planned_date)
+                THEN public.hse_aptitude_calculee(p_driver, t.planned_date, t.shift_id, NULL) END AS aptitude
       FROM public.trips t
       LEFT JOIN public.vehicles v ON v.id = p_vehicle
       LEFT JOIN public.drivers d ON d.id = p_driver
@@ -687,6 +747,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT c.code, c.libelle, c.ok, c.bloquant, c.detail, c.source
     FROM controles c
    WHERE EXISTS (SELECT 1 FROM contexte)
+     AND (c.code NOT IN ('aptitude_hse', 'prise_poste_hse') OR coalesce((SELECT x.aptitude_lisible FROM contexte x), false))
    ORDER BY c.bloquant DESC, c.code;
 $$;
 
@@ -836,20 +897,6 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.definir_point_controle_depart(uuid, jsonb, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.definir_point_controle_depart(uuid, jsonb, text) TO authenticated, service_role;
 
--- Reprise de 20261231100000 : la levee (remise en service) est ouverte aussi au droit d'ecriture hse.
-CREATE OR REPLACE FUNCTION public.defaut_vehicule_ecriture_permise()
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-  SELECT public.has_module_write('maintenance') OR public.has_module_write('vehicles') OR public.has_module_write('hse')
-      OR public.is_admin();
-$$;
-REVOKE EXECUTE ON FUNCTION public.defaut_vehicule_ecriture_permise() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.defaut_vehicule_ecriture_permise() TO authenticated, service_role;
-
 -- Reprise de 20261231100000 : preuve exigee si le point du defaut le demande.
 CREATE OR REPLACE FUNCTION public.lever_defaut_vehicule(p_defaut uuid, p_motif text, p_piece uuid DEFAULT NULL)
 RETURNS uuid
@@ -862,7 +909,7 @@ DECLARE
   v_motif text := btrim(coalesce(p_motif, ''));
 BEGIN
   IF NOT public.defaut_vehicule_ecriture_permise() THEN
-    RAISE EXCEPTION 'Droit d''ecriture sur la maintenance, la flotte ou la HSE requis' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Droit d''ecriture sur la maintenance ou la flotte requis' USING ERRCODE = '42501';
   END IF;
   SELECT * INTO d FROM public.defauts_vehicule WHERE id = p_defaut FOR UPDATE;
   IF NOT FOUND THEN

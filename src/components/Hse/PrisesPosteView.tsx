@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { TexteErreur } from '../ui/Etats';
 import {
@@ -13,7 +12,10 @@ import {
 // (bureau ou tablette), jamais imprimer puis ressaisir. Le serveur applique les
 // regles (alcoolemie non realisee = inapte, stupefiants positifs = inapte, levee
 // d'une inaptitude par une autre personne, avec motif) et seul le droit hse lit
-// le detail ; le Dispatch ne voit qu'apte, inapte ou en attente.
+// le detail ; le Dispatch ne voit qu'apte, inapte ou en attente. Les droits sont
+// lus au serveur (has_module_view, has_module_write) : l'administrateur sans le
+// droit hse ne lit ni ne saisit rien. Les chauffeurs viennent de
+// aptitudes_chauffeurs (nom compris) : l'agent HSE n'a pas besoin du droit drivers.
 
 interface Lib { id: string; libelle: string }
 interface Ligne {
@@ -39,9 +41,10 @@ const vide = (): Record<string, string | boolean> => ({
 });
 
 export const PrisesPosteView = () => {
-  const { hasPermission } = useAuth();
-  const peutLire = hasPermission('hse', 'view');
-  const peutEcrire = hasPermission('hse', 'create') || hasPermission('hse', 'edit');
+  const [droits, setDroits] = useState<{ lire: boolean; ecrire: boolean } | null>(null);
+  const peutLire = droits?.lire ?? false;
+  const peutEcrire = (droits?.lire && droits?.ecrire) ?? false;
+  const [agents, setAgents] = useState<Lib[]>([]);
   const [jour, setJour] = useState(aujourdhui());
   const [quart, setQuart] = useState('');
   const [quarts, setQuarts] = useState<Lib[]>([]);
@@ -55,30 +58,42 @@ export const PrisesPosteView = () => {
   const [busy, setBusy] = useState(false);
   const [luLe, setLuLe] = useState<Date | null>(null);
 
+  useEffect(() => {
+    void Promise.all([
+      supabase.rpc('has_module_view', { p_module: 'hse' }),
+      supabase.rpc('has_module_write', { p_module: 'hse' }),
+    ]).then(([l, e]) => {
+      if (l.error || e.error) setErreur((l.error ?? e.error)?.message ?? '');
+      setDroits({ lire: l.data === true, ecrire: e.data === true });
+    });
+  }, []);
+
   const charger = useCallback(async () => {
-    const [q, c, v] = await Promise.all([
+    if (!droits?.lire) return;
+    const [q, v, g] = await Promise.all([
       supabase.from('work_shifts').select('id, display_name').eq('is_active', true).order('shift_order'),
-      supabase.from('drivers').select('id, name').eq('status', 'active').order('name'),
       supabase.from('vehicles').select('id, registration').order('registration'),
+      supabase.from('profiles').select('id, full_name').eq('status', 'active').order('full_name'),
     ]);
     const listeQuarts = (q.data ?? []).map((x) => ({ id: x.id as string, libelle: x.display_name as string }));
     setQuarts(listeQuarts);
-    setChauffeurs((c.data ?? []).map((x) => ({ id: x.id as string, libelle: x.name as string })));
     setCamions((v.data ?? []).map((x) => ({ id: x.id as string, libelle: x.registration as string })));
+    setAgents((g.data ?? []).map((x) => ({ id: x.id as string, libelle: (x.full_name as string | null) ?? '?' })));
     const leQuart = quart || listeQuarts[0]?.id || '';
     if (!quart && leQuart) setQuart(leQuart);
-    if (!leQuart) { setLignes([]); return; }
+    if (!leQuart) { setLignes([]); setErreur(q.error?.message ?? ''); return; }
     const [p, a] = await Promise.all([
-      peutLire
-        ? supabase.from('hse_prises_poste').select('*').eq('date_poste', jour).eq('shift_id', leQuart).order('effectue_le', { ascending: false })
-        : Promise.resolve({ data: [], error: null }),
+      supabase.from('hse_prises_poste').select('*').eq('date_poste', jour).eq('shift_id', leQuart).order('effectue_le', { ascending: false }),
       supabase.rpc('aptitudes_chauffeurs', { p_date: jour, p_shift: leQuart }),
     ]);
-    setErreur(q.error?.message ?? c.error?.message ?? p.error?.message ?? a.error?.message ?? '');
+    // La liste des camions et des agents est facultative (champs non obligatoires) ; une erreur est affichee quand meme.
+    setErreur(q.error?.message ?? p.error?.message ?? a.error?.message ?? v.error?.message ?? g.error?.message ?? '');
+    const liste = (a.data ?? []) as { driver_id: string; nom: string; aptitude: Aptitude }[];
+    setChauffeurs(liste.map((x) => ({ id: x.driver_id, libelle: x.nom })));
     setLignes((p.data ?? []) as Ligne[]);
-    setAptitudes(new Map(((a.data ?? []) as { driver_id: string; aptitude: Aptitude }[]).map((x) => [x.driver_id, x.aptitude])));
+    setAptitudes(new Map(liste.map((x) => [x.driver_id, x.aptitude])));
     setLuLe(new Date());
-  }, [jour, quart, peutLire]);
+  }, [jour, quart, droits]);
   useEffect(() => { charger(); }, [charger]);
 
   const nom = useMemo(() => new Map(chauffeurs.map((x) => [x.id, x.libelle])), [chauffeurs]);
@@ -91,6 +106,7 @@ export const PrisesPosteView = () => {
   const champ = (cle: string, valeur: string | boolean) => setSaisie((s) => ({ ...s, [cle]: valeur }));
   const enregistrer = async () => {
     if (refus) { setErreur(refus); return; }
+    if (Number.isNaN(new Date(String(saisie.effectue_le)).getTime())) { setErreur('Heure réelle du contrôle requise.'); return; }
     setBusy(true); setErreur(''); setMessage('');
     const donnees: Record<string, unknown> = { ...saisie, date_poste: jour, shift_id: quart, effectue_le: new Date(String(saisie.effectue_le)).toISOString() };
     for (const k of ['vehicle_id', 'agent_remplace', 'alcoolemie_resultat', 'chauffeur_remplacant', 'observation', 'motif_inaptitude', 'motif_correction']) {
@@ -106,7 +122,8 @@ export const PrisesPosteView = () => {
     await charger();
   };
 
-  if (!peutLire && !peutEcrire) {
+  if (droits === null) return <p>Chargement…</p>;
+  if (!peutLire) {
     return <div className="space-y-3">
       <h2 className="text-2xl font-black text-texte">Prises de poste HSE</h2>
       <p className="rounded-lg bg-action-doux p-3 text-sm text-action-doux-texte">Le détail des prises de poste est confidentiel : il faut le droit HSE, donné compte par compte par l'administrateur (Administration &gt; Utilisateurs). Le Dispatch voit seulement apte, inapte ou en attente.</p>
@@ -153,6 +170,8 @@ export const PrisesPosteView = () => {
           <option value="">Choisir</option>{chauffeurs.map((c) => <option key={c.id} value={c.id}>{c.libelle}</option>)}</select></label>
         <label>Camion prévu<select aria-label="Camion prévu" value={String(saisie.vehicle_id)} onChange={(e) => champ('vehicle_id', e.target.value)} className="mt-1 w-full rounded border border-bordure-forte px-2 py-2">
           <option value="">Non renseigné</option>{camions.map((c) => <option key={c.id} value={c.id}>{c.libelle}</option>)}</select></label>
+        <label>Agent HSE remplacé (si vous remplacez l'agent du poste)<select aria-label="Agent HSE remplacé" value={String(saisie.agent_remplace)} onChange={(e) => champ('agent_remplace', e.target.value)} className="mt-1 w-full rounded border border-bordure-forte px-2 py-2">
+          <option value="">Aucun</option>{agents.map((a) => <option key={a.id} value={a.id}>{a.libelle}</option>)}</select></label>
         <label>Heure réelle du contrôle *<input aria-label="Heure du contrôle" type="datetime-local" value={String(saisie.effectue_le)} onChange={(e) => champ('effectue_le', e.target.value)} className="mt-1 w-full rounded border border-bordure-forte px-2 py-2" /></label>
         <fieldset><legend className="font-semibold">EPI présents</legend>{EPI.map(([k, t]) => <label key={k} className="mr-3 inline-flex items-center gap-1">
           <input type="checkbox" checked={Boolean(saisie[k])} onChange={(e) => champ(k, e.target.checked)} />{t}</label>)}</fieldset>
