@@ -30,6 +30,8 @@ INSERT INTO public.sites (id, name, type) VALUES
   ('00000000-0000-4000-a400-0000000000a2', 'Depot D-054', 'depot');
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status) VALUES
   ('00000000-0000-4000-a400-0000000000b1', 'TEST-D054-1', 'Test', 40, 'tipper', 'active');
+INSERT INTO public.tare_references (vehicle_id, tare_tonnes, statut, motif, valide_par, valide_le)
+VALUES ('00000000-0000-4000-a400-0000000000b1', 15, 'validee', 'Tare de test D-095', '00000000-0000-4000-a400-000000000001', now());
 INSERT INTO public.drivers (id, name, license_number, license_category, license_expiry, hire_date, status) VALUES
   ('00000000-0000-4000-a400-0000000000c1', 'Chauffeur D-054', 'D054-1', 'C', current_date + 100, current_date - 100, 'active');
 DELETE FROM public.habilitations_requises;
