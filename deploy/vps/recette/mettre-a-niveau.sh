@@ -4,11 +4,16 @@
 # publique de la recette. Ne touche ni la production ni les donnees de recette
 # (migrations additives seulement). A lancer depuis un checkout propre du
 # commit voulu (en general origin/main), sous Git Bash.
-# Usage : bash deploy/vps/recette/mettre-a-niveau.sh
+# Usage : SIGTB_HOTE=root@<adresse> SIGTB_RECETTE_URL=https://<recette> [SIGTB_CLE=<cle>] \n#           bash deploy/vps/recette/mettre-a-niveau.sh
+# Erratum du 2026-12-07 (D-070) : l'adresse du serveur et celle de la recette
+# etaient ecrites ici ; elles sont desormais lues dans l'environnement.
 set -euo pipefail
-H=root@147.79.114.208
-O=(-i "$HOME/.ssh/infranet_vps" -o BatchMode=yes -o IdentitiesOnly=yes)
-URL=https://recette-sigtb.147-79-114-208.sslip.io
+: "${SIGTB_HOTE:?SIGTB_HOTE requis (utilisateur@adresse du serveur ; jamais dans le depot)}"
+: "${SIGTB_CLE:=$HOME/.ssh/infranet_vps}"
+: "${SIGTB_RECETTE_URL:?SIGTB_RECETTE_URL requis (adresse https de la recette)}"
+H=$SIGTB_HOTE
+O=(-i "$SIGTB_CLE" -o BatchMode=yes -o IdentitiesOnly=yes)
+URL=$SIGTB_RECETTE_URL
 T=$(mktemp -d)
 SHA=$(git rev-parse --short HEAD)
 [ -z "$(git status --porcelain -- supabase src public)" ] || { echo "Checkout modifie : arret"; exit 1; }

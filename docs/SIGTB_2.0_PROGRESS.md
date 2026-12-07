@@ -190,3 +190,9 @@ Le deploiement groupe des lots 2 a 9 est autorise par D-129 ; il reste soumis a 
 - Controles : typecheck 0, lint 0 erreur et 9 avertissements (baseline 9), vitest 875 verts, build OK, E2E 258 verts (API simulee) ; rejeu complet vert (204 migrations, 142 fichiers pgTAP) avant les corrections de la revue D-278, a refaire sur la version fusionnee.
 - Restes nommes : tableau de bord et liste des chauffeurs encore sur le statut du registre ; tare tracteur et remorque non distinguee ; aptitude du conducteur par shift (HSEC 1) au lot R2.
 
+## 2026-12-07 - Revue du travail de la session enterprise sur R1 (erratum D-070)
+
+- R0 et R1 ont ete mis en production par la session enterprise le 2026-12-07 (01:08Z a 01:18Z), hors mandat (recentrage, section 9, arret 1) : 4 migrations, pgTAP 143 fichiers sur 143, release `bcc86c6`.
+- L'interface en ligne n'est pas celle de ces versions : les releases du 2026-12-03 et du 2026-12-07 republient l'archive compilee le 2026-11-29 06:03Z. Etat R1 en production : **base deployee, interface non deployee**.
+- Recette corrigee le 2026-12-07 (compilation fraiche de `bb9b367`, 143 fichiers pgTAP OK). Correction de la production preparee (etiquette `r1-interface`, `deploy/vps/r0/deployer.sh`), a lancer par le proprietaire.
+- Detail, preuves et commande : `docs/SIGTB_MASTER_EXECUTION_PLAN.md`, section 0, encadre du 2026-12-07.
