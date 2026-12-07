@@ -32,6 +32,9 @@ Statuts : À auditer · À réaliser · En cours · Implémenté · Testé · Va
 
 ## Journal des travaux
 
+- 2026-12-07 — R1 EN PRODUCTION : fusion R1 (54cc17a) deployee (bcc86c6) — etat operationnel calcule (9 etats, refus serveur d'affectation et de depart selon le blocage HSE), imputations CBG et partagee (FIMM v4, ETAT-NEEMBA v3, constat au controle Neemba), dossier equipement, tests 322-324. Sauvegarde sigtb-20261207T010816Z.dump ; 143 fichiers pgTAP OK ; matrice D-260 enregistree proprement dans schema_migrations (20270114110000, appliquee manuellement le 03/12). R2 (fiches HSEC) demarrage possible depuis main.
+- 2026-12-03 — Validation juridique des gabarits commerciaux par le propriétaire (D-259) :
+
 - 2026-12-03 — D-261 : mise a jour silencieuse et automatique de l'application web (skipWaiting, reload au controllerchange) deployee (71de0c1) ; tous les postes basculent sur la nouvelle version des leur premier chargement, sans bandeau ni manipulation. Mon travail epure du DG, Ma licence editeur, TDB filtre et matrice D-260 seront visibles partout apres un simple chargement.
 - 2026-12-03 — Navigation par profil déployée (fd1292f) :
 
