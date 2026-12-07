@@ -46,6 +46,7 @@ CREATE INDEX IF NOT EXISTS idx_pointages_base_vie_jour ON public.pointages_base_
 ALTER TABLE public.pointages_base_vie ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.pointages_base_vie FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.pointages_base_vie TO authenticated, service_role;
+DROP POLICY IF EXISTS lecture ON public.pointages_base_vie;
 CREATE POLICY lecture ON public.pointages_base_vie FOR SELECT TO authenticated
   USING ((public.has_module_view('trips') OR public.has_module_view('planning')) AND public.site_permis(site_id));
 DROP TRIGGER IF EXISTS garde_append_only ON public.pointages_base_vie;
@@ -126,6 +127,14 @@ BEGIN
       RAISE EXCEPTION 'Sortie de base vie deja ouverte le % : pointer le retour avant une nouvelle sortie',
         to_char(v_sortie.survenu_le, 'DD/MM HH24:MI') USING ERRCODE = '22023';
     END IF;
+    -- D-280 : une sortie est posterieure au dernier retour de l'engin — sinon une
+    -- sortie antidatee avant un retour existant cree une incoherence (l'engin
+    -- « ressorti » avant d'etre revenu) et la sortie ouverte disparait.
+    IF EXISTS (SELECT 1 FROM public.pointages_base_vie r
+                WHERE r.vehicle_id = p_vehicle AND r.type = 'retour' AND r.survenu_le >= p_survenu_le) THEN
+      RAISE EXCEPTION 'Sortie de base vie : heure reelle posterieure au dernier retour de l''engin requise'
+        USING ERRCODE = '22023';
+    END IF;
     IF EXISTS (SELECT 1 FROM public.immobilisations i WHERE i.vehicle_id = p_vehicle AND i.statut = 'ouverte') THEN
       RAISE EXCEPTION 'Sortie refusee : engin immobilise' USING ERRCODE = '22023';
     END IF;
@@ -196,6 +205,7 @@ CREATE INDEX IF NOT EXISTS idx_exceptions_poste ON public.exceptions_poste (post
 ALTER TABLE public.exceptions_poste ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.exceptions_poste FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.exceptions_poste TO authenticated, service_role;
+DROP POLICY IF EXISTS lecture ON public.exceptions_poste;
 CREATE POLICY lecture ON public.exceptions_poste FOR SELECT TO authenticated
   USING (EXISTS (SELECT 1 FROM public.postes p
                   WHERE p.id = poste_id AND (public.has_module_view('trips') OR public.has_module_view('planning'))

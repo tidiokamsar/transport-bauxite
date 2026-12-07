@@ -40,6 +40,7 @@ CREATE INDEX IF NOT EXISTS idx_positions_citerne ON public.positions_citerne (st
 ALTER TABLE public.positions_citerne ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.positions_citerne FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.positions_citerne TO authenticated, service_role;
+DROP POLICY IF EXISTS lecture ON public.positions_citerne;
 CREATE POLICY lecture ON public.positions_citerne FOR SELECT TO authenticated
   USING (public.has_module_view('fuel')
          AND EXISTS (SELECT 1 FROM public.stockages_carburant s WHERE s.id = stockage_id AND public.site_permis(s.site_id)));
@@ -231,8 +232,13 @@ SELECT t.departure_site_id AS site_id, t.planned_date AS jour, t.shift_id,
        round(sum(coalesce(fl.montant,
          coalesce(fl.quantite, t.accepted_tonnage) * tarif.prix)), 2) AS revenu_admis_gnf
 FROM public.trips t
-LEFT JOIN LATERAL (SELECT l.quantite, l.montant
-                     FROM public.facture_lignes l WHERE l.trip_id = t.id LIMIT 1) fl ON true
+LEFT JOIN LATERAL (
+  SELECT coalesce(sum(rl.tonnage_base), t.accepted_tonnage) AS quantite, sum(l.montant) AS montant
+    FROM public.reconciliation_lignes rl
+    JOIN public.factures f ON f.reconciliation_id = rl.reconciliation_id AND f.statut <> 'annulee'
+    JOIN public.facture_lignes l ON l.facture_id = f.id
+   WHERE rl.trip_id = t.id
+) fl ON true
 LEFT JOIN LATERAL (
   SELECT min(tar.prix) AS prix
     FROM public.contrat_tarifs tar
@@ -249,9 +255,9 @@ SELECT v.trip_id, v.reference, v.jour, v.departure_site_id AS site_id, v.shift_i
        v.statut_ligne AS motif,
        v.tonnes_provisoires AS net_cbg_tonnes,
        v.tonnes_retenues AS tonnes_admissibles,
-       round(coalesce(v.tonnes_provisoires, 0) * coalesce(tar.prix, 0), 2) AS potentiel_gnf,
-       round(coalesce(v.tonnes_retenues, 0) * coalesce(tar.prix, 0), 2) AS revenu_admis_gnf,
-       round((coalesce(v.tonnes_provisoires, 0) - coalesce(v.tonnes_retenues, 0)) * coalesce(tar.prix, 0), 2)
+       round(coalesce(v.tonnes_provisoires, 0) * coalesce(tarif.prix, 0), 2) AS potentiel_gnf,
+       round(coalesce(v.tonnes_retenues, 0) * coalesce(tarif.prix, 0), 2) AS revenu_admis_gnf,
+       round((coalesce(v.tonnes_provisoires, 0) - coalesce(v.tonnes_retenues, 0)) * coalesce(tarif.prix, 0), 2)
          AS manque_gagner_gnf
 FROM public.v_tonnage_voyages v
 LEFT JOIN LATERAL (

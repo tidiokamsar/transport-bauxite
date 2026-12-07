@@ -29,7 +29,7 @@ LANGUAGE sql AS $$
     'decision', 'apte') || p_autres;
 $$;
 
-SELECT plan(38);
+SELECT plan(39);
 
 SELECT pg_temp.se_connecter(NULL);
 UPDATE public.settings SET value = jsonb_set(value, '{value}', '"false"') WHERE key = 'controle_depart_exige';
@@ -106,6 +106,8 @@ SELECT is((SELECT horloge_ecartee FROM public.pointages_base_vie WHERE type = 'r
 -- 8. Le retour rouvre l'etat disponible (aucun voyage affecte a ce camion).
 SELECT is((public.etat_operationnel_calcule('00000000-0000-4000-9000-000000327b01')).etat, 'disponible',
   'camion revenu (sans voyage) : disponible a nouveau');
+SELECT throws_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000327b01', 'sortie', now() - interval '3 hours')$$,
+  '22023', NULL, 'sortie antidatee avant le dernier retour de l''engin : refusee');
 
 -- 9. Heure reelle dans le futur : refusee.
 SELECT throws_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000327b01', 'sortie', now() + interval '1 hour')$$,
@@ -166,7 +168,7 @@ SELECT lives_ok($$INSERT INTO public.postes_equipe (poste_id, driver_id, present
   VALUES ((SELECT id FROM public.postes WHERE date_poste = current_date AND shift_id = '00000000-0000-4000-9000-000000327e01'
              AND site_id = '00000000-0000-4000-9000-000000327a01'), '00000000-0000-4000-9000-000000327d01', true)$$,
   'chauffeur du poste pointe');
-SELECT lives_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000327b01', 'sortie', now() - interval '30 minutes',
+SELECT lives_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000327b01', 'sortie', now() - interval '2 minutes',
   p_poste_id => (SELECT id FROM public.postes WHERE date_poste = current_date AND shift_id = '00000000-0000-4000-9000-000000327e01'
                   AND site_id = '00000000-0000-4000-9000-000000327a01'))$$,
   'seconde sortie du camion pour le poste');
