@@ -147,9 +147,9 @@ SELECT lives_ok($$UPDATE public.trips SET vehicle_id = '00000000-0000-4000-9000-
   driver_id = '00000000-0000-4000-9000-000000330d01', arrival_site_id = '00000000-0000-4000-9000-000000330a02'
   WHERE reference = 'DEC0-T03'$$,
   'E4 : affectation conforme acceptee (benne 01, chauffeur 01)');
-SELECT throws_ok($$UPDATE public.trips SET vehicle_id = '00000000-0000-4000-9000-000000330b01',
-  driver_id = '00000000-0000-4000-9000-000000330d24' WHERE reference = 'DEC0-T04'$$,
-  '22023', NULL, 'E4/verif 3 : aucune double affectation incompatible');
+-- Verif 3 (deplacee en E6, apres l'engagement de T03) : le couple camion-chauffeur
+-- peut etre planifie sur plusieurs voyages (mode rotations), l'incompatibilite
+-- est jugee a l'engagement physique.
 
 -- ==================== ETAPE 5 : sortie base vie ====================
 SELECT lives_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000330b01', 'sortie',
@@ -162,10 +162,17 @@ SELECT lives_ok($$INSERT INTO public.trip_events (trip_id, etat_avant, etat_apre
          ('00000000-0000-4000-9000-000000339601', 'LOADED', 'WEIGHED_OUT', now() - interval '40 minutes', 'declare'),
          ('00000000-0000-4000-9000-000000339601', 'WEIGHED_OUT', 'IN_TRANSIT', now() - interval '30 minutes', 'declare'),
          ('00000000-0000-4000-9000-000000339601', 'IN_TRANSIT', 'AT_DESTINATION', now() - interval '20 minutes', 'declare'),
+-- Verif 3 pendant l'engagement : le camion b01 est en rotation physique (IN_TRANSIT).
+SELECT throws_ok($$UPDATE public.trips SET vehicle_id = '00000000-0000-4000-9000-000000330b01',
+  driver_id = '00000000-0000-4000-9000-000000330d24' WHERE reference = 'DEC0-T04'$$,
+  '22023', NULL, 'E4/verif 3 : aucune double affectation incompatible');
          ('00000000-0000-4000-9000-000000339601', 'AT_DESTINATION', 'UNLOADING', now() - interval '15 minutes', 'declare'),
          ('00000000-0000-4000-9000-000000339601', 'UNLOADING', 'WEIGHED_IN', now() - interval '10 minutes', 'declare'),
          ('00000000-0000-4000-9000-000000339601', 'WEIGHED_IN', 'DELIVERED', now() - interval '5 minutes', 'declare')$$,
   'E6 : premiere rotation jouee jusqu''au livre');
+-- Verif 3 : T03 engage (AT_LOADING) : le camion b01 ne peut pas etre affecte
+-- a un autre voyage pendant la rotation physique.
+
 -- Le tonnage accepte est pose a la creation (le poids change par transition du voyage).
 SELECT lives_ok($$SELECT public.enchainer_voyage('00000000-0000-4000-9000-000000339601',
   '00000000-0000-4000-9000-000000330c01')$$,
