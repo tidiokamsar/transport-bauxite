@@ -328,10 +328,10 @@ INSERT INTO public.tickets_pesee_cbg (trip_id, site_id, ticket, brut, tare, mesu
 SELECT ('00000000-0000-4000-9000-00000033271' || g)::uuid, '00000000-0000-4000-9000-000000332a01',
        'TEST-R4-TK' || g, 42, 12, '2001-03-05 10:00+00', 'reception'
   FROM generate_series(1, 4) g;
-INSERT INTO public.reconciliations (id, contrat_id, periode_debut, periode_fin, base_tonnage, tolerance_ecart_pct, statut,
+INSERT INTO public.reconciliations (id, contrat_id, periode_debut, periode_fin, base_tonnage, tolerance_ecart_pct, statut, site_depart_id,
   tonnage_facturable, voyages_facturables) VALUES
   ('00000000-0000-4000-9000-0000003320d1', '00000000-0000-4000-9000-0000003320c1', '2001-03-01', '2001-03-31', 'recu', 2,
-   'ouverte', 58, 2);
+   'ouverte', '00000000-0000-4000-9000-000000332a01', 58, 2);
 INSERT INTO public.reconciliation_lignes (reconciliation_id, trip_id, reference, date_voyage, vehicle_id, tonnage_base,
   decision, motif_decision) VALUES
   ('00000000-0000-4000-9000-0000003320d1', '00000000-0000-4000-9000-000000332711', 'TEST-R4-V1', '2001-03-05',

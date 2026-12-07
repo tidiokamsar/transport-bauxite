@@ -33,6 +33,8 @@ INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, veh
   ('00000000-0000-4000-8b00-0000000000b2', 'TEST-DSP-2', 'Test', 40, 'tipper', 'active'),
   ('00000000-0000-4000-8b00-0000000000b3', 'TEST-DSP-3', 'Test', 40, 'tipper', 'immobilized'),
   ('00000000-0000-4000-8b00-0000000000e1', 'TEST-CHG-1', 'Test', 10, 'loader', 'active');
+INSERT INTO public.tare_references (vehicle_id, tare_tonnes, statut, motif, valide_par, valide_le)
+SELECT id, 15, 'validee', 'Tare de test D-095', '00000000-0000-4000-8b00-000000000001', now() FROM public.vehicles WHERE registration LIKE 'TEST-DSP-%';
 INSERT INTO public.drivers (id, name, license_number, license_category, license_expiry, hire_date, status) VALUES
   ('00000000-0000-4000-8b00-0000000000c1', 'Chauffeur un', 'D-1', 'C', current_date + 100, current_date - 100, 'active'),
   ('00000000-0000-4000-8b00-0000000000c2', 'Chauffeur deux', 'D-2', 'C', current_date + 100, current_date - 100, 'active'),

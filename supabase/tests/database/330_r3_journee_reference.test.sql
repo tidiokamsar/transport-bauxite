@@ -102,6 +102,8 @@ SELECT ('00000000-0000-4000-9000-' || '000000330f' || lpad(g::text, 2, '0'))::uu
        'Agent ' || g || ' dec0de00', 'active', '00000000-0000-4000-9000-000000330a01'
   FROM generate_series(1, 8) g
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id;
+INSERT INTO public.tare_references (vehicle_id, tare_tonnes, statut, motif, valide_par, valide_le)
+VALUES ('00000000-0000-4000-9000-000000330b01', 12, 'validee', 'Tare de test D-095', '00000000-0000-4000-9000-000000330f07', now());
 INSERT INTO public.droits_utilisateur (utilisateur, module, niveau)
 SELECT '00000000-0000-4000-9000-000000330f01'::uuid, m, 'ecriture' FROM unnest(ARRAY['trips','planning','hse']) m
 UNION ALL
