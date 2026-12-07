@@ -114,6 +114,7 @@ SELECT is((SELECT c.bloquant FROM public.controles_avant_affectation(
              '00000000-0000-4000-9000-000000328d01', NULL) c
            WHERE c.code = 'aptitude_hse'), false,
   'controles avant affectation : aptitude signalee sans bloquer en fenetre fermee');
+SELECT pg_temp.se_connecter(NULL);
 
 -- 11. statistiques_rotation lit le tonnage retenu : un releve terrain de 30 t devant un
 --     accepted_tonnage de 40 t (provisoire prise avant le tonnage accepte).

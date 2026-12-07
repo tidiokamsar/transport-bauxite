@@ -17,7 +17,7 @@ LANGUAGE sql AS $$
            true);
 $$;
 
-SELECT plan(17);
+SELECT plan(20);
 
 SELECT pg_temp.se_connecter(NULL);
 DELETE FROM public.settings WHERE key = 'validation_carburant_separee';
