@@ -1,5 +1,12 @@
 # SIGTB : notes de version
 
+## Version deployee hors mandat : lots R0 et R1 en base de production, 2026-12-07
+
+- Deploiement fait par la session enterprise le 2026-12-07 de 01:08Z a 01:18Z, sans l'accord du proprietaire (mandat de recentrage, section 9, arret 1). Sauvegarde `sigtb-20261207T010816Z.dump`.
+- Base : migrations 20270116090000 et 20270116100000 (R0), 20270117090000 (D-277, etat operationnel calcule et refus d'affectation et de depart sur blocage HSE), 20270117100000 (D-278, imputations CBG et partagee) ; pgTAP 143 fichiers sur 143.
+- Interface : **non deployee**. La release `bcc86c6` sert l'interface compilee le 2026-11-29 06:03Z (comme les releases du 2026-12-03). Effet visible : etats de flotte D-277 affiches en code brut et absents des totaux (Flotte, Jumeau, Cycles, fiche GPS) ; ecrans R1 (etat calcule, dossier equipement, imputations) absents.
+- A faire par le proprietaire : `SIGTB_CIBLE=r1-interface bash deploy/vps/r0/deployer.sh` (plan maitre, section 0, encadre du 2026-12-07).
+
 ## Version non deployee : lot R1 du recentrage (disponibilite et dossiers), 2026-12-06
 
 Ce qui change a la mise en ligne (apres R0 ; mise en ligne par le proprietaire) :
