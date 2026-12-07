@@ -605,21 +605,25 @@ BEGIN
                                                                WHERE pe.poste_id = v_poste_id AND pe.driver_id = d.id))
                             AND public.aptitude_chauffeur(d.id, p_date, p_shift_id) = 'en_attente'),
     'camions_aptes', (SELECT count(*) FROM public.vehicles v
+                       CROSS JOIN LATERAL public.etat_operationnel_calcule(v.id) e
                        WHERE v.site_id = p_site_id AND v.status = 'active' AND v.vehicle_type = 'tipper'
-                         AND (public.etat_operationnel_calcule(v.id)).etat IN ('disponible', 'preaffecte', 'en_poste', 'en_rotation')
+                         AND e.etat IN ('disponible', 'preaffecte', 'en_poste', 'en_rotation')
                          AND public.controle_depart_du_jour(v.id, p_date) IN ('conforme', 'reserves')),
     'camions_a_verifier', (SELECT count(*) FROM public.vehicles v
+                       CROSS JOIN LATERAL public.etat_operationnel_calcule(v.id) e
                        WHERE v.site_id = p_site_id AND v.status = 'active' AND v.vehicle_type = 'tipper'
-                         AND (((public.etat_operationnel_calcule(v.id)).etat IN ('disponible', 'preaffecte', 'en_poste', 'en_rotation'))
+                         AND (((e.etat IN ('disponible', 'preaffecte', 'en_poste', 'en_rotation'))
                                  AND (public.controle_depart_du_jour(v.id, p_date) IS NULL
                                       OR public.controle_depart_du_jour(v.id, p_date) = 'non_conforme')
-                              OR (public.etat_operationnel_calcule(v.id)).etat = 'sorti_base_vie')),
+                              OR e.etat = 'sorti_base_vie'))),
     'camions_immobilises', (SELECT count(*) FROM public.vehicles v
+                       CROSS JOIN LATERAL public.etat_operationnel_calcule(v.id) e
                        WHERE v.site_id = p_site_id AND v.status = 'active' AND v.vehicle_type = 'tipper'
-                         AND (public.etat_operationnel_calcule(v.id)).etat IN ('immobilise', 'bloque_hse', 'indisponible', 'en_attente', 'inconnu')),
+                         AND e.etat IN ('immobilise', 'bloque_hse', 'indisponible', 'en_attente', 'inconnu')),
     'engins_disponibles', (SELECT count(*) FROM public.vehicles v
+                       CROSS JOIN LATERAL public.etat_operationnel_calcule(v.id) e
                        WHERE v.site_id = p_site_id AND v.status = 'active' AND v.vehicle_type <> 'tipper'
-                         AND (public.etat_operationnel_calcule(v.id)).etat IN ('disponible', 'preaffecte', 'en_poste')),
+                         AND e.etat IN ('disponible', 'preaffecte', 'en_poste')),
     'deja_affectes', (SELECT count(DISTINCT t.vehicle_id) FROM public.trips t
                        WHERE t.departure_site_id = p_site_id AND t.planned_date = p_date AND t.shift_id = p_shift_id
                          AND t.vehicle_id IS NOT NULL AND t.etat NOT IN ('CANCELLED', 'DRAFT')),

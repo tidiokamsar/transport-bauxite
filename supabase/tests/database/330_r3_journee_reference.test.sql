@@ -42,7 +42,7 @@ DELETE FROM public.habilitations_requises;
 -- ============================ JEU DE DONNEES ============================
 INSERT INTO public.sites (id, name, type) VALUES
   ('00000000-0000-4000-9000-000000330a01', 'Mine dec0de00 (test)', 'mine'),
-  ('00000000-0000-4000-9000-000000330a02', 'Depot CBG dec0de00 (test)', 'deport');
+  ('00000000-0000-4000-9000-000000330a02', 'Depot CBG dec0de00 (test)', 'depot');
 INSERT INTO public.work_shifts (id, name, display_name, start_time, end_time, shift_order) VALUES
   ('00000000-0000-4000-9000-000000330e01', 'jr_shift_a', 'Shift A dec0de00', '06:00', '18:00', 330),
   ('00000000-0000-4000-9000-000000330e02', 'jr_shift_b', 'Shift B dec0de00', '18:00', '23:59', 331),
