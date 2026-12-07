@@ -63,7 +63,7 @@ export const QUOTIDIEN_PAR_ROLE: Record<RoleConnu, string[]> = {
   logistician: ['saisies-rapides', 'livraisons-cbg', 'fuel-stocks', 'fuel', 'terrain-carburant', 'terrain-magasin', 'stock', 'trips'],
   accountant: ['reconciliation', 'tickets-cbg', 'invoices', 'recouvrement', 'paiements', 'factures-neemba', 'costs', 'mes-validations'],
   driver: ['trips', 'saisies-rapides', 'postes', 'kilometrage', 'vehicles', 'mes-validations'],
-  contract_manager: ['contrats', 'engagements', 'reconciliation', 'invoices', 'factures-neemba', 'evaluation-loueur', 'comites', 'mes-validations'],
+  contract_manager: ['tarifs-couts', 'engagements', 'reconciliation', 'invoices', 'factures-neemba', 'evaluation-loueur', 'comites', 'mes-validations'],
 };
 
 /** Role inconnu (ou profil sans role) : seulement ce que tout compte peut ouvrir. */
@@ -79,7 +79,7 @@ export const SUIVI_ET_CONTROLE: GroupeNiveau[] = [
   { id: 'transport', libelle: 'Transport', vues: ['planification', 'postes', 'dispatch', 'trips', 'kilometrage', 'operations-charge', 'operations-messages'] },
   { id: 'parc', libelle: 'Parc et maintenance', vues: ['vehicles', 'drivers', 'habilitations', 'documents', 'tires', 'terrain-pneus', 'gps-tracking', 'immobilisations', 'interventions-loueur', 'maintenance', 'preventive'] },
   { id: 'carburant-stocks', libelle: 'Carburant et stocks', vues: ['fuel', 'livraisons-cbg', 'fuel-stocks', 'fuel-citernes', 'fuel-dashboard', 'stock', 'purchases', 'moyens-generaux'] },
-  { id: 'contrats', libelle: 'Contrats et coûts', vues: ['contrats', 'engagements', 'comites', 'evaluation-loueur', 'budgets', 'costs'] },
+  { id: 'contrats', libelle: 'Contrats et coûts', vues: ['tarifs-couts', 'engagements', 'comites', 'evaluation-loueur', 'budgets', 'costs'] },
   { id: 'personnel', libelle: 'Personnel', vues: ['hr-employees', 'hr-attendance'] },
   { id: 'pilotage', libelle: 'Tableaux de bord et rapports', vues: ['dashboard', 'centre-pilotage', 'reports', 'fleet-health', 'tco-analysis', 'cycles', 'previsions'] },
 ];

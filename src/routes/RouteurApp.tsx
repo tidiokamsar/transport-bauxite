@@ -22,6 +22,7 @@ const DriversView = lazy(() => import('../components/Drivers/DriversView').then(
 const PlanificationView = lazy(() => import('../components/Planning/PlanificationView').then(m => ({ default: m.PlanificationView })));
 const DispatchView = lazy(() => import('../components/Dispatch/DispatchView').then(m => ({ default: m.DispatchView })));
 const ImmobilisationsView = lazy(() => import('../components/Maintenance/ImmobilisationsView').then(m => ({ default: m.ImmobilisationsView })));
+const TarifsCoutsView = lazy(() => import('../components/Contrats/TarifsCoutsView').then(m => ({ default: m.TarifsCoutsView })));
 const ContratsView = lazy(() => import('../components/Contrats/ContratsView').then(m => ({ default: m.ContratsView })));
 const FichesView = lazy(() => import('../components/Fiches/FichesView').then(m => ({ default: m.FichesView })));
 const VueGeneraleOperations = lazy(() => import('../components/Operations/OperationsView').then(m => ({ default: m.VueGeneraleOperations })));
@@ -180,6 +181,7 @@ const ECRANS: Record<string, Rendu> = {
   comites: () => <ComitesView />,
   'factures-neemba': () => <FacturesNeembaView />,
   recouvrement: () => <RecouvrementView />,
+  'tarifs-couts': () => <TarifsCoutsView />,
   contrats: () => <ContratsView />,
   reconciliation: () => <ReconciliationView />,
   invoices: () => <FacturesView />,

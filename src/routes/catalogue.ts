@@ -155,7 +155,8 @@ export const ROUTES: DefRoute[] = [
   d('moyens-generaux', '/achats/moyens-generaux', 'achats', 'Moyens généraux et patrimoine', ['stock']),
   d('terrain-magasin', '/achats/magasin-terrain', 'achats', 'Magasin sur le terrain', ['stock'], { horsMenu: 'cache' }),
   // 8. Contrats et finance
-  d('contrats', '/finance/contrats', 'finance', 'Dossier contractuel', ['contracts']),
+  d('tarifs-couts', '/finance/tarifs-couts', 'finance', 'Tarifs et coûts', ['contracts', 'fuel']),
+  d('contrats', '/finance/contrats', 'finance', 'Dossier contractuel', ['contracts'], { horsMenu: 'cache' }),
   d('engagements', '/finance/engagements', 'finance', 'Engagements et rapport', ['contracts']),
   d('comites', '/finance/comites', 'finance', 'Comités de contrat', ['contracts']),
   d('reconciliation', '/finance/rapprochements', 'finance', 'Réconciliation mensuelle', ['invoices']),

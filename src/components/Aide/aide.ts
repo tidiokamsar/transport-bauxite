@@ -11,7 +11,7 @@ const PAGES: Record<string, string> = {
   documents: 'documents', fuel: 'carburant', 'livraisons-cbg': 'carburant', 'fuel-stocks': 'carburant', 'fuel-citernes': 'carburant', 'fuel-dashboard': 'carburant',
   'fuel-anomalies': 'carburant', 'fuel-sensors': 'carburant', immobilisations: 'maintenance', 'interventions-loueur': 'maintenance',
   maintenance: 'maintenance', preventive: 'maintenance', tires: 'pneus', stock: 'stocks', purchases: 'achats', suppliers: 'fournisseurs',
-  'moyens-generaux': 'moyens-generaux', 'mon-poste': 'contrats', contrats: 'contrats', engagements: 'contrats', comites: 'contrats',
+  'moyens-generaux': 'moyens-generaux', 'mon-poste': 'contrats', 'tarifs-couts': 'contrats', contrats: 'contrats', engagements: 'contrats', comites: 'contrats',
   'factures-neemba': 'contrats', 'evaluation-loueur': 'contrats', reconciliation: 'facturation', invoices: 'facturation',
   recouvrement: 'facturation', paiements: 'finance', budgets: 'finance', costs: 'finance', 'controles-depart': 'hse', 'prises-poste': 'hse', 'derogations-carburant': 'hse', 'manque-a-gagner': 'facturation', incidents: 'hse',
   'hse-prevention': 'hse', 'hr-employees': 'rh', 'hr-attendance': 'rh', 'hr-payroll': 'rh', reports: 'reporting',

@@ -125,3 +125,26 @@ test.describe('R4 carburant (D-280)', () => {
     await expect(page.getByRole('row', { name: /V-003/ })).not.toContainText('sans tarif');
   });
 });
+
+test('Tarifs et coûts affiche le tarif applicable et conserve les versions précédentes', async ({ page }) => {
+  await simulerApi(page, {
+    profiles: PROFIL,
+    contrats: [{ id: 'c-r4', reference: 'CBG-R4', nature: 'client', contrepartie: 'CBG', devise: 'GNF', statut: 'actif' }],
+    contrat_versions: [
+      { id: 'v1', contrat_id: 'c-r4', numero: 1, date_effet: '2020-01-01' },
+      { id: 'v2', contrat_id: 'c-r4', numero: 2, date_effet: '2021-01-01' },
+    ],
+    contrat_tarifs: [
+      { id: 't1', version_id: 'v1', libelle: 'Ancien tarif', prix: 100, unite: 't', ordre: 1 },
+      { id: 't2', version_id: 'v2', libelle: 'Tarif actuel', prix: 125, unite: 't', ordre: 1 },
+    ],
+  });
+  await autoriser(page);
+  await page.goto('/finance/tarifs-couts');
+  await expect(page.getByRole('heading', { name: 'Tarifs et coûts' })).toBeVisible();
+  await expect(page.getByText('125 GNF / t')).toBeVisible();
+  await expect(page.getByText('Ancien tarif')).toHaveCount(0);
+  await page.getByLabel('Afficher l’historique et les versions à venir').check();
+  await expect(page.getByText('Ancien tarif')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Modifier par avenant' })).toHaveCount(1);
+});
