@@ -106,7 +106,7 @@ SELECT is(((public.preparer_poste(current_date, '00000000-0000-4000-9000-0000003
   'E1/verif 4 : 4 engins disponibles (2 chargeuses, 1 pelle, 1 citerne)');
 
 -- ==================== ETAPE 2 : HSEC 1, un inapte ====================
-SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f04');
+SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f02');
 SELECT lives_ok($$SELECT public.enregistrer_prise_poste_hse(pg_temp.fiche_pp('00000000-0000-4000-9000-000000330d25',
   jsonb_build_object('decision', 'inapte', 'motif_inaptitude', 'Alcoolemie non realisee au poste')))$$,
   'E2 : chauffeur 25 inapte (alcoolemie non realisee)');

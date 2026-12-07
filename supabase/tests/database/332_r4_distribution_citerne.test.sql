@@ -31,7 +31,7 @@ INSERT INTO public.work_shifts (id, name, display_name, start_time, end_time, sh
   ('00000000-0000-4000-9000-000000332e01', 'test_r4_dist', 'Shift dist R4', '06:00', '18:00', 332);
 INSERT INTO public.infrastructures_site (id, site_id, code, libelle, type, statut, aire_distribution) VALUES
   ('00000000-0000-4000-9000-000000332901', '00000000-0000-4000-9000-000000332a01', 'AIRE-DIST', 'Aire de distribution R4', 'station_carburant', 'en_service', true),
-  ('00000000-0000-4000-9000-000000332902', '00000000-0000-4000-9000-000000332a01', 'AIRE-HS', 'Aire hors service R4', 'station_carburant', 'hors_service', true);
+  ('00000000-0000-4000-9000-000000332902', '00000000-0000-4000-9000-000000332a01', 'AIRE-HS', 'Aire hors service R4', 'station_carburant', 'suspendue', true);
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status, site_id) VALUES
   ('00000000-0000-4000-9000-000000332b01', 'TEST-D4-B01', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-9000-000000332a01'),
   ('00000000-0000-4000-9000-000000332b02', 'TEST-D4-B02', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-9000-000000332a01'),
