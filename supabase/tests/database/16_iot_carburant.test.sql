@@ -7,12 +7,20 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 
-SELECT plan(12);
+SELECT plan(16);
 
 SELECT is(has_function_privilege('authenticated', 'public.ingest_gps_data(text, numeric, numeric, numeric, numeric, numeric, timestamptz, numeric, uuid)', 'EXECUTE'), false,
   'reception GPS fermee aux utilisateurs');
 SELECT is(has_function_privilege('anon', 'public.ingest_fuel_data(text, numeric, numeric, numeric, numeric)', 'EXECUTE'), false,
   'reception carburant fermee aux anonymes');
+SELECT is(has_function_privilege('anon', 'public.ingest_gps_data(text, numeric, numeric, numeric, numeric, numeric, timestamptz, numeric, uuid)', 'EXECUTE'), false,
+  'reception GPS fermee aux anonymes');
+SELECT is(has_function_privilege('authenticated', 'public.ingest_fuel_data(text, numeric, numeric, numeric, numeric)', 'EXECUTE'), false,
+  'reception carburant fermee aux utilisateurs');
+SELECT is(has_function_privilege('service_role', 'public.ingest_gps_data(text, numeric, numeric, numeric, numeric, numeric, timestamptz, numeric, uuid)', 'EXECUTE'), true,
+  'le service authentifie peut recevoir la telemetrie GPS');
+SELECT is(has_function_privilege('service_role', 'public.ingest_fuel_data(text, numeric, numeric, numeric, numeric)', 'EXECUTE'), true,
+  'le service authentifie peut recevoir la telemetrie carburant');
 
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status) VALUES
   ('00000000-0000-4000-9000-0000000000b1', 'TEST-IOT-1', 'Test', 40, 'tipper', 'active'),
