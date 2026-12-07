@@ -21,7 +21,7 @@ Point de depart constate (lecture seule) : `main` `dc9c35a` ; production web `71
 |---|---|---|---|
 | R0 | Coherence (decisions, CLAUDE.md, migrations) et inventaire | Termine (fusionne, repete en recette ; non deploye en production, lancement par le proprietaire) | `main` 9019eff, etiquette `r0-recette` ; recette : 2 migrations, 140 fichiers pgTAP verts, 4 367 assertions |
 | R1 | Disponibilite calculee, dossiers equipement et chauffeur | **Termine** (fusion `54cc17a` dans main, repete en recette le 2026-12-07 ; production a valider) | Rejeu de la fusion : 204 migrations, 143 fichiers pgTAP verts ; etiquette `r1-recette` |
-| R2 | HSEC 1 et 2 qui bloquent le Dispatch | A faire | |
+| R2 | HSEC 1 et 2 qui bloquent le Dispatch | **Termine** (travail de la session parallele `lot-r2/hsec` contre-revu puis fusionne `a03e5de` dans main le 2026-12-07 ; recette le 2026-12-07 ; production a valider) | Rejeu de la fusion : 206 migrations, 144 fichiers pgTAP verts ; typecheck, vitest 885 verts, E2E ciblees 8/8 ; contre-revues independantes front (PrisesPosteView : erreur de droits desormais affichee) et serveur ; licences verifiees : toutes les formules couvrent `trips`, donc `hse` permis pour KOGON |
 | R3 | Journee de shift complete, journee de reference en E2E contre une vraie base | A faire | |
 | R4 | Carburant, tarifs, couts et performance | A faire | |
 | R5 | GPS embarques via connecteur et carte unique | A faire | |
