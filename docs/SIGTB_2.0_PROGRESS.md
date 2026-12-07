@@ -214,3 +214,9 @@ Le deploiement groupe des lots 2 a 9 est autorise par D-129 ; il reste soumis a 
 - R4 serveur : bareme de cuve versionne et jauges de reception (non etalonnee : lectures sans conversion), chargement de la citerne avec compteurs, liaison citerne a un engin du meme site, aires de distribution, stationnement et retrait de la citerne, distribution refusee en transit et soumise a derogation HSE pour un camion charge ou bloque, vues `v_revenu_voyages`, `v_revenu_admis`, `v_manque_a_gagner`.
 - Controles : rejeu complet 151 fichiers pgTAP verts ; reapplication idempotente des quatre migrations ; typecheck 0 ; lint 0 erreur, 9 avertissements ; E2E postes 3/3. Gradle non lance (pas de changement Android).
 - Non fait a la date : ecrans R4 (aires, citerne, derogations, bareme et jauges, manque a gagner, tarifs et couts) ; fusion, recette et production (production : decision du proprietaire).
+
+## 2026-12-07 (soir) - Revue du travail de Z.AI et de Codex, integration R0 a R4 (erratum D-070)
+
+- Erratum : l'interface de production sert `71de0c1` (compilee le 2026-11-29) depuis le 2026-12-07 08:59Z ; la ligne « vrai build de `bcc86c6` » de la section precedente est fausse a compter de cette heure. Base de production inchangee depuis R1.
+- `main` 48eae57 (fusion de Z.AI) portait R3 et R4 sans les corrections de la revue independante et les migrations de Codex sans ses ecrans ; Codex avait applique ses trois migrations a la recette sans republier l'interface. Branche d'integration `integration/r3-r4-codex` : corrections R3 et R4, ecrans de Codex, restauration corrigee, ecrans R4, autorisation des aires de distribution ; D-281.
+- Preuves : rejeu 214 migrations et 151 fichiers pgTAP verts ; restauration reelle sur instance vierge (55 s) identique a la source ; typecheck 0, lint 9 avertissements, vitest et E2E verts.
