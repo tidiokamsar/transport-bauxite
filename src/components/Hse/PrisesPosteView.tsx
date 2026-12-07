@@ -116,7 +116,8 @@ export const PrisesPosteView = () => {
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-2xl font-black text-texte">Prises de poste HSE</h2>
-        <p className="text-sm text-texte-3">HSEC 1 : EPI, alcoolémie, dépistage et vigilance de chaque conducteur, avant le premier départ du quart. Un chauffeur inapte est refusé à l'affectation et au départ.</p></div>
+        <p className="text-sm text-texte-3">HSEC 1 : EPI, alcoolémie, dépistage et vigilance de chaque conducteur, avant le premier départ du quart. Un chauffeur inapte est refusé à l'affectation et au départ.</p>
+        <p role="note" className="text-xs text-texte-3">Détail confidentiel : le serveur ne le montre et n'accepte la saisie qu'avec le droit HSE donné au compte, administrateur compris.</p></div>
       <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     <div className="flex flex-wrap gap-3 text-sm">

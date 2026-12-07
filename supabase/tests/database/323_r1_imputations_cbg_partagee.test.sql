@@ -28,7 +28,7 @@ LANGUAGE sql AS $$
 $$;
 CREATE TEMP TABLE IF NOT EXISTS ecarts_fiche (code text, gravite text, libelle text, objet text, attendu text, constate text);
 
-SELECT plan(36);
+SELECT plan(38);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-d278-000000000001', 'maintenance.d278@exemple.invalid'),
@@ -69,7 +69,9 @@ INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, veh
   ('00000000-0000-4000-d278-0000000000b4', 'T278-4', 'Test', 40, 'tipper', 'immobilized', '00000000-0000-4000-d278-0000000000a1', NULL),
   ('00000000-0000-4000-d278-0000000000b5', 'T278-5', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-d278-0000000000a1', NULL),
   ('00000000-0000-4000-d278-0000000000b6', 'T278-6', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-d278-0000000000a1', NULL),
-  ('00000000-0000-4000-d278-0000000000b7', 'T278-7', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-d278-0000000000a2', NULL);
+  ('00000000-0000-4000-d278-0000000000b7', 'T278-7', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-d278-0000000000a2', NULL),
+  -- b8 (port, a l'heure) : second engin a l'heure du contrat, pour discriminer le constat par ligne (reserve a).
+  ('00000000-0000-4000-d278-0000000000b8', 'T278-8', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-d278-0000000000a2', '00000000-0000-4000-d278-0000000000c1');
 INSERT INTO public.contrat_tarifs (version_id, libelle, unite, prix, categorie_materiel, engin) VALUES
   ('00000000-0000-4000-d278-0000000000c2', 'Semi-remorque a l''heure', 'heure', 100, 'Semi-remorque', NULL),
   ('00000000-0000-4000-d278-0000000000c3', 'Semi-remorque a l''heure', 'heure', 100, 'Semi-remorque', NULL),
@@ -84,7 +86,9 @@ INSERT INTO public.immobilisations (vehicle_id, debut, fin, cause, imputation, d
   ('00000000-0000-4000-d278-0000000000b1', '2001-03-10 12:00+00', '2001-03-10 16:00+00', 'panne', 'partagee', 'Arret partage D-278', 'cloturee'),
   -- b7 (port, au kilometre) : 3 h partagees avant l'avenant, 1 h apres.
   ('00000000-0000-4000-d278-0000000000b7', '2001-03-12 08:00+00', '2001-03-12 11:00+00', 'panne', 'partagee', 'Arret partage km 1', 'cloturee'),
-  ('00000000-0000-4000-d278-0000000000b7', '2001-03-20 08:00+00', '2001-03-20 09:00+00', 'panne', 'partagee', 'Arret partage km 2', 'cloturee');
+  ('00000000-0000-4000-d278-0000000000b7', '2001-03-20 08:00+00', '2001-03-20 09:00+00', 'panne', 'partagee', 'Arret partage km 2', 'cloturee'),
+  -- b8 : 1 h partagee.
+  ('00000000-0000-4000-d278-0000000000b8', '2001-03-11 08:00+00', '2001-03-11 09:00+00', 'panne', 'partagee', 'Arret partage heure b8', 'cloturee');
 -- Arrets ouverts : b3 partage, b4 exploitant.
 INSERT INTO public.immobilisations (id, vehicle_id, debut, cause, imputation, description) VALUES
   ('00000000-0000-4000-d278-0000000000f3', '00000000-0000-4000-d278-0000000000b3', now() - interval '10 hours', 'panne', 'partagee', 'Arret partage'),
@@ -92,14 +96,18 @@ INSERT INTO public.immobilisations (id, vehicle_id, debut, cause, imputation, de
 -- 10 h productives pointees et validees pour b1.
 INSERT INTO public.fiches_terrain (id, numero, type, date_fiche, site_id, statut, etat) VALUES
   ('00000000-0000-4000-d278-000000000101', 'FP-010310-278', 'pointage_engins', '2001-03-10', '00000000-0000-4000-d278-0000000000a1', 'saisie', 'validee');
+INSERT INTO public.fiches_terrain (id, numero, type, date_fiche, site_id, statut, etat) VALUES
+  ('00000000-0000-4000-d278-000000000102', 'FP-110311-278', 'pointage_engins', '2001-03-11', '00000000-0000-4000-d278-0000000000a2', 'saisie', 'validee');
 INSERT INTO public.pointages_engins (fiche_id, vehicle_id, index_debut, index_fin, heures_productives) VALUES
-  ('00000000-0000-4000-d278-000000000101', '00000000-0000-4000-d278-0000000000b1', 1000, 1010, 10);
+  ('00000000-0000-4000-d278-000000000101', '00000000-0000-4000-d278-0000000000b1', 1000, 1010, 10),
+  ('00000000-0000-4000-d278-000000000102', '00000000-0000-4000-d278-0000000000b8', 500, 505, 5);
 INSERT INTO public.factures_fournisseur (id, contrat_id, numero_fournisseur, date_facture, periode_debut, periode_fin, devise, montant_ht_facture)
-VALUES ('00000000-0000-4000-d278-000000000201', '00000000-0000-4000-d278-0000000000c1', 'D278-2001-03', '2001-04-02', '2001-03-01', '2001-03-31', 'USD', 1200);
+VALUES ('00000000-0000-4000-d278-000000000201', '00000000-0000-4000-d278-0000000000c1', 'D278-2001-03', '2001-04-02', '2001-03-01', '2001-03-31', 'USD', 1700);
 INSERT INTO public.factures_fournisseur_lignes (facture_id, vehicle_id, libelle, categorie_materiel, heures_facturees, taux_facture, montant_facture,
   quantite_facturee, unite_facturee) VALUES
   ('00000000-0000-4000-d278-000000000201', '00000000-0000-4000-d278-0000000000b1', 'T278-1', 'Semi-remorque', 10, 100, 1000, NULL, NULL),
-  ('00000000-0000-4000-d278-000000000201', '00000000-0000-4000-d278-0000000000b7', 'T278-7', NULL, NULL, 2, 200, 100, 'km');
+  ('00000000-0000-4000-d278-000000000201', '00000000-0000-4000-d278-0000000000b7', 'T278-7', NULL, NULL, 2, 200, 100, 'km'),
+  ('00000000-0000-4000-d278-000000000201', '00000000-0000-4000-d278-0000000000b8', 'T278-8', 'Semi-remorque', 5, 100, 500, NULL, NULL);
 
 -- 1. Contrainte et declaration -----------------------------------------------------------
 SELECT throws_ok($$INSERT INTO public.immobilisations (vehicle_id, debut, cause, imputation, description)
@@ -141,7 +149,8 @@ SET LOCAL ROLE authenticated;
 -- Immobilisation f4 (mine, imputee a CBG ci-dessus) demandee depuis le port.
 SELECT throws_ok($$SELECT public.demander_intervention_loueur('00000000-0000-4000-d278-0000000000f4',
     now() - interval '4 hours', 'telephone', 'Demande')$$,
-  '42501', NULL, 'hors perimetre : refus de perimetre avant tout renseignement sur l''imputation');
+  '22023', 'Immobilisation ouverte introuvable dans votre perimetre',
+  'hors perimetre : meme refus qu''une immobilisation absente ou fermee, rien sur l''imputation (reserve c, 20270118100000)');
 RESET ROLE;
 SELECT pg_temp.se_connecter('00000000-0000-4000-d278-000000000001');
 
@@ -213,6 +222,9 @@ SELECT ok((SELECT constat LIKE '%4.00 h d''immobilisation a imputation partagee 
 SELECT is((SELECT (length(constat) - length(replace(constat, 'imputation partagee', ''))) / length('imputation partagee')
              FROM public.factures_fournisseur_lignes WHERE libelle = 'T278-1'), 1,
   'controle facture : un seul constat de partage par ligne malgre deux versions du contrat');
+SELECT ok((SELECT constat LIKE '%1.00 h d''immobilisation a imputation partagee%' AND constat NOT LIKE '%4.00 h%'
+             FROM public.factures_fournisseur_lignes WHERE libelle = 'T278-8'),
+  'controle facture : second engin a l''heure, constat de partage de ses seules heures (reserve a)');
 SELECT ok((SELECT constat LIKE '%4.00 h d''immobilisation a imputation partagee%'
                   AND (length(constat) - length(replace(constat, 'imputation partagee', ''))) / length('imputation partagee') = 1
              FROM public.factures_fournisseur_lignes WHERE libelle = 'T278-7'),
@@ -260,6 +272,9 @@ SELECT is((SELECT count(DISTINCT m.code)::integer FROM public.documents_modeles 
 SELECT ok((SELECT NOT regles_validation ? 'imputation loueur/exploitant exigee' AND regles_validation::text LIKE '%(D-278)%'
              FROM public.fiches_catalogue WHERE code = 'FM' AND active),
   'catalogue des fiches : regle de validation de la FM mise a jour');
+SELECT is((SELECT count(*)::integer FROM public.fiches_catalogue
+            WHERE code = 'FM' AND NOT active AND regles_validation::text LIKE '%(D-278)%'), 0,
+  'catalogue des fiches : les versions retirees de la FM gardent leur texte (reserve b, 20270118100000)');
 SELECT ok(has_function_privilege('authenticated', 'public.disponibilite_engins(date, date, uuid)', 'EXECUTE')
           AND NOT has_function_privilege('anon', 'public.disponibilite_engins(date, date, uuid)', 'EXECUTE')
           AND NOT has_function_privilege('authenticated', 'public.etat_neemba_donnees(uuid, date, date, jsonb)', 'EXECUTE'),
