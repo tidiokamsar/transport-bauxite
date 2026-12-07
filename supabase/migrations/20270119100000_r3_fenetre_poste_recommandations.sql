@@ -832,13 +832,13 @@ AS $$
     SELECT t.planned_date, t.vehicle_id,
            coalesce(v.tonnes_retenues, v.tonnes_provisoires, t.accepted_tonnage, t.net_weight_reception) AS tonnes
     FROM public.trips t
+    LEFT JOIN public.v_tonnage_voyages v ON v.trip_id = t.id
     WHERE t.departure_site_id = p_site_id
       AND (p_shift_id IS NULL OR t.shift_id = p_shift_id)
       AND t.planned_date >= p_jusqua - greatest(1, least(p_jours, 90))
       AND t.planned_date < p_jusqua
       AND t.etat IN ('DELIVERED', 'ACCEPTED', 'CLOSED', 'DISPUTED')
       AND t.vehicle_id IS NOT NULL
-      LEFT JOIN public.v_tonnage_voyages v ON v.trip_id = t.id
   ),
   par_jour AS (
     SELECT planned_date, count(*) AS voyages, count(DISTINCT vehicle_id) AS camions
