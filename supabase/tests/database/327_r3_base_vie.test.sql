@@ -160,10 +160,12 @@ SELECT lives_ok($$SELECT public.ouvrir_poste(current_date, '00000000-0000-4000-9
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000327c01');
 SELECT lives_ok($$INSERT INTO public.postes_equipe (poste_id, vehicle_id, present)
   VALUES ((SELECT id FROM public.postes WHERE date_poste = current_date AND shift_id = '00000000-0000-4000-9000-000000327e01'
-             AND site_id = '00000000-0000-4000-9000-000000327a01'), '00000000-0000-4000-9000-000000327b01', true),
-         ((SELECT id FROM public.postes WHERE date_poste = current_date AND shift_id = '00000000-0000-4000-9000-000000327e01'
+             AND site_id = '00000000-0000-4000-9000-000000327a01'), '00000000-0000-4000-9000-000000327b01', true)$$,
+  'equipe du poste pointee (benne presente)');
+SELECT lives_ok($$INSERT INTO public.postes_equipe (poste_id, driver_id, present)
+  VALUES ((SELECT id FROM public.postes WHERE date_poste = current_date AND shift_id = '00000000-0000-4000-9000-000000327e01'
              AND site_id = '00000000-0000-4000-9000-000000327a01'), '00000000-0000-4000-9000-000000327d01', true)$$,
-  'equipe du poste pointee');
+  'chauffeur du poste pointe');
 SELECT lives_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000327b01', 'sortie', now() - interval '30 minutes',
   p_poste_id => (SELECT id FROM public.postes WHERE date_poste = current_date AND shift_id = '00000000-0000-4000-9000-000000327e01'
                   AND site_id = '00000000-0000-4000-9000-000000327a01'))$$,

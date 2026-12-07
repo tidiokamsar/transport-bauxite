@@ -49,7 +49,7 @@ INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-9000-000000329c01', 'dispatch.dp.r3@exemple.invalid'),
   ('00000000-0000-4000-9000-000000329c02', 'hse.dp.r3@exemple.invalid');
 INSERT INTO public.profiles (id, role, full_name, status, site_id) VALUES
-  ('00000000-0000-4000-9000-000000329c01', 'dispatcher', 'Dispatch R3 DP (test)', 'active', '00000000-0000-4000-9000-000000329a01'),
+  ('00000000-0000-4000-9000-000000329c01', 'operations_manager', 'Dispatch R3 DP (test)', 'active', '00000000-0000-4000-9000-000000329a01'),
   ('00000000-0000-4000-9000-000000329c02', 'operations_manager', 'Agent HSE R3 DP (test)', 'active', '00000000-0000-4000-9000-000000329a01')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = EXCLUDED.site_id;
 INSERT INTO public.droits_utilisateur (utilisateur, module, niveau) VALUES

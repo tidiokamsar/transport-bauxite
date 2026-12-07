@@ -49,12 +49,12 @@ INSERT INTO public.work_shifts (id, name, display_name, start_time, end_time, sh
   ('00000000-0000-4000-9000-000000330e03', 'jr_shift_c', 'Shift C dec0de00 (traversant)', '00:00', '06:00', 332);
 -- 20 bennes, 2 chargeuses, 1 pelle, 1 citerne (identifiants : dernier segment = 000000330b01 etc.).
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status, site_id)
-SELECT '00000000-0000-4000-9000-' || '000000330b' || lpad(g::text, 2, '0'),
+SELECT ('00000000-0000-4000-9000-' || '000000330b' || lpad(g::text, 2, '0'))::uuid,
        'DEC0-' || lpad(g::text, 2, '0'), 'Benne dec0de00', 40, 'tipper', 'active',
        '00000000-0000-4000-9000-000000330a01'
   FROM generate_series(1, 20) g;
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status, site_id)
-SELECT '00000000-0000-4000-9000-' || '000000330c' || lpad(g::text, 2, '0'),
+SELECT ('00000000-0000-4000-9000-' || '000000330c' || lpad(g::text, 2, '0'))::uuid,
        'DEC0-L' || lpad(g::text, 2, '0'), 'Chargeuse dec0de00', 0, 'loader', 'active',
        '00000000-0000-4000-9000-000000330a01'
   FROM generate_series(1, 2) g;
@@ -63,19 +63,19 @@ INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, veh
   ('00000000-0000-4000-9000-000000330c04', 'DEC0-CIT', 'Citerne dec0de00', 0, 'tanker', 'active', '00000000-0000-4000-9000-000000330a01');
 -- 25 chauffeurs, AUCUN compte (verification 19).
 INSERT INTO public.drivers (id, name, license_number, license_category, license_expiry, hire_date, site_id)
-SELECT '00000000-0000-4000-9000-' || '000000330d' || lpad(g::text, 2, '0'),
+SELECT ('00000000-0000-4000-9000-' || '000000330d' || lpad(g::text, 2, '0'))::uuid,
        'Chauffeur dec0de00 ' || g, 'DEC0-P' || lpad(g::text, 2, '0'), 'C', '2099-01-01', '2020-01-01',
        '00000000-0000-4000-9000-000000330a01'
   FROM generate_series(1, 25) g;
 -- 8 agents : chef de poste, agent HSE, dispatcher, superviseur, peseur, pompiste, maintenance, pointeur.
 INSERT INTO auth.users (id, email)
-SELECT '00000000-0000-4000-9000-' || '000000330f' || lpad(g::text, 2, '0'),
+SELECT ('00000000-0000-4000-9000-' || '000000330f' || lpad(g::text, 2, '0'))::uuid,
        'agent' || g || '.jr@exemple.invalid' FROM generate_series(1, 8) g;
 INSERT INTO public.profiles (id, role, full_name, status, site_id)
-SELECT '00000000-0000-4000-9000-' || '000000330f' || lpad(g::text, 2, '0'),
+SELECT ('00000000-0000-4000-9000-' || '000000330f' || lpad(g::text, 2, '0'))::uuid,
        CASE g WHEN 1 THEN 'operations_manager' WHEN 2 THEN 'operations_manager'
-              WHEN 3 THEN 'dispatcher' WHEN 4 THEN 'operations_manager'
-              WHEN 5 THEN 'dispatcher' WHEN 6 THEN 'logistician'
+              WHEN 3 THEN 'operations_manager' WHEN 4 THEN 'operations_manager'
+              WHEN 5 THEN 'operations_manager' WHEN 6 THEN 'logistician'
               WHEN 7 THEN 'maintenance_chief' ELSE 'operations_manager' END,
        'Agent ' || g || ' dec0de00', 'active', '00000000-0000-4000-9000-000000330a01'
   FROM generate_series(1, 8) g
