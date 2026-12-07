@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criticite, etatEcheanceEpi, libelleTypesPoint, pointApplicable, resultatControle, type PointControle } from './hse';
+import { criticite, etatEcheanceEpi, libelleTypesPoint, pointApplicable, refusPrisePoste, resultatControle, type PointControle, type SaisiePrisePoste } from './hse';
 
 describe('HSE complementaire (D-068)', () => {
   it('echeance EPI : atteinte le jour meme, aucune echeance sans saisie', () => {
@@ -47,5 +47,26 @@ describe("Points par type d'engin (D-217)", () => {
   it('libelle des types', () => {
     expect(libelleTypesPoint(null, { tipper: 'Benne' })).toBe('Tous les engins');
     expect(libelleTypesPoint(['tipper', 'bus'], { tipper: 'Benne' })).toBe('Benne, bus');
+  });
+});
+
+describe('prise de poste HSEC 1 (D-279)', () => {
+  const base: SaisiePrisePoste = { driver_id: 'd1', alcoolemie: 'realise_negatif', stupefiants: 'non_requis', decision: 'apte', motif_inaptitude: '', chauffeur_remplacant: '' };
+  it('accepte une prise de poste apte complete', () => {
+    expect(refusPrisePoste(base)).toBeNull();
+  });
+  it('alcoolemie non realisee ou positive : apte refuse', () => {
+    expect(refusPrisePoste({ ...base, alcoolemie: 'non_realise' })).toMatch(/inapte/);
+    expect(refusPrisePoste({ ...base, alcoolemie: 'realise_positif' })).toMatch(/inapte/);
+  });
+  it('stupefiants positifs : apte refuse ; non realise ou non requis ne decide pas seul', () => {
+    expect(refusPrisePoste({ ...base, stupefiants: 'realise_positif' })).toMatch(/stupéfiants/);
+    expect(refusPrisePoste({ ...base, stupefiants: 'non_realise' })).toBeNull();
+  });
+  it('inapte : motif exige, remplacant different du chauffeur', () => {
+    expect(refusPrisePoste({ ...base, decision: 'inapte' })).toMatch(/Motif/);
+    expect(refusPrisePoste({ ...base, decision: 'inapte', motif_inaptitude: 'Refus du test', chauffeur_remplacant: 'd1' })).toMatch(/Remplaçant/);
+    expect(refusPrisePoste({ ...base, decision: 'inapte', motif_inaptitude: 'Refus du test', chauffeur_remplacant: 'd2' })).toBeNull();
+    expect(refusPrisePoste({ ...base, chauffeur_remplacant: 'd2' })).toMatch(/Remplaçant/);
   });
 });

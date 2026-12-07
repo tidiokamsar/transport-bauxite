@@ -106,6 +106,7 @@ const ICONES: Record<string, LucideIcon> = {
   'hr-employees': Users,
   'hr-attendance': Clock,
   'controles-depart': ClipboardCheck,
+  'prises-poste': ShieldCheck,
   incidents: ShieldAlert,
   'hse-prevention': ClipboardList,
   settings: UserCog,

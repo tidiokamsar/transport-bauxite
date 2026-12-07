@@ -35,8 +35,8 @@ INSERT INTO public.comptes_editeur (profil, fonction) VALUES
   ('00000000-0000-4000-f000-0000000000e1', 'Administrateur editeur (test)');
 
 -- 1-2. Catalogue seme : modules reels et cinq formules.
-SELECT is((SELECT count(*)::int FROM public.modules_catalogue), 22,
-          'catalogue : 22 modules semes (21 codes reels plus editeur)');
+SELECT is((SELECT count(*)::int FROM public.modules_catalogue), 23,
+          'catalogue : 23 modules semes (21 codes reels plus editeur, plus hse D-279)');
 SELECT is((SELECT count(*)::int FROM public.formules_editeur), 5,
           'catalogue : cinq formules (DEMO a DEDICATED)');
 

@@ -73,7 +73,7 @@ export interface GroupeNiveau { id: string; libelle: string; vues: string[] }
 
 /** Niveau 2 « Suivi et contrôle » : un groupe par processus metier. */
 export const SUIVI_ET_CONTROLE: GroupeNiveau[] = [
-  { id: 'validations', libelle: 'Validations et contrôles', vues: ['mes-validations', 'operations-controles', 'controles-depart', 'hse-prevention'] },
+  { id: 'validations', libelle: 'Validations et contrôles', vues: ['mes-validations', 'operations-controles', 'prises-poste', 'controles-depart', 'hse-prevention'] },
   { id: 'problemes', libelle: 'Problèmes et anomalies', vues: ['evenements-terrain', 'carte-evenements', 'operations-anomalies', 'fuel-anomalies', 'incidents', 'alerts'] },
   { id: 'facturation', libelle: 'Mois à facturer', vues: ['tickets-cbg', 'reconciliation', 'invoices', 'recouvrement', 'factures-neemba', 'paiements'] },
   { id: 'transport', libelle: 'Transport', vues: ['planification', 'postes', 'dispatch', 'trips', 'kilometrage', 'operations-charge', 'operations-messages'] },

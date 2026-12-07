@@ -13,7 +13,7 @@ const PAGES: Record<string, string> = {
   maintenance: 'maintenance', preventive: 'maintenance', tires: 'pneus', stock: 'stocks', purchases: 'achats', suppliers: 'fournisseurs',
   'moyens-generaux': 'moyens-generaux', 'mon-poste': 'contrats', contrats: 'contrats', engagements: 'contrats', comites: 'contrats',
   'factures-neemba': 'contrats', 'evaluation-loueur': 'contrats', reconciliation: 'facturation', invoices: 'facturation',
-  recouvrement: 'facturation', paiements: 'finance', budgets: 'finance', costs: 'finance', 'controles-depart': 'hse', incidents: 'hse',
+  recouvrement: 'facturation', paiements: 'finance', budgets: 'finance', costs: 'finance', 'controles-depart': 'hse', 'prises-poste': 'hse', incidents: 'hse',
   'hse-prevention': 'hse', 'hr-employees': 'rh', 'hr-attendance': 'rh', 'hr-payroll': 'rh', reports: 'reporting',
   'tco-analysis': 'reporting', 'fleet-health': 'reporting', 'predictive-maintenance': 'reporting', 'driver-behavior': 'reporting',
   'gps-tracking': 'gps-capteurs', 'fleet-intelligence': 'gps-capteurs', 'route-history': 'gps-capteurs', geofencing: 'gps-capteurs',

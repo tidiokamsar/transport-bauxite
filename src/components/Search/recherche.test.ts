@@ -35,7 +35,7 @@ describe('parametres lus par le serveur (D-061)', () => {
       'gps_precision_imprecise_m', 'gps_rayon_arret_m', 'gps_retard_ancienne_minutes', 'gps_service_tolerance_minutes', 'gps_tolerance_futur_secondes',
       'gps_trajet_coupure_minutes', 'gps_trajet_periode_max_jours', 'gps_vitesse_max_kmh',
       'kilometrage_validation_separee', 'mfa_exige', 'paiements_validation_separee',
-      'planification_cloture_separee', 'pneu_inspection_max_jours', 'pneu_profondeur_min_mm', 'pneu_reforme_precoce_km',
+      'planification_cloture_separee', 'pneu_inspection_max_jours', 'pneu_profondeur_min_mm', 'pneu_reforme_precoce_km', 'prise_poste_hse_exigee',
       'tolerance_controle_loueur_pct', 'tolerance_poids_cbg_t',
     ]);
   });

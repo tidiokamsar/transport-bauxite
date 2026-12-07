@@ -3,7 +3,7 @@ import type { TeintePuce } from '../ui/Panneau';
 // HSE (D-054) : memes regles que les fonctions serveur.
 
 export type ResultatPoint = 'conforme' | 'non_conforme' | 'sans_objet';
-export interface PointControle { id: string; libelle: string; categorie: string; bloquant: boolean; ordre: number; actif: boolean; types_vehicule?: string[] | null }
+export interface PointControle { id: string; libelle: string; categorie: string; bloquant: boolean; ordre: number; actif: boolean; types_vehicule?: string[] | null; preuve_levee_requise?: boolean }
 
 // D-217 : un point sans type (NULL ou liste vide) s'applique a tous les engins ; meme regle
 // que point_controle_applicable cote serveur.
@@ -14,10 +14,44 @@ export const libelleTypesPoint = (types: string[] | null | undefined, libelles: 
   !types || types.length === 0 ? 'Tous les engins' : types.map((t) => libelles[t] ?? t).join(', ');
 export interface Reponse { resultat: ResultatPoint | ''; observation: string }
 
+// D-279 (HSEC 2) : vocabulaire de l'inspection pre-operationnelle sur les trois resultats du serveur.
 export const RESULTATS_CONTROLE: Record<string, { texte: string; teinte: TeintePuce }> = {
-  conforme: { texte: 'Conforme', teinte: 'vert' },
-  reserves: { texte: 'Avec réserves', teinte: 'orange' },
-  non_conforme: { texte: 'Non conforme', teinte: 'rouge' },
+  conforme: { texte: 'Apte (conforme)', teinte: 'vert' },
+  reserves: { texte: 'Apte avec réserves', teinte: 'orange' },
+  non_conforme: { texte: 'Immobilisé (bloqué HSE)', teinte: 'rouge' },
+};
+
+// D-279 (HSEC 1) : prise de poste du conducteur ; memes regles que enregistrer_prise_poste_hse.
+export type Alcoolemie = 'realise_negatif' | 'realise_positif' | 'non_realise';
+export type Stupefiants = 'realise_negatif' | 'realise_positif' | 'non_realise' | 'non_requis';
+export type Aptitude = 'apte' | 'inapte' | 'en_attente';
+
+export const ALCOOLEMIE: Record<Alcoolemie, string> = {
+  realise_negatif: 'Réalisée, négative', realise_positif: 'Réalisée, positive', non_realise: 'Non réalisée',
+};
+export const STUPEFIANTS: Record<Stupefiants, string> = {
+  realise_negatif: 'Réalisé, négatif', realise_positif: 'Réalisé, positif', non_realise: 'Non réalisé', non_requis: 'Non requis',
+};
+export const APTITUDES: Record<Aptitude, { texte: string; teinte: TeintePuce }> = {
+  apte: { texte: 'Apte', teinte: 'vert' },
+  inapte: { texte: 'Inapte', teinte: 'rouge' },
+  en_attente: { texte: 'En attente de prise de poste', teinte: 'gris' },
+};
+
+export interface SaisiePrisePoste {
+  alcoolemie: Alcoolemie | ''; stupefiants: Stupefiants | ''; decision: 'apte' | 'inapte' | '';
+  motif_inaptitude: string; chauffeur_remplacant: string; driver_id: string;
+}
+
+// Premier motif de refus attendu du serveur, ou null : la saisie peut partir.
+export const refusPrisePoste = (f: SaisiePrisePoste): string | null => {
+  if (!f.driver_id) return 'Choisir le chauffeur.';
+  if (!f.alcoolemie || !f.stupefiants || !f.decision) return 'Renseigner l’alcoolémie, le dépistage et la décision.';
+  if (f.decision === 'apte' && f.alcoolemie !== 'realise_negatif') return 'Alcoolémie non réalisée ou positive : le chauffeur est inapte.';
+  if (f.decision === 'apte' && f.stupefiants === 'realise_positif') return 'Dépistage de stupéfiants positif : le chauffeur est inapte.';
+  if (f.decision === 'inapte' && f.motif_inaptitude.trim().length < 5) return 'Motif d’inaptitude de 5 caractères au moins.';
+  if (f.chauffeur_remplacant && (f.decision !== 'inapte' || f.chauffeur_remplacant === f.driver_id)) return 'Remplaçant : seulement pour un chauffeur inapte, et différent de lui.';
+  return null;
 };
 
 export const CATEGORIES_POINT: Record<string, string> = {

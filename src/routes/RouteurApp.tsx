@@ -84,6 +84,7 @@ const CyclesView = lazy(() => import('../components/Cycles/CyclesView').then(m =
 const JumeauView = lazy(() => import('../components/Jumeau/JumeauView').then(m => ({ default: m.JumeauView })));
 const PrevisionsView = lazy(() => import('../components/Previsions/PrevisionsView').then(m => ({ default: m.PrevisionsView })));
 const ControlesDepartView = lazy(() => import('../components/Hse/ControlesDepartView').then(m => ({ default: m.ControlesDepartView })));
+const PrisesPosteView = lazy(() => import('../components/Hse/PrisesPosteView').then(m => ({ default: m.PrisesPosteView })));
 const PaiementsView = lazy(() => import('../components/Paiements/PaiementsView').then(m => ({ default: m.PaiementsView })));
 const FinanceView = lazy(() => import('../components/Finance/FinanceView').then(m => ({ default: m.FinanceView })));
 const EvaluationLoueurView = lazy(() => import('../components/Contrats/EvaluationLoueurView').then(m => ({ default: m.EvaluationLoueurView })));
@@ -192,6 +193,7 @@ const ECRANS: Record<string, Rendu> = {
   'esg-tracking': () => <ESGTrackingView />,
   'iot-dashboard': () => <IoTDashboardView />,
   'controles-depart': () => <ControlesDepartView />,
+  'prises-poste': () => <PrisesPosteView />,
   paiements: () => <PaiementsView />,
   budgets: () => <FinanceView />,
   'evaluation-loueur': () => <EvaluationLoueurView />,

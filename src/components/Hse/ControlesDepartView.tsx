@@ -50,7 +50,7 @@ export const ControlesDepartView = () => {
   const charger = useCallback(async () => {
     const depuis = new Date(Date.now() - 7 * 86_400_000).toISOString();
     const [p, c, v, d] = await Promise.all([
-      supabase.from('points_controle_depart').select('id, libelle, categorie, bloquant, ordre, actif, types_vehicule').order('ordre'),
+      supabase.from('points_controle_depart').select('id, libelle, categorie, bloquant, ordre, actif, types_vehicule, preuve_levee_requise').order('ordre'),
       supabase.from('controles_depart').select('id, vehicle_id, driver_id, effectue_le, resultat, compteur_km, note, source').gte('effectue_le', depuis).order('effectue_le', { ascending: false }),
       supabase.from('vehicles').select('id, registration').order('registration'),
       supabase.from('drivers').select('id, name').order('name'),
@@ -87,7 +87,7 @@ export const ControlesDepartView = () => {
   const ajouterPoint = () => executer(() => supabase.rpc('definir_point_controle_depart', {
     p_id: null,
     p_donnees: { libelle: nouveauPoint.libelle?.trim(), categorie: nouveauPoint.categorie, bloquant: nouveauPoint.bloquant === 'true', ordre: points.length + 1,
-      types_vehicule: typesNouveau },
+      types_vehicule: typesNouveau, preuve_levee_requise: nouveauPoint.preuve === 'true' },
   }), 'Point ajouté.').then((ok) => { if (ok) { setNouveauPoint({ categorie: 'freinage', bloquant: 'true' }); setTypesNouveau([]); } });
   const enregistrerTypes = () => edition && executer(() => supabase.rpc('definir_point_controle_depart', {
     p_id: edition.id, p_donnees: { types_vehicule: edition.types }, p_motif: motif.trim(),
@@ -104,7 +104,7 @@ export const ControlesDepartView = () => {
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-2xl font-black text-texte">Contrôles avant départ</h2>
-        <p className="text-sm text-texte-3">Chaque camion est contrôlé avant son premier départ ; un point bloquant non conforme empêche le départ quand le contrôle est exigé.</p></div>
+        <p className="text-sm text-texte-3">Inspection pré-opérationnelle (HSEC 2) : chaque engin est contrôlé avant son premier départ. Résultat : apte, apte avec réserves, ou immobilisé (un point bloquant non conforme bloque l'engin jusqu'à la levée motivée du défaut).</p></div>
       <div className="flex gap-2">
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
@@ -133,6 +133,7 @@ export const ControlesDepartView = () => {
       {points.length === 0 ? <SansDonnees message="Aucun point défini" /> :
         <ul className="space-y-1 text-sm">{points.map((p) => <li key={p.id} className={`flex items-center justify-between gap-2 ${p.actif ? '' : 'text-texte-3'}`}>
           <span>{p.ordre}. {p.libelle} · {CATEGORIES_POINT[p.categorie] ?? p.categorie} {p.bloquant ? <Puce teinte="rouge">Bloquant</Puce> : <Puce teinte="gris">Non bloquant</Puce>}
+            {p.preuve_levee_requise && <> <Puce teinte="orange">Preuve exigée à la levée</Puce></>}
             <span className="block text-xs text-texte-3">Engins : {libelleTypesPoint(p.types_vehicule, TYPES_VEHICULE)}</span>
             {edition?.id === p.id && <ChoixTypes legende={`Types d'engin pour ${p.libelle}`} valeur={edition.types} onChange={(types) => setEdition({ id: p.id, types })} />}
           </span>
@@ -148,6 +149,7 @@ export const ControlesDepartView = () => {
         <input aria-label="Libellé du point" value={nouveauPoint.libelle ?? ''} onChange={(e) => setNouveauPoint({ ...nouveauPoint, libelle: e.target.value })} placeholder="Freins, pneus, feux…" className="rounded border border-bordure-forte px-3 py-2 text-sm" />
         <select aria-label="Catégorie du point" value={nouveauPoint.categorie} onChange={(e) => setNouveauPoint({ ...nouveauPoint, categorie: e.target.value })} className="rounded border border-bordure-forte px-3 py-2 text-sm">{Object.entries(CATEGORIES_POINT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <select aria-label="Point bloquant" value={nouveauPoint.bloquant} onChange={(e) => setNouveauPoint({ ...nouveauPoint, bloquant: e.target.value })} className="rounded border border-bordure-forte px-3 py-2 text-sm"><option value="true">Bloquant</option><option value="false">Non bloquant</option></select>
+        <select aria-label="Preuve exigée à la levée" value={nouveauPoint.preuve ?? 'false'} onChange={(e) => setNouveauPoint({ ...nouveauPoint, preuve: e.target.value })} className="rounded border border-bordure-forte px-3 py-2 text-sm"><option value="false">Levée sans preuve exigée</option><option value="true">Preuve exigée à la levée</option></select>
         <button disabled={busy || !nouveauPoint.libelle?.trim()} onClick={ajouterPoint} className="rounded-lg border border-bordure-forte px-3 py-2 text-sm disabled:opacity-50">Ajouter le point</button>
         <div className="sm:col-span-4"><ChoixTypes legende="Types d'engin du nouveau point (aucun coché : tous les engins)" valeur={typesNouveau} onChange={setTypesNouveau} /></div>
       </div>}

@@ -170,6 +170,7 @@ export const ROUTES: DefRoute[] = [
   d('hr-attendance', '/rh-hse/presences', 'rh-hse', 'Présences', ['hr']),
   d('hr-payroll', '/rh-hse/paie', 'rh-hse', 'Paie (non reprise)', ['hr'], { horsMenu: 'non-repris' }),
   d('controles-depart', '/rh-hse/controles-depart', 'rh-hse', 'Contrôles avant départ', ['trips']),
+  d('prises-poste', '/rh-hse/prises-poste', 'rh-hse', 'Prises de poste HSE', ['hse']),
   d('incidents', '/rh-hse/incidents', 'rh-hse', 'Incidents', ['reports']),
   d('hse-prevention', '/rh-hse/prevention', 'rh-hse', 'Prévention HSE', ['trips']),
   // 10. Administration (Sites, Shifts, Infrastructures : KD-10)
