@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Printer, ScanLine } from 'lucide-react';
+import { ClipboardList, Plus, Printer, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
@@ -10,6 +10,7 @@ import { routeNouveau, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { COLONNES_POSTE, LIBELLE_STATUT_POSTE, VUE_POSTES, teintePoste, type Poste } from './postes';
 import { DetailPoste } from './DetailPoste';
+import { PreparationPoste } from './PreparationPoste';
 import { FormulairePoste } from './FormulairePoste';
 import { ActionPosteVue } from './ActionPoste';
 import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
@@ -26,6 +27,8 @@ import { AideEcran } from '../ui/AideEcran';
 export const PostesView = () => {
   const route = useRoute();
   if (route.vue !== VUE_POSTES || route.mode === 'liste') return <ListePostes />;
+  // D-280 (R3) : preparation du poste (neuf compteurs, pointages base vie, exceptions).
+  if (route.mode === 'action' && route.id === 'preparation') return <PreparationPoste />;
   // D-174 : fiches du poste (FPR, FCS), imprimees et saisies dans le module (socle D-138).
   if (route.mode === 'action' && route.id === 'fiche' && route.action === 'saisir') {
     return <SaisieFiche vue={VUE_POSTES} numeroInitial={route.requete.numero ?? ''} />;
@@ -117,6 +120,11 @@ const ListePostes = () => {
       cle={(p) => p.id}
       libelleOuverture={(p) => `Fiche du poste ${nomShift.get(p.shift_id) ?? ''} ${nomSite.get(p.site_id) ?? ''} ${jour(p.date_poste)}`.replace(/\s+/g, ' ').trim()}
       actions={<>
+        {ouvrable && (
+          <a href="#/postes/preparation" className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
+            <ClipboardList className="h-4 w-4" /> Préparation du poste
+          </a>
+        )}
         {ouvrable && (
           <a href={routeNouveau(VUE_POSTES)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
             <Plus className="h-4 w-4" /> Ouvrir un poste
