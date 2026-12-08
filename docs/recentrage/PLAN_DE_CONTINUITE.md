@@ -278,6 +278,70 @@ Le propriétaire a transmis des maquettes statiques à données fictives et des 
 
   Tant que la source manque : « sans données ».
 
+### Demandes du 2026-12-08 (relayées par la session sœur) : R7-7 à R7-13
+
+Mêmes règles communes que ci-dessus. Captures dans le même dossier hors dépôt (fichiers `*-maquette-sigtb-NN.webp` : cibles SIGTB à chiffres fictifs ; `*-reference-*.jpg` : produits tiers, inspiration seulement, jamais imités à l'identique). Pour chacune : seule la présentation change, les fonctions serveur existantes sont conservées, tout agrégat nouveau est une migration écrite par Claude (revue indépendante si argent), et une valeur absente s'affiche « sans données », jamais 0.
+
+| Ordre | Refonte | Chaîne | Capture |
+| --- | --- | --- | --- |
+| R7-7 | Carburant : centre de gestion du carburant | J2 | `carburant-maquette-sigtb-44.webp`, référence `carburant-reference-reactore-43.jpg` |
+| R7-8 | Planification : planification, prévision et pilotage de la production | J1 | `planification-maquette-sigtb-46.webp`, référence `planification-reference-devum-45.jpg` |
+| R7-9 | Coût par engin : analyse des coûts et de la rentabilité | J2 | `cout-par-engin-maquette-sigtb-47.webp` |
+| R7-10 | Kilométrage des voyages : centre de gestion du kilométrage | J1 (alimente J2) | `kilometrage-maquette-sigtb-48.webp`, référence `kilometrage-reference-thingsboard-49.jpg` |
+| R7-11 | Réconciliation mensuelle : rapprochement commercial et validation des tonnages | J1 | `reconciliation-maquette-sigtb-50.webp` |
+| R7-12 | Postes de travail : préparation, exécution, supervision et passation des équipes | J1 | `postes-de-travail-maquette-sigtb-51.webp` |
+| R7-13 | Centre de pilotage : tableau de bord décisionnel de direction (même écran cible que R7-6) | J3 | `centre-de-pilotage-maquette-sigtb-52.webp` |
+
+**R7-7, carburant**
+- En-tête : date, sélecteur de poste, « Saisir une distribution ». Onglets : Vue d'ensemble, Distributions, Livraisons CBG, Cuves et inventaire, Analyse carburant, Anomalies et contrôles, Rapports.
+- Parcours d'un litre en 6 étapes, existant conservé : livraison CBG (quantité, prix au litre, bon, facture) ; réception en cuve (volume mesuré, écart motivé) ; validation par une autre personne ; distribution (fiche FC, engin, chauffeur, quantité, compteur km ou heures) ; inventaire (théorique, physique, écart justifié) ; contrôle de la facture CBG.
+- Indicateurs sur mouvements validés, en attente distingués : litres distribués du jour, engins servis, stock en cuve, consommation moyenne par engin, écarts à traiter, prix moyen du litre.
+- Distributions du jour : référence FC, engin, chauffeur, litres, compteur, heure, statut (brouillon, attente, validée, rejetée), fiche (consulter, imprimer) ; chaque distribution reliée à une cuve et à un mouvement de stock.
+- Analyse : par camion, L/km, L/h, par rotation, coût par engin, écart aux références validées ; L/km non calculé si les relevés km sont absents ou non fiables.
+- Anomalies justifiées et historisées : écart déclaré et référence, distribution en attente, physique différent du théorique, livraison non rapprochée, prix inhabituel, engin non autorisé, compteur incohérent, doublon.
+- Chiffres du shift : stock début, reçus, distribués, théorique fin (initial + réceptions - distributions), physique, écart, coût ; graphique 7 jours (litres et coût), derniers mouvements, actions rapides.
+- Niveaux de cuve et télémétrie : matériel (R5), jamais simulés. Règles intangibles : prix propre à chaque livraison, deuxième personne pour valider, mouvement validé jamais supprimé, erreur = contre-mouvement motivé et validé, distribution non validée hors consommation définitive.
+
+**R7-8, planification**
+- En-tête : date, « Définir un objectif ». Cinq onglets existants conservés : Objectifs du jour, Registre des objectifs, Simulation et rattrapage, Clôture et rapport, Comparaison des shifts.
+- Vue d'ensemble : objectif validé, livré réel, réalisation, prévision de fin ; courbe objectif cumulé et livré cumulé par heure ; répartition par poste ; plan par poste (objectif t et rotations, engins requis et disponibles, chauffeurs, livré, écart, prévision) ; ressources du shift ; alertes liées à une cause et une action ; actions rapides (l'affectation renvoie au Dispatch).
+- Prévision de fin : rotations restantes, engins disponibles, temps de cycle, moteur de prévisions existant et ses seuils (D-244, D-245), « sans données » sous les seuils ; jamais d'extrapolation de la dernière cadence.
+- Simulation étiquetée, jamais appliquée au plan réel sans validation. Modification d'objectif = nouvelle version par `definir_objectif` et `annuler_objectif` (D-023). La planification ne crée ni voyage ni affectation parallèle au Dispatch.
+
+**R7-9, coût par engin**
+- En-tête : site, période (mois), Exporter. Onglets : Vue d'ensemble, Détail par engin, Analyse des coûts, Comparaison des engins, Ratios et productivité, Rapports.
+- Indicateurs : engins suivis, coût total, coût moyen par engin, par km, par heure productive, par rotation, **par tonne transportée et par tonne CBG rapprochée, jamais confondus**, évolution sur le mois précédent.
+- Cinq catégories et leurs sources : location (contrats et factures Neemba), carburant (distributions validées seulement), maintenance (KOGON et Neemba distinguées, sans double comptage), pneus, autres (dépenses justifiées).
+- Fiche économique par engin (fonction prioritaire) : coûts par poste, km, tonnage, rotations, heures productives, ratios.
+- Marge = recettes transport - coûts imputables, recettes issues des contrats et tarifs de la période (unité par engin, D-033) ; recette estimée et facturée distinguées ; un km GPS n'est pas un km facturable. Tarif non saisi : « à saisir ».
+
+**R7-10, kilométrage**
+- En-tête : site, période, Exporter. Onglets : Vue d'ensemble, Voyages, Distances de référence, Écarts et anomalies, Réconciliations, Rapports.
+- Fiche voyage : compteurs départ et arrivée, distance mesurée, distance de référence applicable, écart, source (compteur, GPS, relevé terrain), statut (à vérifier, conforme, validé, rejeté) ; valeur initiale et motif conservés après correction.
+- Distances de référence versionnées (aller, retour, source, date de vérification, validateur) : une nouvelle version n'écrase pas celle des voyages passés.
+- Réconciliation compteur, GPS (si disponible), référence et distance contractuellement éligible ; distance mesurée jamais facturable d'office.
+- Fiches hors rotation (FKM) conservées, jamais ajoutées aux km facturables. Carte sur coordonnées réelles seulement (`positions_gps`, D-156). Jauges carburant, vitesse et charge de la référence : matériel (R5), jamais simulées.
+
+**R7-11, réconciliation mensuelle**
+- KOGON facture CBG : le texte relayé dit l'inverse (« facturées à KOGON »), ne pas le reprendre.
+- En-tête : site, période, Exporter CSV, Actualiser, « Ouvrir une réconciliation ». Onglets : Vue d'ensemble, Voyages à rapprocher, Écarts et anomalies, Contrôles de cohérence, Historique et approbations, Rapports.
+- Montant estimé seulement si tarif contractuel connu et quantités éligibles ; sinon « à saisir » ou « sans données ».
+- Ligne voyage : tonnage déclaré (fiche), tonnage officiel (ticket CBG), distance mesurée, distance éligible, montant (D-033) ; statuts conforme, à justifier, en attente de ticket, écart de tonnage, écart km, non éligible, rejeté, validé.
+- Dossier d'écart avec pièces jointes (D-083), décision et historique ; cycle ouverture, rapprochement, écarts, validation, clôture (gel), transmission à la facturation ; réouverture motivée et historisée. Facture signée par le director (D-029).
+
+**R7-12, postes de travail**
+- Le poste est le cadre d'un shift, jamais confondu avec voyage, rotation ou affectation.
+- En-tête : site, date, shift, Exporter CSV, Imprimer, « Ouvrir un poste ». Onglets : Vue d'ensemble, Postes, Équipes et affectations, Événements, Cycles et files d'attente, Historique et clôtures, Rapports.
+- Équipes contrôlées (disponibilité, habilitations, aptitude HSE), changements historisés ; événements jamais effacés ; cycles et files lus depuis voyages et événements, aucune rotation créée par Postes.
+- Clôture : bilan, éléments manquants signalés, validation, passation au shift suivant. Pas d'ouverture double pour un même périmètre. Actions par rôle, contrôlées par le serveur ; hors connexion des agents par `synchroniser_saisies_mobile` (D-103, R6).
+
+**R7-13, centre de pilotage (complète R7-6)**
+- Conserver : indicateurs de référence, filtres site et shift, traçabilité des sources, chaîne intégrée.
+- Corriger : regrouper et expliquer les cartes « sans données », synthèse exécutive puis espaces détaillés, KPI par domaine, source au clic, comparaison de périodes, sites et shifts.
+- Légende qualité à 4 états : Mesuré, À confirmer, Non calculable, Non accessible (droits). Traçabilité au clic : source, périmètre, période, heure de calcul, formule, nombre d'enregistrements, exclusions et motif.
+- Chaîne intégrée au centre : Planification, Dispatch, Voyages, Tickets CBG, Réconciliation, Facturation, Recouvrement ; pour chaque étape, statut, volume, bloquants, responsable, lien.
+- Devise lue dans le contrat ou les paramètres, jamais figée à l'écran : les maquettes mêlent GNF et FCFA, aucune des deux n'est à reprendre telle quelle.
+
 ## 10. Relais (une ligne datée par prise ou fin d'étape)
 
 | Date (UTC) | Agent | Tâche | Branche et SHA | Fait, tests, prochaine action |
@@ -290,3 +354,5 @@ Le propriétaire a transmis des maquettes statiques à données fictives et des 
 | 2026-12-08 03:15Z | Claude | T1 | `integration/r3-r4-codex` `7017cca` | Trois passes supplémentaires sur la sortie de base vie (voyage retenu par la fenêtre de planification, retard avant à venir, retour au poste de sa sortie, choix du voyage à l'écran). Rejeu complet et dernière relecture en cours ; ensuite fusion dans main et recette `r3-recette`. |
 | 2026-12-08 03:40Z | Claude | T1, T3, T4 | `integration/r3-r4-codex` `14d88fb` | `origin/main` (reprise Codex) fusionné dans l'intégration (`71764b3`) : une seule tare par camion dans les jeux 11, 30, 34, 37, 49 et 330. Correctifs de la base vie déplacés dans `20270120120000` (voir l'erratum de la section 4). `codex/r4-tarifs-couts` (`1527ab8`) est **dépassée** : l'écran est livré par `1d7b632`. Le retrait de Contrats du menu relève de R7 (T6). `codex/pesee-cbg-maquette` (`f85049d`) n'est pas fusionnée ; elle sera relue avec R7. **T4 (R5) est pris par Claude**, côté serveur et adaptateur Traccar ; ne pas le commencer ailleurs sans une ligne de relais. |
 | 2026-12-08 03:55Z | Claude | T4 (serveur et adaptateur) | `lot-r5/gps-passerelle` | Migration `20270121090000`, routes `/traccar` et `/fichier-test`, journal brut, `supervision_dispatch` sur `positions_gps`, ecran Capteurs ; pgTAP 334 (38) vert. Reste a Z.AI : couches de la carte commune et import GeoJSON/KML (ne pas toucher `iot-ingestion` ni la migration). Revue independante puis fusion. |
+| 2026-12-08 14:31Z | Claude | T4, T5 | `main` `26cc183` ; `lot-r6/android-agents` `6b13b77` | R5 fusionné (`26cc183`), recette à niveau (153 fichiers pgTAP verts, 3 routes de fonctions contrôlées, tâche de purge du journal brut installée). **T5 (R6) est pris par Claude** : serveur et web faits (pgTAP 335 : 24), application Android en cours ; ne pas la commencer ailleurs. |
+| 2026-12-08 14:31Z | Claude | Section 9 | `main` | Demandes du propriétaire du 2026-12-08 inscrites (R7-7 à R7-13 : carburant, planification, coût par engin, kilométrage, réconciliation, postes, centre de pilotage). |
