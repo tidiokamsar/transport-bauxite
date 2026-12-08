@@ -139,7 +139,18 @@ const ListePostes = () => {
           <ScanLine className="h-4 w-4" /> Saisir une fiche
         </a>
       </>}
-      synthese={synthese}
+      synthese={<div className="space-y-3">
+        {postes && <section aria-label="Vue d’ensemble des postes" className="grid gap-3 sm:grid-cols-3">
+          {[
+            ['Postes visibles', postes.length],
+            ['Postes en cours', postes.filter((p) => p.statut === 'en_cours').length],
+            ['Postes clôturés', postes.filter((p) => p.cloture_le != null).length],
+          ].map(([titre, valeur]) => <div className="rounded-xl border border-bordure bg-surface p-4" key={titre}>
+            <p className="text-sm text-texte-3">{titre}</p><p className="text-2xl font-bold">{valeur}</p>
+          </div>)}
+        </section>}
+        {synthese}
+      </div>}
       nomExport="postes-de-travail"
       vide={{ message: 'Aucun poste', detail: 'Aucun poste planifié ou ouvert. Un poste s\'ouvre pour une date, un shift et un site.' }}
       onActualiser={charger}

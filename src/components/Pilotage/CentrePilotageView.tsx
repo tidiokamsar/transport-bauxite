@@ -67,6 +67,7 @@ export const CentrePilotageView = () => {
   const [reference, setReference] = useState<Indicateur[] | null>(null);
   const [erreur, setErreur] = useState('');
   const [erreurFiltres, setErreurFiltres] = useState('');
+  const [espace, setEspace] = useState('');
   const [detail, setDetail] = useState<Indicateur | null>(null);
 
   const charger = useCallback(async () => {
@@ -145,6 +146,23 @@ export const CentrePilotageView = () => {
     {calcule && <p className="text-xs text-stone-500">Calculé le {new Date(calcule).toLocaleString('fr-FR')} · {mentions[0]} · filtres : {filtresTexte}.</p>}
     {(shift || vehicule || partenaire) && <p className="text-xs text-orange-800">Un indicateur sans la dimension filtrée (shift, véhicule ou partenaire) est rendu « sans données » avec son motif, jamais avec une valeur non filtrée.</p>}
 
+    {indicateurs && indicateurs.length > 0 && <Panneau titre="Synthèse de direction">
+      <dl className="grid gap-3 sm:grid-cols-3">
+        {[{ nom: 'Mesurés', nombre: indicateurs.filter((i) => i.valeur !== null && i.fiabilite === 'mesure').length },
+          { nom: 'À confirmer', nombre: indicateurs.filter((i) => i.valeur !== null && i.fiabilite === 'partielle').length },
+          { nom: 'Non calculables ou hors accès', nombre: indicateurs.filter((i) => i.valeur === null).length }]
+          .map(({ nom, nombre: total }) => <div key={nom} className="rounded-lg border border-bordure p-3">
+            <dt className="text-sm text-texte-3">{nom}</dt><dd className="text-2xl font-black text-texte">{total}</dd>
+          </div>)}
+      </dl>
+      <p className="mt-2 text-sm text-texte-3">Les compteurs décrivent la qualité des indicateurs sur la période et le périmètre sélectionnés.</p>
+      {!comparer && <label className="mt-3 block text-sm">Espace détaillé
+        <select value={espace} onChange={(e) => setEspace(e.target.value)} className={CHAMP}>
+          <option value="">Tous les domaines</option>
+          {domaines.map((d) => <option key={d} value={d}>{d}</option>)}
+        </select>
+      </label>}
+    </Panneau>}
     {indicateurs === null ? <p>Chargement…</p> : lignes ? <Panneau titre="Comparaison de périodes">
       <div className="overflow-x-auto"><table className="w-full text-sm" aria-label="Comparaison de périodes">
         <thead><tr className="border-b border-stone-200 text-left text-stone-500"><th className="py-2">Indicateur</th><th>A ({debutA} au {finA})</th><th>B ({debut} au {fin})</th><th>Écart B - A</th><th>Lecture</th></tr></thead>
@@ -156,8 +174,8 @@ export const CentrePilotageView = () => {
           <td><Puce teinte={PRUDENCE[l.prudence].teinte}>{PRUDENCE[l.prudence].texte}</Puce>{l.motifs.map((m) => <span key={m} className="block text-xs text-stone-500">{m}</span>)}</td>
         </tr>)}</tbody>
       </table></div>
-    </Panneau> : indicateurs.length === 0 ? <Panneau><SansDonnees message="Aucun indicateur" detail={erreur ? 'Le calcul a échoué : voir le message ci-dessus.' : "Le serveur n'a renvoyé aucun indicateur pour cette période."} /></Panneau> : domaines.map((d) => <Panneau key={d} titre={d}>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{indicateurs.filter((i) => i.domaine === d).map((i) => <div key={i.code} className="rounded-lg border border-stone-200 p-3" data-testid={`kpi-${i.code}`}>
+    </Panneau> : indicateurs.length === 0 ? <Panneau><SansDonnees message="Aucun indicateur" detail={erreur ? 'Le calcul a échoué : voir le message ci-dessus.' : "Le serveur n'a renvoyé aucun indicateur pour cette période."} /></Panneau> : domaines.filter((d) => !espace || !domaines.includes(espace) || d === espace).map((d) => <Panneau key={d} titre={d}>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{indicateurs.filter((i) => i.domaine === d && i.valeur !== null).map((i) => <div key={i.code} className="rounded-lg border border-stone-200 p-3" data-testid={`kpi-${i.code}`}>
         <div className="flex items-start justify-between gap-2"><span className="text-sm font-semibold text-stone-700">{i.libelle}</span><Puce teinte={FIABILITE[i.fiabilite].teinte}>{FIABILITE[i.fiabilite].texte}</Puce></div>
         <p className="mt-1 text-2xl font-black text-stone-900">{valeurTexte(i)}</p>
         {i.detail && <p className="text-xs text-orange-800">{i.detail}</p>}
@@ -165,6 +183,15 @@ export const CentrePilotageView = () => {
         <p className="mt-1 text-xs text-stone-500"><OrigineChiffre source={i.source} />{i.nature === 'instantane' ? ' · valeur à l\'heure du calcul' : ''}</p>
         <button onClick={() => setDetail(i)} className="mt-2 rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-700">Détail et traçabilité</button>
       </div>)}</div>
+      {indicateurs.some((i) => i.domaine === d && i.valeur === null) && <details className="mt-3 rounded-lg border border-bordure px-3 py-2">
+        <summary className="cursor-pointer text-sm font-semibold">Indicateurs indisponibles dans ce domaine</summary>
+        <ul className="mt-2 space-y-2 text-sm">
+          {indicateurs.filter((i) => i.domaine === d && i.valeur === null).map((i) => <li key={i.code} data-testid={`kpi-${i.code}`}>
+            <b>{i.libelle}</b> · {i.detail || 'Non calculable avec les données disponibles.'}
+            <button type="button" className="ml-2 text-lien underline" onClick={() => setDetail(i)}>Détail et traçabilité</button>
+          </li>)}
+        </ul>
+      </details>}
     </Panneau>)}
     <Panneau titre="Tonnage provisoire et retenu"><TonnageProvisoireRetenu debut={debut} fin={fin} site={site} /></Panneau>
     {detail && <TraceabiliteIndicateur code={detail.code} libelle={detail.libelle} debut={debut} fin={fin} site={site} onFermer={() => setDetail(null)} />}

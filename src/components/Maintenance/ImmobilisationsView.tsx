@@ -8,7 +8,7 @@ import { adresseCanonique, routeAction, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { formatNombre } from '../Dashboard/indicateurs';
 import {
-  CAUSES, IMPUTATIONS, IMPUTATIONS_ORDRE, STATUTS_IMMOBILISATION, VUE_IMMOBILISATIONS, bornesMois, disponibilite, formatDuree, heuresArret, heuresDansPeriode,
+  CAUSES, IMPUTATIONS, IMPUTATIONS_ORDRE, STATUTS_IMMOBILISATION, VUE_IMMOBILISATIONS, bornesMois, disponibilite, formatDuree, heuresArretParEngin, heuresDansPeriode,
   heuresParEngin, libelleImputation, teinteImputation, totalParImputation, type Cause, type Immobilisation, type Imputation,
 } from './immobilisations';
 import { MentionFiche, RenvoiFiche } from '../Fiches/socle/RenvoiFiche';
@@ -107,14 +107,15 @@ const ListeImmobilisations = () => {
   const { hasPermission } = useAuth();
   const peutEcrire = hasPermission('maintenance', 'create') || hasPermission('maintenance', 'edit');
   const [mois, setMois] = useState(moisCourant);
-  const [engins, setEngins] = useState<Engin[]>([]);
+  const [engins, setEngins] = useState<Engin[] | null>(null);
+  const [arretsOuverts, setArretsOuverts] = useState<string[] | null>(null);
   const [liste, setListe] = useState<Immobilisation[] | null>(null);
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
   const { du, au } = useMemo(() => bornesMois(mois), [mois]);
 
   const charger = useCallback(async () => {
-    const [rE, rI] = await Promise.all([
+    const [rE, rI, rO] = await Promise.all([
       supabase.from('vehicles').select('id, registration, status').order('registration'),
       supabase.from('immobilisations')
         .select('id, vehicle_id, debut, fin, cause, imputation, description, reference_loueur, statut')
@@ -122,9 +123,16 @@ const ListeImmobilisations = () => {
         .lt('debut', au.toISOString())
         .or(`fin.is.null,fin.gt.${du.toISOString()}`)
         .order('debut', { ascending: false }),
+      supabase.from('immobilisations').select('vehicle_id').eq('statut', 'ouverte').lte('debut', new Date().toISOString()),
     ]);
-    setEngins((rE.data ?? []) as Engin[]);
-    setErreur(rI.error ? `Immobilisations indisponibles : ${rI.error.message}` : '');
+    setEngins(rE.error ? null : ((rE.data ?? []) as Engin[]));
+    setArretsOuverts(rO.error ? null : (rO.data ?? []).map((a) => a.vehicle_id as string));
+    const problemes = [
+      rE.error && `Parc indisponible : ${rE.error.message}`,
+      rI.error && `Immobilisations indisponibles : ${rI.error.message}`,
+      rO.error && `Arrêts en cours indisponibles : ${rO.error.message}`,
+    ];
+    setErreur(problemes.filter(Boolean).join(' · '));
     setListe(rI.error ? null : ((rI.data ?? []) as Immobilisation[]).filter((i) => i.statut !== 'annulee'));
     setHeure(new Date());
   }, [du, au]);
@@ -136,12 +144,14 @@ const ListeImmobilisations = () => {
   }, [charger]);
 
   const maintenant = useMemo(() => heure ?? new Date(), [heure]);
-  const immat = useMemo(() => new Map(engins.map((e) => [e.id, e.registration])), [engins]);
-  const flotte = engins.filter((e) => e.status !== 'sold');
-  const ouvertes = (liste ?? []).filter((i) => i.statut === 'ouverte');
+  const immat = useMemo(() => new Map((engins ?? []).map((e) => [e.id, e.registration])), [engins]);
+  const flotte = new Set((engins ?? []).filter((e) => e.status !== 'sold').map((e) => e.id));
+  const nbArretes = new Set((arretsOuverts ?? []).filter((id) => flotte.has(id))).size;
+  const heuresPhysiques = useMemo(() => heuresArretParEngin(liste ?? [], du, au, maintenant), [liste, du, au, maintenant]);
   const totaux = totalParImputation(liste ?? [], du, au, maintenant);
   // D-278 : toutes les heures d'arret (CBG et partagees comprises) reduisent la disponibilite.
-  const dispo = disponibilite(heuresArret(liste ?? [], du, au, maintenant), flotte.length, du, au, maintenant);
+  const arretParc = [...flotte].reduce((total, id) => total + (heuresPhysiques.get(id) ?? 0), 0);
+  const dispo = liste && engins ? disponibilite(arretParc, flotte.size, du, au, maintenant) : null;
 
   const parEngin = useMemo(
     () => [...heuresParEngin(liste ?? [], du, au, maintenant).entries()].sort((a, b) => (immat.get(a[0]) ?? '').localeCompare(immat.get(b[0]) ?? '')),
@@ -177,7 +187,7 @@ const ListeImmobilisations = () => {
       </label>
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Synthèse du mois">
         {[
-          ['Engins arrêtés maintenant', liste ? `${ouvertes.length} / ${flotte.length}` : '—'],
+          ['Engins arrêtés / parc visible', engins && arretsOuverts && flotte.size ? `${nbArretes} / ${flotte.size}` : '—'],
           ['Disponibilité du mois', dispo === null ? '—' : `${formatNombre(dispo, 1)} %`],
           ...IMPUTATIONS_ORDRE.map((k) => [TUILES_IMPUTATION[k], liste ? `${formatNombre(totaux[k], 1)} h` : '—']),
         ].map(([l, v]) => (
@@ -198,11 +208,13 @@ const ListeImmobilisations = () => {
         </p>
       )}
       <Panneau titre="Heures par engin">
+        <p className="mb-2 text-xs text-texte-3">La durée physique compte les chevauchements une seule fois. Les colonnes d’imputation détaillent les heures déclarées par dossier.</p>
         {parEngin.length === 0 ? <SansDonnees message="Sans données" /> : (
           <table className={TABLEAU}>
             <thead>
               <tr className="border-b border-bordure text-left text-texte-3">
                 <th className={ENTETE_COLONNE}>Engin</th>
+                <th className={`${ENTETE_COLONNE} text-right`}>Arrêt physique</th>
                 {IMPUTATIONS_ORDRE.map((k) => <th key={k} className={`${ENTETE_COLONNE} text-right`}>{IMPUTATIONS[k].court}</th>)}
               </tr>
             </thead>
@@ -210,6 +222,7 @@ const ListeImmobilisations = () => {
               {parEngin.map(([id, l]) => (
                 <tr key={id} className={LIGNE_TABLEAU}>
                   <td className={`${CELLULE} font-semibold text-texte`}>{immat.get(id) ?? '—'}</td>
+                  <td className={`${CELLULE} text-right`}>{formatNombre(heuresPhysiques.get(id) ?? 0, 1)} h</td>
                   {IMPUTATIONS_ORDRE.map((k) => <td key={k} className={`${CELLULE} text-right`}>{formatNombre(l[k], 1)} h</td>)}
                 </tr>
               ))}
@@ -248,9 +261,9 @@ const ListeImmobilisations = () => {
         </div>
       )}
       nomExport={`immobilisations-${mois}`}
-      vide={{ message: 'Aucun arrêt ce mois-ci', detail: 'Tous les engins sont en service sur la période.' }}
+      vide={{ message: 'Aucun arrêt ce mois-ci', detail: 'Aucune immobilisation visible sur la période.' }}
       onActualiser={charger}
-      provenance={<Provenance source="immobilisations déclarées (heures réelles de début et de fin), bornées au mois ; disponibilité = 1 - heures d'arrêt de toutes imputations, CBG et partagées comprises / (engins x heures écoulées)" heure={heure} />}
+      provenance={<Provenance source="Registre des engins visibles hors réformés et immobilisations déclarées. Disponibilité = 1 − heures d’arrêt physique sans chevauchement / (parc visible × heures écoulées du mois)." heure={heure} />}
     />
   );
 };

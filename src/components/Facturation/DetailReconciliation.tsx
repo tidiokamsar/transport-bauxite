@@ -75,6 +75,13 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
   const comptes = useMemo(() => comptesLignes(lignes.lignes ?? []), [lignes.lignes]);
   const filtre = (FILTRES_LIGNES as string[]).includes(route.requete.statut ?? '') ? route.requete.statut as StatutLigne | 'toutes' : 'a_examiner';
   const visibles = (lignes.lignes ?? []).filter((l) => filtre === 'toutes' || statutLigne(l.decision, l.anomalies) === filtre);
+  const anomalies = (lignes.lignes ?? []).filter((l) => l.anomalies.length > 0);
+  const controles = [
+    { libelle: 'Ticket CBG absent', verifier: (l: LigneReconciliation) => !l.ticket },
+    { libelle: 'Tonnage officiel absent', verifier: (l: LigneReconciliation) => l.net_cbg == null && l.tonnage_cbg == null },
+    { libelle: 'Écart net hors seuil', verifier: (l: LigneReconciliation) => l.statut_net_sigtb === 'hors_seuil' },
+    { libelle: 'Ticket rectifié à examiner', verifier: (l: LigneReconciliation) => l.ticket_rectifie && statutLigne(l.decision, l.anomalies) === 'a_examiner' },
+  ];
   const ouverte = r?.statut === 'ouverte';
   const reference = r ? `${contrat?.reference ?? 'Contrat'} · ${new Date(`${r.periode_debut}T00:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}` : 'Réconciliation';
   const decider = (l: LigneReconciliation, decision: DecisionLigne) =>
@@ -127,7 +134,7 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
         { id: 'generer', libelle: 'Générer la facture', icone: <FileCheck2 className="h-4 w-4" />, visible: droits.ecrire && r?.statut === 'cloturee', ton: 'principal', vers: routeAction(VUE_RECONCILIATION, id, 'generer-facture') },
       ]}
       onglets={!r ? [] : [
-        { id: 'informations', libelle: 'Informations', contenu: (
+        { id: 'informations', libelle: 'Vue d’ensemble', contenu: (
           <div className="space-y-4">
             <section aria-label="Synthèse des lignes" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {([
@@ -152,7 +159,7 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
             ]} />
           </div>
         ) },
-        { id: 'lignes', libelle: 'Lignes', compte: lignes.lignes?.length ?? null, contenu: (
+        { id: 'lignes', libelle: 'Voyages à rapprocher', compte: lignes.lignes?.length ?? null, contenu: (
           <Panneau
             titre={`Lignes (${visibles.length})`}
             action={
@@ -213,6 +220,51 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
                 )}
           </Panneau>
         ) },
+        { id: 'ecarts', libelle: 'Écarts et anomalies', compte: lignes.lignes ? anomalies.length : null, contenu: (
+          <Panneau titre="Dossiers d’écart">
+            {lignes.erreur ? <p role="alert"><TexteErreur>{lignes.erreur}</TexteErreur></p>
+              : lignes.lignes === null ? <p role="status">Chargement…</p>
+              : anomalies.length === 0 ? <SansDonnees message="Aucune anomalie signalée" />
+              : <ul className="divide-y divide-bordure">{anomalies.map((l) => {
+                const statut = STATUTS_LIGNE[statutLigne(l.decision, l.anomalies)];
+                return <li key={l.id} className="space-y-2 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <strong>{l.reference}</strong><span className="text-sm text-texte-3">{jour(l.date_voyage)}</span>
+                    <Puce teinte={statut.teinte}>{statut.libelle}</Puce>
+                  </div>
+                  <p className="text-sm">{l.anomalies.map((a) => ANOMALIES[a]?.libelle ?? a).join(' · ')}</p>
+                  {l.motif_decision && <p className="text-sm text-texte-3">Motif de la décision : {l.motif_decision}</p>}
+                  <div className="flex flex-wrap gap-3 text-sm">
+                    <a href={routeDetail('operations', l.trip_id)} className="text-lien underline">Dossier du voyage et pièces</a>
+                    {possible(l, 'facturable') && <a href={decider(l, 'facturable')} className="text-lien underline">Approuver la facturation</a>}
+                    {possible(l, 'exclue') && <a href={decider(l, 'exclue')} className="text-lien underline">Exclure avec motif</a>}
+                  </div>
+                </li>;
+              })}</ul>}
+          </Panneau>
+        ) },
+        { id: 'controles', libelle: 'Contrôles de cohérence', contenu: (
+          <Panneau titre="Contrôles documentaires et de pesée">
+            {lignes.erreur ? <p role="alert"><TexteErreur>{lignes.erreur}</TexteErreur></p>
+              : lignes.lignes === null ? <p role="status">Chargement…</p>
+              : lignes.lignes.length === 0 ? <SansDonnees message="Aucun voyage à contrôler" />
+              : <ul className="divide-y divide-bordure">{controles.map(({ libelle, verifier }) => {
+                const concernees = (lignes.lignes ?? []).filter(verifier);
+                return <li key={libelle} className="flex justify-between gap-3 py-3">
+                  <span>{libelle}</span><Puce teinte={concernees.length ? 'orange' : 'vert'}>{concernees.length} voyage(s)</Puce>
+                </li>;
+              })}</ul>}
+          </Panneau>
+        ) },
+        { id: 'rapports', libelle: 'Rapports', contenu: (
+          <Panneau titre="Export de la réconciliation">
+            <p className="mb-3 text-sm text-texte-3">Toutes les lignes du dossier, avec les tonnages, les références et les décisions.</p>
+            <button type="button" onClick={exporter} disabled={!lignes.lignes?.length}
+              className="flex items-center gap-2 rounded-lg border border-bordure px-3 py-2 disabled:opacity-50">
+              <Download className="h-4 w-4" /> Exporter les lignes en CSV
+            </button>
+          </Panneau>
+        ) },
         { id: 'relations', libelle: 'Relations', contenu: (
           <div className="grid gap-4 lg:grid-cols-2">
             <Relation titre="Contrat" lignes={contrat ? [contrat] : []} cle={(c) => c.id} vide="Contrat non visible avec vos droits" lien={(c) => routeDetail('contrats', c.id)}
@@ -223,7 +275,7 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
                 { libelle: 'Statut', valeur: (f) => <Puce teinte={STATUTS_FACTURE[f.statut]?.teinte ?? 'gris'}>{STATUTS_FACTURE[f.statut]?.libelle ?? f.statut}</Puce> }]} />
           </div>
         ) },
-        { id: 'historique', libelle: 'Historique', contenu: (
+        { id: 'historique', libelle: 'Historique et approbations', contenu: (
           <Historique evenements={historique} erreur={lignes.erreur || rectifications.erreur} source="reconciliations (horodatages), reconciliation_lignes (décisions), rectifications_tickets_pesee_cbg"
             absent="La réconciliation n'a pas de journal propre : l'historique reprend ses horodatages (ouverture, dernière actualisation, clôture), les décisions horodatées des lignes et les rectifications de tickets. Les actualisations intermédiaires ne sont pas conservées (écart D-090)." />
         ) },

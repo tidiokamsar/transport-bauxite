@@ -77,8 +77,35 @@ export interface Immobilisation {
 /** Heures d'une immobilisation comprises dans [du, au[ (ouverte : jusqu'a maintenant). */
 export const heuresDansPeriode = (i: Pick<Immobilisation, 'debut' | 'fin'>, du: Date, au: Date, maintenant: Date): number => {
   const debut = Math.max(new Date(i.debut).getTime(), du.getTime());
-  const fin = Math.min(i.fin ? new Date(i.fin).getTime() : maintenant.getTime(), au.getTime());
-  return Math.max(0, fin - debut) / 3_600_000;
+  const fin = Math.min(i.fin ? new Date(i.fin).getTime() : Infinity, maintenant.getTime(), au.getTime());
+  return fin > debut ? (fin - debut) / 3_600_000 : 0;
+};
+
+/** Temps réellement immobilisé par engin, en comptant chaque instant une seule fois. */
+export const heuresArretParEngin = (liste: Immobilisation[], du: Date, au: Date, maintenant: Date): Map<string, number> => {
+  const intervalles = new Map<string, [number, number][]>();
+  const finPeriode = Math.min(au.getTime(), maintenant.getTime());
+  for (const i of liste) {
+    if (i.statut === 'annulee') continue;
+    const debut = Math.max(Date.parse(i.debut), du.getTime());
+    const fin = Math.min(i.fin ? Date.parse(i.fin) : Infinity, finPeriode);
+    if (!(fin > debut)) continue;
+    const arrets = intervalles.get(i.vehicle_id) ?? [];
+    arrets.push([debut, fin]);
+    intervalles.set(i.vehicle_id, arrets);
+  }
+  const heures = new Map<string, number>();
+  for (const [id, arrets] of intervalles) {
+    arrets.sort(([a], [b]) => a - b);
+    let finFusion = -Infinity;
+    let duree = 0;
+    for (const [debut, fin] of arrets) {
+      duree += Math.max(0, fin - Math.max(debut, finFusion));
+      finFusion = Math.max(finFusion, fin);
+    }
+    heures.set(id, duree / 3_600_000);
+  }
+  return heures;
 };
 
 const zeroParImputation = (): Record<Imputation, number> =>
@@ -112,7 +139,7 @@ export const heuresParEngin = (liste: Immobilisation[], du: Date, au: Date, main
  * heure du loueur). Base de la disponibilite : jamais surestimee.
  */
 export const heuresArret = (liste: Immobilisation[], du: Date, au: Date, maintenant: Date): number =>
-  liste.reduce((s, i) => s + (i.statut === 'annulee' ? 0 : heuresDansPeriode(i, du, au, maintenant)), 0);
+  [...heuresArretParEngin(liste, du, au, maintenant).values()].reduce((s, h) => s + h, 0);
 
 /**
  * Disponibilite d'une flotte sur la periode = 1 - heures immobilisees /

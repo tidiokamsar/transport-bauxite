@@ -151,8 +151,8 @@ const TableauDeBord = () => {
         <Tuile libelle="À surveiller" valeur={r.alertes ? aSurveiller : '…'} detail="Pneus avec alerte active" vers={reg({ 'f.alerte': 'oui' })} alerte={aSurveiller > 0} />
         <Tuile libelle="Immobilisants" valeur={r.alertes ? immobilisants : '…'} detail="Défaut critique ou proposition ouverte" vers={routeEspace('anomalies')} alerte={immobilisants > 0} />
         <Tuile libelle="Inspections en retard" valeur={r.alertes ? inspectionsRetard : '…'} vers={reg({ 'f.alerte': 'pneu_inspection_retard' })} alerte={inspectionsRetard > 0} />
-        <Tuile libelle="Dépenses" valeur={couts.lignes ? gnf(connus.reduce((s, c) => s + Number(c.montant), 0)) ?? '' : '…'}
-          detail={inconnus ? `${inconnus} coût${inconnus > 1 ? 's' : ''} non renseigné${inconnus > 1 ? 's' : ''}` : 'Tous les coûts renseignés'} vers={routeEspace('couts')} />
+        <Tuile libelle="Coûts enregistrés des pneus" valeur={couts.lignes ? (connus.length ? gnf(connus.reduce((s, c) => s + Number(c.montant), 0)) ?? '' : 'Données insuffisantes') : '…'}
+          detail={inconnus ? `${inconnus} coût${inconnus > 1 ? 's' : ''} non renseigné${inconnus > 1 ? 's' : ''}` : 'Montants renseignés dans le registre des coûts pneus'} vers={routeEspace('couts')} />
         <Tuile libelle="Coût / km" valeur={ind.lignes ? km.valeur : '…'} detail={km.detail} vers={routeEspace('couts')} />
         <Tuile libelle="Coût / heure" valeur={ind.lignes ? h.valeur : '…'} detail={h.detail} vers={routeEspace('couts')} />
         <Tuile libelle="Coût / tonne" valeur={ind.lignes ? t.valeur : '…'} detail={t.detail} vers={routeEspace('couts')} />
