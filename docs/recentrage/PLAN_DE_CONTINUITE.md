@@ -363,6 +363,7 @@ Mêmes règles communes. Les prompts complets du propriétaire sont rangés hors
 | R7-17 | Mes validations : centre de validation transversal sur le moteur de workflow unique | J3 | `mes-validations-prompt-proprietaire-2026-12-08.md`, `centre-des-decisions-ecran-actuel-56.png` |
 | R7-18 | Rapports : production documentaire et reporting | J3 | `rapports-maquette-sigtb-57.webp`, `rapports-prompt-proprietaire-2026-12-08.md` |
 | R7-19 | Cycles et files d'attente : moteur d'intelligence opérationnelle | J1 à J3 | `cycles-intelligence-prompt-proprietaire-2026-12-08.md`, `cycles-files-attente-maquette-sigtb-58.webp` |
+| R7-20 | Facturation : factures clients, avoirs, contrats et recettes | J1 | `facturation-prompt-proprietaire-2026-12-08.md`, `facturation-maquette-sigtb-59.webp` |
 
 **R7-14, pneus**
 - Conserver les dix onglets, l'impression FPN et FPM, « Saisir une fiche », les filtres et les actions rapides.
@@ -451,6 +452,24 @@ Mêmes règles communes. Les prompts complets du propriétaire sont rangés hors
     > - les boîtiers GPS sont gérés par Neemba : les informations, l'accès et l'accord sont à obtenir de Neemba (liste `10_A_FOURNIR_PAR_LE_PROPRIETAIRE.md`) ;
     > - en attendant, aucune position continue (D-265 : la tablette n'en collecte plus).
   - les valeurs de la maquette sont incohérentes (8 000 à 9 100 t par rotation d'un camion) : à ne pas reprendre.
+
+**R7-20, facturation (facture CBG jusqu'à l'encaissement)**
+- Règle préservée (D-029) : une facture naît seulement d'une réconciliation mensuelle clôturée. Elle est préparée par le chargé de contrats, signée par le DG, numérotée à l'émission ; une correction se fait par avoir.
+- Priorités :
+  - P1 : génération depuis la réconciliation clôturée, circuit chargé de contrats puis DG, numérotation et PDF officiels ;
+  - P2 : avoirs et intégration au Recouvrement ;
+  - P3 : analyses.
+- Sept onglets. Indicateurs : encaissé, créances, délai moyen (Recouvrement). Un brouillon n'est jamais compté comme émis.
+- Chaque facture fige un instantané contractuel. Les tarifs sont datés, sans recalcul rétroactif.
+- Contrôles bloquants avant émission : double facturation, contrat, tarif, quantités, calculs, pièces, devise, fiscalité.
+- Paiements tenus dans le module de référence, sans seconde source. Factures émises, recettes comptabilisées et encaissements restent distincts.
+- À signaler :
+  - la maquette facture « Neemba » (contrat NEE-TR-004) et « Autres clients ». Neemba est le loueur que KOGON paie, pas un client ; le client facturé est CBG. Autre client seulement si le propriétaire saisit un contrat client ;
+  - devise : D-284 (USD du contrat, GNF affiché avec taux daté et source, taux du jour de l'émission figé) ; les GNF de la maquette ne sont pas à reprendre ;
+  - signature : la signature applicative existante (rôle director, `garde_aal2` si `mfa_exige`, D-040), liée à l'empreinte de la version exacte du document. Une signature électronique à valeur juridique attend le cadre légal fourni par le propriétaire ;
+  - taxes et mentions obligatoires : paramètres saisis et validés par le responsable financier. Aucun taux inventé : « à paramétrer » sinon ;
+  - transmission : PDF généré, archivé, transmission enregistrée à la main. Un envoi automatique par courriel est une intégration externe, à son accord.
+- Revue indépendante obligatoire (argent, signature).
 
 ## 10. Relais (une ligne datée par prise ou fin d'étape)
 
