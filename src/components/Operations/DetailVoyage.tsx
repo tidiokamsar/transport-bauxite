@@ -104,7 +104,7 @@ export const DetailVoyage = ({ id }: { id: string }) => {
   const [kmValide, setKmValide] = useState<DistanceValidee | null | undefined>(undefined);
 
   const charger = useCallback(async () => {
-    const r = await lire<VoyageDetail>(supabase.from('trips').select(`${COLONNES_VOYAGE}, shift_sequence, estimated_distance_km`).eq('id', id), 'voyage');
+    const r = await lire<VoyageDetail>(supabase.from('trips').select(`${COLONNES_VOYAGE}, estimated_distance_km`).eq('id', id), 'voyage');
     const v = trouver(r.lignes, id);
     setVoyage(v);
     setErreur(r.erreur);

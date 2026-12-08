@@ -9,6 +9,8 @@ export interface Voyage {
   departure_site_id: string | null;
   arrival_site_id: string | null;
   shift_id: string | null;
+  /** Rang de la rotation du camion dans le poste (D-088). */
+  shift_sequence?: number | null;
   etat: string | null;
   etat_modifie_le: string | null;
   net_weight: number | null;
@@ -23,4 +25,4 @@ export interface Voyage {
 }
 
 export const COLONNES_VOYAGE =
-  'id, reference, planned_date, vehicle_id, driver_id, loader_vehicle_id, departure_site_id, arrival_site_id, shift_id, etat, etat_modifie_le, net_weight, load_weight, net_weight_reception, accepted_tonnage, actual_departure_time, actual_arrival_time, notes';
+  'id, reference, planned_date, vehicle_id, driver_id, loader_vehicle_id, departure_site_id, arrival_site_id, shift_id, shift_sequence, etat, etat_modifie_le, net_weight, load_weight, net_weight_reception, accepted_tonnage, actual_departure_time, actual_arrival_time, notes';

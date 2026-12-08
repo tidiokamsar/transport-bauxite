@@ -18,9 +18,14 @@ export interface TonnageVoyage {
   source: string;
 }
 
+/** Nombre fini lu dans la vue ; absent, vide ou illisible = null (jamais NaN a l'ecran). */
+const fini = (v: unknown): number | null => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+
 export const tonnageDepuisVue = (l: LigneTonnageVue): TonnageVoyage => {
-  if (l.tonnes_retenues !== null) return { valeur: Number(l.tonnes_retenues), niveau: 'retenu', source: l.source_tonnage ?? '' };
+  const retenu = fini(l.tonnes_retenues);
+  const provisoire = fini(l.tonnes_provisoires);
+  if (retenu !== null) return { valeur: retenu, niveau: 'retenu', source: l.source_tonnage ?? '' };
   if (l.statut_ligne === 'exclue') return { valeur: null, niveau: 'exclu', source: l.source_tonnage ?? '' };
-  if (l.tonnes_provisoires !== null) return { valeur: Number(l.tonnes_provisoires), niveau: 'provisoire', source: l.source_tonnage ?? '' };
+  if (provisoire !== null) return { valeur: provisoire, niveau: 'provisoire', source: l.source_tonnage ?? '' };
   return { valeur: null, niveau: 'sans_poids', source: l.source_tonnage ?? 'sans poids' };
 };

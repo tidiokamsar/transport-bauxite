@@ -68,6 +68,8 @@ test.describe('Voyages & Rotations', () => {
     });
     await page.setViewportSize({ width: 1600, height: 1200 });
     await ouvrirVoyages(page);
+    // R7-2 : le registre complet est l'onglet « Voyages » du centre de suivi.
+    await page.getByRole('tab', { name: 'Voyages', exact: true }).click();
     await expect(page.getByRole('cell', { name: /Incomplète/ })).toContainText('FR non validée · Ticket CBG absent');
     await page.getByLabel('Statut administratif').selectOption('validee');
     await expect(page).toHaveURL(/statut=validee/);
@@ -172,5 +174,73 @@ test.describe('Voyages & Rotations', () => {
       p_loader_vehicle_id: null,
       p_shift_id: null,
     });
+  });
+
+  test('centre de suivi (R7-2) : vue d\'ensemble, chaine des tonnages separee, onglets rotations, tickets et controles', async ({ page }) => {
+    await simulerApi(page, {
+      ...REFERENTIEL,
+      trips: [
+        voyage('t1', 'VYG-R72-001', 'ACCEPTED', { shift_sequence: 1, accepted_tonnage: 40.5 }),
+        voyage('t2', 'VYG-R72-002', 'DELIVERED', { shift_sequence: 2, etat_modifie_le: aujourdhuiA(8) }),
+        voyage('t3', 'VYG-R72-003', 'IN_TRANSIT', { vehicle_id: 'v2', driver_id: 'c2', shift_sequence: 1 }),
+        voyage('t4', 'VYG-R72-004', 'INTERRUPTED', { vehicle_id: 'v2', driver_id: 'c2', shift_sequence: 2, notes: 'Panne moteur' }),
+      ],
+      v_rotations_statut: [
+        { trip_id: 't1', statut_administratif: 'validee', pieces_manquantes: [], controles_ouverts: [], cloture_possible: false },
+        { trip_id: 't2', statut_administratif: 'a_controler', pieces_manquantes: [], controles_ouverts: ['Anomalie de pesée ouverte'], cloture_possible: false },
+      ],
+      v_releves_terrain_kogon_effectifs: [
+        { id: 'k1', trip_id: 't1', net: 41, brut: null, tare: null, saisi_le: aujourdhuiA(7) },
+        { id: 'k2', trip_id: 't2', net: 39, brut: null, tare: null, saisi_le: aujourdhuiA(7) },
+      ],
+      v_rapprochements_pesee_courants: [
+        { id: 'r1', trip_id: 't1', releve_id: 'R1', ticket: 'CBG-1', net_cbg: 40.5, classes: ['concordant'], passe_le: aujourdhuiA(8) },
+        { id: 'r2', trip_id: 't2', releve_id: 'R1', ticket: 'CBG-2', net_cbg: 36, classes: ['ecart_poids'], passe_le: aujourdhuiA(8) },
+      ],
+      releves_cbg: [{ id: 'R1', statut: 'importe' }],
+      v_tonnage_voyages: [
+        { trip_id: 't1', tonnes_retenues: 40.5, tonnes_provisoires: null, source_tonnage: 'retenu : ligne de reconciliation facturable', retenu_lisible: true },
+        { trip_id: 't2', tonnes_retenues: null, tonnes_provisoires: 36, source_tonnage: 'provisoire : releve officiel CBG rapproche, non reconcilie', retenu_lisible: true },
+      ],
+    });
+    await page.setViewportSize({ width: 1600, height: 1400 });
+    await ouvrirVoyages(page);
+    await expect(page.getByRole('tab', { name: 'Vue d\'ensemble' })).toHaveAttribute('aria-selected', 'true');
+    // Quatre tonnages distincts, chacun avec sa couverture ; jamais additionnes.
+    await expect(page.getByTestId('chaine-declare')).toContainText('80');
+    await expect(page.getByTestId('chaine-declare')).toContainText('2 voyages sur 2 livrés');
+    await expect(page.getByTestId('chaine-net-cbg')).toContainText('76,5');
+    await expect(page.getByTestId('chaine-rapproche')).toContainText('40,5');
+    await expect(page.getByTestId('chaine-rapproche')).toContainText('1 voyage sur 2 livrés');
+    await expect(page.getByTestId('chaine-admissible')).toContainText('40,5');
+    await expect(page.getByTestId('chaine-non-rapproches')).toContainText('1');
+    // Exceptions et controles ouverts ; aucune position inventee sans GPS.
+    const alertes = page.getByRole('list', { name: 'Alertes et exceptions' });
+    await expect(alertes).toContainText('VYG-R72-004');
+    await expect(alertes).toContainText('Anomalie de pesée ouverte');
+    await expect(page.getByText('Aucune position GPS récente lisible')).toBeVisible();
+    await page.screenshot({ path: 'test-results/voyages-vue-ensemble.png', fullPage: true });
+
+    await page.getByRole('tab', { name: 'Rotations' }).click();
+    await expect(page).toHaveURL(/onglet=rotations/);
+    const rc1001 = page.getByRole('region', { name: 'Rotations de RC-1001' });
+    await expect(rc1001).toContainText('2 rotation(s), 2 livrée(s)');
+    await expect(rc1001.getByRole('row').nth(1)).toContainText('VYG-R72-001');
+
+    await page.getByRole('tab', { name: 'Tickets CBG' }).click();
+    const tickets = page.getByRole('table', { name: 'Tickets CBG des voyages livrés' });
+    await expect(tickets.getByRole('row', { name: /VYG-R72-002/ })).toContainText('Écart de poids');
+    await expect(tickets.getByRole('row', { name: /VYG-R72-001/ })).toContainText('CBG-1');
+
+    await page.getByRole('tab', { name: 'Écarts et contrôles' }).click();
+    const controles = page.getByRole('table', { name: 'Rotations à contrôler' });
+    await expect(controles.getByRole('link', { name: 'Anomalies de pesée' })).toHaveAttribute('href', '/operations/pesee/anomalies');
+    await expect(page.getByRole('table', { name: 'Exceptions du jour' })).toContainText('Panne moteur');
+    await page.screenshot({ path: 'test-results/voyages-controles.png', fullPage: true });
+
+    // Un filtre porte par l'adresse ouvre la liste des voyages.
+    await page.goto('/operations/voyages?statut=validee');
+    await expect(page.getByRole('tab', { name: 'Voyages', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByLabel('Statut administratif')).toHaveValue('validee');
   });
 });

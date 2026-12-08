@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, Download, FileText, Plus, Printer, Search } from 'lucide-react';
+import { Download, FileText, Plus, Printer, Search } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { lireImmatriculations } from '../../lib/immatriculations';
 import { useAuth } from '../../contexts/AuthContext';
@@ -13,6 +13,12 @@ import { chargerTonnages, type TonnageVoyage } from '../../lib/tonnage';
 import { COLONNES_VOYAGE, type Voyage } from './types';
 import { NouveauVoyage, type Option } from './NouveauVoyage';
 import { RapportsVoyages } from './RapportsVoyages';
+import { EtapesDeclarees } from './EtapesDeclarees';
+import { ONGLETS_VOYAGES, estPhase, ongletDepuisRequete } from './centreVoyages';
+import { VueEnsembleVoyages } from './VueEnsembleVoyages';
+import { RotationsVoyages } from './RotationsVoyages';
+import { TicketsVoyages } from './TicketsVoyages';
+import { ControlesVoyages } from './ControlesVoyages';
 import { adresseCanonique, ecrireRoute, naviguer, routeDetail, routeNouveau, useRoute } from '../ui/routeur';
 import { STATUTS_ADMIN, estStatutAdmin, motifsStatut, type StatutAdmin, type StatutRotation } from './statutAdministratif';
 import { DetailVoyage } from '../Operations/DetailVoyage';
@@ -21,7 +27,7 @@ import { avecContexte, contexteDepuisRequete, correspondRessources } from '../Op
 import { BandeauContexte } from '../Operations/BandeauContexte';
 import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
 import { ImpressionFiche } from '../Fiches/socle/ImpressionFiche';
-import { EcartsATraiter, ImpressionFicheEcartVoyage } from './EcartsRotation';
+import { ImpressionFicheEcartVoyage } from './EcartsRotation';
 import { LienFiche } from '../Fiches/socle/LienFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
@@ -60,17 +66,21 @@ export const TripsView = () => {
   if (route.vue === 'trips' && route.mode === 'action' && route.id && route.action === 'ecart') return <ImpressionFicheEcartVoyage tripId={route.id} />;
   if (route.vue === 'trips' && route.mode === 'detail' && route.id) return <DetailVoyage id={route.id} />;
   if (route.vue === 'trips' && route.mode === 'action' && route.id && route.action) return <ActionVoyage id={route.id} action={route.action} />;
-  return <RegistreVoyages />;
+  return <CentreVoyages />;
 };
 
-const RegistreVoyages = () => {
+// Centre de suivi du cycle de transport (R7-2) : une seule lecture des voyages
+// du jour, presentee par onglets (vue d'ensemble, liste, etapes, ecarts,
+// rapports) ; l'onglet et le filtre de phase sont portes par l'adresse.
+const CentreVoyages = () => {
   const route = useRoute();
   const contexte = contexteDepuisRequete(route.requete);
   const { hasPermission } = useAuth();
   const { siteId, sites, aucunSite } = useSite();
   const peutEcrire = hasPermission('trips', 'create') || hasPermission('trips', 'edit');
   const [date, setDate] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(contexte.date ?? '') ? contexte.date as string : aujourdhui()));
-  const [phase, setPhase] = useState<Phase | 'toutes'>('toutes');
+  const onglet = ongletDepuisRequete(route.requete);
+  const phase: Phase | 'toutes' = estPhase(route.requete.phase) ? route.requete.phase : 'toutes';
   const [recherche, setRecherche] = useState('');
   const [voyages, setVoyages] = useState<Voyage[] | null>(null);
   const [erreur, setErreur] = useState('');
@@ -82,7 +92,6 @@ const RegistreVoyages = () => {
   const [shifts, setShifts] = useState<Shift[]>([]);
   // Creation de voyage en page dediee (lot T4) : /operations/voyages/nouveau.
   const creation = route.vue === 'trips' && route.mode === 'nouveau';
-  const [rapports, setRapports] = useState(false);
   const [fiches, setFiches] = useState<Map<string, { fiche_id: string; numero: string; etat: string }>>(new Map());
   // Statut administratif calcule (lot T3, v_rotations_statut) ; filtre porte par l'adresse (?statut=).
   const [statuts, setStatuts] = useState<Map<string, StatutRotation>>(new Map());
@@ -90,6 +99,10 @@ const RegistreVoyages = () => {
   const filtreStatut: StatutAdmin | '' = estStatutAdmin(route.requete.statut) ? route.requete.statut : '';
   const choisirStatut = (statut: string) =>
     naviguer(ecrireRoute({ vue: 'trips', mode: 'liste', requete: { ...route.requete, statut } }), { remplacer: true });
+  const adresseOnglet = (id: string, extra: Record<string, string> = {}) =>
+    ecrireRoute({ vue: 'trips', mode: 'liste', requete: { ...route.requete, onglet: id, ...extra } });
+  const choisirPhase = (p: Phase | 'toutes') =>
+    naviguer(adresseOnglet('voyages', { phase: p === 'toutes' ? '' : p }), { remplacer: onglet === 'voyages' });
 
   useEffect(() => {
     Promise.all([
@@ -145,6 +158,11 @@ const RegistreVoyages = () => {
     shift: new Map(shifts.map((s) => [s.id, s.display_name])),
   }), [vehicules, immatriculations, chauffeurs, sites, shifts]);
   const nom = (carte: Map<string, string>, id: string | null) => (id ? carte.get(id) ?? '—' : '—');
+  const nomVehicule = useCallback((id: string | null) => (id ? noms.vehicule.get(id) ?? '—' : '—'), [noms]);
+  const nomChauffeur = useCallback((id: string | null) => (id ? noms.chauffeur.get(id) ?? '—' : '—'), [noms]);
+  const nomSite = useCallback((id: string | null) => (id ? noms.site.get(id) ?? '—' : '—'), [noms]);
+  const nomPoste = useCallback((id: string | null) => (id ? noms.shift.get(id) ?? '—' : '—'), [noms]);
+  const ouvrir = (v: Voyage) => naviguer(avecContexte(routeDetail('trips', v.id), { ...contexte, date }));
 
   const parPhase = useMemo(() => {
     const compte: Record<Phase, number> = { prevu: 0, chargement: 0, route: 0, dechargement: 0, livre: 0, exception: 0 };
@@ -212,6 +230,34 @@ const RegistreVoyages = () => {
     );
   }
 
+  const cartesPhases = (
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-7">
+      <button
+        onClick={() => choisirPhase('toutes')}
+        className={`rounded-2xl border p-4 text-left shadow-carte transition ${phase === 'toutes' ? 'border-action bg-action-doux' : 'border-bordure bg-surface hover:border-action/40'}`}
+      >
+        <p className="text-sm text-texte-3">Tous</p>
+        <p className="text-2xl font-black text-texte">{voyages?.length ?? '—'}</p>
+      </button>
+      {(Object.keys(PHASES) as Phase[]).map((p) => (
+        <button
+          key={p}
+          onClick={() => choisirPhase(p)}
+          className={`rounded-2xl border p-4 text-left shadow-carte transition ${phase === p ? 'border-action bg-action-doux' : 'border-bordure bg-surface hover:border-action/40'}`}
+        >
+          <p className="text-sm text-texte-3">{PHASES[p].libelle}</p>
+          <p className="text-2xl font-black text-texte">{voyages ? parPhase.compte[p] : '—'}</p>
+          {p === 'livre' && voyages && (
+            <p className="flex flex-wrap gap-1 text-xs">
+              <TonnageVerite valeur={parPhase.tonnes.retenu} nature="retenu" decimales={0} />
+              <TonnageVerite valeur={parPhase.tonnes.provisoire} nature="provisoire" decimales={0} />
+            </p>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -230,9 +276,6 @@ const RegistreVoyages = () => {
           />
           <button onClick={exporter} disabled={visibles.length === 0} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm hover:bg-surface-2 disabled:opacity-50">
             <Download className="h-4 w-4" /> Exporter
-          </button>
-          <button onClick={() => setRapports(!rapports)} aria-pressed={rapports} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium shadow-sm ${rapports ? 'border-action bg-action-doux text-action-doux-texte' : 'border-bordure bg-surface hover:bg-surface-2'}`}>
-            <BarChart3 className="h-4 w-4" /> Rapports par axe
           </button>
           {peutEcrire && (
             <a href={adresseCanonique('#/trips/fiche/imprimer')} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm hover:bg-surface-2">
@@ -254,37 +297,38 @@ const RegistreVoyages = () => {
 
       {aucunSite && <ReferentielVide>{SANS_SITE} Un voyage relie un site de chargement à un site de déchargement.</ReferentielVide>}
 
-      {rapports && <RapportsVoyages />}
+      <nav role="tablist" aria-label="Onglets de Voyages & Rotations" className="flex flex-wrap gap-2">
+        {ONGLETS_VOYAGES.map(([id, texte]) => (
+          <a key={id} role="tab" aria-selected={onglet === id} href={adresseOnglet(id)}
+            className={`rounded-lg px-3 py-2 text-sm font-semibold ${onglet === id ? 'bg-texte text-surface' : 'border border-bordure bg-surface text-texte-2 hover:bg-surface-2'}`}>{texte}</a>
+        ))}
+      </nav>
 
-      <EcartsATraiter peutEcrire={peutEcrire} />
+      {onglet === 'ensemble' && (
+        <VueEnsembleVoyages date={date} voyages={voyages} statuts={statuts} heure={heure} cartesPhases={cartesPhases}
+          nomVehicule={nomVehicule} nomChauffeur={nomChauffeur} nomSite={nomSite} adresseOnglet={adresseOnglet} ouvrir={ouvrir} />
+      )}
 
+      {onglet === 'rotations' && (
+        <RotationsVoyages voyages={voyages} statuts={statuts} heure={heure}
+          nomVehicule={nomVehicule} nomChauffeur={nomChauffeur} nomPoste={nomPoste} ouvrir={ouvrir} />
+      )}
+
+      {onglet === 'etapes' && <EtapesDeclarees />}
+
+      {onglet === 'tickets' && <TicketsVoyages voyages={voyages} nomVehicule={nomVehicule} ouvrir={ouvrir} />}
+
+      {onglet === 'ecarts' && (
+        <ControlesVoyages voyages={voyages} statuts={statuts} erreurStatuts={erreurStatuts} heure={heure} peutEcrire={peutEcrire}
+          nomVehicule={nomVehicule} nomChauffeur={nomChauffeur} ouvrir={ouvrir} />
+      )}
+
+      {onglet === 'rapports' && <RapportsVoyages />}
+
+      {onglet === 'voyages' && (<>
       <BandeauContexte nomCamion={(id) => nom(noms.vehicule, id)} nomChauffeur={(id) => nom(noms.chauffeur, id)} />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-7">
-        <button
-          onClick={() => setPhase('toutes')}
-          className={`rounded-2xl border p-4 text-left shadow-carte transition ${phase === 'toutes' ? 'border-action bg-action-doux' : 'border-bordure bg-surface hover:border-action/40'}`}
-        >
-          <p className="text-sm text-texte-3">Tous</p>
-          <p className="text-2xl font-black text-texte">{voyages?.length ?? '—'}</p>
-        </button>
-        {(Object.keys(PHASES) as Phase[]).map((p) => (
-          <button
-            key={p}
-            onClick={() => setPhase(p)}
-            className={`rounded-2xl border p-4 text-left shadow-carte transition ${phase === p ? 'border-action bg-action-doux' : 'border-bordure bg-surface hover:border-action/40'}`}
-          >
-            <p className="text-sm text-texte-3">{PHASES[p].libelle}</p>
-            <p className="text-2xl font-black text-texte">{voyages ? parPhase.compte[p] : '—'}</p>
-            {p === 'livre' && voyages && (
-              <p className="flex flex-wrap gap-1 text-xs">
-                <TonnageVerite valeur={parPhase.tonnes.retenu} nature="retenu" decimales={0} />
-                <TonnageVerite valeur={parPhase.tonnes.provisoire} nature="provisoire" decimales={0} />
-              </p>
-            )}
-          </button>
-        ))}
-      </div>
+      {cartesPhases}
 
       <Panneau
         titre={phase === 'toutes' ? 'Voyages du jour' : PHASES[phase].libelle}
@@ -365,6 +409,7 @@ const RegistreVoyages = () => {
         )}
         <Provenance source="voyages de la date choisie, journal des événements ; statut administratif calculé (v_rotations_statut, selon vos droits)" heure={heure} />
       </Panneau>
+      </>)}
 
 
     </div>

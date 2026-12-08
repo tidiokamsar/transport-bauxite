@@ -223,7 +223,7 @@ test.describe('Dispatch, voyages et infractions (D-066)', () => {
         rotation_moyenne_min: null, rotations_mesurees: 0, incidents: 0, litiges: 0 },
     ]);
     await ouvrir(page, 'Voyages & Rotations', 'Voyages & Rotations');
-    await page.getByRole('button', { name: 'Rapports par axe' }).click();
+    await page.getByRole('tab', { name: 'Rapports' }).click(); // R7-2 : onglet du centre de suivi
     const tableau = page.getByRole('table', { name: 'Rapport de voyages' });
     await expect(tableau.getByRole('row').filter({ hasText: 'RC-1001' })).toContainText('340,5 t');
     await expect(tableau.getByRole('row').filter({ hasText: 'RC-1001' })).toContainText('1 livré(s) sans poids');
