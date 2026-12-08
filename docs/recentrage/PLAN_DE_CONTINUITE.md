@@ -278,6 +278,199 @@ Le propriétaire a transmis des maquettes statiques à données fictives et des 
 
   Tant que la source manque : « sans données ».
 
+### Demandes du 2026-12-08 (relayées par la session sœur) : R7-7 à R7-13
+
+Mêmes règles communes que ci-dessus. Captures dans le même dossier hors dépôt (fichiers `*-maquette-sigtb-NN.webp` : cibles SIGTB à chiffres fictifs ; `*-reference-*.jpg` : produits tiers, inspiration seulement, jamais imités à l'identique). Pour chacune : seule la présentation change, les fonctions serveur existantes sont conservées, tout agrégat nouveau est une migration écrite par Claude (revue indépendante si argent), et une valeur absente s'affiche « sans données », jamais 0.
+
+| Ordre | Refonte | Chaîne | Capture |
+| --- | --- | --- | --- |
+| R7-7 | Carburant : centre de gestion du carburant | J2 | `carburant-maquette-sigtb-44.webp`, référence `carburant-reference-reactore-43.jpg` |
+| R7-8 | Planification : planification, prévision et pilotage de la production | J1 | `planification-maquette-sigtb-46.webp`, référence `planification-reference-devum-45.jpg` |
+| R7-9 | Coût par engin : analyse des coûts et de la rentabilité | J2 | `cout-par-engin-maquette-sigtb-47.webp` |
+| R7-10 | Kilométrage des voyages : centre de gestion du kilométrage | J1 (alimente J2) | `kilometrage-maquette-sigtb-48.webp`, référence `kilometrage-reference-thingsboard-49.jpg` |
+| R7-11 | Réconciliation mensuelle : rapprochement commercial et validation des tonnages | J1 | `reconciliation-maquette-sigtb-50.webp` |
+| R7-12 | Postes de travail : préparation, exécution, supervision et passation des équipes | J1 | `postes-de-travail-maquette-sigtb-51.webp` |
+| R7-13 | Centre de pilotage : tableau de bord décisionnel de direction (même écran cible que R7-6) | J3 | `centre-de-pilotage-maquette-sigtb-52.webp` |
+
+**R7-7, carburant**
+- En-tête : date, sélecteur de poste, « Saisir une distribution ». Onglets : Vue d'ensemble, Distributions, Livraisons CBG, Cuves et inventaire, Analyse carburant, Anomalies et contrôles, Rapports.
+- Parcours d'un litre en 6 étapes, existant conservé : livraison CBG (quantité, prix au litre, bon, facture) ; réception en cuve (volume mesuré, écart motivé) ; validation par une autre personne ; distribution (fiche FC, engin, chauffeur, quantité, compteur km ou heures) ; inventaire (théorique, physique, écart justifié) ; contrôle de la facture CBG.
+- Indicateurs sur mouvements validés, en attente distingués : litres distribués du jour, engins servis, stock en cuve, consommation moyenne par engin, écarts à traiter, prix moyen du litre.
+- Distributions du jour : référence FC, engin, chauffeur, litres, compteur, heure, statut (brouillon, attente, validée, rejetée), fiche (consulter, imprimer) ; chaque distribution reliée à une cuve et à un mouvement de stock.
+- Analyse : par camion, L/km, L/h, par rotation, coût par engin, écart aux références validées ; L/km non calculé si les relevés km sont absents ou non fiables.
+- Anomalies justifiées et historisées : écart déclaré et référence, distribution en attente, physique différent du théorique, livraison non rapprochée, prix inhabituel, engin non autorisé, compteur incohérent, doublon.
+- Chiffres du shift : stock début, reçus, distribués, théorique fin (initial + réceptions - distributions), physique, écart, coût ; graphique 7 jours (litres et coût), derniers mouvements, actions rapides.
+- Niveaux de cuve et télémétrie : matériel (R5), jamais simulés. Règles intangibles : prix propre à chaque livraison, deuxième personne pour valider, mouvement validé jamais supprimé, erreur = contre-mouvement motivé et validé, distribution non validée hors consommation définitive.
+
+**R7-8, planification**
+- En-tête : date, « Définir un objectif ». Cinq onglets existants conservés : Objectifs du jour, Registre des objectifs, Simulation et rattrapage, Clôture et rapport, Comparaison des shifts.
+- Vue d'ensemble : objectif validé, livré réel, réalisation, prévision de fin ; courbe objectif cumulé et livré cumulé par heure ; répartition par poste ; plan par poste (objectif t et rotations, engins requis et disponibles, chauffeurs, livré, écart, prévision) ; ressources du shift ; alertes liées à une cause et une action ; actions rapides (l'affectation renvoie au Dispatch).
+- Prévision de fin : rotations restantes, engins disponibles, temps de cycle, moteur de prévisions existant et ses seuils (D-244, D-245), « sans données » sous les seuils ; jamais d'extrapolation de la dernière cadence.
+- Simulation étiquetée, jamais appliquée au plan réel sans validation. Modification d'objectif = nouvelle version par `definir_objectif` et `annuler_objectif` (D-023). La planification ne crée ni voyage ni affectation parallèle au Dispatch.
+
+**R7-9, coût par engin**
+- En-tête : site, période (mois), Exporter. Onglets : Vue d'ensemble, Détail par engin, Analyse des coûts, Comparaison des engins, Ratios et productivité, Rapports.
+- Indicateurs : engins suivis, coût total, coût moyen par engin, par km, par heure productive, par rotation, **par tonne transportée et par tonne CBG rapprochée, jamais confondus**, évolution sur le mois précédent.
+- Cinq catégories et leurs sources : location (contrats et factures Neemba), carburant (distributions validées seulement), maintenance (KOGON et Neemba distinguées, sans double comptage), pneus, autres (dépenses justifiées).
+- Fiche économique par engin (fonction prioritaire) : coûts par poste, km, tonnage, rotations, heures productives, ratios.
+- Marge = recettes transport - coûts imputables, recettes issues des contrats et tarifs de la période (unité par engin, D-033) ; recette estimée et facturée distinguées ; un km GPS n'est pas un km facturable. Tarif non saisi : « à saisir ».
+
+**R7-10, kilométrage**
+- En-tête : site, période, Exporter. Onglets : Vue d'ensemble, Voyages, Distances de référence, Écarts et anomalies, Réconciliations, Rapports.
+- Fiche voyage : compteurs départ et arrivée, distance mesurée, distance de référence applicable, écart, source (compteur, GPS, relevé terrain), statut (à vérifier, conforme, validé, rejeté) ; valeur initiale et motif conservés après correction.
+- Distances de référence versionnées (aller, retour, source, date de vérification, validateur) : une nouvelle version n'écrase pas celle des voyages passés.
+- Réconciliation compteur, GPS (si disponible), référence et distance contractuellement éligible ; distance mesurée jamais facturable d'office.
+- Fiches hors rotation (FKM) conservées, jamais ajoutées aux km facturables. Carte sur coordonnées réelles seulement (`positions_gps`, D-156). Jauges carburant, vitesse et charge de la référence : matériel (R5), jamais simulées.
+
+**R7-11, réconciliation mensuelle**
+- KOGON facture CBG : le texte relayé dit l'inverse (« facturées à KOGON »), ne pas le reprendre.
+- En-tête : site, période, Exporter CSV, Actualiser, « Ouvrir une réconciliation ». Onglets : Vue d'ensemble, Voyages à rapprocher, Écarts et anomalies, Contrôles de cohérence, Historique et approbations, Rapports.
+- Montant estimé seulement si tarif contractuel connu et quantités éligibles ; sinon « à saisir » ou « sans données ».
+- Ligne voyage : tonnage déclaré (fiche), tonnage officiel (ticket CBG), distance mesurée, distance éligible, montant (D-033) ; statuts conforme, à justifier, en attente de ticket, écart de tonnage, écart km, non éligible, rejeté, validé.
+- Dossier d'écart avec pièces jointes (D-083), décision et historique ; cycle ouverture, rapprochement, écarts, validation, clôture (gel), transmission à la facturation ; réouverture motivée et historisée. Facture signée par le director (D-029).
+
+**R7-12, postes de travail**
+- Le poste est le cadre d'un shift, jamais confondu avec voyage, rotation ou affectation.
+- En-tête : site, date, shift, Exporter CSV, Imprimer, « Ouvrir un poste ». Onglets : Vue d'ensemble, Postes, Équipes et affectations, Événements, Cycles et files d'attente, Historique et clôtures, Rapports.
+- Équipes contrôlées (disponibilité, habilitations, aptitude HSE), changements historisés ; événements jamais effacés ; cycles et files lus depuis voyages et événements, aucune rotation créée par Postes.
+- Clôture : bilan, éléments manquants signalés, validation, passation au shift suivant. Pas d'ouverture double pour un même périmètre. Actions par rôle, contrôlées par le serveur ; hors connexion des agents par `synchroniser_saisies_mobile` (D-103, R6).
+
+**R7-13, centre de pilotage (complète R7-6)**
+- Conserver : indicateurs de référence, filtres site et shift, traçabilité des sources, chaîne intégrée.
+- Corriger : regrouper et expliquer les cartes « sans données », synthèse exécutive puis espaces détaillés, KPI par domaine, source au clic, comparaison de périodes, sites et shifts.
+- Légende qualité à 4 états : Mesuré, À confirmer, Non calculable, Non accessible (droits). Traçabilité au clic : source, périmètre, période, heure de calcul, formule, nombre d'enregistrements, exclusions et motif.
+- Chaîne intégrée au centre : Planification, Dispatch, Voyages, Tickets CBG, Réconciliation, Facturation, Recouvrement ; pour chaque étape, statut, volume, bloquants, responsable, lien.
+- Devise lue dans le contrat ou les paramètres, jamais figée à l'écran : les maquettes mêlent GNF et FCFA, aucune des deux n'est à reprendre telle quelle.
+
+### Précision du propriétaire du 2026-12-08 sur la devise (D-284, proposée)
+
+Ses mots, relayés par la session sœur : « la devise est lue dans le contrat en dollars convertible en gnf au taux du jour mais tout les contrat sont en dollard ». Il confirme que KOGON facture CBG. Conséquences pour R7-7 à R7-19 :
+- Devise de référence USD, lue dans le contrat, jamais figée dans un écran. Montants contractuels, factures et créances restent dans la devise du contrat.
+- GNF « au taux du jour » : un affichage équivalent, jamais une réécriture du montant d'origine. Chaque conversion montre le taux, sa date et sa source.
+- Le taux du jour est saisi ou importé, puis historisé par date. Sans taux : « taux non saisi », aucune conversion. Une facture émise garde le taux de son jour.
+- Une source de taux automatique payante est une intégration externe : à demander au propriétaire.
+- Les FCFA des maquettes sont une illustration, pas une devise du projet. Une pièce d'achat en GNF garde sa devise, sans conversion implicite. On n'additionne jamais deux devises.
+
+### Demandes du 2026-12-08, suite (relayées par la session sœur) : R7-14 à R7-19
+
+Mêmes règles communes. Les prompts complets du propriétaire sont rangés hors dépôt dans le même dossier ; ce sont les références à lire, résumées ci-dessous.
+
+| Ordre | Refonte | Chaîne | Référence |
+| --- | --- | --- | --- |
+| R7-14 | Pneus : cycle de vie de chaque pneu | J2 | `pneus-maquette-sigtb-53.webp` |
+| R7-15 | Immobilisations : disponibilités, pannes et responsabilités contractuelles | J2 | `immobilisations-maquette-sigtb-54.webp` |
+| R7-16 | Coûts directs : dépenses et imputation analytique, source du coût par engin (R7-9) | J2 | `couts-directs-maquette-sigtb-55.webp` |
+| R7-17 | Mes validations : centre de validation transversal sur le moteur de workflow unique | J3 | `mes-validations-prompt-proprietaire-2026-12-08.md`, `centre-des-decisions-ecran-actuel-56.png` |
+| R7-18 | Rapports : production documentaire et reporting | J3 | `rapports-maquette-sigtb-57.webp`, `rapports-prompt-proprietaire-2026-12-08.md` |
+| R7-19 | Cycles et files d'attente : moteur d'intelligence opérationnelle | J1 à J3 | `cycles-intelligence-prompt-proprietaire-2026-12-08.md`, `cycles-files-attente-maquette-sigtb-58.webp` |
+| R7-20 | Facturation : factures clients, avoirs, contrats et recettes | J1 | `facturation-prompt-proprietaire-2026-12-08.md`, `facturation-maquette-sigtb-59.webp` |
+
+**R7-14, pneus**
+- Conserver les dix onglets, l'impression FPN et FPM, « Saisir une fiche », les filtres et les actions rapides.
+- À vérifier d'abord : ce que recouvre « dépenses 504 000 000 GNF » (achats, dépenses cumulées ou coût des pneus consommés). C'est probablement le jeu d'exemple : à confirmer et à étiqueter.
+- Parc par état (actifs, en stock, en réparation, réformés) ; montés avec engin et position.
+- Cycle tracé de bout en bout : réception, stock, montage, inspection, permutation ou démontage, réparation ou rechapage, remise en service ou réforme. Chaque étape est une opération, jamais une modification de champ.
+- Montage : schéma des positions réelles et contrôle de compatibilité dimensionnelle. Inspection : seuils paramétrables par type de pneu, photos (D-083).
+- Coût par km, par heure ou par tonne seulement avec un historique fiable ; sinon « Données insuffisantes ». Vies successives après rechapage distinguées. QR SIGTB par pneu.
+- Anomalie critique : procédure de décision ; blocage de l'affectation proposé, jamais automatique (`pneus_propositions_immobilisation`).
+
+**R7-15, immobilisations**
+- Incohérences de l'écran actuel à corriger :
+  - « 1/1, 100 % du parc » : le dénominateur doit être le parc réel ;
+  - le graphique journalier dépasse 24 h par engin et par jour, à ne pas reproduire.
+- Conserver :
+  - FIMM et validation de l'arrêt par une autre personne ;
+  - imputation loueur, exploitant ou à imputer ;
+  - impression, export CSV, filtres, actions rapides.
+- Onglets : Tableau de bord, Immobilisations, Demandes et validations, Analyse des causes, Coûts et impact, État contradictoire Neemba, Paramétrage.
+- Aucune imputation automatique : le système propose, l'humain décide selon le contrat et les preuves.
+- État contradictoire Neemba :
+  - heures proposées, acceptées ou contestées, avec les observations des deux parties ;
+  - une contestation n'efface jamais la déclaration ;
+  - signature sur papier imprimé tant que le cadre juridique n'est pas fourni.
+- Impact chiffré seulement avec les données, et l'estimation est étiquetée. Une heure d'arrêt n'est ni facturable ni une perte d'office.
+
+**R7-16, coûts directs**
+- Maintenance : seule la part à la charge de KOGON, la part Neemba séparée, sans double comptage.
+- Fiche dépense :
+  - montant et devise d'origine, taux utilisé, justificatif (D-083) ;
+  - statuts de validation et de paiement distincts.
+- Circuit : brouillon, soumission, contrôle, validation, comptabilisation analytique. Une saisie ne vaut ni validation, ni paiement, ni imputation. L'annulation est conservée, avec motif et contre-écriture.
+- Consolidation par engin (carburant validé, pneus, maintenance, immobilisations imputables, location, autres) avec anti-doublon.
+- Formules publiées :
+  - coût par km, par rotation, par tonne ;
+  - écart et consommation du budget ;
+  - un ratio n'est pas publié si les données sont incomplètes.
+- Totaux par devise.
+
+**R7-17, mes validations**
+- Garder les trois fonctions : à traiter, étapes déclarées par le chauffeur, notifications.
+- Indicateurs cliquables. Onglets limités aux catégories accessibles.
+- Fiche de décision : circuit, responsable, prochaine étape, délais.
+- Actions : valider, rejeter (motif), demander des compléments, différer.
+  - Calculées par le serveur, atomiques, sans double validation ni décision concurrente.
+  - Validation multiple seulement si compatible et si la délégation l'autorise.
+- Une déclaration du chauffeur n'est jamais confirmée automatiquement.
+- « Marquer comme lu » ne change pas le statut métier. Une escalade n'est jamais une approbation.
+- Pas de second moteur de workflow, aucune règle dans le front.
+- Délais dépassés en jours et heures : l'écran actuel affiche « Dépassé de 20619 min ».
+- Mon travail = mes tâches ; Mes validations = mes décisions ; Centre des décisions = supervision.
+
+**R7-18, rapports**
+- Conserver les rapports journaliers, les états mensuels et la règle « calculé sur les données enregistrées, sans inventer ni estimer ». La maquette porte des chiffres et des auteurs fictifs.
+- Catalogue par domaine, générateur avec prévisualisation, rapports personnalisés dans le périmètre des droits.
+- Planification : génération et mise à disposition dans SIGTB. Un envoi par courriel est une intégration externe, à demander au propriétaire.
+- Document officiel sur le moteur documentaire existant (D-131 à D-137) : référence unique, version figée, une nouvelle génération n'écrase jamais un rapport validé.
+- Chaque indicateur : valeur, unité, période, source, heure, fiabilité. Tonnages et km déclarés, mesurés, éligibles distincts.
+- Excel seulement si une dépendance d'export existe déjà (aucune nouvelle dépendance).
+- Générations et exports journalisés.
+
+**R7-19, cycles et files d'attente**
+- Ce n'est plus une refonte d'écran mais un moteur. Ordre imposé :
+  1. fiabiliser les données ;
+  2. descriptif ;
+  3. prédictif après validation des historiques ;
+  4. prescriptif ;
+  5. optimisation et simulation ;
+  6. économique.
+- Lots A à I du prompt.
+- Garde-fous :
+  - aucune durée fabriquée ; cycle incomplet visible et exclu des définitifs ;
+  - aucune capacité codée en dur ;
+  - prévisions avec horizon, hypothèses, confiance et seuils (D-244, D-245) ;
+  - simulation séparée du Dispatch actif ;
+  - recommandation expliquée, jamais appliquée sans validation, HSE prioritaire ;
+  - km GPS différent des km facturables ;
+  - ticket CBG de référence.
+- « Diagnostic opérationnel (IA) » doit décrire la méthode réelle : des règles explicables.
+- À signaler au propriétaire :
+  - il parle de « boîtiers GPS déjà présents sur les camions », alors que le plan retenait le GPS de la tablette. Il doit fournir fournisseur, modèle, API, protocole, authentification, fréquence et correspondance des véhicules avant le lot I (intégration externe, aucun secret dans git) ;
+    > **Erratum du 2026-12-08 (15:37Z, règle D-070).** « Le plan retenait le GPS de la tablette » est faux. Ce choix est ancien (lot 18). Le lot R5 (D-282) a construit la réception des boîtiers embarqués par une passerelle Traccar, reconnus par leur identifiant matériel. R6 (D-283) retire la collecte de position par la tablette (D-265). Les boîtiers déjà présents sont donc la voie prévue. Reste à fournir par le propriétaire : marque et modèle, IMEI par camion, plateforme de suivi actuelle et ses accès (`10_A_FOURNIR_PAR_LE_PROPRIETAIRE.md`). Le raccordement à une plateforme tierce reste une intégration externe à son accord.
+  - la rémunération (camions au km éligible, pelles et chargeuses aux heures productives) reste paramétrable par engin (D-033) ;
+    > Complément du 2026-12-08 :
+    > - le propriétaire confirme que la rémunération reste réglable engin par engin (au kilomètre, à l'heure, etc.), conforme à D-033 : point tranché ;
+    > - les boîtiers GPS sont gérés par Neemba : les informations, l'accès et l'accord sont à obtenir de Neemba (liste `10_A_FOURNIR_PAR_LE_PROPRIETAIRE.md`) ;
+    > - en attendant, aucune position continue (D-265 : la tablette n'en collecte plus).
+  - les valeurs de la maquette sont incohérentes (8 000 à 9 100 t par rotation d'un camion) : à ne pas reprendre.
+
+**R7-20, facturation (facture CBG jusqu'à l'encaissement)**
+- Règle préservée (D-029) : une facture naît seulement d'une réconciliation mensuelle clôturée. Elle est préparée par le chargé de contrats, signée par le DG, numérotée à l'émission ; une correction se fait par avoir.
+- Priorités :
+  - P1 : génération depuis la réconciliation clôturée, circuit chargé de contrats puis DG, numérotation et PDF officiels ;
+  - P2 : avoirs et intégration au Recouvrement ;
+  - P3 : analyses.
+- Sept onglets. Indicateurs : encaissé, créances, délai moyen (Recouvrement). Un brouillon n'est jamais compté comme émis.
+- Chaque facture fige un instantané contractuel. Les tarifs sont datés, sans recalcul rétroactif.
+- Contrôles bloquants avant émission : double facturation, contrat, tarif, quantités, calculs, pièces, devise, fiscalité.
+- Paiements tenus dans le module de référence, sans seconde source. Factures émises, recettes comptabilisées et encaissements restent distincts.
+- À signaler :
+  - la maquette facture « Neemba » (contrat NEE-TR-004) et « Autres clients ». Neemba est le loueur que KOGON paie, pas un client ; le client facturé est CBG. Autre client seulement si le propriétaire saisit un contrat client ;
+  - devise : D-284 (USD du contrat, GNF affiché avec taux daté et source, taux du jour de l'émission figé) ; les GNF de la maquette ne sont pas à reprendre ;
+  - signature : la signature applicative existante (rôle director, `garde_aal2` si `mfa_exige`, D-040), liée à l'empreinte de la version exacte du document. Une signature électronique à valeur juridique attend le cadre légal fourni par le propriétaire ;
+  - taxes et mentions obligatoires : paramètres saisis et validés par le responsable financier. Aucun taux inventé : « à paramétrer » sinon ;
+  - transmission : PDF généré, archivé, transmission enregistrée à la main. Un envoi automatique par courriel est une intégration externe, à son accord.
+- Revue indépendante obligatoire (argent, signature).
+
 ## 10. Relais (une ligne datée par prise ou fin d'étape)
 
 | Date (UTC) | Agent | Tâche | Branche et SHA | Fait, tests, prochaine action |
@@ -290,3 +483,6 @@ Le propriétaire a transmis des maquettes statiques à données fictives et des 
 | 2026-12-08 03:15Z | Claude | T1 | `integration/r3-r4-codex` `7017cca` | Trois passes supplémentaires sur la sortie de base vie (voyage retenu par la fenêtre de planification, retard avant à venir, retour au poste de sa sortie, choix du voyage à l'écran). Rejeu complet et dernière relecture en cours ; ensuite fusion dans main et recette `r3-recette`. |
 | 2026-12-08 03:40Z | Claude | T1, T3, T4 | `integration/r3-r4-codex` `14d88fb` | `origin/main` (reprise Codex) fusionné dans l'intégration (`71764b3`) : une seule tare par camion dans les jeux 11, 30, 34, 37, 49 et 330. Correctifs de la base vie déplacés dans `20270120120000` (voir l'erratum de la section 4). `codex/r4-tarifs-couts` (`1527ab8`) est **dépassée** : l'écran est livré par `1d7b632`. Le retrait de Contrats du menu relève de R7 (T6). `codex/pesee-cbg-maquette` (`f85049d`) n'est pas fusionnée ; elle sera relue avec R7. **T4 (R5) est pris par Claude**, côté serveur et adaptateur Traccar ; ne pas le commencer ailleurs sans une ligne de relais. |
 | 2026-12-08 03:55Z | Claude | T4 (serveur et adaptateur) | `lot-r5/gps-passerelle` | Migration `20270121090000`, routes `/traccar` et `/fichier-test`, journal brut, `supervision_dispatch` sur `positions_gps`, ecran Capteurs ; pgTAP 334 (38) vert. Reste a Z.AI : couches de la carte commune et import GeoJSON/KML (ne pas toucher `iot-ingestion` ni la migration). Revue independante puis fusion. |
+| 2026-12-08 14:31Z | Claude | T4, T5 | `main` `26cc183` ; `lot-r6/android-agents` `6b13b77` | R5 fusionné (`26cc183`), recette à niveau (153 fichiers pgTAP verts, 3 routes de fonctions contrôlées, tâche de purge du journal brut installée). **T5 (R6) est pris par Claude** : serveur et web faits (pgTAP 335 : 24), application Android en cours ; ne pas la commencer ailleurs. |
+| 2026-12-08 14:31Z | Claude | Section 9 | `main` | Demandes du propriétaire du 2026-12-08 inscrites (R7-7 à R7-13 : carburant, planification, coût par engin, kilométrage, réconciliation, postes, centre de pilotage). |
+| 2026-12-08 15:30Z | Claude | Section 9 | `main` | Précision du propriétaire sur la devise (D-284, proposée) et demandes R7-14 à R7-19 (pneus, immobilisations, coûts directs, mes validations, rapports, cycles et files d'attente) inscrites. R6 : branche `lot-r6/android-agents` `086de0a` en revue indépendante et rejeu. |

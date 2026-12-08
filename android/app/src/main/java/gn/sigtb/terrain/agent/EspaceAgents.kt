@@ -296,33 +296,29 @@ class EspaceAgents(
      */
     suspend fun envoyer(): BilanEnvoi = verrouEnvoi.withLock {
         var bilan = BilanEnvoi()
-        var exclus = emptySet<String>()
         repeat(TOURS_MAX) {
             val envoisAvant = bilan.envoyees
-            val tour = envoyerUnTour(bilan, exclus)
+            val tour = envoyerUnTour(bilan)
             bilan = tour.bilan
-            val suivants = exclus + tour.auteursBloques
-            val progres = bilan.envoyees > envoisAvant || suivants != exclus
+            val progres = bilan.envoyees > envoisAvant
             if (tour.lus < LECTURE_FILE || bilan.aReessayer || !progres) return@withLock bilan
-            exclus = suivants
         }
         bilan
     }
 
-    private class Tour(val bilan: BilanEnvoi, val lus: Int, val auteursBloques: Set<String>)
+    private class Tour(val bilan: BilanEnvoi, val lus: Int)
 
-    private suspend fun envoyerUnTour(avant: BilanEnvoi, exclus: Set<String>): Tour {
-        val tout = saisies.enFile(LECTURE_FILE, exclus.toList().ifEmpty { listOf("") })
-        if (tout.isEmpty()) return Tour(avant, 0, emptySet())
+    private suspend fun envoyerUnTour(avant: BilanEnvoi): Tour {
+        val tout = saisies.enFile(LECTURE_FILE)
+        if (tout.isEmpty()) return Tour(avant, 0)
         // Arguments dechiffres par la cle de l'auteur de la ligne ; une ligne indechiffrable
         // (cle illisible, auteur modifie) reste en file, intacte, et n'est jamais envoyee.
         val clairs = tout.associate { it.clientId to clair(it, "args", it.args) }
-        val file = tout.filter { clairs[it.clientId] != null }
+        val file = tout.takeWhile { clairs[it.clientId] != null }
         val illisibles = tout.filter { clairs[it.clientId] == null }
         var bilan = avant.copy(illisibles = avant.illisibles + illisibles.size)
-        val bloques = illisibles.map { it.auteur }.toMutableSet()
         if (bilan.illisibles > 0) bilan = bilan.copy(message = "Saisies illisibles gardees sur la tablette : reconnexion en ligne requise")
-        if (file.isEmpty()) return Tour(bilan, tout.size, bloques)
+        if (file.isEmpty()) return Tour(bilan, tout.size)
         val chaines = file.associate { it.clientId to chaine(it, clairs[it.clientId]!!) }
         val etats = file.map { it.auteur }.distinct().associateWith { jeton(it) }
         val jetons = etats.mapValues { (it.value as? EtatJeton.Valide)?.jeton }
@@ -334,7 +330,6 @@ class EspaceAgents(
                 is DecisionEnvoi.ReconnexionRequise -> bilan = if (etats[d.auteur] == EtatJeton.HorsLigne) {
                     bilan.copy(aReessayer = true, message = "Serveur injoignable : les saisies restent sur la tablette")
                 } else {
-                    bloques += d.auteur
                     bilan.copy(reconnexions = bilan.reconnexions + d.auteur)
                 }
                 is DecisionEnvoi.Retenues -> Unit
@@ -344,11 +339,11 @@ class EspaceAgents(
                     val r = envoyerLot(d, lot, clairs, bilan)
                     bilan = r.bilan
                     r.nonParties.forEach { id -> chaines[id]?.let { bloquees += it } }
-                    if (r.arreter) return Tour(bilan, tout.size, bloques)
+                    if (r.arreter) return Tour(bilan, tout.size)
                 }
             }
         }
-        return Tour(bilan, tout.size, bloques)
+        return Tour(bilan, tout.size)
     }
 
     /** Cle de chaine d'une saisie dependante : base vie et arret, par engin. */
