@@ -1,5 +1,7 @@
 package gn.sigtb.terrain.securite
 
+import gn.sigtb.terrain.coeur.agent.ChiffreSaisies
+
 /** Coffre de secrets chiffres (CoffreSecrets : cle AES-GCM du Keystore). Interface pour les tests JVM. */
 interface Coffre {
     fun lire(nom: String): String?
@@ -8,8 +10,13 @@ interface Coffre {
 
 /**
  * Secrets d'un agent sur la tablette (R6, D-283), chiffres par le Keystore : jeton d'acces,
- * jeton de renouvellement et empreinte du code de deverrouillage. Le mot de passe du compte
- * n'est jamais conserve. Les cles sont propres a chaque agent : rien n'est partage entre agents.
+ * jeton de renouvellement, empreinte du code de deverrouillage et cles de chiffrement de ses
+ * saisies. Le mot de passe du compte n'est jamais conserve. Les noms sont propres a chaque
+ * agent : rien n'est partage entre agents.
+ *
+ * Cles des saisies : chacune sous son propre nom (`cle:<kid>`), jamais ecrasee ni effacee ;
+ * `cle_active` designe celle des nouvelles saisies. Une cle momentanement illisible n'est
+ * donc jamais remplacee sous le meme nom : ses saisies redeviennent lisibles avec elle.
  */
 class CoffreAgents(private val coffre: Coffre) {
     fun acces(agent: String): String? = coffre.lire(nom(agent, "acces"))
@@ -24,7 +31,20 @@ class CoffreAgents(private val coffre: Coffre) {
 
     fun enregistrerEmpreinte(agent: String, empreinte: String) = coffre.ecrire(nom(agent, "code"), empreinte)
 
-    /** Fin de session (refus du serveur) : jetons effaces, empreinte conservee, saisies conservees. */
+    /** Cle active des nouvelles saisies, ou null (jamais creee ou illisible). */
+    fun cleActive(agent: String): ChiffreSaisies.Cle? = coffre.lire(nom(agent, "cle_active"))?.let { cle(agent, it) }
+
+    /** Cle d'identifiant `kid`, ou null (inconnue ou illisible). */
+    fun cle(agent: String, kid: String): ChiffreSaisies.Cle? = ChiffreSaisies.Cle.decoder(kid, coffre.lire(nom(agent, "cle:$kid")))
+
+    /** Nouvelle cle active : ecrite sous son propre nom avant d'etre designee active. */
+    fun activerNouvelleCle(agent: String, cle: ChiffreSaisies.Cle) {
+        check(coffre.lire(nom(agent, "cle:${cle.kid}")) == null) { "identifiant de cle deja employe" }
+        coffre.ecrire(nom(agent, "cle:${cle.kid}"), cle.encoder())
+        coffre.ecrire(nom(agent, "cle_active"), cle.kid)
+    }
+
+    /** Fin de session (refus du serveur) : jetons effaces ; empreinte, cles et saisies conservees. */
     fun oublierSession(agent: String) {
         coffre.ecrire(nom(agent, "acces"), null)
         coffre.ecrire(nom(agent, "renouvellement"), null)

@@ -6,6 +6,19 @@ saisies mobiles), D-214 (espace agent, ici derogee point 1).
 
 ## 1. Invariant d'auteur (a tenir avant tout ecran)
 
+> **Erratum du 2026-12-08 (15:21Z, regle D-070).** La derniere ligne du tableau
+> ci-dessous et la section 2 promettaient une cle derivee du code de
+> deverrouillage, jamais stockee, et la preuve « sans le code, rien n'est
+> lisible ». Ce n'est pas ce qui est construit : la file d'un agent verrouille
+> doit partir en arriere-plan avec son propre jeton pendant qu'un autre agent
+> travaille. Construit : une cle AES-256 aleatoire par agent, gardee dans le
+> coffre chiffre par l'Android Keystore, liee a chaque ligne (auteur,
+> `client_id`, champ) ; arguments, resume et motif chiffres ; le code ne garde
+> que l'acces a l'interface. Preuve reelle : tests JVM « rien en clair »,
+> « la cle de B ne lit pas A », « ligne reattribuee non envoyee », « cle
+> illisible sans perte ». Restent en clair : liste des agents connus et copie
+> des referentiels. Voir D-283, erratum.
+
 Une saisie faite par un agent sur la tablette part avec le jeton de cet agent,
 et seulement avec lui. Le serveur ne l'enregistre jamais au nom d'un autre
 compte ni de l'appareil.
@@ -108,3 +121,25 @@ APK de debug construite (non publiee : la publication sur le canal de mise a
 jour vaut deploiement) ; tests JVM verts ; pgTAP de l'invariant d'auteur et
 de la depreciation ; rejeu complet. Essai sur tablette reelle : a fournir par
 le proprietaire (deux agents, hors connexion). Etat vise : « Teste ».
+
+## 8. Etat au 2026-12-08 (15:21Z)
+
+| Saisie (section 5) | Etat | Raison |
+|---|---|---|
+| declarer_evenement_compte (probleme) | Fait | lecture de l'exploitation suffit, verifie sur la vraie porte avec un compte en lecture seule |
+| declarer_arret_compte (debut, fin) | Fait | motifs lus sur `codes_temps` ; verifie sur la vraie porte (debut, renvoi, second debut refuse, fin, fin sans arret) |
+| creer_demande_atelier | Fait | verifie sur la vraie porte |
+| pointer_base_vie | Fait | arguments verifies (refus metier « aucun poste ouvert » attendu sans poste) |
+| saisir_releve_compteur | Hors lot | `p_trip_id` obligatoire : exige une lecture des voyages en cours du camion |
+| enregistrer_controle_depart | Hors lot | points de controle par type d'engin lisibles seulement par `service_role` (`terrain_points_controle_depart`) ; `EnginAgent` ne porte pas le type |
+| enregistrer_prise_poste_hse | Hors lot | exige chauffeurs, quarts (`work_shifts`) et onze rubriques ; le serveur exige ecriture ET lecture HSE |
+| saisir_releve_terrain_kogon, receptionner_livraison_cbg_terrain, inspecter_pneu_detail, saisir_fiche_pesee_agent, declarer_arrivee, declarer_pause | Hors lot | chacune demande son referentiel et son formulaire ; non exigees par la fin du lot R6 |
+
+Autres ecarts declares : le ViewModel des agents reste unique (`AgentsViewModel`),
+non eclate par domaine ; les statuts « valide » et « rejete par le
+responsable » ne sont jamais attribues localement (lecture serveur a ajouter) ;
+l'ancien code du mode camion encore compile (fonctions camion de `Terrain.kt`,
+routes tablette d'`ApiTerrain`, coeur herite) est a retirer dans un lot suivant ;
+photos hors lot. Onglet web « Code tablette » : retire (aucune reference dans
+`src/`).
+

@@ -1,5 +1,6 @@
 package gn.sigtb.terrain.agent
 
+import gn.sigtb.terrain.coeur.agent.ChiffreSaisies
 import gn.sigtb.terrain.coeur.agent.Geste
 import gn.sigtb.terrain.coeur.agent.JetonAcces
 import gn.sigtb.terrain.coeur.agent.Jetons
@@ -29,6 +30,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -269,5 +273,93 @@ class EspaceAgentsTest {
         assertEquals("declarer_evenement_compte", op["fonction"]!!.jsonPrimitive.content)
         assertEquals("2025-12-08T13:20:00Z", op["capture_le"]!!.jsonPrimitive.content)
         assertEquals(Json.parseToJsonElement("""{"p_type":"panne"}"""), op["args"])
+    }
+
+    private fun refusant(motif: String) = object : ApiAgent by serveur {
+        override suspend fun synchroniser(jeton: String, operations: JsonArray): ResultatApi<JsonElement> =
+            ResultatApi.Succes(buildJsonArray {
+                operations.forEach { op ->
+                    add(buildJsonObject {
+                        put("client_id", op.jsonObject["client_id"]!!.jsonPrimitive.content)
+                        put("accuse", "refuse"); put("statut", "refuse"); put("code", "P0001"); put("motif", motif)
+                    })
+                }
+            })
+    }
+
+    @Test
+    fun `saisies chiffrees au repos - arguments, resume et motif jamais en clair`() = runBlocking {
+        connecterDeux()
+        val secret = buildJsonObject { put("p_description", "Fuite huile moteur cote gauche") }
+        val id = espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "Fuite - TEST-1", secret, 1)!!
+        val ligne = saisies.m[id]!!
+        assertTrue(ligne.args.startsWith("c1:") && ligne.resume.startsWith("c1:"))
+        assertFalse(ligne.args.contains("Fuite") || ligne.resume.contains("Fuite"))
+        assertEquals("Fuite - TEST-1", espace.pourAffichage(ligne).resume)
+        val motif = "aucun_arret_ouvert : aucun arret en cours pour ce camion"
+        EspaceAgents(agents, saisies, CoffreAgents(coffre), refusant(motif), CacheMemoire(), horloge = { maintenant }).envoyer()
+        val refusee = saisies.m[id]!!
+        assertEquals(StatutHistorique.A_CORRIGER.code, refusee.statut)
+        assertFalse(refusee.motif!!.contains("aucun_arret"))
+        assertEquals(motif, espace.pourAffichage(refusee).motif)
+    }
+
+    @Test
+    fun `cle propre a chaque agent - la cle de B ne lit pas une saisie de A`() = runBlocking {
+        connecterDeux()
+        val id = espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A1", args, 1)!!
+        val ligne = saisies.m[id]!!
+        val coffreAgents = CoffreAgents(coffre)
+        val cleA = coffreAgents.cleActive(Jetons.A)!!
+        val cleB = coffreAgents.cleActive(Jetons.B)!!
+        assertNotEquals(cleA.kid, cleB.kid)
+        assertEquals(cleA.kid, ChiffreSaisies.kid(ligne.args))
+        assertNull(ChiffreSaisies.dechiffrer(cleB, Jetons.B, id, "args", ligne.args))
+        // Meme cle, autre auteur, autre ligne ou autre champ : refuse.
+        assertNull(ChiffreSaisies.dechiffrer(cleA, Jetons.B, id, "args", ligne.args))
+        assertNull(ChiffreSaisies.dechiffrer(cleA, Jetons.A, "autre", "args", ligne.args))
+        assertNull(ChiffreSaisies.dechiffrer(cleA, Jetons.A, id, "resume", ligne.args))
+        assertNotNull(ChiffreSaisies.dechiffrer(cleA, Jetons.A, id, "args", ligne.args))
+    }
+
+    @Test
+    fun `saisie de A reattribuee a B - illisible, gardee intacte, jamais envoyee`() = runBlocking {
+        connecterDeux()
+        val id = espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A1", args, 1)!!
+        val alteree = saisies.m[id]!!.copy(auteur = Jetons.B)
+        saisies.m[id] = alteree
+        val bilan = espace.envoyer()
+        assertEquals(1, bilan.illisibles)
+        assertTrue(serveur.recus.isEmpty())
+        assertEquals(alteree, saisies.m[id])
+        assertTrue(espace.pourAffichage(alteree).resume.startsWith("Saisie illisible"))
+    }
+
+    @Test
+    fun `cle illisible - saisies gardees, nouvelle cle sous un autre nom, anciennes relues ensuite`() = runBlocking {
+        connecterDeux()
+        val ancienne = espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A1", args, 1)!!
+        val avant = saisies.m[ancienne]!!
+        val kid1 = ChiffreSaisies.kid(avant.args)!!
+        // Keystore momentanement illisible pour les cles de A (le coffre rend null).
+        val cachees = coffre.m.filterKeys { it.startsWith("agent:${Jetons.A}:cle") }
+        assertEquals(2, cachees.size)
+        cachees.keys.forEach { coffre.m.remove(it) }
+        val espace2 = EspaceAgents(agents, saisies, CoffreAgents(coffre), serveur, CacheMemoire(), horloge = { maintenant }, iterations = 10_000)
+        assertNull(espace2.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A2", args, 2))
+        assertEquals(1, espace2.envoyer().illisibles)
+        assertEquals(avant, saisies.m[ancienne])
+        // Reconnexion en ligne : nouvelle cle, sous un autre nom ; l'ancienne n'est jamais ecrasee.
+        assertTrue(espace2.connecter("a@kogon.test", serveur.motDePasse, null, null) is ResultatAgent.Ok)
+        val kid2 = CoffreAgents(coffre).cleActive(Jetons.A)!!.kid
+        assertNotEquals(kid1, kid2)
+        val nouvelle = espace2.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A2", args, 2)!!
+        espace2.envoyer()
+        assertEquals(listOf(Jetons.A to nouvelle), serveur.recus)
+        assertEquals(StatutHistorique.EN_ATTENTE.code, saisies.m[ancienne]!!.statut)
+        // L'ancienne cle redevient lisible : la saisie gardee part avec le jeton de A.
+        coffre.m["agent:${Jetons.A}:cle:$kid1"] = cachees["agent:${Jetons.A}:cle:$kid1"]!!
+        EspaceAgents(agents, saisies, CoffreAgents(coffre), serveur, CacheMemoire(), horloge = { maintenant }).envoyer()
+        assertEquals(listOf(Jetons.A to nouvelle, Jetons.A to ancienne), serveur.recus)
     }
 }

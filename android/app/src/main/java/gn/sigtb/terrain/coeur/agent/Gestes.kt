@@ -37,7 +37,8 @@ enum class Geste(
     /** Droits lus sur le serveur (null : jamais lus, aucun geste n'est propose). */
     fun permis(modulesEcriture: Set<String>?, modulesLecture: Set<String>?): Boolean {
         if (!disponible || modulesEcriture == null) return false
-        return ecriture.any { it in modulesEcriture } || lecture.any { it in modulesLecture.orEmpty() || it in modulesEcriture }
+        // La lecture est jugee sur les modules lisibles lus (has_module_view) : l'ecriture ne l'implique pas toujours.
+        return ecriture.any { it in modulesEcriture } || lecture.any { it in modulesLecture.orEmpty() }
     }
 
     companion object {

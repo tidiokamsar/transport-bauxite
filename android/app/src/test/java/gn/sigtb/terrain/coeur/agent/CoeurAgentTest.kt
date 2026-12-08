@@ -177,7 +177,8 @@ class GestesTest {
     @Test
     fun `gestes affiches selon les droits lus, jamais sans droits lus ni sans formulaire`() {
         assertEquals(emptyList<Geste>(), Geste.permis(null, null))
-        assertEquals(listOf(Geste.DECLARER_PROBLEME, Geste.ARRET, Geste.BASE_VIE), Geste.permis(setOf("trips"), emptySet()))
+        assertEquals(listOf(Geste.BASE_VIE), Geste.permis(setOf("trips"), emptySet()))
+        assertEquals(listOf(Geste.DECLARER_PROBLEME, Geste.ARRET, Geste.BASE_VIE), Geste.permis(setOf("trips"), setOf("trips")))
         // Probleme et arret : la lecture de l'exploitation suffit (has_module_view('trips') cote serveur).
         assertEquals(listOf(Geste.DECLARER_PROBLEME, Geste.ARRET), Geste.permis(emptySet(), setOf("trips")))
         assertEquals(listOf(Geste.BASE_VIE), Geste.permis(setOf("planning"), emptySet()))
@@ -300,5 +301,20 @@ class DeclarationArretTest {
     fun `resume lisible`() {
         assertEquals("Debut d'arret : Pause - TEST-1", DeclarationArret.resume(debut, "Pause", "TEST-1"))
         assertEquals("Fin d'arret - TEST-1", DeclarationArret.resume(debut.copy(phase = "fin"), null, "TEST-1"))
+    }
+}
+
+class ArretDeuxAgentsTest {
+    /**
+     * A ouvre un arret, B le ferme, tous deux hors connexion. Si le lot de B part le premier,
+     * la porte refuse la fin (accuse reel du conteneur de rejeu, 2026-12-08) : la saisie de B
+     * passe « a corriger », jamais « rejetee » definitivement.
+     */
+    @Test
+    fun `fin de B avant le debut de A - a corriger, pas rejetee`() {
+        val reel = """[{"code": "P0001", "rang": 1, "motif": "aucun_arret_ouvert : aucun arret en cours pour ce camion", "accuse": "refuse", "statut": "refuse", "fonction": "declarer_arret_compte", "resultat": {"code": "P0001", "message": "aucun_arret_ouvert : aucun arret en cours pour ce camion"}, "client_id": "00000000-0000-4000-8000-00000000a004", "reessayable": false, "regle_conflit": "arbitrage", "corrige_client_id": null}]"""
+        val a = AccusesAgent.lire(Json.parseToJsonElement(reel))!!.single()
+        assertEquals(IssueEnvoi.A_CORRIGER, a.issue)
+        assertEquals("00000000-0000-4000-8000-00000000a004", a.clientId)
     }
 }

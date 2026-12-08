@@ -19,6 +19,7 @@ import gn.sigtb.terrain.donnees.SaisieAgent
 import gn.sigtb.terrain.reseau.CodeArret
 import gn.sigtb.terrain.reseau.EnginAgent
 import gn.sigtb.terrain.sync.Planificateur
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,6 +28,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -50,7 +53,8 @@ class AgentsViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val historique: StateFlow<List<SaisieAgent>> = actifId
-        .flatMapLatest { id -> if (id == null) flowOf(emptyList()) else base.saisiesAgent().observerDe(id) }
+        .flatMapLatest { id -> if (id == null) flowOf(emptyList()) else base.saisiesAgent().observerDe(id).map { l -> l.map(espace::pourAffichage) } }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val enFile: StateFlow<Int> = actifId
@@ -109,6 +113,10 @@ class AgentsViewModel(app: Application) : AndroidViewModel(app) {
         } finally {
             _progression.value = null
         }
+    }
+
+    private companion object {
+        const val CLE_ILLISIBLE = "Saisie non enregistree : espace chiffre de l'agent illisible, se reconnecter en ligne"
     }
 
     private fun lancer(action: suspend () -> String?) {
@@ -199,7 +207,7 @@ class AgentsViewModel(app: Application) : AndroidViewModel(app) {
         DeclarationProbleme.erreurs(s, maintenant).values.firstOrNull()?.let { return@lancer it }
         val immat = _engins.value?.first?.firstOrNull { it.id == vehicleId }?.immatriculation
         espace.enregistrer(auteur, Geste.DECLARER_PROBLEME, DeclarationProbleme.resume(s, immat),
-            DeclarationProbleme.arguments(s, UUID.randomUUID().toString()), maintenant)
+            DeclarationProbleme.arguments(s, UUID.randomUUID().toString()), maintenant) ?: return@lancer CLE_ILLISIBLE
         Planificateur.envoyerBientot(getApplication())
         fait()
         "Probleme enregistre sur la tablette ; il part des que le reseau le permet"
@@ -213,7 +221,7 @@ class AgentsViewModel(app: Application) : AndroidViewModel(app) {
         val s = DemandeAtelier.Saisie(vehicleId, categorie, gravite, description, maintenant, immobilisant)
         DemandeAtelier.erreurs(s, maintenant).values.firstOrNull()?.let { return@lancer it }
         espace.enregistrer(auteur, Geste.DEMANDE_ATELIER, DemandeAtelier.resume(s, immatriculation(vehicleId)),
-            DemandeAtelier.arguments(s, UUID.randomUUID().toString()), maintenant)
+            DemandeAtelier.arguments(s, UUID.randomUUID().toString()), maintenant) ?: return@lancer CLE_ILLISIBLE
         Planificateur.envoyerBientot(getApplication())
         fait()
         "Demande a l'atelier enregistree ; elle part des que le reseau le permet"
@@ -224,7 +232,7 @@ class AgentsViewModel(app: Application) : AndroidViewModel(app) {
         val maintenant = System.currentTimeMillis()
         val s = PointageBaseVie.Saisie(vehicleId, type, maintenant, note)
         PointageBaseVie.erreurs(s, maintenant).values.firstOrNull()?.let { return@lancer it }
-        espace.enregistrer(auteur, Geste.BASE_VIE, PointageBaseVie.resume(s, immatriculation(vehicleId)), PointageBaseVie.arguments(s), maintenant)
+        espace.enregistrer(auteur, Geste.BASE_VIE, PointageBaseVie.resume(s, immatriculation(vehicleId)), PointageBaseVie.arguments(s), maintenant) ?: return@lancer CLE_ILLISIBLE
         Planificateur.envoyerBientot(getApplication())
         fait()
         "Pointage enregistre ; le serveur l'accepte ou le refuse (poste ouvert, engin immobilise) a l'envoi"
@@ -239,7 +247,7 @@ class AgentsViewModel(app: Application) : AndroidViewModel(app) {
         DeclarationArret.erreurs(s, maintenant, connus).values.firstOrNull()?.let { return@lancer it }
         val libelle = codes.firstOrNull { it.code == code }?.libelle
         espace.enregistrer(auteur, Geste.ARRET, DeclarationArret.resume(s, libelle, immatriculation(vehicleId)),
-            DeclarationArret.arguments(s, UUID.randomUUID().toString(), connus), maintenant)
+            DeclarationArret.arguments(s, UUID.randomUUID().toString(), connus), maintenant) ?: return@lancer CLE_ILLISIBLE
         Planificateur.envoyerBientot(getApplication())
         fait()
         if (phase == "fin") "Fin d'arret enregistree ; le serveur la rattache a l'arret en cours du camion"
