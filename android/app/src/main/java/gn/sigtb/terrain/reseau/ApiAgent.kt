@@ -10,6 +10,9 @@ data class ProfilAgent(val id: String, val nom: String?, val role: String?, val 
 
 data class EnginAgent(val id: String, val immatriculation: String, val modele: String?, val statut: String?)
 
+/** Code d'arret declarable par un compte (codes_temps actifs, saisie chauffeur ou bureau). */
+data class CodeArret(val code: String, val libelle: String, val classe: String?)
+
 /**
  * Appels de l'application des agents (R6, D-283), authentifies par le jeton du compte de
  * l'agent (GoTrue), jamais par le jeton de la tablette. Chaque ecriture passe par
@@ -22,6 +25,7 @@ interface ApiAgent {
     suspend fun modulesEcriture(jeton: String): ResultatApi<List<String>>
     suspend fun modulesLecture(jeton: String): ResultatApi<List<String>>
     suspend fun engins(jeton: String): ResultatApi<List<EnginAgent>>
+    suspend fun codesArret(jeton: String): ResultatApi<List<CodeArret>>
     suspend fun synchroniser(jeton: String, operations: JsonArray): ResultatApi<JsonElement>
 }
 

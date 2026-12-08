@@ -9,6 +9,7 @@ import gn.sigtb.terrain.donnees.AgentLocal
 import gn.sigtb.terrain.donnees.SaisieAgent
 import gn.sigtb.terrain.donnees.SaisieAgentDao
 import gn.sigtb.terrain.reseau.ApiAgent
+import gn.sigtb.terrain.reseau.CodeArret
 import gn.sigtb.terrain.reseau.EnginAgent
 import gn.sigtb.terrain.reseau.ProfilAgent
 import gn.sigtb.terrain.reseau.ResultatApi
@@ -71,10 +72,13 @@ private class CoffreMemoire : Coffre {
     override fun ecrire(nom: String, valeur: String?) { if (valeur == null) m.remove(nom) else m[nom] = valeur }
 }
 
-private class CacheMemoire : CacheEngins {
+private class CacheMemoire : CacheReferentiels {
     val m = mutableMapOf<String, Pair<List<EnginAgent>, Long>>()
     override fun lire(agent: String) = m[agent]
     override fun ecrire(agent: String, engins: List<EnginAgent>, luLe: Long) { m[agent] = engins to luLe }
+    val c = mutableMapOf<String, Pair<List<CodeArret>, Long>>()
+    override fun lireCodes(agent: String) = c[agent]
+    override fun ecrireCodes(agent: String, codes: List<CodeArret>, luLe: Long) { c[agent] = codes to luLe }
 }
 
 /**
@@ -122,6 +126,7 @@ private class ServeurFactice : ApiAgent {
     override suspend fun modulesEcriture(jeton: String) = ResultatApi.Succes(listOf("trips"))
     override suspend fun modulesLecture(jeton: String) = ResultatApi.Succes(listOf("trips", "vehicles"))
     override suspend fun engins(jeton: String) = ResultatApi.Succes(listOf(EnginAgent("v1", "TEST-1", null, "active")))
+    override suspend fun codesArret(jeton: String) = ResultatApi.Succes(listOf(CodeArret("RO-PAU", "Pause", null)))
 
     override suspend fun synchroniser(jeton: String, operations: JsonArray): ResultatApi<JsonElement> {
         if (horsLigne) return ResultatApi.Echec(null, "reseau", "hors ligne")

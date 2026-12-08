@@ -42,6 +42,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gn.sigtb.terrain.BuildConfig
 import gn.sigtb.terrain.coeur.agent.DeclarationProbleme
+import gn.sigtb.terrain.coeur.agent.DeclarationArret
+import gn.sigtb.terrain.coeur.agent.DemandeAtelier
+import gn.sigtb.terrain.coeur.agent.PointageBaseVie
 import gn.sigtb.terrain.coeur.agent.Geste
 import gn.sigtb.terrain.coeur.agent.StatutHistorique
 import gn.sigtb.terrain.donnees.AgentLocal
@@ -218,6 +221,9 @@ private fun EspaceAgent(vm: AgentsViewModel, actions: ActionsSysteme, a: AgentLo
         ) {
             when {
                 geste == Geste.DECLARER_PROBLEME.code -> FormulaireProbleme(vm) { geste = null; onglet = Onglet.HISTORIQUE }
+                geste == Geste.DEMANDE_ATELIER.code -> FormulaireAtelier(vm) { geste = null; onglet = Onglet.HISTORIQUE }
+                geste == Geste.BASE_VIE.code -> FormulaireBaseVie(vm) { geste = null; onglet = Onglet.HISTORIQUE }
+                geste == Geste.ARRET.code -> FormulaireArret(vm) { geste = null; onglet = Onglet.HISTORIQUE }
                 onglet == Onglet.ACCUEIL -> Accueil(vm, a) { geste = it.code }
                 onglet == Onglet.SCANNER -> Scanner(vm, actions, a) { geste = it.code }
                 onglet == Onglet.TACHES -> MesTaches(vm, a)
@@ -296,16 +302,7 @@ private fun FormulaireProbleme(vm: AgentsViewModel, fini: () -> Unit) {
         }
     }
     Text("2. Camion concerne", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-    val liste = engins?.first.orEmpty()
-    if (liste.isEmpty()) Text("Liste des engins non lue : Compte, puis Actualiser (reseau requis), ou scanner l'etiquette.", fontSize = 17.sp, color = ORANGE)
-    liste.forEach { e ->
-        val choisi = vehicule == e.id
-        Button(onClick = { vehicule = e.id }, modifier = Modifier.fillMaxWidth().height(56.dp),
-            colors = if (choisi) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors()) {
-            Text(e.immatriculation, fontSize = 18.sp)
-        }
-    }
-    engins?.second?.let { Text("Liste lue le ${heure(it)}", fontSize = 14.sp, color = GRIS) }
+    ChoixEngin(engins, vehicule) { vehicule = it }
     val requise = type in DeclarationProbleme.DESCRIPTION_REQUISE
     Text("3. Description" + if (requise) " (obligatoire)" else " (facultative)", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
     OutlinedTextField(description, { description = it.take(DeclarationProbleme.DESCRIPTION_MAX) }, minLines = 3, modifier = Modifier.fillMaxWidth())
@@ -418,4 +415,103 @@ private fun MiseAJourAgent(vm: AgentsViewModel, actions: ActionsSysteme) {
             }
         }
     }
+}
+
+/** Choix d'un engin dans la copie datee des engins lisibles par l'agent. */
+@Composable
+private fun ChoixEngin(engins: Pair<List<gn.sigtb.terrain.reseau.EnginAgent>, Long>?, vehicule: String?, choisir: (String) -> Unit) {
+    val liste = engins?.first.orEmpty()
+    if (liste.isEmpty()) Text("Liste des engins non lue : Compte, puis Actualiser (reseau requis), ou scanner l'etiquette.", fontSize = 17.sp, color = ORANGE)
+    liste.forEach { e -> BoutonChoix(e.immatriculation, vehicule == e.id) { choisir(e.id) } }
+    engins?.second?.let { Text("Liste lue le ${heure(it)}", fontSize = 14.sp, color = GRIS) }
+}
+
+@Composable
+private fun BoutonChoix(texte: String, choisi: Boolean, onClick: () -> Unit) {
+    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().height(56.dp),
+        colors = if (choisi) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors()) { Text(texte, fontSize = 18.sp) }
+}
+
+@Composable
+private fun FormulaireAtelier(vm: AgentsViewModel, fini: () -> Unit) {
+    val engins by vm.engins.collectAsStateWithLifecycle()
+    val scanne by vm.enginScanne.collectAsStateWithLifecycle()
+    val occupe by vm.occupe.collectAsStateWithLifecycle()
+    var vehicule by rememberSaveable { mutableStateOf(scanne) }
+    var categorie by rememberSaveable { mutableStateOf<String?>(null) }
+    var gravite by rememberSaveable { mutableStateOf<String?>(null) }
+    var immobilisant by rememberSaveable { mutableStateOf(false) }
+    var description by rememberSaveable { mutableStateOf("") }
+    Titre("Demande a l'atelier")
+    Text("1. Camion", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+    ChoixEngin(engins, vehicule) { vehicule = it }
+    Text("2. Categorie", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+    DemandeAtelier.CATEGORIES.forEach { (c, l) -> BoutonChoix(l, categorie == c) { categorie = c } }
+    Text("3. Gravite", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+    DemandeAtelier.GRAVITES.forEach { (g, l) -> BoutonChoix(l, gravite == g) { gravite = g } }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(immobilisant, { immobilisant = it })
+        Text("Le camion ne peut plus rouler", fontSize = 18.sp)
+    }
+    Text("4. Description (${DemandeAtelier.DESCRIPTION_MIN} caracteres au moins)", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+    OutlinedTextField(description, { description = it.take(DemandeAtelier.DESCRIPTION_MAX) }, minLines = 3, modifier = Modifier.fillMaxWidth())
+    Text("Heure du constat : maintenant, a l'enregistrement.", fontSize = 15.sp, color = GRIS)
+    GrosBouton("Enregistrer", actif = !occupe && vehicule != null && categorie != null && gravite != null, couleur = VERT) {
+        vm.demanderAtelier(vehicule, categorie, gravite, description, immobilisant) { vm.oublierEnginScanne(); fini() }
+    }
+    BoutonSecondaire("Annuler", onClick = fini)
+}
+
+@Composable
+private fun FormulaireBaseVie(vm: AgentsViewModel, fini: () -> Unit) {
+    val engins by vm.engins.collectAsStateWithLifecycle()
+    val scanne by vm.enginScanne.collectAsStateWithLifecycle()
+    val occupe by vm.occupe.collectAsStateWithLifecycle()
+    var vehicule by rememberSaveable { mutableStateOf(scanne) }
+    var type by rememberSaveable { mutableStateOf<String?>(null) }
+    var note by rememberSaveable { mutableStateOf("") }
+    Titre("Base vie")
+    Text("1. Sortie ou retour", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+    PointageBaseVie.TYPES.forEach { (t, l) -> BoutonChoix(l, type == t) { type = t } }
+    Text("2. Camion", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+    ChoixEngin(engins, vehicule) { vehicule = it }
+    OutlinedTextField(note, { note = it.take(PointageBaseVie.NOTE_MAX) }, label = { Text("Note (facultative)", fontSize = 17.sp) }, modifier = Modifier.fillMaxWidth())
+    Text("Heure du pointage : maintenant. Le serveur verifie le poste ouvert et l'etat du camion a l'envoi.", fontSize = 15.sp, color = GRIS)
+    GrosBouton("Enregistrer", actif = !occupe && vehicule != null && type != null, couleur = VERT) {
+        vm.pointerBaseVie(vehicule, type, note) { vm.oublierEnginScanne(); fini() }
+    }
+    BoutonSecondaire("Annuler", onClick = fini)
+}
+
+@Composable
+private fun FormulaireArret(vm: AgentsViewModel, fini: () -> Unit) {
+    val engins by vm.engins.collectAsStateWithLifecycle()
+    val codes by vm.codesArret.collectAsStateWithLifecycle()
+    val scanne by vm.enginScanne.collectAsStateWithLifecycle()
+    val occupe by vm.occupe.collectAsStateWithLifecycle()
+    var vehicule by rememberSaveable { mutableStateOf(scanne) }
+    var phase by rememberSaveable { mutableStateOf<String?>(null) }
+    var code by rememberSaveable { mutableStateOf<String?>(null) }
+    var description by rememberSaveable { mutableStateOf("") }
+    Titre("Debut ou fin d'arret")
+    Text("1. Debut ou fin", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+    DeclarationArret.PHASES.forEach { (p, l) -> BoutonChoix(l, phase == p) { phase = p; if (p == "fin") code = null } }
+    Text("2. Camion", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+    ChoixEngin(engins, vehicule) { vehicule = it }
+    if (phase == "debut") {
+        Text("3. Motif de l'arret", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+        val liste = codes?.first.orEmpty()
+        if (liste.isEmpty()) Text("Motifs non lus : Compte, puis Actualiser (reseau requis).", fontSize = 17.sp, color = ORANGE)
+        liste.forEach { c -> BoutonChoix(c.libelle, code == c.code) { code = c.code } }
+        codes?.second?.let { Text("Motifs lus le ${heure(it)}", fontSize = 14.sp, color = GRIS) }
+    } else if (phase == "fin") {
+        Text("Le serveur reprend le motif de l'arret en cours de ce camion.", fontSize = 15.sp, color = GRIS)
+    }
+    OutlinedTextField(description, { description = it.take(DeclarationArret.DESCRIPTION_MAX) },
+        label = { Text("Observation (facultative)", fontSize = 17.sp) }, modifier = Modifier.fillMaxWidth())
+    Text("Heure : maintenant, a l'enregistrement.", fontSize = 15.sp, color = GRIS)
+    GrosBouton("Enregistrer", actif = !occupe && vehicule != null && phase != null && (phase == "fin" || code != null), couleur = VERT) {
+        vm.declarerArret(vehicule, phase, code, description) { vm.oublierEnginScanne(); fini() }
+    }
+    BoutonSecondaire("Annuler", onClick = fini)
 }

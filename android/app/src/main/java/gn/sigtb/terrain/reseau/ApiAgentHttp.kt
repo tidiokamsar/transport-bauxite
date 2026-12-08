@@ -68,6 +68,20 @@ class ApiAgentHttp(
         }
     }
 
+    override suspend fun codesArret(jeton: String): ResultatApi<List<CodeArret>> {
+        val url = adresse("/rest/v1/codes_temps")?.newBuilder()
+            ?.addQueryParameter("select", "code,libelle,classe")
+            ?.addQueryParameter("actif", "is.true")
+            ?.addQueryParameter("saisie", "in.(chauffeur,bureau)")
+            ?.addQueryParameter("order", "ordre")?.build() ?: return adresseInvalide()
+        return appel(Request.Builder().url(url).get().entetes(jeton).build()) { e ->
+            (e as? JsonArray)?.mapNotNull { l ->
+                val o = l as? JsonObject ?: return@mapNotNull null
+                CodeArret(o.texte("code") ?: return@mapNotNull null, o.texte("libelle") ?: return@mapNotNull null, o.texte("classe"))
+            }
+        }
+    }
+
     override suspend fun synchroniser(jeton: String, operations: JsonArray): ResultatApi<JsonElement> {
         val url = adresse("/rest/v1/rpc/synchroniser_saisies_mobile") ?: return adresseInvalide()
         val corps = buildJsonObject { put("p_operations", operations) }

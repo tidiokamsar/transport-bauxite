@@ -177,8 +177,12 @@ class GestesTest {
     @Test
     fun `gestes affiches selon les droits lus, jamais sans droits lus ni sans formulaire`() {
         assertEquals(emptyList<Geste>(), Geste.permis(null, null))
-        assertEquals(listOf(Geste.DECLARER_PROBLEME), Geste.permis(setOf("trips"), emptySet()))
-        assertEquals(emptyList<Geste>(), Geste.permis(setOf("hse"), setOf("trips")))
+        assertEquals(listOf(Geste.DECLARER_PROBLEME, Geste.ARRET, Geste.BASE_VIE), Geste.permis(setOf("trips"), emptySet()))
+        // Probleme et arret : la lecture de l'exploitation suffit (has_module_view('trips') cote serveur).
+        assertEquals(listOf(Geste.DECLARER_PROBLEME, Geste.ARRET), Geste.permis(emptySet(), setOf("trips")))
+        assertEquals(listOf(Geste.BASE_VIE), Geste.permis(setOf("planning"), emptySet()))
+        assertEquals(listOf(Geste.DEMANDE_ATELIER), Geste.permis(emptySet(), setOf("vehicles")))
+        assertEquals(emptyList<Geste>(), Geste.permis(setOf("hse"), setOf("finance")))
         assertTrue(Geste.entries.filter { it.disponible }.all { it.ecriture.isNotEmpty() || it.lecture.isNotEmpty() })
     }
 
@@ -213,5 +217,88 @@ class GestesTest {
     fun `jeton de test bien forme`() {
         val p = Json.parseToJsonElement(String(Base64.getUrlDecoder().decode(Jetons.de(Jetons.A).split('.')[1]))).jsonObject
         assertEquals(Jetons.A, p["sub"]!!.jsonPrimitive.content)
+    }
+}
+
+class GestesAtelierBaseVieTest {
+    private val maintenant = 1_765_200_000_000L
+    private val v = "00000000-0000-4000-d283-0000000000b1"
+
+    private fun pwa(chemin: String): String {
+        val f = listOf("../../src", "../src", "src").map { File(it, chemin) }.firstOrNull { it.exists() }
+        assertNotNull("$chemin introuvable", f)
+        return f!!.readText()
+    }
+
+    @Test
+    fun `demande a l'atelier - listes, controles et arguments de la PWA`() {
+        val ts = pwa("components/Maintenance/demandesAtelier.ts")
+        val cat = Regex("""\['([a-z_]+)', '""").findAll(ts.substringAfter("CATEGORIES_DEMANDE").substringBefore("];")).map { it.groupValues[1] }.toList()
+        val grav = Regex("""\['([a-z_]+)', '""").findAll(ts.substringAfter("GRAVITES_DEMANDE").substringBefore("];")).map { it.groupValues[1] }.toList()
+        assertEquals(cat, DemandeAtelier.CATEGORIES.map { it.first })
+        assertEquals(grav, DemandeAtelier.GRAVITES.map { it.first })
+        val ok = DemandeAtelier.Saisie(v, "moteur", "moyenne", " Bruit moteur ", maintenant, true)
+        assertTrue(DemandeAtelier.erreurs(ok, maintenant).isEmpty())
+        val a = DemandeAtelier.arguments(ok, "id-1")
+        assertEquals("Bruit moteur", a["p_description"]!!.jsonPrimitive.content)
+        assertEquals("true", a["p_immobilisant"]!!.jsonPrimitive.content)
+        assertEquals(setOf("p_client_id", "p_vehicle_id", "p_categorie", "p_gravite", "p_description", "p_constate_le", "p_immobilisant"), a.keys)
+        assertEquals(setOf("description"), DemandeAtelier.erreurs(ok.copy(description = "abc"), maintenant).keys)
+        assertEquals(setOf("constate_le"), DemandeAtelier.erreurs(ok.copy(constateLeMs = maintenant + 6 * 60_000), maintenant).keys)
+    }
+
+    @Test
+    fun `base vie - pointage de la tablette, type ferme, heure non future`() {
+        val ok = PointageBaseVie.Saisie(v, "sortie", maintenant, "")
+        assertTrue(PointageBaseVie.erreurs(ok, maintenant).isEmpty())
+        val a = PointageBaseVie.arguments(ok)
+        assertEquals("tablette", a["p_source"]!!.jsonPrimitive.content)
+        assertEquals(setOf("p_vehicle", "p_type", "p_survenu_le", "p_appareil_le", "p_source"), a.keys)
+        assertEquals(setOf("type"), PointageBaseVie.erreurs(ok.copy(type = "aller"), maintenant).keys)
+        assertEquals(setOf("vehicle_id", "survenu_le"), PointageBaseVie.erreurs(ok.copy(vehicleId = null, survenuLeMs = maintenant + 10 * 60_000), maintenant).keys)
+    }
+}
+
+class DeclarationArretTest {
+    private val maintenant = 1_800_000_000_000L
+    private val codes = setOf("RO-PAU", "IN-PAN")
+    private val debut = DeclarationArret.Saisie("00000000-0000-4000-8000-0000000000aa", "debut", "RO-PAU", maintenant, " Pause repas ")
+
+    @Test
+    fun `un debut exige un code connu et envoie le code`() {
+        val args = DeclarationArret.arguments(debut, "00000000-0000-4000-8000-000000000010", codes)
+        assertEquals(setOf("p_client_id", "p_vehicle_id", "p_capture_le", "p_phase", "p_code", "p_description"), args.keys)
+        assertEquals("debut", args["p_phase"]!!.jsonPrimitive.content)
+        assertEquals("RO-PAU", args["p_code"]!!.jsonPrimitive.content)
+        assertEquals("Pause repas", args["p_description"]!!.jsonPrimitive.content)
+        assertEquals(setOf("code"), DeclarationArret.erreurs(debut.copy(code = null), maintenant, codes).keys)
+        assertEquals(setOf("code"), DeclarationArret.erreurs(debut.copy(code = "XX-INC"), maintenant, codes).keys)
+        // Codes jamais lus : aucun debut possible.
+        assertEquals(setOf("code"), DeclarationArret.erreurs(debut, maintenant, emptySet()).keys)
+    }
+
+    @Test
+    fun `une fin n envoie aucun code, le serveur reprend celui de l arret en cours`() {
+        val fin = debut.copy(phase = "fin", code = "IN-PAN", description = null)
+        assertTrue(DeclarationArret.erreurs(fin, maintenant, emptySet()).isEmpty())
+        val args = DeclarationArret.arguments(fin, "00000000-0000-4000-8000-000000000011", emptySet())
+        assertEquals(setOf("p_client_id", "p_vehicle_id", "p_capture_le", "p_phase"), args.keys)
+        assertEquals("fin", args["p_phase"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `camion, phase, heure et observation controles comme le serveur`() {
+        val vide = DeclarationArret.Saisie(null, null, null, null, null)
+        assertEquals(setOf("vehicle_id", "phase", "survenu_le"), DeclarationArret.erreurs(vide, maintenant, codes).keys)
+        assertEquals(setOf("survenu_le"), DeclarationArret.erreurs(debut.copy(survenuLeMs = maintenant + 3 * 60_000L), maintenant, codes).keys)
+        assertTrue(DeclarationArret.erreurs(debut.copy(survenuLeMs = maintenant + 60_000L), maintenant, codes).isEmpty())
+        assertEquals(setOf("description"), DeclarationArret.erreurs(debut.copy(description = "x".repeat(2001)), maintenant, codes).keys)
+        assertEquals(setOf("phase"), DeclarationArret.erreurs(debut.copy(phase = "pause"), maintenant, codes).keys)
+    }
+
+    @Test
+    fun `resume lisible`() {
+        assertEquals("Debut d'arret : Pause - TEST-1", DeclarationArret.resume(debut, "Pause", "TEST-1"))
+        assertEquals("Fin d'arret - TEST-1", DeclarationArret.resume(debut.copy(phase = "fin"), null, "TEST-1"))
     }
 }

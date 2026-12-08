@@ -7,12 +7,16 @@ import gn.sigtb.terrain.SigtbTerrainApp
 import gn.sigtb.terrain.agent.ResultatAgent
 import gn.sigtb.terrain.coeur.MiseAJourIntegree
 import gn.sigtb.terrain.coeur.agent.CodeLu
+import gn.sigtb.terrain.coeur.agent.DeclarationArret
 import gn.sigtb.terrain.coeur.agent.DeclarationProbleme
+import gn.sigtb.terrain.coeur.agent.DemandeAtelier
+import gn.sigtb.terrain.coeur.agent.PointageBaseVie
 import gn.sigtb.terrain.coeur.agent.Geste
 import gn.sigtb.terrain.coeur.agent.ObjetScanne
 import gn.sigtb.terrain.coeur.agent.ScanSigtb
 import gn.sigtb.terrain.donnees.AgentLocal
 import gn.sigtb.terrain.donnees.SaisieAgent
+import gn.sigtb.terrain.reseau.CodeArret
 import gn.sigtb.terrain.reseau.EnginAgent
 import gn.sigtb.terrain.sync.Planificateur
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,6 +63,8 @@ class AgentsViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _engins = MutableStateFlow<Pair<List<EnginAgent>, Long>?>(null)
     val engins: StateFlow<Pair<List<EnginAgent>, Long>?> = _engins.asStateFlow()
+    private val _codesArret = MutableStateFlow<Pair<List<CodeArret>, Long>?>(null)
+    val codesArret: StateFlow<Pair<List<CodeArret>, Long>?> = _codesArret.asStateFlow()
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
@@ -120,6 +126,7 @@ class AgentsViewModel(app: Application) : AndroidViewModel(app) {
     private fun ouvrir(a: AgentLocal) {
         actifId.value = a.id
         _engins.value = espace.enginsConnus(a.id)
+        _codesArret.value = espace.codesArretConnus(a.id)
         _enginScanne.value = null
         Planificateur.envoyerBientot(getApplication())
     }
@@ -144,6 +151,7 @@ class AgentsViewModel(app: Application) : AndroidViewModel(app) {
     fun verrouiller() {
         actifId.value = null
         _engins.value = null
+        _codesArret.value = null
         _enginScanne.value = null
     }
 
@@ -164,6 +172,7 @@ class AgentsViewModel(app: Application) : AndroidViewModel(app) {
         val id = actifId.value ?: return@lancer null
         val erreur = espace.actualiserDroits(id)
         _engins.value = espace.enginsConnus(id)
+        _codesArret.value = espace.codesArretConnus(id)
         val bilan = espace.envoyer()
         erreur ?: bilan.message ?: "Droits, engins et envois a jour"
     }
@@ -194,6 +203,47 @@ class AgentsViewModel(app: Application) : AndroidViewModel(app) {
         Planificateur.envoyerBientot(getApplication())
         fait()
         "Probleme enregistre sur la tablette ; il part des que le reseau le permet"
+    }
+
+    private fun immatriculation(id: String?) = _engins.value?.first?.firstOrNull { it.id == id }?.immatriculation
+
+    fun demanderAtelier(vehicleId: String?, categorie: String?, gravite: String?, description: String, immobilisant: Boolean, fait: () -> Unit) = lancer {
+        val auteur = actifId.value ?: return@lancer "Espace verrouille : ouvrez votre espace"
+        val maintenant = System.currentTimeMillis()
+        val s = DemandeAtelier.Saisie(vehicleId, categorie, gravite, description, maintenant, immobilisant)
+        DemandeAtelier.erreurs(s, maintenant).values.firstOrNull()?.let { return@lancer it }
+        espace.enregistrer(auteur, Geste.DEMANDE_ATELIER, DemandeAtelier.resume(s, immatriculation(vehicleId)),
+            DemandeAtelier.arguments(s, UUID.randomUUID().toString()), maintenant)
+        Planificateur.envoyerBientot(getApplication())
+        fait()
+        "Demande a l'atelier enregistree ; elle part des que le reseau le permet"
+    }
+
+    fun pointerBaseVie(vehicleId: String?, type: String?, note: String, fait: () -> Unit) = lancer {
+        val auteur = actifId.value ?: return@lancer "Espace verrouille : ouvrez votre espace"
+        val maintenant = System.currentTimeMillis()
+        val s = PointageBaseVie.Saisie(vehicleId, type, maintenant, note)
+        PointageBaseVie.erreurs(s, maintenant).values.firstOrNull()?.let { return@lancer it }
+        espace.enregistrer(auteur, Geste.BASE_VIE, PointageBaseVie.resume(s, immatriculation(vehicleId)), PointageBaseVie.arguments(s), maintenant)
+        Planificateur.envoyerBientot(getApplication())
+        fait()
+        "Pointage enregistre ; le serveur l'accepte ou le refuse (poste ouvert, engin immobilise) a l'envoi"
+    }
+
+    fun declarerArret(vehicleId: String?, phase: String?, code: String?, description: String, fait: () -> Unit) = lancer {
+        val auteur = actifId.value ?: return@lancer "Espace verrouille : ouvrez votre espace"
+        val maintenant = System.currentTimeMillis()
+        val codes = _codesArret.value?.first.orEmpty()
+        val connus = codes.map { it.code }.toSet()
+        val s = DeclarationArret.Saisie(vehicleId, phase, code, maintenant, description)
+        DeclarationArret.erreurs(s, maintenant, connus).values.firstOrNull()?.let { return@lancer it }
+        val libelle = codes.firstOrNull { it.code == code }?.libelle
+        espace.enregistrer(auteur, Geste.ARRET, DeclarationArret.resume(s, libelle, immatriculation(vehicleId)),
+            DeclarationArret.arguments(s, UUID.randomUUID().toString(), connus), maintenant)
+        Planificateur.envoyerBientot(getApplication())
+        fait()
+        if (phase == "fin") "Fin d'arret enregistree ; le serveur la rattache a l'arret en cours du camion"
+        else "Debut d'arret enregistre ; il part des que le reseau le permet"
     }
 
     /** Code lu par le scanner : seule une etiquette d'engin connue ouvre ses gestes. */

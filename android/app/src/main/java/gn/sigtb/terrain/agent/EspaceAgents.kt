@@ -14,6 +14,7 @@ import gn.sigtb.terrain.donnees.AgentLocal
 import gn.sigtb.terrain.donnees.SaisieAgent
 import gn.sigtb.terrain.donnees.SaisieAgentDao
 import gn.sigtb.terrain.reseau.ApiAgent
+import gn.sigtb.terrain.reseau.CodeArret
 import gn.sigtb.terrain.reseau.CodesAgent
 import gn.sigtb.terrain.reseau.EnginAgent
 import gn.sigtb.terrain.reseau.ResultatApi
@@ -30,10 +31,12 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-/** Copie locale datee des engins lisibles par un agent (affichage et choix seulement). */
-interface CacheEngins {
+/** Copie locale datee des referentiels lisibles par un agent : engins et codes d'arret (affichage et choix seulement). */
+interface CacheReferentiels {
     fun lire(agent: String): Pair<List<EnginAgent>, Long>?
     fun ecrire(agent: String, engins: List<EnginAgent>, luLe: Long)
+    fun lireCodes(agent: String): Pair<List<CodeArret>, Long>?
+    fun ecrireCodes(agent: String, codes: List<CodeArret>, luLe: Long)
 }
 
 sealed class ResultatAgent {
@@ -76,7 +79,7 @@ class EspaceAgents(
     private val saisies: SaisieAgentDao,
     private val coffre: CoffreAgents,
     private val api: ApiAgent,
-    private val engins: CacheEngins,
+    private val engins: CacheReferentiels,
     private val horloge: () -> Long = System::currentTimeMillis,
     private val alea: SecureRandom = SecureRandom(),
     private val iterations: Int = CodeDeverrouillage.ITERATIONS,
@@ -211,6 +214,10 @@ class EspaceAgents(
             is ResultatApi.Succes -> engins.ecrire(agentId, e.valeur, horloge())
             is ResultatApi.Echec -> return "Engins non lus : ${e.message}"
         }
+        when (val c = api.codesArret(j)) {
+            is ResultatApi.Succes -> engins.ecrireCodes(agentId, c.valeur, horloge())
+            is ResultatApi.Echec -> return "Codes d'arret non lus : ${c.message}"
+        }
         return (ecriture as? ResultatApi.Echec)?.message ?: (lecture as? ResultatApi.Echec)?.message
     }
 
@@ -307,4 +314,6 @@ class EspaceAgents(
     }
 
     fun enginsConnus(agent: String): Pair<List<EnginAgent>, Long>? = engins.lire(agent)
+
+    fun codesArretConnus(agent: String): Pair<List<CodeArret>, Long>? = engins.lireCodes(agent)
 }

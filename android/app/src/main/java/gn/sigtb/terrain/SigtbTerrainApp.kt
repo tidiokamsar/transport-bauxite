@@ -1,7 +1,7 @@
 package gn.sigtb.terrain
 
 import android.app.Application
-import gn.sigtb.terrain.agent.CacheEnginsPrefs
+import gn.sigtb.terrain.agent.CacheReferentielsPrefs
 import gn.sigtb.terrain.agent.EspaceAgents
 import gn.sigtb.terrain.coeur.MiseAJourIntegree
 import gn.sigtb.terrain.donnees.BaseTerrain
@@ -40,7 +40,7 @@ class SigtbTerrainApp : Application() {
             saisies = terrain.base.saisiesAgent(),
             coffre = CoffreAgents(coffre),
             api = ApiAgentHttp(baseUrl = BuildConfig.SIGTB_URL, cleAnon = BuildConfig.SIGTB_ANON_KEY, versionApp = BuildConfig.VERSION_NAME),
-            engins = CacheEnginsPrefs(this),
+            engins = CacheReferentielsPrefs(this),
         )
         installateur = Installateur(this, terrain.etat)
         // Au demarrage du processus, le service n'est pas encore relance : l'etat est remis a jour par lui.
