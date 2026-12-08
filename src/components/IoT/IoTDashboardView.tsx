@@ -7,9 +7,11 @@ import {
 } from 'lucide-react';
 
 // Lignes lues (colonnes utilisees par l'ecran ; D-252 : plus de any).
-interface Boitier { id: string; device_id: string; device_type: string; manufacturer: string | null; model: string | null; updated_at: string }
+interface Boitier { id: string; device_id: string; device_type: string; manufacturer: string | null; model: string | null; updated_at: string; derniere_communication: string | null }
 interface LectureCarburant { device_id: string; fuel_level_liters: number | null; fuel_level_percentage: number | null; tank_capacity_liters: number | null; reading_timestamp: string }
-interface LectureGps { device_id: string; latitude: number | null; longitude: number | null; odometer_km: number | null; speed_kmh: number | null; reading_timestamp: string }
+// R5 (D-282) : positions lues dans positions_gps (source unique D-156), plus dans iot_gps_readings (debranchee).
+interface LectureGps { appareil_id: string; latitude: number; longitude: number; vitesse_kmh: number | null; capture_le: string; qualite: string }
+const LIBELLE_ETAT: Record<string, string> = { online: 'en ligne', warning: 'en retard', offline: 'hors ligne' };
 
 export const IoTDashboardView = () => {
   const [devices, setDevices] = useState<Boitier[]>([]);
@@ -32,9 +34,10 @@ export const IoTDashboardView = () => {
       setLoading(true);
 
       const [devicesRes, fuelRes, gpsRes] = await Promise.all([
-        supabase.from('iot_devices').select(COLONNES_BOITIER).eq('status', 'active'),
+        supabase.from('iot_devices').select(`${COLONNES_BOITIER}, derniere_communication`).eq('status', 'active'),
         supabase.from('iot_fuel_readings').select(`*, iot_devices(${COLONNES_BOITIER})`).order('reading_timestamp', { ascending: false }).limit(50),
-        supabase.from('iot_gps_readings').select(`*, iot_devices(${COLONNES_BOITIER})`).order('reading_timestamp', { ascending: false }).limit(50),
+        supabase.from('positions_gps').select('appareil_id, latitude, longitude, vitesse_kmh, capture_le, qualite')
+          .not('capture_le', 'is', null).order('capture_le', { ascending: false }).limit(200),
       ]);
 
       setDevices((devicesRes.data || []) as unknown as Boitier[]);
@@ -47,9 +50,11 @@ export const IoTDashboardView = () => {
     }
   };
 
+  // Etat calcule sur la derniere communication du boitier (jamais sur la
+  // date de modification de sa fiche) ; sans communication : hors ligne.
   const getDeviceStatus = (device: Boitier) => {
-    const lastUpdate = new Date(device.updated_at);
-    const minutesAgo = (new Date().getTime() - lastUpdate.getTime()) / 60000;
+    if (!device.derniere_communication) return { status: 'offline', color: 'red' };
+    const minutesAgo = (new Date().getTime() - new Date(device.derniere_communication).getTime()) / 60000;
 
     if (minutesAgo > 30) return { status: 'offline', color: 'red' };
     if (minutesAgo > 10) return { status: 'warning', color: 'orange' };
@@ -151,7 +156,7 @@ export const IoTDashboardView = () => {
             ) : (
               gpsDevices.map((device) => {
                 const status = getDeviceStatus(device);
-                const latestGps = gpsReadings.find(r => r.device_id === device.device_id);
+                const latestGps = gpsReadings.find(r => r.appareil_id === device.id);
 
                 return (
                   <div key={device.id} className="flex items-start gap-4 p-4 bg-surface-2 rounded-lg">
@@ -177,7 +182,7 @@ export const IoTDashboardView = () => {
                           status.color === 'orange' ? 'bg-action-doux text-action-doux-texte' :
                           'bg-danger-doux text-danger-texte'
                         }`}>
-                          {status.status}
+                          {LIBELLE_ETAT[status.status] ?? status.status}
                         </span>
                       </div>
                       {latestGps && (
@@ -185,24 +190,21 @@ export const IoTDashboardView = () => {
                           <div>
                             <p className="text-texte-3">Position</p>
                             <p className="font-medium text-texte">
-                              {latestGps.latitude !== null && latestGps.longitude !== null
-                                ? `${latestGps.latitude.toFixed(5)}, ${latestGps.longitude.toFixed(5)}` : 'Sans position'}
+                              {`${latestGps.latitude.toFixed(5)}, ${latestGps.longitude.toFixed(5)}`}
                             </p>
                           </div>
                           <div>
                             <p className="text-texte-3">Vitesse</p>
-                            <p className="font-medium text-texte">{latestGps.speed_kmh || 0} km/h</p>
+                            <p className="font-medium text-texte">{latestGps.vitesse_kmh === null ? 'Non transmise' : `${latestGps.vitesse_kmh} km/h`}</p>
                           </div>
                           <div>
-                            <p className="text-texte-3">Kilométrage</p>
-                            <p className="font-medium text-texte">
-                              {latestGps.odometer_km?.toLocaleString() || 'N/A'} km
-                            </p>
+                            <p className="text-texte-3">Qualité</p>
+                            <p className="font-medium text-texte">{latestGps.qualite}</p>
                           </div>
                           <div>
-                            <p className="text-texte-3">Dernière mise à jour</p>
+                            <p className="text-texte-3">Heure de capture</p>
                             <p className="font-medium text-texte">
-                              {new Date(latestGps.reading_timestamp).toLocaleTimeString('fr-FR')}
+                              {new Date(latestGps.capture_le).toLocaleString('fr-FR')}
                             </p>
                           </div>
                         </div>
@@ -252,7 +254,7 @@ export const IoTDashboardView = () => {
                           status.color === 'orange' ? 'bg-action-doux text-action-doux-texte' :
                           'bg-danger-doux text-danger-texte'
                         }`}>
-                          {status.status}
+                          {LIBELLE_ETAT[status.status] ?? status.status}
                         </span>
                       </div>
                       {latestFuel && (

@@ -1,5 +1,16 @@
 # SIGTB : notes de version
 
+## Version non deployee : lot R5, positions GPS par passerelle (2026-12-08)
+
+Ce qui change a la mise en ligne (apres R3 et R4 ; mise en ligne par le proprietaire) :
+- **Passerelle Traccar** : la fonction `iot-ingestion` accepte le transfert JSON d'un serveur Traccar (`/functions/v1/iot-ingestion/traccar`). La route reste fermee (503) tant que la cle `SIGTB_PASSERELLE_TRACCAR_CLE` n'est pas reglee dans l'environnement du serveur. Mise en service : `docs/SIGTB_GPS_PASSERELLE_TRACCAR.md`.
+- **Regles** : terminal reconnu par son identifiant materiel ; position rattachee au camion associe a l'heure de capture ; politique D-151 ; aucun doublon quand Traccar reessaie ; point invalide refuse ; donnee differee qualifiee `ancienne`.
+- **Journal brut des passerelles** : chaque message recu et son resultat (terminal inconnu, inactif, refus et motif) ; administrateur seulement ; purge au-dela de 30 jours (reglage `gps_bruts_conservation_jours`).
+- **Adaptateur de test sur fichier** (`/fichier-test`, cle `SIGTB_PASSERELLE_FICHIER_TEST_CLE`, fermee par defaut) : positions toujours marquees simulees.
+- **Supervision du Dispatch** : la derniere position vient de `positions_gps` (elle venait d'une table que plus rien n'alimentait) ; une position simulee ou aberrante n'est jamais retenue.
+- **Ecran Capteurs** (hors menu) : positions lues dans `positions_gps`, etat du boitier calcule sur sa derniere communication.
+- Migration : 20270121090000 (additive). Configuration : deux variables vides par defaut dans `deploy/vps/docker-compose.yml` (service `functions`).
+
 ## Version non deployee : lots R3 et R4, complement du 2026-12-08 (ecrans, contre-revues)
 
 Complete l'entree du 2026-12-07 ci-dessous, dont deux lignes sont depassees : les ecrans R4 sont desormais livres et les indicateurs de revenu ont un ecran. Ce qui change en plus a la mise en ligne (mise en ligne par le proprietaire) :

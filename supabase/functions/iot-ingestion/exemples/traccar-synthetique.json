@@ -1,0 +1,32 @@
+[
+  {
+    "position": {
+      "id": 1, "deviceId": 1, "protocol": "osmand",
+      "serverTime": "2026-01-01T08:00:02.000+00:00", "deviceTime": "2026-01-01T08:00:00.000+00:00",
+      "fixTime": "2026-01-01T08:00:00.000+00:00", "valid": true,
+      "latitude": 0.0001, "longitude": 0.0001, "altitude": 0, "speed": 0, "course": 0, "accuracy": 10,
+      "attributes": { "synthetique": true }
+    },
+    "device": { "id": 1, "name": "EXEMPLE SYNTHETIQUE", "uniqueId": "EXEMPLE-SYNTHETIQUE-1" }
+  },
+  {
+    "position": {
+      "id": 2, "deviceId": 1, "protocol": "osmand",
+      "serverTime": "2026-01-01T08:01:02.000+00:00", "deviceTime": "2026-01-01T08:01:00.000+00:00",
+      "fixTime": "2026-01-01T08:01:00.000+00:00", "valid": true,
+      "latitude": 0.0005, "longitude": 0.0005, "altitude": 0, "speed": 10, "course": 45, "accuracy": 10,
+      "attributes": { "synthetique": true }
+    },
+    "device": { "id": 1, "name": "EXEMPLE SYNTHETIQUE", "uniqueId": "EXEMPLE-SYNTHETIQUE-1" }
+  },
+  {
+    "position": {
+      "id": 3, "deviceId": 1, "protocol": "osmand",
+      "serverTime": "2026-01-01T08:02:02.000+00:00", "deviceTime": "2026-01-01T08:02:00.000+00:00",
+      "fixTime": "2026-01-01T08:02:00.000+00:00", "valid": false,
+      "latitude": 0.0009, "longitude": 0.0009, "altitude": 0, "speed": 0, "course": 0, "accuracy": 0,
+      "attributes": { "synthetique": true }
+    },
+    "device": { "id": 1, "name": "EXEMPLE SYNTHETIQUE", "uniqueId": "EXEMPLE-SYNTHETIQUE-1" }
+  }
+]
