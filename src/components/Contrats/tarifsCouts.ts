@@ -35,12 +35,16 @@ export const lignesTarifs = (contrats: Contrat[], versions: Version[], tarifs: T
 
 export interface Livraison { date_livraison: string; prix_litre: number | null; volume_litres: number | null; devise: string | null }
 
-/** Prix moyen pondere du litre par devise sur les livraisons donnees ; null si aucune livraison exploitable. */
+/**
+ * Prix moyen pondere du litre par devise sur les livraisons donnees. Une
+ * livraison sans devise (anterieure a D-237) ou sans prix ni volume n'est
+ * jamais valorisee ; liste vide si aucune livraison exploitable.
+ */
 export const prixMoyenCarburant = (livraisons: Livraison[]): { devise: string; prix: number; litres: number; livraisons: number }[] => {
   const parDevise = new Map<string, { montant: number; litres: number; n: number }>();
   for (const l of livraisons) {
-    if (l.prix_litre === null || l.volume_litres === null || Number(l.volume_litres) <= 0) continue;
-    const d = l.devise ?? '(devise inconnue)';
+    if (l.devise === null || l.prix_litre === null || l.volume_litres === null || Number(l.volume_litres) <= 0) continue;
+    const d = l.devise;
     const x = parDevise.get(d) ?? { montant: 0, litres: 0, n: 0 };
     x.montant += Number(l.prix_litre) * Number(l.volume_litres); x.litres += Number(l.volume_litres); x.n += 1;
     parDevise.set(d, x);

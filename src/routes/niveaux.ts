@@ -79,7 +79,7 @@ export const SUIVI_ET_CONTROLE: GroupeNiveau[] = [
   { id: 'transport', libelle: 'Transport', vues: ['planification', 'postes', 'dispatch', 'trips', 'kilometrage', 'operations-charge', 'operations-messages'] },
   { id: 'parc', libelle: 'Parc et maintenance', vues: ['vehicles', 'drivers', 'habilitations', 'documents', 'tires', 'terrain-pneus', 'gps-tracking', 'immobilisations', 'interventions-loueur', 'maintenance', 'preventive'] },
   { id: 'carburant-stocks', libelle: 'Carburant et stocks', vues: ['fuel', 'livraisons-cbg', 'fuel-stocks', 'fuel-citernes', 'fuel-dashboard', 'stock', 'purchases', 'moyens-generaux'] },
-  { id: 'contrats', libelle: 'Contrats et coûts', vues: ['contrats', 'engagements', 'comites', 'evaluation-loueur', 'budgets', 'costs'] },
+  { id: 'contrats', libelle: 'Contrats et coûts', vues: ['contrats', 'tarifs-couts', 'engagements', 'comites', 'evaluation-loueur', 'budgets', 'costs'] },
   { id: 'personnel', libelle: 'Personnel', vues: ['hr-employees', 'hr-attendance'] },
   { id: 'pilotage', libelle: 'Tableaux de bord et rapports', vues: ['dashboard', 'centre-pilotage', 'reports', 'fleet-health', 'tco-analysis', 'cycles', 'previsions'] },
 ];

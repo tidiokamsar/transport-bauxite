@@ -30,5 +30,7 @@ describe('tarifs et couts (kit 08)', () => {
       { date_livraison: '2026-12-03', prix_litre: null, volume_litres: 300, devise: 'GNF' },
     ])).toEqual([{ devise: 'GNF', prix: 17.5, litres: 400, livraisons: 2 }]);
     expect(prixMoyenCarburant([])).toEqual([]);
+    // Sans devise (anterieure a D-237) : jamais valorisee.
+    expect(prixMoyenCarburant([{ date_livraison: '2026-12-01', prix_litre: 10, volume_litres: 100, devise: null }])).toEqual([]);
   });
 });

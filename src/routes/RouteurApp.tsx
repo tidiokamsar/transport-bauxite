@@ -47,6 +47,7 @@ const LivraisonsCbgView = lazy(() => import('../components/Fuel/LivraisonsCbgVie
 const CiternesView = lazy(() => import('../components/Fuel/CiternesView').then(m => ({ default: m.CiternesView })));
 const DerogationsCarburantView = lazy(() => import('../components/Hse/DerogationsCarburantView').then(m => ({ default: m.DerogationsCarburantView })));
 const ManqueAGagnerView = lazy(() => import('../components/Facturation/ManqueAGagnerView').then(m => ({ default: m.ManqueAGagnerView })));
+const TarifsCoutsView = lazy(() => import('../components/Contrats/TarifsCoutsView').then(m => ({ default: m.TarifsCoutsView })));
 const FuelDashboard = lazy(() => import('../components/Fuel/AnalyseCarburantView').then(m => ({ default: m.AnalyseCarburantView })));
 const FuelAnomaliesView = lazy(() => import('../components/Fuel/AnomaliesCarburantView').then(m => ({ default: m.AnomaliesCarburantView })));
 const StocksCarburantView = lazy(() => import('../components/Fuel/StocksCarburantView').then(m => ({ default: m.StocksCarburantView })));
@@ -158,6 +159,7 @@ const ECRANS: Record<string, Rendu> = {
   'fuel-citernes': () => <CiternesView />,
   'derogations-carburant': () => <DerogationsCarburantView />,
   'manque-a-gagner': () => <ManqueAGagnerView />,
+  'tarifs-couts': () => <TarifsCoutsView />,
   'terrain-carburant': () => <TerrainCarburantView />,
   'terrain-magasin': () => <TerrainMagasinView />,
   'terrain-pneus': () => <TerrainPneusView />,
