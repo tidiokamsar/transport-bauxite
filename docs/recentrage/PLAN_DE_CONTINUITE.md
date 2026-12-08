@@ -446,6 +446,10 @@ Mêmes règles communes. Les prompts complets du propriétaire sont rangés hors
   - il parle de « boîtiers GPS déjà présents sur les camions », alors que le plan retenait le GPS de la tablette. Il doit fournir fournisseur, modèle, API, protocole, authentification, fréquence et correspondance des véhicules avant le lot I (intégration externe, aucun secret dans git) ;
     > **Erratum du 2026-12-08 (15:37Z, règle D-070).** « Le plan retenait le GPS de la tablette » est faux. Ce choix est ancien (lot 18). Le lot R5 (D-282) a construit la réception des boîtiers embarqués par une passerelle Traccar, reconnus par leur identifiant matériel. R6 (D-283) retire la collecte de position par la tablette (D-265). Les boîtiers déjà présents sont donc la voie prévue. Reste à fournir par le propriétaire : marque et modèle, IMEI par camion, plateforme de suivi actuelle et ses accès (`10_A_FOURNIR_PAR_LE_PROPRIETAIRE.md`). Le raccordement à une plateforme tierce reste une intégration externe à son accord.
   - la rémunération (camions au km éligible, pelles et chargeuses aux heures productives) reste paramétrable par engin (D-033) ;
+    > Complément du 2026-12-08 :
+    > - le propriétaire confirme que la rémunération reste réglable engin par engin (au kilomètre, à l'heure, etc.), conforme à D-033 : point tranché ;
+    > - les boîtiers GPS sont gérés par Neemba : les informations, l'accès et l'accord sont à obtenir de Neemba (liste `10_A_FOURNIR_PAR_LE_PROPRIETAIRE.md`) ;
+    > - en attendant, aucune position continue (D-265 : la tablette n'en collecte plus).
   - les valeurs de la maquette sont incohérentes (8 000 à 9 100 t par rotation d'un camion) : à ne pas reprendre.
 
 ## 10. Relais (une ligne datée par prise ou fin d'étape)
