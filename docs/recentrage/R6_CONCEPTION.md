@@ -143,3 +143,34 @@ routes tablette d'`ApiTerrain`, coeur herite) est a retirer dans un lot suivant 
 photos hors lot. Onglet web « Code tablette » : retire (aucune reference dans
 `src/`).
 
+## 9. Revue independante du 2026-12-08 et suites (17:27Z)
+
+Revue en lecture seule par un agent qui n'a pas developpe le lot : aucun constat
+bloquant, 3 majeurs, 11 mineurs. Cote serveur, ni elevation de privilege ni
+contournement de `site_permis`.
+
+| Constat | Suite |
+|---|---|
+| 1 (majeur) Lots envoyes dans l'ordre des identifiants d'auteur | Corrige : ordre global de capture, lots successifs d'un seul auteur ; une saisie de base vie ou d'arret attend une saisie anterieure non envoyee du meme engin (`RegleEnvoi`, tests JVM) |
+| 2 (majeur) Aucun verrouillage automatique | Corrige : verrouillage quand l'application est quittee ou l'ecran eteint, et apres 5 minutes sans action |
+| 3 (majeur) Session effacee sur une erreur qui n'est pas un refus | Corrige : seul un refus 400, 401 ou 403 du service d'authentification (`invalid_grant`, `refresh_token_already_used`...) efface la session ; tout le reste est reessaye |
+| 4 Erreurs du Keystore | Corrige : ecriture du coffre sans exception, retentee une fois ; cle du coffre jamais regeneree si elle existe ; erreurs rattrapees dans les actions de l'ecran |
+| 5 File d'envoi | Corrige : nouvel envoi enchaine apres l'envoi en cours ; plusieurs lectures de la file, auteurs bloques exclus des suivantes |
+| 6 `deja_recu` sans code | Corrige : code et motif d'origine lus dans `resultat` |
+| 7 PBKDF2 sur le fil principal | Corrige : calcul hors du fil principal |
+| 8 Geste sans liste de camions | Corrige : un geste n'est propose qu'avec la lecture des engins (`vehicles`) |
+| 9 Codes des chauffeurs encore ecrits | Corrige : `definir_code_chauffeur` et `reinitialiser_code_chauffeur` refusent (PT410) comme la porte ; la desactivation `actif = false` des operations `appareil_*` n'est pas faite : inutile, la porte les refuse toutes (erratum de la section 6.3) |
+| 10 Plateforme declaree par le client | Documente : `X-SIGTB-Plateforme` ne choisit que la version minimale controlee, ce n'est pas un controle de securite |
+| 11 Anciennes saisies du mode camion | Procedure : avant la migration et la publication de l'APK 0.7.0, vider les files des tablettes 0.6.0 (envoi en ligne), ou garder `tablette_mode_camion_actif` a « true » le temps de les vider |
+| 12 Trous du test 335 | Corrige en partie : refus de base vie exige « aucun poste ouvert » ; PT410 verifie aussi sur l'envoi de positions et les codes des chauffeurs (29 assertions). Non teste : execution reussie des trois fonctions ajoutees par la porte (postes, prises de poste et points de controle a monter), version minimale `android`, delegations dans `mes_modules_*` |
+| 13 Documentation | Corrige ici (errata ci-dessous) |
+| 14 Droits non restates | Sans effet (`CREATE OR REPLACE` garde les droits) ; restates pour les deux fonctions de codes |
+| Doute : permissions fusionnees | Verifie : WorkManager ajoute `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` et `FOREGROUND_SERVICE` (service jamais demande par l'application) ; commentaire du manifeste et notes de version corriges |
+| Doute : reutilisation des jetons de renouvellement | Non regle dans `deploy/vps/docker-compose.yml` : valeurs par defaut de GoTrue ; a verifier sur la recette |
+
+**Errata du 2026-12-08 (17:27Z, regle D-070)** :
+- section 4 : la fonction pure est dans `coeur/agent/Historique.kt` (`StatutHistorique`, `AccusesAgent`), pas `coeur/StatutsHistorique.kt` ;
+- le statut « local » (brouillon) n'est jamais attribue dans cette version : une saisie est en file des son enregistrement ;
+- « a corriger » : l'agent refait une saisie, aucune correction liee (`corrige_client_id`) n'est envoyee ;
+- section 1 et erratum D-283 : restent aussi en clair dans `saisies_agent` l'auteur, le geste, la fonction, l'heure de capture, le statut, le code de refus et l'identifiant de l'objet cree ; seuls arguments, resume et motif sont chiffres.
+

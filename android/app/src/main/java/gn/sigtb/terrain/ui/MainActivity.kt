@@ -22,15 +22,19 @@ class MainActivity : ComponentActivity() {
 
     private val vm: AgentsViewModel by viewModels()
 
+    /** Lecteur de QR des services Google ouvert : quitter l'activite pour lui ne verrouille pas. */
+    @Volatile private var scanEnCours = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val actions = ActionsSysteme(
             scannerBrut = { rappel ->
                 val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+                scanEnCours = true
                 GmsBarcodeScanning.getClient(this, options).startScan()
-                    .addOnSuccessListener { b -> rappel(b.rawValue) }
-                    .addOnFailureListener { rappel(null) }
-                    .addOnCanceledListener { rappel(null) }
+                    .addOnSuccessListener { b -> scanEnCours = false; rappel(b.rawValue) }
+                    .addOnFailureListener { scanEnCours = false; rappel(null) }
+                    .addOnCanceledListener { scanEnCours = false; rappel(null) }
             },
             ouvrirLien = { adresse ->
                 try {
@@ -45,6 +49,19 @@ class MainActivity : ComponentActivity() {
             },
         )
         setContent { ApplicationAgents(vm, actions) }
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        vm.toucher()
+    }
+
+    /** Application quittee ou ecran eteint : l'espace de l'agent se verrouille (revue R6, constat 2). */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations && !scanEnCours) {
+            vm.verrouillerAutomatiquement("Espace verrouille : application quittee ou ecran eteint")
+        }
     }
 }
 

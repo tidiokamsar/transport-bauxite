@@ -25,20 +25,22 @@ class CoffreSecrets(context: Context) : Coffre {
     private val prefs = context.applicationContext.getSharedPreferences(FICHIER, Context.MODE_PRIVATE)
 
     @Synchronized
-    override fun ecrire(nom: String, valeur: String?) {
-        if (valeur == null) {
-            prefs.edit().remove(nom).commit()
-            return
+    override fun ecrire(nom: String, valeur: String?): Boolean {
+        if (valeur == null) return prefs.edit().remove(nom).commit()
+        return try {
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, cle())
+            val chiffre = cipher.doFinal(valeur.toByteArray(Charsets.UTF_8))
+            val iv = cipher.iv
+            val tout = ByteArray(1 + iv.size + chiffre.size)
+            tout[0] = iv.size.toByte()
+            System.arraycopy(iv, 0, tout, 1, iv.size)
+            System.arraycopy(chiffre, 0, tout, 1 + iv.size, chiffre.size)
+            prefs.edit().putString(nom, Base64.encodeToString(tout, Base64.NO_WRAP)).commit()
+        } catch (e: Exception) {
+            Log.e(TAG, "Secret $nom non ecrit", e)
+            false
         }
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, cle())
-        val chiffre = cipher.doFinal(valeur.toByteArray(Charsets.UTF_8))
-        val iv = cipher.iv
-        val tout = ByteArray(1 + iv.size + chiffre.size)
-        tout[0] = iv.size.toByte()
-        System.arraycopy(iv, 0, tout, 1, iv.size)
-        System.arraycopy(chiffre, 0, tout, 1 + iv.size, chiffre.size)
-        prefs.edit().putString(nom, Base64.encodeToString(tout, Base64.NO_WRAP)).commit()
     }
 
     @Synchronized
@@ -62,9 +64,16 @@ class CoffreSecrets(context: Context) : Coffre {
         prefs.edit().clear().commit()
     }
 
+    /**
+     * Cle du coffre. Elle n'est creee que si l'alias n'existe pas : une cle presente mais
+     * momentanement illisible leve une erreur (secret illisible), elle n'est jamais remplacee,
+     * ce qui rendrait illisibles tous les secrets et les cles des agents.
+     */
     private fun cle(): SecretKey {
         val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-        (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+        if (ks.containsAlias(ALIAS)) {
+            return ks.getKey(ALIAS, null) as? SecretKey ?: throw IllegalStateException("cle du coffre illisible")
+        }
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
         gen.init(
             KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)

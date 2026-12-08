@@ -56,7 +56,7 @@ private class SaisiesMemoire : SaisieAgentDao {
     private val enFile = setOf("en_attente", "transmis")
     override suspend fun inserer(s: SaisieAgent) { check(s.clientId !in m); m[s.clientId] = s }
     override fun observerDe(auteur: String, max: Int): Flow<List<SaisieAgent>> = flowOf(m.values.filter { it.auteur == auteur })
-    override suspend fun enFile(max: Int) = m.values.filter { it.statut in enFile }.sortedWith(compareBy({ it.captureLe }, { it.clientId })).take(max)
+    override suspend fun enFile(max: Int, exclus: List<String>) = m.values.filter { it.statut in enFile && it.auteur !in exclus }.sortedWith(compareBy({ it.captureLe }, { it.clientId })).take(max)
     override suspend fun parIds(ids: List<String>) = ids.mapNotNull { m[it] }
     override fun compterEnFile(auteur: String): Flow<Int> = flowOf(m.values.count { it.auteur == auteur && it.statut in enFile })
     override suspend fun marquerTransmis(ids: List<String>, le: Long) {
@@ -73,7 +73,12 @@ private class SaisiesMemoire : SaisieAgentDao {
 private class CoffreMemoire : Coffre {
     val m = mutableMapOf<String, String>()
     override fun lire(nom: String) = m[nom]
-    override fun ecrire(nom: String, valeur: String?) { if (valeur == null) m.remove(nom) else m[nom] = valeur }
+    var echecs = 0
+    override fun ecrire(nom: String, valeur: String?): Boolean {
+        if (echecs > 0) { echecs--; return false }
+        if (valeur == null) m.remove(nom) else m[nom] = valeur
+        return true
+    }
 }
 
 private class CacheMemoire : CacheReferentiels {
@@ -101,6 +106,10 @@ private class ServeurFactice : ApiAgent {
     var accesExpireS = 4_102_444_800L
     var reponse401Restantes = 0
     var horsLigne = false
+    /** Route d'authentification mal configuree : 404 sans code d'authentification. */
+    var renouvellement404 = false
+    /** Toujours 401 sur la porte, meme apres renouvellement (passerelle mal reglee). */
+    var porte401 = false
 
     private fun session(sujet: String): SessionServeur {
         generation++
@@ -118,6 +127,7 @@ private class ServeurFactice : ApiAgent {
 
     override suspend fun renouveler(renouvellement: String): ResultatApi<SessionServeur> {
         if (horsLigne) return ResultatApi.Echec(null, "reseau", "hors ligne")
+        if (renouvellement404) return ResultatApi.Echec(404, null, "Not Found")
         val sujet = renouvellementValide.entries.firstOrNull { it.value == renouvellement }?.key
             ?: return ResultatApi.Echec(400, "refresh_token_already_used", "Invalid Refresh Token")
         if (sujet in refuserRenouvellement) return ResultatApi.Echec(400, "session_not_found", "Session not found")
@@ -134,6 +144,7 @@ private class ServeurFactice : ApiAgent {
 
     override suspend fun synchroniser(jeton: String, operations: JsonArray): ResultatApi<JsonElement> {
         if (horsLigne) return ResultatApi.Echec(null, "reseau", "hors ligne")
+        if (porte401) return ResultatApi.Echec(401, null, "Unauthorized")
         if (reponse401Restantes > 0) { reponse401Restantes--; return ResultatApi.Echec(401, "PGRST301", "JWT expired") }
         val sujet = JetonAcces.lire(jeton)!!.sujet
         return ResultatApi.Succes(buildJsonArray {
@@ -361,5 +372,65 @@ class EspaceAgentsTest {
         coffre.m["agent:${Jetons.A}:cle:$kid1"] = cachees["agent:${Jetons.A}:cle:$kid1"]!!
         EspaceAgents(agents, saisies, CoffreAgents(coffre), serveur, CacheMemoire(), horloge = { maintenant }).envoyer()
         assertEquals(listOf(Jetons.A to nouvelle, Jetons.A to ancienne), serveur.recus)
+    }
+
+    @Test
+    fun `ordre de capture entre agents - la sortie de B part avant le retour de A`() = runBlocking {
+        connecterDeux()
+        // B (identifiant trie apres A) pointe la sortie, puis A pointe le retour du meme camion.
+        val sortie = buildJsonObject { put("p_vehicle", "v1"); put("p_type", "sortie") }
+        val retour = buildJsonObject { put("p_vehicle", "v1"); put("p_type", "retour") }
+        val b = espace.enregistrer(Jetons.B, Geste.BASE_VIE, "sortie", sortie, 1)!!
+        val a = espace.enregistrer(Jetons.A, Geste.BASE_VIE, "retour", retour, 2)!!
+        espace.envoyer()
+        assertEquals(listOf(Jetons.B to b, Jetons.A to a), serveur.recus)
+    }
+
+    @Test
+    fun `retour de A retenu tant que la sortie de B attend sa reconnexion`() = runBlocking {
+        connecterDeux()
+        val sortie = buildJsonObject { put("p_vehicle", "v1"); put("p_type", "sortie") }
+        val retour = buildJsonObject { put("p_vehicle", "v1"); put("p_type", "retour") }
+        val b = espace.enregistrer(Jetons.B, Geste.BASE_VIE, "sortie", sortie, 1)!!
+        val a = espace.enregistrer(Jetons.A, Geste.BASE_VIE, "retour", retour, 2)!!
+        val autre = espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "probleme", args, 3)!!
+        coffre.ecrire("agent:${Jetons.B}:acces", Jetons.de(Jetons.B, 1))
+        serveur.refuserRenouvellement += Jetons.B
+        espace.envoyer()
+        assertEquals(listOf(Jetons.A to autre), serveur.recus)
+        assertEquals(StatutHistorique.EN_ATTENTE.code, saisies.m[a]!!.statut)
+        serveur.refuserRenouvellement.clear()
+        assertTrue(espace.connecter("b@kogon.test", serveur.motDePasse, null, null) is ResultatAgent.Ok)
+        espace.envoyer()
+        assertEquals(listOf(Jetons.A to autre, Jetons.B to b, Jetons.A to a), serveur.recus)
+    }
+
+    @Test
+    fun `erreur hors authentification - session gardee, envoi reporte`() = runBlocking {
+        connecterDeux()
+        espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A1", args, 1)
+        coffre.ecrire("agent:${Jetons.A}:acces", Jetons.de(Jetons.A, 1))
+        serveur.renouvellement404 = true
+        val bilan = espace.envoyer()
+        assertTrue(bilan.aReessayer)
+        assertTrue(bilan.reconnexions.isEmpty())
+        assertNotNull(coffre.m["agent:${Jetons.A}:renouvellement"])
+        assertFalse(agents.m[Jetons.A]!!.reconnexionRequise)
+        // Porte toujours en 401 (passerelle) : ni session effacee ni reconnexion exigee.
+        serveur.renouvellement404 = false
+        serveur.porte401 = true
+        val b2 = espace.envoyer()
+        assertTrue(b2.aReessayer)
+        assertFalse(agents.m[Jetons.A]!!.reconnexionRequise)
+        assertNotNull(coffre.m["agent:${Jetons.A}:renouvellement"])
+        assertEquals(StatutHistorique.EN_ATTENTE.code, saisies.m["c1"]!!.statut)
+    }
+
+    @Test
+    fun `coffre indisponible a la connexion - erreur dite, rien d'enregistre`() = runBlocking {
+        coffre.echecs = 2
+        val r = espace.connecter("a@kogon.test", serveur.motDePasse, "284917", "284917")
+        assertTrue(r is ResultatAgent.Erreur)
+        assertNull(agents.m[Jetons.A])
     }
 }

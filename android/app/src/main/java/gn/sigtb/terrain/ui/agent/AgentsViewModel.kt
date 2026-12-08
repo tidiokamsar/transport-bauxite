@@ -19,7 +19,9 @@ import gn.sigtb.terrain.donnees.SaisieAgent
 import gn.sigtb.terrain.reseau.CodeArret
 import gn.sigtb.terrain.reseau.EnginAgent
 import gn.sigtb.terrain.sync.Planificateur
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -117,14 +119,50 @@ class AgentsViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val CLE_ILLISIBLE = "Saisie non enregistree : espace chiffre de l'agent illisible, se reconnecter en ligne"
+        /** Verrouillage de l'espace apres cette duree sans action (revue R6, constat 2). */
+        const val INACTIVITE_MS = 5 * 60_000L
+    }
+
+    @Volatile private var derniereAction = System.currentTimeMillis()
+
+    init {
+        viewModelScope.launch {
+            while (true) {
+                delay(30_000L)
+                if (actifId.value != null && System.currentTimeMillis() - derniereAction > INACTIVITE_MS) {
+                    verrouillerAutomatiquement("Espace verrouille apres ${INACTIVITE_MS / 60_000} minutes sans action")
+                }
+            }
+        }
+    }
+
+    /** Toute action de l'agent sur l'ecran repousse le verrouillage automatique. */
+    fun toucher() {
+        derniereAction = System.currentTimeMillis()
+    }
+
+    /**
+     * Verrouillage sans geste de l'agent : application quittee, ecran eteint ou inactivite.
+     * Une saisie d'un autre agent ne peut donc pas partir sous le compte reste ouvert.
+     */
+    fun verrouillerAutomatiquement(motif: String) {
+        if (actifId.value == null) return
+        verrouiller()
+        _message.value = motif
     }
 
     private fun lancer(action: suspend () -> String?) {
         if (_occupe.value) return
         _occupe.value = true
+        toucher()
         viewModelScope.launch {
             try {
                 action()?.let { _message.value = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Jamais d'arret de l'application : l'erreur est dite, les saisies restent en file.
+                _message.value = "Erreur inattendue : ${e.message ?: e.javaClass.simpleName}"
             } finally {
                 _occupe.value = false
             }
@@ -132,6 +170,7 @@ class AgentsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun ouvrir(a: AgentLocal) {
+        toucher()
         actifId.value = a.id
         _engins.value = espace.enginsConnus(a.id)
         _codesArret.value = espace.codesArretConnus(a.id)

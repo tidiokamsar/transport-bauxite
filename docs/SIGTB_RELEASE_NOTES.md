@@ -1,6 +1,18 @@
 # SIGTB : notes de version
 
-## Version non deployee : lot R5, positions GPS par passerelle (2026-12-08)
+## Version non deployee : lot R6, application Android des agents (2026-12-08)
+
+Ce qui change a la mise en ligne (apres R5 ; mise en ligne par le proprietaire, APK 0.7.0 publie sur le canal de mise a jour par lui seul) :
+- **Fin de la tablette camion** : les fonctions a jeton de tablette du parcours chauffeur refusent tout nouvel appel (code PT410, HTTP 410) tant que le reglage `tablette_mode_camion_actif` ne vaut pas « true ». Retour arriere sans migration : passer ce reglage a « true » et reinstaller l'APK 0.6.0. Tables `chauffeurs_codes`, `services_appareil`, `services_gps_journal` conservees, lisibles, plus ecrites. Onglet web « Code tablette » retire de la fiche chauffeur.
+- **Application des agents (APK 0.7.0)** : chaque agent se connecte avec son compte SIGTB (mot de passe jamais conserve) puis choisit un code de deverrouillage local ; plusieurs agents sur une meme tablette ; onglets Accueil, Scanner, Mes taches, Historique, Compte ; Fin de poste. Gestes de cette version : declarer un probleme, debut ou fin d'arret (motifs du catalogue `codes_temps`), demande a l'atelier, sortie ou retour base vie. Les gestes affiches suivent les droits lus sur le serveur.
+- **Invariant d'auteur** : une saisie part avec le jeton de son auteur seulement, un lot par auteur ; la porte `synchroniser_saisies_mobile` ignore le jeton d'appareil en mode compte.
+- **Donnees locales chiffrees par agent** : arguments, resume et motif de chaque saisie chiffres (AES-256-GCM, cle propre a l'agent gardee par l'Android Keystore) ; une saisie indechiffrable est gardee et jamais envoyee.
+- **Permissions retirees de l'APK** : localisation (premier plan et arriere-plan), notifications, exemption batterie, service de collecte et recepteur de demarrage de l'application. Plus aucune collecte de position par la tablette (D-265). Restent, ajoutees par WorkManager pour l'envoi de la file : `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` (jamais demande par l'application).
+- **Verrouillage automatique** de l'espace d'un agent : application quittee, ecran eteint, ou 5 minutes sans action.
+- **Ordre de mise en ligne** : vider d'abord les files des tablettes 0.6.0 (envoi en ligne), ou garder `tablette_mode_camion_actif` a « true » le temps de les vider ; ensuite seulement appliquer la migration et publier l'APK 0.7.0. `definir_code_chauffeur` et `reinitialiser_code_chauffeur` refusent aussi (PT410).
+- **Serveur** : `mes_modules_ecriture()` et `mes_modules_lecture()` (droits du compte connecte) ; liste blanche du mode compte etendue a `pointer_base_vie`, `enregistrer_prise_poste_hse`, `enregistrer_controle_depart`.
+- Migration : 20270122090000 (additive). Hors de cette version : releve compteur, controle avant depart et prise de poste HSE dans l'application (referentiels a lire, voir `docs/recentrage/R6_CONCEPTION.md`, section 8).
+
 
 Ce qui change a la mise en ligne (apres R3 et R4 ; mise en ligne par le proprietaire) :
 - **Passerelle Traccar** : la fonction `iot-ingestion` accepte le transfert JSON d'un serveur Traccar (`/functions/v1/iot-ingestion/traccar`). La route reste fermee (503) tant que la cle `SIGTB_PASSERELLE_TRACCAR_CLE` n'est pas reglee dans l'environnement du serveur. Mise en service : `docs/SIGTB_GPS_PASSERELLE_TRACCAR.md`.

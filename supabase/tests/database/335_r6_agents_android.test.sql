@@ -37,7 +37,7 @@ LANGUAGE sql AS $$
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.op(text, text) TO authenticated;
 
-SELECT plan(26);
+SELECT plan(29);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-d283-000000000001', 'agent.a.d283@exemple.invalid'),
@@ -112,7 +112,7 @@ SELECT is((public.synchroniser_saisies_mobile(jsonb_build_array(jsonb_build_obje
               'p_survenu_le', now() - interval '1 minute')))) -> 0 ->> 'accuse'),
   'refuse', 'base vie par la porte des comptes : executee, refus metier renvoye a l''agent (aucun poste ouvert)');
 RESET ROLE;
-SELECT ok((SELECT statut = 'refuse' AND motif IS NOT NULL AND motif NOT LIKE 'Operation hors liste blanche%'
+SELECT ok((SELECT statut = 'refuse' AND motif LIKE 'Sortie refusee : aucun poste ouvert%'
              FROM public.sync_mobile_operations WHERE client_id = 'd283-bv-1'),
   'base vie : refus motive par la regle metier, pas par la liste blanche');
 
@@ -123,6 +123,15 @@ SELECT throws_ok($$SELECT public.appareil_synchroniser('[]'::jsonb)$$, 'PT410', 
   'tablette camion : porte de synchronisation refusee (HTTP 410)');
 SELECT throws_ok($$SELECT public.appareil_etat_service()$$, 'PT410', NULL,
   'parcours chauffeur : etat du service refuse');
+SELECT throws_ok($$SELECT public.appareil_envoyer_positions('[]'::jsonb)$$, 'PT410', NULL,
+  'tablette camion : envoi de positions refuse (plus de collecte par la tablette, D-265)');
+RESET ROLE;
+SELECT pg_temp.agent('00000000-0000-4000-d283-000000000001', NULL);
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$SELECT public.definir_code_chauffeur(gen_random_uuid(), '284917')$$, 'PT410', NULL,
+  'code personnel d''un chauffeur : definition refusee (parcours chauffeur retire)');
+SELECT throws_ok($$SELECT public.reinitialiser_code_chauffeur(gen_random_uuid(), 'essai de retrait')$$, 'PT410', NULL,
+  'code personnel d''un chauffeur : reinitialisation refusee (parcours chauffeur retire)');
 RESET ROLE;
 SELECT ok((SELECT obj_description('public.services_appareil'::regclass, 'pg_class') LIKE 'DEPRECIEE%')
           AND (SELECT obj_description('public.appareil_ouvrir_service'::regproc, 'pg_proc') LIKE 'DEPRECIEE%')

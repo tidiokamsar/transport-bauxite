@@ -70,9 +70,10 @@ object AccusesAgent {
     fun interpreter(o: JsonObject): AccuseAgent {
         val accuse = o.texte("accuse")
         val effectif = if (accuse == "deja_recu") o.texte("statut_origine") else (accuse ?: o.texte("statut"))
-        val code = o.texte("code")
-        val motif = o.texte("motif")
         val resultat = o["resultat"] as? JsonObject
+        // Un accuse deja_recu ne porte pas le code du refus d'origine : il est dans resultat.
+        val code = o.texte("code") ?: resultat?.texte("code")
+        val motif = o.texte("motif") ?: resultat?.texte("message")
         val objet = resultat?.texte("id") ?: resultat?.texte("valeur")
         val issue = when {
             effectif == "accepte" || effectif == "ok" -> IssueEnvoi.RECU

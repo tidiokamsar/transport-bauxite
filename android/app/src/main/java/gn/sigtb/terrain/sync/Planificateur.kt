@@ -31,7 +31,8 @@ object Planificateur {
             .setConstraints(reseau)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(ENVOI, ExistingWorkPolicy.KEEP, req)
+        // APPEND_OR_REPLACE : une saisie creee pendant un envoi declenche un nouvel envoi apres lui (revue R6, constat 5).
+        WorkManager.getInstance(context).enqueueUniqueWork(ENVOI, ExistingWorkPolicy.APPEND_OR_REPLACE, req)
     }
 
     /**

@@ -34,14 +34,22 @@ enum class Geste(
     DEMANDE_ATELIER("atelier", "Demande a l'atelier", "creer_demande_atelier", emptySet(), setOf("vehicles", "maintenance"), disponible = true),
     ;
 
-    /** Droits lus sur le serveur (null : jamais lus, aucun geste n'est propose). */
+    /**
+     * Droits lus sur le serveur (null : jamais lus, aucun geste n'est propose). Chaque geste de
+     * cette version porte sur un camion choisi dans la liste des engins, lisible seulement avec
+     * la lecture de `vehicles` (RLS) : sans elle, le geste serait sans effet, il n'est pas propose.
+     */
     fun permis(modulesEcriture: Set<String>?, modulesLecture: Set<String>?): Boolean {
         if (!disponible || modulesEcriture == null) return false
+        if (MODULE_ENGINS !in modulesLecture.orEmpty()) return false
         // La lecture est jugee sur les modules lisibles lus (has_module_view) : l'ecriture ne l'implique pas toujours.
         return ecriture.any { it in modulesEcriture } || lecture.any { it in modulesLecture.orEmpty() }
     }
 
     companion object {
+        /** Module dont la lecture donne la liste des engins (politique de `vehicles`). */
+        const val MODULE_ENGINS = "vehicles"
+
         fun depuisCode(code: String?): Geste? = entries.firstOrNull { it.code == code }
         fun permis(modulesEcriture: Set<String>?, modulesLecture: Set<String>?): List<Geste> =
             entries.filter { it.permis(modulesEcriture, modulesLecture) }

@@ -94,8 +94,9 @@ interface SaisieAgentDao {
     @Query("SELECT * FROM saisies_agent WHERE auteur = :auteur ORDER BY capture_le DESC LIMIT :max")
     fun observerDe(auteur: String, max: Int = 200): Flow<List<SaisieAgent>>
 
-    @Query("SELECT * FROM saisies_agent WHERE statut IN ('en_attente', 'transmis') ORDER BY capture_le, client_id LIMIT :max")
-    suspend fun enFile(max: Int = 500): List<SaisieAgent>
+    /** File d'envoi ; `exclus` : auteurs bloques (reconnexion), pour ne pas affamer les autres. */
+    @Query("SELECT * FROM saisies_agent WHERE statut IN ('en_attente', 'transmis') AND auteur NOT IN (:exclus) ORDER BY capture_le, client_id LIMIT :max")
+    suspend fun enFile(max: Int = 500, exclus: List<String> = listOf("")): List<SaisieAgent>
 
     @Query("SELECT * FROM saisies_agent WHERE client_id IN (:ids)")
     suspend fun parIds(ids: List<String>): List<SaisieAgent>

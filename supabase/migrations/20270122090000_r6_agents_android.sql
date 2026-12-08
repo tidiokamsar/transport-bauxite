@@ -200,3 +200,67 @@ GRANT EXECUTE ON FUNCTION public.mes_modules_lecture() TO authenticated, service
 
 COMMENT ON FUNCTION public.mes_modules_lecture() IS
   'R6 (D-283) : modules ou le compte connecte a le droit de lecture (has_module_view) ; affichage des gestes de l''application Android, jamais un controle.';
+
+-- 5. Codes personnels des chauffeurs (revue independante R6, constat 9) ------------------
+-- `definir_code_chauffeur` et `reinitialiser_code_chauffeur` ne passent pas par la porte
+-- gps_appareil_requete : sans garde, elles ecriraient encore `chauffeurs_codes`, contrairement
+-- au retrait du parcours chauffeur (D-264). Meme garde PT410 que la porte ; corps inchanges
+-- (20261203090000) ; retour arriere par le meme reglage.
+CREATE OR REPLACE FUNCTION public.definir_code_chauffeur(p_driver uuid, p_code text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE v_existait boolean;
+BEGIN
+  IF NOT public.tablette_mode_camion_actif() THEN
+    RAISE EXCEPTION 'parcours_retire : codes personnels des chauffeurs retires avec la tablette camion (D-264)'
+      USING ERRCODE = 'PT410';
+  END IF;
+  PERFORM public.gps_chauffeur_a_gerer(p_driver);
+  IF p_code IS NULL OR p_code !~ '^[0-9]{6}$' THEN
+    RAISE EXCEPTION 'Code personnel : 6 chiffres exactement' USING ERRCODE = '22023';
+  END IF;
+  IF p_code ~ '^(.)\1{5}$' OR position(p_code IN '0123456789') > 0 OR position(p_code IN '9876543210') > 0 THEN
+    RAISE EXCEPTION 'Code trop simple (chiffres identiques ou suite)' USING ERRCODE = '22023';
+  END IF;
+  v_existait := EXISTS (SELECT 1 FROM public.chauffeurs_codes WHERE driver_id = p_driver AND code_hash IS NOT NULL);
+  INSERT INTO public.chauffeurs_codes (driver_id, code_hash, defini_le, defini_par, essais_echoues, bloque_jusqu_a)
+  VALUES (p_driver, extensions.crypt(p_code, extensions.gen_salt('bf', 8)), now(), auth.uid(), 0, NULL)
+  ON CONFLICT (driver_id) DO UPDATE SET code_hash = EXCLUDED.code_hash, defini_le = now(), defini_par = auth.uid(),
+    essais_echoues = 0, bloque_jusqu_a = NULL;
+  PERFORM public.gps_journaliser('code_defini', p_driver, NULL, NULL, CASE WHEN v_existait THEN 'remplacement' END);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.reinitialiser_code_chauffeur(p_driver uuid, p_motif text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE v_motif text;
+BEGIN
+  IF NOT public.tablette_mode_camion_actif() THEN
+    RAISE EXCEPTION 'parcours_retire : codes personnels des chauffeurs retires avec la tablette camion (D-264)'
+      USING ERRCODE = 'PT410';
+  END IF;
+  v_motif := public.appareil_exiger_motif(p_motif);
+  PERFORM public.gps_chauffeur_a_gerer(p_driver);
+  UPDATE public.chauffeurs_codes SET code_hash = NULL, essais_echoues = 0, bloque_jusqu_a = NULL, defini_le = now(), defini_par = auth.uid()
+   WHERE driver_id = p_driver;
+  IF NOT FOUND THEN
+    INSERT INTO public.chauffeurs_codes (driver_id, code_hash, defini_par) VALUES (p_driver, NULL, auth.uid());
+  END IF;
+  PERFORM public.gps_journaliser('code_reinitialise', p_driver, NULL, NULL, v_motif);
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.definir_code_chauffeur(uuid, text) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.reinitialiser_code_chauffeur(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.definir_code_chauffeur(uuid, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.reinitialiser_code_chauffeur(uuid, text) TO authenticated, service_role;
+COMMENT ON FUNCTION public.definir_code_chauffeur(uuid, text) IS
+  'DEPRECIEE (D-264, R6 D-283) : refuse (PT410) tant que tablette_mode_camion_actif est faux ; table chauffeurs_codes conservee.';
+COMMENT ON FUNCTION public.reinitialiser_code_chauffeur(uuid, text) IS
+  'DEPRECIEE (D-264, R6 D-283) : refuse (PT410) tant que tablette_mode_camion_actif est faux ; table chauffeurs_codes conservee.';

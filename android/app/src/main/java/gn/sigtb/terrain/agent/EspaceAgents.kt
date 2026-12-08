@@ -20,8 +20,10 @@ import gn.sigtb.terrain.reseau.CodesAgent
 import gn.sigtb.terrain.reseau.EnginAgent
 import gn.sigtb.terrain.reseau.ResultatApi
 import gn.sigtb.terrain.securite.CoffreAgents
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -133,15 +135,20 @@ class EspaceAgents(
             is ResultatApi.Echec -> return ResultatAgent.Erreur("Profil illisible : ${r.message}")
         }
         if (!profil.actif) return ResultatAgent.Erreur("Compte inactif : contacter l'administrateur")
-        verrou(sujet).withLock {
-            coffre.enregistrerSession(sujet, session.acces, session.renouvellement)
-            // Cle des saisies creee ici seulement ; illisible, elle est remplacee par une nouvelle
-            // cle sous un autre nom (les saisies de l'ancienne restent, intactes).
-            if (coffre.cleActive(sujet) == null) coffre.activerNouvelleCle(sujet, ChiffreSaisies.nouvelleCle(alea))
+        val coffreOk = verrou(sujet).withLock {
+            coffre.enregistrerSession(sujet, session.acces, session.renouvellement) &&
+                // Cle des saisies creee ici seulement ; illisible, elle est remplacee par une nouvelle
+                // cle sous un autre nom (les saisies de l'ancienne restent, intactes).
+                (coffre.cleActive(sujet) != null || coffre.activerNouvelleCle(sujet, ChiffreSaisies.nouvelleCle(alea)))
         }
+        if (!coffreOk) return ResultatAgent.Erreur("Coffre securise de la tablette indisponible : reessayer, sinon contacter l'administrateur")
         if (!code.isNullOrBlank()) {
             val sel = ByteArray(16).also(alea::nextBytes)
-            coffre.enregistrerEmpreinte(sujet, CodeDeverrouillage.encoder(CodeDeverrouillage.empreinte(code, sel, iterations)))
+            // PBKDF2 hors du fil principal (revue R6, constat 7).
+            val empreinte = withContext(Dispatchers.Default) { CodeDeverrouillage.encoder(CodeDeverrouillage.empreinte(code, sel, iterations)) }
+            if (!coffre.enregistrerEmpreinte(sujet, empreinte)) {
+                return ResultatAgent.Erreur("Code de deverrouillage non enregistre (coffre indisponible) : reessayer")
+            }
         }
         val maintenant = horloge()
         agents.enregistrer(
@@ -161,7 +168,7 @@ class EspaceAgents(
         val a = agents.parId(agentId) ?: return ResultatAgent.Erreur("Agent inconnu sur cette tablette")
         if (a.reconnexionRequise) return ResultatAgent.Erreur("Connexion en ligne requise avec le mot de passe")
         val empreinte = coffre.empreinteCode(agentId) ?: return ResultatAgent.Erreur("Code non defini : se connecter en ligne")
-        if (CodeDeverrouillage.verifier(code, empreinte)) {
+        if (withContext(Dispatchers.Default) { CodeDeverrouillage.verifier(code, empreinte) }) {
             agents.majEssais(agentId, 0, false)
             return ResultatAgent.Ok(agents.parId(agentId)!!)
         }
@@ -193,13 +200,14 @@ class EspaceAgents(
                 EtatJeton.Valide(r.valeur.acces)
             }
             is ResultatApi.Echec -> {
-                val passager = r.http == null || r.http >= 500 || r.http == 408 || r.http == 429
-                if (passager) {
-                    EtatJeton.HorsLigne
-                } else {
+                // Seul un refus explicite du service d'authentification efface la session ; une
+                // route absente, une passerelle ou une reponse illisible n'est jamais une revocation.
+                if (refusParAuthentification(r)) {
                     coffre.oublierSession(agent)
                     agents.exigerReconnexion(agent)
                     EtatJeton.Refuse
+                } else {
+                    EtatJeton.HorsLigne
                 }
             }
         }
@@ -279,44 +287,96 @@ class EspaceAgents(
     private suspend fun remettre(lot: List<SaisieAgent>, texte: String) =
         lot.forEach { saisies.remettreEnAttente(listOf(it.clientId), motif(it, texte)) }
 
-    /** Envoie la file : un lot par auteur, avec le jeton de cet auteur seulement. */
+    /**
+     * Envoie la file dans l'ordre global de capture : lots successifs d'un seul auteur, chacun
+     * avec le jeton de cet auteur seulement (RegleEnvoi). Une saisie d'une chaine (base vie,
+     * arret) posterieure a une saisie non envoyee de la meme chaine attend son tour. Panne du
+     * reseau ou du serveur : le tour s'arrete, tout reste en file. Plusieurs tours si la file
+     * depasse une lecture.
+     */
     suspend fun envoyer(): BilanEnvoi = verrouEnvoi.withLock {
-        val tout = saisies.enFile()
-        if (tout.isEmpty()) return@withLock BilanEnvoi()
-        // Arguments dechiffres par la cle de l'auteur de la ligne ; une ligne indechiffrable
-        // (cle illisible, auteur modifie) reste en file, intacte, et n'est jamais envoyee.
-        val clairs = tout.associate { it.clientId to clair(it, "args", it.args) }
-        val file = tout.filter { clairs[it.clientId] != null }
-        val illisibles = tout.size - file.size
-        if (file.isEmpty()) return@withLock BilanEnvoi(illisibles = illisibles, message = "Saisies illisibles gardees sur la tablette : reconnexion en ligne requise")
-        val etats = file.map { it.auteur }.distinct().associateWith { jeton(it) }
-        val jetons = etats.mapValues { (it.value as? EtatJeton.Valide)?.jeton }
-        var bilan = BilanEnvoi(illisibles = illisibles)
-        for (d in RegleEnvoi.planifier(file.map { SaisieEnFile(it.clientId, it.auteur, it.captureLe) }, jetons)) {
-            bilan = when (d) {
-                is DecisionEnvoi.ReconnexionRequise -> if (etats[d.auteur] == EtatJeton.HorsLigne) {
-                    bilan.copy(aReessayer = true, message = "Serveur injoignable : les saisies restent sur la tablette")
-                } else {
-                    bilan.copy(reconnexions = bilan.reconnexions + d.auteur)
-                }
-                is DecisionEnvoi.Envoyer -> envoyerLot(d, file.filter { it.clientId in d.clientIds }, clairs, bilan)
-            }
+        var bilan = BilanEnvoi()
+        var exclus = emptySet<String>()
+        repeat(TOURS_MAX) {
+            val envoisAvant = bilan.envoyees
+            val tour = envoyerUnTour(bilan, exclus)
+            bilan = tour.bilan
+            val suivants = exclus + tour.auteursBloques
+            val progres = bilan.envoyees > envoisAvant || suivants != exclus
+            if (tour.lus < LECTURE_FILE || bilan.aReessayer || !progres) return@withLock bilan
+            exclus = suivants
         }
         bilan
     }
 
-    private suspend fun envoyerLot(d: DecisionEnvoi.Envoyer, lot: List<SaisieAgent>, clairs: Map<String, String?>, avant: BilanEnvoi): BilanEnvoi {
+    private class Tour(val bilan: BilanEnvoi, val lus: Int, val auteursBloques: Set<String>)
+
+    private suspend fun envoyerUnTour(avant: BilanEnvoi, exclus: Set<String>): Tour {
+        val tout = saisies.enFile(LECTURE_FILE, exclus.toList().ifEmpty { listOf("") })
+        if (tout.isEmpty()) return Tour(avant, 0, emptySet())
+        // Arguments dechiffres par la cle de l'auteur de la ligne ; une ligne indechiffrable
+        // (cle illisible, auteur modifie) reste en file, intacte, et n'est jamais envoyee.
+        val clairs = tout.associate { it.clientId to clair(it, "args", it.args) }
+        val file = tout.filter { clairs[it.clientId] != null }
+        val illisibles = tout.filter { clairs[it.clientId] == null }
+        var bilan = avant.copy(illisibles = avant.illisibles + illisibles.size)
+        val bloques = illisibles.map { it.auteur }.toMutableSet()
+        if (bilan.illisibles > 0) bilan = bilan.copy(message = "Saisies illisibles gardees sur la tablette : reconnexion en ligne requise")
+        if (file.isEmpty()) return Tour(bilan, tout.size, bloques)
+        val chaines = file.associate { it.clientId to chaine(it, clairs[it.clientId]!!) }
+        val etats = file.map { it.auteur }.distinct().associateWith { jeton(it) }
+        val jetons = etats.mapValues { (it.value as? EtatJeton.Valide)?.jeton }
+        val plan = RegleEnvoi.planifier(file.map { SaisieEnFile(it.clientId, it.auteur, it.captureLe, chaines[it.clientId]) }, jetons)
+        // Chaines dont une saisie n'est pas partie pendant ce tour : la suite attend.
+        val bloquees = mutableSetOf<String>()
+        for (d in plan) {
+            when (d) {
+                is DecisionEnvoi.ReconnexionRequise -> bilan = if (etats[d.auteur] == EtatJeton.HorsLigne) {
+                    bilan.copy(aReessayer = true, message = "Serveur injoignable : les saisies restent sur la tablette")
+                } else {
+                    bloques += d.auteur
+                    bilan.copy(reconnexions = bilan.reconnexions + d.auteur)
+                }
+                is DecisionEnvoi.Retenues -> Unit
+                is DecisionEnvoi.Envoyer -> {
+                    val lot = file.filter { it.clientId in d.clientIds && chaines[it.clientId] !in bloquees }
+                    if (lot.isEmpty()) continue
+                    val r = envoyerLot(d, lot, clairs, bilan)
+                    bilan = r.bilan
+                    r.nonParties.forEach { id -> chaines[id]?.let { bloquees += it } }
+                    if (r.arreter) return Tour(bilan, tout.size, bloques)
+                }
+            }
+        }
+        return Tour(bilan, tout.size, bloques)
+    }
+
+    /** Cle de chaine d'une saisie dependante : base vie et arret, par engin. */
+    private fun chaine(s: SaisieAgent, args: String): String? {
+        if (s.geste != Geste.BASE_VIE.code && s.geste != Geste.ARRET.code) return null
+        val o = try { json.parseToJsonElement(args) as? JsonObject } catch (e: Exception) { null } ?: return null
+        val engin = (o["p_vehicle"] ?: o["p_vehicle_id"])?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } ?: return null
+        return "${s.geste}:$engin"
+    }
+
+    private class IssueLot(val bilan: BilanEnvoi, val nonParties: List<String>, val arreter: Boolean)
+
+    private suspend fun envoyerLot(d: DecisionEnvoi.Envoyer, lot: List<SaisieAgent>, clairs: Map<String, String?>, avant: BilanEnvoi): IssueLot {
         val ids = lot.map { it.clientId }
         val operations = JsonArray(lot.map { operation(it, clairs[it.clientId]!!) })
         saisies.marquerTransmis(ids, horloge())
         var r = api.synchroniser(d.jeton, operations)
         if (r is ResultatApi.Echec && r.http == 401) {
-            val nouveau = jeton(d.auteur, refuse = d.jeton)
-            r = if (nouveau is EtatJeton.Valide && JetonAcces.estDe(nouveau.jeton, d.auteur)) {
-                api.synchroniser(nouveau.jeton, operations)
-            } else {
-                remettre(lot, "Session expiree : reconnexion requise")
-                return avant.copy(reconnexions = avant.reconnexions + d.auteur)
+            when (val nouveau = jeton(d.auteur, refuse = d.jeton)) {
+                is EtatJeton.Valide -> if (JetonAcces.estDe(nouveau.jeton, d.auteur)) r = api.synchroniser(nouveau.jeton, operations)
+                EtatJeton.HorsLigne -> {
+                    remettre(lot, "Serveur injoignable pendant le renouvellement de la session : saisie renvoyee")
+                    return IssueLot(avant.copy(aReessayer = true, message = "Serveur injoignable : les saisies restent sur la tablette"), ids, true)
+                }
+                EtatJeton.Refuse -> {
+                    remettre(lot, "Session refusee : reconnexion en ligne requise")
+                    return IssueLot(avant.copy(reconnexions = avant.reconnexions + d.auteur), ids, false)
+                }
             }
         }
         return when (r) {
@@ -324,34 +384,39 @@ class EspaceAgents(
                 val accuses = AccusesAgent.lire(r.valeur)?.associateBy { it.clientId }
                 if (accuses == null) {
                     remettre(lot, "Reponse du serveur illisible : saisie renvoyee")
-                    return avant.copy(aReessayer = true, message = "Reponse du serveur illisible")
+                    return IssueLot(avant.copy(aReessayer = true, message = "Reponse du serveur illisible"), ids, true)
                 }
                 var recues = 0
                 var refusees = 0
-                var renvoyer = false
+                val nonParties = mutableListOf<String>()
                 val le = horloge()
                 for (s in lot) {
                     val a = accuses[s.clientId]
                     if (a == null || a.issue == IssueEnvoi.A_RENVOYER) {
                         saisies.remettreEnAttente(listOf(s.clientId), motif(s, a?.motif ?: "Aucun accuse recu : saisie renvoyee"))
-                        renvoyer = true
+                        nonParties += s.clientId
                         continue
                     }
                     saisies.appliquerAccuse(s.clientId, a.issue.statut!!.code, a.code, motif(s, a.motif), a.objetId, le)
                     if (a.issue == IssueEnvoi.RECU) recues++ else refusees++
                 }
-                avant.copy(
-                    envoyees = avant.envoyees + lot.size, recues = avant.recues + recues, refusees = avant.refusees + refusees,
-                    aReessayer = avant.aReessayer || renvoyer,
+                IssueLot(
+                    avant.copy(
+                        envoyees = avant.envoyees + lot.size, recues = avant.recues + recues, refusees = avant.refusees + refusees,
+                        aReessayer = avant.aReessayer || nonParties.isNotEmpty(),
+                    ),
+                    nonParties, false,
                 )
             }
             is ResultatApi.Echec -> {
                 remettre(lot, "Envoi interrompu (${r.http ?: "reseau"}) : ${r.message}")
-                if (r.http == 401 || r.message.contains("Compte actif requis")) {
+                if (r.message.contains("Compte actif requis")) {
+                    // Compte desactive : la reconnexion dira « compte inactif » ; la session n'est pas effacee.
                     agents.exigerReconnexion(d.auteur)
-                    avant.copy(reconnexions = avant.reconnexions + d.auteur, message = r.message)
+                    IssueLot(avant.copy(reconnexions = avant.reconnexions + d.auteur, message = r.message), ids, false)
                 } else {
-                    avant.copy(aReessayer = true, message = r.message)
+                    // Reseau, passerelle ou serveur (401 apres renouvellement compris) : jamais une revocation.
+                    IssueLot(avant.copy(aReessayer = true, message = r.message), ids, true)
                 }
             }
         }
@@ -362,6 +427,14 @@ class EspaceAgents(
         put("fonction", s.fonction)
         put("capture_le", Instant.ofEpochMilli(s.captureLe).toString())
         put("args", json.parseToJsonElement(args))
+    }
+
+    private fun refusParAuthentification(r: ResultatApi.Echec): Boolean =
+        r.http in setOf(400, 401, 403) && r.code in CodesAgent.AUTH_REFUSEE
+
+    companion object {
+        const val LECTURE_FILE = 500
+        const val TOURS_MAX = 10
     }
 
     fun enginsConnus(agent: String): Pair<List<EnginAgent>, Long>? = engins.lire(agent)

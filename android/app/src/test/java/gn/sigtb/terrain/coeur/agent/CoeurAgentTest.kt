@@ -127,17 +127,35 @@ class RegleEnvoiTest {
     private val s = { id: String, auteur: String, t: Long -> SaisieEnFile(id, auteur, t) }
 
     @Test
-    fun `un lot par auteur, chacun avec son propre jeton, jamais melanges`() {
-        val attente = listOf(s("a1", Jetons.A, 1), s("b1", Jetons.B, 2), s("a2", Jetons.A, 3), s("b2", Jetons.B, 4))
+    fun `lots successifs dans l'ordre global de capture, un seul auteur et son jeton par lot`() {
+        val attente = listOf(s("b2", Jetons.B, 4), s("a1", Jetons.A, 1), s("a2", Jetons.A, 2), s("b1", Jetons.B, 3), s("a3", Jetons.A, 5))
         val ja = Jetons.de(Jetons.A)
         val jb = Jetons.de(Jetons.B)
         val d = RegleEnvoi.planifier(attente, mapOf(Jetons.A to ja, Jetons.B to jb))
-        assertEquals(2, d.size)
-        val envois = d.filterIsInstance<DecisionEnvoi.Envoyer>()
-        assertEquals(listOf("a1", "a2"), envois.single { it.auteur == Jetons.A }.clientIds)
-        assertEquals(ja, envois.single { it.auteur == Jetons.A }.jeton)
-        assertEquals(listOf("b1", "b2"), envois.single { it.auteur == Jetons.B }.clientIds)
-        assertEquals(jb, envois.single { it.auteur == Jetons.B }.jeton)
+        assertEquals(
+            listOf(
+                DecisionEnvoi.Envoyer(Jetons.A, ja, listOf("a1", "a2")),
+                DecisionEnvoi.Envoyer(Jetons.B, jb, listOf("b1", "b2")),
+                DecisionEnvoi.Envoyer(Jetons.A, ja, listOf("a3")),
+            ),
+            d,
+        )
+    }
+
+    @Test
+    fun `chaine d'un engin - la suite attend une saisie anterieure non envoyee, le reste part`() {
+        // A (sans jeton) pointe la sortie du camion X, puis B pointe le retour du meme camion.
+        val attente = listOf(
+            SaisieEnFile("a-sortie", Jetons.A, 1, "base_vie:X"),
+            SaisieEnFile("b-retour", Jetons.B, 2, "base_vie:X"),
+            SaisieEnFile("b-arret", Jetons.B, 3, "arret:X"),
+            SaisieEnFile("b-probleme", Jetons.B, 4, null),
+        )
+        val jb = Jetons.de(Jetons.B)
+        val d = RegleEnvoi.planifier(attente, mapOf(Jetons.A to null, Jetons.B to jb))
+        assertEquals(DecisionEnvoi.Envoyer(Jetons.B, jb, listOf("b-arret", "b-probleme")), d.filterIsInstance<DecisionEnvoi.Envoyer>().single())
+        assertEquals(DecisionEnvoi.ReconnexionRequise(Jetons.A, 1), d.filterIsInstance<DecisionEnvoi.ReconnexionRequise>().single())
+        assertEquals(DecisionEnvoi.Retenues(Jetons.B, listOf("b-retour")), d.filterIsInstance<DecisionEnvoi.Retenues>().single())
     }
 
     @Test
@@ -177,11 +195,16 @@ class GestesTest {
     @Test
     fun `gestes affiches selon les droits lus, jamais sans droits lus ni sans formulaire`() {
         assertEquals(emptyList<Geste>(), Geste.permis(null, null))
-        assertEquals(listOf(Geste.BASE_VIE), Geste.permis(setOf("trips"), emptySet()))
-        assertEquals(listOf(Geste.DECLARER_PROBLEME, Geste.ARRET, Geste.BASE_VIE), Geste.permis(setOf("trips"), setOf("trips")))
-        // Probleme et arret : la lecture de l'exploitation suffit (has_module_view('trips') cote serveur).
-        assertEquals(listOf(Geste.DECLARER_PROBLEME, Geste.ARRET), Geste.permis(emptySet(), setOf("trips")))
-        assertEquals(listOf(Geste.BASE_VIE), Geste.permis(setOf("planning"), emptySet()))
+        assertEquals(listOf(Geste.BASE_VIE, Geste.DEMANDE_ATELIER), Geste.permis(setOf("trips"), setOf("vehicles")))
+        assertEquals(
+            listOf(Geste.DECLARER_PROBLEME, Geste.ARRET, Geste.BASE_VIE, Geste.DEMANDE_ATELIER),
+            Geste.permis(setOf("trips"), setOf("trips", "vehicles")),
+        )
+        // Probleme et arret : la lecture de l'exploitation suffit (has_module_view('trips') cote serveur)...
+        assertEquals(listOf(Geste.DECLARER_PROBLEME, Geste.ARRET, Geste.DEMANDE_ATELIER), Geste.permis(emptySet(), setOf("trips", "vehicles")))
+        // ... mais sans lecture des engins la liste des camions est vide : aucun geste (jamais d'action sans effet).
+        assertEquals(emptyList<Geste>(), Geste.permis(setOf("trips"), setOf("trips")))
+        assertEquals(listOf(Geste.BASE_VIE, Geste.DEMANDE_ATELIER), Geste.permis(setOf("planning"), setOf("vehicles")))
         assertEquals(listOf(Geste.DEMANDE_ATELIER), Geste.permis(emptySet(), setOf("vehicles")))
         assertEquals(emptyList<Geste>(), Geste.permis(setOf("hse"), setOf("finance")))
         assertTrue(Geste.entries.filter { it.disponible }.all { it.ecriture.isNotEmpty() || it.lecture.isNotEmpty() })
@@ -317,4 +340,16 @@ class ArretDeuxAgentsTest {
         assertEquals(IssueEnvoi.A_CORRIGER, a.issue)
         assertEquals("00000000-0000-4000-8000-00000000a004", a.clientId)
     }
+
+class AccusesDejaRecuTest {
+    /** Accuse deja_recu d'un refus : le code d'origine n'est que dans resultat (sync_traiter_lot). */
+    @Test
+    fun `deja_recu d'un refus definitif - rejete, pas a corriger`() {
+        val brut = """[{"accuse": "deja_recu", "statut": "deja_recu", "statut_origine": "refuse", "client_id": "c9", "motif": null, "reessayable": false, "resultat": {"code": "operation_interdite", "message": "Operation hors liste blanche"}}]"""
+        val a = AccusesAgent.lire(Json.parseToJsonElement(brut))!!.single()
+        assertEquals(IssueEnvoi.REJETE, a.issue)
+        assertEquals("operation_interdite", a.code)
+        assertEquals("Operation hors liste blanche", a.motif)
+    }
+}
 }

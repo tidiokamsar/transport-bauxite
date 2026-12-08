@@ -5,7 +5,8 @@ import gn.sigtb.terrain.coeur.agent.ChiffreSaisies
 /** Coffre de secrets chiffres (CoffreSecrets : cle AES-GCM du Keystore). Interface pour les tests JVM. */
 interface Coffre {
     fun lire(nom: String): String?
-    fun ecrire(nom: String, valeur: String?)
+    /** Faux si l'ecriture a echoue (Keystore indisponible) : rien n'est leve. */
+    fun ecrire(nom: String, valeur: String?): Boolean
 }
 
 /**
@@ -23,10 +24,15 @@ class CoffreAgents(private val coffre: Coffre) {
     fun renouvellement(agent: String): String? = coffre.lire(nom(agent, "renouvellement"))
     fun empreinteCode(agent: String): String? = coffre.lire(nom(agent, "code"))
 
-    /** Le jeton de renouvellement est ecrit avant le jeton d'acces : un renouvellement interrompu ne perd pas la session. */
-    fun enregistrerSession(agent: String, acces: String, renouvellement: String) {
-        coffre.ecrire(nom(agent, "renouvellement"), renouvellement)
-        coffre.ecrire(nom(agent, "acces"), acces)
+    /**
+     * Le jeton de renouvellement est ecrit avant le jeton d'acces : un renouvellement interrompu
+     * ne perd pas la session. Une ecriture echouee est retentee une fois ; faux si elle echoue
+     * encore (le jeton de renouvellement precedent, deja consomme, sera refuse : reconnexion).
+     */
+    fun enregistrerSession(agent: String, acces: String, renouvellement: String): Boolean {
+        val r = coffre.ecrire(nom(agent, "renouvellement"), renouvellement) || coffre.ecrire(nom(agent, "renouvellement"), renouvellement)
+        if (!r) return false
+        return coffre.ecrire(nom(agent, "acces"), acces) || coffre.ecrire(nom(agent, "acces"), acces)
     }
 
     fun enregistrerEmpreinte(agent: String, empreinte: String) = coffre.ecrire(nom(agent, "code"), empreinte)
@@ -38,10 +44,9 @@ class CoffreAgents(private val coffre: Coffre) {
     fun cle(agent: String, kid: String): ChiffreSaisies.Cle? = ChiffreSaisies.Cle.decoder(kid, coffre.lire(nom(agent, "cle:$kid")))
 
     /** Nouvelle cle active : ecrite sous son propre nom avant d'etre designee active. */
-    fun activerNouvelleCle(agent: String, cle: ChiffreSaisies.Cle) {
-        check(coffre.lire(nom(agent, "cle:${cle.kid}")) == null) { "identifiant de cle deja employe" }
-        coffre.ecrire(nom(agent, "cle:${cle.kid}"), cle.encoder())
-        coffre.ecrire(nom(agent, "cle_active"), cle.kid)
+    fun activerNouvelleCle(agent: String, cle: ChiffreSaisies.Cle): Boolean {
+        if (coffre.lire(nom(agent, "cle:${cle.kid}")) != null) return false
+        return coffre.ecrire(nom(agent, "cle:${cle.kid}"), cle.encoder()) && coffre.ecrire(nom(agent, "cle_active"), cle.kid)
     }
 
     /** Fin de session (refus du serveur) : jetons effaces ; empreinte, cles et saisies conservees. */

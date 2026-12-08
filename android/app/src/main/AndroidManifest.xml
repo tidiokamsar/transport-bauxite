@@ -4,8 +4,12 @@
     <!-- Reseau -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- R6 (D-264, D-265) : plus de collecte continue ni de service au premier plan ; aucune
-         permission de localisation, de demarrage ni d'exemption batterie. -->
+    <!-- R6 (D-264, D-265) : plus de collecte continue ni de service de l'application au premier
+         plan ; aucune permission de localisation ni d'exemption batterie declaree ici.
+         Le manifeste fusionne garde celles de WorkManager (envoi de la file) : WAKE_LOCK
+         (execution des taches), RECEIVE_BOOT_COMPLETED (reprogrammation apres redemarrage),
+         FOREGROUND_SERVICE (service SystemForegroundService, jamais demande par l'application).
+         Constat de la revue R6, verifie dans le manifeste fusionne le 2026-12-08. -->
     <!-- Mise a jour integree par-dessus l'application (D-221) : autorisation « sources inconnues » guidee -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
