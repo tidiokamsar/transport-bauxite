@@ -73,6 +73,11 @@ test.describe('Postes de travail', () => {
       ...jeu,
       work_shifts: [{ id: 's1', display_name: 'Jour', start_time: '06:00:00', end_time: '18:00:00', is_active: true }],
       vehicles: [{ id: 'v1', registration: 'KG-101' }],
+      // Deux voyages du camion a chauffeurs differents : le chef designe celui de la sortie.
+      trips: [
+        { id: 't1', reference: 'VYG-001', planned_date: jour, driver: { name: 'Alpha Test' } },
+        { id: 't2', reference: 'VYG-002', planned_date: jour, driver: { name: 'Bah Test' } },
+      ],
       pointages_base_vie: [],
       exceptions_poste: [{ id: 'e1', categorie: 'non_retour', description: 'Sortie de base vie sans pointage de retour', statut: 'ouverte',
         vehicle_id: 'v1', driver_id: null, attribue_a: null, poste_id: 'p1' }],
@@ -101,9 +106,11 @@ test.describe('Postes de travail', () => {
 
     // Sortie de base vie : pointee, rattachee au poste ouvert, autorisee par le serveur.
     await page.getByLabel('Camion').selectOption('v1');
+    await expect(page.getByLabel('Voyage de la sortie').locator('option')).toHaveCount(3);
+    await page.getByLabel('Voyage de la sortie').selectOption({ label: `VYG-002 · ${jour} · Bah Test` });
     await page.getByRole('button', { name: 'Sortie (scan)' }).click();
     await expect.poll(() => appels.filter((a) => a.fonction === 'pointer_base_vie').length).toBe(1);
-    expect(appels[0].corps).toMatchObject({ p_vehicle: 'v1', p_type: 'sortie', p_poste_id: 'p1' });
+    expect(appels[0].corps).toMatchObject({ p_vehicle: 'v1', p_type: 'sortie', p_poste_id: 'p1', p_voyage_id: 't2' });
 
     // Exception non resolue du site : attribuee a un compte choisi dans la liste.
     await expect(page.getByText('Camion non revenu')).toBeVisible();

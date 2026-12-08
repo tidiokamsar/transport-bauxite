@@ -64,7 +64,11 @@ export const PreparationPoste = () => {
   const [exceptions, setExceptions] = useState<Exception[] | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [saisie, setSaisie] = useState({ vehicle_id: '', type: 'sortie', survenu_le: heureLocale(), note: '' });
+  const [saisie, setSaisie] = useState({ vehicle_id: '', voyage_id: '', type: 'sortie', survenu_le: heureLocale(), note: '' });
+  // Voyages planifies ou affectes du camion, de la veille au lendemain : le
+  // serveur en deduit le chauffeur a controler ; a designer quand ils portent
+  // des chauffeurs differents (seconde contre-revue du 2026-12-08).
+  const [voyagesCamion, setVoyagesCamion] = useState<Lib[]>([]);
   const [attribution, setAttribution] = useState<{ id: string; agent: string } | null>(null);
 
   const lireDroits = useCallback(async () => {
@@ -125,6 +129,24 @@ export const PreparationPoste = () => {
   useEffect(() => { void lireDroits(); }, [lireDroits]);
   useEffect(() => { void charger(); }, [charger]);
 
+  useEffect(() => {
+    if (!saisie.vehicle_id) { setVoyagesCamion([]); return; }
+    let actif = true;
+    const decaler = (n: number) => new Date(new Date(`${jour}T00:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
+    supabase.from('trips').select('id, reference, planned_date, driver:drivers(name)')
+      .eq('vehicle_id', saisie.vehicle_id).in('etat', ['PLANNED', 'ASSIGNED'])
+      .gte('planned_date', decaler(-1)).lte('planned_date', decaler(1)).order('planned_date').limit(50)
+      .then(({ data, error }) => {
+        if (!actif) return;
+        if (error) { setVoyagesCamion([]); return; }
+        setVoyagesCamion((data ?? []).map((t) => {
+          const chauffeur = (t.driver as { name?: string } | null)?.name ?? 'sans chauffeur';
+          return { id: t.id as string, libelle: `${t.reference as string} · ${t.planned_date as string} · ${chauffeur}` };
+        }));
+      });
+    return () => { actif = false; };
+  }, [saisie.vehicle_id, jour]);
+
   const nomCamion = (id: string | null) => camions.find((c) => c.id === id)?.libelle ?? '—';
   const nomAgent = (id: string | null) => agents.find((a) => a.id === id)?.libelle ?? 'à attribuer';
 
@@ -135,12 +157,13 @@ export const PreparationPoste = () => {
       p_vehicle: saisie.vehicle_id, p_type: type,
       p_survenu_le: new Date(saisie.survenu_le).toISOString(),
       p_poste_id: exploitable(posteOuvert) ? (compteurs?.poste_id as string ?? null) : null,
+      p_voyage_id: type === 'sortie' && saisie.voyage_id ? saisie.voyage_id : null,
       p_note: saisie.note.trim() || null,
     });
     setBusy(false);
     if (error) { setErreur(error.message); return; }
     setMessage(type === 'sortie' ? 'Sortie de base vie enregistrée : autorisée par le serveur.' : 'Retour de base vie enregistré.');
-    setSaisie((s) => ({ ...s, vehicle_id: '', note: '' }));
+    setSaisie((s) => ({ ...s, vehicle_id: '', voyage_id: '', note: '' }));
     await charger();
   };
 
@@ -216,10 +239,14 @@ export const PreparationPoste = () => {
 
     <Panneau titre="Pointages de la base vie">
       <div className="flex flex-wrap items-end gap-2 pb-3">
-        <label>Camion <select value={saisie.vehicle_id} onChange={(e) => setSaisie((s) => ({ ...s, vehicle_id: e.target.value }))}
+        <label>Camion <select value={saisie.vehicle_id} onChange={(e) => setSaisie((s) => ({ ...s, vehicle_id: e.target.value, voyage_id: '' }))}
           className="ml-1 rounded border border-bordure-forte px-2 py-1">
           <option value="">—</option>
           {camions.map((c) => <option key={c.id} value={c.id}>{c.libelle}</option>)}</select></label>
+        {saisie.vehicle_id && <label>Voyage <select aria-label="Voyage de la sortie" value={saisie.voyage_id} onChange={(e) => setSaisie((s) => ({ ...s, voyage_id: e.target.value }))}
+          className="ml-1 rounded border border-bordure-forte px-2 py-1">
+          <option value="">{voyagesCamion.length ? 'Déduit par le serveur' : 'Aucun voyage planifié'}</option>
+          {voyagesCamion.map((v) => <option key={v.id} value={v.id}>{v.libelle}</option>)}</select></label>}
         <label>Heure réelle <input type="datetime-local" value={saisie.survenu_le} onChange={(e) => setSaisie((s) => ({ ...s, survenu_le: e.target.value }))}
           className="ml-1 rounded border border-bordure-forte px-2 py-1" /></label>
         <label>Note <input value={saisie.note} onChange={(e) => setSaisie((s) => ({ ...s, note: e.target.value }))}

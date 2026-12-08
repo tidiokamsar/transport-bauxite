@@ -159,7 +159,13 @@ DECLARE
   v_voyage uuid := p_voyage_id;
   v_driver uuid;
   v_candidats integer;
-  v_poste_voyage uuid;
+  v_jour_pointage date;
+  v_jour_voyage date;
+  v_quart_voyage uuid;
+  v_ref_voyage text;
+  po_voyage public.postes;
+  po_sortie public.postes;
+  g record;
   v_etat text;
   v_aptitude text;
   v_controle text;
@@ -232,28 +238,31 @@ BEGIN
     IF v_etat IN ('immobilise', 'bloque_hse', 'inconnu', 'indisponible') THEN
       RAISE EXCEPTION 'Sortie refusee : engin non operationnel (etat %)', v_etat USING ERRCODE = '22023';
     END IF;
-    -- Chauffeur affecte (contre-revue du 2026-12-07, HSEC 1 ; seconde
-    -- contre-revue du 2026-12-08 : plusieurs postes du site peuvent etre
-    -- ouverts en meme temps) :
-    --   - les voyages candidats sont les voyages planifies ou affectes de
-    --     l'engin dont le jour et le quart sont ceux d'un poste ouvert ou
-    --     demarre du site, quel que soit le poste choisi ou deduit de l'heure ;
-    --   - un voyage designe doit etre l'un d'eux, avec un chauffeur ;
+    -- Chauffeur affecte, HSEC 1 (contre-revues du 2026-12-07 et du 2026-12-08) :
+    --   - candidats : voyages planifies ou affectes de l'engin dont la date est
+    --     la veille, le jour ou le lendemain du pointage (fuseau du site),
+    --     avec ou sans quart, quel que soit l'etat de leur poste (planifie,
+    --     ouvert, demarre ou absent) : une sortie avant la prise de shift
+    --     reste controlee ;
+    --   - un voyage designe doit etre l'un d'eux et avoir un chauffeur ;
     --   - sans designation, les candidats doivent porter un seul et meme
-    --     chauffeur pour un seul jour et quart (un voyage sans chauffeur
-    --     compte comme un chauffeur distinct) ; sinon designer le voyage ;
-    --   - la sortie est rattachee au poste du voyage retenu ; l'aptitude est
-    --     jugee sur le jour et le quart de ce voyage ;
+    --     chauffeur (un voyage sans chauffeur compte comme un chauffeur
+    --     distinct), sinon designer le voyage ; l'aptitude de ce chauffeur
+    --     est jugee sur le jour et le quart de chaque voyage candidat ;
     --   - un candidat unique sans chauffeur : sortie traitee comme sans voyage
-    --     (exception attribuee au chef du poste), jamais bloquee.
+    --     (exception attribuee au chef du poste), jamais bloquee ;
+    --   - rattachement : le poste du voyage retenu s'il est ouvert ou demarre
+    --     (un poste choisi explicitement qui le contredit est refuse), sinon le
+    --     poste choisi ou deduit de l'heure, qui autorise la sortie.
+    v_jour_pointage := (p_survenu_le AT TIME ZONE 'Africa/Conakry')::date;
     IF v_voyage IS NOT NULL THEN
-      SELECT t.driver_id, x.id INTO v_driver, v_poste_voyage
+      SELECT t.driver_id, t.planned_date, t.shift_id, t.reference
+        INTO v_driver, v_jour_voyage, v_quart_voyage, v_ref_voyage
         FROM public.trips t
-        JOIN public.postes x ON x.site_id = v_site AND x.statut IN ('ouvert', 'en_cours')
-                            AND x.date_poste = t.planned_date AND x.shift_id IS NOT DISTINCT FROM t.shift_id
-       WHERE t.id = v_voyage AND t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED');
+       WHERE t.id = v_voyage AND t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED')
+         AND t.planned_date BETWEEN v_jour_pointage - 1 AND v_jour_pointage + 1;
       IF NOT FOUND THEN
-        RAISE EXCEPTION 'Sortie refusee : le voyage designe n''est pas un voyage planifie ou affecte de l''engin pour un poste ouvert du site'
+        RAISE EXCEPTION 'Sortie refusee : le voyage designe n''est pas un voyage planifie ou affecte de l''engin de la veille, du jour ou du lendemain'
           USING ERRCODE = '22023';
       END IF;
       IF v_driver IS NULL THEN
@@ -261,46 +270,74 @@ BEGIN
           USING ERRCODE = '22023';
       END IF;
     ELSE
-      SELECT count(DISTINCT (coalesce(t.driver_id::text, '-'), x.id)), min(t.id::text)::uuid,
-             min(t.driver_id::text)::uuid, min(x.id::text)::uuid
-        INTO v_candidats, v_voyage, v_driver, v_poste_voyage
+      SELECT count(DISTINCT coalesce(t.driver_id::text, '-')), min(t.driver_id::text)::uuid
+        INTO v_candidats, v_driver
         FROM public.trips t
-        JOIN public.postes x ON x.site_id = v_site AND x.statut IN ('ouvert', 'en_cours')
-                            AND x.date_poste = t.planned_date AND x.shift_id IS NOT DISTINCT FROM t.shift_id
-       WHERE t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED');
+       WHERE t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED')
+         AND t.planned_date BETWEEN v_jour_pointage - 1 AND v_jour_pointage + 1;
       IF v_candidats > 1 THEN
-        RAISE EXCEPTION 'Sortie refusee : plusieurs voyages ouverts de l''engin (chauffeurs ou postes differents, ou sans chauffeur) ; designer le voyage'
+        RAISE EXCEPTION 'Sortie refusee : plusieurs voyages de l''engin avec des chauffeurs differents (ou sans chauffeur) ; designer le voyage'
           USING ERRCODE = '22023';
       END IF;
-      IF v_driver IS NULL THEN
-        v_voyage := NULL;
+      IF v_driver IS NOT NULL THEN
+        -- Voyage retenu : le plus proche dans le temps (date, puis reference).
+        SELECT t.id, t.planned_date, t.shift_id, t.reference
+          INTO v_voyage, v_jour_voyage, v_quart_voyage, v_ref_voyage
+          FROM public.trips t
+         WHERE t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED')
+           AND t.planned_date BETWEEN v_jour_pointage - 1 AND v_jour_pointage + 1
+         ORDER BY abs(t.planned_date - v_jour_pointage), t.planned_date, t.reference
+         LIMIT 1;
       END IF;
     END IF;
-    IF v_poste_voyage IS NOT NULL AND v_poste_voyage IS DISTINCT FROM po.id THEN
-      SELECT * INTO po FROM public.postes x WHERE x.id = v_poste_voyage;
+    IF v_voyage IS NOT NULL THEN
+      SELECT x.* INTO po_voyage FROM public.postes x
+       WHERE x.site_id = v_site AND x.date_poste = v_jour_voyage AND x.shift_id = v_quart_voyage
+         AND x.statut IN ('ouvert', 'en_cours');
+      IF po_voyage.id IS NOT NULL AND po_voyage.id IS DISTINCT FROM po.id THEN
+        IF p_poste_id IS NOT NULL THEN
+          RAISE EXCEPTION 'Sortie refusee : le voyage % releve d''un autre poste ouvert du site (%) ; pointer depuis ce poste',
+            v_ref_voyage, to_char(po_voyage.date_poste, 'DD/MM') USING ERRCODE = '22023';
+        END IF;
+        po := po_voyage;
+      END IF;
     END IF;
-    v_jour := po.date_poste; v_quart := po.shift_id;
     -- Autorisation du chef de poste : un poste ouvert du site (son responsable autorise).
     IF po.id IS NULL OR po.statut NOT IN ('ouvert', 'en_cours') THEN
       RAISE EXCEPTION 'Sortie refusee : aucun poste ouvert sur le site (autorisation du chef de poste requise)'
         USING ERRCODE = '22023';
     END IF;
-    -- HSEC 2 : controle avant depart du poste, quand le reglage l'exige.
+    -- HSEC 2 : controle avant depart du poste du voyage (sinon du poste
+    -- retenu), quand le reglage l'exige.
+    IF v_voyage IS NOT NULL THEN
+      v_jour := v_jour_voyage; v_quart := v_quart_voyage;
+    ELSE
+      v_jour := po.date_poste; v_quart := po.shift_id;
+    END IF;
     IF coalesce((SELECT (st.value ->> 'value') = 'true' FROM public.settings st WHERE st.key = 'controle_depart_exige'), false) THEN
       v_controle := public.controle_depart_poste(p_vehicle, v_jour, v_quart, p_survenu_le);
       IF v_controle IS NULL OR v_controle = 'non_conforme' THEN
         RAISE EXCEPTION 'Sortie refusee : controle avant depart (HSEC 2) du poste absent ou non conforme' USING ERRCODE = '22023';
       END IF;
     END IF;
+    -- HSEC 1 : aptitude du chauffeur pour le jour et le quart du voyage
+    -- designe, ou de chaque voyage candidat (regle du depart, D-279).
     IF v_driver IS NOT NULL THEN
-      -- HSEC 1 : aptitude du jour et du quart du poste (regle du depart, D-279).
-      v_aptitude := public.hse_aptitude_calculee(v_driver, v_jour, v_quart, p_survenu_le);
-      IF v_aptitude = 'inapte' THEN
-        RAISE EXCEPTION 'Sortie refusee : chauffeur du voyage affecte inapte (prise de poste HSE)' USING ERRCODE = '22023';
-      END IF;
-      IF v_aptitude = 'en_attente' AND public.prise_poste_hse_exigee() THEN
-        RAISE EXCEPTION 'Sortie refusee : prise de poste HSE du chauffeur absente (reglage prise_poste_hse_exigee)' USING ERRCODE = '22023';
-      END IF;
+      FOR g IN
+        SELECT DISTINCT t.planned_date AS jour, t.shift_id AS quart
+          FROM public.trips t
+         WHERE (p_voyage_id IS NOT NULL AND t.id = p_voyage_id)
+            OR (p_voyage_id IS NULL AND t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED')
+                AND t.planned_date BETWEEN v_jour_pointage - 1 AND v_jour_pointage + 1)
+      LOOP
+        v_aptitude := public.hse_aptitude_calculee(v_driver, g.jour, g.quart, p_survenu_le);
+        IF v_aptitude = 'inapte' THEN
+          RAISE EXCEPTION 'Sortie refusee : chauffeur du voyage affecte inapte (prise de poste HSE)' USING ERRCODE = '22023';
+        END IF;
+        IF v_aptitude = 'en_attente' AND public.prise_poste_hse_exigee() THEN
+          RAISE EXCEPTION 'Sortie refusee : prise de poste HSE du chauffeur absente (reglage prise_poste_hse_exigee)' USING ERRCODE = '22023';
+        END IF;
+      END LOOP;
     END IF;
   ELSIF p_type = 'retour' THEN
     IF v_sortie.id IS NULL THEN
@@ -309,6 +346,13 @@ BEGIN
     IF p_survenu_le <= v_sortie.survenu_le THEN
       RAISE EXCEPTION 'Retour refuse : heure reelle posterieure a la sortie du % requise',
         to_char(v_sortie.survenu_le, 'DD/MM HH24:MI') USING ERRCODE = '22023';
+    END IF;
+    -- Le retour suit le poste de sa sortie tant qu'il est ouvert ou demarre
+    -- (compteurs par poste coherents, seconde contre-revue du 2026-12-08).
+    SELECT x.* INTO po_sortie FROM public.postes x
+     WHERE x.id = v_sortie.poste_id AND x.statut IN ('ouvert', 'en_cours');
+    IF po_sortie.id IS NOT NULL THEN
+      po := po_sortie;
     END IF;
   END IF;
 
