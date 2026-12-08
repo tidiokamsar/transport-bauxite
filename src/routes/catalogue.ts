@@ -150,12 +150,12 @@ export const ROUTES: DefRoute[] = [
   d('terrain-carburant', '/carburant/terrain', 'carburant', 'Carburant sur le terrain', ['fuel'], { horsMenu: 'cache' }),
   // 7. Achats et stocks
   d('stock', '/achats/stocks', 'achats', 'Stocks', ['stock']),
-  d('purchases', '/achats/commandes', 'achats', 'Achats', ['purchases']),
+  d('purchases', '/achats/commandes', 'achats', 'Achats', ['purchases'], { horsMenu: 'cache' }), // D-269 : hors menu operationnel
   d('suppliers', '/achats/fournisseurs', 'achats', 'Fournisseurs', ['purchases']),
-  d('moyens-generaux', '/achats/moyens-generaux', 'achats', 'Moyens généraux et patrimoine', ['stock']),
+  d('moyens-generaux', '/achats/moyens-generaux', 'achats', 'Moyens généraux et patrimoine', ['stock'], { horsMenu: 'cache' }), // D-269 : hors menu operationnel
   d('terrain-magasin', '/achats/magasin-terrain', 'achats', 'Magasin sur le terrain', ['stock'], { horsMenu: 'cache' }),
   // 8. Contrats et finance
-  d('contrats', '/finance/contrats', 'finance', 'Dossier contractuel', ['contracts']),
+  d('contrats', '/finance/contrats', 'finance', 'Dossier contractuel', ['contracts'], { horsMenu: 'cache' }), // D-269 : hors menu operationnel
   d('engagements', '/finance/engagements', 'finance', 'Engagements et rapport', ['contracts']),
   d('comites', '/finance/comites', 'finance', 'Comités de contrat', ['contracts']),
   d('reconciliation', '/finance/rapprochements', 'finance', 'Réconciliation mensuelle', ['invoices']),
@@ -166,7 +166,7 @@ export const ROUTES: DefRoute[] = [
   d('factures-neemba', '/finance/factures-neemba', 'finance', 'Contrôle factures Neemba', ['contracts']),
   d('evaluation-loueur', '/finance/evaluation-neemba', 'finance', 'Évaluation Neemba', ['contracts']),
   d('paiements', '/finance/paiements', 'finance', 'Paiements fournisseurs', ['invoices']),
-  d('budgets', '/finance/budgets', 'finance', 'Budgets et comptabilité', ['costs', 'invoices', 'reports', 'contracts']),
+  d('budgets', '/finance/budgets', 'finance', 'Budgets et comptabilité', ['costs', 'invoices', 'reports', 'contracts'], { horsMenu: 'cache' }), // D-269 : hors menu operationnel
   d('costs', '/finance/couts', 'finance', 'Coûts', ['costs']),
   // 9. RH et HSE
   d('hr-employees', '/rh-hse/employes', 'rh-hse', 'Employés', ['hr']),

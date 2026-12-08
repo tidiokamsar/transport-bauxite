@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
-import { PROFIL, simulerApi, menuLateral } from './api-simulee';
+import { PROFIL, simulerApi, menuLateral, ouvrirParAdresse } from './api-simulee';
 
 // Base vide (apres la purge de la demonstration, D-076) : trois comptes,
 // aucun site, shift, engin, chauffeur ni contrat. Chaque ecran de la chaine
@@ -43,7 +43,10 @@ const surveiller = (page: Page) => {
 };
 
 const ouvrir = async (page: Page, groupe: string | null, vue: string, titre: string | RegExp) => {
-  await menuLateral(page, vue);
+  // D-269 : ecrans hors menu operationnel, ouverts par leur adresse.
+  const horsMenu: Record<string, string> = { 'Dossier contractuel': 'contrats', Achats: 'purchases', 'Moyens généraux et patrimoine': 'moyens-generaux', 'Budgets et comptabilité': 'budgets' };
+  if (horsMenu[vue]) await ouvrirParAdresse(page, horsMenu[vue]);
+  else await menuLateral(page, vue);
   await expect(page.getByRole('heading', { name: titre }).first()).toBeVisible();
 };
 

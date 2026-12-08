@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral, ouvrirParAdresse } from './api-simulee';
 
 // Clauses chiffrees, echeances, budgets, export comptable et evaluation du
 // loueur (D-065) avec l'API simulee. Les fonctions serveur restent seules
@@ -34,7 +34,10 @@ const jeuContrat = {
 const ouvrir = async (page: Page, rubrique: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await menuLateral(page, rubrique);
+  // D-269 : Dossier contractuel et Budgets hors menu operationnel, ouverts par leur adresse.
+  const horsMenu: Record<string, string> = { 'Dossier contractuel': 'contrats', 'Budgets et comptabilité': 'budgets' };
+  if (horsMenu[rubrique]) await ouvrirParAdresse(page, horsMenu[rubrique]);
+  else await menuLateral(page, rubrique);
 };
 
 const capturer = async (page: Page, fonctions: string[], reponses: Record<string, unknown> = {}) => {

@@ -92,3 +92,19 @@ describe('navigation par niveaux (S1)', () => {
     expect(libelleRole(null)).toBe('Profil sans rôle connu');
   });
 });
+
+describe('D-269 : modules hors menu operationnel', () => {
+  const HORS_MENU = ['contrats', 'purchases', 'moyens-generaux', 'budgets', 'hr-payroll'];
+  it('aucun role ne les voit au menu ; adresse conservee', () => {
+    for (const role of ROLES_CONNUS) {
+      const m = menuParNiveaux(role, lit(role));
+      const tout = [...m.niveau1, ...[...m.niveau2, ...m.niveau3].flatMap((g) => g.vues)];
+      for (const v of HORS_MENU) expect(tout, `${role} : ${v}`).not.toContain(v);
+    }
+    for (const v of HORS_MENU) expect(routeDeVue(v), v).toBeDefined();
+  });
+  it('Tarifs et couts remplace Contrats pour le charge de contrats', () => {
+    expect(QUOTIDIEN_PAR_ROLE.contract_manager).toContain('tarifs-couts');
+    expect(QUOTIDIEN_PAR_ROLE.contract_manager).not.toContain('contrats');
+  });
+});

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
+import { PROFIL, repondre, simulerApi, ouvrirParAdresse } from './api-simulee';
 
 // Circuit achat (D-053) avec l'API simulee : creation d'un brouillon,
 // approbation, reception par la fiche FRE du magasin (D-180).
@@ -24,7 +24,7 @@ const jeu = {
 const ouvrir = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await menuLateral(page, 'Achats');
+  await ouvrirParAdresse(page, 'purchases');
 };
 
 test.describe('Circuit achat', () => {

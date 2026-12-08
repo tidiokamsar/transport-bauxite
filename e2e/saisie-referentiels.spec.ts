@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { ADMIN, PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
+import { ADMIN, PROFIL, repondre, simulerApi, menuLateral, ouvrirParAdresse } from './api-simulee';
 
 // Saisie des referentiels et du dossier contractuel (D-079) avec l'API
 // simulee : sites (champs conserves, coordonnees, stock non saisi), comptes
@@ -223,7 +223,7 @@ test.describe('Dossier contractuel (D-079)', () => {
   });
   const ouvrirContrats = async (page: Page) => {
     await ouvrir(page);
-    await menuLateral(page, 'Dossier contractuel');
+    await ouvrirParAdresse(page, 'contrats');
     await expect(page.getByRole('heading', { name: 'Dossier contractuel', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Fiche CBG-2026-01' }).click();
     await page.getByRole('tab', { name: /Versions et grille/ }).click();
