@@ -24,6 +24,7 @@ import { LIBELLE_STATUT_DECISION, MODULE_STOCKS, VUE_LIVRAISONS, VUE_STOCKS, err
 import { alerteStockage, LIBELLE_MOUVEMENT, LIBELLE_TYPE_STOCKAGE, type Stock } from './stocks';
 import { COLONNES_INVENTAIRE, COLONNES_MOUVEMENT, litres, type Inventaire, type Mouvement } from './registre';
 import { LiensFichesCuve } from './ImpressionFicheCuve';
+import { BaremeCuve } from './BaremeCuve';
 import { routeImpressionFicheCuve } from './fichesCuve';
 
 // Fiche, saisie et activation d'un stockage de carburant (D-041, D-090).
@@ -159,7 +160,7 @@ export const FicheStockage = ({ id }: { id: string }) => {
             </div>
           </div>
         ) },
-        { id: 'fiches', libelle: 'Fiches terrain', contenu: (s && <><LiensFichesCuve cuve={id} /><FichesLiees titre="Fiches de la cuve" colonne="stockage_id" valeur={id} siteId={s.site_id} types={[]} /></>) },
+        { id: 'bareme', libelle: 'Barème de jauge', contenu: <BaremeCuve stockageId={id} capacite={Number(s.capacite_litres) || null} actif={s.actif} peutEcrire={peutEcrire} /> },
         { id: 'historique', libelle: 'Historique', contenu: (
           <Historique evenements={historique} erreur={mouvements.erreur || inventaires.erreur}
             source="stockages_carburant (déclaration), inventaires_carburant, mouvements_carburant (saisies et décisions)"
