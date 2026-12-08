@@ -51,7 +51,6 @@ import gn.sigtb.terrain.donnees.EtatLocal
 import gn.sigtb.terrain.donnees.PhotoLocale
 import gn.sigtb.terrain.donnees.PositionLocale
 import gn.sigtb.terrain.localisation.Capteurs
-import gn.sigtb.terrain.localisation.ServiceCollecte
 import gn.sigtb.terrain.reseau.ApiTerrain
 import gn.sigtb.terrain.reseau.ApiTerrainHttp
 import gn.sigtb.terrain.reseau.ChauffeurAffecte
@@ -369,7 +368,6 @@ class Terrain(
             )
         }
         effacerService()
-        context.stopService(Intent(context, ServiceCollecte::class.java))
     }
 
     // ------------------------------------------------------------------ service du chauffeur

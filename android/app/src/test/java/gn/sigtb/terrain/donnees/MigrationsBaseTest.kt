@@ -44,4 +44,32 @@ class MigrationsBaseTest {
         assertEquals(ajoutees, parMigration)
         ajoutees.forEach { c -> assertEquals("colonne $c nullable (lignes existantes)", false, apres[c]) }
     }
+
+    private fun entite(db: JsonObject, table: String): JsonObject? =
+        db["entities"]!!.jsonArray.map { it.jsonObject }.firstOrNull { it["tableName"]!!.jsonPrimitive.content == table }
+
+    /**
+     * Room valide le schema migre a l'ouverture : les ordres de SQL_2_3 doivent etre exactement le
+     * `createSql` (tables et index) du schema 3 exporte, et les tables du mode camion inchangees.
+     */
+    @Test
+    fun `migration 2 vers 3 - tables des agents ajoutees seulement, identiques au schema 3`() {
+        val v2 = schema(2)
+        val v3 = schema(3)
+        assertEquals(3, v3["version"]!!.jsonPrimitive.content.toInt())
+        for (table in listOf("positions", "declarations", "photos")) {
+            assertEquals("table $table inchangee", entite(v2, table).toString(), entite(v3, table).toString())
+        }
+        val attendus = mutableListOf<String>()
+        for (table in listOf("agents", "saisies_agent")) {
+            val e = entite(v3, table)!!
+            attendus += e["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table)
+            e["indices"]?.jsonArray?.forEach { i -> attendus += i.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table) }
+        }
+        assertEquals(attendus, MigrationsBase.SQL_2_3)
+        val tables3 = v3["entities"]!!.jsonArray.map { it.jsonObject["tableName"]!!.jsonPrimitive.content }.toSet()
+        val tables2 = v2["entities"]!!.jsonArray.map { it.jsonObject["tableName"]!!.jsonPrimitive.content }.toSet()
+        assertEquals(setOf("agents", "saisies_agent"), tables3 - tables2)
+        assertTrue(MigrationsBase.SQL_2_3.none { it.contains("DROP") || it.contains("ALTER") || it.contains("DELETE") || it.contains("UPDATE") })
+    }
 }

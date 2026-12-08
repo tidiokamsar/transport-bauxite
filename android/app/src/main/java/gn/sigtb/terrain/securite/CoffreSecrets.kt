@@ -20,12 +20,12 @@ import javax.crypto.spec.GCMParameterSpec
  * ecran verrouille. Une cle invalidee (reinitialisation du verrouillage sur certains
  * constructeurs) rend les secrets illisibles : la tablette doit alors etre reenregistree.
  */
-class CoffreSecrets(context: Context) {
+class CoffreSecrets(context: Context) : Coffre {
 
     private val prefs = context.applicationContext.getSharedPreferences(FICHIER, Context.MODE_PRIVATE)
 
     @Synchronized
-    fun ecrire(nom: String, valeur: String?) {
+    override fun ecrire(nom: String, valeur: String?) {
         if (valeur == null) {
             prefs.edit().remove(nom).commit()
             return
@@ -42,7 +42,7 @@ class CoffreSecrets(context: Context) {
     }
 
     @Synchronized
-    fun lire(nom: String): String? {
+    override fun lire(nom: String): String? {
         val b64 = prefs.getString(nom, null) ?: return null
         return try {
             val tout = Base64.decode(b64, Base64.NO_WRAP)

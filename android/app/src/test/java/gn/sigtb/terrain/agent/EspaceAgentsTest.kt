@@ -1,0 +1,268 @@
+package gn.sigtb.terrain.agent
+
+import gn.sigtb.terrain.coeur.agent.Geste
+import gn.sigtb.terrain.coeur.agent.JetonAcces
+import gn.sigtb.terrain.coeur.agent.Jetons
+import gn.sigtb.terrain.coeur.agent.StatutHistorique
+import gn.sigtb.terrain.donnees.AgentDao
+import gn.sigtb.terrain.donnees.AgentLocal
+import gn.sigtb.terrain.donnees.SaisieAgent
+import gn.sigtb.terrain.donnees.SaisieAgentDao
+import gn.sigtb.terrain.reseau.ApiAgent
+import gn.sigtb.terrain.reseau.EnginAgent
+import gn.sigtb.terrain.reseau.ProfilAgent
+import gn.sigtb.terrain.reseau.ResultatApi
+import gn.sigtb.terrain.reseau.SessionServeur
+import gn.sigtb.terrain.securite.Coffre
+import gn.sigtb.terrain.securite.CoffreAgents
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.security.SecureRandom
+
+private class AgentsMemoire : AgentDao {
+    val m = linkedMapOf<String, AgentLocal>()
+    override fun observer(): Flow<List<AgentLocal>> = flowOf(m.values.toList())
+    override suspend fun tous() = m.values.toList()
+    override suspend fun parId(id: String) = m[id]
+    override suspend fun parEmail(email: String) = m.values.firstOrNull { it.email == email }
+    override suspend fun enregistrer(agent: AgentLocal) { m[agent.id] = agent }
+    override suspend fun majEssais(id: String, essais: Int, reconnexion: Boolean) {
+        m[id]?.let { m[id] = it.copy(essaisCode = essais, reconnexionRequise = reconnexion) }
+    }
+    override suspend fun exigerReconnexion(id: String) { m[id]?.let { m[id] = it.copy(reconnexionRequise = true) } }
+}
+
+private class SaisiesMemoire : SaisieAgentDao {
+    val m = linkedMapOf<String, SaisieAgent>()
+    private val enFile = setOf("en_attente", "transmis")
+    override suspend fun inserer(s: SaisieAgent) { check(s.clientId !in m); m[s.clientId] = s }
+    override fun observerDe(auteur: String, max: Int): Flow<List<SaisieAgent>> = flowOf(m.values.filter { it.auteur == auteur })
+    override suspend fun enFile(max: Int) = m.values.filter { it.statut in enFile }.sortedWith(compareBy({ it.captureLe }, { it.clientId })).take(max)
+    override suspend fun parIds(ids: List<String>) = ids.mapNotNull { m[it] }
+    override fun compterEnFile(auteur: String): Flow<Int> = flowOf(m.values.count { it.auteur == auteur && it.statut in enFile })
+    override suspend fun marquerTransmis(ids: List<String>, le: Long) {
+        ids.forEach { id -> m[id]?.takeIf { it.statut in enFile }?.let { m[id] = it.copy(statut = "transmis", transmisLe = le, tentatives = it.tentatives + 1) } }
+    }
+    override suspend fun appliquerAccuse(clientId: String, statut: String, code: String?, motif: String?, objetId: String?, le: Long) {
+        m[clientId]?.takeIf { it.statut in enFile }?.let { m[clientId] = it.copy(statut = statut, code = code, motif = motif, objetId = objetId ?: it.objetId, accuseLe = le) }
+    }
+    override suspend fun remettreEnAttente(ids: List<String>, motif: String?) {
+        ids.forEach { id -> m[id]?.takeIf { it.statut == "transmis" }?.let { m[id] = it.copy(statut = "en_attente", motif = motif) } }
+    }
+}
+
+private class CoffreMemoire : Coffre {
+    val m = mutableMapOf<String, String>()
+    override fun lire(nom: String) = m[nom]
+    override fun ecrire(nom: String, valeur: String?) { if (valeur == null) m.remove(nom) else m[nom] = valeur }
+}
+
+private class CacheMemoire : CacheEngins {
+    val m = mutableMapOf<String, Pair<List<EnginAgent>, Long>>()
+    override fun lire(agent: String) = m[agent]
+    override fun ecrire(agent: String, engins: List<EnginAgent>, luLe: Long) { m[agent] = engins to luLe }
+}
+
+/**
+ * Faux serveur : verifie l'invariant d'auteur comme la porte (le sujet du jeton est l'auteur de
+ * chaque operation recue) et la rotation des jetons de renouvellement (un jeton deja utilise est
+ * refuse, comme GoTrue).
+ */
+private class ServeurFactice : ApiAgent {
+    val comptes = mapOf("a@kogon.test" to Jetons.A, "b@kogon.test" to Jetons.B)
+    val motDePasse = "secret-de-test"
+    /** Jeton de renouvellement valide par compte ; tout autre est refuse. */
+    val renouvellementValide = mutableMapOf<String, String>()
+    var generation = 0
+    val recus = mutableListOf<Pair<String, String>>() // (sujet du jeton, client_id)
+    val refuserRenouvellement = mutableSetOf<String>()
+    var accesExpireS = 4_102_444_800L
+    var reponse401Restantes = 0
+    var horsLigne = false
+
+    private fun session(sujet: String): SessionServeur {
+        generation++
+        val r = "renouv-$sujet-$generation"
+        renouvellementValide[sujet] = r
+        return SessionServeur(Jetons.de(sujet, accesExpireS, "g$generation"), r, sujet)
+    }
+
+    override suspend fun connecter(email: String, motDePasse: String): ResultatApi<SessionServeur> {
+        if (horsLigne) return ResultatApi.Echec(null, "reseau", "hors ligne")
+        val sujet = comptes[email] ?: return ResultatApi.Echec(400, "invalid_credentials", "Invalid login credentials")
+        if (motDePasse != this.motDePasse) return ResultatApi.Echec(400, "invalid_credentials", "Invalid login credentials")
+        return ResultatApi.Succes(session(sujet))
+    }
+
+    override suspend fun renouveler(renouvellement: String): ResultatApi<SessionServeur> {
+        if (horsLigne) return ResultatApi.Echec(null, "reseau", "hors ligne")
+        val sujet = renouvellementValide.entries.firstOrNull { it.value == renouvellement }?.key
+            ?: return ResultatApi.Echec(400, "refresh_token_already_used", "Invalid Refresh Token")
+        if (sujet in refuserRenouvellement) return ResultatApi.Echec(400, "session_not_found", "Session not found")
+        return ResultatApi.Succes(session(sujet))
+    }
+
+    override suspend fun profil(jeton: String, id: String) =
+        ResultatApi.Succes(ProfilAgent(id, "Agent $id", "operations_manager", "site-1", true))
+
+    override suspend fun modulesEcriture(jeton: String) = ResultatApi.Succes(listOf("trips"))
+    override suspend fun modulesLecture(jeton: String) = ResultatApi.Succes(listOf("trips", "vehicles"))
+    override suspend fun engins(jeton: String) = ResultatApi.Succes(listOf(EnginAgent("v1", "TEST-1", null, "active")))
+
+    override suspend fun synchroniser(jeton: String, operations: JsonArray): ResultatApi<JsonElement> {
+        if (horsLigne) return ResultatApi.Echec(null, "reseau", "hors ligne")
+        if (reponse401Restantes > 0) { reponse401Restantes--; return ResultatApi.Echec(401, "PGRST301", "JWT expired") }
+        val sujet = JetonAcces.lire(jeton)!!.sujet
+        return ResultatApi.Succes(buildJsonArray {
+            operations.forEach { op ->
+                val id = op.jsonObject["client_id"]!!.jsonPrimitive.content
+                recus += sujet to id
+                add(buildJsonObject {
+                    put("client_id", id); put("accuse", "accepte"); put("statut", "accepte")
+                    put("resultat", buildJsonObject { put("id", "objet-$id") })
+                })
+            }
+        })
+    }
+}
+
+class EspaceAgentsTest {
+    private val agents = AgentsMemoire()
+    private val saisies = SaisiesMemoire()
+    private val coffre = CoffreMemoire()
+    private val serveur = ServeurFactice()
+    private var maintenant = 1_765_200_000_000L
+    private var compteur = 0
+    private val espace = EspaceAgents(
+        agents, saisies, CoffreAgents(coffre), serveur, CacheMemoire(),
+        horloge = { maintenant }, alea = SecureRandom(), iterations = 10_000, nouvelId = { "c${++compteur}" },
+    )
+    private val args = buildJsonObject { put("p_type", "panne") }
+
+    private fun connecterDeux() = runBlocking {
+        assertTrue(espace.connecter("a@kogon.test", serveur.motDePasse, "284917", "284917") is ResultatAgent.Ok)
+        assertTrue(espace.connecter("B@Kogon.test ", serveur.motDePasse, "593820", "593820") is ResultatAgent.Ok)
+    }
+
+    @Test
+    fun `deux agents, saisies entremelees - chacune part sous son auteur, jamais sous l'autre`() = runBlocking {
+        connecterDeux()
+        espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A1", args, 1)
+        espace.enregistrer(Jetons.B, Geste.DECLARER_PROBLEME, "B1", args, 2)
+        espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A2", args, 3)
+        val bilan = espace.envoyer()
+        assertEquals(3, bilan.recues)
+        assertEquals(setOf(Jetons.A to "c1", Jetons.B to "c2", Jetons.A to "c3"), serveur.recus.toSet())
+        assertTrue(saisies.m.values.all { it.statut == StatutHistorique.RECU.code && it.objetId == "objet-${it.clientId}" })
+        // Aucun secret en clair hors du coffre : le mot de passe n'est garde nulle part.
+        assertFalse(coffre.m.values.any { it.contains(serveur.motDePasse) })
+        assertFalse(coffre.m.values.any { it.contains("284917") })
+    }
+
+    @Test
+    fun `session de A refusee - ses saisies restent, celles de B partent`() = runBlocking {
+        connecterDeux()
+        espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A1", args, 1)
+        espace.enregistrer(Jetons.B, Geste.DECLARER_PROBLEME, "B1", args, 2)
+        // Jeton d'acces de A expire, renouvellement refuse par le serveur.
+        coffre.ecrire("agent:${Jetons.A}:acces", Jetons.de(Jetons.A, 1))
+        serveur.refuserRenouvellement += Jetons.A
+        val bilan = espace.envoyer()
+        assertEquals(setOf(Jetons.A), bilan.reconnexions)
+        assertEquals(listOf(Jetons.B to "c2"), serveur.recus)
+        assertEquals(StatutHistorique.EN_ATTENTE.code, saisies.m["c1"]!!.statut)
+        assertTrue(agents.m[Jetons.A]!!.reconnexionRequise)
+        // Reconnexion en ligne de A : ses saisies partent alors sous son compte.
+        serveur.refuserRenouvellement.clear()
+        assertTrue(espace.connecter("a@kogon.test", serveur.motDePasse, null, null) is ResultatAgent.Ok)
+        espace.envoyer()
+        assertEquals(Jetons.A to "c1", serveur.recus.last())
+    }
+
+    @Test
+    fun `hors ligne - rien n'est perdu, rien n'est exige`() = runBlocking {
+        connecterDeux()
+        espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A1", args, 1)
+        coffre.ecrire("agent:${Jetons.A}:acces", Jetons.de(Jetons.A, 1))
+        serveur.horsLigne = true
+        val bilan = espace.envoyer()
+        assertTrue(bilan.aReessayer)
+        assertTrue(bilan.reconnexions.isEmpty())
+        assertFalse(agents.m[Jetons.A]!!.reconnexionRequise)
+        assertEquals(StatutHistorique.EN_ATTENTE.code, saisies.m["c1"]!!.statut)
+    }
+
+    @Test
+    fun `refus 401 - un renouvellement, le nouveau jeton de renouvellement garde avant usage`() = runBlocking {
+        connecterDeux()
+        espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A1", args, 1)
+        serveur.reponse401Restantes = 1
+        espace.envoyer()
+        assertEquals(listOf(Jetons.A to "c1"), serveur.recus)
+        assertEquals(serveur.renouvellementValide[Jetons.A], coffre.m["agent:${Jetons.A}:renouvellement"])
+        // Le jeton de renouvellement precedent n'est jamais reutilise : un nouvel envoi apres expiration reussit.
+        espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A2", args, 2)
+        coffre.ecrire("agent:${Jetons.A}:acces", Jetons.de(Jetons.A, 1))
+        espace.envoyer()
+        assertEquals(Jetons.A to "c2", serveur.recus.last())
+        assertFalse(agents.m[Jetons.A]!!.reconnexionRequise)
+    }
+
+    @Test
+    fun `code de deverrouillage - propre a chaque agent, bloque apres cinq erreurs`() = runBlocking {
+        connecterDeux()
+        assertTrue(espace.deverrouiller(Jetons.A, "284917") is ResultatAgent.Ok)
+        assertTrue(espace.deverrouiller(Jetons.A, "593820") is ResultatAgent.Erreur) // code de B
+        repeat(4) { espace.deverrouiller(Jetons.A, "000001") }
+        assertTrue(agents.m[Jetons.A]!!.reconnexionRequise)
+        assertTrue(espace.deverrouiller(Jetons.A, "284917") is ResultatAgent.Erreur)
+        assertTrue(espace.deverrouiller(Jetons.B, "593820") is ResultatAgent.Ok)
+        // Code oublie : reconnexion en ligne avec un nouveau code.
+        assertTrue(espace.connecter("a@kogon.test", serveur.motDePasse, "730461", "730461") is ResultatAgent.Ok)
+        assertTrue(espace.deverrouiller(Jetons.A, "730461") is ResultatAgent.Ok)
+    }
+
+    @Test
+    fun `connexion - code exige pour un nouvel agent, mot de passe faux refuse, droits lus`() = runBlocking {
+        assertTrue(espace.connecter("a@kogon.test", serveur.motDePasse, null, null) is ResultatAgent.Erreur)
+        assertTrue(espace.connecter("a@kogon.test", "faux", "284917", "284917") is ResultatAgent.Erreur)
+        assertTrue(agents.m.isEmpty())
+        val ok = espace.connecter("a@kogon.test", serveur.motDePasse, "284917", "284917") as ResultatAgent.Ok
+        assertEquals("trips", ok.agent.modulesEcriture)
+        assertEquals("trips,vehicles", ok.agent.modulesLecture)
+        assertEquals(maintenant, ok.agent.modulesLusLe)
+    }
+
+    @Test
+    fun `operation envoyee au format de la porte`() = runBlocking {
+        connecterDeux()
+        espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A1", args, 1_765_200_000_000L)
+        val vu = mutableListOf<JsonObject>()
+        val espion = object : ApiAgent by serveur {
+            override suspend fun synchroniser(jeton: String, operations: JsonArray): ResultatApi<JsonElement> {
+                operations.forEach { vu += it.jsonObject }
+                return serveur.synchroniser(jeton, operations)
+            }
+        }
+        EspaceAgents(agents, saisies, CoffreAgents(coffre), espion, CacheMemoire(), horloge = { maintenant }).envoyer()
+        val op = vu.single()
+        assertEquals("c1", op["client_id"]!!.jsonPrimitive.content)
+        assertEquals("declarer_evenement_compte", op["fonction"]!!.jsonPrimitive.content)
+        assertEquals("2025-12-08T13:20:00Z", op["capture_le"]!!.jsonPrimitive.content)
+        assertEquals(Json.parseToJsonElement("""{"p_type":"panne"}"""), op["args"])
+    }
+}
