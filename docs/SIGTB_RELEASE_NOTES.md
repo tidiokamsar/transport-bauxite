@@ -358,3 +358,5 @@ Première mise en production : pile Supabase auto-hébergée, base de référenc
 ## R6 — Application Android des agents (D-283)
 
 La version candidate introduit les comptes agents, une file hors connexion et le chiffrement local des saisies par agent. Les opérations qui peuvent dépendre d'une saisie illisible restent en attente. La publication de l'APK et l'essai sur tablette restent à valider.
+
+Recette R6 le 8 décembre 2026. Migration 20270122090000 appliquée, 154 fichiers pgTAP verts, dont 29 assertions R6. Interface active eaa5db8, fichiers vérifiés par SHA-256. TypeScript, 920 Vitest et 180 tests JVM réussis. Lint sans erreur, neuf avertissements. APK de debug non publiée.
