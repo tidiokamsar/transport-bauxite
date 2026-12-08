@@ -114,6 +114,10 @@ export const LISTE_BLANCHE_INITIALE: readonly string[] = [
   'permuter_pneu_terrain',
   // D-240 : demande d'intervention interne a l'atelier KOGON.
   'creer_demande_atelier',
+  // D-283 (R6) : saisies d'agent hors connexion (base vie, prise de poste HSE, controle avant depart).
+  'pointer_base_vie',
+  'enregistrer_prise_poste_hse',
+  'enregistrer_controle_depart',
 ];
 
 export const TAILLE_LOT = 50;
