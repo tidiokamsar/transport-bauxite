@@ -2,7 +2,7 @@
 
 Rédigé le 2026-12-07 à 22:25Z (`date -u`) par la session Claude, intégratrice
 du mandat de recentrage. Il sert à continuer le travail si la session Claude
-s'arrête. Chaque agent qui reprend ajoute une ligne datée à la section 9
+s'arrête. Chaque agent qui reprend ajoute une ligne datée à la section 10
 (relais) et au journal du plan maître.
 
 ## 0. À lire avant toute action, dans cet ordre
@@ -57,6 +57,8 @@ modification des droits d'un utilisateur réel. »
 | Migrations R3 et R4 | `20270119090000`, `20270119100000`, `20270120090000`, `20270120100000` : appliquées nulle part, encore modifiables. `20270120110000` (vue des voyages sans tare) : nouvelle. Les migrations `20270118*` sont appliquées en recette : ne plus les modifier, corriger par une nouvelle migration. |
 | Conteneurs de rejeu | Préfixe `claude-r3-rejeu-` (jetables). Script : `bash scripts/.rejeu-claude.sh --tests --garder`. |
 
+**Erratum du 2026-12-08 (D-070), constaté à 03:20Z en lecture seule du serveur.** Codex a appliqué en recette le 2026-12-07 à 23:50Z (`migr-15e7eb1.log`) les cinq migrations `20270119090000` à `20270120110000`, dans leur version du commit `95fedf8`. La ligne « Migrations R3 et R4 : appliquées nulle part, encore modifiables » et la ligne de relais de Codex « La recette est à 20270118140000 » sont donc dépassées. **Règle désormais : `20270119090000` à `20270120110000` sont figées** ; toute correction passe par une nouvelle migration. Les correctifs de la sortie de base vie écrits après `95fedf8` sont portés par `20270120120000_r3_sortie_base_vie_contre_revues.sql` (`14d88fb`) et `20270119090000` est revenue à sa version appliquée. Le test 330 de ce passage a échoué en recette (E14, requête non bornée), corrigé par Codex (`1a9a204`).
+
 ## 5. File de travail ordonnée
 
 ### T1. Contre-revue R3 et R4 (Claude, en cours)
@@ -91,6 +93,8 @@ Si Claude s'arrête avant la fin :
 La fusion et la recette attendent Claude, ou un ordre écrit du propriétaire.
 
 ### T2. Écran « Tarifs et coûts » (R4, D-269) : sans migration, confiable à Z.AI ou Codex
+
+**Fait le 2026-12-08 par Claude** (`1d7b632`, E2E `r4-carburant` « tarifs et couts ») : ne pas reprendre.
 
 - **Déjà écrit** : `src/components/Contrats/tarifsCouts.ts` et son test.
   - Lignes de tarif par contrat : la version en vigueur est marquée, l'historique reste affiché, les brouillons sont exclus, le revenu (client) passe avant le coût.
@@ -171,10 +175,10 @@ Un test pgTAP isolé dans un conteneur conservé :
 
 1. **Début** :
    - `git fetch` ;
-   - lire la fin du journal du plan maître et la section 9 ci-dessous ;
+   - lire la fin du journal du plan maître et la section 10 ci-dessous ;
    - `date -u`.
-2. Annoncer la tâche prise par une ligne en section 9 : agent, tâche, branche, heure. Si une tâche est déjà prise, ne pas la reprendre.
-3. **Fin d'étape**, consignée en section 9 et au journal :
+2. Annoncer la tâche prise par une ligne en section 10 : agent, tâche, branche, heure. Si une tâche est déjà prise, ne pas la reprendre.
+3. **Fin d'étape**, consignée en section 10 et au journal :
    - commit et push ;
    - tests lancés, avec leurs comptes ;
    - tests non lancés ;
@@ -190,10 +194,98 @@ Un test pgTAP isolé dans un conteneur conservé :
 - Tare tracteur et remorque. Depuis T1, une affectation sans tare validée exige une dérogation motivée : les tares sont à saisir avant les premières affectations réelles.
 - Pour R5 : serveur Traccar et terminaux. Pour R6 : tablettes réelles.
 
-## 9. Relais (une ligne datée par prise ou fin d'étape)
+## 9. Demandes du propriétaire du 2026-12-07 (relayées par la session sœur)
+
+Le propriétaire a transmis des maquettes statiques à données fictives et des captures. Copie durable, hors dépôt, lisible sur ce poste : `C:/Users/ELHAMADOUTIDIANEDIAL/Projets/maquettes-proprietaire-2026-12-07/`. Les archives `.zip` ne contiennent que les mêmes fichiers HTML. Les captures 35 à 37 montrent des logiciels miniers tiers : elles servent de référence et ne sont ni copiées dans le dépôt ni imitées à l'identique.
+
+### Règles communes à toutes ces refontes
+
+- **Ne rien perdre.** Garder toutes les fonctions et écritures serveur existantes : seule la présentation change.
+- **Pas de nouvelle dépendance UI.** Réutiliser le design system et les composants communs (`src/components/ui/`).
+- **Des chiffres traçables.** Chaque indicateur affiche sa définition, son unité, sa période, sa source, son heure et sa fiabilité. Une donnée manquante s'affiche « — » ou « non calculé », jamais 0, et n'est jamais une valeur fictive. On n'additionne jamais deux devises.
+- **La pesée CBG fait foi.** Un tonnage déclaré n'est jamais présenté comme accepté (D-192). La saisie KOGON sert de contrôle, jamais de seconde pesée.
+- **Pas de faux direct.** Une position n'est jamais montrée comme « temps réel » sans GPS frais : sinon sa fraîcheur est affichée (CDC 15). La disponibilité est calculée par le serveur, pas par le GPS.
+- **Le système recommande, l'humain décide.** Aucune affectation automatique : toute décision passe par `decider_affectation`.
+- **Droits réels.** Onglets et actions suivent les droits du serveur (`has_module_view` et `has_module_write`). Un onglet visible ne donne pas tous les droits du domaine.
+- **Écritures.** Si un indicateur exige un nouvel agrégat serveur, c'est une migration : à demander à Claude, ne pas l'écrire ni l'appliquer soi-même.
+- **Fin de chaque refonte.** Typecheck à 0, lint sans hausse, E2E du parcours principal sur l'API simulée, captures avant et après jointes au journal, revue par un autre agent.
+
+### Ordre proposé (lot R7, chaîne J1 d'abord)
+
+| Ordre | Refonte | Maquette ou capture | Code existant | Agent proposé |
+| --- | --- | --- | --- | --- |
+| R7-1 | **Pesée CBG et rapprochement** (voir le détail ci-dessous) | `SIGTB_Pesee_CBG_Interface_Amelioree.html` | `src/components/Fiches/TicketsCbgView.tsx`, `PeseeRelevesCbg.tsx`, `PeseeFichesKogon.tsx`, `PeseeRapprochement.tsx`, `PeseeAnomalies.tsx`, `DossierPeseeVoyage.tsx`, `LectureTicketOcr.tsx` (OCR D-243), `pesee.ts`, `releveCbg.ts` ; pièces jointes `ui/PiecesJointes` | Z.AI |
+| R7-2 | **Voyages et rotations** devient un centre de suivi du cycle de transport (détail ci-dessous) | `captures/42.webp` | `src/components/Trips/` (`TripsView.tsx`), `creer_voyage`, `avancer_voyage`, `trip_events`, fiches, tickets, rapprochement | Z.AI |
+| R7-3 | **Écran Dispatch refait en entier**, présentation seulement (détail ci-dessous) | page Dispatch de `SIGTB_Control_Tower_Decisionnel_KOGON.html` et de `SIGTB_Dashboards_KOGON.html` ; structure de `captures/39` à `41` | `src/components/Dispatch/` (recommandations, `decider_affectation`, dérogations, proposition optimisée D-244, journal, simulation) | Codex ou Z.AI |
+| R7-4 | **Mon travail en espaces à onglets** (détail ci-dessous) | `captures/38.png` à `41.webp` | `src/components/MonTravail/` (`EspacesMetier.tsx`, `espaces.ts`, `sections.ts`, `compteurs.ts`) | Z.AI |
+| R7-5 | **Navigation** (détail ci-dessous) | `SIGTB_Maquette_Navigation_KOGON.html` | `src/routes/niveaux.ts` (D-260), `src/routes/catalogue.ts` | Z.AI |
+| R7-6 | **Tableaux de bord et tour de contrôle**, en 8 espaces : Direction, Exploitation, Dispatch, Production et CBG, Parc et moyens, HSE, Carburant, Rentabilité (détail ci-dessous) | `SIGTB_Dashboards_KOGON.html`, `SIGTB_Control_Tower_Decisionnel_KOGON.html` | `src/components/Dashboard/`, Centre de pilotage (`/pilotage/commandement`), `cycles` | Z.AI, et Claude pour les agrégats serveur manquants |
+
+**R7-1, pesée CBG et rapprochement**
+- Encart de règle : le ticket CBG est la source officielle, la saisie KOGON un contrôle, la décision humaine est tracée.
+- Onglets : Vue d'ensemble, Relevés officiels CBG, Saisies KOGON, Rapprochement, Anomalies, Dossiers de pesée.
+- Quatre indicateurs : tickets reçus, tonnage net officiel sans doublons, rapprochements conformes, écarts à traiter.
+- Tableau des dernières pesées, avec recherche, filtres et export CSV.
+- Import du relevé CBG : référence et date obligatoires, contrôle avant import, empreinte du fichier contre les doublons.
+- Points nécessitant une action.
+- Fenêtre du dossier de pesée.
+
+**R7-2, centre de suivi du cycle de transport**
+- Onglets : Vue d'ensemble, Voyages, Rotations, Étapes, Tickets CBG, Écarts et contrôles, Rapports.
+- Voyage et rotation restent distincts : une rotation est un cycle fait d'étapes.
+- Les cinq tonnages restent séparés : déclaré, transporté, sur tickets CBG, rapproché et validé, écarts à justifier.
+- Exceptions avec dossier, responsable, justification et suivi.
+- Carte branchée sur le GPS réel seulement.
+
+**R7-3, écran Dispatch**
+- Six indicateurs : camions éligibles, préaffectés, en rotation, en attente, bloqués ou immobilisés, chargeuses disponibles.
+- Équilibrage des files, éligibilité des ressources par motif.
+- Décision suggérée, jamais appliquée automatiquement.
+- Tableau des missions à décider.
+- Carte des ressources avec la fraîcheur du GPS.
+
+**R7-4, Mon travail en espaces à onglets**
+- Onglets : Production, Chef de poste, Dispatch, Carburant, Pneus, Maintenance, HSE, Autres.
+- Structure commune à chaque onglet : barre haute (site, shift, recherche, notifications), indicateurs, tâches prioritaires, suivi opérationnel, alertes et blocages, actions rapides, performance, chiffres du shift, dernières opérations.
+
+**R7-5, navigation**
+- Groupes dépliables : Accueil, Exploitation, Parc et moyens, HSE, Performance, Paramètres (dont « Tarifs et coûts unitaires », tâche T2).
+- Barre haute : recherche, site, cloche.
+- Version mobile de l'agent : « Que souhaitez-vous faire ? », Scanner, Mes tâches, barre basse, à aligner avec R6.
+- Respecter D-269 : Contrats, Achats, Moyens généraux, Comptabilité, Paie et GED administrative hors du menu opérationnel.
+
+**R7-6, tableaux de bord et tour de contrôle**
+- Filtres de période, de site, de shift et de destination, plus une comparaison.
+- Graphiques : objectif et réalisé, chaîne des tonnages, files d'attente, causes d'immobilisation, mouvements carburant, structure des coûts.
+- Priorités de décision, avec lien vers l'espace concerné.
+- Export CSV.
+
+### R5 : écrans de référence (captures 35 à 37), à ajouter à la tâche T4
+
+- **Faisable sans matériel nouveau :**
+  - zones dessinées et compteurs par zone (engins en chargement, en déchargement, en zone interdite) ;
+  - alarmes à qualifier (heure, engin, type, gravité, prise en compte, acquittement) ;
+  - liste des engins avec recherche et centrage ;
+  - historique et consommation du registre carburant ;
+  - échéances d'entretien (D-244) ;
+  - cycles et affectations par pelle ou chargeuse (Dispatch, D-231).
+- **Dépend du matériel ou de tiers :**
+  - positions en direct : GPS embarqués via le connecteur ;
+  - niveau de carburant en pourcentage : capteurs de réservoir ;
+  - régime moteur, température, huile : télématique des engins loués, accord Neemba ou boîtier ;
+  - durée de vie : date de mise en service et durée prévue, à saisir ;
+  - fond satellite : licence du fournisseur à vérifier.
+
+  Tant que la source manque : « sans données ».
+
+## 10. Relais (une ligne datée par prise ou fin d'étape)
 
 | Date (UTC) | Agent | Tâche | Branche et SHA | Fait, tests, prochaine action |
 | --- | --- | --- | --- | --- |
 | 2026-12-07 22:25Z | Claude | T1 | `integration/r3-r4-codex` | Corrections des 10 constats écrites ; tests 333 (25) et 332 (45) ajoutés ; rejeu complet en cours ; ensuite revue indépendante du correctif, fusion, recette. |
+| 2026-12-07 22:39Z | Claude | Section 9 | `integration/r3-r4-codex` | Demandes du propriétaire (pesée, voyages, dispatch, Mon travail, navigation, tableaux de bord, références R5) inscrites ; maquettes copiées hors dépôt. |
 | 2026-12-07 | Codex | Reprise T1 | `codex/reprise-r34` / `a9dfccf` | Tares validées ajoutées aux jeux 11, 30, 34 et 330. Site de départ renseigné dans le rapprochement du 332. Tests ciblés sur la base locale du rejeu précédent : 11 (17), 30 (10), 34 (10), 330 (53), 332 (45), 333 (25). Nouveau rejeu complet lancé sur base neuve. Fusion et recette après bilan et revue. |
 | 2026-12-07 | Codex | Contre-revue du jalon R3 | codex/reprise-r34 | La recette est à 20270118140000, donc aucune migration R3/R4 révisée ne sera ignorée. Le parcours de référence ouvre le poste puis enregistre la sortie par scan. L'ouverture constitue la condition d'autorisation serveur et le pointeur est l'auteur du scan. Le champ autorise_par désigne le responsable du poste ouvert, sans prouver une approbation individuelle. |
+| 2026-12-08 02:41Z | Claude | T1, T2 | `integration/r3-r4-codex` `1d7b632` | Écran Tarifs et coûts livré (T2 fait). Seconde contre-revue : un majeur (sortie de base vie) et un mineur (enchaînement sans tare) corrigés. |
+| 2026-12-08 03:15Z | Claude | T1 | `integration/r3-r4-codex` `7017cca` | Trois passes supplémentaires sur la sortie de base vie (voyage retenu par la fenêtre de planification, retard avant à venir, retour au poste de sa sortie, choix du voyage à l'écran). Rejeu complet et dernière relecture en cours ; ensuite fusion dans main et recette `r3-recette`. |
+| 2026-12-08 03:40Z | Claude | T1, T3, T4 | `integration/r3-r4-codex` `14d88fb` | `origin/main` (reprise Codex) fusionné dans l'intégration (`71764b3`) : une seule tare par camion dans les jeux 11, 30, 34, 37, 49 et 330. Correctifs de la base vie déplacés dans `20270120120000` (voir l'erratum de la section 4). `codex/r4-tarifs-couts` (`1527ab8`) est **dépassée** : l'écran est livré par `1d7b632`. Le retrait de Contrats du menu relève de R7 (T6). `codex/pesee-cbg-maquette` (`f85049d`) n'est pas fusionnée ; elle sera relue avec R7. **T4 (R5) est pris par Claude**, côté serveur et adaptateur Traccar ; ne pas le commencer ailleurs sans une ligne de relais. |

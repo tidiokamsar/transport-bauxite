@@ -62,10 +62,20 @@ INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, veh
   ('00000000-0000-4000-a660-0000000000b6', 'TEST-D066-6', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-a660-0000000000a1'),
   ('00000000-0000-4000-a660-0000000000b7', 'TEST-D066-7', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-a660-0000000000a3'),
   ('00000000-0000-4000-a660-0000000000b8', 'TEST-D066-8', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-a660-0000000000a1');
--- Les affectations et enchaînements de ce scénario utilisent des tares validées.
+-- Tare validee du camion utilise par l'affectation groupee (D-095) : sans
+-- reference figee, l'affectation est desormais refusee cote serveur.
 INSERT INTO public.tare_references (vehicle_id, tare_tonnes, statut, motif, valide_par, valide_le)
-SELECT id, 15, 'validee', 'Tare de test D-066', '00000000-0000-4000-a660-000000000001', now()
-FROM public.vehicles WHERE id::text LIKE '00000000-0000-4000-a660-0000000000b%';
+VALUES ('00000000-0000-4000-a660-0000000000b1', 15, 'validee', 'Tare de test D-066',
+        '00000000-0000-4000-a660-000000000001', now());
+-- D-095 applique depuis la contre-revue du 2026-12-07 (tare_applicable filtree
+-- sur ta.id) : les camions affectes ici ont une tare de reference validee.
+INSERT INTO public.tare_references (vehicle_id, tare_tonnes, statut, motif, valide_par, valide_le) VALUES
+  ('00000000-0000-4000-a660-0000000000b2', 15, 'validee', 'Tare de test (D-095)', '00000000-0000-4000-a660-000000000001', '2000-01-01 00:00+00'),
+  ('00000000-0000-4000-a660-0000000000b4', 15, 'validee', 'Tare de test (D-095)', '00000000-0000-4000-a660-000000000001', '2000-01-01 00:00+00'),
+  ('00000000-0000-4000-a660-0000000000b5', 15, 'validee', 'Tare de test (D-095)', '00000000-0000-4000-a660-000000000001', '2000-01-01 00:00+00'),
+  ('00000000-0000-4000-a660-0000000000b6', 15, 'validee', 'Tare de test (D-095)', '00000000-0000-4000-a660-000000000001', '2000-01-01 00:00+00'),
+  ('00000000-0000-4000-a660-0000000000b7', 15, 'validee', 'Tare de test (D-095)', '00000000-0000-4000-a660-000000000001', '2000-01-01 00:00+00'),
+  ('00000000-0000-4000-a660-0000000000b8', 15, 'validee', 'Tare de test (D-095)', '00000000-0000-4000-a660-000000000001', '2000-01-01 00:00+00');
 INSERT INTO public.drivers (id, name, license_number, license_category, license_expiry, hire_date, status, site_id) VALUES
   ('00000000-0000-4000-a660-0000000000c1', 'Chauffeur un D-066', 'D066-1', 'C', current_date + 100, current_date - 100, 'active', '00000000-0000-4000-a660-0000000000a1'),
   ('00000000-0000-4000-a660-0000000000c2', 'Chauffeur deux D-066', 'D066-2', 'C', current_date + 100, current_date - 100, 'active', '00000000-0000-4000-a660-0000000000a1'),

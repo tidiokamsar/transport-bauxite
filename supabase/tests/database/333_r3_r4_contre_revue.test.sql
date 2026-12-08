@@ -12,6 +12,15 @@
 --   8. un camion sorti a un poste anterieur et jamais revenu reste « sorti »
 --      dans l'equipe d'un autre poste ouvert ; sorti pour son propre poste,
 --      il est « en poste ».
+-- Secondes contre-revues du 2026-12-08 (constat 3 bis) : voyages candidats
+-- de la veille, du jour et du lendemain quel que soit l'etat de leur poste
+-- (ouvert, seulement planifie, absent) et avec ou sans quart ; un poste
+-- choisi qui contredit le poste ouvert du voyage est refuse ; la sortie est
+-- rattachee au poste ouvert du voyage et le retour au poste de sa sortie ;
+-- seuls les voyages de la fenetre qui contient l'heure du pointage (sinon la
+-- suivante) comptent : un chauffeur de nuit et un chauffeur de jour sur le
+-- meme camion n'exigent pas de designation, et l'aptitude n'est jamais jugee
+-- sur un voyage futur (quarts places autour de l'heure du test).
 -- Constats 4, 6 et 9 : test 332. Jeu isole ; fuseau UTC ; tout est annule.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
@@ -42,7 +51,7 @@ LANGUAGE sql AS $$
      AND shift_id = ('00000000-0000-4000-9000-000000333e0' || p_shift)::uuid;
 $$;
 
-SELECT plan(25);
+SELECT plan(37);
 
 SELECT pg_temp.se_connecter(NULL);
 UPDATE public.settings SET value = jsonb_set(value, '{value}', '"false"') WHERE key = 'controle_depart_exige';
@@ -55,11 +64,26 @@ INSERT INTO public.sites (id, name, type) VALUES
   ('00000000-0000-4000-9000-000000333a01', 'Site contre-revue R3 (test)', 'mine');
 INSERT INTO public.work_shifts (id, name, display_name, start_time, end_time, shift_order) VALUES
   ('00000000-0000-4000-9000-000000333e01', 'test_cr_a', 'Shift A contre-revue', '06:00', '18:00', 333),
-  ('00000000-0000-4000-9000-000000333e02', 'test_cr_b', 'Shift B contre-revue', '18:00', '06:00', 334);
+  ('00000000-0000-4000-9000-000000333e02', 'test_cr_b', 'Shift B contre-revue', '18:00', '06:00', 334),
+  ('00000000-0000-4000-9000-000000333e03', 'test_cr_c', 'Shift C contre-revue (poste jamais ouvert)', '02:00', '04:00', 335);
 INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status, site_id)
 SELECT ('00000000-0000-4000-9000-000000333b0' || g)::uuid, 'TEST-CR-B0' || g, 'Test', 40, 'tipper', 'active',
        '00000000-0000-4000-9000-000000333a01'
-  FROM generate_series(1, 6) g;
+  FROM generate_series(1, 9) g;
+INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type, status, site_id) VALUES
+  ('00000000-0000-4000-9000-000000333b10', 'TEST-CR-B10', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-9000-000000333a01'),
+  ('00000000-0000-4000-9000-000000333b11', 'TEST-CR-B11', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-9000-000000333a01'),
+  ('00000000-0000-4000-9000-000000333b12', 'TEST-CR-B12', 'Test', 40, 'tipper', 'active', '00000000-0000-4000-9000-000000333a01');
+-- Quarts places autour de l'heure du test (fuseau UTC = Africa/Conakry) :
+-- e04 contient maintenant, e05 commence dans trois heures.
+INSERT INTO public.work_shifts (id, name, display_name, start_time, end_time, shift_order) VALUES
+  ('00000000-0000-4000-9000-000000333e04', 'test_cr_d', 'Shift courant contre-revue',
+   (now() - interval '1 hour')::time, (now() + interval '1 hour')::time, 336),
+  ('00000000-0000-4000-9000-000000333e05', 'test_cr_e', 'Shift suivant contre-revue',
+   (now() + interval '3 hours')::time, (now() + interval '5 hours')::time, 337),
+  -- e06 et e07 : quarts fixes pour le voyage en retard (verifie a une heure fixe d'hier).
+  ('00000000-0000-4000-9000-000000333e06', 'test_cr_f', 'Shift en retard contre-revue', '10:00', '11:00', 338),
+  ('00000000-0000-4000-9000-000000333e07', 'test_cr_g', 'Shift a venir contre-revue', '14:00', '16:00', 339);
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-9000-000000333c01', 'chef.cr@exemple.invalid'),
   ('00000000-0000-4000-9000-000000333c02', 'sans.droit.cr@exemple.invalid'),
@@ -96,7 +120,27 @@ INSERT INTO public.trips (id, reference, planned_date, shift_id, vehicle_id, dri
   ('00000000-0000-4000-9000-000000333604', 'TEST-CR-T4', current_date, '00000000-0000-4000-9000-000000333e01',
    '00000000-0000-4000-9000-000000333b03', NULL, '00000000-0000-4000-9000-000000333a01', 'PLANNED'),
   ('00000000-0000-4000-9000-000000333605', 'TEST-CR-T5', current_date, '00000000-0000-4000-9000-000000333e01',
-   NULL, NULL, '00000000-0000-4000-9000-000000333a01', 'PLANNED');
+   NULL, NULL, '00000000-0000-4000-9000-000000333a01', 'PLANNED'),
+  -- b07 et b08 : voyages du poste B (chauffeur d02 inapte pour la journee ; d01 sans fiche).
+  ('00000000-0000-4000-9000-000000333607', 'TEST-CR-T7', current_date, '00000000-0000-4000-9000-000000333e02',
+   '00000000-0000-4000-9000-000000333b07', '00000000-0000-4000-9000-000000333d02', '00000000-0000-4000-9000-000000333a01', 'ASSIGNED'),
+  ('00000000-0000-4000-9000-000000333608', 'TEST-CR-T8', current_date, '00000000-0000-4000-9000-000000333e02',
+   '00000000-0000-4000-9000-000000333b08', '00000000-0000-4000-9000-000000333d01', '00000000-0000-4000-9000-000000333a01', 'ASSIGNED'),
+  -- b09 : voyage d'un quart dont le poste n'est jamais ouvert ; b10 : voyage sans quart. Chauffeur d02 inapte.
+  ('00000000-0000-4000-9000-000000333609', 'TEST-CR-T9', current_date, '00000000-0000-4000-9000-000000333e03',
+   '00000000-0000-4000-9000-000000333b09', '00000000-0000-4000-9000-000000333d02', '00000000-0000-4000-9000-000000333a01', 'ASSIGNED'),
+  ('00000000-0000-4000-9000-000000333610', 'TEST-CR-T10', current_date, NULL,
+   '00000000-0000-4000-9000-000000333b10', '00000000-0000-4000-9000-000000333d02', '00000000-0000-4000-9000-000000333a01', 'ASSIGNED'),
+  -- b11 : voyage du quart courant (d01) et voyage du quart suivant (d03, sans prise de poste).
+  ('00000000-0000-4000-9000-000000333611', 'TEST-CR-T11', (now() - interval '1 hour')::date, '00000000-0000-4000-9000-000000333e04',
+   '00000000-0000-4000-9000-000000333b11', '00000000-0000-4000-9000-000000333d01', '00000000-0000-4000-9000-000000333a01', 'ASSIGNED'),
+  ('00000000-0000-4000-9000-000000333612', 'TEST-CR-T12', (now() + interval '3 hours')::date, '00000000-0000-4000-9000-000000333e05',
+   '00000000-0000-4000-9000-000000333b11', '00000000-0000-4000-9000-000000333d03', '00000000-0000-4000-9000-000000333a01', 'ASSIGNED'),
+  -- b12 : voyage d'hier 10:00-11:00 en retard (d01) et voyage d'hier 14:00-16:00 a venir (d03), vus a 12:00.
+  ('00000000-0000-4000-9000-000000333613', 'TEST-CR-T13', current_date - 1, '00000000-0000-4000-9000-000000333e06',
+   '00000000-0000-4000-9000-000000333b12', '00000000-0000-4000-9000-000000333d01', '00000000-0000-4000-9000-000000333a01', 'ASSIGNED'),
+  ('00000000-0000-4000-9000-000000333614', 'TEST-CR-T14', current_date - 1, '00000000-0000-4000-9000-000000333e07',
+   '00000000-0000-4000-9000-000000333b12', '00000000-0000-4000-9000-000000333d03', '00000000-0000-4000-9000-000000333a01', 'ASSIGNED');
 
 -- Constat 1 : poste demarre.
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000333c01');
@@ -117,7 +161,7 @@ SELECT lives_ok($$SELECT public.enregistrer_prise_poste_hse(pg_temp.fiche_pp('00
   jsonb_build_object('decision', 'inapte', 'motif_inaptitude', 'Alcootest positif constate au poste')))$$,
   'C3 : chauffeur d02 declare inapte');
 SELECT throws_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000333b02', 'sortie', now() - interval '10 minutes')$$,
-  '22023', 'Sortie refusee : plusieurs voyages du poste avec des chauffeurs differents (ou sans chauffeur) ; designer le voyage',
+  '22023', 'Sortie refusee : plusieurs voyages de l''engin pour ce moment avec des chauffeurs differents (ou sans chauffeur) ; designer le voyage',
   'C3 (a) : voyage sans chauffeur a cote d''un chauffeur inapte : sortie refusee, designation exigee');
 SELECT throws_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000333b02', 'sortie', now() - interval '10 minutes',
   p_voyage_id => '00000000-0000-4000-9000-000000333601')$$,
@@ -125,7 +169,7 @@ SELECT throws_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-00000
   'C3 (c) : voyage designe sans chauffeur a cote d''un chauffeur inapte : refuse');
 SELECT throws_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000333b02', 'sortie', now() - interval '10 minutes',
   p_voyage_id => '00000000-0000-4000-9000-000000333603')$$,
-  '22023', 'Sortie refusee : le voyage designe n''est pas un voyage planifie ou affecte de l''engin pour ce poste',
+  '22023', 'Sortie refusee : le voyage designe n''est pas un voyage planifie ou affecte de l''engin de la veille, du jour ou du lendemain',
   'C3 (b) : ancien voyage designe pour contourner l''inaptitude : refuse');
 SELECT lives_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000333b03', 'sortie', now() - interval '10 minutes')$$,
   'C3 (d) : candidat unique sans chauffeur : sortie acceptee (jamais bloquer un engin sain)');
@@ -150,6 +194,48 @@ SELECT is((public.etat_operationnel_calcule('00000000-0000-4000-9000-000000333b0
   'C8 : sorti au poste A, jamais revenu, dans l''equipe du poste B : reste sorti (pas en poste)');
 SELECT is((public.etat_operationnel_calcule('00000000-0000-4000-9000-000000333b05')).etat, 'en_poste',
   'C8 : sorti pour son propre poste : en poste (exploitation normale)');
+
+-- Constat 3 bis : deux postes ouverts (A et B) ; voyage du poste B.
+SELECT throws_like($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000333b07', 'sortie', now() - interval '5 minutes',
+  p_poste_id => pg_temp.poste('1'))$$,
+  'Sortie refusee : le voyage TEST-CR-T7 releve d''un autre poste ouvert du site%',
+  'C3 bis : poste A choisi alors que le voyage releve du poste B ouvert : refuse (attribution vraie)');
+SELECT throws_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000333b07', 'sortie', now() - interval '5 minutes')$$,
+  '22023', 'Sortie refusee : chauffeur du voyage affecte inapte (prise de poste HSE)',
+  'C3 bis : sans poste designe, voyage du poste B au chauffeur inapte : sortie refusee');
+SELECT lives_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000333b08', 'sortie', now() - interval '5 minutes')$$,
+  'C3 bis : voyage du poste B au chauffeur sans fiche (non exigee) : sortie acceptee');
+SELECT is((SELECT (poste_id = pg_temp.poste('2'))::text || ' ' || voyage_id::text FROM public.pointages_base_vie
+            WHERE vehicle_id = '00000000-0000-4000-9000-000000333b08' AND type = 'sortie'),
+  'true 00000000-0000-4000-9000-000000333608', 'C3 bis : la sortie est rattachee au poste et au voyage B');
+SELECT lives_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000333b08', 'retour', now() - interval '2 minutes',
+  p_poste_id => pg_temp.poste('1'))$$, 'C3 bis : retour pointe depuis le poste A');
+SELECT is((SELECT poste_id FROM public.pointages_base_vie WHERE vehicle_id = '00000000-0000-4000-9000-000000333b08' AND type = 'retour'),
+  pg_temp.poste('2'), 'C3 bis : le retour suit le poste de sa sortie (B, ouvert)');
+SELECT throws_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000333b09', 'sortie', now() - interval '5 minutes')$$,
+  '22023', 'Sortie refusee : chauffeur du voyage affecte inapte (prise de poste HSE)',
+  'C3 bis : voyage d''un poste seulement planifie ou absent, chauffeur inapte : sortie refusee');
+SELECT throws_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000333b10', 'sortie', now() - interval '5 minutes')$$,
+  '22023', 'Sortie refusee : chauffeur du voyage affecte inapte (prise de poste HSE)',
+  'C3 bis : voyage sans quart, chauffeur inapte : sortie refusee');
+
+-- Constat 3 ter : chauffeur du quart courant apte, chauffeur du quart suivant
+-- sans prise de poste, prise de poste exigee : sortie acceptee sans designation,
+-- voyage du quart courant retenu.
+SELECT lives_ok($$SELECT public.enregistrer_prise_poste_hse(pg_temp.fiche_pp('00000000-0000-4000-9000-000000333d01',
+  jsonb_build_object('date_poste', (now() - interval '1 hour')::date, 'shift_id', '00000000-0000-4000-9000-000000333e04',
+                     'effectue_le', now() - interval '10 minutes')))$$,
+  'C3 ter : chauffeur d01 apte pour le quart courant');
+INSERT INTO public.settings (key, value, category) VALUES ('prise_poste_hse_exigee', '{"value": "true"}', 'hse');
+-- Aptitude effective a l'enregistrement serveur (clock_timestamp) : sortie deux minutes apres.
+SELECT lives_ok($$SELECT public.pointer_base_vie('00000000-0000-4000-9000-000000333b11', 'sortie', now() + interval '2 minutes')$$,
+  'C3 ter : chauffeurs de quarts differents, prise de poste exigee : sortie acceptee sans designation');
+SELECT is((SELECT voyage_id FROM public.pointages_base_vie WHERE vehicle_id = '00000000-0000-4000-9000-000000333b11' AND type = 'sortie'),
+  '00000000-0000-4000-9000-000000333611'::uuid, 'C3 ter : le voyage du quart courant est retenu (jamais le suivant)');
+DELETE FROM public.settings WHERE key = 'prise_poste_hse_exigee';
+SELECT is((SELECT string_agg(r.reference, ',') FROM public.base_vie_voyages_retenus('00000000-0000-4000-9000-000000333b12',
+            ((current_date - 1) + time '12:00') AT TIME ZONE 'Africa/Conakry') r),
+  'TEST-CR-T13', 'C3 ter : un voyage du jour en retard passe avant un voyage a venir');
 
 -- Constat 2 : lecture interne seulement.
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000333c02');

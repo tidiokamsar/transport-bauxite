@@ -162,6 +162,7 @@ export const ROUTES: DefRoute[] = [
   d('invoices', '/finance/factures', 'finance', 'Facturation', ['invoices']),
   d('recouvrement', '/finance/recouvrement', 'finance', 'Recouvrement', ['invoices']),
   d('manque-a-gagner', '/finance/manque-a-gagner', 'finance', 'Revenu admis et manque à gagner', ['invoices', 'contracts']),
+  d('tarifs-couts', '/finance/tarifs-couts', 'finance', 'Tarifs et coûts', ['contracts']),
   d('factures-neemba', '/finance/factures-neemba', 'finance', 'Contrôle factures Neemba', ['contracts']),
   d('evaluation-loueur', '/finance/evaluation-neemba', 'finance', 'Évaluation Neemba', ['contracts']),
   d('paiements', '/finance/paiements', 'finance', 'Paiements fournisseurs', ['invoices']),

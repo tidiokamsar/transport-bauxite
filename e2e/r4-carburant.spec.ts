@@ -124,4 +124,66 @@ test.describe('R4 carburant (D-280)', () => {
     await expect(page.getByRole('row', { name: /V-003/ })).toContainText('non lisible');
     await expect(page.getByRole('row', { name: /V-003/ })).not.toContainText('sans tarif');
   });
+  test('tarifs et couts : version en vigueur, historique, prix moyen du litre par devise, aucune ecriture', async ({ page }) => {
+    await simulerApi(page, {
+      profiles: PROFIL,
+      contrats: [
+        { id: 'c1', reference: 'CTR-CBG', intitule: 'Transport CBG', nature: 'client', contrepartie: 'CBG', devise: 'GNF', date_debut: '2026-01-01', date_fin: null, statut: 'actif' },
+        { id: 'c2', reference: 'CTR-NEEMBA', intitule: 'Location camions', nature: 'location', contrepartie: 'Neemba', devise: 'USD', date_debut: '2026-01-01', date_fin: null, statut: 'actif' },
+        { id: 'c3', reference: 'CTR-BROUILLON', intitule: 'Projet', nature: 'autre', contrepartie: 'X', devise: 'GNF', date_debut: '2026-01-01', date_fin: null, statut: 'brouillon' },
+      ],
+      contrat_versions: [
+        { id: 'v1', contrat_id: 'c1', numero: 1, intitule: 'Contrat initial', date_effet: '2026-01-01', date_signature: null, resume: null, document_ref: null },
+        { id: 'v2', contrat_id: 'c1', numero: 2, intitule: 'Avenant 1', date_effet: '2099-01-01', date_signature: null, resume: null, document_ref: null },
+        { id: 'v3', contrat_id: 'c2', numero: 1, intitule: 'Contrat initial', date_effet: '2026-01-01', date_signature: null, resume: null, document_ref: null },
+        { id: 'v4', contrat_id: 'c3', numero: 1, intitule: 'Contrat initial', date_effet: '2026-01-01', date_signature: null, resume: null, document_ref: null },
+      ],
+      contrat_tarifs: [
+        { id: 't1', version_id: 'v1', libelle: 'Transport bauxite', unite: 'tonne', prix: 25000, categorie_materiel: null, engin: null, conditions: null, ordre: 1 },
+        { id: 't2', version_id: 'v2', libelle: 'Transport bauxite revalorise', unite: 'tonne', prix: 27000, categorie_materiel: null, engin: null, conditions: null, ordre: 1 },
+        { id: 't3', version_id: 'v3', libelle: 'Location camion', unite: 'km', prix: 1.5, categorie_materiel: 'camion', engin: null, conditions: null, ordre: 1 },
+        { id: 't4', version_id: 'v4', libelle: 'Tarif du brouillon', unite: 'tonne', prix: 1, categorie_materiel: null, engin: null, conditions: null, ordre: 1 },
+      ],
+      livraisons_carburant_cbg: [
+        { id: 'l1', reference: 'BL-001', site_id: SITE_MINE, date_livraison: '2026-12-02', prix_litre: 12000, volume_litres: 1000, devise: 'GNF' },
+        { id: 'l2', reference: 'BL-002', site_id: SITE_MINE, date_livraison: '2026-12-03', prix_litre: 13000, volume_litres: 3000, devise: 'GNF' },
+        { id: 'l3', reference: 'BL-003', site_id: SITE_MINE, date_livraison: '2026-12-04', prix_litre: 9000, volume_litres: 500, devise: null },
+      ],
+    });
+    await autoriser(page);
+    await page.route('**/rest/v1/rpc/cmup_carburant_cuves', (route) => repondre(route, [
+      { stockage_id: 's1', code: 'CUVE-1', cmup: 12500, devise: 'GNF', motif: null, calcule_le: '2026-12-05T10:00:00Z' },
+      { stockage_id: 's2', code: 'CUVE-2', cmup: null, devise: null, motif: 'Stock initial non saisi', calcule_le: null },
+    ]));
+    const ecritures: string[] = [];
+    // Ecran en lecture : aucune ecriture de table ni fonction du dossier contractuel ou du carburant.
+    page.on('request', (r) => {
+      const u = r.url();
+      if (r.method() === 'GET' || r.method() === 'HEAD' || !u.includes('/rest/v1/')) return;
+      if (!u.includes('/rest/v1/rpc/') || /rpc\/[a-z_]*(tarif|contrat|avenant|carburant|livraison)/.test(u.replace('cmup_carburant_cuves', ''))) ecritures.push(u);
+    });
+    await page.setViewportSize({ width: 1600, height: 1200 });
+    await page.goto('/finance/tarifs-couts');
+    await expect(page.getByRole('heading', { name: 'Tarifs et coûts' })).toBeVisible();
+
+    const revenu = page.getByRole('row', { name: /Transport bauxite/ });
+    await expect(revenu).toHaveCount(1);
+    await expect(revenu).toContainText('Revenu');
+    await expect(revenu).toContainText('en vigueur');
+    await expect(revenu.getByRole('link', { name: 'Modifier par avenant' })).toHaveAttribute('href', /\/c1\/tarif\?.*version=v1/);
+    await expect(page.getByRole('row', { name: /Location camion/ })).toContainText('Coût');
+    await expect(page.getByText('Tarif du brouillon')).toHaveCount(0);
+
+    // Historique : l'avenant a venir apparait, sans action de modification.
+    await page.getByLabel(/Afficher aussi les autres versions/).check();
+    const avenant = page.getByRole('row', { name: /Transport bauxite revalorise/ });
+    await expect(avenant).toBeVisible();
+    await expect(avenant.getByRole('link', { name: 'Modifier par avenant' })).toHaveCount(0);
+
+    // Carburant : moyenne ponderee par devise, livraison sans devise jamais valorisee.
+    await expect(page.getByText(/Prix moyen pondéré : 12\s750,00 GNF par litre/)).toBeVisible();
+    await expect(page.getByText(/Livraisons sans devise/)).toBeVisible();
+    await expect(page.getByText(/non calculable : Stock initial non saisi/)).toBeVisible();
+    expect(ecritures).toEqual([]);
+  });
 });
