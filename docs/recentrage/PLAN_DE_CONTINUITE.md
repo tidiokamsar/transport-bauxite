@@ -92,6 +92,8 @@ La fusion et la recette attendent Claude, ou un ordre écrit du propriétaire.
 
 ### T2. Écran « Tarifs et coûts » (R4, D-269) : sans migration, confiable à Z.AI ou Codex
 
+**Fait le 2026-12-08 par Claude** (`1d7b632`, E2E `r4-carburant` « tarifs et couts ») : ne pas reprendre.
+
 - **Déjà écrit** : `src/components/Contrats/tarifsCouts.ts` et son test.
   - Lignes de tarif par contrat : la version en vigueur est marquée, l'historique reste affiché, les brouillons sont exclus, le revenu (client) passe avant le coût.
   - Prix moyen pondéré du litre par devise.
@@ -280,3 +282,5 @@ Le propriétaire a transmis des maquettes statiques à données fictives et des 
 | --- | --- | --- | --- | --- |
 | 2026-12-07 22:25Z | Claude | T1 | `integration/r3-r4-codex` | Corrections des 10 constats écrites ; tests 333 (25) et 332 (45) ajoutés ; rejeu complet en cours ; ensuite revue indépendante du correctif, fusion, recette. |
 | 2026-12-07 22:39Z | Claude | Section 9 | `integration/r3-r4-codex` | Demandes du propriétaire (pesée, voyages, dispatch, Mon travail, navigation, tableaux de bord, références R5) inscrites ; maquettes copiées hors dépôt. |
+| 2026-12-08 02:41Z | Claude | T1, T2 | `integration/r3-r4-codex` `1d7b632` | Écran Tarifs et coûts livré (T2 fait). Seconde contre-revue : un majeur (sortie de base vie) et un mineur (enchaînement sans tare) corrigés. |
+| 2026-12-08 03:15Z | Claude | T1 | `integration/r3-r4-codex` `7017cca` | Trois passes supplémentaires sur la sortie de base vie (voyage retenu par la fenêtre de planification, retard avant à venir, retour au poste de sa sortie, choix du voyage à l'écran). Rejeu complet et dernière relecture en cours ; ensuite fusion dans main et recette `r3-recette`. |
