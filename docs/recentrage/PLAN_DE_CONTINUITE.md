@@ -2,7 +2,7 @@
 
 Rédigé le 2026-12-07 à 22:25Z (`date -u`) par la session Claude, intégratrice
 du mandat de recentrage. Il sert à continuer le travail si la session Claude
-s'arrête. Chaque agent qui reprend ajoute une ligne datée à la section 9
+s'arrête. Chaque agent qui reprend ajoute une ligne datée à la section 10
 (relais) et au journal du plan maître.
 
 ## 0. À lire avant toute action, dans cet ordre
@@ -171,10 +171,10 @@ Un test pgTAP isolé dans un conteneur conservé :
 
 1. **Début** :
    - `git fetch` ;
-   - lire la fin du journal du plan maître et la section 9 ci-dessous ;
+   - lire la fin du journal du plan maître et la section 10 ci-dessous ;
    - `date -u`.
-2. Annoncer la tâche prise par une ligne en section 9 : agent, tâche, branche, heure. Si une tâche est déjà prise, ne pas la reprendre.
-3. **Fin d'étape**, consignée en section 9 et au journal :
+2. Annoncer la tâche prise par une ligne en section 10 : agent, tâche, branche, heure. Si une tâche est déjà prise, ne pas la reprendre.
+3. **Fin d'étape**, consignée en section 10 et au journal :
    - commit et push ;
    - tests lancés, avec leurs comptes ;
    - tests non lancés ;
@@ -190,8 +190,93 @@ Un test pgTAP isolé dans un conteneur conservé :
 - Tare tracteur et remorque. Depuis T1, une affectation sans tare validée exige une dérogation motivée : les tares sont à saisir avant les premières affectations réelles.
 - Pour R5 : serveur Traccar et terminaux. Pour R6 : tablettes réelles.
 
-## 9. Relais (une ligne datée par prise ou fin d'étape)
+## 9. Demandes du propriétaire du 2026-12-07 (relayées par la session sœur)
+
+Le propriétaire a transmis des maquettes statiques à données fictives et des captures. Copie durable, hors dépôt, lisible sur ce poste : `C:/Users/ELHAMADOUTIDIANEDIAL/Projets/maquettes-proprietaire-2026-12-07/`. Les archives `.zip` ne contiennent que les mêmes fichiers HTML. Les captures 35 à 37 montrent des logiciels miniers tiers : elles servent de référence et ne sont ni copiées dans le dépôt ni imitées à l'identique.
+
+### Règles communes à toutes ces refontes
+
+- **Ne rien perdre.** Garder toutes les fonctions et écritures serveur existantes : seule la présentation change.
+- **Pas de nouvelle dépendance UI.** Réutiliser le design system et les composants communs (`src/components/ui/`).
+- **Des chiffres traçables.** Chaque indicateur affiche sa définition, son unité, sa période, sa source, son heure et sa fiabilité. Une donnée manquante s'affiche « — » ou « non calculé », jamais 0, et n'est jamais une valeur fictive. On n'additionne jamais deux devises.
+- **La pesée CBG fait foi.** Un tonnage déclaré n'est jamais présenté comme accepté (D-192). La saisie KOGON sert de contrôle, jamais de seconde pesée.
+- **Pas de faux direct.** Une position n'est jamais montrée comme « temps réel » sans GPS frais : sinon sa fraîcheur est affichée (CDC 15). La disponibilité est calculée par le serveur, pas par le GPS.
+- **Le système recommande, l'humain décide.** Aucune affectation automatique : toute décision passe par `decider_affectation`.
+- **Droits réels.** Onglets et actions suivent les droits du serveur (`has_module_view` et `has_module_write`). Un onglet visible ne donne pas tous les droits du domaine.
+- **Écritures.** Si un indicateur exige un nouvel agrégat serveur, c'est une migration : à demander à Claude, ne pas l'écrire ni l'appliquer soi-même.
+- **Fin de chaque refonte.** Typecheck à 0, lint sans hausse, E2E du parcours principal sur l'API simulée, captures avant et après jointes au journal, revue par un autre agent.
+
+### Ordre proposé (lot R7, chaîne J1 d'abord)
+
+| Ordre | Refonte | Maquette ou capture | Code existant | Agent proposé |
+| --- | --- | --- | --- | --- |
+| R7-1 | **Pesée CBG et rapprochement** (voir le détail ci-dessous) | `SIGTB_Pesee_CBG_Interface_Amelioree.html` | `src/components/Fiches/TicketsCbgView.tsx`, `PeseeRelevesCbg.tsx`, `PeseeFichesKogon.tsx`, `PeseeRapprochement.tsx`, `PeseeAnomalies.tsx`, `DossierPeseeVoyage.tsx`, `LectureTicketOcr.tsx` (OCR D-243), `pesee.ts`, `releveCbg.ts` ; pièces jointes `ui/PiecesJointes` | Z.AI |
+| R7-2 | **Voyages et rotations** devient un centre de suivi du cycle de transport (détail ci-dessous) | `captures/42.webp` | `src/components/Trips/` (`TripsView.tsx`), `creer_voyage`, `avancer_voyage`, `trip_events`, fiches, tickets, rapprochement | Z.AI |
+| R7-3 | **Écran Dispatch refait en entier**, présentation seulement (détail ci-dessous) | page Dispatch de `SIGTB_Control_Tower_Decisionnel_KOGON.html` et de `SIGTB_Dashboards_KOGON.html` ; structure de `captures/39` à `41` | `src/components/Dispatch/` (recommandations, `decider_affectation`, dérogations, proposition optimisée D-244, journal, simulation) | Codex ou Z.AI |
+| R7-4 | **Mon travail en espaces à onglets** (détail ci-dessous) | `captures/38.png` à `41.webp` | `src/components/MonTravail/` (`EspacesMetier.tsx`, `espaces.ts`, `sections.ts`, `compteurs.ts`) | Z.AI |
+| R7-5 | **Navigation** (détail ci-dessous) | `SIGTB_Maquette_Navigation_KOGON.html` | `src/routes/niveaux.ts` (D-260), `src/routes/catalogue.ts` | Z.AI |
+| R7-6 | **Tableaux de bord et tour de contrôle**, en 8 espaces : Direction, Exploitation, Dispatch, Production et CBG, Parc et moyens, HSE, Carburant, Rentabilité (détail ci-dessous) | `SIGTB_Dashboards_KOGON.html`, `SIGTB_Control_Tower_Decisionnel_KOGON.html` | `src/components/Dashboard/`, Centre de pilotage (`/pilotage/commandement`), `cycles` | Z.AI, et Claude pour les agrégats serveur manquants |
+
+**R7-1, pesée CBG et rapprochement**
+- Encart de règle : le ticket CBG est la source officielle, la saisie KOGON un contrôle, la décision humaine est tracée.
+- Onglets : Vue d'ensemble, Relevés officiels CBG, Saisies KOGON, Rapprochement, Anomalies, Dossiers de pesée.
+- Quatre indicateurs : tickets reçus, tonnage net officiel sans doublons, rapprochements conformes, écarts à traiter.
+- Tableau des dernières pesées, avec recherche, filtres et export CSV.
+- Import du relevé CBG : référence et date obligatoires, contrôle avant import, empreinte du fichier contre les doublons.
+- Points nécessitant une action.
+- Fenêtre du dossier de pesée.
+
+**R7-2, centre de suivi du cycle de transport**
+- Onglets : Vue d'ensemble, Voyages, Rotations, Étapes, Tickets CBG, Écarts et contrôles, Rapports.
+- Voyage et rotation restent distincts : une rotation est un cycle fait d'étapes.
+- Les cinq tonnages restent séparés : déclaré, transporté, sur tickets CBG, rapproché et validé, écarts à justifier.
+- Exceptions avec dossier, responsable, justification et suivi.
+- Carte branchée sur le GPS réel seulement.
+
+**R7-3, écran Dispatch**
+- Six indicateurs : camions éligibles, préaffectés, en rotation, en attente, bloqués ou immobilisés, chargeuses disponibles.
+- Équilibrage des files, éligibilité des ressources par motif.
+- Décision suggérée, jamais appliquée automatiquement.
+- Tableau des missions à décider.
+- Carte des ressources avec la fraîcheur du GPS.
+
+**R7-4, Mon travail en espaces à onglets**
+- Onglets : Production, Chef de poste, Dispatch, Carburant, Pneus, Maintenance, HSE, Autres.
+- Structure commune à chaque onglet : barre haute (site, shift, recherche, notifications), indicateurs, tâches prioritaires, suivi opérationnel, alertes et blocages, actions rapides, performance, chiffres du shift, dernières opérations.
+
+**R7-5, navigation**
+- Groupes dépliables : Accueil, Exploitation, Parc et moyens, HSE, Performance, Paramètres (dont « Tarifs et coûts unitaires », tâche T2).
+- Barre haute : recherche, site, cloche.
+- Version mobile de l'agent : « Que souhaitez-vous faire ? », Scanner, Mes tâches, barre basse, à aligner avec R6.
+- Respecter D-269 : Contrats, Achats, Moyens généraux, Comptabilité, Paie et GED administrative hors du menu opérationnel.
+
+**R7-6, tableaux de bord et tour de contrôle**
+- Filtres de période, de site, de shift et de destination, plus une comparaison.
+- Graphiques : objectif et réalisé, chaîne des tonnages, files d'attente, causes d'immobilisation, mouvements carburant, structure des coûts.
+- Priorités de décision, avec lien vers l'espace concerné.
+- Export CSV.
+
+### R5 : écrans de référence (captures 35 à 37), à ajouter à la tâche T4
+
+- **Faisable sans matériel nouveau :**
+  - zones dessinées et compteurs par zone (engins en chargement, en déchargement, en zone interdite) ;
+  - alarmes à qualifier (heure, engin, type, gravité, prise en compte, acquittement) ;
+  - liste des engins avec recherche et centrage ;
+  - historique et consommation du registre carburant ;
+  - échéances d'entretien (D-244) ;
+  - cycles et affectations par pelle ou chargeuse (Dispatch, D-231).
+- **Dépend du matériel ou de tiers :**
+  - positions en direct : GPS embarqués via le connecteur ;
+  - niveau de carburant en pourcentage : capteurs de réservoir ;
+  - régime moteur, température, huile : télématique des engins loués, accord Neemba ou boîtier ;
+  - durée de vie : date de mise en service et durée prévue, à saisir ;
+  - fond satellite : licence du fournisseur à vérifier.
+
+  Tant que la source manque : « sans données ».
+
+## 10. Relais (une ligne datée par prise ou fin d'étape)
 
 | Date (UTC) | Agent | Tâche | Branche et SHA | Fait, tests, prochaine action |
 | --- | --- | --- | --- | --- |
 | 2026-12-07 22:25Z | Claude | T1 | `integration/r3-r4-codex` | Corrections des 10 constats écrites ; tests 333 (25) et 332 (45) ajoutés ; rejeu complet en cours ; ensuite revue indépendante du correctif, fusion, recette. |
+| 2026-12-07 22:39Z | Claude | Section 9 | `integration/r3-r4-codex` | Demandes du propriétaire (pesée, voyages, dispatch, Mon travail, navigation, tableaux de bord, références R5) inscrites ; maquettes copiées hors dépôt. |
