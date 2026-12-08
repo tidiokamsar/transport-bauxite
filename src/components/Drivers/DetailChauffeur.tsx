@@ -10,7 +10,6 @@ import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements
 import { lire, trouver, type Lecture } from '../ui/lecture';
 import { routeAction, routeModifier } from '../ui/routeur';
 import { AptitudeShift, HistoriqueAffectation } from './AffectationsChauffeur';
-import { CodeTablette } from './CodeTablette';
 import { InfractionsChauffeur } from './InfractionsChauffeur';
 import { NoteGeolocalisation } from './NoteGeolocalisation';
 import { TYPES_HABILITATION, etatHabilitation, type Habilitation } from './habilitations';
@@ -125,9 +124,6 @@ export const DetailChauffeur = ({ id }: { id: string }) => {
         ) },
         { id: 'infractions', libelle: 'Infractions', compte: siens(infractions.lignes)?.filter((i) => i.statut === 'enregistree').length ?? null,
           contenu: <section className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte"><InfractionsChauffeur chauffeurId={id} /></section> },
-        { id: 'tablette', libelle: 'Code tablette', contenu: (
-          <section className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte"><CodeTablette chauffeurId={id} peutModifier={peutModifier} /></section>
-        ) },
         { id: 'note-geoloc', libelle: 'Note de géolocalisation', contenu: (
           <section className="rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte"><NoteGeolocalisation chauffeurId={id} peutModifier={peutModifier} /></section>
         ) },

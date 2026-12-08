@@ -6,6 +6,10 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
+-- R6 (D-283) : ce test couvre le parcours de la tablette camion, retire par
+-- defaut ; il le rouvre pour sa seule transaction (retour arriere par reglage).
+INSERT INTO public.settings (key, value) VALUES ('tablette_mode_camion_actif', '{"value": "true"}')
+ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 
 SELECT plan(48);
 

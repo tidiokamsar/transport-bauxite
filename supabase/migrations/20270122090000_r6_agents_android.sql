@@ -1,0 +1,143 @@
+-- R6 (D-283) : application Android des agents, cote serveur.
+--
+-- (1) Invariant d'auteur : une saisie d'agent envoyee par la porte des
+--     comptes (synchroniser_saisies_mobile) part sous le compte connecte,
+--     jamais sous l'appareil. L'en-tete X-SIGTB-Jeton est retire de la
+--     requete avant le traitement du lot : ni sync_traiter_lot ni la
+--     fonction executee ne peuvent plus attribuer l'operation a la tablette.
+--     Idempotence par (emetteur, client_id) : deux agents d'une meme
+--     tablette ne partagent jamais une operation (index existant).
+--     Plateforme du controle de version : `android` si l'en-tete
+--     X-SIGTB-Plateforme le declare, sinon `pwa` (comportement inchange).
+-- (2) Liste blanche du mode compte : sortie et retour a la base vie (R3,
+--     pointer_base_vie), prise de poste HSE (R2,
+--     enregistrer_prise_poste_hse) et controle avant depart
+--     (enregistrer_controle_depart) deviennent des saisies d'agent hors
+--     connexion (D-264 : les saisies de la tablette camion deviennent des
+--     saisies d'agent).
+-- (3) Parcours de la tablette « camion » et du chauffeur retire sans
+--     suppression (D-264, D-265) : la porte unique des fonctions a jeton de
+--     tablette, gps_appareil_requete, refuse tout appel (SQLSTATE PT410,
+--     HTTP 410) tant que le reglage `tablette_mode_camion_actif` ne vaut pas
+--     « true ». Les 26 fonctions qui l'appellent (appareil_ouvrir_service,
+--     appareil_envoyer_positions, appareil_synchroniser, declarations
+--     appareil_*, declarer_evenement_terrain...) sont conservees telles
+--     quelles. Retour arriere : reglage a « true » (aucune migration).
+--     Tables chauffeurs_codes, services_gps_journal et services_appareil
+--     conservees et lisibles comme avant ; plus alimentees.
+--     Inchanges : gps_recevoir et la politique D-151 (boitiers et passerelle
+--     R5), l'inscription des appareils (invitation, jeton), les fonctions
+--     des comptes.
+--
+-- Additive et idempotente : aucune table, colonne ni fonction supprimee.
+
+-- (1) Porte des comptes : auteur = compte connecte ----------------------------
+CREATE OR REPLACE FUNCTION public.synchroniser_saisies_mobile(p_operations jsonb)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE v_entetes jsonb;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.profiles pr WHERE pr.id = auth.uid() AND pr.status = 'active') THEN
+    RAISE EXCEPTION 'Compte actif requis' USING ERRCODE = '42501';
+  END IF;
+  BEGIN
+    v_entetes := nullif(current_setting('request.headers', true), '')::jsonb;
+  EXCEPTION WHEN data_exception THEN
+    v_entetes := NULL;
+  END;
+  IF jsonb_typeof(v_entetes) = 'object' AND v_entetes ? 'x-sigtb-jeton' THEN
+    -- R6 (D-283) : le jeton d'une tablette n'identifie jamais l'auteur
+    -- d'une saisie de compte (portee : la transaction de la requete).
+    PERFORM set_config('request.headers', (v_entetes - 'x-sigtb-jeton')::text, true);
+  END IF;
+  PERFORM public.sync_controler_version(
+    CASE WHEN lower(coalesce(v_entetes ->> 'x-sigtb-plateforme', '')) = 'android' THEN 'android' ELSE 'pwa' END);
+  RETURN public.sync_traiter_lot(p_operations, 'compte');
+END;
+$$;
+
+COMMENT ON FUNCTION public.synchroniser_saisies_mobile(jsonb) IS
+  'Porte des saisies hors connexion d''un compte (D-103, D-210) : lot traite sous le compte connecte ; R6 (D-283) : jeton d''appareil ignore, auteur = auth.uid() ; version controlee pour android (en-tete X-SIGTB-Plateforme) ou pwa.';
+
+-- (2) Liste blanche : saisies d'agent ------------------------------------------
+INSERT INTO public.sync_operations_autorisees (fonction, famille, regle_conflit, codes_conflit, description, decision, emetteurs)
+VALUES
+  ('pointer_base_vie', 'declaration_terrain', 'arbitrage', ARRAY['23505', '23503', '40001'],
+   'Sortie ou retour d''un camion a la base vie, pointe par l''agent (R3) ; refus metier (poste non ouvert, camion non operationnel) renvoye a l''agent',
+   'D-283', ARRAY['compte']),
+  ('enregistrer_prise_poste_hse', 'declaration_terrain', 'arbitrage', ARRAY['23505', '23503', '40001'],
+   'Prise de poste HSE d''un conducteur, saisie par l''agent (R2, HSEC 1)',
+   'D-283', ARRAY['compte']),
+  ('enregistrer_controle_depart', 'declaration_terrain', 'arbitrage', ARRAY['23505', '23503', '40001'],
+   'Controle avant depart d''un camion, saisi par l''agent (D-217)',
+   'D-283', ARRAY['compte'])
+ON CONFLICT (fonction) DO NOTHING;
+
+-- (3) Parcours de la tablette camion retire sans suppression ------------------
+CREATE OR REPLACE FUNCTION public.tablette_mode_camion_actif()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT coalesce((SELECT s.value ->> 'value' = 'true' FROM public.settings s WHERE s.key = 'tablette_mode_camion_actif'), false);
+$$;
+REVOKE ALL ON FUNCTION public.tablette_mode_camion_actif() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.tablette_mode_camion_actif() TO service_role;
+COMMENT ON FUNCTION public.tablette_mode_camion_actif() IS
+  'R6 (D-283, D-264) : vrai seulement si le reglage tablette_mode_camion_actif vaut « true » (retour arriere du retrait de la tablette camion) ; absent = faux.';
+
+CREATE OR REPLACE FUNCTION public.gps_appareil_requete()
+RETURNS public.iot_devices
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE v_id uuid; d public.iot_devices;
+BEGIN
+  IF NOT public.tablette_mode_camion_actif() THEN
+    RAISE EXCEPTION 'parcours_retire : la tablette camion et le parcours chauffeur sont retires (D-264) ; l''agent se connecte avec son compte'
+      USING ERRCODE = 'PT410';
+  END IF;
+  v_id := public.sync_appareil_authentifie();
+  IF v_id IS NULL THEN
+    RAISE EXCEPTION 'jeton_invalide : en-tete X-SIGTB-Jeton absent, inconnu, expire ou revoque' USING ERRCODE = '28000';
+  END IF;
+  SELECT * INTO d FROM public.iot_devices WHERE id = v_id;
+  IF d.statut <> 'actif' THEN
+    RAISE EXCEPTION 'appareil_inactif : appareil non actif' USING ERRCODE = 'P0001';
+  END IF;
+  RETURN d;
+END;
+$$;
+
+COMMENT ON FUNCTION public.gps_appareil_requete() IS
+  'Porte des fonctions a jeton de tablette (D-152). R6 (D-283) : refuse (PT410) tant que tablette_mode_camion_actif est faux : parcours chauffeur et tablette camion retires (D-264), fonctions conservees.';
+
+DO $$
+DECLARE r record;
+BEGIN
+  FOR r IN
+    SELECT p.oid::regprocedure AS f FROM pg_proc p
+     WHERE p.pronamespace = 'public'::regnamespace
+       AND p.proname IN ('appareil_ouvrir_service', 'appareil_fermer_service', 'appareil_etat_service',
+                         'appareil_chauffeurs_affectes', 'appareil_envoyer_positions',
+                         'definir_code_chauffeur', 'reinitialiser_code_chauffeur')
+  LOOP
+    EXECUTE format('COMMENT ON FUNCTION %s IS %L', r.f,
+      'DEPRECIEE (D-264, R6 D-283) : parcours chauffeur retire, conservee sans suppression ; '
+      || 'les fonctions a jeton de tablette refusent tant que tablette_mode_camion_actif est faux.');
+  END LOOP;
+END $$;
+
+COMMENT ON TABLE public.chauffeurs_codes IS
+  'DEPRECIEE (D-264, R6 D-283) : codes chauffeur de la tablette camion ; conservee et lisible, plus utilisee.';
+COMMENT ON TABLE public.services_appareil IS
+  'DEPRECIEE (D-264, R6 D-283) : services chauffeur ouverts sur une tablette ; conservee et lisible, plus alimentee.';
+COMMENT ON TABLE public.services_gps_journal IS
+  'DEPRECIEE (D-264, R6 D-283) : journal des services chauffeur ; conserve et lisible, plus alimente.';

@@ -4,8 +4,10 @@ import { Puce } from '../ui/Panneau';
 import { COLONNES_NOTE, lireNoteExigee, lireVersionEnVigueur, noteActive, type NoteGeoloc } from './noteGeoloc';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 
-// Note d'information de geolocalisation du chauffeur (D-151), exigee par
-// appareil_ouvrir_service avant toute ouverture de service sur la tablette.
+// Note d'information de geolocalisation du chauffeur (D-151). Elle etait
+// exigee par appareil_ouvrir_service (tablette camion, retiree par D-264 et
+// R6, D-283) ; elle reste l'information du chauffeur sur la localisation de
+// son camion par les GPS embarques (D-265, finalites a revoir : D-212, D-258).
 // Ecriture par enregistrer_note_geolocalisation et
 // annuler_note_geolocalisation (admin ou droit d'ecriture drivers, perimetre
 // de site verifie au serveur) ; jamais de suppression, l'annulation est
