@@ -37,7 +37,7 @@ LANGUAGE sql AS $$
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.op(text, text) TO authenticated;
 
-SELECT plan(24);
+SELECT plan(26);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-d283-000000000001', 'agent.a.d283@exemple.invalid'),
@@ -163,6 +163,9 @@ ON CONFLICT (utilisateur, module) DO UPDATE SET niveau = EXCLUDED.niveau;
 SET LOCAL ROLE authenticated;
 SELECT ok(NOT ('trips' = ANY (public.mes_modules_ecriture())),
   'droit utilisateur aucun : trips retire de la liste');
+SELECT ok(NOT ('trips' = ANY (public.mes_modules_lecture()))
+          AND NOT EXISTS (SELECT 1 FROM unnest(public.mes_modules_lecture()) m WHERE NOT public.has_module_view(m)),
+  'mes_modules_lecture : chaque module rendu est accorde par has_module_view, trips retire');
 RESET ROLE;
 SELECT pg_temp.agent(NULL, NULL);
 SET LOCAL ROLE authenticated;
@@ -172,6 +175,9 @@ SELECT ok(NOT has_function_privilege('anon', 'public.mes_modules_ecriture()', 'E
           AND has_function_privilege('authenticated', 'public.mes_modules_ecriture()', 'EXECUTE')
           AND (SELECT NOT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid = 'public.mes_modules_ecriture()'::regprocedure),
   'mes_modules_ecriture : SECURITY INVOKER, search_path vide, refusee a anon');
+SELECT ok(NOT has_function_privilege('anon', 'public.mes_modules_lecture()', 'EXECUTE')
+          AND (SELECT NOT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid = 'public.mes_modules_lecture()'::regprocedure),
+  'mes_modules_lecture : SECURITY INVOKER, search_path vide, refusee a anon');
 
 SELECT * FROM finish();
 ROLLBACK;
