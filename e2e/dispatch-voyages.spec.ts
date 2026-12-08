@@ -52,6 +52,9 @@ const capturer = async (page: Page, fonction: string, reponse: unknown = null) =
   return corps;
 };
 
+/** Tare de reference validee du camion v1 (D-095), lue par l'enchainement. */
+const TARE_V1 = { id: 'tare-v1', vehicle_id: 'v1', tare_tonnes: 14, statut: 'validee' };
+
 const ouvrir = async (page: Page, vue: string, titre: string) => {
   await page.setViewportSize({ width: 1600, height: 1300 });
   await page.goto('/');
@@ -130,6 +133,7 @@ test.describe('Dispatch, voyages et infractions (D-066)', () => {
       trip_events: [], incidents: [],
     });
     const enchainements = await capturer(page, 'enchainer_voyage', 't5');
+    await capturer(page, 'tare_applicable', TARE_V1);
     const incidents = await capturer(page, 'declarer_incident', 'i1');
     await ouvrir(page, 'Voyages & Rotations', 'Voyages & Rotations');
     await page.getByRole('row').filter({ hasText: 'VYG-001' }).click();
@@ -162,6 +166,7 @@ test.describe('Dispatch, voyages et infractions (D-066)', () => {
       sanctions_infraction: [{ sanction: 'retrait_conduite', infractions_chauffeur: { driver_id: 'c1', numero: 'INF-2026-00007', statut: 'enregistree' } }],
     });
     const enchainements = await capturer(page, 'enchainer_voyage', 't9');
+    await capturer(page, 'tare_applicable', TARE_V1);
     await ouvrir(page, 'Voyages & Rotations', 'Voyages & Rotations');
     await page.getByRole('row').filter({ hasText: 'VYG-001' }).click();
     const suivant = page.getByRole('article', { name: 'Fiche VYG-001' }).getByRole('region', { name: 'Voyage suivant' });
@@ -172,6 +177,24 @@ test.describe('Dispatch, voyages et infractions (D-066)', () => {
     await expect.poll(() => enchainements.length).toBe(1);
     expect(enchainements[0]).toMatchObject({ p_trip_id: 't1', p_suivant: null, p_shift_id: SHIFT });
     expect(String(enchainements[0].p_date)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  test('enchainement d\'un camion sans tare validee : avertissement D-095, bouton desactive, aucun appel', async ({ page }) => {
+    await simulerApi(page, {
+      ...BASE,
+      trips: [voyage('t1', 'VYG-001', 'DELIVERED', { vehicle_id: 'v1', driver_id: 'c1', loader_vehicle_id: 'l1', status: 'completed', net_weight: 34 })],
+      trip_events: [], incidents: [],
+    });
+    const enchainements = await capturer(page, 'enchainer_voyage', 't9');
+    // Aucune tare validee : PostgREST renvoie la ligne composite vide.
+    await capturer(page, 'tare_applicable', { id: null, vehicle_id: null, statut: null });
+    await ouvrir(page, 'Voyages & Rotations', 'Voyages & Rotations');
+    await page.getByRole('row').filter({ hasText: 'VYG-001' }).click();
+    const suivant = page.getByRole('article', { name: 'Fiche VYG-001' }).getByRole('region', { name: 'Voyage suivant' });
+    await expect(suivant).toContainText('Recommandé : enchaîner un nouveau voyage sur le même trajet');
+    await expect(suivant).toContainText('Camion sans tare de référence validée à cette date : l\'affectation exige une dérogation motivée (D-095)');
+    await expect(suivant.getByRole('button', { name: 'Enchaîner le voyage suivant' })).toBeDisabled();
+    expect(enchainements).toHaveLength(0);
   });
 
   test('fiche d\'un voyage : lecture impossible signalee, aucune recommandation ni liste vide', async ({ page }) => {

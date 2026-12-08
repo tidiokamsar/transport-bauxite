@@ -159,6 +159,7 @@ DECLARE
   v_voyage uuid := p_voyage_id;
   v_driver uuid;
   v_candidats integer;
+  v_poste_voyage uuid;
   v_etat text;
   v_aptitude text;
   v_controle text;
@@ -220,11 +221,6 @@ BEGIN
       RAISE EXCEPTION 'Sortie de base vie : heure reelle posterieure au dernier retour de l''engin requise'
         USING ERRCODE = '22023';
     END IF;
-    -- Autorisation du chef de poste : un poste ouvert du site (son responsable autorise).
-    IF po.id IS NULL OR po.statut NOT IN ('ouvert', 'en_cours') THEN
-      RAISE EXCEPTION 'Sortie refusee : aucun poste ouvert sur le site (autorisation du chef de poste requise)'
-        USING ERRCODE = '22023';
-    END IF;
     IF EXISTS (SELECT 1 FROM public.immobilisations i WHERE i.vehicle_id = p_vehicle AND i.statut = 'ouverte') THEN
       RAISE EXCEPTION 'Sortie refusee : engin immobilise' USING ERRCODE = '22023';
     END IF;
@@ -236,29 +232,28 @@ BEGIN
     IF v_etat IN ('immobilise', 'bloque_hse', 'inconnu', 'indisponible') THEN
       RAISE EXCEPTION 'Sortie refusee : engin non operationnel (etat %)', v_etat USING ERRCODE = '22023';
     END IF;
-    -- HSEC 2 : controle avant depart du poste, quand le reglage l'exige.
-    IF coalesce((SELECT (st.value ->> 'value') = 'true' FROM public.settings st WHERE st.key = 'controle_depart_exige'), false) THEN
-      v_controle := public.controle_depart_poste(p_vehicle, v_jour, v_quart, p_survenu_le);
-      IF v_controle IS NULL OR v_controle = 'non_conforme' THEN
-        RAISE EXCEPTION 'Sortie refusee : controle avant depart (HSEC 2) du poste absent ou non conforme' USING ERRCODE = '22023';
-      END IF;
-    END IF;
-    -- Chauffeur affecte (contre-revue du 2026-12-07, HSEC 1) :
-    --   - un voyage designe est un voyage planifie ou affecte de l'engin pour
-    --     le jour et le quart du poste, avec un chauffeur ; son chauffeur est
-    --     controle ;
-    --   - sans designation, les voyages planifies ou affectes de l'engin pour
-    --     le jour et le quart du poste doivent porter un seul et meme
-    --     chauffeur (un voyage sans chauffeur compte comme un chauffeur
-    --     distinct) ; sinon la sortie exige de designer le voyage ;
+    -- Chauffeur affecte (contre-revue du 2026-12-07, HSEC 1 ; seconde
+    -- contre-revue du 2026-12-08 : plusieurs postes du site peuvent etre
+    -- ouverts en meme temps) :
+    --   - les voyages candidats sont les voyages planifies ou affectes de
+    --     l'engin dont le jour et le quart sont ceux d'un poste ouvert ou
+    --     demarre du site, quel que soit le poste choisi ou deduit de l'heure ;
+    --   - un voyage designe doit etre l'un d'eux, avec un chauffeur ;
+    --   - sans designation, les candidats doivent porter un seul et meme
+    --     chauffeur pour un seul jour et quart (un voyage sans chauffeur
+    --     compte comme un chauffeur distinct) ; sinon designer le voyage ;
+    --   - la sortie est rattachee au poste du voyage retenu ; l'aptitude est
+    --     jugee sur le jour et le quart de ce voyage ;
     --   - un candidat unique sans chauffeur : sortie traitee comme sans voyage
     --     (exception attribuee au chef du poste), jamais bloquee.
     IF v_voyage IS NOT NULL THEN
-      SELECT t.driver_id INTO v_driver FROM public.trips t
-       WHERE t.id = v_voyage AND t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED')
-         AND t.planned_date = v_jour AND t.shift_id IS NOT DISTINCT FROM v_quart;
+      SELECT t.driver_id, x.id INTO v_driver, v_poste_voyage
+        FROM public.trips t
+        JOIN public.postes x ON x.site_id = v_site AND x.statut IN ('ouvert', 'en_cours')
+                            AND x.date_poste = t.planned_date AND x.shift_id IS NOT DISTINCT FROM t.shift_id
+       WHERE t.id = v_voyage AND t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED');
       IF NOT FOUND THEN
-        RAISE EXCEPTION 'Sortie refusee : le voyage designe n''est pas un voyage planifie ou affecte de l''engin pour ce poste'
+        RAISE EXCEPTION 'Sortie refusee : le voyage designe n''est pas un voyage planifie ou affecte de l''engin pour un poste ouvert du site'
           USING ERRCODE = '22023';
       END IF;
       IF v_driver IS NULL THEN
@@ -266,16 +261,35 @@ BEGIN
           USING ERRCODE = '22023';
       END IF;
     ELSE
-      SELECT count(DISTINCT coalesce(t.driver_id::text, '-')), min(t.id::text)::uuid, min(t.driver_id::text)::uuid
-        INTO v_candidats, v_voyage, v_driver FROM public.trips t
-       WHERE t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED')
-         AND t.planned_date = v_jour AND t.shift_id IS NOT DISTINCT FROM v_quart;
+      SELECT count(DISTINCT (coalesce(t.driver_id::text, '-'), x.id)), min(t.id::text)::uuid,
+             min(t.driver_id::text)::uuid, min(x.id::text)::uuid
+        INTO v_candidats, v_voyage, v_driver, v_poste_voyage
+        FROM public.trips t
+        JOIN public.postes x ON x.site_id = v_site AND x.statut IN ('ouvert', 'en_cours')
+                            AND x.date_poste = t.planned_date AND x.shift_id IS NOT DISTINCT FROM t.shift_id
+       WHERE t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED');
       IF v_candidats > 1 THEN
-        RAISE EXCEPTION 'Sortie refusee : plusieurs voyages du poste avec des chauffeurs differents (ou sans chauffeur) ; designer le voyage'
+        RAISE EXCEPTION 'Sortie refusee : plusieurs voyages ouverts de l''engin (chauffeurs ou postes differents, ou sans chauffeur) ; designer le voyage'
           USING ERRCODE = '22023';
       END IF;
       IF v_driver IS NULL THEN
         v_voyage := NULL;
+      END IF;
+    END IF;
+    IF v_poste_voyage IS NOT NULL AND v_poste_voyage IS DISTINCT FROM po.id THEN
+      SELECT * INTO po FROM public.postes x WHERE x.id = v_poste_voyage;
+    END IF;
+    v_jour := po.date_poste; v_quart := po.shift_id;
+    -- Autorisation du chef de poste : un poste ouvert du site (son responsable autorise).
+    IF po.id IS NULL OR po.statut NOT IN ('ouvert', 'en_cours') THEN
+      RAISE EXCEPTION 'Sortie refusee : aucun poste ouvert sur le site (autorisation du chef de poste requise)'
+        USING ERRCODE = '22023';
+    END IF;
+    -- HSEC 2 : controle avant depart du poste, quand le reglage l'exige.
+    IF coalesce((SELECT (st.value ->> 'value') = 'true' FROM public.settings st WHERE st.key = 'controle_depart_exige'), false) THEN
+      v_controle := public.controle_depart_poste(p_vehicle, v_jour, v_quart, p_survenu_le);
+      IF v_controle IS NULL OR v_controle = 'non_conforme' THEN
+        RAISE EXCEPTION 'Sortie refusee : controle avant depart (HSEC 2) du poste absent ou non conforme' USING ERRCODE = '22023';
       END IF;
     END IF;
     IF v_driver IS NOT NULL THEN

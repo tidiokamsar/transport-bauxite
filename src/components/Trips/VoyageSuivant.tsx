@@ -24,6 +24,10 @@ export const VoyageSuivant = ({ voyage, onModifie }: { voyage: Voyage; onModifie
   const [erreur, setErreur] = useState('');
   const [erreurLecture, setErreurLecture] = useState('');
   const [enCours, setEnCours] = useState(false);
+  // D-095 : sans tare de reference validee a la date du voyage suivant,
+  // l'affectation exige une derogation motivee, que l'enchainement ne porte
+  // pas : le dispatcher passe par le Dispatch. null = non lu.
+  const [tareValidee, setTareValidee] = useState<boolean | null>(null);
   // Date du nouveau voyage : le jour meme par defaut, jamais avant le voyage livre.
   const [date, setDate] = useState(() => {
     const jour = aujourdhui();
@@ -64,10 +68,22 @@ export const VoyageSuivant = ({ voyage, onModifie }: { voyage: Voyage; onModifie
   }, [enchainable, voyage]);
   useEffect(() => { charger(); }, [charger]);
 
+  const dateCible = proposition?.suivant?.planned_date ?? date;
+  useEffect(() => {
+    if (!enchainable || !voyage.vehicle_id || !dateCible) return;
+    let actif = true;
+    supabase.rpc('tare_applicable', { p_vehicle: voyage.vehicle_id, p_date: dateCible }).then(({ data, error }) => {
+      if (!actif) return;
+      // Erreur de lecture : on ne presume rien, le serveur tranchera.
+      setTareValidee(error ? null : Boolean((data as { id?: string | null } | null)?.id));
+    });
+    return () => { actif = false; };
+  }, [enchainable, voyage.vehicle_id, dateCible]);
+
   if (!enchainable) return null;
 
   const enchainer = async () => {
-    if (!proposition?.possible || !date) return;
+    if (!proposition?.possible || !date || tareValidee === false) return;
     setEnCours(true); setErreur(''); setMessage('');
     const { error } = await supabase.rpc('enchainer_voyage', {
       p_trip_id: voyage.id,
@@ -97,13 +113,15 @@ export const VoyageSuivant = ({ voyage, onModifie }: { voyage: Voyage; onModifie
           <p className="text-sm font-semibold text-texte">Recommandé : {proposition.suivant ? `enchaîner ${proposition.suivant.reference}` : 'enchaîner un nouveau voyage sur le même trajet'}</p>
           <ul className="mt-1 space-y-0.5 text-xs text-texte-3">{proposition.explications.map((e) => <li key={e}>{e}</li>)}</ul>
           {proposition.avertissements.map((a) => <p key={a} role="note" className="mt-1 text-xs font-medium text-attention-texte">{a}</p>)}
+          {tareValidee === false && <p role="note" className="mt-1 text-xs font-medium text-attention-texte">
+            Camion sans tare de référence validée à cette date : l'affectation exige une dérogation motivée (D-095). Passer par le Dispatch pour la saisir, ou faire valider la tare.</p>}
           {!proposition.suivant && (
             <label className="mt-2 block text-sm text-texte-2">Date du nouveau voyage
               <input type="date" aria-label="Date du voyage suivant" value={date} min={voyage.planned_date ?? undefined}
                 onChange={(e) => setDate(e.target.value)} className="ml-2 rounded-lg border border-bordure-forte px-2 py-1 text-sm" />
             </label>
           )}
-          <button onClick={enchainer} disabled={enCours || !date} className="mt-3 rounded-lg bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-60">
+          <button onClick={enchainer} disabled={enCours || !date || tareValidee === false} className="mt-3 rounded-lg bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-60">
             {enCours ? 'Enregistrement...' : 'Enchaîner le voyage suivant'}
           </button>
         </>
