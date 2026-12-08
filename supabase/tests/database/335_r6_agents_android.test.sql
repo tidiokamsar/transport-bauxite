@@ -6,6 +6,8 @@
 --     avant depart).
 -- (3) Parcours de la tablette camion retire sans suppression (PT410), retour
 --     arriere par reglage.
+-- (4) Droits d'ecriture du compte connecte (mes_modules_ecriture), lus par
+--     l'application pour n'afficher que les gestes autorises.
 -- Tout est annule en fin.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
@@ -35,7 +37,7 @@ LANGUAGE sql AS $$
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.op(text, text) TO authenticated;
 
-SELECT plan(19);
+SELECT plan(24);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-d283-000000000001', 'agent.a.d283@exemple.invalid'),
@@ -144,6 +146,32 @@ SET LOCAL ROLE anon;
 SELECT throws_ok($$SELECT public.appareil_synchroniser('[]'::jsonb)$$, 'PT410', NULL,
   'reglage absent : tablette camion fermee');
 RESET ROLE;
+
+-- 4. Droits d'ecriture du compte connecte -------------------------------------------
+SELECT pg_temp.agent('00000000-0000-4000-d283-000000000001', NULL);
+SET LOCAL ROLE authenticated;
+SELECT ok('trips' = ANY (public.mes_modules_ecriture()),
+  'agent A (operations_manager) : trips parmi ses modules en ecriture');
+SELECT ok(cardinality(public.mes_modules_ecriture()) > 0
+          AND NOT EXISTS (SELECT 1 FROM unnest(public.mes_modules_ecriture()) m WHERE NOT public.has_module_write(m)),
+  'chaque module rendu est accorde par has_module_write');
+RESET ROLE;
+-- Retrait par droit utilisateur (D-036) : le module disparait de la liste.
+INSERT INTO public.droits_utilisateur (utilisateur, module, niveau)
+VALUES ('00000000-0000-4000-d283-000000000001', 'trips', 'aucun')
+ON CONFLICT (utilisateur, module) DO UPDATE SET niveau = EXCLUDED.niveau;
+SET LOCAL ROLE authenticated;
+SELECT ok(NOT ('trips' = ANY (public.mes_modules_ecriture())),
+  'droit utilisateur aucun : trips retire de la liste');
+RESET ROLE;
+SELECT pg_temp.agent(NULL, NULL);
+SET LOCAL ROLE authenticated;
+SELECT is(public.mes_modules_ecriture(), '{}'::text[], 'sans compte connecte : liste vide');
+RESET ROLE;
+SELECT ok(NOT has_function_privilege('anon', 'public.mes_modules_ecriture()', 'EXECUTE')
+          AND has_function_privilege('authenticated', 'public.mes_modules_ecriture()', 'EXECUTE')
+          AND (SELECT NOT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid = 'public.mes_modules_ecriture()'::regprocedure),
+  'mes_modules_ecriture : SECURITY INVOKER, search_path vide, refusee a anon');
 
 SELECT * FROM finish();
 ROLLBACK;

@@ -141,3 +141,36 @@ COMMENT ON TABLE public.services_appareil IS
   'DEPRECIEE (D-264, R6 D-283) : services chauffeur ouverts sur une tablette ; conservee et lisible, plus alimentee.';
 COMMENT ON TABLE public.services_gps_journal IS
   'DEPRECIEE (D-264, R6 D-283) : journal des services chauffeur ; conserve et lisible, plus alimente.';
+
+-- ---------------------------------------------------------------------------
+-- 4. Droits d'ecriture de l'agent connecte (application Android, D-283)
+-- ---------------------------------------------------------------------------
+-- L'application n'affiche que les gestes que le compte peut ecrire. Elle ne
+-- recopie pas le calcul des droits (role, droits par utilisateur,
+-- delegations) : elle demande au serveur, qui applique has_module_write.
+-- SECURITY INVOKER : la fonction ne lit que des tables deja lisibles par
+-- l'agent (role_permissions et modules_catalogue pour tous, ses propres
+-- droits_utilisateur et delegations_droits) ; le resultat n'est qu'un
+-- affichage, chaque saisie reste controlee par sa fonction serveur.
+CREATE OR REPLACE FUNCTION public.mes_modules_ecriture()
+RETURNS text[]
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  SELECT coalesce(array_agg(m.module ORDER BY m.module), '{}'::text[])
+    FROM (SELECT rp.module FROM public.role_permissions rp
+          UNION SELECT mc.code FROM public.modules_catalogue mc
+          UNION SELECT d.module FROM public.droits_utilisateur d WHERE d.utilisateur = auth.uid()
+          UNION SELECT g.module FROM public.delegations_droits g WHERE g.delegue = auth.uid()) m
+   WHERE auth.uid() IS NOT NULL
+     AND m.module IS NOT NULL
+     AND public.has_module_write(m.module);
+$$;
+
+REVOKE ALL ON FUNCTION public.mes_modules_ecriture() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.mes_modules_ecriture() TO authenticated, service_role;
+
+COMMENT ON FUNCTION public.mes_modules_ecriture() IS
+  'R6 (D-283) : modules ou le compte connecte a le droit d''ecriture (has_module_write) ; affichage des gestes de l''application Android, jamais un controle.';
