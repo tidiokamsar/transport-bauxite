@@ -314,7 +314,13 @@ class EspaceAgents(
         // Arguments dechiffres par la cle de l'auteur de la ligne ; une ligne indechiffrable
         // (cle illisible, auteur modifie) reste en file, intacte, et n'est jamais envoyee.
         val clairs = tout.associate { it.clientId to clair(it, "args", it.args) }
-        val file = tout.takeWhile { clairs[it.clientId] != null }
+        val typesBloques = mutableSetOf<String>()
+        val file = tout.filter { saisie ->
+            val dependante = saisie.geste == Geste.BASE_VIE.code || saisie.geste == Geste.ARRET.code
+            val lisible = clairs[saisie.clientId] != null
+            if (!lisible && dependante) typesBloques += saisie.geste
+            lisible && saisie.geste !in typesBloques
+        }
         val illisibles = tout.filter { clairs[it.clientId] == null }
         var bilan = avant.copy(illisibles = avant.illisibles + illisibles.size)
         if (bilan.illisibles > 0) bilan = bilan.copy(message = "Saisies illisibles gardees sur la tablette : reconnexion en ligne requise")
