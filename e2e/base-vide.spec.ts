@@ -110,6 +110,10 @@ test.describe('Base vide (référentiels non saisis)', () => {
     await sansErreurNiChargement(page);
 
     await ouvrir(page, null, 'Pesée CBG', 'Pesée CBG');
+    // R7-1 : la pesee s'ouvre sur la vue d'ensemble ; le releve vide reste dit dans l'espace A.
+    await expect(page.getByText('Aucune pesée sur la période et les filtres choisis')).toBeVisible();
+    await expect(page.getByTestId('pesee-tonnage')).toContainText('Sans données');
+    await page.getByRole('tab', { name: 'A. Relevés officiels CBG' }).click();
     await expect(page.getByText('Aucun relevé importé')).toBeVisible();
     await sansErreurNiChargement(page);
 

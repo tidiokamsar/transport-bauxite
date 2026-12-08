@@ -24,7 +24,10 @@ interface Lecture extends AnalyseImport { fichier: string; empreinte: string }
 
 const STATUT = { importe: ['À rapprocher', 'orange'], rapproche: ['Rapproché', 'vert'], annule: ['Annulé', 'gris'] } as const;
 
-export const PeseeRelevesCbg = ({ ctx, onRapproche }: { ctx: ContextePesee; onRapproche: (id: string) => void }) => {
+// `importSeul` (vue d'ensemble, R7-1) : seulement le depot du releve ; le rapprochement se lance depuis la liste des releves.
+export const PeseeRelevesCbg = ({ ctx, onRapproche, importSeul = false, onImporte }: {
+  ctx: ContextePesee; onRapproche: (id: string) => void; importSeul?: boolean; onImporte?: () => void;
+}) => {
   const [releves, setReleves] = useState<Releve[] | null>(null);
   const [lecture, setLecture] = useState<Lecture | null>(null);
   const [champs, setChamps] = useState<Record<string, string>>({});
@@ -66,7 +69,7 @@ export const PeseeRelevesCbg = ({ ctx, onRapproche }: { ctx: ContextePesee; onRa
       p_empreinte: lecture.empreinte, p_lignes: lecture.lignes, p_rejets: lecture.rejets,
     }),
     (x) => { const d = x as Rapport | null; return `Relevé importé : ${d?.acceptees ?? 0} ligne(s) acceptée(s), ${d?.rejetees ?? 0} rejetée(s), ${d?.incompletes ?? 0} incomplète(s), ${d?.doublons_inter_releves ?? 0} ticket(s) déjà présent(s) dans un autre relevé. Lancez le rapprochement.`; },
-  ).then((ok) => { if (ok) { setLecture(null); setChamps({}); } });
+  ).then((ok) => { if (ok) { setLecture(null); setChamps({}); onImporte?.(); } });
   const rapprocher = (r: Releve) => executer(() => supabase.rpc('rapprocher_pesees', { p_releve_id: r.id }), () => 'Rapprochement effectué.')
     .then((ok) => ok && onRapproche(r.id));
   const annuler = () => annulation && executer(() => supabase.rpc('annuler_releve_cbg', { p_releve_id: annulation.id, p_motif: annulation.motif }),
@@ -76,12 +79,22 @@ export const PeseeRelevesCbg = ({ ctx, onRapproche }: { ctx: ContextePesee; onRa
 
   return <div className="space-y-5">
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
-    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
+    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}
+      {importSeul && <> <a href={adresseCanonique('#/tickets-cbg/releves')} className="font-semibold underline">Lancer le rapprochement du relevé</a></>}</p>}
 
     {ctx.peutEcrire && <Panneau titre="Importer un relevé officiel CBG (CSV)">
       <p className="mb-2 text-xs text-texte-3">Colonnes exigées : ticket, date, et net (ou brut et tare) ; immatriculation reconnue. Séparateur ; ou ,. Le relevé est conservé tel que reçu, son empreinte SHA-256 empêche un second import du même fichier. Le fichier original (CSV, Excel, PDF ou photo) se conserve en pièce jointe du relevé (bouton Pièces) : Excel, PDF et photos sont gardés tels quels, sans extraction automatique ; pour l'import, enregistrer le tableur en CSV.</p>
       <div role="form" aria-label="Import du relevé" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <label className="text-sm">Fichier CSV *<input aria-label="Fichier du relevé" type="file" accept=".csv,text/csv" onChange={(e) => lireFichier(e.target.files?.[0])} className={CHAMP} /></label>
+        <div className="rounded-lg border-2 border-dashed border-bordure bg-surface p-4 text-center sm:col-span-2 xl:col-span-5"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => { e.preventDefault(); if (!busy) void lireFichier(e.dataTransfer.files[0]); }}>
+          <div aria-hidden="true" className="text-2xl text-lien">⇧</div>
+          <strong>Déposer le fichier CSV ici</strong>
+          <label className="block text-sm">ou sélectionner un fichier depuis votre poste
+            <input aria-label="Fichier du relevé" type="file" accept=".csv,text/csv" disabled={busy}
+              onChange={(e) => void lireFichier(e.target.files?.[0])} className={CHAMP} />
+          </label>
+        </div>
         <label className="text-sm">Référence du relevé *<input value={c('reference')} onChange={(e) => poser('reference', e.target.value)} className={CHAMP} /></label>
         <label className="text-sm">Du *<input type="date" value={c('du')} onChange={(e) => poser('du', e.target.value)} className={CHAMP} /></label>
         <label className="text-sm">Au *<input type="date" value={c('au')} onChange={(e) => poser('au', e.target.value)} className={CHAMP} /></label>
@@ -101,7 +114,7 @@ export const PeseeRelevesCbg = ({ ctx, onRapproche }: { ctx: ContextePesee; onRa
         className="mt-3 flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-bold text-action-texte disabled:opacity-50"><FileUp className="h-4 w-4" /> Importer le relevé</button>
     </Panneau>}
 
-    <Panneau titre="Relevés officiels CBG">
+    {!importSeul && <Panneau titre="Relevés officiels CBG">
       {releves === null ? <p className="text-sm text-texte-3">Chargement des relevés…</p> : releves.length === 0 ? <SansDonnees message="Aucun relevé importé" /> :
         <ul className="divide-y divide-bordure text-sm">{releves.map((r) => <li key={r.id} className="py-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -121,6 +134,6 @@ export const PeseeRelevesCbg = ({ ctx, onRapproche }: { ctx: ContextePesee; onRa
             <button onClick={() => setAnnulation(null)} className="rounded border border-bordure-forte px-3 py-2 text-sm">Abandonner</button>
           </div>}
         </li>)}</ul>}
-    </Panneau>
+    </Panneau>}
   </div>;
 };
