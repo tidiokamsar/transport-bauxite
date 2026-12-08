@@ -97,3 +97,43 @@ test.describe('Pesée CBG à deux sources', () => {
     expect(appels[2]).toMatchObject({ fonction: 'agir_anomalie_pesee', corps: { p_id: 'a1', p_action: 'examiner' } });
   });
 });
+
+// R7-1 : vue d'ensemble. Le net CBG fait foi, un ticket en double compte une
+// fois, un releve annule n'entre pas, la periode est filtree par le serveur.
+test("vue d'ensemble : indicateurs sourcés, doublon compté une fois, dossier en fenêtre", async ({ page }) => {
+  const ligne = (id: string, p: Record<string, unknown>) => ({ id, releve_id: 'r1', ligne_id: id, releve_kogon_id: null, trip_id: null, trips_candidats: [],
+    site_id: SITE_DEPOT, ticket: null, date_cbg: '2026-10-03', immatriculation_cbg: 'RC-1001', net_cbg: null, heure_kogon: null, immatriculation_kogon: null,
+    net_kogon: null, ecart_t: null, ecart_pct: null, source_tolerance: 'non_parametree', classes: ['concordant'], detail: null, passe_numero: 1,
+    passe_le: '2026-11-02T08:05:00Z', ...p });
+  await simulerApi(page, { ...jeu,
+    releves_cbg: [...jeu.releves_cbg, { ...jeu.releves_cbg[0], id: 'r2', reference: 'CBG-REL-2026-10B' }, { ...jeu.releves_cbg[0], id: 'r3', reference: 'CBG-ANNULE', statut: 'annule' }],
+    v_rapprochements_pesee_courants: [
+      ligne('p1', { ticket: 'T-1', net_cbg: 42, net_kogon: 40, ecart_t: 2, classes: ['ecart_poids'] }),
+      ligne('p2', { ticket: 'T-2', net_cbg: 40, net_kogon: 40, ecart_t: 0 }),
+      ligne('p3', { ticket: 't-2 ', net_cbg: 40, releve_id: 'r2', classes: ['ticket_duplique'] }),
+      ligne('p4', { net_kogon: 39, classes: ['fiche_sans_ticket'] }),
+      ligne('p5', { ticket: 'T-9', net_cbg: 50, releve_id: 'r3' }),
+    ] });
+  const lectures: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('v_rapprochements_pesee_courants')) lectures.push(decodeURIComponent(r.url())); });
+  await ouvrir(page);
+  await expect(page.getByRole('tab', { name: 'Vue d’ensemble' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByLabel('Du', { exact: true }).fill('2026-10-01');
+  await page.getByLabel('Au', { exact: true }).fill('2026-10-31');
+  await expect.poll(() => lectures.some((u) => u.includes('date_cbg=gte.2026-10-01') && u.includes('date_cbg=lte.2026-10-31'))).toBe(true);
+  const valeur = (id: string) => page.getByTestId(id).locator('.tabular-nums').first();
+  await expect(valeur('pesee-tickets')).toHaveText('2');
+  await expect(valeur('pesee-tonnage')).toHaveText('82');
+  await expect(valeur('pesee-conformes')).toHaveText('1');
+  await expect(valeur('pesee-a-traiter')).toHaveText('2');
+  await expect(page.getByTestId('pesee-tonnage')).toContainText('du 01/10/2026 au 31/10/2026');
+  await expect(page.getByTestId('pesee-tonnage')).toContainText(/lu à \d{2}:\d{2}/);
+  await expect(page.getByRole('cell', { name: /T-9/ })).toHaveCount(0);
+  await page.getByLabel('État du rapprochement').selectOption('conforme');
+  await expect(page.getByRole('row')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Ouvrir le dossier de pesée T-2' }).click();
+  const fenetre = page.getByRole('dialog', { name: /Dossier de pesée T-2/ });
+  await expect(fenetre).toContainText('Net officiel CBG');
+  await fenetre.getByRole('button', { name: /Fermer/ }).first().click();
+  await expect(fenetre).toHaveCount(0);
+});

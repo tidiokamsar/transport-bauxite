@@ -24,7 +24,10 @@ interface Lecture extends AnalyseImport { fichier: string; empreinte: string }
 
 const STATUT = { importe: ['À rapprocher', 'orange'], rapproche: ['Rapproché', 'vert'], annule: ['Annulé', 'gris'] } as const;
 
-export const PeseeRelevesCbg = ({ ctx, onRapproche, importSeul = false }: { ctx: ContextePesee; onRapproche: (id: string) => void; importSeul?: boolean }) => {
+// `importSeul` (vue d'ensemble, R7-1) : seulement le depot du releve ; le rapprochement se lance depuis la liste des releves.
+export const PeseeRelevesCbg = ({ ctx, onRapproche, importSeul = false, onImporte }: {
+  ctx: ContextePesee; onRapproche: (id: string) => void; importSeul?: boolean; onImporte?: () => void;
+}) => {
   const [releves, setReleves] = useState<Releve[] | null>(null);
   const [lecture, setLecture] = useState<Lecture | null>(null);
   const [champs, setChamps] = useState<Record<string, string>>({});
@@ -66,7 +69,7 @@ export const PeseeRelevesCbg = ({ ctx, onRapproche, importSeul = false }: { ctx:
       p_empreinte: lecture.empreinte, p_lignes: lecture.lignes, p_rejets: lecture.rejets,
     }),
     (x) => { const d = x as Rapport | null; return `Relevé importé : ${d?.acceptees ?? 0} ligne(s) acceptée(s), ${d?.rejetees ?? 0} rejetée(s), ${d?.incompletes ?? 0} incomplète(s), ${d?.doublons_inter_releves ?? 0} ticket(s) déjà présent(s) dans un autre relevé. Lancez le rapprochement.`; },
-  ).then((ok) => { if (ok) { setLecture(null); setChamps({}); } });
+  ).then((ok) => { if (ok) { setLecture(null); setChamps({}); onImporte?.(); } });
   const rapprocher = (r: Releve) => executer(() => supabase.rpc('rapprocher_pesees', { p_releve_id: r.id }), () => 'Rapprochement effectué.')
     .then((ok) => ok && onRapproche(r.id));
   const annuler = () => annulation && executer(() => supabase.rpc('annuler_releve_cbg', { p_releve_id: annulation.id, p_motif: annulation.motif }),
@@ -76,7 +79,8 @@ export const PeseeRelevesCbg = ({ ctx, onRapproche, importSeul = false }: { ctx:
 
   return <div className="space-y-5">
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
-    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
+    {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}
+      {importSeul && <> <a href={adresseCanonique('#/tickets-cbg/releves')} className="font-semibold underline">Lancer le rapprochement du relevé</a></>}</p>}
 
     {ctx.peutEcrire && <Panneau titre="Importer un relevé officiel CBG (CSV)">
       <p className="mb-2 text-xs text-texte-3">Colonnes exigées : ticket, date, et net (ou brut et tare) ; immatriculation reconnue. Séparateur ; ou ,. Le relevé est conservé tel que reçu, son empreinte SHA-256 empêche un second import du même fichier. Le fichier original (CSV, Excel, PDF ou photo) se conserve en pièce jointe du relevé (bouton Pièces) : Excel, PDF et photos sont gardés tels quels, sans extraction automatique ; pour l'import, enregistrer le tableur en CSV.</p>

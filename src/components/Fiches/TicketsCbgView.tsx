@@ -1,4 +1,3 @@
-import './pesee-maquette.css';
 import { useCallback, useEffect, useState } from 'react';
 import { Camera, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -105,21 +104,22 @@ export const TicketsCbgView = () => {
     </div>;
   }
 
-  return <div className="pesee-maquette space-y-5">
-    <header className="pesee-entete flex flex-wrap items-center justify-between gap-3">
-      <div><p className="pesee-eyebrow">Contrôle de production · Source officielle CBG</p><h2 className="text-2xl font-black text-texte">Pesée CBG &amp; rapprochement</h2>
+  return <div className="space-y-5">
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div><p className="text-xs font-semibold uppercase tracking-wide text-texte-3">Contrôle de production · Source officielle CBG</p><h2 className="text-2xl font-black text-texte">Pesée CBG &amp; rapprochement</h2>
         <p className="text-sm text-texte-3">CBG pèse au dépôt (relevé officiel, source 1) ; l'agent KOGON relève chaque pesée sur sa fiche (source 2), il ne pèse pas. Deux sources conservées, rapprochées, chaque écart décidé par une personne.</p>
         <AideEcran vue="tickets-cbg" className="mt-2" /></div>
       <div className="flex flex-wrap gap-2">
         {ctx?.peutEcrire && <a href={adresseCanonique('#/tickets-cbg/ocr')} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm font-semibold text-lien"><Camera className="h-4 w-4" /> Lire un ticket (photo)</a>}
-        {ctx?.peutEcrire && <a href={adresseCanonique('#/tickets-cbg/fiche/saisir')} className="pesee-primary rounded-lg px-3 py-2 text-sm font-semibold text-white">Enregistrer un ticket</a>}
+        {ctx?.peutEcrire && <a href={adresseCanonique('#/tickets-cbg/fiche/saisir')} className="flex items-center rounded-lg bg-action px-3 py-2 text-sm font-semibold text-action-texte hover:bg-action-survol">Enregistrer un ticket</a>}
         <button onClick={() => { charger(); setVersion((x) => x + 1); }} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
     </header>
-    <aside className="pesee-regle rounded-xl p-4 text-sm">
-      <strong>RÈGLE DE GESTION</strong> Le poids net du ticket CBG fait foi. La saisie KOGON sert au contrôle et toute correction reste historisée.
+    <aside aria-label="Règle de gestion" className="rounded-lg border border-bordure bg-info-doux p-3 text-sm text-info-texte">
+      <strong className="mr-2 font-semibold uppercase tracking-wide">Règle de gestion</strong>
+      Le net du ticket CBG fait foi. La saisie KOGON sert de contrôle, jamais de seconde pesée ; chaque écart est décidé par une personne et tracé.
     </aside>
-    <nav role="tablist" aria-label="Espaces de la pesée" className="pesee-tabs flex gap-1 overflow-x-auto">
+    <nav role="tablist" aria-label="Espaces de la pesée" className="flex flex-wrap gap-2">
       {ONGLETS.map(([id, texte]) => <a key={id} role="tab" aria-selected={onglet === id} href={adresseCanonique(`#/tickets-cbg/${id}`)}
         className={`rounded-lg px-3 py-2 text-sm font-semibold ${onglet === id ? 'bg-texte text-surface' : 'border border-bordure bg-surface text-texte-2'}`}>{texte}</a>)}
     </nav>
@@ -130,7 +130,7 @@ export const TicketsCbgView = () => {
     </p>
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {!ctx ? <p className="text-sm text-texte-3">Chargement des référentiels…</p> : <div key={version}>
-      {onglet === 'ensemble' && <PeseeVueEnsemble ctx={ctx} />}
+      {onglet === 'ensemble' && <PeseeVueEnsemble ctx={ctx} onRapproche={voirRapprochement} />}
       {onglet === 'releves' && <PeseeRelevesCbg ctx={ctx} onRapproche={voirRapprochement} />}
       {onglet === 'fiches' && <PeseeFichesKogon ctx={ctx} />}
       {onglet === 'rapprochement' && <PeseeRapprochement key={releveChoisi ?? ''} ctx={ctx} releveInitial={releveChoisi} />}
