@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.util.Log
 import java.security.KeyStore
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -47,17 +48,43 @@ class CoffreSecrets(context: Context) : Coffre {
     override fun lire(nom: String): String? {
         val b64 = prefs.getString(nom, null) ?: return null
         return try {
-            val tout = Base64.decode(b64, Base64.NO_WRAP)
-            val tailleIv = tout[0].toInt()
-            val iv = tout.copyOfRange(1, 1 + tailleIv)
-            val chiffre = tout.copyOfRange(1 + tailleIv, tout.size)
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, cle(), GCMParameterSpec(128, iv))
-            String(cipher.doFinal(chiffre), Charsets.UTF_8)
+            dechiffrer(b64)
         } catch (e: Exception) {
             Log.e(TAG, "Secret $nom illisible", e)
             null
         }
+    }
+
+    /**
+     * PERDUE seulement sur une preuve d'illisibilite definitive : etiquette GCM refusee (cle du
+     * Keystore remplacee, contenu altere) ou format corrompu. Toute autre erreur (Keystore
+     * occupe, verrouille, indisponible) est INDISPONIBLE : la valeur peut redevenir lisible.
+     */
+    @Synchronized
+    override fun etat(nom: String): EtatEntree {
+        val b64 = prefs.getString(nom, null) ?: return EtatEntree.ABSENTE
+        return try {
+            dechiffrer(b64)
+            EtatEntree.LISIBLE
+        } catch (e: AEADBadTagException) {
+            EtatEntree.PERDUE
+        } catch (e: IllegalArgumentException) {
+            EtatEntree.PERDUE
+        } catch (e: IndexOutOfBoundsException) {
+            EtatEntree.PERDUE
+        } catch (e: Exception) {
+            EtatEntree.INDISPONIBLE
+        }
+    }
+
+    private fun dechiffrer(b64: String): String {
+        val tout = Base64.decode(b64, Base64.NO_WRAP)
+        val tailleIv = tout[0].toInt()
+        val iv = tout.copyOfRange(1, 1 + tailleIv)
+        val chiffre = tout.copyOfRange(1 + tailleIv, tout.size)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, cle(), GCMParameterSpec(128, iv))
+        return String(cipher.doFinal(chiffre), Charsets.UTF_8)
     }
 
     fun effacerTout() {

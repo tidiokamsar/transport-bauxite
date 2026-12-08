@@ -17,6 +17,7 @@ import gn.sigtb.terrain.reseau.ResultatApi
 import gn.sigtb.terrain.reseau.SessionServeur
 import gn.sigtb.terrain.securite.Coffre
 import gn.sigtb.terrain.securite.CoffreAgents
+import gn.sigtb.terrain.securite.EtatEntree
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -56,7 +57,8 @@ private class SaisiesMemoire : SaisieAgentDao {
     private val enFile = setOf("en_attente", "transmis")
     override suspend fun inserer(s: SaisieAgent) { check(s.clientId !in m); m[s.clientId] = s }
     override fun observerDe(auteur: String, max: Int): Flow<List<SaisieAgent>> = flowOf(m.values.filter { it.auteur == auteur })
-    override suspend fun enFile(max: Int, exclus: List<String>) = m.values.filter { it.statut in enFile && it.auteur !in exclus }.sortedWith(compareBy({ it.captureLe }, { it.clientId })).take(max)
+    override suspend fun enFile(apresLe: Long, apresId: String, max: Int) = m.values
+        .filter { it.statut in enFile && (it.captureLe > apresLe || (it.captureLe == apresLe && it.clientId > apresId)) }.sortedWith(compareBy({ it.captureLe }, { it.clientId })).take(max)
     override suspend fun parIds(ids: List<String>) = ids.mapNotNull { m[it] }
     override fun compterEnFile(auteur: String): Flow<Int> = flowOf(m.values.count { it.auteur == auteur && it.statut in enFile })
     override suspend fun marquerTransmis(ids: List<String>, le: Long) {
@@ -68,16 +70,27 @@ private class SaisiesMemoire : SaisieAgentDao {
     override suspend fun remettreEnAttente(ids: List<String>, motif: String?) {
         ids.forEach { id -> m[id]?.takeIf { it.statut == "transmis" }?.let { m[id] = it.copy(statut = "en_attente", motif = motif) } }
     }
+    override suspend fun marquerIllisibles(ids: List<String>) {
+        ids.forEach { id -> m[id]?.takeIf { it.statut in enFile }?.let { m[id] = it.copy(statut = "illisible") } }
+    }
 }
 
 private class CoffreMemoire : Coffre {
     val m = mutableMapOf<String, String>()
-    override fun lire(nom: String) = m[nom]
+    /** Entrees presentes mais momentanement illisibles (Keystore indisponible) ; une reecriture les rend lisibles. */
+    val indisponibles = mutableSetOf<String>()
+    override fun lire(nom: String) = if (nom in indisponibles) null else m[nom]
     var echecs = 0
     override fun ecrire(nom: String, valeur: String?): Boolean {
         if (echecs > 0) { echecs--; return false }
+        indisponibles -= nom
         if (valeur == null) m.remove(nom) else m[nom] = valeur
         return true
+    }
+    override fun etat(nom: String) = when {
+        nom !in m -> EtatEntree.ABSENTE
+        nom in indisponibles -> EtatEntree.INDISPONIBLE
+        else -> EtatEntree.LISIBLE
     }
 }
 
@@ -334,16 +347,19 @@ class EspaceAgentsTest {
     }
 
     @Test
-    fun `saisie de A reattribuee a B - illisible, gardee intacte, jamais envoyee`() = runBlocking {
+    fun `saisie de A reattribuee a B - definitivement illisible, gardee, sortie de la file, jamais envoyee`() = runBlocking {
         connecterDeux()
         val id = espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A1", args, 1)!!
         val alteree = saisies.m[id]!!.copy(auteur = Jetons.B)
         saisies.m[id] = alteree
         val bilan = espace.envoyer()
-        assertEquals(1, bilan.illisibles)
+        assertEquals(1, bilan.perdues)
+        assertEquals(0, bilan.illisibles)
         assertTrue(serveur.recus.isEmpty())
-        assertEquals(alteree, saisies.m[id])
+        assertEquals(alteree.copy(statut = StatutHistorique.ILLISIBLE.code), saisies.m[id])
         assertTrue(espace.pourAffichage(alteree).resume.startsWith("Saisie illisible"))
+        // Hors de la file : un nouvel envoi ne la relit pas et ne la recompte pas.
+        assertEquals(0, espace.envoyer().perdues)
     }
 
     @Test
@@ -352,10 +368,10 @@ class EspaceAgentsTest {
         val ancienne = espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A1", args, 1)!!
         val avant = saisies.m[ancienne]!!
         val kid1 = ChiffreSaisies.kid(avant.args)!!
-        // Keystore momentanement illisible pour les cles de A (le coffre rend null).
+        // Keystore momentanement illisible pour les cles de A (le coffre rend null, entree presente).
         val cachees = coffre.m.filterKeys { it.startsWith("agent:${Jetons.A}:cle") }
         assertEquals(2, cachees.size)
-        cachees.keys.forEach { coffre.m.remove(it) }
+        coffre.indisponibles += cachees.keys
         val espace2 = EspaceAgents(agents, saisies, CoffreAgents(coffre), serveur, CacheMemoire(), horloge = { maintenant }, iterations = 10_000)
         assertNull(espace2.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A2", args, 2))
         assertEquals(1, espace2.envoyer().illisibles)
@@ -369,7 +385,7 @@ class EspaceAgentsTest {
         assertEquals(listOf(Jetons.A to nouvelle), serveur.recus)
         assertEquals(StatutHistorique.EN_ATTENTE.code, saisies.m[ancienne]!!.statut)
         // L'ancienne cle redevient lisible : la saisie gardee part avec le jeton de A.
-        coffre.m["agent:${Jetons.A}:cle:$kid1"] = cachees["agent:${Jetons.A}:cle:$kid1"]!!
+        coffre.indisponibles -= "agent:${Jetons.A}:cle:$kid1"
         EspaceAgents(agents, saisies, CoffreAgents(coffre), serveur, CacheMemoire(), horloge = { maintenant }).envoyer()
         assertEquals(listOf(Jetons.A to nouvelle, Jetons.A to ancienne), serveur.recus)
     }
@@ -424,6 +440,100 @@ class EspaceAgentsTest {
         assertFalse(agents.m[Jetons.A]!!.reconnexionRequise)
         assertNotNull(coffre.m["agent:${Jetons.A}:renouvellement"])
         assertEquals(StatutHistorique.EN_ATTENTE.code, saisies.m["c1"]!!.statut)
+    }
+
+    /** Meme magasin, pages de lecture reduites pour exercer la pagination de la file. */
+    private fun espacePagine(taille: Int) = EspaceAgents(
+        agents, saisies, CoffreAgents(coffre), serveur, CacheMemoire(),
+        horloge = { maintenant }, iterations = 10_000, nouvelId = { "c${++compteur}" }, lectureFile = taille,
+    )
+
+    private fun refuserSession(agent: String) {
+        coffre.ecrire("agent:$agent:acces", Jetons.de(agent, 1))
+        serveur.refuserRenouvellement += agent
+    }
+
+    @Test
+    fun `tete de file sans session - la suite de la file part quand meme`() = runBlocking {
+        connecterDeux()
+        val e = espacePagine(2)
+        val a = (1L..3L).map { e.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A$it", args, it)!! }
+        val b = e.enregistrer(Jetons.B, Geste.DECLARER_PROBLEME, "B4", args, 4)!!
+        refuserSession(Jetons.A)
+        val bilan = e.envoyer()
+        assertEquals(listOf(Jetons.B to b), serveur.recus)
+        assertEquals(setOf(Jetons.A), bilan.reconnexions)
+        assertTrue(a.all { saisies.m[it]!!.statut == StatutHistorique.EN_ATTENTE.code })
+    }
+
+    @Test
+    fun `chaine retenue d'une page a l'autre - le retour attend la sortie non partie`() = runBlocking {
+        connecterDeux()
+        val e = espacePagine(2)
+        val sortie = buildJsonObject { put("p_vehicle", "v1"); put("p_type", "sortie") }
+        val retour = buildJsonObject { put("p_vehicle", "v1"); put("p_type", "retour") }
+        val b = e.enregistrer(Jetons.B, Geste.BASE_VIE, "sortie", sortie, 1)!!
+        val p2 = e.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "p2", args, 2)!!
+        val a = e.enregistrer(Jetons.A, Geste.BASE_VIE, "retour", retour, 3)!!
+        val p4 = e.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "p4", args, 4)!!
+        refuserSession(Jetons.B)
+        e.envoyer()
+        // Le retour (page 2) n'est jamais envoye avant la sortie (page 1) restee en file.
+        assertEquals(listOf(Jetons.A to p2, Jetons.A to p4), serveur.recus)
+        assertEquals(StatutHistorique.EN_ATTENTE.code, saisies.m[a]!!.statut)
+        serveur.refuserRenouvellement.clear()
+        assertTrue(e.connecter("b@kogon.test", serveur.motDePasse, null, null) is ResultatAgent.Ok)
+        e.envoyer()
+        assertEquals(listOf(Jetons.A to p2, Jetons.A to p4, Jetons.B to b, Jetons.A to a), serveur.recus)
+    }
+
+    @Test
+    fun `base vie momentanement illisible - les suivantes du meme geste attendent, les autres partent`() = runBlocking {
+        connecterDeux()
+        val sortie = buildJsonObject { put("p_vehicle", "v1"); put("p_type", "sortie") }
+        val autreEngin = buildJsonObject { put("p_vehicle", "v2"); put("p_type", "sortie") }
+        val illisible = espace.enregistrer(Jetons.B, Geste.BASE_VIE, "sortie", sortie, 1)!!
+        val suivante = espace.enregistrer(Jetons.A, Geste.BASE_VIE, "sortie v2", autreEngin, 2)!!
+        val probleme = espace.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "p3", args, 3)!!
+        val kidB = ChiffreSaisies.kid(saisies.m[illisible]!!.args)!!
+        coffre.indisponibles += "agent:${Jetons.B}:cle:$kidB"
+        val bilan = espacePagine(1).envoyer()
+        // L'engin de la saisie illisible est inconnu : toute base vie posterieure attend.
+        assertEquals(listOf(Jetons.A to probleme), serveur.recus)
+        assertEquals(1, bilan.illisibles)
+        assertEquals(1, bilan.retenues)
+        assertTrue(bilan.aReessayer)
+        assertEquals(StatutHistorique.EN_ATTENTE.code, saisies.m[illisible]!!.statut)
+        assertEquals(StatutHistorique.EN_ATTENTE.code, saisies.m[suivante]!!.statut)
+    }
+
+    @Test
+    fun `cle perdue - base vie sortie de la file au statut illisible, la suite du meme geste part`() = runBlocking {
+        connecterDeux()
+        val sortie = buildJsonObject { put("p_vehicle", "v1"); put("p_type", "sortie") }
+        val autreEngin = buildJsonObject { put("p_vehicle", "v2"); put("p_type", "sortie") }
+        val perdue = espace.enregistrer(Jetons.B, Geste.BASE_VIE, "sortie", sortie, 1)!!
+        val suivante = espace.enregistrer(Jetons.A, Geste.BASE_VIE, "sortie v2", autreEngin, 2)!!
+        val kidB = ChiffreSaisies.kid(saisies.m[perdue]!!.args)!!
+        coffre.m.remove("agent:${Jetons.B}:cle:$kidB")
+        val bilan = espacePagine(1).envoyer()
+        assertEquals(listOf(Jetons.A to suivante), serveur.recus)
+        assertEquals(1, bilan.perdues)
+        assertEquals(StatutHistorique.ILLISIBLE.code, saisies.m[perdue]!!.statut)
+    }
+
+    @Test
+    fun `tete de file hors ligne - la lecture continue, la suite part`() = runBlocking {
+        connecterDeux()
+        val e = espacePagine(2)
+        (1L..3L).forEach { e.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A$it", args, it) }
+        val b = e.enregistrer(Jetons.B, Geste.DECLARER_PROBLEME, "B4", args, 4)!!
+        // Jeton de A expire, service d'authentification injoignable (404) : A hors ligne, B valide.
+        coffre.ecrire("agent:${Jetons.A}:acces", Jetons.de(Jetons.A, 1))
+        serveur.renouvellement404 = true
+        val bilan = e.envoyer()
+        assertEquals(listOf(Jetons.B to b), serveur.recus)
+        assertTrue(bilan.aReessayer)
     }
 
     @Test

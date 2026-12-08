@@ -20,6 +20,7 @@ import gn.sigtb.terrain.reseau.CodesAgent
 import gn.sigtb.terrain.reseau.EnginAgent
 import gn.sigtb.terrain.reseau.ResultatApi
 import gn.sigtb.terrain.securite.CoffreAgents
+import gn.sigtb.terrain.securite.EtatEntree
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -62,8 +63,12 @@ data class BilanEnvoi(
     val aReessayer: Boolean = false,
     /** Agents dont les saisies attendent une reconnexion en ligne. */
     val reconnexions: Set<String> = emptySet(),
-    /** Saisies gardees mais non envoyees : cle de l'auteur illisible ou ligne alteree. */
+    /** Saisies gardees en file, non envoyees : Keystore momentanement illisible. */
     val illisibles: Int = 0,
+    /** Saisies definitivement illisibles (cle perdue, ligne alteree), sorties de la file au statut « illisible ». */
+    val perdues: Int = 0,
+    /** Saisies retenues derriere une saisie anterieure non envoyee du meme engin (ou du meme geste illisible). */
+    val retenues: Int = 0,
     val message: String? = null,
 )
 
@@ -91,7 +96,13 @@ class EspaceAgents(
     private val alea: SecureRandom = SecureRandom(),
     private val iterations: Int = CodeDeverrouillage.ITERATIONS,
     private val nouvelId: () -> String = { UUID.randomUUID().toString() },
+    /** Taille d'une page de lecture de la file d'envoi. */
+    private val lectureFile: Int = LECTURE_FILE,
 ) {
+    init {
+        require(lectureFile > 0) { "taille de page de la file : strictement positive" }
+    }
+
     private val verrous = ConcurrentHashMap<String, Mutex>()
     private val verrouEnvoi = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
@@ -272,7 +283,7 @@ class EspaceAgents(
 
     /** Saisie lisible pour l'historique de son auteur ; une valeur indechiffrable est signalee, jamais devinee. */
     fun pourAffichage(s: SaisieAgent): SaisieAgent = s.copy(
-        resume = clair(s, "resume", s.resume) ?: "Saisie illisible sur cette tablette (gardee, non envoyee)",
+        resume = clair(s, "resume", s.resume) ?: "Saisie illisible sur cette tablette : gardee, non envoyee, a ressaisir",
         args = "",
         motif = s.motif?.let { clair(s, "motif", it) ?: "Motif illisible" },
     )
@@ -289,72 +300,124 @@ class EspaceAgents(
 
     /**
      * Envoie la file dans l'ordre global de capture : lots successifs d'un seul auteur, chacun
-     * avec le jeton de cet auteur seulement (RegleEnvoi). Une saisie d'une chaine (base vie,
-     * arret) posterieure a une saisie non envoyee de la meme chaine attend son tour. Panne du
-     * reseau ou du serveur : le tour s'arrete, tout reste en file. Plusieurs tours si la file
-     * depasse une lecture.
+     * avec le jeton de cet auteur seulement (RegleEnvoi). La file est lue par pages qui se suivent
+     * (curseur heure de capture, client_id), sans relire une page : ce qui ne peut pas partir en
+     * tete n'affame pas la suite. L'etat des chaines traverse les pages : une saisie d'une chaine
+     * (base vie, arret) posterieure a une saisie non envoyee de la meme chaine attend son tour, et
+     * une saisie momentanement illisible (Keystore indisponible) de base vie ou d'arret retient
+     * toutes les suivantes du meme geste (son engin est chiffre, la chaine exacte est inconnue).
+     * Une saisie definitivement illisible (cle absente ou perdue, ligne alteree) sort de la file
+     * au statut « illisible » : gardee, jamais envoyee, a ressaisir ; elle ne retient rien, la
+     * retenir derriere une saisie qui ne partira jamais ne protegerait rien. Panne du reseau ou du
+     * serveur pendant un lot : l'envoi s'arrete, tout reste en file.
      */
     suspend fun envoyer(): BilanEnvoi = verrouEnvoi.withLock {
         var bilan = BilanEnvoi()
-        repeat(TOURS_MAX) {
-            val envoisAvant = bilan.envoyees
-            val tour = envoyerUnTour(bilan)
-            bilan = tour.bilan
-            val progres = bilan.envoyees > envoisAvant
-            if (tour.lus < LECTURE_FILE || bilan.aReessayer || !progres) return@withLock bilan
+        val parcours = Parcours()
+        while (true) {
+            val page = envoyerUnePage(bilan, parcours)
+            bilan = page.bilan
+            // Un auteur hors ligne (aReessayer) n'arrete pas la lecture : les pages suivantes partent.
+            if (page.lus < lectureFile || page.arreter) break
         }
         bilan
     }
 
-    private class Tour(val bilan: BilanEnvoi, val lus: Int)
+    /** Etat d'un envoi qui traverse les pages de la file. */
+    private class Parcours {
+        var apresLe = Long.MIN_VALUE
+        var apresId = ""
+        /** Chaines dont une saisie lue n'est pas partie. */
+        val chainesBloquees = mutableSetOf<String>()
+        /** Gestes dependants dont une saisie lue est momentanement illisible. */
+        val gestesBloques = mutableSetOf<String>()
+        /** Auteurs sans jeton valide pendant cet envoi (hors ligne ou refuse) : pas de nouvel essai a chaque page. */
+        val jetonsManquants = mutableMapOf<String, EtatJeton>()
+    }
 
-    private suspend fun envoyerUnTour(avant: BilanEnvoi): Tour {
-        val tout = saisies.enFile(LECTURE_FILE)
-        if (tout.isEmpty()) return Tour(avant, 0)
+    private class Page(val bilan: BilanEnvoi, val lus: Int, val arreter: Boolean)
+
+    private suspend fun envoyerUnePage(avant: BilanEnvoi, parcours: Parcours): Page {
+        val tout = saisies.enFile(parcours.apresLe, parcours.apresId, lectureFile)
+        if (tout.isEmpty()) return Page(avant, 0, false)
+        tout.last().let { parcours.apresLe = it.captureLe; parcours.apresId = it.clientId }
         // Arguments dechiffres par la cle de l'auteur de la ligne ; une ligne indechiffrable
         // (cle illisible, auteur modifie) reste en file, intacte, et n'est jamais envoyee.
         val clairs = tout.associate { it.clientId to clair(it, "args", it.args) }
-        val typesBloques = mutableSetOf<String>()
-        val file = tout.filter { saisie ->
-            val dependante = saisie.geste == Geste.BASE_VIE.code || saisie.geste == Geste.ARRET.code
-            val lisible = clairs[saisie.clientId] != null
-            if (!lisible && dependante) typesBloques += saisie.geste
-            lisible && saisie.geste !in typesBloques
+        val (perdues, douteuses) = tout.filter { clairs[it.clientId] == null }.partition { illisibleDefinitivement(it) }
+        if (perdues.isNotEmpty()) saisies.marquerIllisibles(perdues.map { it.clientId })
+        val douteusesIds = douteuses.map { it.clientId }.toSet()
+        var bloqueesParGeste = 0
+        val file = tout.filter { s ->
+            if (s.clientId in douteusesIds && s.geste in GESTES_ENCHAINES) parcours.gestesBloques += s.geste
+            val lisible = clairs[s.clientId] != null
+            if (lisible && s.geste in parcours.gestesBloques) bloqueesParGeste++
+            lisible && s.geste !in parcours.gestesBloques
         }
-        val illisibles = tout.filter { clairs[it.clientId] == null }
-        var bilan = avant.copy(illisibles = avant.illisibles + illisibles.size)
-        if (bilan.illisibles > 0) bilan = bilan.copy(message = "Saisies illisibles gardees sur la tablette : reconnexion en ligne requise")
-        if (file.isEmpty()) return Tour(bilan, tout.size)
+        var bilan = avant.copy(
+            illisibles = avant.illisibles + douteuses.size, perdues = avant.perdues + perdues.size,
+            retenues = avant.retenues + bloqueesParGeste,
+        )
+        if (bilan.illisibles > 0) {
+            bilan = bilan.copy(aReessayer = true, message = "Coffre de la tablette momentanement illisible : saisies gardees, nouvel essai plus tard")
+        }
+        if (bilan.perdues > 0) {
+            bilan = bilan.copy(message = "${bilan.perdues} saisie(s) definitivement illisible(s) sur cette tablette : gardee(s), non envoyee(s), a ressaisir")
+        }
+        if (file.isEmpty()) return Page(bilan, tout.size, false)
         val chaines = file.associate { it.clientId to chaine(it, clairs[it.clientId]!!) }
-        val etats = file.map { it.auteur }.distinct().associateWith { jeton(it) }
+        val etats = file.map { it.auteur }.distinct().associateWith { a ->
+            parcours.jetonsManquants[a] ?: jeton(a).also { if (it !is EtatJeton.Valide) parcours.jetonsManquants[a] = it }
+        }
         val jetons = etats.mapValues { (it.value as? EtatJeton.Valide)?.jeton }
-        val plan = RegleEnvoi.planifier(file.map { SaisieEnFile(it.clientId, it.auteur, it.captureLe, chaines[it.clientId]) }, jetons)
-        // Chaines dont une saisie n'est pas partie pendant ce tour : la suite attend.
-        val bloquees = mutableSetOf<String>()
-        for (d in plan) {
-            when (d) {
-                is DecisionEnvoi.ReconnexionRequise -> bilan = if (etats[d.auteur] == EtatJeton.HorsLigne) {
-                    bilan.copy(aReessayer = true, message = "Serveur injoignable : les saisies restent sur la tablette")
-                } else {
-                    bilan.copy(reconnexions = bilan.reconnexions + d.auteur)
-                }
-                is DecisionEnvoi.Retenues -> Unit
-                is DecisionEnvoi.Envoyer -> {
-                    val lot = file.filter { it.clientId in d.clientIds && chaines[it.clientId] !in bloquees }
-                    if (lot.isEmpty()) continue
-                    val r = envoyerLot(d, lot, clairs, bilan)
-                    bilan = r.bilan
-                    r.nonParties.forEach { id -> chaines[id]?.let { bloquees += it } }
-                    if (r.arreter) return Tour(bilan, tout.size)
+        val plan = RegleEnvoi.planifier(
+            file.map { SaisieEnFile(it.clientId, it.auteur, it.captureLe, chaines[it.clientId]) },
+            jetons, dejaBloquees = parcours.chainesBloquees,
+        )
+        val parties = mutableSetOf<String>()
+        try {
+            for (d in plan) {
+                when (d) {
+                    is DecisionEnvoi.ReconnexionRequise -> bilan = if (etats[d.auteur] == EtatJeton.HorsLigne) {
+                        bilan.copy(aReessayer = true, message = "Serveur injoignable : les saisies restent sur la tablette")
+                    } else {
+                        bilan.copy(reconnexions = bilan.reconnexions + d.auteur)
+                    }
+                    is DecisionEnvoi.Retenues -> bilan = bilan.copy(retenues = bilan.retenues + d.clientIds.size)
+                    is DecisionEnvoi.Envoyer -> {
+                        // Une saisie non partie d'un lot precedent retient la suite de sa chaine.
+                        val lot = file.filter { it.clientId in d.clientIds && chaines[it.clientId] !in parcours.chainesBloquees }
+                        bilan = bilan.copy(retenues = bilan.retenues + d.clientIds.size - lot.size)
+                        if (lot.isEmpty()) continue
+                        val r = envoyerLot(d, lot, clairs, bilan)
+                        bilan = r.bilan
+                        r.nonParties.forEach { id -> chaines[id]?.let { parcours.chainesBloquees += it } }
+                        lot.forEach { if (it.clientId !in r.nonParties) parties += it.clientId }
+                        if (r.arreter) return Page(bilan, tout.size, true)
+                    }
                 }
             }
+        } finally {
+            // Toute saisie lue et non partie (reconnexion, retenue, lot interrompu) bloque sa chaine
+            // pour les pages suivantes.
+            file.forEach { s -> if (s.clientId !in parties) chaines[s.clientId]?.let { parcours.chainesBloquees += it } }
         }
-        return Tour(bilan, tout.size)
+        return Page(bilan, tout.size, false)
+    }
+
+    /**
+     * Vrai si la saisie ne sera plus jamais lisible : valeur alteree, cle absente ou perdue, ou cle
+     * lisible qui refuse le dechiffrement (auteur ou contenu altere). Faux si le Keystore est
+     * seulement momentanement indisponible.
+     */
+    private fun illisibleDefinitivement(s: SaisieAgent): Boolean {
+        val kid = ChiffreSaisies.kid(s.args) ?: return true
+        return coffre.etatCle(s.auteur, kid) != EtatEntree.INDISPONIBLE
     }
 
     /** Cle de chaine d'une saisie dependante : base vie et arret, par engin. */
     private fun chaine(s: SaisieAgent, args: String): String? {
-        if (s.geste != Geste.BASE_VIE.code && s.geste != Geste.ARRET.code) return null
+        if (s.geste !in GESTES_ENCHAINES) return null
         val o = try { json.parseToJsonElement(args) as? JsonObject } catch (e: Exception) { null } ?: return null
         val engin = (o["p_vehicle"] ?: o["p_vehicle_id"])?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } ?: return null
         return "${s.geste}:$engin"
@@ -435,7 +498,7 @@ class EspaceAgents(
 
     companion object {
         const val LECTURE_FILE = 500
-        const val TOURS_MAX = 10
+        private val GESTES_ENCHAINES = setOf(Geste.BASE_VIE.code, Geste.ARRET.code)
     }
 
     fun enginsConnus(agent: String): Pair<List<EnginAgent>, Long>? = engins.lire(agent)

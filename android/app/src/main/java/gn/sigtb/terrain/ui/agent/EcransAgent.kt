@@ -347,7 +347,7 @@ private fun CarteSaisie(s: SaisieAgent) {
     val st = StatutHistorique.depuisCode(s.statut)
     val couleur = when (st) {
         StatutHistorique.RECU, StatutHistorique.VALIDE -> VERT
-        StatutHistorique.REJETE, StatutHistorique.A_CORRIGER -> ROUGE
+        StatutHistorique.REJETE, StatutHistorique.A_CORRIGER, StatutHistorique.ILLISIBLE -> ROUGE
         StatutHistorique.A_QUALIFIER, StatutHistorique.EN_ATTENTE, StatutHistorique.TRANSMIS -> ORANGE
         else -> GRIS
     }

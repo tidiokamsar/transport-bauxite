@@ -94,9 +94,13 @@ interface SaisieAgentDao {
     @Query("SELECT * FROM saisies_agent WHERE auteur = :auteur ORDER BY capture_le DESC LIMIT :max")
     fun observerDe(auteur: String, max: Int = 200): Flow<List<SaisieAgent>>
 
-    /** File d'envoi ; `exclus` : auteurs bloques (reconnexion), pour ne pas affamer les autres. */
-    @Query("SELECT * FROM saisies_agent WHERE statut IN ('en_attente', 'transmis') AND auteur NOT IN (:exclus) ORDER BY capture_le, client_id LIMIT :max")
-    suspend fun enFile(max: Int = 500, exclus: List<String> = listOf("")): List<SaisieAgent>
+    /**
+     * File d'envoi lue par pages dans l'ordre global de capture : `max` saisies apres le curseur
+     * (heure de capture, puis client_id). Une page ne relit jamais la precedente : une tete de file
+     * qui ne peut pas partir (reconnexion, saisie illisible) n'affame pas la suite.
+     */
+    @Query("SELECT * FROM saisies_agent WHERE statut IN ('en_attente', 'transmis') AND (capture_le > :apresLe OR (capture_le = :apresLe AND client_id > :apresId)) ORDER BY capture_le, client_id LIMIT :max")
+    suspend fun enFile(apresLe: Long = Long.MIN_VALUE, apresId: String = "", max: Int = 500): List<SaisieAgent>
 
     @Query("SELECT * FROM saisies_agent WHERE client_id IN (:ids)")
     suspend fun parIds(ids: List<String>): List<SaisieAgent>
@@ -112,4 +116,8 @@ interface SaisieAgentDao {
 
     @Query("UPDATE saisies_agent SET statut = 'en_attente', motif = :motif WHERE client_id IN (:ids) AND statut = 'transmis'")
     suspend fun remettreEnAttente(ids: List<String>, motif: String?)
+
+    /** Saisies definitivement illisibles : sorties de la file, gardees telles quelles (jamais supprimees). */
+    @Query("UPDATE saisies_agent SET statut = 'illisible' WHERE client_id IN (:ids) AND statut IN ('en_attente', 'transmis')")
+    suspend fun marquerIllisibles(ids: List<String>)
 }
