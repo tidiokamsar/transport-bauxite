@@ -17,17 +17,23 @@ export function PeseeVueEnsemble({ ctx }: { ctx: ContextePesee }) {
   const [detail, setDetail] = useState<Ligne | null>(null);
   const [erreur, setErreur] = useState('');
   const [recherche, setRecherche] = useState('');
+  const [maximum, setMaximum] = useState(20);
   const [statut, setStatut] = useState('');
   const [depuis, setDepuis] = useState('');
   useEffect(() => {
     let actif = true;
     void (async () => {
-      const { data, error } = await supabase.from('v_rapprochements_pesee_courants')
-        .select('id,ticket,date_cbg,immatriculation_cbg,releve_id,trip_id,net_cbg,net_kogon,ecart_t,classes')
-        .order('date_cbg', { ascending: false, nullsFirst: false }).order('id').limit(100);
-      if (!actif) return;
-      if (error) setErreur(error.message);
-      else setLignes((data ?? []) as Ligne[]);
+      const resultat: Ligne[] = [];
+      const taille = 500;
+      for (let debut = 0; actif; debut += taille) {
+        const { data, error } = await supabase.from('v_rapprochements_pesee_courants')
+          .select('id,ticket,date_cbg,immatriculation_cbg,releve_id,trip_id,net_cbg,net_kogon,ecart_t,classes')
+          .order('date_cbg', { ascending: false, nullsFirst: false }).order('id').range(debut, debut + taille - 1);
+        if (!actif) return;
+        if (error) { setErreur(error.message); return; }
+        resultat.push(...((data ?? []) as Ligne[]));
+        if ((data?.length ?? 0) < taille) { setLignes(resultat); return; }
+      }
     })();
     return () => { actif = false; };
   }, []);
@@ -53,7 +59,7 @@ export function PeseeVueEnsemble({ ctx }: { ctx: ContextePesee }) {
         <section className={commun}>
           <div className="flex flex-wrap justify-between gap-2">
             <div><h2 className="font-bold text-texte">Dernières pesées rapprochées</h2>
-              <p className="text-xs text-texte-3">Jusqu’à 100 lignes accessibles de la dernière passe de chaque relevé.</p></div>
+              <p className="text-xs text-texte-3">Dernière passe de chaque relevé visible. Les filtres et les indicateurs couvrent toute la sélection.</p></div>
             <button type="button" disabled={!visibles.length} className={CHAMP} onClick={() => exportToCSV(visibles.map((l) => ({
               ticket: l.ticket, date: l.date_cbg, camion: l.immatriculation_cbg, rotation: rotation(l), net_cbg: l.net_cbg,
               net_kogon: l.net_kogon, ecart: l.ecart_t, statut: etat(l),
@@ -68,7 +74,7 @@ export function PeseeVueEnsemble({ ctx }: { ctx: ContextePesee }) {
           </div>
           <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-left text-sm">
             <thead><tr>{['Ticket CBG / heure', 'Camion / rotation', 'Net CBG (t)', 'Net KOGON (t)', 'Écart (t)', 'Statut', 'Relevé'].map((h) => <th key={h} scope="col" className="p-2">{h}</th>)}</tr></thead>
-            <tbody>{visibles.map((l) => <tr key={l.id} className="border-t border-bordure">
+            <tbody>{visibles.slice(0, maximum).map((l) => <tr key={l.id} className="border-t border-bordure">
               <td className="p-2 font-semibold">{l.ticket ?? '—'}<div className="text-xs text-texte-3">{l.date_cbg ? dateHeure(l.date_cbg) : '—'}</div></td>
               <td className="p-2">{l.immatriculation_cbg ?? '—'}<div className="text-xs text-texte-3">{rotation(l)}</div></td>
               <td className="p-2">{nombre(l.net_cbg, "")}</td><td className="p-2">{nombre(l.net_kogon, "")}</td>
@@ -76,6 +82,7 @@ export function PeseeVueEnsemble({ ctx }: { ctx: ContextePesee }) {
               <td className="p-2"><button type="button" className="text-lien underline" onClick={() => { setDetail(l); dialogue.current?.showModal(); }}>Détail</button></td>
             </tr>)}</tbody>
           </table></div>
+          {visibles.length > maximum && <button type="button" className="mt-2 text-sm text-lien underline" onClick={() => setMaximum(maximum + 20)}>Afficher 20 lignes de plus</button>}
           {!visibles.length && <p className="p-3 text-sm text-texte-3">Aucune ligne correspondant aux filtres.</p>}
         </section>
         <div className="space-y-4">

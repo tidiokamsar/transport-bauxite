@@ -81,7 +81,16 @@ export const PeseeRelevesCbg = ({ ctx, onRapproche, importSeul = false }: { ctx:
     {ctx.peutEcrire && <Panneau titre="Importer un relevé officiel CBG (CSV)">
       <p className="mb-2 text-xs text-texte-3">Colonnes exigées : ticket, date, et net (ou brut et tare) ; immatriculation reconnue. Séparateur ; ou ,. Le relevé est conservé tel que reçu, son empreinte SHA-256 empêche un second import du même fichier. Le fichier original (CSV, Excel, PDF ou photo) se conserve en pièce jointe du relevé (bouton Pièces) : Excel, PDF et photos sont gardés tels quels, sans extraction automatique ; pour l'import, enregistrer le tableur en CSV.</p>
       <div role="form" aria-label="Import du relevé" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <label className="text-sm">Fichier CSV *<input aria-label="Fichier du relevé" type="file" accept=".csv,text/csv" onChange={(e) => lireFichier(e.target.files?.[0])} className={CHAMP} /></label>
+        <div className="rounded-lg border-2 border-dashed border-bordure bg-surface p-4 text-center sm:col-span-2 xl:col-span-5"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => { e.preventDefault(); if (!busy) void lireFichier(e.dataTransfer.files[0]); }}>
+          <div aria-hidden="true" className="text-2xl text-lien">⇧</div>
+          <strong>Déposer le fichier CSV ici</strong>
+          <label className="block text-sm">ou sélectionner un fichier depuis votre poste
+            <input aria-label="Fichier du relevé" type="file" accept=".csv,text/csv" disabled={busy}
+              onChange={(e) => void lireFichier(e.target.files?.[0])} className={CHAMP} />
+          </label>
+        </div>
         <label className="text-sm">Référence du relevé *<input value={c('reference')} onChange={(e) => poser('reference', e.target.value)} className={CHAMP} /></label>
         <label className="text-sm">Du *<input type="date" value={c('du')} onChange={(e) => poser('du', e.target.value)} className={CHAMP} /></label>
         <label className="text-sm">Au *<input type="date" value={c('au')} onChange={(e) => poser('au', e.target.value)} className={CHAMP} /></label>
