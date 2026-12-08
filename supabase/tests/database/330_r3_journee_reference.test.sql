@@ -278,7 +278,7 @@ SELECT lives_ok($$SELECT public.receptionner_livraison_cbg(
   (SELECT id FROM public.livraisons_carburant_cbg WHERE reference = 'DEC0-LIV-CARB'),
   '00000000-0000-4000-9000-000000330c90', now() - interval '40 minutes', 6000, 6000, 'jauge', NULL, 80, 110)$$,
   'E9 : reception CBG avec jauges avant/apres');
-SELECT is((SELECT volume_jauge_litres FROM public.receptions_carburant LIMIT 1), 6000.00,
+SELECT is((SELECT volume_jauge_litres FROM public.receptions_carburant WHERE stockage_id = '00000000-0000-4000-9000-000000330c90'), 6000.00,
   'E9 : volume des jauges converti par le bareme (22000 - 16000)');
 SELECT lives_ok($$SELECT public.transferer_carburant('00000000-0000-4000-9000-000000330c90',
   '00000000-0000-4000-9000-000000330c91', 5000, now() - interval '25 minutes', 'DEC0-CHG-1',
@@ -324,10 +324,10 @@ SELECT throws_ok($$SELECT public.saisir_ligne_carburant(
   'E9/verif 14 : distribution hors de l''aire autorisee refusee');
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f04');
 SELECT lives_ok($$SELECT public.decider_mouvement_carburant(
-  (SELECT id FROM public.mouvements_carburant WHERE type = 'reception'), true, 'Volumes jauges et compteur coherents')$$,
+  (SELECT id FROM public.mouvements_carburant WHERE type = 'reception' AND stockage_id = '00000000-0000-4000-9000-000000330c90'), true, 'Volumes jauges et compteur coherents')$$,
   'E14 : la reception carburant est validee par une autre personne');
 SELECT lives_ok($$SELECT public.decider_mouvement_carburant(
-  (SELECT id FROM public.mouvements_carburant WHERE type = 'transfert_entree'), true, 'Compteurs de la citerne coherents')$$,
+  (SELECT id FROM public.mouvements_carburant WHERE type = 'transfert_entree' AND stockage_id = '00000000-0000-4000-9000-000000330c91'), true, 'Compteurs de la citerne coherents')$$,
   'E14 : le chargement de la citerne est valide par une autre personne');
 SELECT pg_temp.se_connecter('00000000-0000-4000-9000-000000330f06');
 SELECT is(pg_temp.soumettre_fiche('DEC0-FC-CARB'), 'a_controler',

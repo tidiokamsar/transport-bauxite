@@ -116,7 +116,7 @@ echo "extensions du dump verifiees : $(echo $extensions_dump | tr '
 #    --exit-on-error) echoue sur le proprietaire des fonctions ou la vue
 #    engins_contrats_finance. Le role et le schema sont crees avec les droits
 #    de la migration ; le contenu du schema vient du dump.
-calcul_dump=$(docker exec -i "$CONTENEUR" pg_restore --list < "$DUMP" | grep -c 'sigtb_calcul\|sigtb_lecteur_calcul')
+calcul_dump=$(docker exec -i "$CONTENEUR" pg_restore --list < "$DUMP" | awk '/sigtb_calcul|sigtb_lecteur_calcul/ {n++} END {print n+0}') || { echo "Impossible de lire le sommaire de la sauvegarde" >&2; exit 1; }
 if [ "$calcul_dump" -gt 0 ]; then
   $PSQL <<'SQL' || { echo "ECHEC preparation du schema sigtb_calcul"; exit 1; }
 DO $$
