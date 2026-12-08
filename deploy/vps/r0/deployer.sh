@@ -27,14 +27,17 @@
 # Etapes : 0 controles locaux ; 1 compilation de l'interface (avant toute
 # ecriture sur le serveur : un echec ne laisse rien a moitie fait) ;
 # 2 sauvegarde verifiee ; 3 depot sur le serveur ; 4 enregistrement de la
-# matrice ; 5 migrations et pgTAP sur la base du serveur ; 6 mise en ligne,
+# matrice ; 5 migrations et pgTAP sur la base du serveur ; 5 bis fonctions
+# Edge (copier-fonctions.sh, controle 401) ; 5 ter tache de purge du
+# journal brut GPS (cron/sigtb-gps-bruts) ; 6 mise en ligne,
 # release precedente conservee ; 7 controle apres, retour arriere
 # automatique de l'interface si le controle echoue.
 #
 # Sorties : 0 mise en ligne verifiee ; 1 arret avant toute ecriture ou
 # sauvegarde non verifiee ; 2 migrations ou tests en echec (interface
 # inchangee) ; 3 compilation non conforme (role JWT) ; 4 controle apres en
-# echec, interface precedente remise.
+# echec, interface precedente remise ; 5 fonctions Edge en echec (copie
+# precedente des fonctions remise, interface inchangee).
 #
 # Retour arriere manuel :
 #   interface : ssh ... "ln -sfn <release precedente affichee> /opt/sigtb/web/current"
@@ -113,6 +116,16 @@ if grep -qE '^ECHEC|not ok|ERROR|FATAL|psql: error|ARRET' "$TMPD/migrations.log"
   exit 2
 fi
 echo "pgTAP : $NB_OK fichiers verts sur $NB_TESTS"
+
+echo "== 5 bis. fonctions Edge (copie precedente conservee, controle 401)"
+# Revue R5 (B1, 2026-12-08) : les fonctions n'etaient copiees que par
+# installer.sh ; une mise a niveau laissait l'ancienne copie (sans `_shared`).
+distant "bash /opt/sigtb/depot/courant/deploy/vps/copier-fonctions.sh /opt/sigtb/depot/courant /opt/sigtb/pile $URL"   || { echo "ARRET : fonctions Edge en echec (copie precedente remise par le script) ; interface inchangee. Base migree, sauvegarde : $SAUVEGARDE"; exit 5; }
+
+echo "== 5 ter. tache planifiee de purge du journal brut GPS (R5, D-282)"
+# Copie precedente conservee si elle existe ; la purge ne touche que les
+# messages de diagnostic au-dela de gps_bruts_conservation_jours (30).
+distant "set -e; F=/etc/cron.d/sigtb-gps-bruts; [ -e \$F ] && cp -a \$F /root/sigtb-gps-bruts.avant-$HORO;   install -m 644 /opt/sigtb/depot/courant/deploy/vps/cron/sigtb-gps-bruts \$F && echo \"tache installee : \$F\""
 
 echo "== 6. mise en ligne (release precedente conservee)"
 tar --force-local -czf "$TMPD/web.tar.gz" -C dist-vps . 2>/dev/null || tar -czf "$TMPD/web.tar.gz" -C dist-vps .

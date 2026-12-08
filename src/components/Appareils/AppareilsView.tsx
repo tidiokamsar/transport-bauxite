@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Satellite } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
 import { Provenance, Puce } from '../ui/Panneau';
-import { routeNouveau, useRoute } from '../ui/routeur';
+import { ecrireRoute, routeNouveau, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import {
   ACTION_REENREGISTRER, COLONNES_APPAREIL, LIBELLES_TYPE, STATUTS, VUE_APPAREILS, appareilCorrespond, etatCommunication, libelleType, statutAppareil,
@@ -13,14 +13,18 @@ import {
 import { DetailAppareil } from './DetailAppareil';
 import { ActionAppareilPage } from './ActionAppareil';
 import { InvitationAppareil } from './InvitationAppareil';
+import { EnregistrementTerminal } from './EnregistrementTerminal';
 
 // Appareils (D-152) sous Flotte : liste, fiche, invitation d'enregistrement
 // et actions (associer, dissocier, suspendre, reactiver, revoquer,
 // remplacer, reenregistrer D-220), toutes par fonction serveur journalisee.
+// Terminal relie par Traccar (R5, D-282) : enregistrement sans invitation
+// (nouveau?objet=passerelle).
 
 export const AppareilsView = () => {
   const route = useRoute();
   if (route.vue !== VUE_APPAREILS || route.mode === 'liste') return <ListeAppareils />;
+  if (route.mode === 'nouveau' && route.requete.objet === 'passerelle') return <EnregistrementTerminal />;
   if (route.mode === 'nouveau') return <InvitationAppareil />;
   if (route.mode === 'action' && route.action === ACTION_REENREGISTRER) return <InvitationAppareil appareilId={route.id ?? ''} key={route.id} />;
   if (route.mode === 'action' && route.action) return <ActionAppareilPage id={route.id ?? ''} action={route.action} />;
@@ -95,9 +99,15 @@ const ListeAppareils = () => {
       cle={(a) => a.id}
       libelleOuverture={(a) => `Fiche ${a.identifiant_materiel}`}
       actions={hasPermission('vehicles', 'edit') && (
-        <a href={routeNouveau(VUE_APPAREILS)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
-          <Plus className="h-4 w-4" /> Inviter un appareil
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <a href={ecrireRoute({ vue: VUE_APPAREILS, mode: 'nouveau', requete: { objet: 'passerelle' } })}
+            className="flex items-center gap-2 rounded-xl border border-bordure-forte bg-surface px-4 py-2 text-sm font-semibold text-texte">
+            <Satellite className="h-4 w-4" /> Terminal relié par Traccar
+          </a>
+          <a href={routeNouveau(VUE_APPAREILS)} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
+            <Plus className="h-4 w-4" /> Inviter un appareil
+          </a>
+        </div>
       )}
       synthese={synthese}
       nomExport="appareils"

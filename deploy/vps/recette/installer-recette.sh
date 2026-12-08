@@ -20,7 +20,8 @@ for f in realtime.sql webhooks.sql roles.sql jwt.sql _supabase.sql logs.sql pool
   cp "$OFFICIEL/docker/volumes/db/$f" "$PILE/volumes/db/$f"; done
 cp -r "$OFFICIEL/docker/volumes/functions/main" "$PILE/volumes/functions/"
 cp "$OFFICIEL/docker/volumes/functions/deno.jsonc" "$PILE/volumes/functions/"
-for fonction in iot-ingestion admin-utilisateurs document-pdf; do
+# `_shared` : code commun des fonctions (revue R5, B1 ; liste de copier-fonctions.sh).
+for fonction in _shared iot-ingestion admin-utilisateurs document-pdf; do
   rm -rf "$PILE/volumes/functions/$fonction"; cp -r "$DEPOT/supabase/functions/$fonction" "$PILE/volumes/functions/"; done
 if [ ! -f "$PILE/.env" ]; then
   cp "$OFFICIEL/docker/.env.example" "$PILE/.env"; chmod 600 "$PILE/.env"

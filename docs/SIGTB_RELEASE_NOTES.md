@@ -10,6 +10,13 @@ Ce qui change a la mise en ligne (apres R3 et R4 ; mise en ligne par le propriet
 - **Supervision du Dispatch** : la derniere position vient de `positions_gps` (elle venait d'une table que plus rien n'alimentait) ; une position simulee ou aberrante n'est jamais retenue.
 - **Ecran Capteurs** (hors menu) : positions lues dans `positions_gps`, etat du boitier calcule sur sa derniere communication.
 - Migration : 20270121090000 (additive). Configuration : deux variables vides par defaut dans `deploy/vps/docker-compose.yml` (service `functions`).
+- Complement du 2026-12-08 apres revue independante (D-282, points 6 a 10) :
+  - **Fonctions Edge copiees au deploiement** : nouveau script `deploy/vps/copier-fonctions.sh` (copie de l'existant, redemarrage du service, controle de la reponse 401 de la route, retour arriere automatique en cas d'echec), appele par `deploy/vps/r0/deployer.sh` et `deploy/vps/recette/mettre-a-niveau.sh`. Avant ce correctif, une mise a jour de `iot-ingestion` n'atteignait pas le serveur.
+  - **Purge quotidienne du journal brut** : `deploy/vps/cron/sigtb-gps-bruts` (04:40), installe par `deployer.sh` ; reglage `gps_bruts_conservation_jours` modifiable dans l'ecran Reglages.
+  - **Journal brut reduit** : seuls les champs utiles de la position et du terminal sont conserves (liste blanche) ; un message refuse est conserve sans coordonnees ni adresse ; troncature des tables refusee ; auteur de chaque purge enregistre.
+  - **Enregistrement d'un terminal relie par Traccar** : ecran Appareils, bouton « Terminal relie par Traccar » (fonction `gps_enregistrer_terminal`, droit de gestion des appareils, motif obligatoire, statut « en attente » jusqu'a l'association a un camion).
+  - **Controles renforces** : heure de capture obligatoire et datee avec fuseau ; lot de 500 messages au plus ; une valeur hors bornes (vitesse, precision, altitude) est mise a vide et signalee, la position est conservee ; seul un boitier ou un traceur passe par la passerelle (jamais une tablette) ; le fichier de test n'accepte que des terminaux `TEST-...`.
+  - **Supervision du Dispatch** : seule une position qualifiee bonne ou ancienne est retenue (une position imprecise ne l'est plus).
 
 ## Version non deployee : lots R3 et R4, complement du 2026-12-08 (ecrans, contre-revues)
 

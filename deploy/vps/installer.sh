@@ -43,8 +43,9 @@ cp -r "$OFFICIEL/docker/volumes/functions/main" "$PILE/volumes/functions/"
 cp "$OFFICIEL/docker/volumes/functions/deno.jsonc" "$PILE/volumes/functions/"
 # Fonctions deployees : iot-ingestion, admin-utilisateurs (D-021) et
 # document-pdf (D-177). geofence-monitor, jamais deployee, est retiree du
-# depot (D-191, T0-08).
-for fonction in iot-ingestion admin-utilisateurs document-pdf; do
+# depot (D-191, T0-08). `_shared` : code commun importe par les fonctions
+# (revue R5, B1, 2026-12-08 ; meme liste que copier-fonctions.sh).
+for fonction in _shared iot-ingestion admin-utilisateurs document-pdf; do
   rm -rf "$PILE/volumes/functions/$fonction"
   cp -r "$DEPOT/supabase/functions/$fonction" "$PILE/volumes/functions/"
 done

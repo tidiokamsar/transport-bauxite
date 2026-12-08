@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 // Adaptateur de test sur fichier anonymise (R5, D-282) : envoie un tableau de
 // messages au format Traccar (PositionData { position, device }) a la route
-// /fichier-test de la fonction iot-ingestion, par lots de 500 au plus.
+// /fichier-test de la fonction iot-ingestion, par lots de 500 messages et
+// 900 000 octets au plus (Caddy refuse au-dela de 1 Mo ; revue R5, m9).
 // Les positions recues par cette route sont toujours marquees simulees
 // (qualite aberrante, motif position_simulee) : jamais melangees au reel.
+// Le serveur n'accepte que des terminaux dont l'identifiant commence par
+// TEST- (revue R5, M2) ; les autres sont refuses (terminal_non_test).
 //
 // Usage :
 //   SIGTB_PASSERELLE_FICHIER_TEST_CLE=<cle> node scripts/gps-fichier-test.mjs \
@@ -12,6 +15,7 @@
 import { readFile, stat } from 'node:fs/promises';
 
 const LOT_MAX = 500;
+const LOT_OCTETS_MAX = 900_000;
 const FICHIER_OCTETS_MAX = 20 * 1024 * 1024;
 
 const [base, fichier] = process.argv.slice(2);
@@ -53,9 +57,33 @@ if (!Array.isArray(messages) || messages.length === 0) {
   process.exit(2);
 }
 
+const nonTest = new Set(messages.map((m) => m?.device?.uniqueId).filter((u) => typeof u === 'string' && !/^TEST-/i.test(u)));
+if (nonTest.size > 0) {
+  console.error(`Attention : ${nonTest.size} terminal(aux) sans prefixe TEST- seront refuses par le serveur (terminal_non_test).`);
+}
+
+// Lots bornes en nombre et en octets ; un message seul trop gros arrete l'envoi.
+const lots = [];
+let courant = [];
+let octets = 2;
+for (const m of messages) {
+  const taille = Buffer.byteLength(JSON.stringify(m)) + 1;
+  if (taille + 2 > LOT_OCTETS_MAX) {
+    console.error(`Message de ${taille} octets : au-dela de la limite d'un lot (${LOT_OCTETS_MAX}).`);
+    process.exit(2);
+  }
+  if (courant.length > 0 && (courant.length >= LOT_MAX || octets + taille > LOT_OCTETS_MAX)) {
+    lots.push(courant);
+    courant = [];
+    octets = 2;
+  }
+  courant.push(m);
+  octets += taille;
+}
+if (courant.length > 0) lots.push(courant);
+
 const totaux = { acceptee: 0, deja_recue: 0, refusee: 0, terminal_inconnu: 0, terminal_inactif: 0, invalide: 0 };
-for (let i = 0; i < messages.length; i += LOT_MAX) {
-  const lot = messages.slice(i, i + LOT_MAX);
+for (const [n, lot] of lots.entries()) {
   const reponse = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-SIGTB-Passerelle': cle },
@@ -63,9 +91,9 @@ for (let i = 0; i < messages.length; i += LOT_MAX) {
   });
   const corps = await reponse.json().catch(() => ({}));
   if (!reponse.ok) {
-    console.error(`Lot ${i / LOT_MAX + 1} : HTTP ${reponse.status} ${corps.erreur ?? ''}`.trim());
+    console.error(`Lot ${n + 1} sur ${lots.length} : HTTP ${reponse.status} ${corps.erreur ?? ''}`.trim());
     process.exit(1);
   }
   for (const k of Object.keys(totaux)) totaux[k] += Number(corps[k] ?? 0);
 }
-console.log(`${messages.length} message(s) envoye(s) :`, totaux);
+console.log(`${messages.length} message(s) envoye(s) en ${lots.length} lot(s) :`, totaux);

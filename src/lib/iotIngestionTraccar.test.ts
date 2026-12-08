@@ -3,7 +3,8 @@ import {
   clesEgales,
   lireMessageTraccar,
   lireMessagesTraccar,
-  messageBrutSansDonneesPersonnelles,
+  messageBrutReduit,
+  refusAccesPasserelle,
 } from '../../supabase/functions/iot-ingestion/traccar.ts';
 
 // Message synthetique au format PositionData de Traccar (aucune position reelle).
@@ -12,9 +13,11 @@ const message = (position: Record<string, unknown> = {}, device: Record<string, 
     id: 42, deviceId: 7, protocol: 'osmand', serverTime: '2026-12-08T10:00:05.000+00:00',
     deviceTime: '2026-12-08T10:00:00.000+00:00', fixTime: '2026-12-08T10:00:00.000+00:00', valid: true,
     latitude: 10.95, longitude: -13.95, altitude: 120.5, speed: 10, course: 90, accuracy: 8,
-    attributes: { odometer: 123456.7, ignition: true }, ...position,
+    address: 'Adresse synthetique', network: { cellTowers: [] },
+    attributes: { odometer: 123456.7, ignition: true, driverUniqueId: 'CH-0001' }, ...position,
   },
-  device: { id: 7, name: 'Camion test', uniqueId: 'TRC-TEST-1', phone: '+000', contact: 'Personne', ...device },
+  device: { id: 7, name: 'Camion test', uniqueId: 'TRC-TEST-1', phone: '+000', contact: 'Personne', attributes: { note: 'x' }, ...device },
+  extra: { libre: true },
 });
 
 describe('lireMessageTraccar', () => {
@@ -48,8 +51,11 @@ describe('lireMessageTraccar', () => {
     expect(lireMessageTraccar(message({ valid: false })).fix_valide).toBe(false);
   });
 
-  it('cap a 360 ramene a 0, cap hors bornes ignore', () => {
+  it('cap a 360 ramene a 0, arrondi au centieme avant le test, cap hors bornes ignore', () => {
     expect(lireMessageTraccar(message({ course: 360 })).cap_deg).toBe(0);
+    // Revue R5 (M1) : 359.996 arrondi par la colonne a 360.00 violait sa contrainte.
+    expect(lireMessageTraccar(message({ course: 359.996 })).cap_deg).toBe(0);
+    expect(lireMessageTraccar(message({ course: 359.994 })).cap_deg).toBe(359.99);
     expect(lireMessageTraccar(message({ course: 400 })).cap_deg).toBeNull();
   });
 
@@ -59,12 +65,33 @@ describe('lireMessageTraccar', () => {
   });
 });
 
-describe('messageBrutSansDonneesPersonnelles', () => {
-  it('retire le telephone et le contact du terminal', () => {
-    const brut = messageBrutSansDonneesPersonnelles(message()) as { device: Record<string, unknown> };
-    expect(brut.device.phone).toBeUndefined();
-    expect(brut.device.contact).toBeUndefined();
-    expect(brut.device.uniqueId).toBe('TRC-TEST-1');
+describe('messageBrutReduit', () => {
+  it('ne garde que les champs techniques de la liste blanche', () => {
+    expect(messageBrutReduit(message())).toEqual({
+      position: {
+        id: 42, deviceId: 7, protocol: 'osmand', serverTime: '2026-12-08T10:00:05.000+00:00',
+        deviceTime: '2026-12-08T10:00:00.000+00:00', fixTime: '2026-12-08T10:00:00.000+00:00', valid: true,
+        latitude: 10.95, longitude: -13.95, altitude: 120.5, speed: 10, course: 90, accuracy: 8,
+        attributes: { odometer: 123456.7, ignition: true },
+      },
+      device: { id: 7, uniqueId: 'TRC-TEST-1' },
+    });
+  });
+
+  it('corps non objet : seulement son type', () => {
+    expect(messageBrutReduit('texte')).toEqual({ type: 'string' });
+    expect(messageBrutReduit(null)).toEqual({ type: 'nul' });
+    expect(messageBrutReduit([1])).toEqual({ type: 'tableau' });
+  });
+});
+
+describe('refusAccesPasserelle', () => {
+  it('503 sans cle reglee, 401 sans en-tete ou cle fausse, rien sinon', () => {
+    expect(refusAccesPasserelle(undefined, 'abc')?.status).toBe(503);
+    expect(refusAccesPasserelle('  ', 'abc')?.status).toBe(503);
+    expect(refusAccesPasserelle('abc', null)?.status).toBe(401);
+    expect(refusAccesPasserelle('abc', 'abd')?.status).toBe(401);
+    expect(refusAccesPasserelle('abc', ' abc ')).toBeNull();
   });
 });
 

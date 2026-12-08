@@ -7,7 +7,7 @@
       "latitude": 0.0001, "longitude": 0.0001, "altitude": 0, "speed": 0, "course": 0, "accuracy": 10,
       "attributes": { "synthetique": true }
     },
-    "device": { "id": 1, "name": "EXEMPLE SYNTHETIQUE", "uniqueId": "EXEMPLE-SYNTHETIQUE-1" }
+    "device": { "id": 1, "name": "EXEMPLE SYNTHETIQUE", "uniqueId": "TEST-EXEMPLE-SYNTHETIQUE-1" }
   },
   {
     "position": {
@@ -17,7 +17,7 @@
       "latitude": 0.0005, "longitude": 0.0005, "altitude": 0, "speed": 10, "course": 45, "accuracy": 10,
       "attributes": { "synthetique": true }
     },
-    "device": { "id": 1, "name": "EXEMPLE SYNTHETIQUE", "uniqueId": "EXEMPLE-SYNTHETIQUE-1" }
+    "device": { "id": 1, "name": "EXEMPLE SYNTHETIQUE", "uniqueId": "TEST-EXEMPLE-SYNTHETIQUE-1" }
   },
   {
     "position": {
@@ -27,6 +27,6 @@
       "latitude": 0.0009, "longitude": 0.0009, "altitude": 0, "speed": 0, "course": 0, "accuracy": 0,
       "attributes": { "synthetique": true }
     },
-    "device": { "id": 1, "name": "EXEMPLE SYNTHETIQUE", "uniqueId": "EXEMPLE-SYNTHETIQUE-1" }
+    "device": { "id": 1, "name": "EXEMPLE SYNTHETIQUE", "uniqueId": "TEST-EXEMPLE-SYNTHETIQUE-1" }
   }
 ]

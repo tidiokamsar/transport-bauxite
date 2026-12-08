@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { CorpsTropVolumineux, lireJsonLimite } from '../_shared/jsonLimite.ts';
-import { clesEgales, lireMessagesTraccar } from './traccar.ts';
+import { lireMessagesTraccar, refusAccesPasserelle } from './traccar.ts';
 
 // Reception des boitiers IoT (GPS, jauge carburant, telemetrie brute).
 // Ordre des controles : route, identifiant et cle du boitier (en-tetes),
@@ -44,10 +44,8 @@ const PASSERELLE_MESSAGES_MAX = 500;
 
 async function recevoirPasserelle(req: Request, route: keyof typeof PASSERELLES): Promise<Response> {
   const { fournisseur, cle } = PASSERELLES[route];
-  const attendue = Deno.env.get(cle)?.trim();
-  if (!attendue) return reponse(503, { erreur: 'Passerelle non configurée sur ce serveur' });
-  const recue = req.headers.get('X-SIGTB-Passerelle')?.trim();
-  if (!recue || !clesEgales(recue, attendue)) return reponse(401, { erreur: 'En-tête X-SIGTB-Passerelle absent ou invalide' });
+  const refus = refusAccesPasserelle(Deno.env.get(cle), req.headers.get('X-SIGTB-Passerelle'));
+  if (refus) return reponse(refus.status, { erreur: refus.erreur });
 
   let corps: unknown;
   try {

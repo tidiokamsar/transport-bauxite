@@ -1,16 +1,19 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
-import { COLONNES_BOITIER } from './boitiers';
+import { COLONNES_BOITIER, estTerminalGps, libelleQualitePosition } from './boitiers';
 import {
   Radio, Droplet, MapPin, Activity, AlertTriangle,
   Battery, Signal, RefreshCw, Clock, TrendingUp
 } from 'lucide-react';
 
 // Lignes lues (colonnes utilisees par l'ecran ; D-252 : plus de any).
-interface Boitier { id: string; device_id: string; device_type: string; manufacturer: string | null; model: string | null; updated_at: string; derniere_communication: string | null }
+interface Boitier { id: string; device_id: string; device_type: string | null; type_appareil: string; manufacturer: string | null; model: string | null; updated_at: string; derniere_communication: string | null }
 interface LectureCarburant { device_id: string; fuel_level_liters: number | null; fuel_level_percentage: number | null; tank_capacity_liters: number | null; reading_timestamp: string }
 // R5 (D-282) : positions lues dans positions_gps (source unique D-156), plus dans iot_gps_readings (debranchee).
-interface LectureGps { appareil_id: string; latitude: number; longitude: number; vitesse_kmh: number | null; capture_le: string; qualite: string }
+// Revue R5 (m5) : derniere position lue boitier par boitier (une limite
+// globale cachait les moins actifs) ; une position simulee est signalee.
+interface LectureGps { appareil_id: string; latitude: number; longitude: number; vitesse_kmh: number | null; capture_le: string; qualite: string; motifs_qualite: string[] | null }
+
 const LIBELLE_ETAT: Record<string, string> = { online: 'en ligne', warning: 'en retard', offline: 'hors ligne' };
 
 export const IoTDashboardView = () => {
@@ -33,16 +36,18 @@ export const IoTDashboardView = () => {
     try {
       setLoading(true);
 
-      const [devicesRes, fuelRes, gpsRes] = await Promise.all([
-        supabase.from('iot_devices').select(`${COLONNES_BOITIER}, derniere_communication`).eq('status', 'active'),
+      const [devicesRes, fuelRes] = await Promise.all([
+        supabase.from('iot_devices').select(`${COLONNES_BOITIER}, type_appareil, derniere_communication`).eq('status', 'active'),
         supabase.from('iot_fuel_readings').select(`*, iot_devices(${COLONNES_BOITIER})`).order('reading_timestamp', { ascending: false }).limit(50),
-        supabase.from('positions_gps').select('appareil_id, latitude, longitude, vitesse_kmh, capture_le, qualite')
-          .not('capture_le', 'is', null).order('capture_le', { ascending: false }).limit(200),
       ]);
+      const boitiers = (devicesRes.data || []) as unknown as Boitier[];
+      const positions = await Promise.all(boitiers.filter(estTerminalGps).map((b) =>
+        supabase.from('positions_gps').select('appareil_id, latitude, longitude, vitesse_kmh, capture_le, qualite, motifs_qualite')
+          .eq('appareil_id', b.id).not('capture_le', 'is', null).order('capture_le', { ascending: false, nullsFirst: false }).limit(1)));
 
-      setDevices((devicesRes.data || []) as unknown as Boitier[]);
+      setDevices(boitiers);
       setFuelReadings((fuelRes.data || []) as unknown as LectureCarburant[]);
-      setGpsReadings((gpsRes.data || []) as unknown as LectureGps[]);
+      setGpsReadings(positions.flatMap((r) => (r.data || []) as unknown as LectureGps[]));
     } catch (error) {
       console.error('Error:', error);
     } finally {
@@ -61,7 +66,7 @@ export const IoTDashboardView = () => {
     return { status: 'online', color: 'green' };
   };
 
-  const gpsDevices = devices.filter(d => d.device_type === 'gps_tracker');
+  const gpsDevices = devices.filter(estTerminalGps);
   const fuelDevices = devices.filter(d => d.device_type === 'fuel_sensor');
 
   if (loading && devices.length === 0) {
@@ -199,7 +204,7 @@ export const IoTDashboardView = () => {
                           </div>
                           <div>
                             <p className="text-texte-3">Qualité</p>
-                            <p className="font-medium text-texte">{latestGps.qualite}</p>
+                            <p className="font-medium text-texte">{libelleQualitePosition(latestGps)}</p>
                           </div>
                           <div>
                             <p className="text-texte-3">Heure de capture</p>
