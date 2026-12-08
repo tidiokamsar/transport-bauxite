@@ -24,6 +24,9 @@ enum class StatutHistorique(val code: String, val libelle: String, val enFile: B
     VALIDE("valide", "Valide", false),
     REJETE("rejete", "Rejete", false),
     A_CORRIGER("a_corriger", "A corriger", false),
+
+    /** Definitivement illisible sur cette tablette (cle perdue, ligne alteree) : gardee, jamais envoyee, a ressaisir. */
+    ILLISIBLE("illisible", "Illisible sur cette tablette, a ressaisir", false),
     ;
 
     companion object {

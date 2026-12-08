@@ -116,4 +116,8 @@ interface SaisieAgentDao {
 
     @Query("UPDATE saisies_agent SET statut = 'en_attente', motif = :motif WHERE client_id IN (:ids) AND statut = 'transmis'")
     suspend fun remettreEnAttente(ids: List<String>, motif: String?)
+
+    /** Saisies definitivement illisibles : sorties de la file, gardees telles quelles (jamais supprimees). */
+    @Query("UPDATE saisies_agent SET statut = 'illisible' WHERE client_id IN (:ids) AND statut IN ('en_attente', 'transmis')")
+    suspend fun marquerIllisibles(ids: List<String>)
 }

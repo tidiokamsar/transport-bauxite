@@ -12,6 +12,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import gn.sigtb.terrain.SigtbTerrainApp
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -50,9 +51,14 @@ object Planificateur {
 }
 
 class EnvoiWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = try {
         val bilan = (applicationContext as SigtbTerrainApp).espace.envoyer()
-        return if (bilan.aReessayer) Result.retry() else Result.success()
+        if (bilan.aReessayer) Result.retry() else Result.success()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Erreur inattendue : rien n'est perdu (les saisies restent en file), l'envoi sera repris.
+        Result.retry()
     }
 }
 

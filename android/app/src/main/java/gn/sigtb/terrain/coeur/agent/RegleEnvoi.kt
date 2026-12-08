@@ -31,7 +31,9 @@ sealed class DecisionEnvoi {
  * envoye sous un autre compte ni sous l'appareil : « reconnexion requise ».
  *
  * Ordre : les lots suivent l'ordre global de capture (heure, puis client_id) ; un lot est une
- * suite de saisies consecutives d'un meme auteur. Une saisie posterieure a une saisie non
+ * suite de saisies consecutives d'un meme auteur, et ne porte qu'une saisie par chaine (la porte
+ * poursuit un lot apres une erreur passagere : une fin envoyee avec un debut renvoye serait
+ * refusee pour de bon). Une saisie posterieure a une saisie non
  * envoyee (reconnexion requise ou retenue) de la meme chaine est retenue : envoyee avant elle,
  * le serveur la refuserait (retour sans sortie, fin sans debut). `dejaBloquees` : chaines d'une
  * saisie non envoyee lue avant cette liste (page precedente de la file).
@@ -54,10 +56,12 @@ object RegleEnvoi {
         var auteurLot: String? = null
         var jetonLot: String? = null
         val lot = mutableListOf<String>()
+        val chainesLot = mutableSetOf<String>()
 
         fun clore() {
             if (lot.isNotEmpty()) envois += DecisionEnvoi.Envoyer(auteurLot!!, jetonLot!!, lot.toList())
             lot.clear()
+            chainesLot.clear()
         }
 
         for (s in attente.sortedWith(compareBy({ it.captureLe }, { it.clientId }))) {
@@ -70,12 +74,13 @@ object RegleEnvoi {
                 }
                 s.chaine != null && s.chaine in bloques -> retenues.getOrPut(auteur) { mutableListOf() } += s.clientId
                 else -> {
-                    if (auteur != auteurLot || lot.size >= taille) {
+                    if (auteur != auteurLot || lot.size >= taille || (s.chaine != null && s.chaine in chainesLot)) {
                         clore()
                         auteurLot = auteur
                         jetonLot = jeton
                     }
                     lot += s.clientId
+                    s.chaine?.let { chainesLot += it }
                 }
             }
         }

@@ -3,10 +3,23 @@ package gn.sigtb.terrain.securite
 import gn.sigtb.terrain.coeur.agent.ChiffreSaisies
 
 /** Coffre de secrets chiffres (CoffreSecrets : cle AES-GCM du Keystore). Interface pour les tests JVM. */
+/** Etat d'une entree du coffre, sans la rendre. */
+enum class EtatEntree {
+    ABSENTE,
+    LISIBLE,
+
+    /** Ne sera plus jamais lisible : cle du Keystore remplacee ou contenu altere. */
+    PERDUE,
+
+    /** Keystore momentanement indisponible : a reessayer. */
+    INDISPONIBLE,
+}
+
 interface Coffre {
     fun lire(nom: String): String?
     /** Faux si l'ecriture a echoue (Keystore indisponible) : rien n'est leve. */
     fun ecrire(nom: String, valeur: String?): Boolean
+    fun etat(nom: String): EtatEntree = if (lire(nom) != null) EtatEntree.LISIBLE else EtatEntree.ABSENTE
 }
 
 /**
@@ -39,6 +52,9 @@ class CoffreAgents(private val coffre: Coffre) {
 
     /** Cle active des nouvelles saisies, ou null (jamais creee ou illisible). */
     fun cleActive(agent: String): ChiffreSaisies.Cle? = coffre.lire(nom(agent, "cle_active"))?.let { cle(agent, it) }
+
+    /** Etat de l'entree de la cle `kid` : distingue une cle perdue d'un Keystore momentanement indisponible. */
+    fun etatCle(agent: String, kid: String): EtatEntree = coffre.etat(nom(agent, "cle:$kid"))
 
     /** Cle d'identifiant `kid`, ou null (inconnue ou illisible). */
     fun cle(agent: String, kid: String): ChiffreSaisies.Cle? = ChiffreSaisies.Cle.decoder(kid, coffre.lire(nom(agent, "cle:$kid")))

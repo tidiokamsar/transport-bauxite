@@ -119,7 +119,8 @@ class AccusesAgentTest {
     @Test
     fun `statuts en file`() {
         assertEquals(listOf("en_attente", "transmis"), StatutHistorique.EN_FILE)
-        assertEquals(8, StatutHistorique.entries.size)
+        assertEquals(9, StatutHistorique.entries.size)
+        assertEquals(false, StatutHistorique.ILLISIBLE.enFile)
     }
 }
 
@@ -139,6 +140,19 @@ class RegleEnvoiTest {
                 DecisionEnvoi.Envoyer(Jetons.A, ja, listOf("a3")),
             ),
             d,
+        )
+    }
+
+    @Test
+    fun `deux saisies d'une meme chaine ne partent jamais dans le meme lot`() {
+        val ja = Jetons.de(Jetons.A)
+        val attente = listOf(
+            SaisieEnFile("sortie", Jetons.A, 1, "base_vie:X"), SaisieEnFile("autre", Jetons.A, 2, null),
+            SaisieEnFile("retour", Jetons.A, 3, "base_vie:X"),
+        )
+        assertEquals(
+            listOf(DecisionEnvoi.Envoyer(Jetons.A, ja, listOf("sortie", "autre")), DecisionEnvoi.Envoyer(Jetons.A, ja, listOf("retour"))),
+            RegleEnvoi.planifier(attente, mapOf(Jetons.A to ja)),
         )
     }
 
