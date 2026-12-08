@@ -42,9 +42,11 @@ AVANT="$PARENT/functions-avant-$HORO"
 cp -a "$CIBLE" "$AVANT"
 echo "copie precedente des fonctions : $AVANT"
 
+CORPS=""
 remettre() {
   trap - ERR
   set +e
+  [ -n "$CORPS" ] && rm -f "$CORPS"
   ECHEC="$PARENT/functions-echec-$HORO"
   if ! mv "$CIBLE" "$ECHEC" || ! cp -a "$AVANT" "$CIBLE"; then
     echo "ECHEC DU RETOUR ARRIERE : remettre a la main $AVANT dans $CIBLE puis redemarrer le service functions"
@@ -78,7 +80,6 @@ for route in $CONTROLES; do
   done
   echo "controle : POST $route sans cle -> HTTP $CODE (attendu 401 de la fonction)"
   if [ "$CODE" != 401 ] || ! grep -q '"erreur"' "$CORPS"; then
-    rm -f "$CORPS"
     remettre
   fi
 done
