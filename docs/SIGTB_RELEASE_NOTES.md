@@ -354,3 +354,7 @@ Planification (D-023), dispatch (D-024), cycle de voyage à 18 états (LOT 06).
 ## 0ded569 (2026-11-09)
 
 Première mise en production : pile Supabase auto-hébergée, base de référence (D-017), sécurité Tranche 0 et matrice des rôles (D-012).
+
+## R6 — Application Android des agents (D-283)
+
+La version candidate introduit les comptes agents, une file hors connexion et le chiffrement local des saisies par agent. Les opérations qui peuvent dépendre d'une saisie illisible restent en attente. La publication de l'APK et l'essai sur tablette restent à valider.
