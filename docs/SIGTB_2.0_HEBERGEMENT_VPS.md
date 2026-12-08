@@ -539,3 +539,7 @@ sauvegarde verifiee et dans le meme passage que la release :
 Retour arriere : restaurer `/root/functions-avant-$TS` et
 `/etc/caddy/sigtb.caddy.avant-$TS` (validate puis reload). La migration est
 additive ; les PDF deja archives restent (preuves immuables).
+
+## Mise en production R0 à R4 — 8 décembre 2026
+
+Release web et dépôt 3a1fc5b (r3-r4-recette). Sauvegarde préalable sigtb-20261208T205733Z.dump, empreinte et sommaire vérifiés. Douze migrations appliquées, dernière version 20270120120000. Les 152 fichiers pgTAP passent. Le site répond en HTTP 200 et sert le HTML, le service worker et assets/index-Cm3dy8z3.js identiques à la compilation. La release précédente 71de0c1 est conservée. Le contrôle de la base confirme les prises de poste HSE, les pointages de base vie, le revenu admis et l’annuaire des engins. Une benne active sur douze reste sans tare applicable.
