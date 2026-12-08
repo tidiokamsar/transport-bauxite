@@ -143,6 +143,17 @@ class RegleEnvoiTest {
     }
 
     @Test
+    fun `chaine deja bloquee par une page precedente - la saisie de la chaine attend, le reste part`() {
+        val jb = Jetons.de(Jetons.B)
+        val attente = listOf(SaisieEnFile("b-fin", Jetons.B, 5, "arret:X"), SaisieEnFile("b-autre", Jetons.B, 6, "arret:Y"))
+        val d = RegleEnvoi.planifier(attente, mapOf(Jetons.B to jb), dejaBloquees = setOf("arret:X"))
+        assertEquals(
+            listOf(DecisionEnvoi.Envoyer(Jetons.B, jb, listOf("b-autre")), DecisionEnvoi.Retenues(Jetons.B, listOf("b-fin"))),
+            d,
+        )
+    }
+
+    @Test
     fun `chaine d'un engin - la suite attend une saisie anterieure non envoyee, le reste part`() {
         // A (sans jeton) pointe la sortie du camion X, puis B pointe le retour du meme camion.
         val attente = listOf(

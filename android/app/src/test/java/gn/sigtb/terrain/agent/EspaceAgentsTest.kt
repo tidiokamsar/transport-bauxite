@@ -56,7 +56,8 @@ private class SaisiesMemoire : SaisieAgentDao {
     private val enFile = setOf("en_attente", "transmis")
     override suspend fun inserer(s: SaisieAgent) { check(s.clientId !in m); m[s.clientId] = s }
     override fun observerDe(auteur: String, max: Int): Flow<List<SaisieAgent>> = flowOf(m.values.filter { it.auteur == auteur })
-    override suspend fun enFile(max: Int, exclus: List<String>) = m.values.filter { it.statut in enFile && it.auteur !in exclus }.sortedWith(compareBy({ it.captureLe }, { it.clientId })).take(max)
+    override suspend fun enFile(apresLe: Long, apresId: String, max: Int) = m.values
+        .filter { it.statut in enFile && (it.captureLe > apresLe || (it.captureLe == apresLe && it.clientId > apresId)) }.sortedWith(compareBy({ it.captureLe }, { it.clientId })).take(max)
     override suspend fun parIds(ids: List<String>) = ids.mapNotNull { m[it] }
     override fun compterEnFile(auteur: String): Flow<Int> = flowOf(m.values.count { it.auteur == auteur && it.statut in enFile })
     override suspend fun marquerTransmis(ids: List<String>, le: Long) {
@@ -424,6 +425,68 @@ class EspaceAgentsTest {
         assertFalse(agents.m[Jetons.A]!!.reconnexionRequise)
         assertNotNull(coffre.m["agent:${Jetons.A}:renouvellement"])
         assertEquals(StatutHistorique.EN_ATTENTE.code, saisies.m["c1"]!!.statut)
+    }
+
+    /** Meme magasin, pages de lecture reduites pour exercer la pagination de la file. */
+    private fun espacePagine(taille: Int) = EspaceAgents(
+        agents, saisies, CoffreAgents(coffre), serveur, CacheMemoire(),
+        horloge = { maintenant }, iterations = 10_000, nouvelId = { "c${++compteur}" }, lectureFile = taille,
+    )
+
+    private fun refuserSession(agent: String) {
+        coffre.ecrire("agent:$agent:acces", Jetons.de(agent, 1))
+        serveur.refuserRenouvellement += agent
+    }
+
+    @Test
+    fun `tete de file sans session - la suite de la file part quand meme`() = runBlocking {
+        connecterDeux()
+        val e = espacePagine(2)
+        val a = (1L..3L).map { e.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "A$it", args, it)!! }
+        val b = e.enregistrer(Jetons.B, Geste.DECLARER_PROBLEME, "B4", args, 4)!!
+        refuserSession(Jetons.A)
+        val bilan = e.envoyer()
+        assertEquals(listOf(Jetons.B to b), serveur.recus)
+        assertEquals(setOf(Jetons.A), bilan.reconnexions)
+        assertTrue(a.all { saisies.m[it]!!.statut == StatutHistorique.EN_ATTENTE.code })
+    }
+
+    @Test
+    fun `chaine retenue d'une page a l'autre - le retour attend la sortie non partie`() = runBlocking {
+        connecterDeux()
+        val e = espacePagine(2)
+        val sortie = buildJsonObject { put("p_vehicle", "v1"); put("p_type", "sortie") }
+        val retour = buildJsonObject { put("p_vehicle", "v1"); put("p_type", "retour") }
+        val b = e.enregistrer(Jetons.B, Geste.BASE_VIE, "sortie", sortie, 1)!!
+        val p2 = e.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "p2", args, 2)!!
+        val a = e.enregistrer(Jetons.A, Geste.BASE_VIE, "retour", retour, 3)!!
+        val p4 = e.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "p4", args, 4)!!
+        refuserSession(Jetons.B)
+        e.envoyer()
+        // Le retour (page 2) n'est jamais envoye avant la sortie (page 1) restee en file.
+        assertEquals(listOf(Jetons.A to p2, Jetons.A to p4), serveur.recus)
+        assertEquals(StatutHistorique.EN_ATTENTE.code, saisies.m[a]!!.statut)
+        serveur.refuserRenouvellement.clear()
+        assertTrue(e.connecter("b@kogon.test", serveur.motDePasse, null, null) is ResultatAgent.Ok)
+        e.envoyer()
+        assertEquals(listOf(Jetons.A to p2, Jetons.A to p4, Jetons.B to b, Jetons.A to a), serveur.recus)
+    }
+
+    @Test
+    fun `saisie illisible de base vie - les suivantes du meme geste attendent, les autres partent`() = runBlocking {
+        connecterDeux()
+        val e = espacePagine(1)
+        val sortie = buildJsonObject { put("p_vehicle", "v1"); put("p_type", "sortie") }
+        val autreEngin = buildJsonObject { put("p_vehicle", "v2"); put("p_type", "sortie") }
+        val illisible = e.enregistrer(Jetons.A, Geste.BASE_VIE, "sortie", sortie, 1)!!
+        saisies.m[illisible] = saisies.m[illisible]!!.copy(auteur = Jetons.B)
+        val suivante = e.enregistrer(Jetons.A, Geste.BASE_VIE, "sortie v2", autreEngin, 2)!!
+        val probleme = e.enregistrer(Jetons.A, Geste.DECLARER_PROBLEME, "p3", args, 3)!!
+        val bilan = e.envoyer()
+        // L'engin de la saisie illisible est inconnu : toute base vie posterieure attend.
+        assertEquals(listOf(Jetons.A to probleme), serveur.recus)
+        assertEquals(1, bilan.illisibles)
+        assertEquals(StatutHistorique.EN_ATTENTE.code, saisies.m[suivante]!!.statut)
     }
 
     @Test

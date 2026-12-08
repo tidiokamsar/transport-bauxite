@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -206,10 +207,10 @@ class AgentsViewModel(app: Application) : AndroidViewModel(app) {
     fun finDePoste() = lancer {
         val id = actifId.value
         val bilan = espace.envoyer()
-        val reste = base.saisiesAgent().enFile().count { it.auteur == id }
+        val reste = id?.let { base.saisiesAgent().compterEnFile(it).first() } ?: 0
         verrouiller()
         when {
-            reste > 0 && bilan.reconnexions.isNotEmpty() -> "Fin de poste : $reste saisie(s) en attente d'une reconnexion en ligne de l'agent"
+            reste > 0 && id in bilan.reconnexions -> "Fin de poste : $reste saisie(s) en attente d'une reconnexion en ligne de l'agent"
             reste > 0 -> "Fin de poste : $reste saisie(s) en attente ; elles partiront avec le compte de leur auteur des que le reseau le permet"
             else -> "Fin de poste : toutes les saisies sont recues par SIGTB"
         }
