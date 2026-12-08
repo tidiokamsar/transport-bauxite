@@ -32,6 +32,9 @@ const mois = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR'
 const ListeReconciliations = () => {
   const { hasPermission } = useAuth();
   const peutEcrire = hasPermission('invoices', 'create') || hasPermission('invoices', 'edit');
+  const [site, setSite] = useState('');
+  const [periode, setPeriode] = useState('');
+  const [sites, setSites] = useState<{ id: string; name: string }[]>([]);
   const [liste, setListe] = useState<Reconciliation[] | null>(null);
   const [contrats, setContrats] = useState<Contrat[]>([]);
   const [aucunContrat, setAucunContrat] = useState(false);
@@ -39,13 +42,15 @@ const ListeReconciliations = () => {
   const [heure, setHeure] = useState<Date | null>(null);
 
   const charger = useCallback(async () => {
-    const [c, r] = await Promise.all([
+    const [c, s, r] = await Promise.all([
       supabase.from('contrats').select('id, reference, contrepartie').eq('nature', 'client').order('reference'),
+      supabase.from('sites').select('id,name').order('name'),
       supabase.from('reconciliations').select('*').order('periode_debut', { ascending: false }),
     ]);
+    setSites((s.data ?? []) as { id: string; name: string }[]);
     setContrats((c.data ?? []) as Contrat[]);
     setAucunContrat(!c.error && (c.data ?? []).length === 0);
-    setErreur(r.error ? `Réconciliations indisponibles : ${r.error.message}` : '');
+    setErreur(r.error ? `Réconciliations indisponibles : ${r.error.message}` : s.error?.message ?? '');
     setListe(r.error ? null : ((r.data ?? []) as Reconciliation[]));
     setHeure(new Date());
   }, []);
@@ -68,13 +73,15 @@ const ListeReconciliations = () => {
     { id: 'contrat', libelle: 'Contrat', options: contrats.map((c) => ({ valeur: c.id, libelle: `${c.reference} · ${c.contrepartie}` })), correspond: (r, v) => r.contrat_id === v },
   ], [contrats]);
 
+  const selection = liste?.filter((r) => (!site || r.site_depart_id === site || r.site_arrivee_id === site)
+    && (!periode || (r.periode_debut <= periode + '-31' && r.periode_fin >= periode + '-01'))) ?? null;
   return (
     <PageListe
       vue={VUE_RECONCILIATION}
       titre="Réconciliation mensuelle"
       sousTitre="Relevés de terrain rapprochés des tonnages facturables, avant la facture"
       aide={<AideEcran vue="reconciliation" />}
-      lignes={liste}
+      lignes={selection}
       erreur={erreur}
       colonnes={colonnes}
       filtres={filtres}
@@ -85,7 +92,25 @@ const ListeReconciliations = () => {
           <Plus className="h-4 w-4" /> Ouvrir une réconciliation
         </a>
       )}
-      synthese={aucunContrat ? <ReferentielVide>Aucun contrat client enregistré : saisissez le contrat CBG (Contrats & Finance → Dossier contractuel) avant d'ouvrir une réconciliation.</ReferentielVide> : undefined}
+      synthese={<div className="space-y-3">
+        <div className="flex flex-wrap gap-4 text-sm">
+          <label>Site <select value={site} onChange={(e) => setSite(e.target.value)}>
+            <option value="">Tous les sites</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select></label>
+          <label>Période <input type="month" value={periode} onChange={(e) => setPeriode(e.target.value)} /></label>
+        </div>
+        {selection && <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            ['Ouvertes', selection.filter((r) => r.statut === 'ouverte').length],
+            ['Clôturées', selection.filter((r) => r.statut === 'cloturee').length],
+            ['Voyages facturables renseignés', selection.length && selection.every((r) => r.voyages_facturables != null)
+              ? selection.reduce((total, r) => total + Number(r.voyages_facturables), 0) : 'Indisponible'],
+          ].map(([libelle, valeur]) => <div key={libelle} className="rounded-xl border border-bordure bg-surface p-3">
+            <p className="text-texte-3">{libelle}</p><p className="text-xl font-bold">{valeur}</p>
+          </div>)}
+        </div>}
+        {aucunContrat && <ReferentielVide>Aucun contrat client enregistré. Le contrat CBG est requis pour ouvrir une réconciliation.</ReferentielVide>}
+      </div>}
       nomExport="reconciliations"
       vide={{ message: 'Aucune réconciliation', detail: 'Ouvrez la réconciliation du mois écoulé pour un contrat client.' }}
       onActualiser={charger}
