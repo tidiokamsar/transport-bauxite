@@ -186,4 +186,38 @@ test.describe('R4 carburant (D-280)', () => {
     await expect(page.getByText(/non calculable : Stock initial non saisi/)).toBeVisible();
     expect(ecritures).toEqual([]);
   });
+
+  test('bareme de jauge : collage controle avant envoi, points envoyes tries au serveur', async ({ page }) => {
+    const cuve = { id: 's1', code: 'CUVE-01', libelle: 'Cuve principale', type: 'cuve_fixe', site_id: SITE_MINE, capacite_litres: 30000, seuil_alerte_litres: null,
+      actif: true, cree_par: null, cree_le: '2026-11-01T06:00:00Z', etalonne: false, solde_litres: null, en_attente_litres: 0, mouvements_en_attente: 0,
+      dernier_mouvement: null, dernier_inventaire: null, dernier_ecart_inventaire: null };
+    await simulerApi(page, {
+      profiles: PROFIL, sites: [{ id: SITE_MINE, name: 'Mine de Sangaredi' }], v_stocks_carburant: [cuve], stockages_carburant: [cuve],
+      mouvements_carburant: [], inventaires_carburant: [], receptions_carburant: [], baremes_cuve: [],
+    });
+    await autoriser(page);
+    const appels: { fonction: string; corps: Record<string, unknown> }[] = [];
+    await page.route('**/rest/v1/rpc/definir_bareme_cuve', (route) => { appels.push({ fonction: 'definir_bareme_cuve', corps: route.request().postDataJSON() }); return repondre(route, 3); });
+    await page.setViewportSize({ width: 1600, height: 1200 });
+    await page.goto('/#/fuel-stocks/s1');
+    await page.getByRole('tab', { name: 'Barème de jauge' }).click();
+    await expect(page.getByText(/Non étalonnée/)).toBeVisible();
+    await expect(page.getByText('Aucun barème')).toBeVisible();
+
+    const zone = page.getByLabel('Points du barème');
+    const bouton = page.getByRole('button', { name: 'Enregistrer le barème' });
+    // Volume qui decroit : refuse avant envoi, rien n'est appele.
+    await zone.fill(['Hauteur (cm)\tVolume (L)', '10\t150', '20\t120'].join('\n'));
+    await expect(page.getByText(/Le volume doit croître avec la hauteur/)).toBeVisible();
+    await expect(bouton).toBeDisabled();
+    // Collage valide, dans le desordre : envoye trie par hauteur.
+    await zone.fill(['Hauteur (cm)\tVolume (L)', '30\t510', '10\t150,5', '20\t320'].join('\n'));
+    await expect(page.getByText('3 point(s) lu(s).')).toBeVisible();
+    await bouton.click();
+    await expect.poll(() => appels.length).toBe(1);
+    expect(appels[0].corps).toEqual({ p_stockage_id: 's1', p_points: [
+      { hauteur_cm: 10, volume_litres: 150.5 }, { hauteur_cm: 20, volume_litres: 320 }, { hauteur_cm: 30, volume_litres: 510 },
+    ] });
+    await expect(page.getByText(/Barème enregistré \(3 points\)/)).toBeVisible();
+  });
 });
