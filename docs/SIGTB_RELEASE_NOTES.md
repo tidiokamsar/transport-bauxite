@@ -1,5 +1,19 @@
 # SIGTB : notes de version
 
+## Mise en production du 2026-12-08, 21:35Z : `23d97a4` (R5, R6, R7-1, D-269)
+
+> Erratum du 2026-12-08 (regle D-070) : les sections ci-dessous titrees « Version non deployee » pour R3 et R4, R5, R6 et R7 (premieres livraisons) sont en production depuis ce jour : R0 a R4 par Codex a 20:57Z (`3a1fc5b`, journal de l'hebergement, section « Mise en production R0 a R4 »), R5, R6, R7-1 et D-269 par Claude a 21:35Z (`23d97a4`, D-285). Les titres sont laisses tels quels.
+
+Mise en production sur ordre du proprietaire (D-285), sans purge des donnees :
+- base : migrations `20270121090000_r5_passerelle_gps` et `20270122090000_r6_agents_android` (217 versions) ; 154 fichiers pgTAP verts sur la base du serveur ;
+- fonctions Edge copiees (copie precedente conservee), trois routes controlees a 401 sans cle ; tache planifiee de purge du journal brut GPS installee (`/etc/cron.d/sigtb-gps-bruts`, 04:40 chaque jour) ;
+- interface `23d97a4` en ligne, release precedente `3a1fc5b` conservee ; sauvegarde `sigtb-20261208T212644Z.dump` verifiee (somme et sommaire).
+
+Effets a connaitre :
+- **Tablettes 0.6.0** : les fonctions du parcours chauffeur a jeton de tablette repondent desormais PT410 (R6). Aucune APK 0.7.0 n'est publiee (celle construite vise `https://recette.invalid` et l'essai a deux agents sur tablette reste a faire) : jusqu'a la publication, les tablettes ne saisissent plus. Retour arriere sans migration : reglage `tablette_mode_camion_actif` a « true ». Derniere activite de tablette constatee en production : 2026-11-24.
+- **GPS (R5)** : la passerelle est en place, aucun fournisseur n'est raccorde (integration externe, accord du proprietaire).
+- **Non inclus** : R7-2 (Voyages & Rotations en centre de suivi), en correction apres revue independante.
+
 ## Version non deployee : lot R7, interfaces (premieres livraisons), 2026-12-08
 
 Ce qui change a la mise en ligne (web seulement, sans migration ; mise en ligne par le proprietaire) :
