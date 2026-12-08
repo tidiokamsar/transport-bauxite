@@ -342,6 +342,111 @@ Mêmes règles communes que ci-dessus. Captures dans le même dossier hors dép�
 - Chaîne intégrée au centre : Planification, Dispatch, Voyages, Tickets CBG, Réconciliation, Facturation, Recouvrement ; pour chaque étape, statut, volume, bloquants, responsable, lien.
 - Devise lue dans le contrat ou les paramètres, jamais figée à l'écran : les maquettes mêlent GNF et FCFA, aucune des deux n'est à reprendre telle quelle.
 
+### Précision du propriétaire du 2026-12-08 sur la devise (D-284, proposée)
+
+Ses mots, relayés par la session sœur : « la devise est lue dans le contrat en dollars convertible en gnf au taux du jour mais tout les contrat sont en dollard ». Il confirme que KOGON facture CBG. Conséquences pour R7-7 à R7-19 :
+- Devise de référence USD, lue dans le contrat, jamais figée dans un écran. Montants contractuels, factures et créances restent dans la devise du contrat.
+- GNF « au taux du jour » : un affichage équivalent, jamais une réécriture du montant d'origine. Chaque conversion montre le taux, sa date et sa source.
+- Le taux du jour est saisi ou importé, puis historisé par date. Sans taux : « taux non saisi », aucune conversion. Une facture émise garde le taux de son jour.
+- Une source de taux automatique payante est une intégration externe : à demander au propriétaire.
+- Les FCFA des maquettes sont une illustration, pas une devise du projet. Une pièce d'achat en GNF garde sa devise, sans conversion implicite. On n'additionne jamais deux devises.
+
+### Demandes du 2026-12-08, suite (relayées par la session sœur) : R7-14 à R7-19
+
+Mêmes règles communes. Les prompts complets du propriétaire sont rangés hors dépôt dans le même dossier ; ce sont les références à lire, résumées ci-dessous.
+
+| Ordre | Refonte | Chaîne | Référence |
+| --- | --- | --- | --- |
+| R7-14 | Pneus : cycle de vie de chaque pneu | J2 | `pneus-maquette-sigtb-53.webp` |
+| R7-15 | Immobilisations : disponibilités, pannes et responsabilités contractuelles | J2 | `immobilisations-maquette-sigtb-54.webp` |
+| R7-16 | Coûts directs : dépenses et imputation analytique, source du coût par engin (R7-9) | J2 | `couts-directs-maquette-sigtb-55.webp` |
+| R7-17 | Mes validations : centre de validation transversal sur le moteur de workflow unique | J3 | `mes-validations-prompt-proprietaire-2026-12-08.md`, `centre-des-decisions-ecran-actuel-56.png` |
+| R7-18 | Rapports : production documentaire et reporting | J3 | `rapports-maquette-sigtb-57.webp`, `rapports-prompt-proprietaire-2026-12-08.md` |
+| R7-19 | Cycles et files d'attente : moteur d'intelligence opérationnelle | J1 à J3 | `cycles-intelligence-prompt-proprietaire-2026-12-08.md`, `cycles-files-attente-maquette-sigtb-58.webp` |
+
+**R7-14, pneus**
+- Conserver les dix onglets, l'impression FPN et FPM, « Saisir une fiche », les filtres et les actions rapides.
+- À vérifier d'abord : ce que recouvre « dépenses 504 000 000 GNF » (achats, dépenses cumulées ou coût des pneus consommés). C'est probablement le jeu d'exemple : à confirmer et à étiqueter.
+- Parc par état (actifs, en stock, en réparation, réformés) ; montés avec engin et position.
+- Cycle tracé de bout en bout : réception, stock, montage, inspection, permutation ou démontage, réparation ou rechapage, remise en service ou réforme. Chaque étape est une opération, jamais une modification de champ.
+- Montage : schéma des positions réelles et contrôle de compatibilité dimensionnelle. Inspection : seuils paramétrables par type de pneu, photos (D-083).
+- Coût par km, par heure ou par tonne seulement avec un historique fiable ; sinon « Données insuffisantes ». Vies successives après rechapage distinguées. QR SIGTB par pneu.
+- Anomalie critique : procédure de décision ; blocage de l'affectation proposé, jamais automatique (`pneus_propositions_immobilisation`).
+
+**R7-15, immobilisations**
+- Incohérences de l'écran actuel à corriger :
+  - « 1/1, 100 % du parc » : le dénominateur doit être le parc réel ;
+  - le graphique journalier dépasse 24 h par engin et par jour, à ne pas reproduire.
+- Conserver :
+  - FIMM et validation de l'arrêt par une autre personne ;
+  - imputation loueur, exploitant ou à imputer ;
+  - impression, export CSV, filtres, actions rapides.
+- Onglets : Tableau de bord, Immobilisations, Demandes et validations, Analyse des causes, Coûts et impact, État contradictoire Neemba, Paramétrage.
+- Aucune imputation automatique : le système propose, l'humain décide selon le contrat et les preuves.
+- État contradictoire Neemba :
+  - heures proposées, acceptées ou contestées, avec les observations des deux parties ;
+  - une contestation n'efface jamais la déclaration ;
+  - signature sur papier imprimé tant que le cadre juridique n'est pas fourni.
+- Impact chiffré seulement avec les données, et l'estimation est étiquetée. Une heure d'arrêt n'est ni facturable ni une perte d'office.
+
+**R7-16, coûts directs**
+- Maintenance : seule la part à la charge de KOGON, la part Neemba séparée, sans double comptage.
+- Fiche dépense :
+  - montant et devise d'origine, taux utilisé, justificatif (D-083) ;
+  - statuts de validation et de paiement distincts.
+- Circuit : brouillon, soumission, contrôle, validation, comptabilisation analytique. Une saisie ne vaut ni validation, ni paiement, ni imputation. L'annulation est conservée, avec motif et contre-écriture.
+- Consolidation par engin (carburant validé, pneus, maintenance, immobilisations imputables, location, autres) avec anti-doublon.
+- Formules publiées :
+  - coût par km, par rotation, par tonne ;
+  - écart et consommation du budget ;
+  - un ratio n'est pas publié si les données sont incomplètes.
+- Totaux par devise.
+
+**R7-17, mes validations**
+- Garder les trois fonctions : à traiter, étapes déclarées par le chauffeur, notifications.
+- Indicateurs cliquables. Onglets limités aux catégories accessibles.
+- Fiche de décision : circuit, responsable, prochaine étape, délais.
+- Actions : valider, rejeter (motif), demander des compléments, différer.
+  - Calculées par le serveur, atomiques, sans double validation ni décision concurrente.
+  - Validation multiple seulement si compatible et si la délégation l'autorise.
+- Une déclaration du chauffeur n'est jamais confirmée automatiquement.
+- « Marquer comme lu » ne change pas le statut métier. Une escalade n'est jamais une approbation.
+- Pas de second moteur de workflow, aucune règle dans le front.
+- Délais dépassés en jours et heures : l'écran actuel affiche « Dépassé de 20619 min ».
+- Mon travail = mes tâches ; Mes validations = mes décisions ; Centre des décisions = supervision.
+
+**R7-18, rapports**
+- Conserver les rapports journaliers, les états mensuels et la règle « calculé sur les données enregistrées, sans inventer ni estimer ». La maquette porte des chiffres et des auteurs fictifs.
+- Catalogue par domaine, générateur avec prévisualisation, rapports personnalisés dans le périmètre des droits.
+- Planification : génération et mise à disposition dans SIGTB. Un envoi par courriel est une intégration externe, à demander au propriétaire.
+- Document officiel sur le moteur documentaire existant (D-131 à D-137) : référence unique, version figée, une nouvelle génération n'écrase jamais un rapport validé.
+- Chaque indicateur : valeur, unité, période, source, heure, fiabilité. Tonnages et km déclarés, mesurés, éligibles distincts.
+- Excel seulement si une dépendance d'export existe déjà (aucune nouvelle dépendance).
+- Générations et exports journalisés.
+
+**R7-19, cycles et files d'attente**
+- Ce n'est plus une refonte d'écran mais un moteur. Ordre imposé :
+  1. fiabiliser les données ;
+  2. descriptif ;
+  3. prédictif après validation des historiques ;
+  4. prescriptif ;
+  5. optimisation et simulation ;
+  6. économique.
+- Lots A à I du prompt.
+- Garde-fous :
+  - aucune durée fabriquée ; cycle incomplet visible et exclu des définitifs ;
+  - aucune capacité codée en dur ;
+  - prévisions avec horizon, hypothèses, confiance et seuils (D-244, D-245) ;
+  - simulation séparée du Dispatch actif ;
+  - recommandation expliquée, jamais appliquée sans validation, HSE prioritaire ;
+  - km GPS différent des km facturables ;
+  - ticket CBG de référence.
+- « Diagnostic opérationnel (IA) » doit décrire la méthode réelle : des règles explicables.
+- À signaler au propriétaire :
+  - il parle de « boîtiers GPS déjà présents sur les camions », alors que le plan retenait le GPS de la tablette. Il doit fournir fournisseur, modèle, API, protocole, authentification, fréquence et correspondance des véhicules avant le lot I (intégration externe, aucun secret dans git) ;
+  - la rémunération (camions au km éligible, pelles et chargeuses aux heures productives) reste paramétrable par engin (D-033) ;
+  - les valeurs de la maquette sont incohérentes (8 000 à 9 100 t par rotation d'un camion) : à ne pas reprendre.
+
 ## 10. Relais (une ligne datée par prise ou fin d'étape)
 
 | Date (UTC) | Agent | Tâche | Branche et SHA | Fait, tests, prochaine action |
@@ -356,3 +461,4 @@ Mêmes règles communes que ci-dessus. Captures dans le même dossier hors dép�
 | 2026-12-08 03:55Z | Claude | T4 (serveur et adaptateur) | `lot-r5/gps-passerelle` | Migration `20270121090000`, routes `/traccar` et `/fichier-test`, journal brut, `supervision_dispatch` sur `positions_gps`, ecran Capteurs ; pgTAP 334 (38) vert. Reste a Z.AI : couches de la carte commune et import GeoJSON/KML (ne pas toucher `iot-ingestion` ni la migration). Revue independante puis fusion. |
 | 2026-12-08 14:31Z | Claude | T4, T5 | `main` `26cc183` ; `lot-r6/android-agents` `6b13b77` | R5 fusionné (`26cc183`), recette à niveau (153 fichiers pgTAP verts, 3 routes de fonctions contrôlées, tâche de purge du journal brut installée). **T5 (R6) est pris par Claude** : serveur et web faits (pgTAP 335 : 24), application Android en cours ; ne pas la commencer ailleurs. |
 | 2026-12-08 14:31Z | Claude | Section 9 | `main` | Demandes du propriétaire du 2026-12-08 inscrites (R7-7 à R7-13 : carburant, planification, coût par engin, kilométrage, réconciliation, postes, centre de pilotage). |
+| 2026-12-08 15:30Z | Claude | Section 9 | `main` | Précision du propriétaire sur la devise (D-284, proposée) et demandes R7-14 à R7-19 (pneus, immobilisations, coûts directs, mes validations, rapports, cycles et files d'attente) inscrites. R6 : branche `lot-r6/android-agents` `086de0a` en revue indépendante et rejeu. |
