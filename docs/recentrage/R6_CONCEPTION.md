@@ -174,3 +174,41 @@ contournement de `site_permis`.
 - « a corriger » : l'agent refait une saisie, aucune correction liee (`corrige_client_id`) n'est envoyee ;
 - section 1 et erratum D-283 : restent aussi en clair dans `saisies_agent` l'auteur, le geste, la fonction, l'heure de capture, le statut, le code de refus et l'identifiant de l'objet cree ; seuls arguments, resume et motif sont chiffres.
 
+## 10. Fusion par Codex, contre-verification et suites (2026-12-08, 19:55Z)
+
+**Erratum (regle D-070)** : la ligne 5 du tableau de la section 9 (« plusieurs
+lectures de la file, auteurs bloques exclus des suivantes ») ne decrit plus le
+code. L'exclusion des auteurs bloques contournait la retenue des chaines (une
+saisie de B posterieure a la sortie non partie de A sur le meme engin partait
+au tour suivant). Codex l'a retiree dans la fusion `29abbc5`, ce qui a fait
+revenir la famine (500 saisies en tete sans session bloquaient la suite).
+Regle en vigueur (7c82aa7) : la file est lue par pages successives (curseur
+heure de capture, client_id), sans relire une page ; les chaines et les gestes
+bloques sont gardes d'une page a l'autre.
+
+Fusion : Codex a fusionne la branche dans `main` (`29abbc5`) en modifiant la
+regle d'envoi dans la fusion elle-meme, puis `eaa5db8` (une saisie illisible de
+base vie ou d'arret retient les suivantes du meme geste), sans revue ni test de
+ces deux changements ; recette web et base faite le 2026-12-08 (notes de
+version).
+
+Contre-verification independante du 2026-12-08 (lecture seule, agent qui n'a
+pas developpe le lot) : 7c82aa7 fusionnable, aucune regression.
+
+| Constat | Suite |
+|---|---|
+| 1 (majeur) Une saisie illisible retient base vie et arret pour toujours (eaa5db8) | Corrige : statut local terminal « illisible » (gardee, jamais envoyee, a ressaisir) quand l'illisibilite est definitive : cle de l'agent absente du coffre, entree du coffre refusee par l'etiquette GCM ou corrompue (`Coffre.etat` : PERDUE), cle lisible qui refuse le dechiffrement, valeur sans identifiant de cle. Keystore seulement indisponible : la saisie reste en file, retient la suite du meme geste, nouvel essai |
+| 2 Un auteur hors ligne arretait la lecture apres la premiere page | Corrige : seuls une page incomplete ou un lot interrompu arretent l'envoi ; l'etat sans jeton d'un auteur est garde pendant l'envoi (pas de nouvel essai a chaque page) |
+| 3 Deux saisies d'une meme chaine dans un meme lot | Corrige : un lot ne porte qu'une saisie par chaine (`RegleEnvoi`) |
+| 4 Saisies retenues non annoncees | Corrige : `BilanEnvoi.retenues`, messages de l'envoi manuel et de la fin de poste |
+| 5 Ecriture du coffre ignoree au renouvellement | Reste : si l'ecriture du nouveau jeton de renouvellement echoue, l'agent devra se reconnecter en ligne au renouvellement suivant (aucune perte de saisie) |
+| 6 Worker sans try/catch | Corrige : erreur inattendue -> nouvel essai, saisies en file |
+| 7 Boucle sans fin si la taille de page est nulle | Corrige : taille strictement positive exigee |
+| 8 Pas d'index pour le curseur | Reste : negligeable sous quelques milliers de saisies ; index `(statut, capture_le, client_id)` a la prochaine migration Room |
+| 9 Requete du curseur testee seulement par la copie Kotlin | Reste : test DAO instrumente a ecrire (Robolectric absent du projet) |
+| 10 Documentation | Corrige ici, dans les notes de version (titre R5 retabli, notes de Codex reprises) et dans le plan maitre |
+| 11 Liste des refus d'authentification | Reste a verifier sur la recette (codes de GoTrue v2.197.0) |
+| 12 Restes du verrouillage automatique | Reste : saisie au clavier virtuel sans `onUserInteraction` ; connexion terminee apres `onStop` ; scanner ouvert a la sortie (verrouillage apres 5 minutes) |
+
+L'essai sur tablette reelle (deux agents hors connexion) se fait avec une APK
+construite apres ces correctifs.

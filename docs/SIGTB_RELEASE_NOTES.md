@@ -1,5 +1,11 @@
 # SIGTB : notes de version
 
+## Version non deployee : lot R7, interfaces (premieres livraisons), 2026-12-08
+
+Ce qui change a la mise en ligne (web seulement, sans migration ; mise en ligne par le proprietaire) :
+- **Modules hors menu operationnel (D-269)** : Dossier contractuel, Achats, Moyens generaux et Budgets et comptabilite quittent le menu, sans suppression d'ecran ni de donnee : adresses conservees, ecrans listes dans « Tous les modules ». Le groupe « Contrats et couts » devient « Tarifs et couts » ; le charge de contrats a « Tarifs et couts » au niveau 1.
+- **Pesee CBG, vue d'ensemble (R7-1)** : nouvel onglet d'arrivee. Quatre indicateurs avec periode, source, fiabilite et heure (tickets recus distincts ; tonnage net officiel sur le net CBG seul, un ticket une fois, releves annules exclus ; rapprochements conformes ; ecarts a traiter), periode filtree par le serveur (mois civil par defaut), liste des pesees rapprochees avec recherche, filtre d'etat et export CSV, depot du releve CSV, points necessitant une action, dossier de pesee en fenetre. Premiere version de Codex (`codex/r7-pesee`) reprise au design system (theme sombre, composants communs).
+
 ## Version non deployee : lot R6, application Android des agents (2026-12-08)
 
 Ce qui change a la mise en ligne (apres R5 ; mise en ligne par le proprietaire, APK 0.7.0 publie sur le canal de mise a jour par lui seul) :
@@ -12,7 +18,18 @@ Ce qui change a la mise en ligne (apres R5 ; mise en ligne par le proprietaire, 
 - **Ordre de mise en ligne** : vider d'abord les files des tablettes 0.6.0 (envoi en ligne), ou garder `tablette_mode_camion_actif` a « true » le temps de les vider ; ensuite seulement appliquer la migration et publier l'APK 0.7.0. `definir_code_chauffeur` et `reinitialiser_code_chauffeur` refusent aussi (PT410).
 - **Serveur** : `mes_modules_ecriture()` et `mes_modules_lecture()` (droits du compte connecte) ; liste blanche du mode compte etendue a `pointer_base_vie`, `enregistrer_prise_poste_hse`, `enregistrer_controle_depart`.
 - Migration : 20270122090000 (additive). Hors de cette version : releve compteur, controle avant depart et prise de poste HSE dans l'application (referentiels a lire, voir `docs/recentrage/R6_CONCEPTION.md`, section 8).
+- Complement du 2026-12-08 (19:55Z) : fusion dans `main` par Codex (`29abbc5`, avec un changement de la regle d'envoi fait dans la fusion, puis `eaa5db8`), sans revue de ces deux changements ; recette ci-dessous. Ses notes, ajoutees en fin de fichier, sont reprises ici (erratum D-070) :
+  - La version candidate introduit les comptes agents, une file hors connexion et le chiffrement local des saisies par agent. Les opérations qui peuvent dépendre d'une saisie illisible restent en attente. La publication de l'APK et l'essai sur tablette restent à valider.
+  - Recette R6 le 8 décembre 2026. Migration 20270122090000 appliquée, 154 fichiers pgTAP verts, dont 29 assertions R6. Interface active eaa5db8, fichiers vérifiés par SHA-256. TypeScript, 920 Vitest et 180 tests JVM réussis. Lint sans erreur, neuf avertissements. APK de debug non publiée.
+- Correctifs apres contre-verification independante (branche `lot-r6/file-paginee`, 7c82aa7 et suivant) :
+  - **File d'envoi lue par pages** dans l'ordre de capture, sans relire une page : une tete de file qui ne peut pas partir (session a refaire, auteur hors ligne) n'empeche plus l'envoi de la suite ; les saisies retenues derriere une saisie non envoyee du meme engin le restent d'une page a l'autre.
+  - **Saisie definitivement illisible** (cle de l'agent absente ou perdue, ligne alteree) : sortie de la file au statut local « illisible, a ressaisir », gardee et jamais envoyee ; elle ne retient plus les bases vie et arrets suivants. Une saisie seulement momentanement illisible (Keystore indisponible) reste en file et retient la suite du meme geste.
+  - Deux saisies d'un meme engin ne partent jamais dans le meme lot ; saisies retenues comptees et annoncees ; fin de poste comptee sur toute la file de l'agent ; envoi en arriere-plan repris apres une erreur inattendue.
+  - L'essai sur tablette se fait avec une APK construite apres ces correctifs (et non celle de `eaa5db8`).
 
+## Version non deployee : lot R5, passerelle des GPS embarques (2026-12-08)
+
+> Erratum du 2026-12-08 (19:55Z, regle D-070) : ce titre manquait depuis l'ajout de la section R6 au-dessus ; le contenu ci-dessous est celui de R5, inchange.
 
 Ce qui change a la mise en ligne (apres R3 et R4 ; mise en ligne par le proprietaire) :
 - **Passerelle Traccar** : la fonction `iot-ingestion` accepte le transfert JSON d'un serveur Traccar (`/functions/v1/iot-ingestion/traccar`). La route reste fermee (503) tant que la cle `SIGTB_PASSERELLE_TRACCAR_CLE` n'est pas reglee dans l'environnement du serveur. Mise en service : `docs/SIGTB_GPS_PASSERELLE_TRACCAR.md`.
@@ -354,9 +371,3 @@ Planification (D-023), dispatch (D-024), cycle de voyage à 18 états (LOT 06).
 ## 0ded569 (2026-11-09)
 
 Première mise en production : pile Supabase auto-hébergée, base de référence (D-017), sécurité Tranche 0 et matrice des rôles (D-012).
-
-## R6 — Application Android des agents (D-283)
-
-La version candidate introduit les comptes agents, une file hors connexion et le chiffrement local des saisies par agent. Les opérations qui peuvent dépendre d'une saisie illisible restent en attente. La publication de l'APK et l'essai sur tablette restent à valider.
-
-Recette R6 le 8 décembre 2026. Migration 20270122090000 appliquée, 154 fichiers pgTAP verts, dont 29 assertions R6. Interface active eaa5db8, fichiers vérifiés par SHA-256. TypeScript, 920 Vitest et 180 tests JVM réussis. Lint sans erreur, neuf avertissements. APK de debug non publiée.

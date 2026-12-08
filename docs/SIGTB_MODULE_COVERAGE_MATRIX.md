@@ -1585,6 +1585,7 @@ Donnees simulees : aucun `Math.random` dans `src` hors tests ; seul le Dispatch 
 **R7 interfaces et design**
 - 40 composants d'action en pleine page (`PageAction`, D-090) contre 4 fenetres modales (`Fenetre`) ; aucun composant commun de panneau lateral (`ui/Panneau.tsx` est un bloc de page, l'historique est un onglet de page ; les panneaux cites dans les tableaux sont propres a un ecran) : les actions courtes ne suivent pas la regle des modales de `04_ARCHITECTURE.md`.
 - Doublons de la section 2 a regrouper ; achats, moyens generaux, comptabilite, paie encore au menu.
+- Etat au 2026-12-08 (R7 en cours) : achats, moyens generaux, dossier contractuel et budgets et comptabilite hors menu (D-269, adresses conservees ; paie deja non reprise) ; pesee CBG : onglet « Vue d'ensemble » (R7-1 : indicateurs sources, periode, liste, depot du releve, points a traiter, dossier en fenetre). Restent R7-2 a R7-20 (`docs/recentrage/PLAN_DE_CONTINUITE.md` section 9).
 - `FicheDuPoste.tsx` et la fiche FAV gardent le parcours « imprimer, remplir, ressaisir ».
 - Composant mort `ui/Bouton.tsx`.
 
