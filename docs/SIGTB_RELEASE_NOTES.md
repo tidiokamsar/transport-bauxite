@@ -1,5 +1,16 @@
 # SIGTB : notes de version
 
+## Version non deployee : lots R3 et R4, complement du 2026-12-08 (ecrans, contre-revues)
+
+Complete l'entree du 2026-12-07 ci-dessous, dont deux lignes sont depassees : les ecrans R4 sont desormais livres et les indicateurs de revenu ont un ecran. Ce qui change en plus a la mise en ligne (mise en ligne par le proprietaire) :
+- **Ecrans R4** : Citernes et aires de distribution (`/carburant/citernes`, autorisation d'une aire par `definir_aire_distribution`), derogations HSE de distribution (`/rh-hse/derogations-carburant`), revenu admis et manque a gagner (`/finance/manque-a-gagner`), Tarifs et couts (`/finance/tarifs-couts`, lecture seule : tarifs en vigueur a une date, historique des versions, prix du litre de chaque livraison CBG et moyenne ponderee par devise, cout moyen par cuve ; une modification passe par un avenant du dossier contractuel).
+- **Changement de comportement (D-095 desormais applique)** : le controle « tare de reference validee » est vrai seulement si une tare validee existe a la date du voyage. Une affectation d'un camion sans tare validee exige une derogation motivee au Dispatch ; l'enchainement direct d'un voyage est desactive pour ce camion, avec un avertissement. **Les tares des camions doivent etre validees avant les premieres affectations reelles.**
+- **Base vie** : un poste demarre (« en cours ») autorise la sortie comme un poste ouvert. Le chauffeur controle est celui du voyage du camion dont la fenetre de poste contient l'heure de sortie (sinon le prochain, sinon le dernier du jour), quel que soit l'etat de son poste ; si ces voyages ont des chauffeurs differents, le chef choisit le voyage dans l'ecran (celui du poste affiche est propose). La sortie est rattachee au poste ouvert du voyage ; pointer depuis un autre poste ouvert est refuse. Le retour suit le poste de sa sortie. Un camion sorti a un poste anterieur et jamais revenu reste « sorti » dans l'equipe d'un autre poste.
+- **Distribution de carburant** : une derogation HSE ne peut pas etre accordee par le saisisseur ni par l'auteur d'une correction ; un stationnement de citerne anterieur a une distribution deja saisie dans l'aire precedente est refuse (saisir l'heure reelle).
+- **Revenu** : un voyage admis dont le tarif n'est pas lisible par l'utilisateur (droits sans le module contrats) est compte « tarif non lisible », jamais « sans tarif ».
+- **Annuaire des engins (D-281)** : les immatriculations des voyages, releves et tickets sont lues dans `vehicles` ou, a defaut de droit Flotte, dans l'annuaire `engins_contrats_finance` ; la liste des voyages sans tare est lisible par les roles contrats et finance.
+- Migrations : 20270119090000, 20270119100000, 20270120090000, 20270120100000, 20270120110000 (additives ; aucune n'est appliquee nulle part au 2026-12-08, sauf mise a niveau de la recette apres fusion).
+
 ## Version non deployee : lots R3 et R4 du recentrage (journee de shift, carburant), 2026-12-07
 
 Ce qui change a la mise en ligne (apres R2 ; mise en ligne par le proprietaire) :

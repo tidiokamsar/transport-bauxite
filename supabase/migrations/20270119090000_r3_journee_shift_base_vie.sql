@@ -140,10 +140,11 @@ REVOKE EXECUTE ON FUNCTION public.garde_controle_depart() FROM PUBLIC, anon, aut
 -- parmi les voyages planifies ou affectes de l'engin de la veille au
 -- lendemain (fuseau du site), avec ou sans quart, quel que soit l'etat de
 -- leur poste, ceux dont la fenetre de planification contient l'heure du
--- pointage ; a defaut ceux dont la fenetre commence ensuite (la plus
--- proche) ; a defaut ceux du jour dont la fenetre est la derniere terminee
--- (voyage du jour en retard). Les voyages d'hier deja termines ne comptent
--- pas. Fonction interne (appelee par pointer_base_vie).
+-- pointage ; a defaut ceux du jour dont la fenetre est la derniere terminee
+-- (voyage du jour en retard, prioritaire sur un voyage a venir) ; a defaut
+-- ceux dont la fenetre commence ensuite (la plus proche). Les voyages d'hier
+-- deja termines ne comptent pas. Fonction interne (appelee par
+-- pointer_base_vie).
 CREATE OR REPLACE FUNCTION public.base_vie_voyages_retenus(p_vehicle uuid, p_a timestamptz)
 RETURNS TABLE (id uuid, driver_id uuid, planned_date date, shift_id uuid, reference text, debut timestamptz)
 LANGUAGE sql
@@ -154,8 +155,8 @@ AS $$
   c AS (
     SELECT t.id, t.driver_id, t.planned_date, t.shift_id, t.reference, w.debut, w.fin,
            CASE WHEN w.debut <= p_a AND w.fin > p_a THEN 0
-                WHEN w.debut > p_a THEN 1
-                WHEN t.planned_date = jour.j THEN 2
+                WHEN w.fin <= p_a AND t.planned_date = jour.j THEN 1
+                WHEN w.debut > p_a THEN 2
                 ELSE 3 END AS classe
       FROM public.trips t
       CROSS JOIN jour
@@ -165,14 +166,14 @@ AS $$
   ),
   choix AS (SELECT min(c.classe) AS classe FROM c WHERE c.classe <= 2),
   borne AS (
-    SELECT CASE choix.classe WHEN 1 THEN (SELECT min(c.debut) FROM c WHERE c.classe = 1)
-                             WHEN 2 THEN (SELECT max(c.fin) FROM c WHERE c.classe = 2) END AS b
+    SELECT CASE choix.classe WHEN 1 THEN (SELECT max(c.fin) FROM c WHERE c.classe = 1)
+                             WHEN 2 THEN (SELECT min(c.debut) FROM c WHERE c.classe = 2) END AS b
       FROM choix
   )
   SELECT c.id, c.driver_id, c.planned_date, c.shift_id, c.reference, c.debut
     FROM c, choix, borne
    WHERE c.classe = choix.classe
-     AND (choix.classe = 0 OR (choix.classe = 1 AND c.debut = borne.b) OR (choix.classe = 2 AND c.fin = borne.b));
+     AND (choix.classe = 0 OR (choix.classe = 1 AND c.fin = borne.b) OR (choix.classe = 2 AND c.debut = borne.b));
 $$;
 REVOKE EXECUTE ON FUNCTION public.base_vie_voyages_retenus(uuid, timestamptz) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.base_vie_voyages_retenus(uuid, timestamptz) TO service_role;
@@ -281,7 +282,8 @@ BEGIN
     END IF;
     -- Chauffeur affecte, HSEC 1 (contre-revues du 2026-12-07 et du 2026-12-08) :
     --   - voyages retenus : base_vie_voyages_retenus (fenetre qui contient
-    --     l'heure du pointage, sinon la suivante, sinon la derniere du jour),
+    --     l'heure du pointage, sinon voyage du jour en retard, sinon fenetre
+    --     suivante),
     --     quel que soit l'etat de leur poste, avec ou sans quart ;
     --   - un voyage designe est un voyage planifie ou affecte de l'engin de
     --     la veille au lendemain, avec un chauffeur ;

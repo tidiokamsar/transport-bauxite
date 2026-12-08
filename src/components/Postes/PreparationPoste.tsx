@@ -69,6 +69,7 @@ export const PreparationPoste = () => {
   // serveur en deduit le chauffeur a controler ; a designer quand ils portent
   // des chauffeurs differents (seconde contre-revue du 2026-12-08).
   const [voyagesCamion, setVoyagesCamion] = useState<Lib[]>([]);
+  const [voyageRecommande, setVoyageRecommande] = useState<Lib | null>(null);
   const [attribution, setAttribution] = useState<{ id: string; agent: string } | null>(null);
 
   const lireDroits = useCallback(async () => {
@@ -140,19 +141,19 @@ export const PreparationPoste = () => {
       .gte('planned_date', decaler(-1)).lte('planned_date', decaler(1)).order('planned_date').limit(50)
       .then(({ data, error }) => {
         if (!actif) return;
-        if (error) { setVoyagesCamion([]); return; }
+        if (error) { setVoyagesCamion([]); setVoyageRecommande(null); return; }
         const lignes = (data ?? []) as { id: string; reference: string; planned_date: string; shift_id: string | null; driver_id: string | null; driver: unknown }[];
         setVoyagesCamion(lignes.map((t) => {
           const chauffeur = (t.driver as { name?: string } | null)?.name ?? 'sans chauffeur';
           const nomQuart = t.shift_id ? quarts.find((q) => q.id === t.shift_id)?.libelle ?? 'quart inactif' : 'sans quart';
           return { id: t.id, libelle: `${t.reference} · ${t.planned_date} · ${nomQuart} · ${chauffeur}` };
         }));
-        // Recommandation (modifiable) : le voyage du poste affiche, s'il porte
-        // un seul chauffeur ; sinon le serveur deduit ou demande de designer.
+        // Indication seulement (jamais preselectionnee : par defaut le serveur
+        // retient le voyage par l'heure de sortie) : le voyage du poste affiche.
         const duPoste = lignes.filter((t) => t.planned_date === jour && t.shift_id === quart);
         const chauffeurs = new Set(duPoste.map((t) => t.driver_id ?? '-'));
-        const recommande = duPoste.length > 0 && chauffeurs.size === 1 && !chauffeurs.has('-') ? duPoste[0].id : '';
-        setSaisie((x) => (x.vehicle_id === saisie.vehicle_id && !x.voyage_id ? { ...x, voyage_id: recommande } : x));
+        const indique = duPoste.length > 0 && chauffeurs.size === 1 && !chauffeurs.has('-') ? duPoste[0] : null;
+        setVoyageRecommande(indique ? { id: indique.id, libelle: indique.reference } : null);
       });
     return () => { actif = false; };
   }, [saisie.vehicle_id, saisie.survenu_le, jour, quart, quarts]);
@@ -256,7 +257,8 @@ export const PreparationPoste = () => {
         {saisie.vehicle_id && <label>Voyage <select aria-label="Voyage de la sortie" value={saisie.voyage_id} onChange={(e) => setSaisie((s) => ({ ...s, voyage_id: e.target.value }))}
           className="ml-1 rounded border border-bordure-forte px-2 py-1">
           <option value="">{voyagesCamion.length ? 'Déduit par le serveur' : 'Aucun voyage planifié'}</option>
-          {voyagesCamion.map((v) => <option key={v.id} value={v.id}>{v.libelle}</option>)}</select></label>}
+          {voyagesCamion.map((v) => <option key={v.id} value={v.id}>{v.libelle}</option>)}</select>
+          {voyageRecommande && !saisie.voyage_id && <span className="ml-1 text-xs text-texte-3">voyage du poste affiché : {voyageRecommande.libelle}</span>}</label>}
         <label>Heure réelle <input type="datetime-local" value={saisie.survenu_le} onChange={(e) => setSaisie((s) => ({ ...s, survenu_le: e.target.value }))}
           className="ml-1 rounded border border-bordure-forte px-2 py-1" /></label>
         <label>Note <input value={saisie.note} onChange={(e) => setSaisie((s) => ({ ...s, note: e.target.value }))}

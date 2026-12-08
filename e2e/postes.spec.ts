@@ -110,8 +110,9 @@ test.describe('Postes de travail', () => {
     // Sortie de base vie : pointee, rattachee au poste ouvert, autorisee par le serveur.
     await page.getByLabel('Camion').selectOption('v1');
     await expect(page.getByLabel('Voyage de la sortie').locator('option')).toHaveCount(3);
-    // Recommande : le voyage du poste affiche (shift s1), modifiable.
-    await expect(page.getByLabel('Voyage de la sortie')).toHaveValue('t1');
+    // Par defaut le serveur deduit le voyage ; le voyage du poste affiche est indique, jamais preselectionne.
+    await expect(page.getByLabel('Voyage de la sortie')).toHaveValue('');
+    await expect(page.getByText('voyage du poste affiché : VYG-001')).toBeVisible();
     await page.getByLabel('Voyage de la sortie').selectOption({ label: `VYG-002 · ${jour} · Nuit · Bah Test` });
     await page.getByRole('button', { name: 'Sortie (scan)' }).click();
     await expect.poll(() => appels.filter((a) => a.fonction === 'pointer_base_vie').length).toBe(1);
