@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
+import { PROFIL, repondre, simulerApi, ouvrirParAdresse } from './api-simulee';
 
 // Assainissement P0 (D-042) avec l'API simulee : un bon de commande
 // s'annule (motif, fonction serveur D-053) au lieu d'etre supprime, son
@@ -14,7 +14,7 @@ const COMMANDE = {
 const ouvrirAchats = async (page: Page) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await menuLateral(page, 'Achats');
+  await ouvrirParAdresse(page, 'purchases');
 };
 
 test.describe('Assainissement des ecrans herites', () => {

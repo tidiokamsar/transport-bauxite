@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PROFIL, repondre, simulerApi, menuLateral } from './api-simulee';
+import { PROFIL, repondre, simulerApi, menuLateral, ouvrirParAdresse } from './api-simulee';
 
 // Stocks avances et pneumatiques (D-067) avec l'API simulee : reservation,
 // sortie sur reservation et reception de bon par les fiches FST et FRE
@@ -16,7 +16,8 @@ const capturer = async (page: Page, fonctions: string[]) => {
 const ouvrir = async (page: Page, groupe: string, vue: string) => {
   await page.setViewportSize({ width: 1600, height: 1400 });
   await page.goto('/');
-  await menuLateral(page, vue);
+  if (vue === 'Achats') await ouvrirParAdresse(page, 'purchases'); // D-269 : hors menu
+  else await menuLateral(page, vue);
 };
 
 test.describe('Stocks avances (D-067)', () => {

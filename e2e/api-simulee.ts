@@ -64,6 +64,11 @@ const echapperRegExp = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * dans un niveau replie (Suivi et contrôle, Administration et avancé), ce
  * niveau est d'abord deplie, comme le ferait l'utilisateur.
  */
+/** Ecran hors menu operationnel (D-269) : ouvert par son adresse, qui est conservee. */
+export const ouvrirParAdresse = async (page: Page, vue: string) => {
+  await page.evaluate((v) => { window.location.hash = `#/${v}`; }, vue);
+};
+
 export const menuLateral = async (page: Page, libelle: string) => {
   const nav = page.getByRole('navigation', { name: 'Sections' });
   const entree = page.locator('button[data-vue]', { hasText: new RegExp(`^\\s*${echapperRegExp(libelle)}\\s*$`) });
