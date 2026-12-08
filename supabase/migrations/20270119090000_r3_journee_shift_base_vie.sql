@@ -136,6 +136,47 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.garde_controle_depart() FROM PUBLIC, anon, authenticated;
 
+-- Voyages retenus pour une sortie de base vie (contre-revues du 2026-12-08) :
+-- parmi les voyages planifies ou affectes de l'engin de la veille au
+-- lendemain (fuseau du site), avec ou sans quart, quel que soit l'etat de
+-- leur poste, ceux dont la fenetre de planification contient l'heure du
+-- pointage ; a defaut ceux dont la fenetre commence ensuite (la plus
+-- proche) ; a defaut ceux du jour dont la fenetre est la derniere terminee
+-- (voyage du jour en retard). Les voyages d'hier deja termines ne comptent
+-- pas. Fonction interne (appelee par pointer_base_vie).
+CREATE OR REPLACE FUNCTION public.base_vie_voyages_retenus(p_vehicle uuid, p_a timestamptz)
+RETURNS TABLE (id uuid, driver_id uuid, planned_date date, shift_id uuid, reference text, debut timestamptz)
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  WITH jour AS (SELECT (p_a AT TIME ZONE 'Africa/Conakry')::date AS j),
+  c AS (
+    SELECT t.id, t.driver_id, t.planned_date, t.shift_id, t.reference, w.debut, w.fin,
+           CASE WHEN w.debut <= p_a AND w.fin > p_a THEN 0
+                WHEN w.debut > p_a THEN 1
+                WHEN t.planned_date = jour.j THEN 2
+                ELSE 3 END AS classe
+      FROM public.trips t
+      CROSS JOIN jour
+      CROSS JOIN LATERAL public.fenetre_planification(t.planned_date, t.shift_id) w
+     WHERE t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED')
+       AND t.planned_date BETWEEN jour.j - 1 AND jour.j + 1
+  ),
+  choix AS (SELECT min(c.classe) AS classe FROM c WHERE c.classe <= 2),
+  borne AS (
+    SELECT CASE choix.classe WHEN 1 THEN (SELECT min(c.debut) FROM c WHERE c.classe = 1)
+                             WHEN 2 THEN (SELECT max(c.fin) FROM c WHERE c.classe = 2) END AS b
+      FROM choix
+  )
+  SELECT c.id, c.driver_id, c.planned_date, c.shift_id, c.reference, c.debut
+    FROM c, choix, borne
+   WHERE c.classe = choix.classe
+     AND (choix.classe = 0 OR (choix.classe = 1 AND c.debut = borne.b) OR (choix.classe = 2 AND c.fin = borne.b));
+$$;
+REVOKE EXECUTE ON FUNCTION public.base_vie_voyages_retenus(uuid, timestamptz) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.base_vie_voyages_retenus(uuid, timestamptz) TO service_role;
+
 -- Pointage de base vie : sortie (autorisee par le serveur) ou retour.
 -- Kit 07 : camion par QR, chauffeur affecte (lecture), HSEC 1 et 2 verifies,
 -- autorisation du chef de poste, heure reelle de sortie (revue R3, D-280).
@@ -239,20 +280,20 @@ BEGIN
       RAISE EXCEPTION 'Sortie refusee : engin non operationnel (etat %)', v_etat USING ERRCODE = '22023';
     END IF;
     -- Chauffeur affecte, HSEC 1 (contre-revues du 2026-12-07 et du 2026-12-08) :
-    --   - candidats : voyages planifies ou affectes de l'engin dont la date est
-    --     la veille, le jour ou le lendemain du pointage (fuseau du site),
-    --     avec ou sans quart, quel que soit l'etat de leur poste (planifie,
-    --     ouvert, demarre ou absent) : une sortie avant la prise de shift
-    --     reste controlee ;
-    --   - un voyage designe doit etre l'un d'eux et avoir un chauffeur ;
-    --   - sans designation, les candidats doivent porter un seul et meme
-    --     chauffeur (un voyage sans chauffeur compte comme un chauffeur
-    --     distinct), sinon designer le voyage ; l'aptitude de ce chauffeur
-    --     est jugee sur le jour et le quart de chaque voyage candidat ;
-    --   - un candidat unique sans chauffeur : sortie traitee comme sans voyage
-    --     (exception attribuee au chef du poste), jamais bloquee ;
-    --   - rattachement : le poste du voyage retenu s'il est ouvert ou demarre
-    --     (un poste choisi explicitement qui le contredit est refuse), sinon le
+    --   - voyages retenus : base_vie_voyages_retenus (fenetre qui contient
+    --     l'heure du pointage, sinon la suivante, sinon la derniere du jour),
+    --     quel que soit l'etat de leur poste, avec ou sans quart ;
+    --   - un voyage designe est un voyage planifie ou affecte de l'engin de
+    --     la veille au lendemain, avec un chauffeur ;
+    --   - sans designation, les voyages retenus doivent porter un seul et
+    --     meme chauffeur (un voyage sans chauffeur compte comme un chauffeur
+    --     distinct), sinon designer le voyage ;
+    --   - un voyage retenu unique sans chauffeur : sortie traitee comme sans
+    --     voyage (exception attribuee au chef du poste), jamais bloquee ;
+    --   - l'aptitude est jugee sur le jour et le quart du voyage designe ou
+    --     des voyages retenus, jamais sur un voyage futur ou passe ;
+    --   - rattachement : le poste du voyage s'il est ouvert ou demarre (un
+    --     poste choisi explicitement qui le contredit est refuse), sinon le
     --     poste choisi ou deduit de l'heure, qui autorise la sortie.
     v_jour_pointage := (p_survenu_le AT TIME ZONE 'Africa/Conakry')::date;
     IF v_voyage IS NOT NULL THEN
@@ -270,23 +311,18 @@ BEGIN
           USING ERRCODE = '22023';
       END IF;
     ELSE
-      SELECT count(DISTINCT coalesce(t.driver_id::text, '-')), min(t.driver_id::text)::uuid
+      SELECT count(DISTINCT coalesce(r.driver_id::text, '-')), min(r.driver_id::text)::uuid
         INTO v_candidats, v_driver
-        FROM public.trips t
-       WHERE t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED')
-         AND t.planned_date BETWEEN v_jour_pointage - 1 AND v_jour_pointage + 1;
+        FROM public.base_vie_voyages_retenus(p_vehicle, p_survenu_le) r;
       IF v_candidats > 1 THEN
-        RAISE EXCEPTION 'Sortie refusee : plusieurs voyages de l''engin avec des chauffeurs differents (ou sans chauffeur) ; designer le voyage'
+        RAISE EXCEPTION 'Sortie refusee : plusieurs voyages de l''engin pour ce moment avec des chauffeurs differents (ou sans chauffeur) ; designer le voyage'
           USING ERRCODE = '22023';
       END IF;
       IF v_driver IS NOT NULL THEN
-        -- Voyage retenu : le plus proche dans le temps (date, puis reference).
-        SELECT t.id, t.planned_date, t.shift_id, t.reference
+        SELECT r.id, r.planned_date, r.shift_id, r.reference
           INTO v_voyage, v_jour_voyage, v_quart_voyage, v_ref_voyage
-          FROM public.trips t
-         WHERE t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED')
-           AND t.planned_date BETWEEN v_jour_pointage - 1 AND v_jour_pointage + 1
-         ORDER BY abs(t.planned_date - v_jour_pointage), t.planned_date, t.reference
+          FROM public.base_vie_voyages_retenus(p_vehicle, p_survenu_le) r
+         ORDER BY r.debut, r.reference
          LIMIT 1;
       END IF;
     END IF;
@@ -321,14 +357,14 @@ BEGIN
       END IF;
     END IF;
     -- HSEC 1 : aptitude du chauffeur pour le jour et le quart du voyage
-    -- designe, ou de chaque voyage candidat (regle du depart, D-279).
+    -- designe, ou des voyages retenus (regle du depart, D-279).
     IF v_driver IS NOT NULL THEN
       FOR g IN
         SELECT DISTINCT t.planned_date AS jour, t.shift_id AS quart
-          FROM public.trips t
-         WHERE (p_voyage_id IS NOT NULL AND t.id = p_voyage_id)
-            OR (p_voyage_id IS NULL AND t.vehicle_id = p_vehicle AND t.etat IN ('PLANNED', 'ASSIGNED')
-                AND t.planned_date BETWEEN v_jour_pointage - 1 AND v_jour_pointage + 1)
+          FROM public.trips t WHERE p_voyage_id IS NOT NULL AND t.id = p_voyage_id
+        UNION
+        SELECT DISTINCT r.planned_date, r.shift_id
+          FROM public.base_vie_voyages_retenus(p_vehicle, p_survenu_le) r WHERE p_voyage_id IS NULL
       LOOP
         v_aptitude := public.hse_aptitude_calculee(v_driver, g.jour, g.quart, p_survenu_le);
         IF v_aptitude = 'inapte' THEN

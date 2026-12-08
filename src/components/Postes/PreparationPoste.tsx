@@ -132,20 +132,30 @@ export const PreparationPoste = () => {
   useEffect(() => {
     if (!saisie.vehicle_id) { setVoyagesCamion([]); return; }
     let actif = true;
-    const decaler = (n: number) => new Date(new Date(`${jour}T00:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
-    supabase.from('trips').select('id, reference, planned_date, driver:drivers(name)')
+    // Meme plage que le serveur : de la veille au lendemain de l'heure saisie.
+    const jourSaisi = saisie.survenu_le.slice(0, 10) || jour;
+    const decaler = (n: number) => new Date(new Date(`${jourSaisi}T00:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
+    supabase.from('trips').select('id, reference, planned_date, shift_id, driver_id, driver:drivers(name)')
       .eq('vehicle_id', saisie.vehicle_id).in('etat', ['PLANNED', 'ASSIGNED'])
       .gte('planned_date', decaler(-1)).lte('planned_date', decaler(1)).order('planned_date').limit(50)
       .then(({ data, error }) => {
         if (!actif) return;
         if (error) { setVoyagesCamion([]); return; }
-        setVoyagesCamion((data ?? []).map((t) => {
+        const lignes = (data ?? []) as { id: string; reference: string; planned_date: string; shift_id: string | null; driver_id: string | null; driver: unknown }[];
+        setVoyagesCamion(lignes.map((t) => {
           const chauffeur = (t.driver as { name?: string } | null)?.name ?? 'sans chauffeur';
-          return { id: t.id as string, libelle: `${t.reference as string} · ${t.planned_date as string} · ${chauffeur}` };
+          const nomQuart = t.shift_id ? quarts.find((q) => q.id === t.shift_id)?.libelle ?? 'quart inactif' : 'sans quart';
+          return { id: t.id, libelle: `${t.reference} · ${t.planned_date} · ${nomQuart} · ${chauffeur}` };
         }));
+        // Recommandation (modifiable) : le voyage du poste affiche, s'il porte
+        // un seul chauffeur ; sinon le serveur deduit ou demande de designer.
+        const duPoste = lignes.filter((t) => t.planned_date === jour && t.shift_id === quart);
+        const chauffeurs = new Set(duPoste.map((t) => t.driver_id ?? '-'));
+        const recommande = duPoste.length > 0 && chauffeurs.size === 1 && !chauffeurs.has('-') ? duPoste[0].id : '';
+        setSaisie((x) => (x.vehicle_id === saisie.vehicle_id && !x.voyage_id ? { ...x, voyage_id: recommande } : x));
       });
     return () => { actif = false; };
-  }, [saisie.vehicle_id, jour]);
+  }, [saisie.vehicle_id, saisie.survenu_le, jour, quart, quarts]);
 
   const nomCamion = (id: string | null) => camions.find((c) => c.id === id)?.libelle ?? '—';
   const nomAgent = (id: string | null) => agents.find((a) => a.id === id)?.libelle ?? 'à attribuer';

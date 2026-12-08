@@ -71,12 +71,15 @@ test.describe('Postes de travail', () => {
   test('preparation du poste : neuf compteurs, sortie de base vie et attribution d\'une exception (D-280)', async ({ page }) => {
     await simulerApi(page, {
       ...jeu,
-      work_shifts: [{ id: 's1', display_name: 'Jour', start_time: '06:00:00', end_time: '18:00:00', is_active: true }],
+      work_shifts: [
+        { id: 's1', display_name: 'Jour', start_time: '06:00:00', end_time: '18:00:00', is_active: true },
+        { id: 's2', display_name: 'Nuit', start_time: '18:00:00', end_time: '06:00:00', is_active: true },
+      ],
       vehicles: [{ id: 'v1', registration: 'KG-101' }],
       // Deux voyages du camion a chauffeurs differents : le chef designe celui de la sortie.
       trips: [
-        { id: 't1', reference: 'VYG-001', planned_date: jour, driver: { name: 'Alpha Test' } },
-        { id: 't2', reference: 'VYG-002', planned_date: jour, driver: { name: 'Bah Test' } },
+        { id: 't1', reference: 'VYG-001', planned_date: jour, shift_id: 's1', driver_id: 'c1', driver: { name: 'Alpha Test' } },
+        { id: 't2', reference: 'VYG-002', planned_date: jour, shift_id: 's2', driver_id: 'c2', driver: { name: 'Bah Test' } },
       ],
       pointages_base_vie: [],
       exceptions_poste: [{ id: 'e1', categorie: 'non_retour', description: 'Sortie de base vie sans pointage de retour', statut: 'ouverte',
@@ -107,7 +110,9 @@ test.describe('Postes de travail', () => {
     // Sortie de base vie : pointee, rattachee au poste ouvert, autorisee par le serveur.
     await page.getByLabel('Camion').selectOption('v1');
     await expect(page.getByLabel('Voyage de la sortie').locator('option')).toHaveCount(3);
-    await page.getByLabel('Voyage de la sortie').selectOption({ label: `VYG-002 · ${jour} · Bah Test` });
+    // Recommande : le voyage du poste affiche (shift s1), modifiable.
+    await expect(page.getByLabel('Voyage de la sortie')).toHaveValue('t1');
+    await page.getByLabel('Voyage de la sortie').selectOption({ label: `VYG-002 · ${jour} · Nuit · Bah Test` });
     await page.getByRole('button', { name: 'Sortie (scan)' }).click();
     await expect.poll(() => appels.filter((a) => a.fonction === 'pointer_base_vie').length).toBe(1);
     expect(appels[0].corps).toMatchObject({ p_vehicle: 'v1', p_type: 'sortie', p_poste_id: 'p1', p_voyage_id: 't2' });
