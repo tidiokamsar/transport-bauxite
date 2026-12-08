@@ -27,6 +27,11 @@ ssh "${O[@]}" $H "set -e; D=/opt/sigtb-recette/depot/$SHA; mkdir -p \$D && tar -
   grep -E '^(Migrations|ECHEC)|not ok' /opt/sigtb-recette/migr-$SHA.log || true
   echo \"fichiers pgTAP OK : \$(grep -cE '^OK ' /opt/sigtb-recette/migr-$SHA.log)\"
   ! grep -qE '^ECHEC|not ok|^psql:.*ERROR' /opt/sigtb-recette/migr-$SHA.log || { echo 'ARRET : migration ou pgTAP en echec sur la recette'; exit 3; }"
+echo "== fonctions Edge (copie precedente conservee, controle 401)"
+ssh "${O[@]}" $H "bash /opt/sigtb-recette/depot/$SHA/deploy/vps/copier-fonctions.sh /opt/sigtb-recette/depot/$SHA /opt/sigtb-recette/pile $URL"
+echo "== tache planifiee de purge du journal brut GPS (R5, D-282 ; copie precedente conservee)"
+HORO=$(date -u +%Y%m%dT%H%M%SZ)
+ssh "${O[@]}" $H "set -e; F=/etc/cron.d/sigtb-recette-gps-bruts; [ -e \$F ] && cp -a \$F /root/sigtb-recette-gps-bruts.avant-$HORO; install -m 644 /opt/sigtb-recette/depot/$SHA/deploy/vps/cron/sigtb-recette-gps-bruts \$F && echo \"tache installee : \$F\""
 echo "== interface"
 ANON=$(ssh "${O[@]}" $H "grep '^ANON_KEY=' /opt/sigtb-recette/pile/.env | cut -d= -f2-")
 [ -n "$ANON" ]

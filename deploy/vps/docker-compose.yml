@@ -154,6 +154,9 @@ services:
       SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
       SUPABASE_DB_URL: postgresql://postgres:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
       VERIFY_JWT: "${FUNCTIONS_VERIFY_JWT}"
+      # Passerelles GPS (R5, D-282) : vides par defaut, route fermee (503).
+      SIGTB_PASSERELLE_TRACCAR_CLE: "${SIGTB_PASSERELLE_TRACCAR_CLE:-}"
+      SIGTB_PASSERELLE_FICHIER_TEST_CLE: "${SIGTB_PASSERELLE_FICHIER_TEST_CLE:-}"
     command: ["start", "--user-worker-request-idle-timeout", "150000", "--main-service", "/home/deno/functions/main"]
 
   db:

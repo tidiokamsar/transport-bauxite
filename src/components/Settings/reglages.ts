@@ -206,6 +206,11 @@ export const REGLAGES: Reglage[] = [
     effet: 'La purge planifiée (gps_purger_positions) supprime les positions plus anciennes, après calcul des agrégats journaliers (D-151).',
     siAbsent: '12 mois.', lecteur: 'gps_parametre (D-156)',
   },
+  {
+    cle: 'gps_bruts_conservation_jours', libelle: 'GPS : conservation du journal des passerelles', type: 'entier', unite: 'jours',
+    effet: 'La purge planifiée (gps_purger_messages_bruts) supprime les messages reçus des passerelles (Traccar, fichier de test) plus anciens ; chaque purge est journalisée.',
+    siAbsent: '30 jours.', lecteur: 'gps_purger_messages_bruts (R5, D-282)',
+  },
   // Lots 6 et 7 (D-158) : etats de flotte, trajets, evenements geographiques.
   {
     cle: 'gps_immobilisation_prolongee_minutes', libelle: 'Flotte : immobilisation prolongée', type: 'entier', unite: 'min',

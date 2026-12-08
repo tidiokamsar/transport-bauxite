@@ -117,3 +117,6 @@ export const appareilCorrespond =(a: Appareil, q: string) => {
 };
 
 export const dateHeure = (d: string | null) => (d ? new Date(d).toLocaleString('fr-FR') : null);
+
+/** Identifiant d'un terminal relie par Traccar (uniqueId) : 3 a 128 caracteres, comme le serveur (R5, D-282). */
+export const identifiantTerminalValide = (v: string) => v.trim().length >= 3 && v.trim().length <= 128;

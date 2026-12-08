@@ -1,15 +1,20 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
-import { COLONNES_BOITIER } from './boitiers';
+import { COLONNES_BOITIER, estTerminalGps, libelleQualitePosition } from './boitiers';
 import {
   Radio, Droplet, MapPin, Activity, AlertTriangle,
-  Battery, Signal, RefreshCw, Clock, TrendingUp
+  Signal, RefreshCw, Clock
 } from 'lucide-react';
 
 // Lignes lues (colonnes utilisees par l'ecran ; D-252 : plus de any).
-interface Boitier { id: string; device_id: string; device_type: string; manufacturer: string | null; model: string | null; updated_at: string }
+interface Boitier { id: string; device_id: string; device_type: string | null; type_appareil: string; manufacturer: string | null; model: string | null; updated_at: string; derniere_communication: string | null }
 interface LectureCarburant { device_id: string; fuel_level_liters: number | null; fuel_level_percentage: number | null; tank_capacity_liters: number | null; reading_timestamp: string }
-interface LectureGps { device_id: string; latitude: number | null; longitude: number | null; odometer_km: number | null; speed_kmh: number | null; reading_timestamp: string }
+// R5 (D-282) : positions lues dans positions_gps (source unique D-156), plus dans iot_gps_readings (debranchee).
+// Revue R5 (m5) : derniere position lue boitier par boitier (une limite
+// globale cachait les moins actifs) ; une position simulee est signalee.
+interface LectureGps { appareil_id: string; latitude: number; longitude: number; vitesse_kmh: number | null; capture_le: string; qualite: string; motifs_qualite: string[] | null }
+
+const LIBELLE_ETAT: Record<string, string> = { online: 'en ligne', warning: 'en retard', offline: 'hors ligne' };
 
 export const IoTDashboardView = () => {
   const [devices, setDevices] = useState<Boitier[]>([]);
@@ -17,6 +22,8 @@ export const IoTDashboardView = () => {
   const [gpsReadings, setGpsReadings] = useState<LectureGps[]>([]);
   const [loading, setLoading] = useState(true);
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [luLe, setLuLe] = useState<Date | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -31,32 +38,45 @@ export const IoTDashboardView = () => {
     try {
       setLoading(true);
 
-      const [devicesRes, fuelRes, gpsRes] = await Promise.all([
-        supabase.from('iot_devices').select(COLONNES_BOITIER).eq('status', 'active'),
+      const [devicesRes, fuelRes] = await Promise.all([
+        supabase.from('iot_devices').select(`${COLONNES_BOITIER}, type_appareil, derniere_communication`).eq('status', 'active'),
         supabase.from('iot_fuel_readings').select(`*, iot_devices(${COLONNES_BOITIER})`).order('reading_timestamp', { ascending: false }).limit(50),
-        supabase.from('iot_gps_readings').select(`*, iot_devices(${COLONNES_BOITIER})`).order('reading_timestamp', { ascending: false }).limit(50),
       ]);
+      if (devicesRes.error) throw devicesRes.error;
+      const boitiers = (devicesRes.data || []) as unknown as Boitier[];
+      const positions = await Promise.all(boitiers.filter(estTerminalGps).map((b) =>
+        supabase.from('positions_gps').select('appareil_id, latitude, longitude, vitesse_kmh, capture_le, qualite, motifs_qualite')
+          .eq('appareil_id', b.id).not('capture_le', 'is', null).order('capture_le', { ascending: false, nullsFirst: false }).limit(1)));
+      // Contre-verification R5 (constat 5) : un refus ou une panne n'est
+      // jamais affiche comme une absence de position.
+      const erreurs = [fuelRes.error, ...positions.map((r) => r.error)].filter(Boolean);
 
-      setDevices((devicesRes.data || []) as unknown as Boitier[]);
+      setDevices(boitiers);
       setFuelReadings((fuelRes.data || []) as unknown as LectureCarburant[]);
-      setGpsReadings((gpsRes.data || []) as unknown as LectureGps[]);
+      setGpsReadings(positions.flatMap((r) => (r.data || []) as unknown as LectureGps[]));
+      setErreur(erreurs.length > 0
+        ? `Lecture incomplete : ${erreurs.length} requete(s) en erreur (${erreurs[0]?.message ?? 'erreur inconnue'}). Les valeurs absentes ne signifient pas « sans donnees ».`
+        : null);
+      setLuLe(new Date());
     } catch (error) {
-      console.error('Error:', error);
+      setErreur(`Lecture impossible : ${error instanceof Error ? error.message : (error as { message?: string })?.message ?? 'erreur inconnue'}.`);
     } finally {
       setLoading(false);
     }
   };
 
+  // Etat calcule sur la derniere communication du boitier (jamais sur la
+  // date de modification de sa fiche) ; sans communication : hors ligne.
   const getDeviceStatus = (device: Boitier) => {
-    const lastUpdate = new Date(device.updated_at);
-    const minutesAgo = (new Date().getTime() - lastUpdate.getTime()) / 60000;
+    if (!device.derniere_communication) return { status: 'offline', color: 'red' };
+    const minutesAgo = (new Date().getTime() - new Date(device.derniere_communication).getTime()) / 60000;
 
     if (minutesAgo > 30) return { status: 'offline', color: 'red' };
     if (minutesAgo > 10) return { status: 'warning', color: 'orange' };
     return { status: 'online', color: 'green' };
   };
 
-  const gpsDevices = devices.filter(d => d.device_type === 'gps_tracker');
+  const gpsDevices = devices.filter(estTerminalGps);
   const fuelDevices = devices.filter(d => d.device_type === 'fuel_sensor');
 
   if (loading && devices.length === 0) {
@@ -69,10 +89,16 @@ export const IoTDashboardView = () => {
 
   return (
     <div className="space-y-6">
+      {erreur && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{erreur}</div>
+      )}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-texte">Monitoring IoT</h1>
-          <p className="text-texte-2 mt-1">Capteurs GPS et carburant en temps réel</p>
+          <p className="text-texte-2 mt-1">
+            Capteurs GPS et carburant : dernières valeurs reçues, relues toutes les 30 secondes si l'actualisation est cochée
+            {luLe ? ` (lecture de ${luLe.toLocaleTimeString('fr-FR')})` : ''}.
+          </p>
         </div>
         <div className="flex gap-3">
           <label className="flex items-center gap-2 px-4 py-2 border border-bordure-forte rounded-lg cursor-pointer hover:bg-surface-2">
@@ -151,7 +177,7 @@ export const IoTDashboardView = () => {
             ) : (
               gpsDevices.map((device) => {
                 const status = getDeviceStatus(device);
-                const latestGps = gpsReadings.find(r => r.device_id === device.device_id);
+                const latestGps = gpsReadings.find(r => r.appareil_id === device.id);
 
                 return (
                   <div key={device.id} className="flex items-start gap-4 p-4 bg-surface-2 rounded-lg">
@@ -177,7 +203,7 @@ export const IoTDashboardView = () => {
                           status.color === 'orange' ? 'bg-action-doux text-action-doux-texte' :
                           'bg-danger-doux text-danger-texte'
                         }`}>
-                          {status.status}
+                          {LIBELLE_ETAT[status.status] ?? status.status}
                         </span>
                       </div>
                       {latestGps && (
@@ -185,24 +211,21 @@ export const IoTDashboardView = () => {
                           <div>
                             <p className="text-texte-3">Position</p>
                             <p className="font-medium text-texte">
-                              {latestGps.latitude !== null && latestGps.longitude !== null
-                                ? `${latestGps.latitude.toFixed(5)}, ${latestGps.longitude.toFixed(5)}` : 'Sans position'}
+                              {`${latestGps.latitude.toFixed(5)}, ${latestGps.longitude.toFixed(5)}`}
                             </p>
                           </div>
                           <div>
                             <p className="text-texte-3">Vitesse</p>
-                            <p className="font-medium text-texte">{latestGps.speed_kmh || 0} km/h</p>
+                            <p className="font-medium text-texte">{latestGps.vitesse_kmh === null ? 'Non transmise' : `${latestGps.vitesse_kmh} km/h`}</p>
                           </div>
                           <div>
-                            <p className="text-texte-3">Kilométrage</p>
-                            <p className="font-medium text-texte">
-                              {latestGps.odometer_km?.toLocaleString() || 'N/A'} km
-                            </p>
+                            <p className="text-texte-3">Qualité</p>
+                            <p className="font-medium text-texte">{libelleQualitePosition(latestGps)}</p>
                           </div>
                           <div>
-                            <p className="text-texte-3">Dernière mise à jour</p>
+                            <p className="text-texte-3">Heure de capture</p>
                             <p className="font-medium text-texte">
-                              {new Date(latestGps.reading_timestamp).toLocaleTimeString('fr-FR')}
+                              {new Date(latestGps.capture_le).toLocaleString('fr-FR')}
                             </p>
                           </div>
                         </div>
@@ -252,7 +275,7 @@ export const IoTDashboardView = () => {
                           status.color === 'orange' ? 'bg-action-doux text-action-doux-texte' :
                           'bg-danger-doux text-danger-texte'
                         }`}>
-                          {status.status}
+                          {LIBELLE_ETAT[status.status] ?? status.status}
                         </span>
                       </div>
                       {latestFuel && (
@@ -304,33 +327,12 @@ export const IoTDashboardView = () => {
         </div>
       </div>
 
-      <div className="bg-gradient-to-r from-slate-50 to-slate-100 rounded-xl border border-bordure p-6">
-        <div className="flex items-start gap-4">
-          <div className="p-3 bg-surface rounded-lg shadow-sm">
-            <TrendingUp className="w-6 h-6 text-info-texte" />
-          </div>
-          <div className="flex-1">
-            <h3 className="text-lg font-semibold text-texte mb-2">Système IoT opérationnel</h3>
-            <p className="text-sm text-texte-2 mb-4">
-              Les capteurs GPS et carburant envoient des données toutes les 30 secondes.
-              Les données sont stockées et disponibles pour analyse en temps réel.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <div className="flex items-center gap-2 text-sm">
-                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                <span className="text-texte-2">Connexion active</span>
-              </div>
-              <div className="flex items-center gap-2 text-sm">
-                <Battery className="w-4 h-4 text-texte-2" />
-                <span className="text-texte-2">Batteries OK</span>
-              </div>
-              <div className="flex items-center gap-2 text-sm">
-                <Signal className="w-4 h-4 text-texte-2" />
-                <span className="text-texte-2">Signal GSM stable</span>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div className="rounded-xl border border-bordure bg-surface-2 p-6 text-sm text-texte-2">
+        <h3 className="text-base font-semibold text-texte mb-2">Lecture des valeurs</h3>
+        <p>
+          Chaque position porte son heure de capture et sa qualité ; l'état d'un boîtier est calculé sur sa dernière
+          communication. Aucun niveau de batterie ni de signal GSM n'est reçu : ils ne sont pas affichés.
+        </p>
       </div>
     </div>
   );

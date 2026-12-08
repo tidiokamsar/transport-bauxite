@@ -1,0 +1,8 @@
+# SIGTB - purge quotidienne du journal brut des passerelles GPS (R5, D-282).
+# Supprime les messages recus depuis plus de gps_bruts_conservation_jours
+# (30 par defaut, reglage administrateur) ; chaque purge est journalisee
+# dans gps_messages_bruts_purges. Installe par deploy/vps/r0/deployer.sh
+# (etape 5 ter) dans /etc/cron.d/sigtb-gps-bruts, mode 644.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+40 4 * * * root docker exec sigtb-db psql -U supabase_admin -d postgres -X -q -t -c "SELECT public.gps_purger_messages_bruts();" >> /var/log/sigtb-gps-bruts.log 2>&1

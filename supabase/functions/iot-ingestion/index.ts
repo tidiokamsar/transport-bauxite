@@ -1,4 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { CorpsTropVolumineux, lireJsonLimite } from '../_shared/jsonLimite.ts';
+import { lireMessagesTraccar, refusAccesPasserelle } from './traccar.ts';
 
 // Reception des boitiers IoT (GPS, jauge carburant, telemetrie brute).
 // Ordre des controles : route, identifiant et cle du boitier (en-tetes),
@@ -11,11 +13,19 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 // `non_qualifiee`, jamais datee de la reception comme une capture. La
 // politique D-151 (camion associe, service ou poste ouvert) s'applique dans
 // `gps_recevoir` ; la reponse est l'accuse par position.
+// Passerelles (R5, D-282) : /traccar recoit le transfert JSON d'un serveur
+// Traccar (`forward.type json`), /fichier-test l'adaptateur de test sur
+// fichier anonymise (positions marquees simulees). Cle de passerelle dans
+// l'en-tete X-SIGTB-Passerelle, comparee a SIGTB_PASSERELLE_TRACCAR_CLE ou
+// SIGTB_PASSERELLE_FICHIER_TEST_CLE (environnement de la fonction ; route
+// fermee, 503, si la cle n'est pas reglee). Tout message compris est
+// journalise et repond 200, meme refuse (terminal inconnu, hors service,
+// doublon) : Traccar ne renvoie que sur erreur (401, 413, 500).
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey, X-Device-Id, X-Api-Key',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey, X-Device-Id, X-Api-Key, X-SIGTB-Passerelle',
 };
 
 const reponse = (status: number, corps: unknown) =>
@@ -25,13 +35,49 @@ const nombre = (v: unknown): number | null => (typeof v === 'number' && Number.i
 const instant = (v: unknown): string | null => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const PASSERELLES = {
+  traccar: { fournisseur: 'traccar', cle: 'SIGTB_PASSERELLE_TRACCAR_CLE' },
+  'fichier-test': { fournisseur: 'fichier_test', cle: 'SIGTB_PASSERELLE_FICHIER_TEST_CLE' },
+} as const;
+const PASSERELLE_OCTETS_MAX = 1_048_576;
+const PASSERELLE_MESSAGES_MAX = 500;
+
+async function recevoirPasserelle(req: Request, route: keyof typeof PASSERELLES): Promise<Response> {
+  const { fournisseur, cle } = PASSERELLES[route];
+  const autre = PASSERELLES[route === 'traccar' ? 'fichier-test' : 'traccar'].cle;
+  const refus = refusAccesPasserelle(Deno.env.get(cle), req.headers.get('X-SIGTB-Passerelle'), Deno.env.get(autre));
+  if (refus) return reponse(refus.status, { erreur: refus.erreur });
+
+  let corps: unknown;
+  try {
+    corps = await lireJsonLimite(req.body, req.headers.get('content-length'), PASSERELLE_OCTETS_MAX);
+  } catch (erreur) {
+    if (erreur instanceof CorpsTropVolumineux) return reponse(413, { erreur: 'Corps trop volumineux' });
+    return reponse(400, { erreur: 'Corps absent ou JSON invalide' });
+  }
+  const messages = lireMessagesTraccar(corps, PASSERELLE_MESSAGES_MAX);
+  if (!messages) return reponse(400, { erreur: `Un message ou un tableau de 1 à ${PASSERELLE_MESSAGES_MAX} messages attendu` });
+
+  try {
+    const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const { data, error } = await supabase.rpc('gps_recevoir_passerelle', { p_fournisseur: fournisseur, p_messages: messages });
+    if (error) throw error;
+    return reponse(200, { ok: true, ...(data as Record<string, unknown>) });
+  } catch (erreur) {
+    console.error('iot-ingestion passerelle :', erreur instanceof Error ? erreur.message : erreur);
+    return reponse(500, { erreur: 'Erreur serveur' });
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 200, headers: corsHeaders });
   if (req.method !== 'POST') return reponse(405, { erreur: 'Méthode non autorisée : POST attendu' });
 
   const chemin = new URL(req.url).pathname;
+  if (chemin.endsWith('/traccar')) return recevoirPasserelle(req, 'traccar');
+  if (chemin.endsWith('/fichier-test')) return recevoirPasserelle(req, 'fichier-test');
   const route = chemin.endsWith('/gps') ? 'gps' : chemin.endsWith('/fuel') ? 'fuel' : chemin.endsWith('/telemetry') ? 'telemetry' : null;
-  if (!route) return reponse(404, { erreur: 'Route inconnue : /gps, /fuel ou /telemetry' });
+  if (!route) return reponse(404, { erreur: 'Route inconnue : /gps, /fuel, /telemetry, /traccar ou /fichier-test' });
 
   const boitier = req.headers.get('X-Device-Id')?.trim();
   const cle = req.headers.get('X-Api-Key')?.trim();
