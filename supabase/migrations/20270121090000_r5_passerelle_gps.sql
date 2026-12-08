@@ -85,6 +85,8 @@ $$;
 DROP TRIGGER IF EXISTS gps_messages_bruts_immuable ON public.gps_messages_bruts;
 CREATE TRIGGER gps_messages_bruts_immuable BEFORE UPDATE ON public.gps_messages_bruts
   FOR EACH ROW EXECUTE FUNCTION public.gps_messages_bruts_immuable();
+-- Fonction de declencheur : jamais appelable directement (test 91).
+REVOKE EXECUTE ON FUNCTION public.gps_messages_bruts_immuable() FROM PUBLIC, anon, authenticated;
 
 CREATE TABLE IF NOT EXISTS public.gps_messages_bruts_purges (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -111,6 +113,8 @@ $$;
 DROP TRIGGER IF EXISTS gps_messages_bruts_purges_immuable ON public.gps_messages_bruts_purges;
 CREATE TRIGGER gps_messages_bruts_purges_immuable BEFORE UPDATE OR DELETE ON public.gps_messages_bruts_purges
   FOR EACH ROW EXECUTE FUNCTION public.gps_messages_bruts_purges_immuable();
+-- Fonction de declencheur : jamais appelable directement (test 91).
+REVOKE EXECUTE ON FUNCTION public.gps_messages_bruts_purges_immuable() FROM PUBLIC, anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- 2. Reception par passerelle
