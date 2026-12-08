@@ -73,9 +73,9 @@ SELECT lives_ok($$SELECT public.receptionner_livraison_cbg(
   (SELECT id FROM public.livraisons_carburant_cbg WHERE reference = 'TEST-R4-LIV-1'),
   '00000000-0000-4000-9000-000000331c01', now(), 6000, 6000, 'jauge', NULL, 120, 180)$$,
   'reception avec jauges avant/apres');
-SELECT is((SELECT volume_jauge_litres FROM public.receptions_carburant LIMIT 1), 6000.00,
+SELECT is((SELECT volume_jauge_litres FROM public.receptions_carburant WHERE stockage_id = '00000000-0000-4000-9000-000000331c01'), 6000.00,
   'volume par jauge converti par le bareme (13000 - 7000)');
-SELECT is((SELECT bareme_utilise FROM public.receptions_carburant LIMIT 1), true,
+SELECT is((SELECT bareme_utilise FROM public.receptions_carburant WHERE stockage_id = '00000000-0000-4000-9000-000000331c01'), true,
   'conversion par le bareme signalee');
 
 -- 7. Jauges sur une cuve non etalonnee : lectures stockees SANS conversion
