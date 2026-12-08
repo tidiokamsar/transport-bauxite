@@ -34,7 +34,11 @@ export const EnregistrementTerminal = () => {
   const verrou = useRef(false);
 
   useEffect(() => {
-    supabase.from('sites').select('id, name').eq('is_active', true).order('name').then(({ data }) => setSites((data as Site[] | null) ?? []));
+    // Contre-verification R5 (constat 6) : un echec de lecture des sites est affiche.
+    supabase.from('sites').select('id, name').eq('is_active', true).order('name').then(({ data, error }) => {
+      if (error) setErreur(`Sites illisibles : ${error.message}`);
+      setSites((data as Site[] | null) ?? []);
+    });
   }, []);
 
   const pret = identifiantTerminalValide(identifiant) && site !== '' && motif.trim().length >= 3;
@@ -50,7 +54,7 @@ export const EnregistrementTerminal = () => {
         p_identifiant: identifiant.trim(), p_type: type, p_site: site, p_motif: motif.trim(),
         p_modele: modele.trim() || null, p_numero_serie: serie.trim() || null,
       });
-      if (error) { setErreur(error.message); return; }
+      if (error) { setErreur(`Enregistrement refusé par le serveur : ${error.message}`); return; }
       poserAnnonce(`Terminal ${identifiant.trim()} enregistré, en attente : associez-le à son camion pour que ses positions soient acceptées.`);
       naviguer(routeDetail(VUE_APPAREILS, String(data)));
     } finally {
@@ -66,7 +70,7 @@ export const EnregistrementTerminal = () => {
     return (
       <form aria-label="Enregistrer un terminal relié par Traccar" onSubmit={enregistrer} aria-busy={enCours || undefined}
         className="space-y-4 rounded-2xl border border-bordure/70 bg-surface p-4 shadow-carte sm:p-5">
-        {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">Enregistrement refusé par le serveur : {erreur}</p>}
+        {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
         <Bandeau niveau="info" role="note">
           Pour un boîtier ou un traceur dont les positions arrivent par le serveur Traccar. Une tablette s'enregistre par une
           invitation (code saisi dans l'application). L'identifiant est celui déclaré dans Traccar (champ « Identifiant »,

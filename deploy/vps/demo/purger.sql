@@ -72,6 +72,9 @@ SELECT to_regclass('public.' || x) FROM unnest(ARRAY[
   'incidents_journal', 'interventions_journal',
   -- Positions GPS simulees des boitiers d'exemple (identifiant entier).
   'positions_gps',
+  -- Journal brut des passerelles GPS (R5, D-282) : messages recus pour un
+  -- terminal ou un camion d'exemple (identifiant entier).
+  'gps_messages_bruts',
   -- Versions des zones des sites d'exemple (identifiant entier).
   'infrastructures_site_versions']) x
 WHERE to_regclass('public.' || x) IS NOT NULL;

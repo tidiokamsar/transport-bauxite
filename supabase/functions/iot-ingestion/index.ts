@@ -44,7 +44,8 @@ const PASSERELLE_MESSAGES_MAX = 500;
 
 async function recevoirPasserelle(req: Request, route: keyof typeof PASSERELLES): Promise<Response> {
   const { fournisseur, cle } = PASSERELLES[route];
-  const refus = refusAccesPasserelle(Deno.env.get(cle), req.headers.get('X-SIGTB-Passerelle'));
+  const autre = PASSERELLES[route === 'traccar' ? 'fichier-test' : 'traccar'].cle;
+  const refus = refusAccesPasserelle(Deno.env.get(cle), req.headers.get('X-SIGTB-Passerelle'), Deno.env.get(autre));
   if (refus) return reponse(refus.status, { erreur: refus.erreur });
 
   let corps: unknown;

@@ -132,14 +132,26 @@ export function clesEgales(recue: string, attendue: string): boolean {
   return difference === 0;
 }
 
+/** Longueur minimale d'une cle de passerelle (contre-verification R5, constat 4). */
+export const CLE_PASSERELLE_MIN = 32;
+
 /**
  * Acces a une route de passerelle : 503 si la cle n'est pas reglee sur le
- * serveur (route fermee), 401 si l'en-tete est absent ou faux, sinon null.
+ * serveur, trop courte (moins de CLE_PASSERELLE_MIN caracteres) ou identique
+ * a la cle de l'autre passerelle (route fermee), 401 si l'en-tete est absent
+ * ou faux, sinon null.
  */
-export function refusAccesPasserelle(attendue: string | undefined, recue: string | null | undefined):
-  { status: 503 | 401; erreur: string } | null {
+export function refusAccesPasserelle(attendue: string | undefined, recue: string | null | undefined,
+  autre?: string | undefined): { status: 503 | 401; erreur: string } | null {
   const cle = attendue?.trim();
   if (!cle) return { status: 503, erreur: 'Passerelle non configurée sur ce serveur' };
+  if (cle.length < CLE_PASSERELLE_MIN) {
+    return { status: 503, erreur: `Passerelle fermée : clé du serveur trop courte (${CLE_PASSERELLE_MIN} caractères au moins)` };
+  }
+  const cleAutre = autre?.trim();
+  if (cleAutre && clesEgales(cleAutre, cle)) {
+    return { status: 503, erreur: 'Passerelle fermée : les deux passerelles ont la même clé sur le serveur' };
+  }
   const fournie = recue?.trim();
   if (!fournie || !clesEgales(fournie, cle)) return { status: 401, erreur: 'En-tête X-SIGTB-Passerelle absent ou invalide' };
   return null;

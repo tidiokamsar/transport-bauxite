@@ -13,7 +13,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 
-SELECT plan(69);
+SELECT plan(76);
 
 CREATE FUNCTION pg_temp.se_connecter(p_id uuid) RETURNS void
 LANGUAGE sql AS $$
@@ -260,6 +260,28 @@ SELECT pg_temp.se_connecter(NULL);
 SELECT is(pg_temp.recevoir('traccar', pg_temp.msg('TEST-D282-NOUVEAU', now() - interval '2 minutes', 10.95, -13.95)) ->> 'resultat',
   'acceptee', 'traceur associe : position acceptee');
 
+-- 10 bis. Contre-verification R5 (constat 7) : perimetre, bornes, identifiant, erreurs ----------
+INSERT INTO public.sites (id, name, type) VALUES ('00000000-0000-4000-d282-0000000000a2', 'Autre site D282', 'mine');
+SELECT pg_temp.se_connecter('00000000-0000-4000-d282-000000000002');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$SELECT public.gps_enregistrer_terminal('TEST-D282-AUTRE', 'traceur', '00000000-0000-4000-d282-0000000000a2', 'Pose')$$,
+  '42501', 'Site hors de votre perimetre', 'enregistrement : site hors du perimetre du chef refuse');
+SELECT ok(public.gps_enregistrer_terminal('TEST-D282-SITE', 'traceur', '00000000-0000-4000-d282-0000000000a1', 'Pose (test)') IS NOT NULL,
+  'enregistrement : site du perimetre du chef accepte');
+RESET ROLE;
+SELECT pg_temp.se_connecter(NULL);
+SELECT is((SELECT r ->> 'resultat' || '|' || (r ->> 'motif') FROM pg_temp.recevoir('traccar',
+             pg_temp.msg(repeat('T', 129), now() - interval '1 minute', 10.95, -13.95)) AS r),
+  'invalide|terminal_trop_long', 'identifiant de plus de 128 caracteres : invalide');
+SELECT is(pg_temp.recevoir('traccar', pg_temp.msg('TEST-D282-TRC-1', now() - interval '50 seconds', 10.95, -13.95, true, 12345678)) ->> 'resultat',
+  'acceptee', 'precision hors bornes : position conservee');
+SELECT is((SELECT coalesce(precision_m::text, 'nulle') || '|' || (details -> 'qualite_terminal' -> 'hors_bornes')::text
+             FROM public.positions_gps WHERE appareil_id = '00000000-0000-4000-d282-0000000000e1' ORDER BY id DESC LIMIT 1),
+  'nulle|["precision_m"]', 'precision hors bornes : valeur mise a vide et signalee');
+SELECT ok((SELECT position('WHEN others' IN p.prosrc) = 0 AND position('data_exception' IN p.prosrc) > 0
+             FROM pg_proc p WHERE p.oid = 'public.gps_recevoir_passerelle(text, jsonb)'::regprocedure),
+  'reception : seules les erreurs de donnee (22) et de contrainte (23) sont journalisees ; toute autre erreur remonte et Traccar renvoie (constat 1)');
+
 -- 11. Journal brut : lecture, immuabilite, troncature, purge ----------------------------------
 SELECT pg_temp.se_connecter('00000000-0000-4000-d282-000000000002');
 SET LOCAL ROLE authenticated;
@@ -286,6 +308,9 @@ SELECT ok(NOT EXISTS (SELECT 1 FROM public.gps_messages_bruts WHERE identifiant_
 SELECT ok(EXISTS (SELECT 1 FROM public.gps_messages_bruts_purges WHERE supprimes >= 1 AND limite < now() - interval '29 days'
                    AND auteur IS NOT NULL AND auteur <> ''),
   'purge journalisee avec son auteur (M3)');
+SET LOCAL ROLE service_role;
+SELECT ok((public.gps_purger_messages_bruts() ->> 'supprimes') IS NOT NULL, 'purge appelable par service_role (tache planifiee hors superutilisateur)');
+RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;

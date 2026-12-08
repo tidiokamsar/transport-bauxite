@@ -221,7 +221,8 @@ BEGIN
         v_vit := round(nullif(e.val ->> 'vitesse_kmh', '')::numeric, 2);
         v_cap := round(nullif(e.val ->> 'cap_deg', '')::numeric, 2);
         v_alt := round(nullif(e.val ->> 'altitude_m', '')::numeric, 2);
-      EXCEPTION WHEN others THEN
+      EXCEPTION WHEN data_exception THEN
+        -- Conversion impossible (classe 22) : message invalide, le lot continue.
         v_resultat := 'invalide'; v_motif := 'champ_invalide';
       END;
     END IF;
@@ -277,12 +278,14 @@ BEGIN
       EXCEPTION
         WHEN SQLSTATE 'P0001' OR SQLSTATE '22023' THEN
           v_resultat := 'refusee'; v_motif := split_part(SQLERRM, ' :', 1);
-        WHEN others THEN
-          -- Concurrence, ressources, arret : l'appel echoue et Traccar renvoie.
-          IF left(SQLSTATE, 2) IN ('40', '53', '57', '58') THEN RAISE; END IF;
-          -- Toute autre erreur (contrainte, debordement) : message refuse et
-          -- journalise, le lot continue (revue R5, M1).
+        WHEN data_exception OR integrity_constraint_violation THEN
+          -- Donnee du message (classe 22 : conversion, debordement) ou
+          -- contrainte (classe 23) : message refuse et journalise, le lot
+          -- continue (revue R5, M1).
           v_resultat := 'refusee'; v_motif := 'erreur_enregistrement_' || SQLSTATE;
+        -- Toute autre erreur (fonction ou droit absents, concurrence,
+        -- ressources, arret) remonte : l'appel echoue, l'Edge repond 500 et
+        -- Traccar renvoie le lot (contre-verification R5, constat 1).
       END;
       IF v_resultat IN ('acceptee', 'deja_recue') THEN
         SELECT p.id, p.vehicle_id, coalesce(v_qualite, p.qualite) INTO v_position, v_camion, v_qualite

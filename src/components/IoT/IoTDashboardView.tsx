@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { COLONNES_BOITIER, estTerminalGps, libelleQualitePosition } from './boitiers';
 import {
   Radio, Droplet, MapPin, Activity, AlertTriangle,
-  Battery, Signal, RefreshCw, Clock, TrendingUp
+  Signal, RefreshCw, Clock
 } from 'lucide-react';
 
 // Lignes lues (colonnes utilisees par l'ecran ; D-252 : plus de any).
@@ -22,6 +22,8 @@ export const IoTDashboardView = () => {
   const [gpsReadings, setGpsReadings] = useState<LectureGps[]>([]);
   const [loading, setLoading] = useState(true);
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [luLe, setLuLe] = useState<Date | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -40,16 +42,24 @@ export const IoTDashboardView = () => {
         supabase.from('iot_devices').select(`${COLONNES_BOITIER}, type_appareil, derniere_communication`).eq('status', 'active'),
         supabase.from('iot_fuel_readings').select(`*, iot_devices(${COLONNES_BOITIER})`).order('reading_timestamp', { ascending: false }).limit(50),
       ]);
+      if (devicesRes.error) throw devicesRes.error;
       const boitiers = (devicesRes.data || []) as unknown as Boitier[];
       const positions = await Promise.all(boitiers.filter(estTerminalGps).map((b) =>
         supabase.from('positions_gps').select('appareil_id, latitude, longitude, vitesse_kmh, capture_le, qualite, motifs_qualite')
           .eq('appareil_id', b.id).not('capture_le', 'is', null).order('capture_le', { ascending: false, nullsFirst: false }).limit(1)));
+      // Contre-verification R5 (constat 5) : un refus ou une panne n'est
+      // jamais affiche comme une absence de position.
+      const erreurs = [fuelRes.error, ...positions.map((r) => r.error)].filter(Boolean);
 
       setDevices(boitiers);
       setFuelReadings((fuelRes.data || []) as unknown as LectureCarburant[]);
       setGpsReadings(positions.flatMap((r) => (r.data || []) as unknown as LectureGps[]));
+      setErreur(erreurs.length > 0
+        ? `Lecture incomplete : ${erreurs.length} requete(s) en erreur (${erreurs[0]?.message ?? 'erreur inconnue'}). Les valeurs absentes ne signifient pas « sans donnees ».`
+        : null);
+      setLuLe(new Date());
     } catch (error) {
-      console.error('Error:', error);
+      setErreur(`Lecture impossible : ${error instanceof Error ? error.message : (error as { message?: string })?.message ?? 'erreur inconnue'}.`);
     } finally {
       setLoading(false);
     }
@@ -79,10 +89,16 @@ export const IoTDashboardView = () => {
 
   return (
     <div className="space-y-6">
+      {erreur && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{erreur}</div>
+      )}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-texte">Monitoring IoT</h1>
-          <p className="text-texte-2 mt-1">Capteurs GPS et carburant en temps réel</p>
+          <p className="text-texte-2 mt-1">
+            Capteurs GPS et carburant : dernières valeurs reçues, relues toutes les 30 secondes si l'actualisation est cochée
+            {luLe ? ` (lecture de ${luLe.toLocaleTimeString('fr-FR')})` : ''}.
+          </p>
         </div>
         <div className="flex gap-3">
           <label className="flex items-center gap-2 px-4 py-2 border border-bordure-forte rounded-lg cursor-pointer hover:bg-surface-2">
@@ -311,33 +327,12 @@ export const IoTDashboardView = () => {
         </div>
       </div>
 
-      <div className="bg-gradient-to-r from-slate-50 to-slate-100 rounded-xl border border-bordure p-6">
-        <div className="flex items-start gap-4">
-          <div className="p-3 bg-surface rounded-lg shadow-sm">
-            <TrendingUp className="w-6 h-6 text-info-texte" />
-          </div>
-          <div className="flex-1">
-            <h3 className="text-lg font-semibold text-texte mb-2">Système IoT opérationnel</h3>
-            <p className="text-sm text-texte-2 mb-4">
-              Les capteurs GPS et carburant envoient des données toutes les 30 secondes.
-              Les données sont stockées et disponibles pour analyse en temps réel.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <div className="flex items-center gap-2 text-sm">
-                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                <span className="text-texte-2">Connexion active</span>
-              </div>
-              <div className="flex items-center gap-2 text-sm">
-                <Battery className="w-4 h-4 text-texte-2" />
-                <span className="text-texte-2">Batteries OK</span>
-              </div>
-              <div className="flex items-center gap-2 text-sm">
-                <Signal className="w-4 h-4 text-texte-2" />
-                <span className="text-texte-2">Signal GSM stable</span>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div className="rounded-xl border border-bordure bg-surface-2 p-6 text-sm text-texte-2">
+        <h3 className="text-base font-semibold text-texte mb-2">Lecture des valeurs</h3>
+        <p>
+          Chaque position porte son heure de capture et sa qualité ; l'état d'un boîtier est calculé sur sa dernière
+          communication. Aucun niveau de batterie ni de signal GSM n'est reçu : ils ne sont pas affichés.
+        </p>
       </div>
     </div>
   );

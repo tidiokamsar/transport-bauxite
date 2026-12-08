@@ -5,6 +5,7 @@ import {
   lireMessagesTraccar,
   messageBrutReduit,
   refusAccesPasserelle,
+  CLE_PASSERELLE_MIN,
 } from '../../supabase/functions/iot-ingestion/traccar.ts';
 
 // Message synthetique au format PositionData de Traccar (aucune position reelle).
@@ -86,12 +87,21 @@ describe('messageBrutReduit', () => {
 });
 
 describe('refusAccesPasserelle', () => {
+  // Cles synthetiques de test (32 caracteres et plus), jamais une cle reelle.
+  const CLE = 'cle-synthetique-de-test-0123456789';
   it('503 sans cle reglee, 401 sans en-tete ou cle fausse, rien sinon', () => {
     expect(refusAccesPasserelle(undefined, 'abc')?.status).toBe(503);
     expect(refusAccesPasserelle('  ', 'abc')?.status).toBe(503);
-    expect(refusAccesPasserelle('abc', null)?.status).toBe(401);
-    expect(refusAccesPasserelle('abc', 'abd')?.status).toBe(401);
-    expect(refusAccesPasserelle('abc', ' abc ')).toBeNull();
+    expect(refusAccesPasserelle(CLE, null)?.status).toBe(401);
+    expect(refusAccesPasserelle(CLE, CLE.slice(0, -1) + 'x')?.status).toBe(401);
+    expect(refusAccesPasserelle(CLE, ` ${CLE} `)).toBeNull();
+  });
+  it('503 pour une cle du serveur trop courte ou partagee par les deux passerelles', () => {
+    expect(CLE.length).toBeGreaterThanOrEqual(CLE_PASSERELLE_MIN);
+    expect(refusAccesPasserelle('abc', 'abc')?.status).toBe(503);
+    expect(refusAccesPasserelle(CLE, CLE, ` ${CLE}`)?.status).toBe(503);
+    expect(refusAccesPasserelle(CLE, CLE, CLE + '-autre')).toBeNull();
+    expect(refusAccesPasserelle(CLE, CLE, '')).toBeNull();
   });
 });
 

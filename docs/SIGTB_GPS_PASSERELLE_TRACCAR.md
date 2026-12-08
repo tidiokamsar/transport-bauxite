@@ -59,6 +59,7 @@ Vérifié dans le code source (`PositionForwardingHandler`) :
 1. **Déploiement.** La mise à niveau du serveur copie les fonctions Edge, dossier commun `_shared` compris (`deploy/vps/copier-fonctions.sh`, appelé par `deploy/vps/r0/deployer.sh`), puis contrôle que `iot-ingestion` répond 401 sans clé. Elle installe aussi la tâche de purge `/etc/cron.d/sigtb-gps-bruts` (journal `/var/log/sigtb-gps-bruts.log`).
 2. **Clé de passerelle.**
    - Générer une clé longue et aléatoire, par exemple `openssl rand -hex 32`.
+   - La clé compte au moins 32 caractères et diffère de celle du fichier de test ; sinon la route reste fermée (503).
    - L'inscrire dans le fichier `.env` de la pile SIGTB : `SIGTB_PASSERELLE_TRACCAR_CLE=<clé>`.
    - Vérifier que le service `functions` de `docker-compose.yml` reçoit la variable (ligne `SIGTB_PASSERELLE_TRACCAR_CLE: "${SIGTB_PASSERELLE_TRACCAR_CLE:-}"`, présente dans `deploy/vps/docker-compose.yml` ; copier l'ancien fichier avant de le remplacer), puis `docker compose up -d functions`.
    - Ne jamais la mettre dans le dépôt, ni dans une URL.

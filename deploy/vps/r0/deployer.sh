@@ -120,7 +120,7 @@ echo "pgTAP : $NB_OK fichiers verts sur $NB_TESTS"
 echo "== 5 bis. fonctions Edge (copie precedente conservee, controle 401)"
 # Revue R5 (B1, 2026-12-08) : les fonctions n'etaient copiees que par
 # installer.sh ; une mise a niveau laissait l'ancienne copie (sans `_shared`).
-distant "bash /opt/sigtb/depot/courant/deploy/vps/copier-fonctions.sh /opt/sigtb/depot/courant /opt/sigtb/pile $URL"   || { echo "ARRET : fonctions Edge en echec (copie precedente remise par le script) ; interface inchangee. Base migree, sauvegarde : $SAUVEGARDE"; exit 5; }
+distant "bash /opt/sigtb/depot/courant/deploy/vps/copier-fonctions.sh /opt/sigtb/depot/courant /opt/sigtb/pile $URL"   || { echo "ARRET : fonctions Edge en echec (sortie 5 du script : copie precedente remise ; sortie 6 : retour arriere a faire a la main, voir son message) ; interface inchangee. Base migree, sauvegarde : $SAUVEGARDE"; exit 5; }
 
 echo "== 5 ter. tache planifiee de purge du journal brut GPS (R5, D-282)"
 # Copie precedente conservee si elle existe ; la purge ne touche que les

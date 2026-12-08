@@ -1,0 +1,8 @@
+# SIGTB RECETTE - purge quotidienne du journal brut des passerelles GPS (R5,
+# D-282), meme regle que la production (cron/sigtb-gps-bruts) sur la base de
+# recette. Installe par deploy/vps/recette/mettre-a-niveau.sh dans
+# /etc/cron.d/sigtb-recette-gps-bruts, mode 644 (contre-verification R5,
+# constat 8).
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+50 4 * * * root docker exec sigtb-recette-db psql -U supabase_admin -d postgres -X -q -t -c "SELECT public.gps_purger_messages_bruts();" >> /var/log/sigtb-recette-gps-bruts.log 2>&1
