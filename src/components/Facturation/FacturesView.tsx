@@ -14,6 +14,14 @@ import { DetailFacture } from './DetailFacture';
 import { ActionFactureVue } from './ActionFacture';
 import { ApercuFacture } from './FactureImprimable';
 import { AideEcran } from '../ui/AideEcran';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
+import { Clock, Coins, FileText, PenLine, Undo2 } from 'lucide-react';
+
+const parDevise = (lignes: { montant_ttc: number | null; devise: string | null }[]) => {
+  const t = new Map<string, number>();
+  for (const l of lignes) if (l.montant_ttc != null) t.set(l.devise ?? '?', (t.get(l.devise ?? '?') ?? 0) + Number(l.montant_ttc));
+  return [...t].map(([d, v]) => montant(v, d)).join(' · ');
+};
 
 // Factures et avoirs clients (phase 3, D-029) au standard des pages
 // (D-090). Le charge de contrats genere (depuis la reconciliation), soumet
@@ -47,8 +55,12 @@ const ListeFactures = () => {
   const [contrats, setContrats] = useState<Map<string, { reference: string; contrepartie: string }>>(new Map());
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
+  const [resume, setResume] = useState<{ type: string; statut: string; montant_ttc: number | null; devise: string | null }[] | null>(null);
 
   const charger = useCallback(async () => {
+    // Synthese des maquettes (D-286) : comptes et montants par devise, jamais additionnes entre devises.
+    const r = await supabase.from('factures').select('type, statut, montant_ttc, devise');
+    setResume(r.error ? null : (r.data ?? []) as { type: string; statut: string; montant_ttc: number | null; devise: string | null }[]);
     // La liste est lue page par page par PageListe (T2-17) ; ici, les libelles de contrats et le compte a signer.
     const [s, c] = await Promise.all([
       supabase.from('factures').select('id', { count: 'exact', head: true }).eq('statut', 'a_signer'),
@@ -99,7 +111,20 @@ const ListeFactures = () => {
       placeholderRecherche="Rechercher une facture, un client..."
       cle={(f) => f.id}
       libelleOuverture={(f) => `Fiche ${libelleFacture(f)}`}
-      synthese={estDG && aSigner > 0 ? <p className="rounded-lg bg-attention-doux p-3 text-sm font-semibold text-action-doux-texte">{aSigner} facture(s) attendent votre signature.</p> : undefined}
+      synthese={<div className="space-y-3">
+        <section aria-label="Synthèse de la facturation" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <TuileIndicateur libelle="Montant facturé (émis)" teinte="vert" icone={<Coins className="h-5 w-5" />}
+            valeur={resume ? (parDevise(resume.filter((f) => f.type !== 'avoir' && (f.statut === 'emise' || f.statut === 'signee'))) || '0') : null} />
+          <TuileIndicateur libelle="Factures émises" teinte="orange" icone={<FileText className="h-5 w-5" />}
+            valeur={resume ? resume.filter((f) => f.type !== 'avoir' && f.statut === 'emise').length : null} />
+          <TuileIndicateur libelle="À signer (DG)" teinte="violet" icone={<PenLine className="h-5 w-5" />} valeur={resume ? resume.filter((f) => f.statut === 'a_signer').length : null} />
+          <TuileIndicateur libelle="Brouillons" teinte="ambre" icone={<Clock className="h-5 w-5" />} valeur={resume ? resume.filter((f) => f.statut === 'brouillon').length : null} />
+          <TuileIndicateur libelle="Avoirs émis" teinte="bleu" icone={<Undo2 className="h-5 w-5" />}
+            valeur={resume ? resume.filter((f) => f.type === 'avoir' && f.statut !== 'annulee' && f.statut !== 'brouillon').length : null}
+            detail={resume ? parDevise(resume.filter((f) => f.type === 'avoir' && f.statut === 'emise')) || undefined : undefined} />
+        </section>
+        {estDG && aSigner > 0 && <p className="rounded-xl bg-attention-doux p-3 text-sm font-semibold text-action-doux-texte">{aSigner} facture(s) attendent votre signature.</p>}
+      </div>}
       nomExport="factures"
       vide={{ message: 'Aucune facture', detail: detailVidePerimetre('Les factures naissent d\'une réconciliation mensuelle clôturée.', borne) }}
       onActualiser={charger}
