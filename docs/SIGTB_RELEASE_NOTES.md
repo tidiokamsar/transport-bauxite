@@ -1,5 +1,25 @@
 # SIGTB : notes de version
 
+## Mise en production du 2026-12-09, 06:38Z : `15fb74e` (refonte du front sur les maquettes, D-286)
+
+Mise en production sur ordre du proprietaire (D-285, D-286), sans purge ni migration (aucun changement de `supabase/` ni de `deploy/` depuis `91c08ce`) :
+- interface `15fb74e` en ligne, release precedente `91c08ce` conservee ; sauvegarde `sigtb-20261209T062721Z.dump` verifiee (somme et sommaire) ; 0 migration appliquee, 154 fichiers pgTAP verts sur la base du serveur ; fonctions Edge recopiees (copie precedente conservee), trois routes a 401 sans cle ; point d'entree servi identique a la compilation (`assets/index-DgaEtk6M.js`), HTTP 200.
+
+Contenu (front seul) :
+- menu lateral par sections repliables (Accueil, Pilotage, Operations, Flotte, Maintenance, Carburant et stocks, Facturation et couts, HSE et personnel, Administration) ; entree active en pastille orange ;
+- en-tete de page : pastille orange de l'icone du module, titre en gras, boutons a droite ; aide « A quoi sert cet ecran ? » repliee sous le titre ;
+- cartes d'indicateurs teintees avec icone ronde et pastille de source ; tuiles teintees communes (`ui/TuileIndicateur`) sur les syntheses des listes ;
+- onglets en pastilles ; panneaux arrondis avec icone ;
+- pages refaites sur leur maquette : Centre de pilotage, Cycles et files d'attente, Planification, Postes, Pneus, Couts, Carburant (onglets du module et parcours d'un litre sous le titre), Reconciliation mensuelle, Facturation, Mes validations, Mon travail, Kilometrage, Cout par engin, Voyages et Rotations (R7-2).
+
+Regle tenue : chaque chiffre affiche vient d'une source reelle ou s'affiche « Sans donnees » ; les widgets des maquettes sans source (previsions, diagnostics, cumul horaire, creances clients agregees, carte satellite) ne sont pas reproduits.
+
+Non verifie a ce jour (revues, tests et rejeu apres la mise en production, ordre du proprietaire) :
+- revue independante de la refonte ;
+- tests unitaires et E2E : les tests du menu (`niveaux.test.ts`, parcours E2E du menu lateral) et ceux qui lisent les textes d'aide ou des titres modifies (« Couts directs » devenu « Couts ») sont a reprendre ;
+- verification de chaque page en mode sombre et sur telephone ;
+- pages sans maquette : restylees par les composants communs seulement.
+
 ## Mise en production du 2026-12-08, 21:35Z : `23d97a4` (R5, R6, R7-1, D-269)
 
 > Erratum du 2026-12-08 (regle D-070) : les sections ci-dessous titrees « Version non deployee » pour R3 et R4, R5, R6 et R7 (premieres livraisons) sont en production depuis ce jour : R0 a R4 par Codex a 20:57Z (`3a1fc5b`, journal de l'hebergement, section « Mise en production R0 a R4 »), R5, R6, R7-1 et D-269 par Claude a 21:35Z (`23d97a4`, D-285). Les titres sont laisses tels quels.
