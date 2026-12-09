@@ -19,7 +19,7 @@ export const TuileIndicateur = ({ libelle, valeur, unite, detail, teinte, icone,
 }) => {
   const absente = valeur === null || valeur === undefined || valeur === '';
   // Un texte (« Données insuffisantes ») s'affiche en taille courante, pas en chiffre.
-  const texte = typeof valeur === 'string' && /[a-zA-ZÀ-ÿ]{4,}/.test(valeur.replace(/(GNF|USD|EUR)/g, ''));
+  const texte = typeof valeur === 'string' && /[a-zA-ZÀ-ÿ]{4,}/.test(valeur.replace(/(GNF|USD|EUR)/g, ''));
   const deduit = styleCarte(libelle);
   const t = TEINTES_CARTE[teinte ?? deduit.teinte];
   const Icone = deduit.Icone;
