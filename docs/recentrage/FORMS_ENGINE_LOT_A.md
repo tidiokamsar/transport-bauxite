@@ -35,4 +35,20 @@ Sur la même base, les tests de synchronisation serveur (75, 20 assertions), de 
 
 ## Préparation du constructeur
 
+## Qualification complémentaire des fiches
+
+Neuf suites serveur rejouées sur la base locale, sans assertion en échec.
+
+| Périmètre | Suites pgTAP | Assertions |
+| --- | --- | ---: |
+| Immobilisations FIMM | 12 | 18 |
+| Kilométrage FKM | 27 | 19 |
+| Postes et circuits de pointage | 31 | 14 |
+| Pneus et mouvements FPN/FPM | 35, 72 | 134 |
+| Pesée à deux sources | 62 | 93 |
+| Catalogue et première vague de fiches | 76, 77 | 23 |
+| Prise de poste et inspection HSEC | 325 | 47 |
+
+Qualification sur tablette en attente : aucun appareil détecté par ADB et aucun émulateur Android installé dans le SDK examiné. Pour clôturer cette vérification, soumettre sur un appareil avec un compte de recette une fiche et une photo hors ligne, redémarrer l'application, vérifier la présence du brouillon et de la preuve, puis rétablir le réseau et constater un seul objet métier ainsi que son accusé. Une erreur d'installation doit être relevée avec son message exact et la version Android de l'appareil.
+
 Trois options examinées : moteur parallèle, écriture directe par un constructeur, ou constructeur versionné adossé aux fonctions métier existantes. La troisième préserve les registres et leurs validations. Pour la première tranche, limiter la configuration aux champs, règles déclaratives et destinations autorisées. Une nouvelle intégration doit disposer d'un contrat d'entrée et d'un test de transaction. Les versions publiées restent identifiables pendant les reprises hors connexion.
