@@ -156,7 +156,6 @@ const ListePleins = () => {
 
   return (
     <div className="space-y-6">
-      <ParcoursCarburant vue={VUE_PLEINS} />
       <PageListe
         vue={VUE_PLEINS}
         titre="Distribution aux engins"
@@ -180,7 +179,8 @@ const ListePleins = () => {
             <ScanLine className="h-4 w-4" /> Saisir une fiche
           </a>
         </>}
-        synthese={(
+        synthese={(<div className="space-y-5">
+          <ParcoursCarburant vue={VUE_PLEINS} />
           <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Synthèse des pleins">
             {[
               ['Litres distribués aux engins (validés)', `${formatNombre(totaux.litres)} L`,
@@ -192,7 +192,7 @@ const ListePleins = () => {
                 detail={pleins && note ? <span className="font-medium text-attention-texte">{note}</span> : undefined} />
             ))}
           </section>
-        )}
+        </div>)}
         nomExport={`pleins-${mois}`}
         vide={{ message: 'Aucun mouvement ce mois-ci', detail: 'Imprimez une fiche de distribution, faites-la remplir, saisissez-la puis faites-la valider.' }}
         onActualiser={charger}

@@ -161,9 +161,8 @@ const ListeStockages = () => {
 
   return (
     <div className="space-y-5">
-      <ParcoursCarburant vue={VUE_STOCKS} />
-      <MentionFiche texte={TEXTE_FICHES_CUVE} />
       <PageListe
+        synthese={<div className="space-y-4"><ParcoursCarburant vue={VUE_STOCKS} /><MentionFiche texte={TEXTE_FICHES_CUVE} /></div>}
         vue={VUE_STOCKS}
         titre="Réceptions, cuves et inventaires"
         sousTitre="Stock calculé depuis les mouvements validés. Aucun solde ne se saisit ni ne se modifie."

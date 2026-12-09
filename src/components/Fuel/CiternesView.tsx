@@ -95,11 +95,11 @@ export const CiternesView = () => {
   }
 
   return <div className="space-y-5">
-    <ParcoursCarburant vue="fuel-citernes" />
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><TitreModule titre="Citernes et aires de distribution" sousTitre={<>La citerne mobile ne sert un camion que stationnée dans une aire de distribution autorisée, en service, du site. Le serveur refuse toute distribution hors aire, à un camion en mouvement, ou à un camion chargé ou bloqué HSE sans dérogation.</>} /></div>
       <button onClick={() => { void lireDroits().then(charger); }} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
+    <ParcoursCarburant vue="fuel-citernes" />
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 

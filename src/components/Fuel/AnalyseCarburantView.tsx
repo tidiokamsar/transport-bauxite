@@ -70,7 +70,6 @@ export const AnalyseCarburantView = () => {
 
   return (
     <div className="space-y-6">
-      <ParcoursCarburant vue="fuel-dashboard" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <TitreModule titre="Analyse carburant" sousTitre={<>Consommation par engin rapportée aux tonnes livrées et aux heures pointées</>} />
@@ -80,6 +79,7 @@ export const AnalyseCarburantView = () => {
           <button onClick={exporter} disabled={!lignes?.length} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter</button>
         </div>
       </div>
+      <ParcoursCarburant vue="fuel-dashboard" />
       {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Synthèse carburant">
         {[

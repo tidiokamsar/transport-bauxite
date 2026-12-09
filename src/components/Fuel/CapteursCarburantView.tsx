@@ -56,13 +56,13 @@ export const CapteursCarburantView = () => {
 
   return (
     <div className="space-y-6">
-      <ParcoursCarburant vue="fuel-sensors" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <TitreModule titre="Jauges carburant" sousTitre={<>Dernière lecture des boîtiers connectés, avec son âge</>} />
         </div>
         <button onClick={charger} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
+      <ParcoursCarburant vue="fuel-sensors" />
       <Panneau titre="Boîtiers">
         {capteurs === null ? (
           <div className="flex h-24 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-action/30 border-t-orange-600" /></div>

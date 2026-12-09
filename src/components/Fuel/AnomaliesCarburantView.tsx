@@ -46,7 +46,6 @@ export const AnomaliesCarburantView = () => {
 
   return (
     <div className="space-y-6">
-      <ParcoursCarburant vue="fuel-anomalies" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <TitreModule titre="Anomalies carburant" sousTitre={<>Pleins à examiner, selon des règles explicites appliquées aux données saisies</>} />
@@ -58,6 +57,7 @@ export const AnomaliesCarburantView = () => {
           </label>
         </div>
       </div>
+      <ParcoursCarburant vue="fuel-anomalies" />
       {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       <Panneau titre={`Pleins à examiner (${liste?.length ?? 0})`}>
         {liste === null ? (

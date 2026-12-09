@@ -82,9 +82,9 @@ const ListeLivraisons = () => {
 
   return (
     <div className="space-y-5">
-      <ParcoursCarburant vue={VUE_LIVRAISONS} />
       {aucunSite && <ReferentielVide>{SANS_SITE} Chaque livraison CBG est rattachée au site livré.</ReferentielVide>}
       <PageListe
+        synthese={<ParcoursCarburant vue={VUE_LIVRAISONS} />}
         vue={VUE_LIVRAISONS}
         titre="Livraisons carburant CBG"
         sousTitre="Prix saisi à chaque livraison ; factures rapprochées aux livraisons sélectionnées."
