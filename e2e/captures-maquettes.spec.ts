@@ -1,4 +1,6 @@
 import { test } from '@playwright/test';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { aujourdhuiA, PROFIL, simulerApi, SITE_DEPOT, SITE_MINE } from './api-simulee';
 
 // Captures de comparaison avec les maquettes du proprietaire (D-286). Jeu de
@@ -7,6 +9,14 @@ import { aujourdhuiA, PROFIL, simulerApi, SITE_DEPOT, SITE_MINE } from './api-si
 // (adresses separees par des virgules) restreint la liste.
 
 const DOSSIER = process.env.CAPTURES_MAQUETTES ?? '';
+// Variantes : ROLE_MAQUETTES (role du profil, droits de la matrice enregistree),
+// LARGEUR_MAQUETTES (largeur en px), SOMBRE_MAQUETTES=1 (theme sombre).
+const ROLE = process.env.ROLE_MAQUETTES ?? '';
+const LARGEUR = Number(process.env.LARGEUR_MAQUETTES ?? 1600);
+const SOMBRE = process.env.SOMBRE_MAQUETTES === '1';
+const CHEMIN_MATRICE = join(process.cwd(), 'docs', 'simplification', 'donnees', 'matrice-roles.json');
+const MATRICE = existsSync(CHEMIN_MATRICE) ? JSON.parse(readFileSync(CHEMIN_MATRICE, 'utf-8')) as { droits: { role: string }[] } : null;
+const SUFFIXE = [ROLE, LARGEUR !== 1600 ? String(LARGEUR) : '', SOMBRE ? 'sombre' : ''].filter(Boolean).join('-');
 
 const voyage = (id: string, reference: string, etat: string, extra: Record<string, unknown> = {}) => ({
   id, reference, planned_date: aujourdhuiA(6).slice(0, 10), vehicle_id: 'v1', driver_id: 'c1', loader_vehicle_id: 'l1',
@@ -77,15 +87,16 @@ test.describe('Captures de comparaison aux maquettes', () => {
   test.skip(!DOSSIER, 'CAPTURES_MAQUETTES=<dossier> pour produire les captures');
   for (const adresse of ECRANS) {
     test(`capture ${adresse}`, async ({ page }) => {
-      await page.setViewportSize({ width: 1600, height: 1000 });
-      await simulerApi(page, JEU);
+      await page.setViewportSize({ width: LARGEUR, height: LARGEUR < 768 ? 812 : 1000 });
+      if (SOMBRE) await page.addInitScript(() => { try { localStorage.setItem('sigtb.theme', 'sombre'); } catch { /* sans stockage */ } });
+      await simulerApi(page, ROLE ? { ...JEU, profiles: [{ ...PROFIL[0], role: ROLE }], role_permissions: (MATRICE?.droits ?? []).filter((d) => d.role === ROLE) } : JEU);
       await page.route('**/rest/v1/rpc/**', (route) => {
         const nom = new URL(route.request().url()).pathname.split('/').pop() ?? '';
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(RPC[nom] ?? []) });
       });
       await page.goto(adresse);
       await page.waitForTimeout(2500);
-      const nom = adresse.replace(/[^a-z0-9-]+/gi, '_').replace(/^_+|_+$/g, '') || 'accueil';
+      const nom = (adresse.replace(/[^a-z0-9-]+/gi, '_').replace(/^_+|_+$/g, '') || 'accueil') + (SUFFIXE ? `-${SUFFIXE}` : '');
       await page.screenshot({ path: `${DOSSIER}/${nom}.png`, fullPage: false });
     });
   }

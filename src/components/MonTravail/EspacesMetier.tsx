@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, ChevronRight, Star } from 'lucide-react';
+import { BarChart3, Briefcase, ChevronRight, CircleDot, Fuel, Package, Pickaxe, Route, ShieldCheck, Star, Truck, Wallet, Wrench, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
 import { espaceDuRole } from '../../routes/niveaux';
@@ -21,6 +21,11 @@ import { compter, lirePremier, type Compte } from './compteurs';
 // ouvre le Dispatch sur le premier voyage du jour a affecter.
 
 const CARTE = 'flex min-h-[72px] w-full items-center gap-3 rounded-2xl border border-bordure p-4 text-left shadow-carte transition hover:border-bordure-forte hover:shadow-flottant focus:outline-none focus-visible:ring-2 focus-visible:ring-action';
+
+const ICONES_ESPACE: Record<string, LucideIcon> = {
+  Production: Pickaxe, Dispatch: Route, Parc: Truck, Carburant: Fuel, Magasin: Package, Pneus: CircleDot,
+  Maintenance: Wrench, Finance: Wallet, Direction: Briefcase, HSE: ShieldCheck,
+};
 
 // Maquette « Mon travail » (D-286) : tuile teintee, icone ronde a gauche, deduites du libelle.
 const pastille = (libelle: string) => {
@@ -121,7 +126,7 @@ export const EspacesMetier = ({ validations }: { validations: number | null }) =
           {dispo.map((e) => (
             <button key={e.id} type="button" onClick={() => changer(e)} aria-pressed={e.id === espace.id}
               className={`inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl border px-5 text-sm font-semibold shadow-sm ${e.id === espace.id ? 'border-action bg-action text-action-texte' : 'border-bordure bg-surface text-texte-2 hover:bg-surface-2'}`}>
-              {(() => { const I = styleCarte(e.libelle).Icone; return <I className="h-5 w-5" aria-hidden="true" />; })()}
+              {(() => { const I = ICONES_ESPACE[e.libelle] ?? styleCarte(e.libelle).Icone; return <I className="h-5 w-5" aria-hidden="true" />; })()}
               {e.libelle}{e.id === defaut ? ' ★' : ''}
             </button>
           ))}
