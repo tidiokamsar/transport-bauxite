@@ -23,6 +23,10 @@ Référence du dépôt : `d4e20fe`. Les états ci-dessous décrivent les raccord
 - Les champs, preuves, auteurs, appareils, horodatages, versions et décisions doivent rester consultables depuis la fiche et son objet métier. L'audit de la preuve reste à faire pour chaque parcours.
 - Aucun connecteur Kobo n'a été identifié dans le périmètre applicatif examiné. La mention des fiches Kobo du kit ne prouve pas une synchronisation.
 
-## Préparation du lot B
+## Preuve du test de réception CBG
+
+Sur la base locale reconstruite par le script de rejeu, les 36 assertions du fichier pgTAP 252 ont passé. Les assertions 21 et 22 vérifient un seul mouvement physique et un seul crédit de 8 000 litres après rejeu. Le test exerce la fonction de réception terrain et le registre de la cuve. La persistance sur une tablette et la validation d'une fiche FC de distribution restent à qualifier.
+
+## Préparation du constructeur
 
 Trois options examinées : moteur parallèle, écriture directe par un constructeur, ou constructeur versionné adossé aux fonctions métier existantes. La troisième préserve les registres et leurs validations. Pour la première tranche, limiter la configuration aux champs, règles déclaratives et destinations autorisées. Une nouvelle intégration doit disposer d'un contrat d'entrée et d'un test de transaction. Les versions publiées restent identifiables pendant les reprises hors connexion.
