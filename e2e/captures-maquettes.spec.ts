@@ -21,6 +21,10 @@ const ind = (domaine: string, code: string, libelle: string, valeur: number | nu
   calcule_le: new Date().toISOString(), nature: 'periode',
 });
 const RPC: Record<string, unknown> = {
+  mes_validations: [
+    { categorie: 'Fiches', objet: 'Fiche de distribution', reference: 'FC-TEST-1', detail: 'Engin TEST-01', depuis: '2026-12-08T09:12:00Z', ecran: 'fuel', age_heures: 20, role_attendu: 'Logisticien' },
+    { categorie: 'Tickets CBG', objet: 'Écart de pesée', reference: 'TK-TEST-2', detail: 'Écart à justifier', depuis: '2026-12-06T10:00:00Z', ecran: 'tickets-cbg', age_heures: 70, role_attendu: 'Comptable' },
+  ],
   indicateurs_pilotage: [
     ind('Production', 'voyages_livres', 'Voyages livrés', 128, 'voyages'), ind('Production', 'tonnes_livrees', 'Tonnes livrées', 5120, 't', 'partielle'),
     ind('Production', 'tonnes_acceptees', 'Tonnes acceptées par CBG', 4980, 't'), ind('Production', 'objectif', 'Objectif de production', 5400, 't'),
