@@ -231,10 +231,10 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
 
   const changerOnglet = (o: OngletListeStock) => { setOnglet(o); naviguer(routeListeStock(o), { remplacer: true }); };
   const onglets = (
-    <div role="tablist" aria-label="Registre des stocks" className="flex flex-wrap gap-1 border-b border-bordure">
+    <div role="tablist" aria-label="Registre des stocks" className="flex flex-wrap gap-2">
       {ONGLETS_LISTE_STOCK.map((o) => (
         <button key={o} type="button" role="tab" aria-selected={o === onglet} onClick={() => changerOnglet(o)}
-          className={`-mb-px rounded-t-lg border-b-2 px-4 py-2 text-sm font-semibold ${o === onglet ? 'border-orange-600 text-action-doux-texte' : 'border-transparent text-texte-3 hover:text-texte'}`}>
+          className={`rounded-xl px-4 py-2 text-sm font-semibold shadow-sm transition ${o === onglet ? 'bg-action text-action-texte' : 'border border-bordure bg-surface text-texte-2 hover:bg-surface-2'}`}>
           {LIBELLES_ONGLET[o]}
         </button>
       ))}

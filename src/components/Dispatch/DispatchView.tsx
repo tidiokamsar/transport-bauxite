@@ -486,10 +486,10 @@ export const DispatchView = () => {
       {pret && <TableauDeBordDispatch date={date} site={site} shift={shift} actualisation={actualisation}
         onFiltre={(v) => { setVue(v); setOnglet('voyages'); }} />}
 
-      <div role="tablist" aria-label="Centre de contrôle" className="flex flex-wrap gap-1 border-b border-bordure">
+      <div role="tablist" aria-label="Centre de contrôle" className="flex flex-wrap gap-2">
         {ONGLETS_DISPATCH.map((o) => (
           <button key={o.cle} role="tab" aria-selected={onglet === o.cle} onClick={() => setOnglet(o.cle)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${onglet === o.cle ? 'border-action text-action-doux-texte' : 'border-transparent text-texte-3 hover:text-texte'}`}>
+            className={`rounded-xl px-4 py-2 text-sm font-semibold shadow-sm transition ${onglet === o.cle ? 'bg-action text-action-texte' : 'border border-bordure bg-surface text-texte-2 hover:bg-surface-2'}`}>
             {o.libelle}
           </button>
         ))}
