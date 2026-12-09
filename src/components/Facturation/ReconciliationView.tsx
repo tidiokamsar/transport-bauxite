@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Lock, Plus } from 'lucide-react';
+import { Lock, Package, Plus, Scale, Truck } from 'lucide-react';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatNombre } from '../Dashboard/indicateurs';
@@ -92,23 +93,25 @@ const ListeReconciliations = () => {
           <Plus className="h-4 w-4" /> Ouvrir une réconciliation
         </a>
       )}
-      synthese={<div className="space-y-3">
-        <div className="flex flex-wrap gap-4 text-sm">
-          <label>Site <select value={site} onChange={(e) => setSite(e.target.value)}>
-            <option value="">Tous les sites</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select></label>
-          <label>Période <input type="month" value={periode} onChange={(e) => setPeriode(e.target.value)} /></label>
+      synthese={<div className="space-y-4">
+        <div className="flex flex-wrap items-end gap-4 rounded-2xl border border-bordure bg-surface p-3 shadow-carte">
+          <label className="text-sm font-semibold text-texte-2">Site
+            <select value={site} onChange={(e) => setSite(e.target.value)} className="ml-2 rounded-xl border border-bordure-forte bg-surface px-3 py-2 text-sm font-normal">
+              <option value="">Tous les sites</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select></label>
+          <label className="text-sm font-semibold text-texte-2">Période
+            <input type="month" value={periode} onChange={(e) => setPeriode(e.target.value)} className="ml-2 rounded-xl border border-bordure-forte bg-surface px-3 py-2 text-sm font-normal" /></label>
         </div>
-        {selection && <div className="grid gap-3 sm:grid-cols-3">
-          {[
-            ['Ouvertes', selection.filter((r) => r.statut === 'ouverte').length],
-            ['Clôturées', selection.filter((r) => r.statut === 'cloturee').length],
-            ['Voyages facturables renseignés', selection.length && selection.every((r) => r.voyages_facturables != null)
-              ? selection.reduce((total, r) => total + Number(r.voyages_facturables), 0) : 'Indisponible'],
-          ].map(([libelle, valeur]) => <div key={libelle} className="rounded-xl border border-bordure bg-surface p-3">
-            <p className="text-texte-3">{libelle}</p><p className="text-xl font-bold">{valeur}</p>
-          </div>)}
-        </div>}
+        <section aria-label="Synthèse des réconciliations" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <TuileIndicateur libelle="Réconciliations ouvertes" valeur={selection ? selection.filter((r) => r.statut === 'ouverte').length : null} teinte="orange" icone={<Scale className="h-5 w-5" />} />
+          <TuileIndicateur libelle="Clôturées" valeur={selection ? selection.filter((r) => r.statut === 'cloturee').length : null} teinte="vert" icone={<Lock className="h-5 w-5" />} />
+          <TuileIndicateur libelle="Voyages facturables" icone={<Truck className="h-5 w-5" />} teinte="bleu"
+            valeur={selection && selection.length && selection.every((r) => r.voyages_facturables != null)
+              ? formatNombre(selection.reduce((total, r) => total + Number(r.voyages_facturables), 0)) : null} />
+          <TuileIndicateur libelle="Tonnage facturable" unite="t" icone={<Package className="h-5 w-5" />} teinte="violet"
+            valeur={selection && selection.length && selection.every((r) => r.tonnage_facturable != null)
+              ? formatNombre(selection.reduce((total, r) => total + Number(r.tonnage_facturable), 0), 2) : null} />
+        </section>
         {aucunContrat && <ReferentielVide>Aucun contrat client enregistré. Le contrat CBG est requis pour ouvrir une réconciliation.</ReferentielVide>}
       </div>}
       nomExport="reconciliations"
