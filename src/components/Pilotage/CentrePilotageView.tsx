@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Printer, RefreshCw } from 'lucide-react';
+import { AlertTriangle, BarChart3, CalendarDays, Download, LayoutDashboard, MapPin, PieChart, Printer, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { exportToCSV, imprimerTableau } from '../../lib/exports';
 import { Panneau, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
-import { BarresTableauDeBord } from '../ui/BarresTableauDeBord';
 import { SANS_SITE } from '../ui/referentiels';
 import { naviguer, useRoute } from '../ui/routeur';
 import {
@@ -16,6 +15,12 @@ import { AideEcran } from '../ui/AideEcran';
 import { TexteErreur } from '../ui/Etats';
 import { cumuler, jourFr, lireTonnage } from './tonnage';
 import { TitreModule } from '../ui/TitreModule';
+import { CarteIndicateur } from '../ui/CarteIndicateur';
+import { Courbes } from '../ui/Courbes';
+import { Donut } from '../Dashboard/Graphiques';
+import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { PRIORITES_CENTRE, type Dossier } from '../Decisions/centreControle';
+import { adresseCanonique } from '../ui/routeur';
 
 // Centre de pilotage (D-057, D-068) : indicateurs de reference calcules par
 // le serveur, chacun avec sa source, sa periode, sa fiabilite et son heure de
@@ -27,7 +32,13 @@ interface Lib { id: string; libelle: string }
 
 const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
 const valeurTexte = (i: Indicateur | null) => (!i || i.valeur === null ? 'Sans données' : `${nombre.format(i.valeur)} ${i.unite}`);
-const CHAMP = 'ml-1 rounded border border-stone-300 px-2 py-1';
+const CHAMP = 'ml-1 rounded-lg border border-bordure bg-surface px-2 py-1.5 text-sm text-texte';
+const FILTRE = 'rounded-lg border border-bordure bg-surface px-3 py-2 text-sm text-texte shadow-sm';
+const BOUTON = 'flex items-center gap-1.5 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm font-semibold text-texte shadow-sm hover:border-action/50 disabled:opacity-50';
+const COULEURS_FLOTTE: Record<string, string> = {
+  disponible: '#16a34a', en_mission: '#2563eb', en_maintenance: '#f59e0b', immobilise: '#dc2626', suspendu: '#78716c',
+};
+interface PerfSite { site: string; nom: string; voyages: number; retenues: number | null; provisoires: number | null; objectif: number | null }
 const horsAcces = (i: Indicateur) => i.valeur === null && i.detail === 'Non visible avec vos droits de lecture';
 const STATUTS_FLOTTE = {
   disponible: 'Disponibles', en_mission: 'En mission', en_maintenance: 'En maintenance',
@@ -78,8 +89,10 @@ export const CentrePilotageView = () => {
   const [espace, setEspace] = useState('');
   const [detail, setDetail] = useState<Indicateur | null>(null);
   const [flotte, setFlotte] = useState<string[] | null>(null);
-  const [production, setProduction] = useState<{ libelle: string; valeur: number }[]>([]);
-  const [objectifs, setObjectifs] = useState<{ libelle: string; valeur: number }[]>([]);
+  const [serieJours, setSerieJours] = useState<{ jour: string; retenu: number | null; objectif: number | null }[]>([]);
+  const [perfSites, setPerfSites] = useState<PerfSite[] | null>(null);
+  const [alertes, setAlertes] = useState<Dossier[] | null>(null);
+  const [heure, setHeure] = useState<Date | null>(null);
 
   const charger = useCallback(async () => {
     setErreur('');
@@ -88,34 +101,60 @@ export const CentrePilotageView = () => {
     let parc = supabase.from('v_vehicules').select('statut_operationnel', { count: 'exact' }).neq('statut_operationnel', 'reforme');
     if (site) parc = parc.eq('site_id', site);
     if (vehicule) parc = parc.eq('id', vehicule);
-    setProduction([]);
-    setObjectifs([]);
-    let plans = supabase.from('objectifs_production').select('date_plan, tonnes_cible', { count: 'exact' })
+    setSerieJours([]);
+    setPerfSites(null);
+    setAlertes(null);
+    let alertesQ = supabase.from('v_file_controle').select('*').in('etat', ['a_qualifier', 'ouvert', 'acquitte', 'affecte', 'en_intervention'])
+      .order('priorite_rang').order('ouvert_le', { ascending: false }).limit(5);
+    if (site) alertesQ = alertesQ.eq('site_id', site);
+    let plans = supabase.from('objectifs_production').select('date_plan, tonnes_cible, site_id', { count: 'exact' })
       .eq('statut', 'actif').gte('date_plan', debut).lte('date_plan', fin);
     if (site) plans = plans.eq('site_id', site);
     plans = shift ? plans.eq('shift_id', shift) : plans.is('shift_id', null);
-    const [b, a, v, prod, plan] = await Promise.all([
+    const [b, a, v, prod, plan, al] = await Promise.all([
       supabase.rpc('indicateurs_pilotage', { p_debut: debut, p_fin: fin, ...filtres }),
       comparer ? supabase.rpc('indicateurs_pilotage', { p_debut: debutA, p_fin: finA, ...filtres }) : Promise.resolve({ data: null, error: null }),
       shift || partenaire || comparer ? Promise.resolve({ data: null, error: null }) : parc,
       partenaire || vehicule || comparer ? Promise.resolve({ lignes: null, erreur: '' })
         : lireTonnage(debut, fin, site, [shift ? 'poste' : 'total']),
       partenaire || vehicule || comparer ? Promise.resolve(null) : plans,
+      alertesQ,
     ]);
+    setAlertes(al.error ? null : ((al.data ?? []) as Dossier[]));
+    setHeure(new Date());
     const e = b.error ?? a.error;
     if (e) setErreur(e.message);
     setIndicateurs(b.error ? [] : ((b.data ?? []) as Indicateur[]));
     setReference(comparer && !a.error ? ((a.data ?? []) as Indicateur[]) : null);
     setFlotte(v.error || !v.data || !('count' in v) || v.count !== v.data.length
       ? null : v.data.map((e) => e.statut_operationnel as string));
-    const periodes = cumuler((prod.lignes ?? []).filter((l) => !shift || l.cle === shift), (l) => l.jour, (l) => jourFr(l.jour));
-    setProduction(periodes.flatMap((j) => j.retenuLisible && j.retenues !== null ? [{ libelle: j.libelle, valeur: j.retenues }] : []));
-    if (plan?.data && plan.count === plan.data.length) {
-      const parJour = new Map<string, number>();
-      for (const ligne of plan.data) {
-        parJour.set(ligne.date_plan, (parJour.get(ligne.date_plan) ?? 0) + Number(ligne.tonnes_cible));
+    const planLisible = !!plan?.data && plan.count === plan.data.length;
+    const objectifJour = new Map<string, number>();
+    const objectifSite = new Map<string, number>();
+    if (planLisible) {
+      for (const ligne of plan!.data!) {
+        objectifJour.set(ligne.date_plan, (objectifJour.get(ligne.date_plan) ?? 0) + Number(ligne.tonnes_cible));
+        if (ligne.site_id) objectifSite.set(ligne.site_id, (objectifSite.get(ligne.site_id) ?? 0) + Number(ligne.tonnes_cible));
       }
-      setObjectifs([...parJour].sort(([a], [b]) => a.localeCompare(b)).map(([date, valeur]) => ({ libelle: jourFr(date), valeur })));
+    }
+    // Courbe objectif / retenu jour par jour : une valeur absente reste absente (null).
+    const lignesProd = (prod.lignes ?? []).filter((l) => !shift || l.cle === shift);
+    const retenuJour = new Map(cumuler(lignesProd, (l) => l.jour, (l) => l.jour)
+      .map((j) => [j.cle, j.retenuLisible ? j.retenues : null] as const));
+    const jours: string[] = [];
+    for (let d = new Date(`${debut}T00:00:00Z`); jourIso(new Date(d.getTime() + d.getTimezoneOffset() * 60000)) <= fin && jours.length < 370; d.setUTCDate(d.getUTCDate() + 1)) {
+      jours.push(d.toISOString().slice(0, 10));
+    }
+    setSerieJours(prod.lignes === null && !planLisible ? [] : jours.map((j) => ({
+      jour: j, retenu: retenuJour.get(j) ?? null, objectif: planLisible ? (objectifJour.get(j) ?? null) : null,
+    })));
+    // Performance par site : sommes des lignes deja agregees par le serveur.
+    if (prod.lignes) {
+      const parSite = cumuler(lignesProd, (l) => l.departure_site_id ?? '', () => '');
+      setPerfSites(parSite.map((c) => ({
+        site: c.cle, nom: '', voyages: c.voyages, retenues: c.retenuLisible ? c.retenues : null, provisoires: c.provisoires,
+        objectif: planLisible && !shift ? (objectifSite.get(c.cle) ?? null) : null,
+      })));
     }
   }, [debut, fin, debutA, finA, comparer, site, shift, vehicule, partenaire]);
   useEffect(() => { charger(); }, [charger]);
@@ -150,82 +189,178 @@ export const CentrePilotageView = () => {
   ];
   const lignesSortie = () => (lignes ? lignesExportComparaison(lignes) : lignesExport(indicateurs ?? []));
   const exporter = () => exportToCSV(lignesSortie(), lignes ? `comparaison_${debutA}_${finA}_${debut}_${fin}` : `pilotage_${debut}_${fin}`);
+  const parCode = new Map((indicateurs ?? []).map((i) => [i.code, i]));
+  const kpi = (code: string) => parCode.get(code) ?? null;
+  const periodeTexte = `${jourFr(debut).slice(0, 5)} au ${jourFr(fin)}`;
+  const qualite = indicateurs ? [
+    { nom: 'Mesuré', point: 'bg-succes-point', nombre: indicateurs.filter((i) => i.valeur !== null && i.fiabilite === 'mesure').length },
+    { nom: 'À confirmer', point: 'bg-attention-point', nombre: indicateurs.filter((i) => i.valeur !== null && i.fiabilite === 'partielle').length },
+    { nom: 'Non calculable', point: 'bg-texte-3', nombre: indicateurs.filter((i) => i.valeur === null && !horsAcces(i)).length },
+    { nom: 'Non accessible', point: 'bg-bordure-forte', nombre: indicateurs.filter(horsAcces).length },
+  ] : [];
+  const flotteTotal = flotte?.length ?? 0;
+  const disponibles = flotte ? flotte.filter((c) => c === 'disponible').length : null;
+  const carteKpi = (code: string, extra: Partial<Parameters<typeof CarteIndicateur>[0]> = {}) => {
+    const i = kpi(code);
+    return (
+      <CarteIndicateur key={code} libelle={i?.libelle ?? code} valeur={i && i.valeur !== null ? nombre.format(i.valeur) : null}
+        unite={i?.unite === 'voyages' || i?.unite === 'engins' ? undefined : i?.unite} periode={i?.nature === 'instantane' ? 'maintenant' : periodeTexte}
+        source={i?.source ?? 'indicateurs_pilotage'} heure={calcule ? new Date(calcule) : null}
+        fiabilite={i ? (i.fiabilite === 'mesure' ? 'valide' : i.fiabilite === 'partielle' ? 'provisoire' : 'absent') : undefined}
+        libelleFiabilite={i ? FIABILITE[i.fiabilite].texte : undefined} detail={i?.detail ?? undefined} testId={`carte-${code}`} {...extra} />
+    );
+  };
   const imprimer = () => { if (!imprimerTableau(lignes ? 'Comparaison de périodes' : 'Centre de pilotage', mentions, lignesSortie())) setErreur('Fenêtre d\'impression bloquée par le navigateur.'); };
 
+  const nomSite = (id: string) => (id ? sites.find((x) => x.id === id)?.libelle ?? 'Site non lisible' : 'Sans site de départ');
+
   return <div className="space-y-5">
-    <header className="flex flex-wrap items-end justify-between gap-3">
-      <div><TitreModule titre="Centre de pilotage" sousTitre={<>Indicateurs de référence : chaque valeur indique sa source, sa période, sa fiabilité et son heure de calcul.</>} />
+    <header className="flex flex-wrap items-start justify-between gap-4">
+      <div className="min-w-0 max-w-3xl flex-1"><TitreModule titre="Centre de pilotage" icone={<LayoutDashboard />} sousTitre={<>Vue consolidée des opérations, de la production et de la performance, chaque valeur avec sa source, sa période et son heure de calcul.</>} />
         <AideEcran vue="centre-pilotage" className="mt-2" /></div>
-      <div className="flex flex-wrap items-end gap-2 text-sm">
-        <label>Du<input type="date" aria-label="Début de période" value={debut} onChange={(e) => setDebut(e.target.value)} className={CHAMP} /></label>
-        <label>au<input type="date" aria-label="Fin de période" value={fin} onChange={(e) => setFin(e.target.value)} className={CHAMP} /></label>
-        <label className="flex items-center gap-1"><input type="checkbox" checked={comparer} onChange={(e) => setComparer(e.target.checked)} /> Comparer</label>
-        <button onClick={charger} className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5"><RefreshCw className="h-4 w-4" /> Actualiser</button>
-        <button disabled={!indicateurs?.length} onClick={exporter} className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 disabled:opacity-50"><Download className="h-4 w-4" /> Exporter</button>
-        <button disabled={!indicateurs?.length} onClick={imprimer} className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
-      </div>
+      {qualite.length > 0 && <div className="rounded-2xl border border-bordure bg-surface px-4 py-3 shadow-carte" data-testid="qualite-information">
+        <p className="text-xs font-semibold text-texte-2">Qualité de l'information :</p>
+        <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-texte-2">
+          {qualite.map((q) => <li key={q.nom} className="inline-flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-full ${q.point}`} aria-hidden="true" />{q.nom} <b className="text-texte">{q.nombre}</b></li>)}
+        </ul>
+      </div>}
     </header>
-    <div className="flex flex-wrap items-end gap-2 text-sm">
-      {comparer && <>
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-bordure bg-surface p-3 shadow-carte">
+      <label className="flex items-center gap-1 text-sm"><MapPin className="h-4 w-4 text-action" aria-hidden="true" />
+        <select aria-label="Site" value={site} onChange={(e) => setSite(e.target.value)} className={FILTRE}><option value="">Site : tous les sites</option>{sites.map((x) => <option key={x.id} value={x.id}>{x.libelle}</option>)}</select></label>
+      <label className="flex items-center gap-1 text-sm"><CalendarDays className="h-4 w-4 text-action" aria-hidden="true" />Du<input type="date" aria-label="Début de période" value={debut} onChange={(e) => setDebut(e.target.value)} className={CHAMP} /></label>
+      <label className="text-sm">au<input type="date" aria-label="Fin de période" value={fin} onChange={(e) => setFin(e.target.value)} className={CHAMP} /></label>
+      <select aria-label="Shift" value={shift} onChange={(e) => setShift(e.target.value)} className={FILTRE}><option value="">Shift : tous les shifts</option>{shifts.map((x) => <option key={x.id} value={x.id}>{x.libelle}</option>)}</select>
+      <select aria-label="Véhicule" value={vehicule} onChange={(e) => setVehicule(e.target.value)} className={FILTRE}><option value="">Véhicule : tous</option>{engins.map((x) => <option key={x.id} value={x.id}>{x.libelle}</option>)}</select>
+      <select aria-label="Partenaire" value={partenaire} onChange={(e) => setPartenaire(e.target.value)} className={FILTRE}><option value="">Partenaire : tous</option>{partenaires.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+      <label className="flex items-center gap-1.5 text-sm text-texte-2"><input type="checkbox" checked={comparer} onChange={(e) => setComparer(e.target.checked)} /> Comparer</label>
+      <div className="ml-auto flex flex-wrap gap-2">
+        <button type="button" onClick={charger} className={BOUTON}><RefreshCw className="h-4 w-4" /> Actualiser</button>
+        <button type="button" disabled={!indicateurs?.length} onClick={exporter} className={BOUTON}><Download className="h-4 w-4" /> Exporter</button>
+        <button type="button" disabled={!indicateurs?.length} onClick={imprimer} className={BOUTON}><Printer className="h-4 w-4" /> Imprimer</button>
+      </div>
+      {comparer && <div className="flex w-full flex-wrap items-center gap-2 border-t border-bordure pt-2 text-sm">
         <label>Période de référence (A) du<input type="date" aria-label="Début de la période A" value={debutA} onChange={(e) => setDebutA(e.target.value)} className={CHAMP} /></label>
         <label>au<input type="date" aria-label="Fin de la période A" value={finA} onChange={(e) => setFinA(e.target.value)} className={CHAMP} /></label>
-      </>}
-      <select aria-label="Site" value={site} onChange={(e) => setSite(e.target.value)} className="rounded border border-stone-300 px-2 py-1"><option value="">Tous les sites visibles</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select>
-      <select aria-label="Shift" value={shift} onChange={(e) => setShift(e.target.value)} className="rounded border border-stone-300 px-2 py-1"><option value="">Tous les shifts</option>{shifts.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select>
-      <select aria-label="Véhicule" value={vehicule} onChange={(e) => setVehicule(e.target.value)} className="rounded border border-stone-300 px-2 py-1"><option value="">Tous les véhicules</option>{engins.map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}</select>
-      <select aria-label="Partenaire" value={partenaire} onChange={(e) => setPartenaire(e.target.value)} className="rounded border border-stone-300 px-2 py-1"><option value="">Tous les partenaires</option>{partenaires.map((p) => <option key={p} value={p}>{p}</option>)}</select>
+      </div>}
     </div>
-    {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
+    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {sitesLus && sites.length === 0 && <ReferentielVide>{SANS_SITE} Les indicateurs se calculent ensuite sur les voyages, pleins et immobilisations saisis.</ReferentielVide>}
-    {erreurFiltres && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreurFiltres}</TexteErreur></p>}
-    {calcule && <p className="text-xs text-stone-500">Calculé le {new Date(calcule).toLocaleString('fr-FR')} · {mentions[0]} · filtres : {filtresTexte}.</p>}
-    {(shift || vehicule || partenaire) && <p className="text-xs text-orange-800">Un indicateur sans la dimension filtrée (shift, véhicule ou partenaire) est rendu « sans données » avec son motif, jamais avec une valeur non filtrée.</p>}
+    {erreurFiltres && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreurFiltres}</TexteErreur></p>}
+    {calcule && <p className="text-xs text-texte-3">Calculé le {new Date(calcule).toLocaleString('fr-FR')} · {mentions[0]} · filtres : {filtresTexte}.</p>}
+    {(shift || vehicule || partenaire) && <p className="text-xs text-attention-texte">Un indicateur sans la dimension filtrée (shift, véhicule ou partenaire) est rendu « sans données » avec son motif, jamais avec une valeur non filtrée.</p>}
 
-    {indicateurs && indicateurs.length > 0 && <Panneau titre="Synthèse de direction">
-      <dl className="grid gap-3 sm:grid-cols-4">
-        {[{ nom: 'Mesurés', nombre: indicateurs.filter((i) => i.valeur !== null && i.fiabilite === 'mesure').length },
-          { nom: 'À confirmer', nombre: indicateurs.filter((i) => i.valeur !== null && i.fiabilite === 'partielle').length },
-          { nom: 'Non calculables', nombre: indicateurs.filter((i) => i.valeur === null && !horsAcces(i)).length },
-          { nom: 'Non accessibles', nombre: indicateurs.filter(horsAcces).length }]
-          .map(({ nom, nombre: total }) => <div key={nom} className="rounded-lg border border-bordure p-3">
-            <dt className="text-sm text-texte-3">{nom}</dt><dd className="text-2xl font-black text-texte">{total}</dd>
-          </div>)}
-      </dl>
-      <p className="mt-2 text-sm text-texte-3">Les compteurs décrivent la qualité des indicateurs sur la période et le périmètre sélectionnés.</p>
-      {!comparer && <label className="mt-3 block text-sm">Espace détaillé
-        <select value={espace} onChange={(e) => setEspace(e.target.value)} className={CHAMP}>
-          <option value="">Tous les domaines</option>
-          {domaines.map((d) => <option key={d} value={d}>{d}</option>)}
-        </select>
-      </label>}
-    </Panneau>}
-    {!comparer && <div className="grid gap-3 xl:grid-cols-2">
-    <BarresTableauDeBord titre="Production retenue par jour" unite="t" valeurs={production} />
-    <BarresTableauDeBord titre="Objectifs de production par jour" unite="t" valeurs={objectifs} />
-    {!shift && !partenaire && <BarresTableauDeBord titre="Situation opérationnelle actuelle des engins" anneau
-      valeurs={flotte?.length ? Object.entries(STATUTS_FLOTTE).map(([statut, libelle]) => ({
-        libelle, valeur: flotte.filter((code) => code === statut).length,
-      })) : []} />}
+    {indicateurs === null ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">{Array.from({ length: 6 }, (_, k) => <div key={k} className="h-36 animate-pulse rounded-2xl bg-surface-2" />)}</div>
+      : !comparer && indicateurs.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6" data-testid="cartes-pilotage">
+      {carteKpi('voyages_livres', { teinte: 'bleu' })}
+      {carteKpi('tonnes_acceptees', { teinte: 'violet' })}
+      {carteKpi('realisation', { teinte: 'vert' })}
+      <CarteIndicateur libelle="Engins disponibles" valeur={disponibles === null ? null : `${disponibles} / ${flotteTotal}`} periode="maintenant" teinte="bleu"
+        source="v_vehicules (statut opérationnel, hors réformés)" heure={heure} fiabilite={disponibles === null ? undefined : 'valide'} libelleFiabilite="Mesuré"
+        detail={shift || partenaire ? 'Sans objet avec un filtre shift ou partenaire' : undefined} testId="carte-engins-disponibles" />
+      {carteKpi('livres_sans_ticket', { teinte: 'rouge', accent: (kpi('livres_sans_ticket')?.valeur ?? 0) > 0 ? 'danger' : 'aucun' })}
+      {carteKpi('immobilisations_ouvertes', { teinte: 'ambre' })}
     </div>}
-    {indicateurs === null ? <p>Chargement…</p> : lignes ? <Panneau titre="Comparaison de périodes">
+
+    {!comparer && <div className="grid gap-4 xl:grid-cols-5">
+      <Panneau className="xl:col-span-3" icone={<BarChart3 />} titre="Production : objectif et tonnage retenu">
+        {serieJours.length === 0 || serieJours.every((j) => j.retenu === null && j.objectif === null)
+          ? <SansDonnees message="Données insuffisantes" detail="La courbe apparaît dès qu'un objectif est planifié ou qu'un tonnage est retenu sur la période." />
+          : <Courbes titreAccessible="Objectif et tonnage retenu par jour" unite="t" abscisses={serieJours.map((j) => jourFr(j.jour).slice(0, 5))}
+            series={[{ nom: 'Objectif (t)', couleur: '#2563eb', valeurs: serieJours.map((j) => j.objectif) },
+              { nom: 'Tonnage retenu (t)', couleur: '#ec6b1b', valeurs: serieJours.map((j) => j.retenu) }]} />}
+        <p className="mt-2 text-xs text-texte-3">Source : objectifs_production actifs ; v_production_tonnage (retenu seulement, le provisoire n'est pas tracé) · {periodeTexte}</p>
+      </Panneau>
+      <Panneau className="xl:col-span-2" icone={<PieChart />} titre="Situation opérationnelle des engins">
+        {shift || partenaire ? <SansDonnees message="Sans objet" detail="La situation des engins ne se filtre ni par shift ni par partenaire." />
+          : !flotte?.length ? <SansDonnees message="Données insuffisantes" detail="Aucun engin lisible dans le périmètre." /> : (
+          <div className="flex flex-wrap items-center gap-5">
+            <Donut total={flotteTotal} libelleTotal="engins" segments={Object.keys(STATUTS_FLOTTE).map((k) => ({
+              libelle: STATUTS_FLOTTE[k as keyof typeof STATUTS_FLOTTE], valeur: flotte.filter((c) => c === k).length, couleur: COULEURS_FLOTTE[k] }))} />
+            <ul className="min-w-48 flex-1 space-y-2.5 text-sm">
+              {Object.entries(STATUTS_FLOTTE).map(([k, libelle]) => {
+                const n = flotte.filter((c) => c === k).length;
+                return <li key={k}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: COULEURS_FLOTTE[k] }} aria-hidden="true" />{libelle}</span>
+                    <b>{n} ({nombre.format(Math.round((n / flotteTotal) * 1000) / 10)} %)</b>
+                  </div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true"><div className="h-full rounded-full" style={{ width: `${(n / flotteTotal) * 100}%`, backgroundColor: COULEURS_FLOTTE[k] }} /></div>
+                </li>;
+              })}
+            </ul>
+          </div>)}
+        <p className="mt-2 text-xs text-texte-3">Source : v_vehicules · état à {heure ? heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}</p>
+      </Panneau>
+    </div>}
+
+    {!comparer && <div className="grid gap-4 xl:grid-cols-2">
+      <Panneau icone={<MapPin />} titre="Performance par site">
+        {perfSites === null ? <SansDonnees message="Données insuffisantes" detail={vehicule || partenaire ? 'Sans objet avec un filtre véhicule ou partenaire.' : 'Tonnage illisible sur la période.'} />
+          : perfSites.length === 0 ? <SansDonnees message="Aucun voyage livré sur la période" /> : (
+          <div className="overflow-x-auto"><table className={TABLEAU} aria-label="Performance par site">
+            <thead><tr><th className={ENTETE_COLONNE}>Site</th><th className={`${ENTETE_COLONNE} text-right`}>Voyages</th><th className={`${ENTETE_COLONNE} text-right`}>Tonnage retenu (t)</th><th className={`${ENTETE_COLONNE} text-right`}>Réalisation</th><th className={`${ENTETE_COLONNE} text-right`}>Écart (t)</th></tr></thead>
+            <tbody>{perfSites.map((p) => {
+              const taux = p.objectif && p.retenues !== null ? (p.retenues / p.objectif) * 100 : null;
+              const ecart = p.objectif !== null && p.retenues !== null ? p.retenues - p.objectif : null;
+              return <tr key={p.site} className={LIGNE_TABLEAU}>
+                <td className={`${CELLULE} font-semibold`}><MapPin className="mr-1 inline h-4 w-4 text-action" aria-hidden="true" />{nomSite(p.site)}</td>
+                <td className={`${CELLULE} text-right tabular-nums`}>{p.voyages}</td>
+                <td className={`${CELLULE} text-right tabular-nums`}>{p.retenues === null ? <span className="text-texte-3">Sans données</span> : nombre.format(p.retenues)}</td>
+                <td className={`${CELLULE} text-right`}>{taux === null ? <span className="text-texte-3">—</span>
+                  : <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${taux >= 95 ? 'bg-succes-doux text-succes-texte' : 'bg-attention-doux text-attention-texte'}`}>{nombre.format(Math.round(taux * 10) / 10)} %</span>}</td>
+                <td className={`${CELLULE} text-right tabular-nums font-semibold ${ecart === null ? '' : ecart >= 0 ? 'text-succes-texte' : 'text-danger-texte'}`}>{ecart === null ? '—' : `${ecart > 0 ? '+' : ''}${nombre.format(Math.round(ecart * 10) / 10)}`}</td>
+              </tr>;
+            })}</tbody>
+          </table></div>)}
+        <p className="mt-2 text-xs text-texte-3">Source : v_production_tonnage par site de départ ; objectifs_production actifs de journée · {periodeTexte}</p>
+      </Panneau>
+      <Panneau icone={<AlertTriangle />} titre="Alertes nécessitant une décision" action={<a href={adresseCanonique('#/alerts')} className="text-sm font-semibold text-lien hover:underline">Voir tout</a>}>
+        {alertes === null ? <SansDonnees message="File de contrôle illisible" detail="Droit de lecture du centre des décisions requis." />
+          : alertes.length === 0 ? <SansDonnees message="Aucune alerte ouverte" /> : (
+          <div className="overflow-x-auto"><table className={TABLEAU} aria-label="Alertes nécessitant une décision">
+            <thead><tr><th className={ENTETE_COLONNE}>Alerte</th><th className={ENTETE_COLONNE}>Gravité</th><th className={ENTETE_COLONNE}>Assigné à</th><th className={ENTETE_COLONNE}>Depuis</th></tr></thead>
+            <tbody>{alertes.map((d) => <tr key={d.id} className={LIGNE_TABLEAU}>
+              <td className={CELLULE}><a className="font-semibold text-texte hover:underline" href={adresseCanonique(`#/alerts/${d.id}`)}>{d.titre}</a>
+                {(d.trip_reference || d.immatriculation) && <span className="block text-xs text-texte-3">{[d.trip_reference, d.immatriculation].filter(Boolean).join(' · ')}</span>}</td>
+              <td className={CELLULE}><Puce teinte={PRIORITES_CENTRE[d.priorite].teinte}>{PRIORITES_CENTRE[d.priorite].libelle}</Puce></td>
+              <td className={CELLULE}>{d.affecte_nom ?? <span className="text-texte-3">Non affectée</span>}</td>
+              <td className={`${CELLULE} whitespace-nowrap text-texte-2`}>{new Date(d.ouvert_le).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
+            </tr>)}</tbody>
+          </table></div>)}
+        <p className="mt-2 text-xs text-texte-3">Source : v_file_controle (dossiers ouverts, par priorité) · lu à {heure ? heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}</p>
+      </Panneau>
+    </div>}
+
+    {indicateurs === null ? null : lignes ? <Panneau titre="Comparaison de périodes">
       <div className="overflow-x-auto"><table className="w-full text-sm" aria-label="Comparaison de périodes">
-        <thead><tr className="border-b border-stone-200 text-left text-stone-500"><th className="py-2">Indicateur</th><th>A ({debutA} au {finA})</th><th>B ({debut} au {fin})</th><th>Écart B - A</th><th>Lecture</th></tr></thead>
-        <tbody>{lignes.map((l) => <tr key={l.code} className="border-b border-stone-100 align-top" data-testid={`cmp-${l.code}`}>
-          <td className="py-2"><b>{l.libelle}</b><span className="block text-xs text-stone-500">{l.domaine} · <OrigineChiffre source={l.source} /></span></td>
+        <thead><tr className="border-b border-bordure text-left text-texte-3"><th className="py-2">Indicateur</th><th>A ({debutA} au {finA})</th><th>B ({debut} au {fin})</th><th>Écart B - A</th><th>Lecture</th></tr></thead>
+        <tbody>{lignes.map((l) => <tr key={l.code} className="border-b border-bordure align-top" data-testid={`cmp-${l.code}`}>
+          <td className="py-2"><b>{l.libelle}</b><span className="block text-xs text-texte-3">{l.domaine} · <OrigineChiffre source={l.source} /></span></td>
           <td>{valeurTexte(l.a)}{l.a && <span className="block"><Puce teinte={FIABILITE[l.a.fiabilite].teinte}>{FIABILITE[l.a.fiabilite].texte}</Puce></span>}</td>
           <td>{valeurTexte(l.b)}{l.b && <span className="block"><Puce teinte={FIABILITE[l.b.fiabilite].teinte}>{FIABILITE[l.b.fiabilite].texte}</Puce></span>}</td>
           <td>{l.ecart === null ? '—' : `${l.ecart > 0 ? '+' : ''}${nombre.format(l.ecart)} ${l.unite}${l.ecartPct === null ? '' : ` (${l.ecartPct > 0 ? '+' : ''}${nombre.format(l.ecartPct)} %)`}`}</td>
-          <td><Puce teinte={PRUDENCE[l.prudence].teinte}>{PRUDENCE[l.prudence].texte}</Puce>{l.motifs.map((m) => <span key={m} className="block text-xs text-stone-500">{m}</span>)}</td>
+          <td><Puce teinte={PRUDENCE[l.prudence].teinte}>{PRUDENCE[l.prudence].texte}</Puce>{l.motifs.map((m) => <span key={m} className="block text-xs text-texte-3">{m}</span>)}</td>
         </tr>)}</tbody>
       </table></div>
-    </Panneau> : indicateurs.length === 0 ? <Panneau><SansDonnees message="Aucun indicateur" detail={erreur ? 'Le calcul a échoué : voir le message ci-dessus.' : "Le serveur n'a renvoyé aucun indicateur pour cette période."} /></Panneau> : domaines.filter((d) => !espace || !domaines.includes(espace) || d === espace).map((d) => <Panneau key={d} titre={d}>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{indicateurs.filter((i) => i.domaine === d && i.valeur !== null).map((i) => <div key={i.code} className="rounded-lg border border-stone-200 p-3" data-testid={`kpi-${i.code}`}>
-        <div className="flex items-start justify-between gap-2"><span className="text-sm font-semibold text-stone-700">{i.libelle}</span><Puce teinte={FIABILITE[i.fiabilite].teinte}>{FIABILITE[i.fiabilite].texte}</Puce></div>
-        <p className="mt-1 text-2xl font-black text-stone-900">{valeurTexte(i)}</p>
-        {i.detail && <p className="text-xs text-orange-800">{i.detail}</p>}
-        {TONNAGE_NON_DEFINITIF[i.code] && <p className="mt-1 text-xs text-amber-800"><Puce teinte="orange">Non définitif</Puce> {TONNAGE_NON_DEFINITIF[i.code]}</p>}
-        <p className="mt-1 text-xs text-stone-500"><OrigineChiffre source={i.source} />{i.nature === 'instantane' ? ' · valeur à l\'heure du calcul' : ''}</p>
-        <button onClick={() => setDetail(i)} className="mt-2 rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-700">Détail et traçabilité</button>
+    </Panneau> : indicateurs.length === 0 ? <Panneau><SansDonnees message="Aucun indicateur" detail={erreur ? 'Le calcul a échoué : voir le message ci-dessus.' : "Le serveur n'a renvoyé aucun indicateur pour cette période."} /></Panneau> : <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold text-texte">Tous les indicateurs de référence</h2>
+        <label className="text-sm text-texte-2">Domaine
+          <select value={espace} onChange={(e) => setEspace(e.target.value)} className={CHAMP}>
+            <option value="">Tous les domaines</option>
+            {domaines.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </label>
+      </div>
+      {domaines.filter((d) => !espace || !domaines.includes(espace) || d === espace).map((d) => <Panneau key={d} titre={d}>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{indicateurs.filter((i) => i.domaine === d && i.valeur !== null).map((i) => <div key={i.code} className="rounded-xl border border-bordure bg-surface-2/40 p-3" data-testid={`kpi-${i.code}`}>
+        <div className="flex items-start justify-between gap-2"><span className="text-sm font-semibold text-texte-2">{i.libelle}</span><Puce teinte={FIABILITE[i.fiabilite].teinte}>{FIABILITE[i.fiabilite].texte}</Puce></div>
+        <p className="mt-1 text-2xl font-extrabold text-texte">{valeurTexte(i)}</p>
+        {i.detail && <p className="text-xs text-attention-texte">{i.detail}</p>}
+        {TONNAGE_NON_DEFINITIF[i.code] && <p className="mt-1 text-xs text-attention-texte"><Puce teinte="orange">Non définitif</Puce> {TONNAGE_NON_DEFINITIF[i.code]}</p>}
+        <p className="mt-1 text-xs text-texte-3"><OrigineChiffre source={i.source} />{i.nature === 'instantane' ? ' · valeur à l\'heure du calcul' : ''}</p>
+        <button onClick={() => setDetail(i)} className="mt-2 rounded-lg border border-bordure bg-surface px-2 py-1 text-xs font-semibold text-texte-2">Détail et traçabilité</button>
       </div>)}</div>
       {indicateurs.some((i) => i.domaine === d && i.valeur === null) && <details className="mt-3 rounded-lg border border-bordure px-3 py-2">
         <summary className="cursor-pointer text-sm font-semibold">Indicateurs indisponibles dans ce domaine</summary>
@@ -236,9 +371,9 @@ export const CentrePilotageView = () => {
           </li>)}
         </ul>
       </details>}
-    </Panneau>)}
+    </Panneau>)}</>}
+    <ChaineIntegree debut={debut} fin={fin} site={site} />
     <Panneau titre="Tonnage provisoire et retenu"><TonnageProvisoireRetenu debut={debut} fin={fin} site={site} /></Panneau>
     {detail && <TraceabiliteIndicateur code={detail.code} libelle={detail.libelle} debut={debut} fin={fin} site={site} onFermer={() => setDetail(null)} />}
-    <ChaineIntegree debut={debut} fin={fin} site={site} />
   </div>;
 };

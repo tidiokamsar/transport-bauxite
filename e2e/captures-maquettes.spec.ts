@@ -15,6 +15,26 @@ const voyage = (id: string, reference: string, etat: string, extra: Record<strin
   actual_departure_time: null, actual_arrival_time: null, notes: null, ...extra,
 });
 
+const jourMoins = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+const ind = (domaine: string, code: string, libelle: string, valeur: number | null, unite: string, fiabilite = 'mesure') => ({
+  domaine, code, libelle, valeur, unite, source: 'test', fiabilite, detail: null, periode_debut: jourMoins(7), periode_fin: jourMoins(0),
+  calcule_le: new Date().toISOString(), nature: 'periode',
+});
+const RPC: Record<string, unknown> = {
+  indicateurs_pilotage: [
+    ind('Production', 'voyages_livres', 'Voyages livrés', 128, 'voyages'), ind('Production', 'tonnes_livrees', 'Tonnes livrées', 5120, 't', 'partielle'),
+    ind('Production', 'tonnes_acceptees', 'Tonnes acceptées par CBG', 4980, 't'), ind('Production', 'objectif', 'Objectif de production', 5400, 't'),
+    ind('Production', 'realisation', "Réalisation de l'objectif", 94.8, '%'), ind('Tickets CBG', 'livres_sans_ticket', 'Voyages livrés sans ticket CBG', 3, 'voyages'),
+    ind('Flotte', 'engins_actifs', 'Engins en service', 20, 'engins'), ind('Flotte', 'immobilisations_ouvertes', 'Immobilisations en cours', 2, 'engins'),
+  ],
+};
+const PROD = Array.from({ length: 8 }, (_, k) => ({
+  jour: jourMoins(7 - k), departure_site_id: k % 2 ? SITE_MINE : SITE_DEPOT, dimension: 'total', cle: 'total', libelle: 'Total', retenu_lisible: true,
+  voyages: 16, tonnes_provisoires: 40, voyages_provisoires: 1, tonnes_retenues: 600 + k * 15, voyages_retenus: 15, voyages_exclus: 0, voyages_sans_poids: 0, maj_le: null,
+}));
+const OBJ = Array.from({ length: 8 }, (_, k) => ({ date_plan: jourMoins(7 - k), tonnes_cible: 660, site_id: k % 2 ? SITE_MINE : SITE_DEPOT }));
+const PARC = Array.from({ length: 20 }, (_, k) => ({ statut_operationnel: k < 14 ? 'disponible' : k < 17 ? 'en_mission' : k < 19 ? 'immobilise' : 'en_maintenance' }));
+
 const JEU = {
   profiles: PROFIL,
   sites: [{ id: SITE_MINE, name: 'Mine (test)', type: 'mine' }, { id: SITE_DEPOT, name: 'Dépôt (test)', type: 'depot' }],
@@ -25,6 +45,9 @@ const JEU = {
   ],
   drivers: [{ id: 'c1', name: 'Agent Test 1', status: 'active' }, { id: 'c2', name: 'Agent Test 2', status: 'active' }],
   work_shifts: [{ id: 's1', name: 'jour', display_name: 'Jour', start_time: '00:00:00', end_time: '23:59:00', shift_order: 1 }],
+  v_production_tonnage: PROD,
+  objectifs_production: OBJ,
+  v_vehicules: PARC,
   trips: [
     voyage('t1', 'VYG-TEST-001', 'ACCEPTED', { accepted_tonnage: 40.5 }),
     voyage('t2', 'VYG-TEST-002', 'DELIVERED'),
@@ -46,6 +69,10 @@ test.describe('Captures de comparaison aux maquettes', () => {
     test(`capture ${adresse}`, async ({ page }) => {
       await page.setViewportSize({ width: 1600, height: 1000 });
       await simulerApi(page, JEU);
+      await page.route('**/rest/v1/rpc/**', (route) => {
+        const nom = new URL(route.request().url()).pathname.split('/').pop() ?? '';
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(RPC[nom] ?? []) });
+      });
       await page.goto(adresse);
       await page.waitForTimeout(2500);
       const nom = adresse.replace(/[^a-z0-9-]+/gi, '_').replace(/^_+|_+$/g, '') || 'accueil';

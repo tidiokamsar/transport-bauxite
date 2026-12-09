@@ -3,9 +3,8 @@ import {
   AlertTriangle, BarChart3, Banknote, CalendarCheck, Clock, Fuel, Gauge, Package, Route, Scale, ShieldCheck, Target, Truck, Users, Wrench,
   type LucideIcon,
 } from 'lucide-react';
-import { BadgeVerite } from './Verite';
 import { OrigineChiffre } from './InfoBulle';
-import type { NiveauVerite } from './niveauxVerite';
+import { NIVEAUX_VERITE, type NiveauVerite } from './niveauxVerite';
 
 // Carte d'indicateur commune (CDC 8) : chaque chiffre affiche sa periode, sa
 // source, sa fiabilite et son heure. Valeur absente (null) = « Sans données »,
@@ -87,6 +86,11 @@ const BORDURE_ACCENT = {
   succes: 'border-succes-point/70',
 } as const;
 
+const POINTS: Record<NiveauVerite, string> = {
+  officiel: 'bg-succes-point', valide: 'bg-succes-point', calcule: 'bg-succes-point', saisi: 'bg-attention-point', provisoire: 'bg-attention-point',
+  estime: 'bg-attention-point', en_file: 'bg-attention-point', ancien: 'bg-danger-point', simule: 'bg-info-point', absent: 'bg-texte-3',
+};
+
 const heureCourte = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 export const CarteIndicateur = ({
@@ -112,15 +116,15 @@ export const CarteIndicateur = ({
           {detail && <div className="mt-0.5 text-xs text-texte-3">{detail}</div>}
         </div>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-texte-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2 py-0.5 font-medium text-texte-2 ring-1 ring-bordure">
-          <span className={`h-2 w-2 shrink-0 rounded-full ${absente ? 'bg-texte-3' : 'bg-succes-point'}`} aria-hidden="true" />
-          <OrigineChiffre source={source} />
+      <div className="mt-3 space-y-1 text-xs text-texte-3">
+        <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface px-2 py-0.5 font-medium text-texte-2 ring-1 ring-bordure"
+          title={fiabilite ? NIVEAUX_VERITE[absente ? 'absent' : fiabilite].signification : undefined}>
+          <span className={`h-2 w-2 shrink-0 rounded-full ${POINTS[absente ? 'absent' : fiabilite ?? 'calcule']}`} aria-hidden="true" />
+          {fiabilite && <span>{absente ? 'Sans données' : libelleFiabilite ?? NIVEAUX_VERITE[fiabilite].libelle}</span>}
+          {fiabilite && <span aria-hidden="true">·</span>}
+          <OrigineChiffre source={source} question="Source" />
         </span>
-        {fiabilite && <BadgeVerite niveau={absente ? 'absent' : fiabilite} libelle={absente ? undefined : libelleFiabilite} />}
-        <span>{periode}</span>
-        <span aria-hidden="true">·</span>
-        <span>{heure ? `lu à ${heureCourte(heure)}` : 'non lu'}</span>
+        <p className="truncate" title={`${periode} · ${heure ? `lu à ${heureCourte(heure)}` : 'non lu'}`}>{periode} · {heure ? `lu à ${heureCourte(heure)}` : 'non lu'}</p>
       </div>
     </>
   );
