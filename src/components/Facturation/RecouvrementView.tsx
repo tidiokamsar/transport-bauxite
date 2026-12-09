@@ -79,9 +79,9 @@ const ListeCreances = () => {
 
   const synthese = (
     <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Synthèse des créances">
-      <TuileIndicateur libelle="Factures non soldées" valeur={creances ? totaux.nombre : null} teinte="violet" />
-      <TuileIndicateur libelle="Reste dû" valeur={creances ? ([...totaux.parDevise].map(([d, t]) => montant(t.reste, d)).join(' · ') || '0') : null} teinte="orange" />
-      <TuileIndicateur libelle={`En retard (${totaux.enRetard})`} valeur={creances ? ([...totaux.parDevise].filter(([, t]) => t.retard > 0).map(([d, t]) => montant(t.retard, d)).join(' · ') || '0') : null} teinte="rouge" />
+      <TuileIndicateur libelle="Factures non soldées" valeur={creances ? totaux.nombre : undefined} teinte="violet" />
+      <TuileIndicateur libelle="Reste dû" valeur={creances ? ([...totaux.parDevise].map(([d, t]) => montant(t.reste, d)).join(' · ') || '0') : undefined} teinte="orange" />
+      <TuileIndicateur libelle={`En retard (${totaux.enRetard})`} valeur={creances ? ([...totaux.parDevise].filter(([, t]) => t.retard > 0).map(([d, t]) => montant(t.retard, d)).join(' · ') || '0') : undefined} teinte="rouge" />
     </section>
   );
 

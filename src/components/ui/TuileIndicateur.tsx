@@ -4,8 +4,8 @@ import { TEINTES_CARTE, styleCarte, type TeinteCarte } from './CarteIndicateur';
 // Tuile de synthese des maquettes (D-286) pour les compteurs d'une liste
 // (postes actifs, engins immobilises...) : meme dessin que CarteIndicateur
 // (teinte, icone ronde, libelle en gras, grande valeur), sans la ligne de
-// provenance, que l'ecran porte deja sous sa synthese. Valeur absente =
-// « Sans données », jamais 0.
+// provenance, que l'ecran porte deja sous sa synthese. Valeur null =
+// « Sans données », jamais 0 ; undefined = lecture en cours.
 
 export const TuileIndicateur = ({ libelle, valeur, unite, detail, teinte, icone, vers, testId }: {
   libelle: string;
@@ -17,7 +17,8 @@ export const TuileIndicateur = ({ libelle, valeur, unite, detail, teinte, icone,
   vers?: string;
   testId?: string;
 }) => {
-  const absente = valeur === null || valeur === undefined || valeur === '';
+  const enCours = valeur === undefined;
+  const absente = valeur === null || valeur === '';
   // Un texte (« Données insuffisantes ») s'affiche en taille courante, pas en chiffre.
   const texte = typeof valeur === 'string' && /[a-zA-ZÀ-ÿ]{4,}/.test(valeur.replace(/(GNF|USD|EUR)/g, ''));
   const deduit = styleCarte(libelle);
@@ -31,7 +32,9 @@ export const TuileIndicateur = ({ libelle, valeur, unite, detail, teinte, icone,
       <div className="min-w-0">
         <p className="text-sm font-semibold leading-snug text-texte">{libelle}</p>
         <p className="flex items-baseline gap-1.5">
-          {absente
+          {enCours
+            ? <span className="h-7 w-16 animate-pulse rounded-lg bg-surface-2" role="status" aria-label="Lecture en cours" />
+            : absente
             ? <span className="text-base font-semibold text-texte-3">Sans données</span>
             : texte ? <span className="text-sm font-bold text-texte-2">{valeur}</span>
             : <><span className="text-2xl font-extrabold tabular-nums tracking-tight text-texte">{valeur}</span>{unite && <span className="text-sm font-semibold text-texte-2">{unite}</span>}</>}

@@ -46,7 +46,7 @@ export const ParcoursCarburant = ({ vue }: { vue: string }) => (
           const ici = e.vue === vue && ETAPES_CARBURANT.findIndex((x) => x.vue === vue) === i;
           return (
             <li key={e.numero} className="flex min-w-[10rem] flex-1 items-center gap-1">
-              <button type="button" onClick={() => allerA(e.vue)} aria-current={e.vue === vue ? 'step' : undefined}
+              <button type="button" onClick={() => allerA(e.vue)} aria-current={ici ? 'step' : undefined}
                 className={`flex h-full w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-left text-sm transition ${ici ? 'border-action/60 bg-surface shadow-sm' : 'border-transparent hover:border-action/40 hover:bg-surface/70'}`}>
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-action shadow-sm ring-1 ring-action/15" aria-hidden="true"><e.Icone className="h-4 w-4" /></span>
                 <span><span className="block font-semibold text-texte">{e.titre}</span><span className="block text-xs text-texte-3">{e.detail}</span></span>

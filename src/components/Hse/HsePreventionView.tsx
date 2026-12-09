@@ -326,7 +326,7 @@ export const HsePreventionView = () => {
       <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     <nav className="flex flex-wrap gap-2" aria-label="Rubriques HSE">{ONGLETS.map((o) => <button key={o.id} onClick={() => { setOnglet(o.id); vider(); }}
-      aria-pressed={onglet === o.id} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${onglet === o.id ? 'bg-texte text-surface' : 'border border-bordure bg-surface'}`}>{o.libelle}</button>)}</nav>
+      aria-pressed={onglet === o.id} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${onglet === o.id ? 'bg-action text-action-texte' : 'border border-bordure bg-surface'}`}>{o.libelle}</button>)}</nav>
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     <AvisLimite nombre={dotations?.length} limite={300} quoi="dotations d'EPI" />
     <AvisLimite nombre={plans?.length} limite={200} quoi="plans de prévention" />

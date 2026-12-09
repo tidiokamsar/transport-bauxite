@@ -24,8 +24,8 @@ export const Anneau = ({ pourcentage, legende }: { pourcentage: number | null; l
         </defs>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-        <span className="text-base font-black text-stone-900">{pourcentage === null ? '—' : `${Math.round(p)} %`}</span>
-        <span className="mt-1 text-[10px] text-stone-500">{legende}</span>
+        <span className="text-base font-black text-texte">{pourcentage === null ? '—' : `${Math.round(p)} %`}</span>
+        <span className="mt-1 text-[10px] text-texte-3">{legende}</span>
       </div>
     </div>
   );
@@ -103,7 +103,7 @@ export const Donut = ({ segments, total, libelleTotal }: { segments: Segment[]; 
   return (
     <div className="relative h-44 w-44 flex-shrink-0">
       <svg viewBox="0 0 160 160" className="h-44 w-44 -rotate-90" aria-hidden="true">
-        <circle cx="80" cy="80" r={r} fill="none" stroke="#f1ece7" strokeWidth="26" />
+        <circle cx="80" cy="80" r={r} fill="none" strokeWidth="26" className="stroke-surface-2" />
         {total > 0 &&
           segments.map((s) => {
             const longueur = (s.valeur / total) * c;
@@ -118,8 +118,8 @@ export const Donut = ({ segments, total, libelleTotal }: { segments: Segment[]; 
           })}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-3xl font-black text-stone-900">{formatNombre(total, Number.isInteger(total) ? 0 : 1)}</span>
-        <span className="text-sm text-stone-500">{libelleTotal}</span>
+        <span className="text-3xl font-black text-texte">{formatNombre(total, Number.isInteger(total) ? 0 : 1)}</span>
+        <span className="text-sm text-texte-3">{libelleTotal}</span>
       </div>
     </div>
   );

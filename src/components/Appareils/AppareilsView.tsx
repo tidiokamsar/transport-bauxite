@@ -78,7 +78,7 @@ const ListeAppareils = () => {
         ['En attente', String(liste.filter((a) => a.statut === 'en_attente').length)],
         ['Suspendus ou révoqués', String(liste.filter((a) => a.statut === 'suspendu' || a.statut === 'revoque').length)],
       ] as [string, string][]).map(([l, v]) => (
-        <TuileIndicateur key={l} libelle={l} valeur={appareils ? v : null} />
+        <TuileIndicateur key={l} libelle={l} valeur={appareils ? v : undefined} />
       ))}
     </section>
   );

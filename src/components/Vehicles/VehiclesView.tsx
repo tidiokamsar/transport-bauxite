@@ -117,7 +117,7 @@ const ListeVehicules = () => {
         ['Propriété non renseignée', (vehicules ?? []).filter((v) => v.propriete === null && v.statut_operationnel !== 'reforme').length],
         ['Sans tare validée', tares === null ? null : (vehicules ?? []).filter((v) => v.statut_operationnel !== 'reforme' && !tares.has(v.id)).length],
       ] as [string, number | null][]).map(([l, n]) => (
-        <TuileIndicateur key={l} libelle={l} valeur={vehicules ? n : null} />
+        <TuileIndicateur key={l} libelle={l} valeur={vehicules ? n : undefined} />
       ))}
     </section>
   );

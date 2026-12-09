@@ -103,8 +103,8 @@ const ListeReconciliations = () => {
             <input type="month" value={periode} onChange={(e) => setPeriode(e.target.value)} className="ml-2 rounded-xl border border-bordure-forte bg-surface px-3 py-2 text-sm font-normal" /></label>
         </div>
         <section aria-label="Synthèse des réconciliations" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <TuileIndicateur libelle="Réconciliations ouvertes" valeur={selection ? selection.filter((r) => r.statut === 'ouverte').length : null} teinte="orange" icone={<Scale className="h-5 w-5" />} />
-          <TuileIndicateur libelle="Clôturées" valeur={selection ? selection.filter((r) => r.statut === 'cloturee').length : null} teinte="vert" icone={<Lock className="h-5 w-5" />} />
+          <TuileIndicateur libelle="Réconciliations ouvertes" valeur={selection ? selection.filter((r) => r.statut === 'ouverte').length : undefined} teinte="orange" icone={<Scale className="h-5 w-5" />} />
+          <TuileIndicateur libelle="Clôturées" valeur={selection ? selection.filter((r) => r.statut === 'cloturee').length : undefined} teinte="vert" icone={<Lock className="h-5 w-5" />} />
           <TuileIndicateur libelle="Voyages facturables" icone={<Truck className="h-5 w-5" />} teinte="bleu"
             valeur={selection && selection.length && selection.every((r) => r.voyages_facturables != null)
               ? formatNombre(selection.reduce((total, r) => total + Number(r.voyages_facturables), 0)) : null} />

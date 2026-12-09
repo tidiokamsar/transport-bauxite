@@ -120,7 +120,7 @@ export const TicketsCbgView = () => {
     </aside>
     <nav role="tablist" aria-label="Espaces de la pesée" className="flex flex-wrap gap-2">
       {ONGLETS.map(([id, texte]) => <a key={id} role="tab" aria-selected={onglet === id} href={adresseCanonique(`#/tickets-cbg/${id}`)}
-        className={`rounded-lg px-3 py-2 text-sm font-semibold ${onglet === id ? 'bg-texte text-surface' : 'border border-bordure bg-surface text-texte-2'}`}>{texte}</a>)}
+        className={`rounded-xl px-4 py-2 text-sm font-semibold shadow-sm ${onglet === id ? 'bg-action text-action-texte' : 'border border-bordure bg-surface text-texte-2 hover:bg-surface-2'}`}>{texte}</a>)}
     </nav>
     <p className="flex flex-wrap items-center gap-2 text-xs text-texte-3" aria-label="Fiabilité des poids">
       <BadgeVerite niveau="officiel" libelle="Source 1 : relevé CBG, fait foi" />
