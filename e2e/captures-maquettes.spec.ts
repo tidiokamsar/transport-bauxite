@@ -48,6 +48,12 @@ const JEU = {
   v_production_tonnage: PROD,
   objectifs_production: OBJ,
   v_vehicules: PARC,
+  v_realisation_objectifs: [
+    { id: 'o1', date_plan: jourMoins(0), site_id: SITE_MINE, shift_id: 's1', version: 1, tonnes_cible: 5600, voyages_cible: 140, camions_prevus: 12, chargeuses_prevues: 2,
+      motif: null, note: null, cree_le: jourMoins(1), tonnes_cible_initial: 5600, tonnes_livrees: 5275, tonnes_acceptees: 5100, voyages_livres: 131 },
+    { id: 'o2', date_plan: jourMoins(0), site_id: SITE_DEPOT, shift_id: null, version: 1, tonnes_cible: 2900, voyages_cible: 72, camions_prevus: 6, chargeuses_prevues: 1,
+      motif: null, note: null, cree_le: jourMoins(1), tonnes_cible_initial: 2900, tonnes_livrees: 2734, tonnes_acceptees: 2700, voyages_livres: 68 },
+  ],
   trips: [
     voyage('t1', 'VYG-TEST-001', 'ACCEPTED', { accepted_tonnage: 40.5 }),
     voyage('t2', 'VYG-TEST-002', 'DELIVERED'),
