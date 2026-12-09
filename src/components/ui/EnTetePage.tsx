@@ -47,8 +47,8 @@ export const EnTetePage = ({ titre, sousTitre, aide, ariane, actions, icone, sta
   <header className={`space-y-3 ${className}`}>
     {ariane && ariane.length > 0 && <FilAriane elements={ariane} />}
     {avant}
-    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 pb-2">
-      <div className="flex min-w-0 items-start gap-4">
+    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 pb-2 xl:flex-nowrap">
+      <div className="flex min-w-0 flex-1 items-start gap-4">
         <span className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-action-doux text-action shadow-sm ring-1 ring-action/15 sm:flex [&>svg]:h-7 [&>svg]:w-7" aria-hidden="true">
           {icone ?? <IconeVue className="h-7 w-7" strokeWidth={2} />}
         </span>
@@ -61,7 +61,7 @@ export const EnTetePage = ({ titre, sousTitre, aide, ariane, actions, icone, sta
           {aide && <div className="mt-2">{aide}</div>}
         </div>
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 xl:max-w-[55%] xl:justify-end">{actions}</div>}
     </div>
   </header>
   );

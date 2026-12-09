@@ -18,6 +18,8 @@ export const TuileIndicateur = ({ libelle, valeur, unite, detail, teinte, icone,
   testId?: string;
 }) => {
   const absente = valeur === null || valeur === undefined || valeur === '';
+  // Un texte (« Données insuffisantes ») s'affiche en taille courante, pas en chiffre.
+  const texte = typeof valeur === 'string' && /[a-zA-ZÀ-ÿ]{4,}/.test(valeur.replace(/(GNF|USD|EUR)/g, ''));
   const deduit = styleCarte(libelle);
   const t = TEINTES_CARTE[teinte ?? deduit.teinte];
   const Icone = deduit.Icone;
@@ -31,6 +33,7 @@ export const TuileIndicateur = ({ libelle, valeur, unite, detail, teinte, icone,
         <p className="flex items-baseline gap-1.5">
           {absente
             ? <span className="text-base font-semibold text-texte-3">Sans données</span>
+            : texte ? <span className="text-sm font-bold text-texte-2">{valeur}</span>
             : <><span className="text-2xl font-extrabold tabular-nums tracking-tight text-texte">{valeur}</span>{unite && <span className="text-sm font-semibold text-texte-2">{unite}</span>}</>}
         </p>
         {detail && <div className="text-xs text-texte-3">{detail}</div>}
