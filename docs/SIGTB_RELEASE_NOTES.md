@@ -430,3 +430,7 @@ Première mise en production : pile Supabase auto-hébergée, base de référenc
 ## Mise en production du 2026-12-09, 09:53Z : `c36895f` (troisieme lot de la refonte D-286)
 
 Mon travail et Postes de travail sur maquette ; fiches du kit (HSEC 1 et 2, pointage chargement, pesage) visibles dans Saisies rapides avec lieu de saisie, d'enregistrement et modules alimentes ; rapports rapides ; cartes du tableau de bord compactes. Sans migration. Sauvegarde sigtb-20261209T094130Z.dump, pgTAP 154/154, release precedente 9423dab conservee.
+
+## Mise en production du 2026-12-09, 12:03Z : `b75cdd1` (quatrieme lot de la refonte D-286)
+
+Voyages et Rotations sur maquette (tuiles par phase, chiffres cles du jour, performance des rotations) ; tableau de bord en tour de controle (resume executif en tuiles avec source, periode, fiabilite et heure ; production journaliere ; situation operationnelle des engins ; priorites de decision). Sans migration. Sauvegarde sigtb-20261209T114805Z.dump, pgTAP 154/154, release precedente c36895f conservee. Non verifie : campagne E2E arretee a 9/28 sur ordre du proprietaire (tests apres conception) ; specs du tableau de bord non relancees apres la correction de la courbe.
