@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { Download, FileText, Plus, Printer, Search } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { lireImmatriculations } from '../../lib/immatriculations';
@@ -19,7 +19,7 @@ import { VueEnsembleVoyages } from './VueEnsembleVoyages';
 import { RotationsVoyages } from './RotationsVoyages';
 import { TicketsVoyages } from './TicketsVoyages';
 import { ControlesVoyages } from './ControlesVoyages';
-import { adresseCanonique, ecrireRoute, naviguer, routeDetail, routeNouveau, useRoute } from '../ui/routeur';
+import { adresseCanonique, ecrireRoute, memoriserRequeteListe, naviguer, routeDetail, routeNouveau, useRoute } from '../ui/routeur';
 import { STATUTS_ADMIN, estStatutAdmin, motifsStatut, type StatutAdmin, type StatutRotation } from './statutAdministratif';
 import { DetailVoyage } from '../Operations/DetailVoyage';
 import { ActionVoyage } from '../Operations/ActionVoyage';
@@ -30,7 +30,7 @@ import { ImpressionFiche } from '../Fiches/socle/ImpressionFiche';
 import { ImpressionFicheEcartVoyage } from './EcartsRotation';
 import { LienFiche } from '../Fiches/socle/LienFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
-import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { CELLULE, ENTETE_COLONNE, LIGNE_OUVRABLE, LIGNE_TABLEAU, TABLEAU, ligneOuvrable } from '../ui/tableau';
 import { AideEcran } from '../ui/AideEcran';
 import { TexteErreur } from '../ui/Etats';
 
@@ -98,11 +98,25 @@ const CentreVoyages = () => {
   const [erreurStatuts, setErreurStatuts] = useState('');
   const filtreStatut: StatutAdmin | '' = estStatutAdmin(route.requete.statut) ? route.requete.statut : '';
   const choisirStatut = (statut: string) =>
-    naviguer(ecrireRoute({ vue: 'trips', mode: 'liste', requete: { ...route.requete, statut } }), { remplacer: true });
+    naviguer(ecrireRoute({ vue: 'trips', mode: 'liste', requete: { ...route.requete, onglet: 'voyages', statut } }), { remplacer: true });
+  // Retour depuis la fiche d'un voyage : meme onglet et memes filtres (routeListe).
+  const requeteCle = JSON.stringify(route.requete);
+  useEffect(() => { memoriserRequeteListe('trips', JSON.parse(requeteCle) as Record<string, string>); }, [requeteCle]);
   const adresseOnglet = (id: string, extra: Record<string, string> = {}) =>
     ecrireRoute({ vue: 'trips', mode: 'liste', requete: { ...route.requete, onglet: id, ...extra } });
   const choisirPhase = (p: Phase | 'toutes') =>
     naviguer(adresseOnglet('voyages', { phase: p === 'toutes' ? '' : p }), { remplacer: onglet === 'voyages' });
+  // Onglets au clavier (motif ARIA « tabs ») : fleches, Debut, Fin ; l'onglet suit le focus.
+  const naviguerOnglets = (e: KeyboardEvent<HTMLElement>) => {
+    const ids = ONGLETS_VOYAGES.map(([id]) => id);
+    const i = ids.indexOf(onglet);
+    const cible = e.key === 'ArrowRight' ? ids[(i + 1) % ids.length] : e.key === 'ArrowLeft' ? ids[(i - 1 + ids.length) % ids.length]
+      : e.key === 'Home' ? ids[0] : e.key === 'End' ? ids[ids.length - 1] : null;
+    if (!cible) return;
+    e.preventDefault();
+    naviguer(adresseOnglet(cible));
+    window.requestAnimationFrame(() => document.getElementById(`onglet-voyages-${cible}`)?.focus());
+  };
 
   useEffect(() => {
     Promise.all([
@@ -123,8 +137,10 @@ const CentreVoyages = () => {
     if (siteId) requete = requete.or(`departure_site_id.eq.${siteId},arrival_site_id.eq.${siteId}`);
     const { data, error } = await requete;
     if (error) {
+      // Echec de lecture : la liste precedente (meme date, meme site) reste affichee
+      // avec l'heure de sa lecture ; sans lecture reussie, rien n'est presente comme vide.
       setErreur('Voyages indisponibles : ' + error.message);
-      setVoyages([]);
+      return;
     } else {
       setErreur('');
       const lus = (data ?? []) as Voyage[];
@@ -146,6 +162,8 @@ const CentreVoyages = () => {
   }, [date, siteId]);
 
   useEffect(() => {
+    // Nouvelle date ou nouveau site : la liste d'une autre date n'est jamais montree.
+    setVoyages(null); setErreur(''); setHeure(null);
     charger();
     const minuterie = window.setInterval(charger, 60_000);
     return () => window.clearInterval(minuterie);
@@ -162,17 +180,23 @@ const CentreVoyages = () => {
   const nomChauffeur = useCallback((id: string | null) => (id ? noms.chauffeur.get(id) ?? '—' : '—'), [noms]);
   const nomSite = useCallback((id: string | null) => (id ? noms.site.get(id) ?? '—' : '—'), [noms]);
   const nomPoste = useCallback((id: string | null) => (id ? noms.shift.get(id) ?? '—' : '—'), [noms]);
+  // Postes lus dans l'ordre work_shifts.shift_order : leur rang ordonne les rotations.
+  const ordrePoste = useCallback((id: string | null) => {
+    const i = id ? shifts.findIndex((x) => x.id === id) : -1;
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+  }, [shifts]);
   const ouvrir = (v: Voyage) => naviguer(avecContexte(routeDetail('trips', v.id), { ...contexte, date }));
 
   const parPhase = useMemo(() => {
     const compte: Record<Phase, number> = { prevu: 0, chargement: 0, route: 0, dechargement: 0, livre: 0, exception: 0 };
-    // Retenu et provisoire jamais additionnes (doc 18 section 2.5).
-    const tonnes = { retenu: 0, provisoire: 0 };
+    // Retenu et provisoire jamais additionnes (doc 18 section 2.5) ; null tant
+    // qu'aucun voyage n'en porte (pas de « 0 t » sans donnee).
+    const tonnes: { retenu: number | null; provisoire: number | null } = { retenu: null, provisoire: null };
     for (const v of voyages ?? []) {
       const p = phaseDe(v.etat);
       compte[p] += 1;
       const t = p === 'livre' ? tonnageVoyage(v) : null;
-      if (t) tonnes[t.nature === 'retenu' ? 'retenu' : 'provisoire'] += t.valeur;
+      if (t) { const k = t.nature === 'retenu' ? 'retenu' : 'provisoire'; tonnes[k] = (tonnes[k] ?? 0) + t.valeur; }
     }
     return { compte, tonnes };
   }, [voyages]);
@@ -249,13 +273,42 @@ const CentreVoyages = () => {
           <p className="text-2xl font-black text-texte">{voyages ? parPhase.compte[p] : '—'}</p>
           {p === 'livre' && voyages && (
             <p className="flex flex-wrap gap-1 text-xs">
-              <TonnageVerite valeur={parPhase.tonnes.retenu} nature="retenu" decimales={0} />
-              <TonnageVerite valeur={parPhase.tonnes.provisoire} nature="provisoire" decimales={0} />
+              {parPhase.tonnes.retenu !== null && <TonnageVerite valeur={parPhase.tonnes.retenu} nature="retenu" decimales={0} />}
+              {parPhase.tonnes.provisoire !== null && <TonnageVerite valeur={parPhase.tonnes.provisoire} nature="provisoire" decimales={0} />}
+              {parPhase.tonnes.retenu === null && parPhase.tonnes.provisoire === null && parPhase.compte.livre > 0 && <span className="text-texte-3">sans tonnage</span>}
             </p>
           )}
         </button>
       ))}
     </div>
+  );
+
+  // Actions rapides de la vue d'ensemble (maquette Voyages & Rotations), selon les droits.
+  const actionsRapides = (
+    <Panneau titre="Actions rapides">
+      <div className="grid grid-cols-2 gap-2">
+        {peutEcrire && (
+          <button type="button" onClick={() => naviguer(avecContexte(routeNouveau('trips'), contexte))}
+            className="flex flex-col items-center gap-1 rounded-xl border border-bordure bg-surface p-3 text-center text-xs font-semibold text-texte hover:border-action">
+            <Plus className="h-5 w-5 text-action" aria-hidden="true" /> Nouveau voyage
+          </button>
+        )}
+        {peutEcrire && (
+          <a href={routeSaisieFiche('trips')} className="flex flex-col items-center gap-1 rounded-xl border border-bordure bg-surface p-3 text-center text-xs font-semibold text-texte hover:border-action">
+            <FileText className="h-5 w-5 text-action" aria-hidden="true" /> Saisir une fiche
+          </a>
+        )}
+        {peutEcrire && (
+          <a href={adresseCanonique('#/trips/fiche/imprimer')} className="flex flex-col items-center gap-1 rounded-xl border border-bordure bg-surface p-3 text-center text-xs font-semibold text-texte hover:border-action">
+            <Printer className="h-5 w-5 text-action" aria-hidden="true" /> Imprimer une fiche d'écart
+          </a>
+        )}
+        <button type="button" onClick={exporter} disabled={visibles.length === 0}
+          className="flex flex-col items-center gap-1 rounded-xl border border-bordure bg-surface p-3 text-center text-xs font-semibold text-texte hover:border-action disabled:opacity-50">
+          <Download className="h-5 w-5 text-action" aria-hidden="true" /> Exporter
+        </button>
+      </div>
+    </Panneau>
   );
 
   return (
@@ -297,35 +350,47 @@ const CentreVoyages = () => {
 
       {aucunSite && <ReferentielVide>{SANS_SITE} Un voyage relie un site de chargement à un site de déchargement.</ReferentielVide>}
 
-      <nav role="tablist" aria-label="Onglets de Voyages & Rotations" className="flex flex-wrap gap-2">
+      <nav role="tablist" aria-label="Onglets de Voyages & Rotations" className="flex flex-wrap gap-2" onKeyDown={naviguerOnglets}>
         {ONGLETS_VOYAGES.map(([id, texte]) => (
-          <a key={id} role="tab" aria-selected={onglet === id} href={adresseOnglet(id)}
+          <a key={id} id={`onglet-voyages-${id}`} role="tab" aria-selected={onglet === id} aria-controls="panneau-voyages"
+            tabIndex={onglet === id ? 0 : -1} href={adresseOnglet(id)}
             className={`rounded-lg px-3 py-2 text-sm font-semibold ${onglet === id ? 'bg-texte text-surface' : 'border border-bordure bg-surface text-texte-2 hover:bg-surface-2'}`}>{texte}</a>
         ))}
       </nav>
 
+      {/* Erreurs de lecture communes a tous les onglets : jamais masquees par un etat vide. */}
+      {erreur && (
+        <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">
+          <TexteErreur>{voyages === null ? erreur : `${erreur}. Liste de la dernière lecture réussie${heure ? ` (${heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })})` : ''}.`}</TexteErreur>
+        </p>
+      )}
+      {erreurStatuts && <p role="alert" className="rounded-lg bg-attention-doux p-3 text-sm text-attention-texte"><TexteErreur>{erreurStatuts}</TexteErreur></p>}
+
+      <div id="panneau-voyages" role="tabpanel" aria-labelledby={`onglet-voyages-${onglet}`}>
+      {voyages === null && erreur ? null : (<>
       {onglet === 'ensemble' && (
-        <VueEnsembleVoyages date={date} voyages={voyages} statuts={statuts} heure={heure} cartesPhases={cartesPhases}
+        <VueEnsembleVoyages date={date} site={siteId ?? ''} voyages={voyages} statuts={statuts} erreurStatuts={erreurStatuts} heure={heure} cartesPhases={cartesPhases}
+          actionsRapides={actionsRapides}
           nomVehicule={nomVehicule} nomChauffeur={nomChauffeur} nomSite={nomSite} adresseOnglet={adresseOnglet} ouvrir={ouvrir} />
       )}
 
       {onglet === 'rotations' && (
         <RotationsVoyages voyages={voyages} statuts={statuts} heure={heure}
-          nomVehicule={nomVehicule} nomChauffeur={nomChauffeur} nomPoste={nomPoste} ouvrir={ouvrir} />
+          nomVehicule={nomVehicule} nomChauffeur={nomChauffeur} nomPoste={nomPoste} ordrePoste={ordrePoste} ouvrir={ouvrir} />
       )}
 
       {onglet === 'etapes' && <EtapesDeclarees />}
 
-      {onglet === 'tickets' && <TicketsVoyages voyages={voyages} nomVehicule={nomVehicule} ouvrir={ouvrir} />}
+      {onglet === 'tickets' && <TicketsVoyages voyages={voyages} relu={heure} nomVehicule={nomVehicule} ouvrir={ouvrir} />}
 
       {onglet === 'ecarts' && (
         <ControlesVoyages voyages={voyages} statuts={statuts} erreurStatuts={erreurStatuts} heure={heure} peutEcrire={peutEcrire}
-          nomVehicule={nomVehicule} nomChauffeur={nomChauffeur} ouvrir={ouvrir} />
+          fiches={fiches} nomVehicule={nomVehicule} nomChauffeur={nomChauffeur} ouvrir={ouvrir} />
       )}
 
       {onglet === 'rapports' && <RapportsVoyages />}
 
-      {onglet === 'voyages' && (<>
+      {onglet === 'voyages' && (<div className="space-y-6">
       <BandeauContexte nomCamion={(id) => nom(noms.vehicule, id)} nomChauffeur={(id) => nom(noms.chauffeur, id)} />
 
       {cartesPhases}
@@ -351,8 +416,6 @@ const CentreVoyages = () => {
           </div>
         }
       >
-        {erreur && <p className="mb-3 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
-        {erreurStatuts && <p role="alert" className="mb-3 rounded-lg bg-attention-doux p-3 text-sm text-attention-texte"><TexteErreur>{erreurStatuts}</TexteErreur></p>}
         {voyages === null ? (
           <div className="flex h-32 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-action-doux border-t-action" /></div>
         ) : visibles.length === 0 ? (
@@ -379,7 +442,7 @@ const CentreVoyages = () => {
                   const p = PHASES[phaseDe(v.etat)];
                   const t = tonnageVoyage(v);
                   return (
-                    <tr key={v.id} onClick={() => naviguer(avecContexte(routeDetail('trips', v.id), { ...contexte, date }))} className={`${LIGNE_TABLEAU} cursor-pointer`}>
+                    <tr key={v.id} {...ligneOuvrable(() => ouvrir(v))} className={`${LIGNE_TABLEAU} ${LIGNE_OUVRABLE}`}>
                       <td className={`${CELLULE} font-semibold text-texte`}>{v.reference}</td>
                       <td className={`${CELLULE} text-texte-2`}>{nom(noms.vehicule, v.vehicle_id)}</td>
                       <td className={`${CELLULE} text-texte-2`}>{nom(noms.chauffeur, v.driver_id)}</td>
@@ -409,9 +472,9 @@ const CentreVoyages = () => {
         )}
         <Provenance source="voyages de la date choisie, journal des événements ; statut administratif calculé (v_rotations_statut, selon vos droits)" heure={heure} />
       </Panneau>
+      </div>)}
       </>)}
-
-
+      </div>
     </div>
   );
 };

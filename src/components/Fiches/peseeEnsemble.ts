@@ -80,3 +80,10 @@ export const moisDe = (jour: Date): { du: string; au: string } => {
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   return { du: iso(new Date(jour.getFullYear(), jour.getMonth(), 1)), au: iso(new Date(jour.getFullYear(), jour.getMonth() + 1, 0)) };
 };
+
+/** Jour suivant d'une date AAAA-MM-JJ (borne exclusive d'une periode sur un horodatage). */
+export const lendemain = (jour: string): string => {
+  const d = new Date(`${jour}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};

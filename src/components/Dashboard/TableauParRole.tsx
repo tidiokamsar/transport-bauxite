@@ -7,7 +7,7 @@ import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { CarteIndicateur } from '../ui/CarteIndicateur';
 import { classesBouton } from '../ui/classesBouton';
 import { useAuth } from '../../contexts/AuthContext';
-import { routeListe } from '../ui/routeur';
+import { ecrireRoute, routeListe } from '../ui/routeur';
 import { useFiltresTdb } from './useFiltresTdb';
 import { FIABILITE } from '../Pilotage/pilotage';
 import {
@@ -240,7 +240,7 @@ export const TableauParRole = () => {
                       : <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${a.gravite === 'danger' ? 'text-danger-texte' : 'text-attention-texte'}`} aria-hidden="true" />}
                     <div className="min-w-0 flex-1">
                       <p className="text-texte">{a.message}</p>
-                      <a href={routeListe(a.vue)} className="text-xs font-semibold text-lien underline underline-offset-2">{a.action}</a>
+                      <a href={a.requete ? ecrireRoute({ vue: a.vue, mode: 'liste', requete: a.requete }) : routeListe(a.vue)} className="text-xs font-semibold text-lien underline underline-offset-2">{a.action}</a>
                     </div>
                   </li>
                 ))}

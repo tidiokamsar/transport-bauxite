@@ -101,7 +101,7 @@ const K = {
   actionsRetard: c('actions_en_retard', 'Actions correctives en retard', 'baisse', 'incidents',
     'Actions correctives décidées sur les incidents et inspections, avec échéance'),
   bons: c('bons_a_approuver', 'Bons de commande à approuver', 'baisse', 'purchases',
-    'Bons de commande soumis (Achats et stocks > Achats)'),
+    'Bons de commande soumis (écran Achats, hors menu depuis D-269 : Tous les modules)'),
 };
 
 // Indicateurs par metier (D-251 proposee) : tableau_de_bord_metiers. Une seule
@@ -156,7 +156,7 @@ const M = {
   sorties: m('stock_sorties', 'Sorties de stock', 'neutre', 'stock', 'Sorties de stock saisies (consommation, ordre de travail)'),
   demandes: m('demandes_appro_a_traiter', 'Demandes d\'approvisionnement à traiter', 'baisse', 'purchases', 'Demandes saisies sur les fiches terrain', 'fiches'),
   // Achats
-  bcApprouves: m('achat_bc_approuves', 'Bons de commande approuvés', 'neutre', 'purchases', 'Bons de commande soumis puis approuvés (Achats et stocks > Achats)'),
+  bcApprouves: m('achat_bc_approuves', 'Bons de commande approuvés', 'neutre', 'purchases', 'Bons de commande soumis puis approuvés (écran Achats, hors menu depuis D-269 : Tous les modules)'),
   montantEngage: m('achat_montant_engage', 'Montant engagé', 'neutre', 'purchases', 'Bons de commande approuvés sur la période'),
   livraisonsRetard: m('achat_livraisons_en_retard', 'Bons en retard de livraison', 'baisse', 'purchases', 'Bons approuvés avec une date de livraison prévue'),
   consultations: m('achat_consultations_ouvertes', 'Consultations ouvertes', 'neutre', 'suppliers', 'Consultations de fournisseurs (Achats et stocks > Fournisseurs)'),
@@ -355,9 +355,9 @@ export const cartesDuRole = (role: RoleTdb, courants: IndicateurTdb[], precedent
 
 export type Gravite = 'danger' | 'attention' | 'info';
 
-export interface Alerte { code: string; message: string; gravite: Gravite; vue: string; action: string }
+export interface Alerte { code: string; message: string; gravite: Gravite; vue: string; action: string; /** Parametres de la liste ciblee (onglet...). */ requete?: Record<string, string> }
 
-const REGLES_ALERTES: { code: string; gravite: Gravite; vue: string; action: string; message: (n: number) => string }[] = [
+const REGLES_ALERTES: { code: string; gravite: Gravite; vue: string; requete?: Record<string, string>; action: string; message: (n: number) => string }[] = [
   { code: 'livres_sans_ticket', gravite: 'danger', vue: 'tickets-cbg', action: 'Saisir les tickets', message: (n) => `${n} voyage(s) livré(s) sans ticket CBG : non facturables` },
   { code: 'ecarts_releve_ouverts', gravite: 'attention', vue: 'tickets-cbg', action: 'Décider les écarts', message: (n) => `${n} écart(s) du relevé CBG non décidé(s)` },
   { code: 'factures_en_retard', gravite: 'danger', vue: 'recouvrement', action: 'Relancer', message: (n) => `${n} facture(s) CBG en retard de paiement` },
@@ -389,7 +389,7 @@ const REGLES_ALERTES: { code: string; gravite: Gravite; vue: string; action: str
   { code: 'sup_postes_a_valider', gravite: 'info', vue: 'postes', action: 'Valider les postes', message: (n) => `${n} poste(s) clôturé(s) à valider` },
   { code: 'sup_fiches_a_controler', gravite: 'attention', vue: 'fiches', action: 'Contrôler les fiches', message: (n) => `${n} fiche(s) saisie(s) à contrôler` },
   { code: 'sup_fiches_non_retournees', gravite: 'attention', vue: 'fiches', action: 'Récupérer les fiches', message: (n) => `${n} fiche(s) remise(s) non retournée(s)` },
-  { code: 'sup_ecarts_rotation', gravite: 'attention', vue: 'trips', action: 'Décider les écarts', message: (n) => `${n} écart(s) de rotation à traiter` },
+  { code: 'sup_ecarts_rotation', gravite: 'attention', vue: 'trips', requete: { onglet: 'ecarts' }, action: 'Décider les écarts', message: (n) => `${n} écart(s) de rotation à traiter` },
   { code: 'sup_anomalies_pesee', gravite: 'attention', vue: 'tickets-cbg', action: 'Traiter les anomalies', message: (n) => `${n} anomalie(s) de pesée ouverte(s)` },
 ];
 
@@ -403,7 +403,7 @@ export const alertesActionnables = (indicateurs: IndicateurTdb[], role?: RoleTdb
   for (const r of REGLES_ALERTES) {
     if (codes && !codes.has(r.code)) continue;
     const i = indicateurs.find((x) => x.code === r.code);
-    if (i && i.valeur !== null && i.valeur > 0) alertes.push({ code: r.code, message: r.message(i.valeur), gravite: r.gravite, vue: r.vue, action: r.action });
+    if (i && i.valeur !== null && i.valeur > 0) alertes.push({ code: r.code, message: r.message(i.valeur), gravite: r.gravite, vue: r.vue, action: r.action, ...(r.requete ? { requete: r.requete } : {}) });
   }
   // Tonnage livre non retenu : la reconciliation reste a faire. Seulement si
   // la part retenue est lisible (sinon tout parait provisoire : revue I1).

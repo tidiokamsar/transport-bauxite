@@ -184,7 +184,10 @@ test.describe('Voyages & Rotations', () => {
         voyage('t2', 'VYG-R72-002', 'DELIVERED', { shift_sequence: 2, etat_modifie_le: aujourdhuiA(8) }),
         voyage('t3', 'VYG-R72-003', 'IN_TRANSIT', { vehicle_id: 'v2', driver_id: 'c2', shift_sequence: 1 }),
         voyage('t4', 'VYG-R72-004', 'INTERRUPTED', { vehicle_id: 'v2', driver_id: 'c2', shift_sequence: 2, notes: 'Panne moteur' }),
+        // Livre, releve CBG pas encore recu : seul le ticket saisi par l'agent KOGON existe.
+        voyage('t5', 'VYG-R72-005', 'DELIVERED', { vehicle_id: 'v2', driver_id: 'c2', shift_sequence: 3 }),
       ],
+      v_tickets_pesee_cbg_effectifs: [{ trip_id: 't5', ticket: 'K-5', net: 38, cree_le: aujourdhuiA(9) }],
       v_rotations_statut: [
         { trip_id: 't1', statut_administratif: 'validee', pieces_manquantes: [], controles_ouverts: [], cloture_possible: false },
         { trip_id: 't2', statut_administratif: 'a_controler', pieces_manquantes: [], controles_ouverts: ['Anomalie de pesée ouverte'], cloture_possible: false },
@@ -194,8 +197,8 @@ test.describe('Voyages & Rotations', () => {
         { id: 'k2', trip_id: 't2', net: 39, brut: null, tare: null, saisi_le: aujourdhuiA(7) },
       ],
       v_rapprochements_pesee_courants: [
-        { id: 'r1', trip_id: 't1', releve_id: 'R1', ticket: 'CBG-1', net_cbg: 40.5, classes: ['concordant'], passe_le: aujourdhuiA(8) },
-        { id: 'r2', trip_id: 't2', releve_id: 'R1', ticket: 'CBG-2', net_cbg: 36, classes: ['ecart_poids'], passe_le: aujourdhuiA(8) },
+        { id: 'r1', trip_id: 't1', releve_id: 'R1', ligne_id: 'L1', ticket: 'CBG-1', net_cbg: 40.5, classes: ['concordant'], passe_le: aujourdhuiA(8) },
+        { id: 'r2', trip_id: 't2', releve_id: 'R1', ligne_id: 'L2', ticket: 'CBG-2', net_cbg: 36, classes: ['ecart_poids'], passe_le: aujourdhuiA(8) },
       ],
       releves_cbg: [{ id: 'R1', statut: 'importe' }],
       v_tonnage_voyages: [
@@ -208,12 +211,15 @@ test.describe('Voyages & Rotations', () => {
     await expect(page.getByRole('tab', { name: 'Vue d\'ensemble' })).toHaveAttribute('aria-selected', 'true');
     // Quatre tonnages distincts, chacun avec sa couverture ; jamais additionnes.
     await expect(page.getByTestId('chaine-declare')).toContainText('80');
-    await expect(page.getByTestId('chaine-declare')).toContainText('2 voyages sur 2 livrés');
+    await expect(page.getByTestId('chaine-declare')).toContainText('2 voyages sur 3');
+    // Net officiel : lignes du releve CBG seulement ; le ticket saisi par KOGON reste a part, provisoire.
     await expect(page.getByTestId('chaine-net-cbg')).toContainText('76,5');
+    await expect(page.getByTestId('chaine-net-cbg')).toContainText('2 voyages sur 3');
+    await expect(page.getByTestId('chaine-net-cbg')).toContainText('relevé CBG non reçu pour 1 voyage : 38 t au ticket saisi par KOGON, provisoire, non compté');
     await expect(page.getByTestId('chaine-rapproche')).toContainText('40,5');
-    await expect(page.getByTestId('chaine-rapproche')).toContainText('1 voyage sur 2 livrés');
+    await expect(page.getByTestId('chaine-rapproche')).toContainText('1 voyage sur 3');
     await expect(page.getByTestId('chaine-admissible')).toContainText('40,5');
-    await expect(page.getByTestId('chaine-non-rapproches')).toContainText('1');
+    await expect(page.getByTestId('chaine-non-rapproches')).toContainText('2');
     // Exceptions et controles ouverts ; aucune position inventee sans GPS.
     const alertes = page.getByRole('list', { name: 'Alertes et exceptions' });
     await expect(alertes).toContainText('VYG-R72-004');
@@ -231,6 +237,16 @@ test.describe('Voyages & Rotations', () => {
     const tickets = page.getByRole('table', { name: 'Tickets CBG des voyages livrés' });
     await expect(tickets.getByRole('row', { name: /VYG-R72-002/ })).toContainText('Écart de poids');
     await expect(tickets.getByRole('row', { name: /VYG-R72-001/ })).toContainText('CBG-1');
+    const t5 = tickets.getByRole('row', { name: /VYG-R72-005/ });
+    await expect(t5).toContainText('K-5');
+    await expect(t5).toContainText('Relevé CBG non reçu');
+    await expect(t5).toContainText('ticket saisi : 38 t, provisoire');
+    // Ligne ouvrable au clavier.
+    await tickets.getByRole('row', { name: /VYG-R72-001/ }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/operations\/voyages\/t1/);
+    await page.goBack();
+    await expect(page).toHaveURL(/onglet=tickets/);
 
     await page.getByRole('tab', { name: 'Écarts et contrôles' }).click();
     const controles = page.getByRole('table', { name: 'Rotations à contrôler' });
@@ -242,5 +258,21 @@ test.describe('Voyages & Rotations', () => {
     await page.goto('/operations/voyages?statut=validee');
     await expect(page.getByRole('tab', { name: 'Voyages', exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByLabel('Statut administratif')).toHaveValue('validee');
+    // Effacer le filtre garde la liste (onglet Voyages), pas la vue d'ensemble.
+    await page.getByLabel('Statut administratif').selectOption('');
+    await expect(page.getByRole('tab', { name: 'Voyages', exact: true })).toHaveAttribute('aria-selected', 'true');
+    // Onglets au clavier.
+    await page.getByRole('tab', { name: 'Voyages', exact: true }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'Rotations' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('centre de suivi (R7-2) : une lecture en echec est signalee, jamais affichee comme zero voyage', async ({ page }) => {
+    await simulerApi(page, { ...REFERENTIEL, trips: [] });
+    await page.route('**/rest/v1/trips?*', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'panne simulee' }) }));
+    await ouvrirVoyages(page);
+    await expect(page.getByRole('alert').filter({ hasText: 'Voyages indisponibles' })).toBeVisible();
+    await expect(page.getByText('Aucun voyage', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Aucune exception ni rotation à contrôler')).toHaveCount(0);
   });
 });

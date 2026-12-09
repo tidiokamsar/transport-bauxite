@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chaineTonnages, estLivre, netDeclare, type SourcesChaine } from './chaineTonnages';
+import { chaineTonnages, estLivre, lireVoyage, netDeclare, type SourcesChaine } from './chaineTonnages';
 import { grouperParCamion, ongletDepuisRequete } from './centreVoyages';
 import type { Voyage } from './types';
 
@@ -23,8 +23,8 @@ describe('chaine des tonnages (R7-2)', () => {
       { id: 'k3', trip_id: 't2', net: null, brut: 60, tare: 21.5, saisi_le: '2026-12-08T08:00:00Z' },
     ];
     s.rapprochements = [
-      { id: 'r1', trip_id: 't1', releve_id: 'R1', ticket: 'T-1', net_cbg: 40.5, classes: ['concordant'], passe_le: '2026-12-08T10:00:00Z' },
-      { id: 'r2', trip_id: 't2', releve_id: 'R1', ticket: 'T-2', net_cbg: 38, classes: ['ecart_poids'], passe_le: '2026-12-08T10:00:00Z' },
+      { id: 'r1', trip_id: 't1', releve_id: 'R1', ligne_id: 'L1', ticket: 'T-1', net_cbg: 40.5, classes: ['concordant'], passe_le: '2026-12-08T10:00:00Z' },
+      { id: 'r2', trip_id: 't2', releve_id: 'R1', ligne_id: 'L2', ticket: 'T-2', net_cbg: 38, classes: ['ecart_poids'], passe_le: '2026-12-08T10:00:00Z' },
     ];
     s.retenus = [
       { trip_id: 't1', tonnes_retenues: 40.5, retenu_lisible: true },
@@ -39,26 +39,57 @@ describe('chaine des tonnages (R7-2)', () => {
     expect(c.nonRapproches).toBe(2);
   });
 
-  it('releve CBG annule ignore : repli sur le ticket CBG effectif, non rapproche', () => {
+  it('releve CBG annule ignore : le ticket saisi par KOGON reste provisoire, jamais net officiel', () => {
     const s = vide();
-    s.rapprochements = [{ id: 'r1', trip_id: 't1', releve_id: 'ANNULE', ticket: 'T-1', net_cbg: 40, classes: ['concordant'], passe_le: null }];
+    s.rapprochements = [{ id: 'r1', trip_id: 't1', releve_id: 'ANNULE', ligne_id: 'L1', ticket: 'T-1', net_cbg: 40, classes: ['concordant'], passe_le: null }];
     s.relevesAnnules = new Set(['ANNULE']);
     s.tickets = [{ trip_id: 't1', ticket: 'T-1', net: 39.8, cree_le: '2026-12-08T07:00:00Z' }];
     const c = chaineTonnages(['t1'], s);
-    expect(c.netCbg).toEqual({ tonnes: 39.8, voyages: 1 });
+    expect(c.netCbg).toEqual({ tonnes: null, voyages: 0 });
+    expect(c.ticketSaisi).toEqual({ tonnes: 39.8, voyages: 1 });
     expect(c.rapproche).toEqual({ tonnes: null, voyages: 0 });
     expect(c.nonRapproches).toBe(1);
   });
 
-  it('un ticket CBG rattache a deux voyages ne compte qu une fois', () => {
+  it('ligne sans releve CBG (fiche KOGON seule, ligne_id vide) : pas de net officiel', () => {
     const s = vide();
-    s.tickets = [
-      { trip_id: 't1', ticket: 'T-9', net: 40, cree_le: '2026-12-08T07:00:00Z' },
-      { trip_id: 't2', ticket: ' t-9 ', net: 40, cree_le: '2026-12-08T07:05:00Z' },
+    s.rapprochements = [{ id: 'r1', trip_id: 't1', releve_id: 'R1', ligne_id: null, ticket: null, net_cbg: null, classes: ['fiche_sans_ticket'], passe_le: null }];
+    const l = lireVoyage('t1', s);
+    expect(l.net).toBeNull();
+    expect(l.classes).toBeNull();
+  });
+
+  it('meme numero de ticket sur deux lignes CBG de voyages differents : compte pour aucun', () => {
+    const s = vide();
+    s.rapprochements = [
+      { id: 'r1', trip_id: 't1', releve_id: 'R1', ligne_id: 'L1', ticket: 'T-9', net_cbg: 40, classes: ['concordant'], passe_le: null },
+      { id: 'r2', trip_id: 't2', releve_id: 'R1', ligne_id: 'L2', ticket: ' t-9 ', net_cbg: 41, classes: ['concordant'], passe_le: null },
+      { id: 'r3', trip_id: 't3', releve_id: 'R1', ligne_id: 'L3', ticket: 'T-3', net_cbg: 39, classes: ['concordant'], passe_le: null },
     ];
-    const c = chaineTonnages(['t1', 't2'], s);
-    expect(c.netCbg).toEqual({ tonnes: 40, voyages: 1 });
-    expect(c.ticketsEnDouble).toBe(1);
+    // l'ordre des identifiants ne change rien : pas d'attribution arbitraire
+    for (const ordre of [['t1', 't2', 't3'], ['t2', 't1', 't3']]) {
+      const c = chaineTonnages(ordre, s);
+      expect(c.netCbg).toEqual({ tonnes: 39, voyages: 1 });
+      expect(c.rapproche).toEqual({ tonnes: 39, voyages: 1 });
+      expect(c.ticketsEnDouble).toBe(2);
+      expect(c.nonRapproches).toBe(2);
+    }
+  });
+
+  it('regles de selection du serveur : egalite de date, plus petit identifiant ; ligne la plus recente gardee meme sans net', () => {
+    const s = vide();
+    s.declares = [
+      { id: 'kb', trip_id: 't1', net: 50, brut: null, tare: null, saisi_le: '2026-12-08T08:00:00Z' },
+      { id: 'ka', trip_id: 't1', net: 49, brut: null, tare: null, saisi_le: '2026-12-08T08:00:00Z' },
+    ];
+    s.rapprochements = [
+      { id: 'r1', trip_id: 't1', releve_id: 'R1', ligne_id: 'L1', ticket: 'T-1', net_cbg: 40, classes: ['concordant'], passe_le: '2026-12-08T09:00:00Z' },
+      { id: 'r2', trip_id: 't1', releve_id: 'R2', ligne_id: 'L2', ticket: 'T-1', net_cbg: null, classes: ['donnees_incompletes'], passe_le: '2026-12-08T10:00:00Z' },
+    ];
+    const l = lireVoyage('t1', s);
+    expect(l.declare).toBe(49);
+    expect(l.net).toBeNull();
+    expect(l.concordant).toBe(false);
   });
 
   it('reconciliation non lisible avec les droits du lecteur : admissible non affiche', () => {
@@ -69,7 +100,7 @@ describe('chaine des tonnages (R7-2)', () => {
 
   it('concordant avec reserve : non compte comme rapproche (meme regle que la pesee R7-1)', () => {
     const s = vide();
-    s.rapprochements = [{ id: 'r1', trip_id: 't1', releve_id: 'R1', ticket: 'T-1', net_cbg: 40, classes: ['concordant_avec_reserve'], passe_le: null }];
+    s.rapprochements = [{ id: 'r1', trip_id: 't1', releve_id: 'R1', ligne_id: 'L1', ticket: 'T-1', net_cbg: 40, classes: ['concordant_avec_reserve'], passe_le: null }];
     const c = chaineTonnages(['t1'], s);
     expect(c.rapproche.voyages).toBe(0);
     expect(c.netCbg.voyages).toBe(1);
@@ -104,10 +135,11 @@ describe('rotations par camion (R7-2)', () => {
     departure_site_id: null, arrival_site_id: null, shift_id: poste, shift_sequence: rang, etat: 'DELIVERED', etat_modifie_le: null,
     net_weight: null, load_weight: null, net_weight_reception: null, accepted_tonnage: null, actual_departure_time: null, actual_arrival_time: null, notes: null,
   });
-  it('regroupe par camion, ordonne par poste puis rang ; rang absent en fin', () => {
-    const postes = new Map([['A', 'Poste A'], ['B', 'Poste B']]);
-    const g = grouperParCamion([v('x3', 'c1', 'B', 1), v('x2', 'c1', 'A', 2), v('x1', 'c1', 'A', 1), v('x4', 'c1', 'A', null), v('y1', null, 'A', 1)],
-      (id) => (id ? postes.get(id) ?? '—' : '—'));
+  it('regroupe par camion, ordonne par ordre des postes (pas alphabetique) puis rang ; rang absent en fin', () => {
+    // Poste « Nuit » (N) avant « Jour » (J) dans l'ordre alphabetique ; l'ordre des postes met Jour d'abord.
+    const ordre = new Map([['J', 1], ['N', 2]]);
+    const g = grouperParCamion([v('x3', 'c1', 'N', 1), v('x2', 'c1', 'J', 2), v('x1', 'c1', 'J', 1), v('x4', 'c1', 'J', null), v('y1', null, 'J', 1)],
+      (id) => (id ? ordre.get(id) ?? Number.MAX_SAFE_INTEGER : Number.MAX_SAFE_INTEGER));
     expect(g.map((x) => x.camion)).toEqual(['c1', null]);
     expect(g[0].rotations.map((r) => r.id)).toEqual(['x1', 'x2', 'x4', 'x3']);
   });

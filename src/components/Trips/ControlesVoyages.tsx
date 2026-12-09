@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { TexteErreur } from '../ui/Etats';
 import { adresseCanonique, routeDetail } from '../ui/routeur';
-import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { CELLULE, ENTETE_COLONNE, LIGNE_OUVRABLE, LIGNE_TABLEAU, TABLEAU, ligneOuvrable } from '../ui/tableau';
 import { ETATS, estEtat, phaseDe } from './cycle';
 import { STATUTS_ADMIN, actionDePiece, estStatutAdmin, type StatutAdmin, type StatutRotation } from './statutAdministratif';
 import { EcartsATraiter } from './EcartsRotation';
@@ -16,9 +16,11 @@ import type { Voyage } from './types';
 
 const A_SUIVRE: StatutAdmin[] = ['a_controler', 'incomplete', 'interrompue'];
 
-export const ControlesVoyages = ({ voyages, statuts, erreurStatuts, heure, peutEcrire, nomVehicule, nomChauffeur, ouvrir }: {
+export const ControlesVoyages = ({ voyages, statuts, erreurStatuts, heure, peutEcrire, fiches, nomVehicule, nomChauffeur, ouvrir }: {
   voyages: Voyage[] | null;
   statuts: Map<string, StatutRotation>;
+  /** Fiche FR de chaque voyage (v_voyages_fiches) : le motif « FR » mene a la fiche elle-meme. */
+  fiches: ReadonlyMap<string, { fiche_id: string }>;
   erreurStatuts: string;
   heure: Date | null;
   peutEcrire: boolean;
@@ -36,7 +38,7 @@ export const ControlesVoyages = ({ voyages, statuts, erreurStatuts, heure, peutE
     <div className="space-y-6">
       <Panneau titre={`Rotations à contrôler ou incomplètes${voyages ? ` (${aSuivre.length})` : ''}`}>
         {erreurStatuts && <p role="alert" className="mb-3 rounded-lg bg-attention-doux p-3 text-sm text-attention-texte"><TexteErreur>{erreurStatuts}</TexteErreur></p>}
-        {voyages === null ? <p className="text-sm text-texte-3">Lecture…</p> : aSuivre.length === 0 ? (
+        {voyages === null ? <p className="text-sm text-texte-3">Lecture…</p> : erreurStatuts ? null : aSuivre.length === 0 ? (
           <SansDonnees message="Aucune rotation à contrôler" detail="Pièces manquantes (FR, ticket CBG, distance, tare) et contrôles ouverts (FER, anomalie de pesée, litige) apparaissent ici." />
         ) : (
           <div className="overflow-x-auto">
@@ -63,7 +65,7 @@ export const ControlesVoyages = ({ voyages, statuts, erreurStatuts, heure, peutE
                         {motifs.length === 0 ? <span className="text-texte-3">—</span> : (
                           <ul className="space-y-1 text-xs">
                             {motifs.map((m) => {
-                              const a = actionDePiece(m, { tripId: v.id, vehiculeId: v.vehicle_id });
+                              const a = actionDePiece(m, { tripId: v.id, vehiculeId: v.vehicle_id, ficheId: fiches.get(v.id)?.fiche_id ?? null });
                               return (
                                 <li key={m}>
                                   <span className="text-texte-2">{m}</span>
@@ -103,7 +105,7 @@ export const ControlesVoyages = ({ voyages, statuts, erreurStatuts, heure, peutE
               </thead>
               <tbody>
                 {exceptions.map((v) => (
-                  <tr key={v.id} onClick={() => ouvrir(v)} className={`${LIGNE_TABLEAU} cursor-pointer`}>
+                  <tr key={v.id} {...ligneOuvrable(() => ouvrir(v))} className={`${LIGNE_TABLEAU} ${LIGNE_OUVRABLE}`}>
                     <td className={`${CELLULE} font-semibold text-texte`}>{v.reference}</td>
                     <td className={`${CELLULE} text-texte-2`}>{nomVehicule(v.vehicle_id)} · {nomChauffeur(v.driver_id)}</td>
                     <td className={CELLULE}><Puce teinte="rouge">{estEtat(v.etat) ? ETATS[v.etat].libelle : v.etat}</Puce></td>

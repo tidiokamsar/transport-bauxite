@@ -34,10 +34,13 @@ export const ongletDepuisRequete = (requete: Record<string, string>): OngletVoya
 
 export const estPhase = (v: string | undefined): v is Phase => Boolean(v) && Object.prototype.hasOwnProperty.call(PHASES, v as string);
 
-/** Rotations du jour par camion, dans l'ordre du poste puis du rang (trips.shift_sequence). */
+/**
+ * Rotations du jour par camion, dans l'ordre des postes (work_shifts.shift_order,
+ * fourni par `ordrePoste`), puis du rang (trips.shift_sequence) ; rang absent en fin.
+ */
 export interface GroupeRotations { camion: string | null; rotations: Voyage[] }
 
-export const grouperParCamion = (voyages: Voyage[], nomPoste: (id: string | null) => string): GroupeRotations[] => {
+export const grouperParCamion = (voyages: Voyage[], ordrePoste: (id: string | null) => number): GroupeRotations[] => {
   const groupes = new Map<string, GroupeRotations>();
   for (const v of voyages) {
     const cle = v.vehicle_id ?? '';
@@ -46,7 +49,7 @@ export const grouperParCamion = (voyages: Voyage[], nomPoste: (id: string | null
   }
   const rang = (v: Voyage) => (v.shift_sequence ?? Number.MAX_SAFE_INTEGER);
   for (const g of groupes.values()) {
-    g.rotations.sort((a, b) => nomPoste(a.shift_id).localeCompare(nomPoste(b.shift_id)) || rang(a) - rang(b)
+    g.rotations.sort((a, b) => ordrePoste(a.shift_id) - ordrePoste(b.shift_id) || rang(a) - rang(b)
       || (a.etat_modifie_le ?? '').localeCompare(b.etat_modifie_le ?? '') || a.reference.localeCompare(b.reference));
   }
   return [...groupes.values()];

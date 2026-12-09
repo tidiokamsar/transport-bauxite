@@ -1,12 +1,14 @@
 import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { adresseCanonique } from '../ui/routeur';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { CarteIndicateur } from '../ui/CarteIndicateur';
 import { TexteErreur } from '../ui/Etats';
 import { TonnageVerite } from '../ui/Verite';
-import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { CELLULE, ENTETE_COLONNE, LIGNE_OUVRABLE, LIGNE_TABLEAU, TABLEAU, ligneOuvrable } from '../ui/tableau';
 import type { PositionAffichee } from '../Dashboard/CarteFlotte';
+import { Anneau } from '../Dashboard/Graphiques';
 import { ETATS, PHASES, estEtat, phaseDe, tonnageVoyage } from './cycle';
 import { STATUTS_ADMIN, motifsStatut, type StatutRotation } from './statutAdministratif';
 import { chaineTonnages, estLivre } from './chaineTonnages';
@@ -14,6 +16,7 @@ import { parLots, useSourcesChaine } from './sourcesChaine';
 import type { Voyage } from './types';
 
 const CarteFlotte = lazy(() => import('../Dashboard/CarteFlotte').then((m) => ({ default: m.CarteFlotte })));
+const TendanceTonnage = lazy(() => import('../Dashboard/TendanceTonnage'));
 
 // Vue d'ensemble du centre de suivi (R7-2) : phases du jour, derniers voyages,
 // exceptions, chaine des tonnages et positions des camions en cours. Chaque
@@ -22,20 +25,30 @@ const CarteFlotte = lazy(() => import('../Dashboard/CarteFlotte').then((m) => ({
 
 const tonnes = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 const dateCourte = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR');
+/** Jour AAAA-MM-JJ decale de `n` jours (n negatif : avant). */
+const decaler = (jour: string, n: number) => {
+  const d = new Date(`${jour}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
 
-const couverture = (voyages: number, livres: number) => `${voyages} voyage${voyages > 1 ? 's' : ''} sur ${livres} livré${livres > 1 ? 's' : ''}`;
+const couverture = (voyages: number, livres: number) => `${voyages} voyage${voyages > 1 ? 's' : ''} sur ${livres}`;
 const valeurTonnes = (t: number | null) => (t === null ? null : tonnes.format(t));
 
-const ChaineDuJour = ({ voyages, date, vers }: { voyages: Voyage[]; date: string; vers: string }) => {
+const ChaineDuJour = ({ voyages, date, vers, relu }: { voyages: Voyage[]; date: string; vers: string; relu: Date | null }) => {
   const livres = useMemo(() => voyages.filter((v) => estLivre(v.etat)).map((v) => v.id).sort(), [voyages]);
-  const { sources, erreur: erreurLecture, heure } = useSourcesChaine(livres);
+  const enLitige = useMemo(() => voyages.filter((v) => v.etat === 'DISPUTED').length, [voyages]);
+  const { sources, erreur: erreurLecture, heure } = useSourcesChaine(livres, relu);
   const chaine = useMemo(() => (sources ? chaineTonnages(livres, sources) : null), [sources, livres]);
   const erreur = erreurLecture ? `Chaîne des tonnages indisponible : ${erreurLecture}` : '';
   const periode = `Voyages du ${dateCourte(date)}`;
   return (
     <Panneau titre="Chaîne des tonnages du jour"
       action={<a href={vers} className="inline-flex items-center gap-1 text-sm font-semibold text-action hover:underline">Tickets CBG <ArrowRight className="h-4 w-4" /></a>}>
-      <p className="mb-3 text-sm text-texte-2">Quatre tonnages distincts, jamais additionnés entre eux. Le ticket CBG fait foi ; le relevé KOGON n'est qu'un contrôle. Le facturé se lit sur la facture.</p>
+      <p className="mb-3 text-sm text-texte-2">
+        Quatre tonnages distincts, jamais additionnés entre eux. Le relevé officiel CBG fait foi ; le relevé KOGON et le ticket saisi par l'agent ne sont qu'un contrôle. Le facturé se lit sur la facture.
+        {livres.length > 0 && ` Base : ${livres.length} voyage${livres.length > 1 ? 's' : ''} livré${livres.length > 1 ? 's' : ''}, accepté${livres.length > 1 ? 's' : ''}, clôturé${livres.length > 1 ? 's' : ''} ou en litige${enLitige ? ` (dont ${enLitige} en litige, comptés en Exceptions dans les phases)` : ''}.`}
+      </p>
       {erreur && <p role="alert" className="mb-3 rounded-lg bg-attention-doux p-3 text-sm text-attention-texte"><TexteErreur>{erreur}</TexteErreur></p>}
       {livres.length === 0 ? (
         <SansDonnees message="Aucun voyage livré à cette date" detail="La chaîne des tonnages porte sur les voyages livrés, acceptés, clôturés ou en litige." />
@@ -47,8 +60,12 @@ const ChaineDuJour = ({ voyages, date, vers }: { voyages: Voyage[]; date: string
             detail={chaine ? couverture(chaine.declare.voyages, chaine.livres) : undefined} />
           <CarteIndicateur testId="chaine-net-cbg" libelle="Net officiel CBG" unite="t" periode={periode} heure={heure}
             valeur={chaine ? valeurTonnes(chaine.netCbg.tonnes) : null} fiabilite="officiel"
-            source="v_rapprochements_pesee_courants (relevé CBG non annulé), sinon v_tickets_pesee_cbg_effectifs ; un ticket compte une fois"
-            detail={chaine ? `${couverture(chaine.netCbg.voyages, chaine.livres)}${chaine.ticketsEnDouble ? ` ; ${chaine.ticketsEnDouble} ticket(s) en double non recomptés` : ''}` : undefined} />
+            source="v_rapprochements_pesee_courants : ligne du relevé officiel CBG (relevé non annulé, dernière passe) ; un numéro de ticket présent sur plusieurs voyages n'est compté pour aucun"
+            detail={chaine ? [
+              couverture(chaine.netCbg.voyages, chaine.livres),
+              chaine.ticketSaisi.voyages > 0 ? `relevé CBG non reçu pour ${chaine.ticketSaisi.voyages} voyage${chaine.ticketSaisi.voyages > 1 ? 's' : ''} : ${tonnes.format(chaine.ticketSaisi.tonnes ?? 0)} t au ticket saisi par KOGON, provisoire, non compté` : '',
+              chaine.ticketsEnDouble ? `${chaine.ticketsEnDouble} voyage${chaine.ticketsEnDouble > 1 ? 's' : ''} au ticket en double, non compté${chaine.ticketsEnDouble > 1 ? 's' : ''}` : '',
+            ].filter(Boolean).join(' ; ') : undefined} />
           <CarteIndicateur testId="chaine-rapproche" libelle="Rapproché" unite="t" periode={periode} heure={heure}
             valeur={chaine ? valeurTonnes(chaine.rapproche.tonnes) : null} fiabilite="calcule" libelleFiabilite="Concordant"
             source="v_rapprochements_pesee_courants : dernière passe, toutes classes « concordant » (même règle que la pesée CBG)"
@@ -59,8 +76,8 @@ const ChaineDuJour = ({ voyages, date, vers }: { voyages: Voyage[]; date: string
             detail={chaine ? (chaine.admissible ? couverture(chaine.admissible.voyages, chaine.livres) : 'Réconciliation non lisible avec vos droits') : undefined} />
           <CarteIndicateur testId="chaine-non-rapproches" libelle="À rapprocher" periode={periode} heure={heure}
             valeur={chaine ? String(chaine.nonRapproches) : null} accent={chaine && chaine.nonRapproches > 0 ? 'attention' : 'aucun'}
-            source="voyages livrés sans rapprochement concordant (ticket absent, écart, doublon, relevé non rapproché)"
-            detail={chaine ? `sur ${chaine.livres} voyage${chaine.livres > 1 ? 's' : ''} livré${chaine.livres > 1 ? 's' : ''}` : undefined} vers={vers} />
+            source="voyages de la chaîne sans rapprochement concordant (relevé CBG non reçu, écart, doublon, ligne non concordante)"
+            detail={chaine ? `sur ${chaine.livres}` : undefined} vers={vers} />
         </div>
       )}
     </Panneau>
@@ -76,10 +93,18 @@ const COULEUR_ARRET = '#eab308';
 const COULEUR_ANCIENNE = '#a8a29e';
 const COULEUR_NON_QUALIFIEE = '#dc2626';
 const FRAICHEUR = { recente: 'récente', ancienne: 'ancienne', hors_ligne: 'hors ligne' } as const;
+/** Heure de capture ; avec la date des que la position n'est pas recente ou date d'un autre jour. */
+const momentCapture = (capture: string, fraicheur: Position['fraicheur']) => {
+  const d = new Date(capture);
+  const heureSeule = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return fraicheur === 'recente' && d.toDateString() === new Date().toDateString()
+    ? `à ${heureSeule}` : `le ${d.toLocaleDateString('fr-FR')} à ${heureSeule}`;
+};
 
 /** Positions des camions des voyages en cours, lues dans v_dernieres_positions (droits du lecteur). */
-const PositionsCamions = ({ camions, nomVehicule }: { camions: string[]; nomVehicule: (id: string | null) => string }) => {
+const PositionsCamions = ({ camions, nomVehicule, relu }: { camions: string[]; nomVehicule: (id: string | null) => string; relu: Date | null }) => {
   const cle = camions.join(',');
+  const tic = relu ? relu.getTime() : 0;
   const [positions, setPositions] = useState<Position[] | null>(null);
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
@@ -90,9 +115,9 @@ const PositionsCamions = ({ camions, nomVehicule }: { camions: string[]; nomVehi
     void parLots<Position>(ids, (l) => supabase.from('v_dernieres_positions')
       .select('vehicle_id, immatriculation, latitude, longitude, capture_le, vitesse_kmh, fraicheur, etat_gps').in('vehicle_id', l))
       .then((p) => { if (actif) { setPositions(p); setErreur(''); setHeure(new Date()); } })
-      .catch((e: unknown) => { if (actif) { setPositions([]); setErreur(`Positions indisponibles : ${e instanceof Error ? e.message : String(e)}`); setHeure(new Date()); } });
+      .catch((e: unknown) => { if (actif) { setPositions(null); setErreur(`Positions indisponibles : ${e instanceof Error ? e.message : String(e)}`); setHeure(null); } });
     return () => { actif = false; };
-  }, [cle]);
+  }, [cle, tic]);
 
   const affichees: PositionAffichee[] = (positions ?? [])
     .filter((p) => p.latitude !== null && p.longitude !== null && p.capture_le && p.fraicheur !== 'hors_ligne')
@@ -108,7 +133,7 @@ const PositionsCamions = ({ camions, nomVehicule }: { camions: string[]; nomVehi
   return (
     <Panneau titre="Positions des camions en cours">
       {erreur && <p role="alert" className="mb-3 rounded-lg bg-attention-doux p-3 text-sm text-attention-texte"><TexteErreur>{erreur}</TexteErreur></p>}
-      {positions === null ? <p className="text-sm text-texte-3">Lecture…</p>
+      {positions === null ? (erreur ? null : <p className="text-sm text-texte-3">Lecture…</p>)
         : camions.length === 0 ? <SansDonnees message="Aucun camion en cours de rotation" />
           : affichees.length === 0 ? (
             <SansDonnees message="Aucune position GPS récente lisible"
@@ -122,7 +147,7 @@ const PositionsCamions = ({ camions, nomVehicule }: { camions: string[]; nomVehi
                 {(positions ?? []).filter((p) => p.capture_le).map((p) => (
                   <li key={p.vehicle_id}>
                     <span className="font-semibold text-texte">{p.immatriculation ?? nomVehicule(p.vehicle_id)}</span>
-                    {' '}: position {FRAICHEUR[p.fraicheur]}, capturée à {new Date(p.capture_le as string).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                    {' '}: position {FRAICHEUR[p.fraicheur]}, capturée {momentCapture(p.capture_le as string, p.fraicheur)}
                   </li>
                 ))}
               </ul>
@@ -137,11 +162,17 @@ const PositionsCamions = ({ camions, nomVehicule }: { camions: string[]; nomVehi
 };
 
 export const VueEnsembleVoyages = ({
-  date, voyages, statuts, heure, cartesPhases, nomVehicule, nomChauffeur, nomSite, adresseOnglet, ouvrir,
+  date, site, voyages, statuts, erreurStatuts, heure, cartesPhases, actionsRapides, nomVehicule, nomChauffeur, nomSite, adresseOnglet, ouvrir,
 }: {
   date: string;
+  /** Site choisi ('' : tous les sites du perimetre) : borne la tendance. */
+  site: string;
+  /** Raccourcis de la page (nouveau voyage, fiche, impression), selon les droits. */
+  actionsRapides: ReactNode;
   voyages: Voyage[] | null;
   statuts: Map<string, StatutRotation>;
+  /** Lecture du statut administratif en echec : « aucune rotation a controler » ne peut pas etre affirme. */
+  erreurStatuts: string;
   heure: Date | null;
   cartesPhases: ReactNode;
   nomVehicule: (id: string | null) => string;
@@ -155,6 +186,13 @@ export const VueEnsembleVoyages = ({
     .slice(0, 5), [voyages]);
   const exceptions = useMemo(() => (voyages ?? []).filter((v) => phaseDe(v.etat) === 'exception'), [voyages]);
   const aControler = useMemo(() => (voyages ?? []).filter((v) => statuts.get(v.id)?.statut_administratif === 'a_controler'), [voyages, statuts]);
+  // Realisation du jour : voyages de la chaine (livres, acceptes, clotures ou
+  // en litige) sur les voyages prevus, hors annules.
+  const realisation = useMemo(() => {
+    const prevus = (voyages ?? []).filter((v) => v.etat !== 'CANCELLED').length;
+    const livres = (voyages ?? []).filter((v) => estLivre(v.etat)).length;
+    return { prevus, livres, taux: prevus > 0 ? (livres / prevus) * 100 : null };
+  }, [voyages]);
   const enCours = useMemo(() => [...new Set((voyages ?? [])
     .filter((v) => ['chargement', 'route', 'dechargement'].includes(phaseDe(v.etat)) && v.vehicle_id)
     .map((v) => v.vehicle_id as string))].sort(), [voyages]);
@@ -163,8 +201,8 @@ export const VueEnsembleVoyages = ({
     <div className="space-y-6">
       {cartesPhases}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <Panneau className="xl:col-span-2" titre={`Derniers voyages du jour${voyages ? ` (${voyages.length})` : ''}`}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <Panneau className="xl:col-span-5" titre={`Derniers voyages du jour${voyages ? ` (${voyages.length})` : ''}`}
           action={<a href={adresseOnglet('voyages')} className="inline-flex items-center gap-1 text-sm font-semibold text-action hover:underline">Tout voir <ArrowRight className="h-4 w-4" /></a>}>
           {voyages === null ? <p className="text-sm text-texte-3">Lecture…</p> : derniers.length === 0 ? (
             <SansDonnees message="Aucun voyage" detail="Aucun voyage prévu à cette date pour ce périmètre." />
@@ -185,7 +223,7 @@ export const VueEnsembleVoyages = ({
                   {derniers.map((v) => {
                     const t = tonnageVoyage(v);
                     return (
-                      <tr key={v.id} onClick={() => ouvrir(v)} className={`${LIGNE_TABLEAU} cursor-pointer`}>
+                      <tr key={v.id} {...ligneOuvrable(() => ouvrir(v))} className={`${LIGNE_TABLEAU} ${LIGNE_OUVRABLE}`}>
                         <td className={`${CELLULE} font-semibold text-texte`}>{v.reference}</td>
                         <td className={`${CELLULE} text-texte-2`}>{nomVehicule(v.vehicle_id)}</td>
                         <td className={`${CELLULE} text-texte-2`}>{nomChauffeur(v.driver_id)}</td>
@@ -202,10 +240,17 @@ export const VueEnsembleVoyages = ({
           <Provenance source="voyages de la date choisie, triés par dernier changement d'état" heure={heure} />
         </Panneau>
 
+        <div className="xl:col-span-4">
+          {voyages !== null && <PositionsCamions camions={enCours} nomVehicule={nomVehicule} relu={heure} />}
+        </div>
+
+        <div className="space-y-6 xl:col-span-3">
         <Panneau titre="Alertes et exceptions"
           action={<a href={adresseOnglet('ecarts')} className="inline-flex items-center gap-1 text-sm font-semibold text-action hover:underline">Écarts et contrôles <ArrowRight className="h-4 w-4" /></a>}>
           {voyages === null ? <p className="text-sm text-texte-3">Lecture…</p> : exceptions.length === 0 && aControler.length === 0 ? (
-            <SansDonnees message="Aucune exception ni rotation à contrôler" detail="Voyages annulés, interrompus, en litige ou rejetés, et rotations dont un contrôle est ouvert." />
+            erreurStatuts
+              ? <SansDonnees message="Aucune exception d'état" detail="Les rotations à contrôler ne sont pas connues : le statut administratif n'a pas pu être lu." />
+              : <SansDonnees message="Aucune exception ni rotation à contrôler" detail="Voyages annulés, interrompus, en litige ou rejetés, et rotations dont un contrôle est ouvert." />
           ) : (
             <ul className="space-y-2" aria-label="Alertes et exceptions">
               {exceptions.slice(0, 5).map((v) => (
@@ -233,11 +278,33 @@ export const VueEnsembleVoyages = ({
           )}
           <Provenance source="état des voyages ; statut administratif calculé (v_rotations_statut, selon vos droits)" heure={heure} />
         </Panneau>
+        {actionsRapides}
+        </div>
       </div>
 
-      {voyages !== null && <ChaineDuJour voyages={voyages} date={date} vers={adresseOnglet('tickets')} />}
+      {voyages !== null && <ChaineDuJour voyages={voyages} date={date} vers={adresseOnglet('tickets')} relu={heure} />}
 
-      {voyages !== null && <PositionsCamions camions={enCours} nomVehicule={nomVehicule} />}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <Panneau titre="Réalisation du jour">
+          {voyages === null ? <p className="text-sm text-texte-3">Lecture…</p> : realisation.prevus === 0 ? (
+            <SansDonnees message="Aucun voyage prévu" detail="Le taux se calcule sur les voyages du jour, hors annulés." />
+          ) : (
+            <div className="flex items-center gap-4" data-testid="realisation-jour">
+              <Anneau pourcentage={realisation.taux} legende="livrés" />
+              <p className="text-sm text-texte-2">
+                <span className="text-2xl font-black text-texte">{realisation.livres}</span> voyage{realisation.livres > 1 ? 's' : ''} livré{realisation.livres > 1 ? 's' : ''} sur {realisation.prevus} prévu{realisation.prevus > 1 ? 's' : ''} (hors annulés).
+                <a href={adresseCanonique('#/cycles')} className="mt-2 block font-semibold text-action hover:underline">Temps de cycle et files d'attente</a>
+              </p>
+            </div>
+          )}
+          <Provenance source={`voyages du ${dateCourte(date)} : livrés, acceptés, clôturés ou en litige, sur les voyages non annulés`} heure={heure} />
+        </Panneau>
+        <Panneau className="xl:col-span-2" titre="Évolution du tonnage (7 derniers jours)">
+          <Suspense fallback={<div className="h-48 animate-pulse rounded-xl bg-surface-2" aria-label="Chargement de la tendance" />}>
+            <TendanceTonnage debut={decaler(date, -6)} fin={date} site={site} engin="" objectifJour={null} />
+          </Suspense>
+        </Panneau>
+      </div>
     </div>
   );
 };

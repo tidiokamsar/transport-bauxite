@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { TexteErreur } from '../ui/Etats';
-import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { CELLULE, ENTETE_COLONNE, LIGNE_OUVRABLE, LIGNE_TABLEAU, TABLEAU, ligneOuvrable } from '../ui/tableau';
 import { COLONNES_CHARGE, VUE_CHARGE, formatEcart, formatTaux, type ChargeRotation } from '../Operations/chargeRotation';
 import { ETATS, PHASES, estEtat, phaseDe } from './cycle';
 import { STATUTS_ADMIN, estStatutAdmin, motifsStatut, type StatutRotation } from './statutAdministratif';
@@ -16,13 +16,15 @@ import type { Voyage } from './types';
 // (v_rotations_statut) et la charge comparee a la cible de l'engin
 // (v_charge_rotations, D-234 : retenu seul, provisoire a part).
 
-export const RotationsVoyages = ({ voyages, statuts, heure, nomVehicule, nomChauffeur, nomPoste, ouvrir }: {
+export const RotationsVoyages = ({ voyages, statuts, heure, nomVehicule, nomChauffeur, nomPoste, ordrePoste, ouvrir }: {
   voyages: Voyage[] | null;
   statuts: Map<string, StatutRotation>;
   heure: Date | null;
   nomVehicule: (id: string | null) => string;
   nomChauffeur: (id: string | null) => string;
   nomPoste: (id: string | null) => string;
+  /** Rang du poste dans work_shifts.shift_order. */
+  ordrePoste: (id: string | null) => number;
   ouvrir: (v: Voyage) => void;
 }) => {
   const ids = useMemo(() => (voyages ?? []).map((v) => v.id).sort().join(','), [voyages]);
@@ -37,8 +39,8 @@ export const RotationsVoyages = ({ voyages, statuts, heure, nomVehicule, nomChau
     return () => { actif = false; };
   }, [ids]);
 
-  const groupes = useMemo(() => grouperParCamion(voyages ?? [], nomPoste)
-    .sort((a, b) => nomVehicule(a.camion).localeCompare(nomVehicule(b.camion))), [voyages, nomPoste, nomVehicule]);
+  const groupes = useMemo(() => grouperParCamion(voyages ?? [], ordrePoste)
+    .sort((a, b) => nomVehicule(a.camion).localeCompare(nomVehicule(b.camion))), [voyages, ordrePoste, nomVehicule]);
 
   const charge = (id: string) => {
     const c = charges.get(id);
@@ -84,7 +86,7 @@ export const RotationsVoyages = ({ voyages, statuts, heure, nomVehicule, nomChau
                         const st = statuts.get(v.id);
                         const motifs = motifsStatut(st);
                         return (
-                          <tr key={v.id} onClick={() => ouvrir(v)} className={`${LIGNE_TABLEAU} cursor-pointer`}>
+                          <tr key={v.id} {...ligneOuvrable(() => ouvrir(v))} className={`${LIGNE_TABLEAU} ${LIGNE_OUVRABLE}`}>
                             <td className={`${CELLULE} text-texte-2`}>{v.shift_sequence ?? '—'}</td>
                             <td className={`${CELLULE} font-semibold text-texte`}>{v.reference}</td>
                             <td className={`${CELLULE} text-texte-2`}>{nomPoste(v.shift_id)}</td>

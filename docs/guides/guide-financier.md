@@ -21,7 +21,7 @@ aussi des données terrain. Toute saisie garde son auteur et son heure.
 
 ## 1. Dossier contractuel (D-026)
 
-Écran **Contrats & Finance > Dossier contractuel**.
+Écran **Dossier contractuel** : hors menu depuis D-269 (2026-12-08), ouvert par **Tous les modules** ou l'adresse `/finance/contrats` ; les tarifs se consultent dans **Tarifs et coûts**.
 
 | Élément | Contenu |
 |---|---|
