@@ -8,7 +8,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 
-SELECT plan(34);
+SELECT plan(36);
 
 CREATE FUNCTION pg_temp.se_connecter(p_id uuid) RETURNS void
 LANGUAGE sql AS $$
@@ -106,6 +106,10 @@ RESET ROLE;
 
 SELECT is((SELECT count(*)::integer FROM public.receptions_carburant WHERE livraison_id = '00000000-0000-4000-d241-0000000000d1'),
           1, 'une seule reception ecrite');
+SELECT is((SELECT count(*)::integer FROM public.mouvements_carburant WHERE reception_id = current_setting('t.r1')::uuid),
+          1, 'une reception rejouee produit un seul mouvement physique');
+SELECT is((SELECT sum(variation) FROM public.mouvements_carburant WHERE reception_id = current_setting('t.r1')::uuid),
+          8000::numeric, 'le stock est credite une seule fois du volume accepte');
 SELECT is((SELECT count(*)::integer FROM public.mouvements_carburant WHERE transfert_id = current_setting('t.t1')::uuid),
           2, 'un seul transfert (sortie et entree) ecrit');
 SELECT is((SELECT count(*)::integer FROM public.inventaires_carburant WHERE stockage_id = '00000000-0000-4000-d241-0000000000c2'),

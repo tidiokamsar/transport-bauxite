@@ -1,0 +1,28 @@
+# Forms Engine — audit initial
+
+Référence du dépôt : `d4e20fe`. Les états ci-dessous décrivent les raccordements repérés dans le code. La qualification sur appareil et la vérification des versions actives en production constituent des preuves distinctes.
+
+| Fiche | Circuit et responsable | Registre métier | Reste à vérifier |
+| --- | --- | --- | --- |
+| HSEC 1 | Prise de poste par un agent HSE | Prises de poste HSE. Le Dispatch reçoit l'aptitude | Preuves hors connexion. Résoudre l'écart entre le parcours conducteur demandé et D-264 |
+| HSEC 2 | Inspection par famille d'engin. Contrôle HSE | Inspections et disponibilité de l'engin | Photos hors connexion, défaut bloquant et remise en service |
+| Pointage de chargement | Pointeur, dans les étapes de la fiche FR | Voyage et événements de rotation | Ordonnancement, rattachement au shift et reprise réseau |
+| Pesée CBG | Pointeur, relevé FCBG et ticket | Relevé KOGON, ticket CBG et réconciliation | Unicité par passage avec deux saisies indépendantes. Photo, tare figée et historique |
+| HSEC 3 | Déclaration agent et suivi HSE | Événements et incidents existants | Circuit R8 complet, rapport détaillé, analyse et clôture |
+| HSEC 4 et 5 | HSE | Journal de fin de quart et formations ou audits | Parcours à qualifier. Gabarits client à confirmer |
+| FIMM | Déclaration terrain, validation par une autre personne | Immobilisations | Effet unique, preuves et remise en service par FRET |
+| FC | Agent de distribution et validateur | Distribution et mouvements carburant | Rejeu complet via la file mobile après interruption. Garder distincte la réception d'une livraison en cuve |
+| Réception CBG | Agent carburant | Réception et mouvement de la cuve | Test 252 enrichi pour compter les mouvements et le volume crédité. Ne couvre pas la tablette physique |
+| FPN et FPM | Inspection et mouvements par les agents habilités | Registre pneus | Démonstration par opération et vérification des pièces |
+| FKM | Agent habilité et contrôle de la distance | Kilométrage et rapprochement | Tracer l'origine et le statut de la distance, puis qualifier la reprise hors connexion |
+
+## Socle à conserver
+
+- Catalogue versionné D-104/D-144, cycle D-089 et fonctions métier D-170. Voir la [matrice existante](../SIGTB_2.0_FICHES_MATRICE.md) et les [règles métier](07_FICHES_TERRAIN.md).
+- File Android et PWA, accusés persistés et synchronisation serveur. Voir la [conception R6](R6_CONCEPTION.md). Vérifier séparément l'idempotence d'un envoi et l'unicité du fait métier.
+- Les champs, preuves, auteurs, appareils, horodatages, versions et décisions doivent rester consultables depuis la fiche et son objet métier. L'audit de la preuve reste à faire pour chaque parcours.
+- Aucun connecteur Kobo n'a été identifié dans le périmètre applicatif examiné. La mention des fiches Kobo du kit ne prouve pas une synchronisation.
+
+## Préparation du lot B
+
+Trois options examinées : moteur parallèle, écriture directe par un constructeur, ou constructeur versionné adossé aux fonctions métier existantes. La troisième préserve les registres et leurs validations. Pour la première tranche, limiter la configuration aux champs, règles déclaratives et destinations autorisées. Une nouvelle intégration doit disposer d'un contrat d'entrée et d'un test de transaction. Les versions publiées restent identifiables pendant les reprises hors connexion.
