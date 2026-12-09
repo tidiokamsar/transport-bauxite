@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Download, Info
 import { supabase } from '../../lib/supabase';
 import { exportToCSV } from '../../lib/exports';
 import { useSite } from '../../contexts/SiteContext';
-import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
+import { Panneau, SansDonnees } from '../ui/Panneau';
 import { CarteIndicateur } from '../ui/CarteIndicateur';
 import { classesBouton } from '../ui/classesBouton';
 import { useAuth } from '../../contexts/AuthContext';
@@ -42,17 +42,17 @@ const CarteKpi = ({ carte, periode }: { carte: Carte; periode: string }) => {
   const teinteTendance = !t || t.favorable === null ? 'text-texte-2' : t.favorable ? 'text-succes-texte' : 'text-danger-texte';
   const detail = (
     <div className="space-y-1">
-      {i && <p><Puce teinte={FIABILITE[i.fiabilite]?.teinte ?? 'gris'}>{FIABILITE[i.fiabilite]?.texte ?? i.fiabilite}</Puce></p>}
       {valeur === null ? (
-        <>
-          <p className="text-texte-2">{i?.detail ?? 'Indicateur indisponible : le serveur ne l\'a pas renvoyé.'}</p>
-          {i?.detail !== 'Non visible avec vos droits de lecture' && (
-            <p>
+        i?.detail === 'Non visible avec vos droits de lecture' ? <p className="text-texte-3">{i.detail}</p> : (
+          <details className="group">
+            <summary className="cursor-pointer list-none font-semibold text-lien [&::-webkit-details-marker]:hidden">Comment l'alimenter ?</summary>
+            <p className="mt-1 text-texte-2">{i?.detail ?? "Indicateur indisponible : le serveur ne l'a pas renvoyé."}</p>
+            <p className="mt-1">
               <span className="font-semibold text-texte-2">À saisir : </span>{carte.def.aSaisir}.{' '}
               <a href={routeListe(carte.def.vueSaisie)} className="font-semibold text-lien underline underline-offset-2">Ouvrir l'écran de saisie</a>
             </p>
-          )}
-        </>
+          </details>
+        )
       ) : (
         <>
           {i?.detail && <p className="text-texte-2">{i.detail}</p>}

@@ -2,11 +2,12 @@ import { SansDonnees } from '../ui/Panneau';
 import { useRoute } from '../ui/routeur';
 import { useOperationsPermises } from './useOperationsPermises';
 import { BoutonsSaisieRapide } from './BoutonsSaisieRapide';
-import { CadreRapide } from './CadreRapide';
 import { SaisieEtapesVoyage } from './SaisieEtapesVoyage';
 import { ReleveKmRapide } from './ReleveKmRapide';
 import { PanneRapide } from './PanneRapide';
 import { FicheDuPoste } from './FicheDuPoste';
+import { FichesKit } from './FichesKit';
+import { TitreModule } from '../ui/TitreModule';
 
 // Saisies rapides (lot S3, D-262 proposee) : page d'entree (menu de niveau 1
 // des roles de terrain) et aiguillage des six ecrans, chacun sur sa route
@@ -15,10 +16,15 @@ import { FicheDuPoste } from './FicheDuPoste';
 const Accueil = () => {
   const ops = useOperationsPermises();
   return (
-    <CadreRapide titre="Saisies rapides" sousTitre="Les opérations du terrain, chacune sur un écran court, préremplie avec ce que le système sait déjà.">
-      {ops.length === 0 ? <SansDonnees message="Aucune saisie rapide pour votre profil" detail="Ces saisies demandent un droit d'écriture sur les voyages, le carburant ou la maintenance, ou la lecture de la flotte." />
-        : <BoutonsSaisieRapide titre="Choisir une opération" />}
-    </CadreRapide>
+    <div className="space-y-6">
+      <TitreModule titre="Saisies rapides" sousTitre="Les fiches et opérations du terrain, chacune sur un écran court, préremplie avec ce que le système sait déjà." />
+      <FichesKit />
+      <section aria-label="Autres saisies" className="space-y-3">
+        <h2 className="text-lg font-bold text-texte">Autres saisies du terrain</h2>
+        {ops.length === 0 ? <SansDonnees message="Aucune saisie rapide pour votre profil" detail="Ces saisies demandent un droit d'écriture sur les voyages, le carburant ou la maintenance, ou la lecture de la flotte." />
+          : <BoutonsSaisieRapide titre="" />}
+      </section>
+    </div>
   );
 };
 

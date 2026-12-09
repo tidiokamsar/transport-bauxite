@@ -16,7 +16,7 @@ export const BoutonsSaisieRapide = ({ camion, titre = 'Saisies rapides', exclure
   if (ops.length === 0) return null;
   return (
     <section aria-label={titre} className="space-y-2">
-      <h2 className="text-base font-bold text-texte">{titre}</h2>
+      {titre && <h2 className="text-base font-bold text-texte">{titre}</h2>}
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {ops.map((o) => {
           const Icone = ICONES[o.id];

@@ -95,7 +95,7 @@ test.describe('Captures de comparaison aux maquettes', () => {
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(RPC[nom] ?? []) });
       });
       await page.goto(adresse);
-      await page.waitForTimeout(2500);
+      await page.waitForTimeout(Number(process.env.ATTENTE_MAQUETTES ?? 2500));
       const nom = (adresse.replace(/[^a-z0-9-]+/gi, '_').replace(/^_+|_+$/g, '') || 'accueil') + (SUFFIXE ? `-${SUFFIXE}` : '');
       await page.screenshot({ path: `${DOSSIER}/${nom}.png`, fullPage: false });
     });

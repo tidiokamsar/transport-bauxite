@@ -15,6 +15,7 @@ import { routeDeVue } from '../../routes/catalogue';
 import { MonPosteView } from '../Contrats/MonPosteView';
 import { EspacesMetier } from './EspacesMetier';
 import { TitreModule } from '../ui/TitreModule';
+import { TableauMonTravail } from './TableauMonTravail';
 
 // Espace « Mon travail » (lot T4, T4-08, doc 16) : page d'arrivee de chaque
 // profil. Le travail vient a la personne : la file serveur mes_validations
@@ -139,9 +140,11 @@ export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }
     <div className="space-y-5">
       <div>
         <TitreModule balise="h1" titre="Mon travail" sousTitre={<>
-          Ce qui vous attend, ce qui est en cours, ce qui est fini aujourd'hui et ce qui demande attention. Profil : {libelleRole(profile?.role)}.
+          Votre espace opérationnel : tâches, validations, suivi des opérations et alertes. Profil : {libelleRole(profile?.role)}.
         </>} />
       </div>
+
+      <TableauMonTravail validations={validations} erreurValidations={erreurValidations} voitAlertes={voitAlertes} />
 
       {quotidienDuRole(profile?.role).includes('saisies-rapides') && <BoutonsSaisieRapide />}
 
