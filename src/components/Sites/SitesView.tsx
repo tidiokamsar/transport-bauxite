@@ -71,7 +71,7 @@ const ListeSites = () => {
         ['Dépôts et entrepôts', String(liste.filter((s) => s.type === 'warehouse' || s.type === 'depot').length)],
         ['Capacité déclarée', `${liste.reduce((n, s) => n + (s.capacity ?? 0), 0).toLocaleString('fr-FR')} t${sansCapacite ? ` (${sansCapacite} sans capacité)` : ''}`],
       ] as [string, string][]).map(([l, v]) => (
-        <TuileIndicateur key={l} libelle={l} valeur={sites ? v : null} />
+        <TuileIndicateur key={l} libelle={l} valeur={sites ? v : undefined} />
       ))}
     </section>
   );

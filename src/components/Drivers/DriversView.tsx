@@ -98,7 +98,7 @@ const ListeChauffeurs = () => {
         ['Suspendus', liste.filter((d) => d.status === 'suspended').length],
         ['Permis à renouveler (30 j)', liste.filter((d) => { const n = joursAvant(d.license_expiry, aujourdhui); return n >= 0 && n <= 30; }).length],
       ] as [string, number][]).map(([l, n]) => (
-        <TuileIndicateur key={l} libelle={l} valeur={chauffeurs ? n : null} teinte={/suspend|renouvel/i.test(l) ? 'rouge' : 'violet'} />
+        <TuileIndicateur key={l} libelle={l} valeur={chauffeurs ? n : undefined} teinte={/suspend|renouvel/i.test(l) ? 'rouge' : 'violet'} />
       ))}
       {erreurNotes && <p className="col-span-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte lg:col-span-4">{erreurNotes}</p>}
       {notes && chauffeurs && noteExigee !== false && (() => {

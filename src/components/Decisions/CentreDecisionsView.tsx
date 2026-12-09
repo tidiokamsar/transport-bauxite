@@ -110,7 +110,7 @@ const FileControle = ({ onAllerA }: { onAllerA: (vue: string) => void }) => {
   const synthese = (
     <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7" aria-label="Compteurs du centre de contrôle">
       {compteurs.map(([l, v, k]) => (
-        <TuileIndicateur key={k} libelle={l} valeur={lignes ? v : null} teinte={k === 'critique' ? 'rouge' : k === 'delai' ? 'orange' : undefined} />
+        <TuileIndicateur key={k} libelle={l} valeur={lignes ? v : undefined} teinte={k === 'critique' ? 'rouge' : k === 'delai' ? 'orange' : undefined} />
       ))}
     </section>
   );

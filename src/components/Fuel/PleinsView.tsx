@@ -188,7 +188,7 @@ const ListePleins = () => {
               ['Coût des distributions', totaux.cout === null || totaux.cout === 0 ? '—' : formatNombre(totaux.cout)],
               ['Litres reçus en cuve', `${formatNombre(totaux.cuves)} L`],
             ].map(([l, v, note]) => (
-              <TuileIndicateur key={l} libelle={l ?? ""} valeur={pleins ? v : null} teinte="ambre"
+              <TuileIndicateur key={l} libelle={l ?? ""} valeur={pleins ? v : undefined} teinte="ambre"
                 detail={pleins && note ? <span className="font-medium text-attention-texte">{note}</span> : undefined} />
             ))}
           </section>

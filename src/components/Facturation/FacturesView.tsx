@@ -55,18 +55,35 @@ const ListeFactures = () => {
   const [contrats, setContrats] = useState<Map<string, { reference: string; contrepartie: string }>>(new Map());
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
-  const [resume, setResume] = useState<{ type: string; statut: string; montant_ttc: number | null; devise: string | null }[] | null>(null);
+  // Synthese des maquettes (D-286) : comptes exacts par statut (head), montant emis du mois civil
+  // en cours par devise (factures emises moins avoirs emis, jamais additionnes entre devises).
+  type Resume = { emises: number; aSigner: number; brouillons: number; avoirs: number; montantMois: string };
+  const [resume, setResume] = useState<Resume | null | undefined>(undefined);
 
   const charger = useCallback(async () => {
-    // Synthese des maquettes (D-286) : comptes et montants par devise, jamais additionnes entre devises.
-    const r = await supabase.from('factures').select('type, statut, montant_ttc, devise');
-    setResume(r.error ? null : (r.data ?? []) as { type: string; statut: string; montant_ttc: number | null; devise: string | null }[]);
+    const debutMois = new Date().toISOString().slice(0, 7) + '-01';
+    const compte = (q: ReturnType<typeof supabase.from>) => q.select('id', { count: 'exact', head: true });
+    const [e1, e2, e3, e4, m] = await Promise.all([
+      compte(supabase.from('factures')).eq('type', 'facture').eq('statut', 'emise'),
+      compte(supabase.from('factures')).eq('statut', 'a_signer'),
+      compte(supabase.from('factures')).eq('statut', 'brouillon'),
+      compte(supabase.from('factures')).eq('type', 'avoir').eq('statut', 'emise'),
+      supabase.from('factures').select('type, montant_ttc, devise').eq('statut', 'emise').gte('date_emission', debutMois),
+    ]);
+    const echec = [e1, e2, e3, e4, m].find((x) => x.error);
+    const erreurSynthese = echec?.error ? `Synthèse indisponible : ${echec.error.message}` : '';
+    if (echec?.error) setResume(null);
+    else {
+      const lignes = (m.data ?? []) as { type: string; montant_ttc: number | null; devise: string | null }[];
+      setResume({ emises: e1.count ?? 0, aSigner: e2.count ?? 0, brouillons: e3.count ?? 0, avoirs: e4.count ?? 0,
+        montantMois: parDevise(lignes.map((l) => ({ ...l, montant_ttc: l.montant_ttc == null ? null : (l.type === 'avoir' ? -1 : 1) * Number(l.montant_ttc) }))) || '0' });
+    }
     // La liste est lue page par page par PageListe (T2-17) ; ici, les libelles de contrats et le compte a signer.
     const [s, c] = await Promise.all([
       supabase.from('factures').select('id', { count: 'exact', head: true }).eq('statut', 'a_signer'),
       supabase.from('contrats').select('id, reference, contrepartie'),
     ]);
-    setErreur(c.error ? `Contrats indisponibles : ${c.error.message}` : '');
+    setErreur([erreurSynthese, c.error ? `Contrats indisponibles : ${c.error.message}` : ''].filter(Boolean).join(' ; '));
     setASigner(s.error ? 0 : (s.count ?? 0));
     setContrats(new Map(((c.data ?? []) as { id: string; reference: string; contrepartie: string }[]).map((x) => [x.id, x])));
     setHeure(new Date());
@@ -113,15 +130,12 @@ const ListeFactures = () => {
       libelleOuverture={(f) => `Fiche ${libelleFacture(f)}`}
       synthese={<div className="space-y-3">
         <section aria-label="Synthèse de la facturation" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <TuileIndicateur libelle="Montant facturé (émis)" teinte="vert" icone={<Coins className="h-5 w-5" />}
-            valeur={resume ? (parDevise(resume.filter((f) => f.type !== 'avoir' && (f.statut === 'emise' || f.statut === 'signee'))) || '0') : null} />
-          <TuileIndicateur libelle="Factures émises" teinte="orange" icone={<FileText className="h-5 w-5" />}
-            valeur={resume ? resume.filter((f) => f.type !== 'avoir' && f.statut === 'emise').length : null} />
-          <TuileIndicateur libelle="À signer (DG)" teinte="violet" icone={<PenLine className="h-5 w-5" />} valeur={resume ? resume.filter((f) => f.statut === 'a_signer').length : null} />
-          <TuileIndicateur libelle="Brouillons" teinte="ambre" icone={<Clock className="h-5 w-5" />} valeur={resume ? resume.filter((f) => f.statut === 'brouillon').length : null} />
-          <TuileIndicateur libelle="Avoirs émis" teinte="bleu" icone={<Undo2 className="h-5 w-5" />}
-            valeur={resume ? resume.filter((f) => f.type === 'avoir' && f.statut !== 'annulee' && f.statut !== 'brouillon').length : null}
-            detail={resume ? parDevise(resume.filter((f) => f.type === 'avoir' && f.statut === 'emise')) || undefined : undefined} />
+          <TuileIndicateur libelle="Montant émis (mois en cours)" teinte="vert" icone={<Coins className="h-5 w-5" />}
+            valeur={resume === undefined ? undefined : resume && resume.montantMois} detail="Factures émises moins avoirs émis, par devise" />
+          <TuileIndicateur libelle="Factures émises" teinte="orange" icone={<FileText className="h-5 w-5" />} valeur={resume === undefined ? undefined : resume && resume.emises} />
+          <TuileIndicateur libelle="À signer (DG)" teinte="violet" icone={<PenLine className="h-5 w-5" />} valeur={resume === undefined ? undefined : resume && resume.aSigner} />
+          <TuileIndicateur libelle="Brouillons" teinte="ambre" icone={<Clock className="h-5 w-5" />} valeur={resume === undefined ? undefined : resume && resume.brouillons} />
+          <TuileIndicateur libelle="Avoirs émis" teinte="bleu" icone={<Undo2 className="h-5 w-5" />} valeur={resume === undefined ? undefined : resume && resume.avoirs} />
         </section>
         {estDG && aSigner > 0 && <p className="rounded-xl bg-attention-doux p-3 text-sm font-semibold text-action-doux-texte">{aSigner} facture(s) attendent votre signature.</p>}
       </div>}

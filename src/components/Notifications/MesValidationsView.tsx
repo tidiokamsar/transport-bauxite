@@ -68,10 +68,10 @@ export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => vo
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-5">
         <section aria-label="Synthèse des validations" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <TuileIndicateur libelle="À traiter" valeur={elements ? elements.length : null} teinte="orange" icone={<ListChecks className="h-5 w-5" />} />
-          <TuileIndicateur libelle="En attente depuis plus de 48 h" valeur={elements ? enRetard : null} teinte={enRetard > 0 ? 'rouge' : 'vert'} icone={<Hourglass className="h-5 w-5" />} />
-          <TuileIndicateur libelle="Catégories concernées" valeur={elements ? groupes.length : null} teinte="violet" icone={<Inbox className="h-5 w-5" />} />
-          <TuileIndicateur libelle="Notifications non lues" valeur={notifications ? nonLues.length : null} teinte="bleu" icone={<Bell className="h-5 w-5" />} />
+          <TuileIndicateur libelle="À traiter" valeur={elements ? elements.length : undefined} teinte="orange" icone={<ListChecks className="h-5 w-5" />} />
+          <TuileIndicateur libelle="En attente depuis plus de 48 h" valeur={elements ? enRetard : undefined} teinte={enRetard > 0 ? 'rouge' : 'vert'} icone={<Hourglass className="h-5 w-5" />} />
+          <TuileIndicateur libelle="Catégories concernées" valeur={elements ? groupes.length : undefined} teinte="violet" icone={<Inbox className="h-5 w-5" />} />
+          <TuileIndicateur libelle="Notifications non lues" valeur={notifications ? nonLues.length : undefined} teinte="bleu" icone={<Bell className="h-5 w-5" />} />
         </section>
 
         <Panneau titre={`À traiter (${elements?.length ?? 0})`} icone={<ListChecks className="h-5 w-5" />}>

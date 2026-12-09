@@ -155,7 +155,7 @@ export const AttendanceView = () => {
 
     <div className="grid gap-3 sm:grid-cols-4">
       {[['Saisies en vigueur', stats.saisies], ['Présents', stats.presents], ['Retards', stats.retards], ['Absences et congés', stats.absences]].map(([l, v]) => (
-        <TuileIndicateur key={l as string} libelle={l as string} valeur={lignes === null ? null : v} teinte="violet" />
+        <TuileIndicateur key={l as string} libelle={l as string} valeur={lignes === null ? undefined : v} teinte="violet" />
       ))}
     </div>
 

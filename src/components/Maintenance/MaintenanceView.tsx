@@ -116,7 +116,7 @@ const ListeOrdres = () => {
           <p className="rounded-lg border border-bordure bg-surface-2 p-3 text-xs text-texte-2">Les engins loués relèvent de Neemba : leurs pannes se suivent dans Immobilisations et Interventions Neemba.</p>
           <div className="grid gap-3 sm:grid-cols-4">
             {([['Ouverts', 'open'], ['En cours', 'in_progress'], ['Terminés', 'completed'], ['Annulés', 'cancelled']] as const).map(([l, s]) => (
-              <TuileIndicateur key={s} libelle={`Ordres ${l.toLowerCase()}`} valeur={ordres === null ? null : compte(s)} />
+              <TuileIndicateur key={s} libelle={`Ordres ${l.toLowerCase()}`} valeur={ordres === null ? undefined : compte(s)} />
             ))}
           </div>
         </div>

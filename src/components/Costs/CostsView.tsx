@@ -91,7 +91,7 @@ const ListeCouts = () => {
         </label>
       </div>
       <section aria-label="Synthèse des dépenses" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {couts === null ? <TuileIndicateur libelle="Dépenses totales" valeur={null} teinte="bleu" icone={<Coins className="h-5 w-5" />} />
+        {couts === null ? <TuileIndicateur libelle="Dépenses totales" valeur={undefined} teinte="bleu" icone={<Coins className="h-5 w-5" />} />
           : totaux.length === 0 ? <TuileIndicateur libelle="Dépenses totales" valeur="0" detail="Aucune dépense ce mois" teinte="bleu" icone={<Coins className="h-5 w-5" />} />
           : totaux.map((t) => <TuileIndicateur key={t.devise} libelle={`Dépenses totales (${t.devise})`} valeur={nombre.format(t.montant)} unite={t.devise} detail={`${t.nombre} dépense(s) enregistrée(s)`} teinte="bleu" icone={<Coins className="h-5 w-5" />} />)}
         {parts.slice(0, 3).map((r, k) => <TuileIndicateur key={r.categorie} libelle={r.categorie} valeur={nombre.format(r.montant)} unite={r.devise}
