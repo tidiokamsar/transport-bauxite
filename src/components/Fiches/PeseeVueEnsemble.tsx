@@ -10,7 +10,7 @@ import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { TexteErreur } from '../ui/Etats';
 import { CLASSES } from './pesee';
 import { CHAMP, nombre, type ContextePesee } from './peseeContexte';
-import { etatLigne, indicateursPesee, libelleEtat, moisDe, type LignePesee } from './peseeEnsemble';
+import { etatLigne, indicateursPesee, lendemain, libelleEtat, moisDe, type LignePesee } from './peseeEnsemble';
 
 // R7-1 (PLAN_DE_CONTINUITE section 9) : vue d'ensemble de la pesee CBG. Lecture
 // seule de la derniere passe de rapprochement de chaque releve, sur une periode
@@ -43,7 +43,8 @@ export function PeseeVueEnsemble({ ctx, onRapproche }: { ctx: ContextePesee; onR
     setLignes(null);
     setErreur('');
     void (async () => {
-      const releves = await supabase.from('releves_cbg').select('id, statut');
+      // Seuls les releves annules servent (leurs lignes sont ecartees) : lecture bornee.
+      const releves = await supabase.from('releves_cbg').select('id, statut').eq('statut', 'annule');
       if (!actif) return;
       if (releves.error) { setErreur(releves.error.message); return; }
       setAnnules(new Set((releves.data ?? []).filter((r) => r.statut === 'annule').map((r) => r.id as string)));
@@ -51,8 +52,11 @@ export function PeseeVueEnsemble({ ctx, onRapproche }: { ctx: ContextePesee; onR
       for (let debut = 0; ; debut += TAILLE_PAGE) {
         const { data, error } = await supabase.from('v_rapprochements_pesee_courants')
           .select('id,ticket,date_cbg,immatriculation_cbg,releve_id,trip_id,net_cbg,net_kogon,ecart_t,classes')
-          .gte('date_cbg', periode.du).lte('date_cbg', periode.au)
-          .order('date_cbg', { ascending: false }).order('id').range(debut, debut + TAILLE_PAGE - 1);
+          // Ligne d'un releve CBG : date CBG dans la periode. Fiche KOGON sans ticket
+          // (fiche_sans_ticket, date CBG vide) : jour de la pesee KOGON dans la periode.
+          .or(`and(date_cbg.gte.${periode.du},date_cbg.lte.${periode.au}),and(date_cbg.is.null,heure_kogon.gte.${periode.du},heure_kogon.lt.${lendemain(periode.au)})`)
+          .order('date_cbg', { ascending: false, nullsFirst: false }).order('heure_kogon', { ascending: false }).order('id')
+          .range(debut, debut + TAILLE_PAGE - 1);
         if (!actif) return;
         if (error) { setErreur(error.message); return; }
         resultat.push(...((data ?? []) as LignePesee[]));
@@ -87,7 +91,7 @@ export function PeseeVueEnsemble({ ctx, onRapproche }: { ctx: ContextePesee; onR
     {!lignes && !erreur && <p role="status" className="text-sm text-texte-3">Chargement des pesées…</p>}
     {lignes && <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <CarteIndicateur testId="pesee-tickets" libelle="Tickets CBG reçus" valeur={ind.tickets} fiabilite="officiel" {...carte}
+        <CarteIndicateur testId="pesee-tickets" libelle="Tickets CBG rapprochés" valeur={ind.tickets} fiabilite="officiel" {...carte}
           detail="Tickets distincts des relevés non annulés : un ticket en double compte une fois." />
         <CarteIndicateur testId="pesee-tonnage" libelle="Tonnage net officiel" valeur={ind.tonnage === null ? null : nombre(ind.tonnage, '')} unite="t" fiabilite="officiel" {...carte}
           detail="Somme des nets CBG, sans doublon de ticket. La saisie KOGON n'y entre pas." />

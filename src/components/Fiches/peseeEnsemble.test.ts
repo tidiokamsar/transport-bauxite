@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { etatLigne, indicateursPesee, libelleEtat, moisDe, type LignePesee } from './peseeEnsemble';
+import { etatLigne, indicateursPesee, lendemain, libelleEtat, moisDe, type LignePesee } from './peseeEnsemble';
 
 const l = (id: string, p: Partial<LignePesee>): LignePesee => ({
   id, ticket: null, date_cbg: '2026-12-01', immatriculation_cbg: null, releve_id: 'r1', trip_id: null,
@@ -31,5 +31,13 @@ describe('vue d\'ensemble de la pesee CBG (R7-1)', () => {
   it('periode par defaut : le mois civil du jour', () => {
     expect(moisDe(new Date(2026, 11, 8))).toEqual({ du: '2026-12-01', au: '2026-12-31' });
     expect(moisDe(new Date(2027, 1, 3))).toEqual({ du: '2027-02-01', au: '2027-02-28' });
+  });
+});
+
+describe('lendemain (R7-1, borne exclusive de la periode)', () => {
+  it('passe au jour suivant, y compris en fin de mois et d annee', () => {
+    expect(lendemain('2026-10-31')).toBe('2026-11-01');
+    expect(lendemain('2026-12-31')).toBe('2027-01-01');
+    expect(lendemain('2028-02-28')).toBe('2028-02-29');
   });
 });

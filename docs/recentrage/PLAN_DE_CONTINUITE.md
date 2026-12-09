@@ -234,6 +234,7 @@ Le propriétaire a transmis des maquettes statiques à données fictives et des 
 - Onglets : Vue d'ensemble, Voyages, Rotations, Étapes, Tickets CBG, Écarts et contrôles, Rapports.
 - Voyage et rotation restent distincts : une rotation est un cycle fait d'étapes.
 - Les cinq tonnages restent séparés : déclaré, transporté, sur tickets CBG, rapproché et validé, écarts à justifier.
+  - Erratum du 2026-12-08 (D-070) : la liste ci-dessus paraphrasait la maquette ; la chaîne retenue est celle du kit (`01_CONTEXTE_METIER.md`, cartographie R3) et du tableau de bord du propriétaire : déclaré (relevé KOGON), net officiel CBG, rapproché, admissible facturation, plus le nombre de voyages à rapprocher. « Transporté » n'a pas de source distincte (KOGON ne pèse pas) ; le facturé se lit sur la facture.
 - Exceptions avec dossier, responsable, justification et suivi.
 - Carte branchée sur le GPS réel seulement.
 

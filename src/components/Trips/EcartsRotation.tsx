@@ -177,7 +177,9 @@ export const EcartsRotationVoyage = ({ tripId, peutEcrire }: { tripId: string; p
 };
 
 /** Ecarts a traiter du perimetre (registre des voyages). Rien n'est affiche s'il n'y en a aucun. */
-export const EcartsATraiter = ({ peutEcrire }: { peutEcrire: boolean }) => {
+// afficherSiVide : l'onglet « Écarts et contrôles » (R7-2) montre l'état vide ;
+// ailleurs le panneau disparait quand il n'y a rien a traiter.
+export const EcartsATraiter = ({ peutEcrire, afficherSiVide = false }: { peutEcrire: boolean; afficherSiVide?: boolean }) => {
   const [ecarts, setEcarts] = useState<EcartRotation[] | null>(null);
   const [references, setReferences] = useState<Map<string, string>>(new Map());
   const [numeros, setNumeros] = useState<Map<string, string>>(new Map());
@@ -195,7 +197,7 @@ export const EcartsATraiter = ({ peutEcrire }: { peutEcrire: boolean }) => {
     setHeure(new Date());
   }, []);
   useEffect(() => { charger(); }, [charger]);
-  if (!erreur && (ecarts === null || ecarts.length === 0)) return null;
+  if (!erreur && (ecarts === null || (ecarts.length === 0 && !afficherSiVide))) return null;
   return (
     <Panneau titre="Écarts de rotation à traiter (FER)">
       {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>

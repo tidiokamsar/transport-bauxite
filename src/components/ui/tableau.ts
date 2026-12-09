@@ -16,3 +16,14 @@ export const LIGNE_TABLEAU = 'even:bg-surface-2/70 hover:bg-action-doux/70';
 export const CELLULE = 'border-b border-bordure/70 px-3 py-2.5 align-middle text-texte [tr:last-child>&]:border-b-0';
 /** Densite compacte d'un tableau (D-252, choix de l'utilisateur) : cellules resserrees. */
 export const TABLEAU_COMPACT = '[&_td]:py-1 [&_th]:py-1.5';
+
+/** Ligne ouvrable a la souris et au clavier (Entree ou Espace), avec anneau de focus. */
+export const LIGNE_OUVRABLE = 'cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-action';
+export const ligneOuvrable = (ouvrir: () => void) => ({
+  onClick: ouvrir,
+  tabIndex: 0,
+  onKeyDown: (e: { key: string; target: EventTarget | null; currentTarget: EventTarget | null; preventDefault: () => void }) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrir(); }
+  },
+});

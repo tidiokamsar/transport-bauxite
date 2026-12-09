@@ -111,7 +111,8 @@ test("vue d'ensemble : indicateurs sourcés, doublon compté une fois, dossier e
       ligne('p1', { ticket: 'T-1', net_cbg: 42, net_kogon: 40, ecart_t: 2, classes: ['ecart_poids'] }),
       ligne('p2', { ticket: 'T-2', net_cbg: 40, net_kogon: 40, ecart_t: 0 }),
       ligne('p3', { ticket: 't-2 ', net_cbg: 40, releve_id: 'r2', classes: ['ticket_duplique'] }),
-      ligne('p4', { net_kogon: 39, classes: ['fiche_sans_ticket'] }),
+      // Fiche KOGON sans ticket : pas de ligne CBG, donc pas de date CBG (rapprocher_pesees).
+      ligne('p4', { ligne_id: null, releve_kogon_id: 'k4', date_cbg: null, immatriculation_cbg: null, heure_kogon: '2026-10-05T07:00:00Z', net_kogon: 39, classes: ['fiche_sans_ticket'] }),
       ligne('p5', { ticket: 'T-9', net_cbg: 50, releve_id: 'r3' }),
     ] });
   const lectures: string[] = [];
@@ -120,7 +121,9 @@ test("vue d'ensemble : indicateurs sourcés, doublon compté une fois, dossier e
   await expect(page.getByRole('tab', { name: 'Vue d’ensemble' })).toHaveAttribute('aria-selected', 'true');
   await page.getByLabel('Du', { exact: true }).fill('2026-10-01');
   await page.getByLabel('Au', { exact: true }).fill('2026-10-31');
-  await expect.poll(() => lectures.some((u) => u.includes('date_cbg=gte.2026-10-01') && u.includes('date_cbg=lte.2026-10-31'))).toBe(true);
+  // Ligne CBG : date CBG dans la periode ; fiche KOGON sans ticket (date CBG vide) : jour de la pesee KOGON.
+  await expect.poll(() => lectures.some((u) => u.includes('and(date_cbg.gte.2026-10-01,date_cbg.lte.2026-10-31)')
+    && u.includes('and(date_cbg.is.null,heure_kogon.gte.2026-10-01,heure_kogon.lt.2026-11-01)'))).toBe(true);
   const valeur = (id: string) => page.getByTestId(id).locator('.tabular-nums').first();
   await expect(valeur('pesee-tickets')).toHaveText('2');
   await expect(valeur('pesee-tonnage')).toHaveText('82');
@@ -136,4 +139,6 @@ test("vue d'ensemble : indicateurs sourcés, doublon compté une fois, dossier e
   await expect(fenetre).toContainText('Net officiel CBG');
   await fenetre.getByRole('button', { name: /Fermer/ }).first().click();
   await expect(fenetre).toHaveCount(0);
+  await page.getByLabel('État du rapprochement').selectOption('fiche_seule');
+  await expect(page.getByRole('row')).toHaveCount(2);
 });
