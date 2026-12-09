@@ -1,5 +1,17 @@
 # SIGTB : notes de version
 
+## Mise en production du 2026-12-09, 07:23Z : `9423dab` (refonte du front, second lot, D-286)
+
+Front seul, aucune migration. Contenu depuis `15fb74e` :
+- Dispatch sur la maquette : quatre cartes a la une (voyages a affecter, camions disponibles, rotations engagees, anomalies a arbitrer), les autres indicateurs du shift dans un bloc repliable, onglets en pastilles orange ; onglets du stock en pastilles.
+- Icone orange deduite du titre devant chaque panneau (regle commune aux maquettes).
+- Tuiles : la lecture en cours affiche un squelette, plus « Sans donnees » ; synthese Facturation bornee au mois en cours et par devise (factures emises moins avoirs emis).
+- Mode sombre : anneaux et jauges lisibles (texte et fond suivent le theme).
+- Mon travail : une icone distincte par espace metier.
+- Banc de captures : variantes par role, largeur 375 px et theme sombre.
+
+Non verifie a ce stade (ordre du proprietaire : revues, tests et rejeu apres) : tests E2E du menu et des titres modifies, cliquet des avertissements lint, comparaison de Rapports, Pesee CBG (maquette HTML) et Connexion hors session.
+
 ## Mise en production du 2026-12-09, 06:38Z : `15fb74e` (refonte du front sur les maquettes, D-286)
 
 > Erratum du 2026-12-09 (regle D-070) : la liste « pages refaites sur leur maquette » ci-dessous surestime le travail. Repartition exacte a 06:38Z :
