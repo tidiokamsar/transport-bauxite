@@ -426,3 +426,7 @@ Planification (D-023), dispatch (D-024), cycle de voyage à 18 états (LOT 06).
 ## 0ded569 (2026-11-09)
 
 Première mise en production : pile Supabase auto-hébergée, base de référence (D-017), sécurité Tranche 0 et matrice des rôles (D-012).
+
+## Mise en production du 2026-12-09, 09:53Z : `c36895f` (troisieme lot de la refonte D-286)
+
+Mon travail et Postes de travail sur maquette ; fiches du kit (HSEC 1 et 2, pointage chargement, pesage) visibles dans Saisies rapides avec lieu de saisie, d'enregistrement et modules alimentes ; rapports rapides ; cartes du tableau de bord compactes. Sans migration. Sauvegarde sigtb-20261209T094130Z.dump, pgTAP 154/154, release precedente 9423dab conservee.
