@@ -26,8 +26,8 @@ test.describe('Catalogue des fiches', () => {
     await page.getByRole('button', { name: 'Ajouter une question' }).click();
     const question = page.getByRole('group', { name: 'Question 1', exact: true });
     await question.getByLabel('Libellé').fill('Compteur');
-    await question.getByLabel('Type', { exact: true }).selectOption('entier');
-    await page.getByLabel('Format').selectOption('mobile');
+    await question.getByRole('combobox').selectOption('entier');
+    await page.getByRole('combobox', { name: /^Format/ }).selectOption('mobile');
     await page.getByRole('button', { name: 'Vérifier le brouillon' }).click();
     await expect(page.getByText('Brouillon valide pour l’aperçu.')).toBeVisible();
     await expect(page.getByRole('spinbutton', { name: 'Compteur' })).toBeVisible();
