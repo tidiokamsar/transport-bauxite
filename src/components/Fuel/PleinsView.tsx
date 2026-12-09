@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Printer, ScanLine } from 'lucide-react';
+import { Fuel, Layers, Plus, Printer, RefreshCw, Wallet } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
@@ -20,7 +20,9 @@ import { ValeurVerite } from '../ui/Verite';
 import { natureCarburantFiche, veriteCarburant } from '../ui/niveauxVerite';
 import { COLONNES_PLEIN, FichePlein, type Plein } from './PagesPlein';
 import { AideEcran } from '../ui/AideEcran';
+import { VueEnsembleCarburant, type OriginePlein } from './VueEnsembleCarburant';
 import { TuileIndicateur } from '../ui/TuileIndicateur';
+import { TitreModule } from '../ui/TitreModule';
 
 // Pleins et remplissages de cuve (D-030, D-062) au standard des pages
 // (D-090) : liste du mois, fiche d'un plein (mouvement de cuve lie,
@@ -56,18 +58,28 @@ const SaisieDirecteRetiree = () => (
   </Panneau>
 );
 
-interface OrigineFiche { fuel_transaction_id: string; fiche_id: string; fiches_terrain: { numero: string; etat: string } | null }
+interface OrigineFiche { fuel_transaction_id: string; fiche_id: string; distribue_le: string | null; fiches_terrain: { numero: string; etat: string } | null }
 
 const moisCourant = () => new Date().toISOString().slice(0, 7);
-// Mois choisi pendant la session : le retour a la liste le conserve.
+const jourCourant = () => new Date().toISOString().slice(0, 10);
+// Mois et jour choisis pendant la session : le retour a l'ecran les conserve.
 let moisMemorise = '';
+let jourMemorise = '';
 
+// Deux onglets (maquette D-286) : « Vue d'ensemble » d'un jour choisi, et
+// « Distributions », la liste du mois (adresse ?onglet=distributions).
 const ListePleins = () => {
+  const route = useRoute();
+  const ongletListe = route.requete.onglet === 'distributions';
+  const [jour, setJourEtat] = useState(() => jourMemorise || jourCourant());
   const { hasPermission } = useAuth();
   const { siteId, sites } = useSite();
   const peutEcrire = hasPermission('fuel', 'create') || hasPermission('fuel', 'edit');
   const [mois, setMoisEtat] = useState(() => moisMemorise || moisCourant());
   const setMois = (m: string) => { moisMemorise = m; setMoisEtat(m); };
+  const setJour = (j: string) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(j)) return; jourMemorise = j; setJourEtat(j); setMois(j.slice(0, 7)); };
+  // En vue d'ensemble, le mois lu est celui du jour choisi.
+  useEffect(() => { if (!ongletListe && mois !== jour.slice(0, 7)) setMois(jour.slice(0, 7)); }, [ongletListe, jour, mois]);
   const [pleins, setPleins] = useState<Plein[] | null>(null);
   const [engins, setEngins] = useState<Map<string, string>>(new Map());
   const [chauffeurs, setChauffeurs] = useState<Map<string, string>>(new Map());
@@ -94,7 +106,7 @@ const ListePleins = () => {
       supabase.from('vehicles').select('id, registration').order('registration'),
       supabase.from('drivers').select('id, name').order('name'),
       // Origine : ligne de fiche qui porte la transaction (D-140, LienFiche).
-      lireTout(() => paginable<OrigineFiche>(supabase.from('fiches_carburant_lignes').select('fuel_transaction_id, fiche_id, fiches_terrain(numero, etat)')
+      lireTout(() => paginable<OrigineFiche>(supabase.from('fiches_carburant_lignes').select('fuel_transaction_id, fiche_id, distribue_le, fiches_terrain(numero, etat)')
         .not('fuel_transaction_id', 'is', null).gte('distribue_le', `${mois}-01T00:00:00Z`).lte('distribue_le', `${fin}T23:59:59Z`))),
     ]);
     setFiches(new Map(o.lignes.map((x) => [x.fuel_transaction_id, x])));
@@ -154,12 +166,49 @@ const ListePleins = () => {
     { id: 'type', libelle: 'Type', options: [{ valeur: 'refuel', libelle: 'Plein' }, { valeur: 'tank_fill', libelle: 'Remplissage cuve' }], correspond: (x, v) => x.transaction_type === v },
   ], []);
 
+  const origine = useCallback((x: Plein): OriginePlein | null => {
+    const o = fiches.get(x.id);
+    return o ? { numero: o.fiches_terrain?.numero ?? null, heure: o.distribue_le } : null;
+  }, [fiches]);
+
+  if (!ongletListe) {
+    return (
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <TitreModule balise="h1" titre={<>Carburant <span className="font-semibold text-texte-2">– Distribution aux engins</span></>}
+              sousTitre="Gestion des distributions de carburant, du suivi des consommations et des validations." />
+            <div className="mt-1"><AideEcran vue="fuel" /></div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input type="date" value={jour} max={jourCourant()} onChange={(e) => setJour(e.target.value)} aria-label="Jour" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
+            <button type="button" onClick={charger} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
+              <RefreshCw className="h-4 w-4" /> Actualiser
+            </button>
+            <a href={routeImpressionFicheCarburant()} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
+              <Printer className="h-4 w-4" /> Imprimer une fiche
+            </a>
+            {peutEcrire && (
+              <a href={routeSaisieFiche(VUE_PLEINS)} className="flex items-center gap-2 rounded-xl bg-action px-4 py-2 text-sm font-bold text-action-texte shadow hover:bg-action-survol">
+                <Plus className="h-4 w-4" /> Saisir une distribution
+              </a>
+            )}
+          </div>
+        </div>
+        <ParcoursCarburant vue={VUE_PLEINS} />
+        {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+        <VueEnsembleCarburant jour={jour} pleins={pleins} nature={nature} engins={engins} chauffeurs={chauffeurs}
+          origine={origine} siteId={siteId} heure={heure} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageListe
         vue={VUE_PLEINS}
-        titre="Distribution aux engins"
-        sousTitre="Chaque plein vient d'une fiche de distribution de carburant (FC) validée ; prix et factures suivis dans « Livraisons et factures CBG »"
+        titre="Carburant : distributions"
+        sousTitre="Liste du mois : chaque plein vient d'une fiche de distribution (FC) validée ; prix et factures suivis dans « Livraisons CBG »"
         aide={<AideEcran vue="fuel" />}
         lignes={pleins}
         erreur={erreur}
@@ -170,27 +219,26 @@ const ListePleins = () => {
         libelleOuverture={(x) => `Fiche ${x.reference}`}
         actions={<>
           <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
+          <a href={routeImpressionFicheCarburant()} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
+            <Printer className="h-4 w-4" /> Imprimer une fiche
+          </a>
           {peutEcrire && (
-            <a href={routeImpressionFicheCarburant()} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
-              <Printer className="h-4 w-4" /> Imprimer une fiche de distribution
+            <a href={routeSaisieFiche(VUE_PLEINS)} className="flex items-center gap-2 rounded-xl bg-action px-4 py-2 text-sm font-bold text-action-texte shadow hover:bg-action-survol">
+              <Plus className="h-4 w-4" /> Saisir une distribution
             </a>
           )}
-          <a href={routeSaisieFiche(VUE_PLEINS)} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
-            <ScanLine className="h-4 w-4" /> Saisir une fiche
-          </a>
         </>}
         synthese={(<div className="space-y-5">
-          <ParcoursCarburant vue={VUE_PLEINS} />
+          <ParcoursCarburant vue={VUE_PLEINS} onglet="distributions" />
           <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Synthèse des pleins">
-            {[
-              ['Litres distribués aux engins (validés)', `${formatNombre(totaux.litres)} L`,
-                totaux.litresAutres > 0 ? `Hors total : ${formatNombre(totaux.litresAutres)} L déclarés ou non validés` : null],
-              ['Coût des distributions', totaux.cout === null || totaux.cout === 0 ? '—' : formatNombre(totaux.cout)],
-              ['Litres reçus en cuve', `${formatNombre(totaux.cuves)} L`],
-            ].map(([l, v, note]) => (
-              <TuileIndicateur key={l} libelle={l ?? ""} valeur={pleins ? v : undefined} teinte="ambre"
-                detail={pleins && note ? <span className="font-medium text-attention-texte">{note}</span> : undefined} />
-            ))}
+            <TuileIndicateur libelle="Litres distribués aux engins (validés)" teinte="bleu" icone={<Fuel className="h-5 w-5" />}
+              valeur={pleins ? `${formatNombre(totaux.litres)} L` : undefined}
+              detail={pleins && totaux.litresAutres > 0 ? <span className="font-medium text-attention-texte">Hors total : {formatNombre(totaux.litresAutres)} L déclarés ou non validés</span> : 'Mois choisi, fiches FC validées'} />
+            <TuileIndicateur libelle="Coût des distributions" teinte="violet" icone={<Wallet className="h-5 w-5" />}
+              valeur={pleins ? (totaux.cout === null || totaux.cout === 0 ? null : formatNombre(totaux.cout)) : undefined}
+              detail="Montant des pleins du mois ; la devise n'est pas portée par le plein" />
+            <TuileIndicateur libelle="Litres reçus en cuve" teinte="ambre" icone={<Layers className="h-5 w-5" />}
+              valeur={pleins ? `${formatNombre(totaux.cuves)} L` : undefined} detail="Remplissages de cuve du mois" />
           </section>
         </div>)}
         nomExport={`pleins-${mois}`}

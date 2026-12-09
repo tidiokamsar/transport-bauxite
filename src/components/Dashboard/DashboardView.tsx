@@ -6,9 +6,9 @@ import { FIABILITE, TONNAGE_NON_DEFINITIF, lignesExport, type Indicateur } from 
 import { TonnageProvisoireRetenu } from '../Pilotage/TonnageProvisoireRetenu';
 import { PanneauCyclesFlotte } from '../Cycles/PanneauCyclesFlotte';
 import { useSite } from '../../contexts/SiteContext';
-import { Embleme, NOM_PRODUIT } from '../Brand/Marque';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { BadgeVerite } from '../ui/Verite';
+import { TitreModule } from '../ui/TitreModule';
 import { TableauParRole } from './TableauParRole';
 import { DerniersVoyages } from './DerniersVoyages';
 import { useFiltresTdb } from './useFiltresTdb';
@@ -304,198 +304,231 @@ export const DashboardView = () => {
 
   return (
     <div className="space-y-6">
-      {/* Bandeau */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#3d1f15] via-[#5e2a16] to-[#b0501d] shadow-carte">
-        <img
-          src="/images/banniere-tombereau.webp"
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-y-0 right-0 h-full w-[46%] object-cover object-left"
-          style={{ maskImage: 'linear-gradient(to right, transparent, black 30%)', WebkitMaskImage: 'linear-gradient(to right, transparent, black 30%)' }}
-        />
-        <div className="relative flex items-center justify-between gap-6 px-8 py-8">
-          <div className="border-l-4 border-focus pl-6">
-            <h2 className="texte-relief text-3xl font-black text-white">{NOM_PRODUIT} – Centre de Contrôle Opérationnel</h2>
-            <p className="mt-2 text-lg text-orange-50/90">Planifier • Affecter • Suivre • Livrer • Analyser</p>
-          </div>
-          <Embleme className="hidden h-14 w-14 flex-shrink-0 rounded-2xl opacity-90 shadow-xl 2xl:block" />
-        </div>
-      </section>
-
-      {/* Vue par role (D-223 proposee) : filtres periode, site, engin dans l'adresse */}
-      <TableauParRole />
-
-      {/* Tonnage du jour en deux colonnes (D-149, I7) */}
-      <Panneau titre="Tonnage du jour : provisoire et retenu"><TonnageProvisoireRetenu debut={jourTexte} fin={jourTexte} site={siteId || ''} /></Panneau>
-
-      {/* Indicateurs du jour */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4">
-        <Tuile
-          teinte="border-attention-point/30 bg-attention-doux/60"
-          icone={<Mountain className="h-9 w-9 text-attention-texte" />}
-          titre="Tonnes livrées (jour, non définitif)"
-          valeur={valeurKpi('tonnes_livrees')}
-          pied={<><BadgeVerite niveau="provisoire" libelle="Provisoire, non facturé" className="mr-2" /><Variation valeur={ecartVeille('tonnes_livrees')} /><MentionKpi i={k('tonnes_livrees')} /></>}
-          droite={<Anneau pourcentage={calculs.pourcentagePlan} legende="du plan" />}
-        />
-        <Tuile
-          teinte="border-info-point/30 bg-info-doux/60"
-          icone={<Truck className="h-9 w-9 text-info-texte" />}
-          titre="Voyages livrés"
-          valeur={valeurKpi('voyages_livres')}
-          pied={<><Variation valeur={ecartVeille('voyages_livres')} /><MentionKpi i={k('voyages_livres')} /></>}
-        />
-        <Tuile
-          teinte="border-succes-point/30 bg-succes-doux/60"
-          icone={<Truck className="h-9 w-9 text-succes-texte" />}
-          titre="Engins en service"
-          valeur={valeurKpi('engins_actifs')}
-          pied={<>
-            <span className="text-sm text-texte-2">Immobilisations en cours : <b className="text-texte">{valeurKpi('immobilisations_ouvertes')}</b></span>
-            <MentionKpi i={k('engins_actifs')} />
-          </>}
-        />
-        <Tuile
-          teinte="border-danger-point/30 bg-danger-doux/60"
-          icone={<Fuel className="h-9 w-9 text-danger-texte" />}
-          titre="Carburant distribué"
-          valeur={valeurKpi('litres_distribues')}
-          pied={<>
-            <span className="text-sm text-texte-2">{k('litres_par_tonne')?.valeur == null ? 'L/T : sans données' : `${formatNombre(k('litres_par_tonne')!.valeur!, 2)} L/T (non définitif)`}</span>
-            <MentionKpi i={k('litres_distribues')} />
-          </>}
-        />
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-texte-3">{mentionsKpi.join(' · ')}{donnees.kpi === null ? ' · indicateurs indisponibles' : ''}</p>
-        <div className="flex gap-2 text-sm">
-          <button disabled={!donnees.kpi?.length} onClick={exporterKpi} className="flex items-center gap-1 rounded-lg border border-bordure bg-surface px-3 py-1.5 disabled:opacity-50"><Download className="h-4 w-4" /> Exporter les indicateurs</button>
-          <button disabled={!donnees.kpi?.length} onClick={imprimerKpi} className="flex items-center gap-1 rounded-lg border border-bordure bg-surface px-3 py-1.5 disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
-        </div>
-      </div>
-
-      <PanneauCyclesFlotte siteId={siteId || null} />
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <Panneau titre="Production & Réalisation" className="xl:col-span-7" action={<span className="rounded-lg border border-bordure px-3 py-1.5 text-sm font-medium text-texte-2">Aujourd'hui</span>}>
-          <div className="flex flex-col gap-4 lg:flex-row">
-            <div className="h-64 flex-1">
-              {calculs.serie.length === 0 ? (
-                <SansDonnees detail="Aucun voyage terminé aujourd'hui. Les barres apparaissent dès la première arrivée enregistrée." />
-              ) : (
-                <BarresProduction serie={calculs.serie} objectifParHeure={calculs.objectifParHeure} />
-              )}
-            </div>
-            <div className="flex flex-row gap-3 lg:w-44 lg:flex-col">
-              <div className="flex-1 rounded-xl border border-bordure p-3">
-                <p className="flex items-center gap-1.5 text-xs text-texte-3"><Target className="h-4 w-4 text-orange-600" />Objectif jour</p>
-                {calculs.plan
-                  ? <p className="mt-1 text-xl font-black text-texte">{formatNombre(calculs.plan.cible)} T</p>
-                  : <p className="mt-1 text-sm font-semibold text-texte-3">Non défini</p>}
-              </div>
-              <div className="flex-1 rounded-xl border border-bordure p-3">
-                <p className="flex items-center gap-1.5 text-xs text-texte-3"><CheckCircle2 className="h-4 w-4 text-green-600" />Réalisé</p>
-                <p className="mt-1 text-xl font-black text-texte">{formatNombre(calculs.plan ? calculs.plan.realise : jour.tonnes)} T</p>
-              </div>
-              <div className="flex-1 rounded-xl border border-bordure p-3">
-                <p className="text-xs text-texte-3">Écart</p>
-                {calculs.plan
-                  ? <p className={`mt-1 text-xl font-black ${calculs.plan.realise >= calculs.plan.cible ? 'text-succes-texte' : 'text-attention-texte'}`}>{calculs.plan.realise >= calculs.plan.cible ? '+' : ''}{formatNombre(calculs.plan.realise - calculs.plan.cible)} T</p>
-                  : <p className="mt-1 text-sm font-semibold text-texte-3">—</p>}
-              </div>
-            </div>
-          </div>
-          <Provenance source={`voyages terminés aujourd'hui${jour.voyagesSansPoids ? ` (${jour.voyagesSansPoids} sans poids saisi)` : ''}${calculs.plan ? ' ; objectif et réalisé : planification du jour (voyages livrés partis des sites planifiés)' : ' ; aucun objectif planifié pour ce jour'}`} heure={donnees.heure} />
-        </Panneau>
-
-        <Panneau titre="Suivi temps réel de la flotte" className="xl:col-span-5">
-          <div className="relative h-64 overflow-hidden rounded-xl">
-            <Suspense fallback={<div className="h-full w-full animate-pulse rounded-xl bg-surface-2" aria-label="Chargement de la carte" />}>
-              <CarteFlotte positions={calculs.positions} />
-            </Suspense>
-            {calculs.positions.length === 0 && (
-              <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-white/90 px-3 py-2 text-center text-sm text-texte-2 shadow">
-                Sans données : aucune position visible avec vos droits
-              </div>
-            )}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-texte-2">
-            <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-green-600" />En mouvement ({calculs.enMouvement})</span>
-            <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-yellow-500" />À l'arrêt ({calculs.aLArret})</span>
-            {calculs.nonQualifiees > 0 && <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-red-600" />Position non qualifiée ({calculs.nonQualifiees})</span>}
-            <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-blue-500" />Voyages en cours ({flotte.enMission})</span>
-            {calculs.anciennes > 0 && <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-stone-400" />Position ancienne ({calculs.anciennes})</span>}
-          </div>
-          <Provenance source="v_dernieres_positions (heure de capture ; une position ancienne est grisée, jamais présentée comme en direct)" heure={donnees.heure} />
-        </Panneau>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <Panneau titre="État de la flotte" className="xl:col-span-4">
-          {donnees.vehicules === null || flotte.total === 0 ? (
-            <SansDonnees detail="Aucun véhicule enregistré pour ce périmètre." />
-          ) : (
-            <div className="flex flex-col items-center gap-6 sm:flex-row">
-              <Donut
-                total={flotte.total}
-                libelleTotal="Véhicules"
-                segments={[
-                  { libelle: 'En mission', valeur: flotte.enMission, couleur: 'rgb(var(--succes-point))' },
-                  { libelle: 'Disponibles', valeur: flotte.disponibles, couleur: 'rgb(var(--info-point))' },
-                  { libelle: 'En maintenance', valeur: flotte.maintenance, couleur: 'rgb(var(--neutre-point))' },
-                  { libelle: 'Immobilisés', valeur: flotte.immobilises, couleur: 'rgb(var(--danger-point))' },
-                ]}
-              />
-              <ul className="w-full space-y-2.5 text-sm">
-                {[
-                  ['En mission', flotte.enMission, 'bg-succes-point'],
-                  ['Disponibles', flotte.disponibles, 'bg-info-point'],
-                  ['En maintenance', flotte.maintenance, 'bg-neutre-point'],
-                  ['Immobilisés', flotte.immobilises, 'bg-danger-point'],
-                ].map(([libelle, n, couleur]) => (
-                  <li key={libelle as string} className="flex items-center gap-2">
-                    <span className={`h-3 w-3 rounded-full ${couleur}`} />
-                    <span className="flex-1 text-texte-2">{libelle}</span>
-                    <b className="text-texte">{n}</b>
-                    <span className="w-12 text-right text-texte-3">{formatNombre(((n as number) / flotte.total) * 100)} %</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <p className="mt-2"><BadgeVerite niveau="calcule" libelle="Disponibilité calculée" /></p>
-          <Provenance source="statut des véhicules et voyages en cours" heure={donnees.heure} />
-        </Panneau>
-
-        <DerniersVoyages className="xl:col-span-5" debut={f.debut} fin={f.fin} site={f.site} engin={f.engin} page={f.page}
-          onPage={(page) => changer({ page })} nomSite={nomSite} />
-
-        <Panneau titre={`Alertes & Événements${donnees.alertes?.length ? ` (${donnees.alertes.length})` : ''}`} className="xl:col-span-3">
-          {!donnees.alertes || donnees.alertes.length === 0 ? (
-            <SansDonnees message="Aucune alerte active" detail={donnees.alertes === null ? 'Alertes indisponibles.' : undefined} />
-          ) : (
-            <ul className="space-y-3">
-              {donnees.alertes.map((a) => {
-                const critique = a.severity === 'critical';
-                const avert = a.severity === 'warning';
-                const Icone = critique || avert ? AlertTriangle : Info;
-                return (
-                  <li key={a.id} className="flex gap-3">
-                    <span className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg ${critique ? 'bg-danger-doux text-danger-texte' : avert ? 'bg-attention-doux text-attention-texte' : 'bg-info-doux text-info-texte'}`}>
-                      <Icone className="h-5 w-5" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold text-texte">{a.title}</p>
-                      <p className="truncate text-sm text-texte-3">{a.message}</p>
+      <TitreModule balise="h1" titre="Centre de contrôle des opérations"
+        sousTitre="Tour de contrôle SIGTB : la situation de l'exploitation, les écarts à traiter et les décisions à prendre, par espace. Chaque chiffre porte sa source, sa période et son heure." />
+      {/* Tour de controle (D-286) : chaque bloc historique de la page est rattache a son espace. */}
+      <TableauParRole complement={<div className="mt-4 space-y-4">
+        {f.role === 'dg' && (
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+              <Panneau titre="Suivi temps réel de la flotte" className="xl:col-span-7">
+                <div className="relative h-64 overflow-hidden rounded-xl">
+                  <Suspense fallback={<div className="h-full w-full animate-pulse rounded-xl bg-surface-2" aria-label="Chargement de la carte" />}>
+                    <CarteFlotte positions={calculs.positions} />
+                  </Suspense>
+                  {calculs.positions.length === 0 && (
+                    <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-white/90 px-3 py-2 text-center text-sm text-texte-2 shadow">
+                      Sans données : aucune position visible avec vos droits
                     </div>
-                    <span className="flex-shrink-0 text-xs text-texte-3">{ilYa(a.created_at, donnees.heure)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Panneau>
-      </div>
+                  )}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-texte-2">
+                  <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-green-600" />En mouvement ({calculs.enMouvement})</span>
+                  <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-yellow-500" />À l'arrêt ({calculs.aLArret})</span>
+                  {calculs.nonQualifiees > 0 && <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-red-600" />Position non qualifiée ({calculs.nonQualifiees})</span>}
+                  <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-blue-500" />Voyages en cours ({flotte.enMission})</span>
+                  {calculs.anciennes > 0 && <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-stone-400" />Position ancienne ({calculs.anciennes})</span>}
+                </div>
+                <Provenance source="v_dernieres_positions (heure de capture ; une position ancienne est grisée, jamais présentée comme en direct)" heure={donnees.heure} />
+              </Panneau>
+              <Panneau titre={`Alertes & Événements${donnees.alertes?.length ? ` (${donnees.alertes.length})` : ''}`} className="xl:col-span-5">
+                {!donnees.alertes || donnees.alertes.length === 0 ? (
+                  <SansDonnees message="Aucune alerte active" detail={donnees.alertes === null ? 'Alertes indisponibles.' : undefined} />
+                ) : (
+                  <ul className="space-y-3">
+                    {donnees.alertes.map((a) => {
+                      const critique = a.severity === 'critical';
+                      const avert = a.severity === 'warning';
+                      const Icone = critique || avert ? AlertTriangle : Info;
+                      return (
+                        <li key={a.id} className="flex gap-3">
+                          <span className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg ${critique ? 'bg-danger-doux text-danger-texte' : avert ? 'bg-attention-doux text-attention-texte' : 'bg-info-doux text-info-texte'}`}>
+                            <Icone className="h-5 w-5" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-semibold text-texte">{a.title}</p>
+                            <p className="truncate text-sm text-texte-3">{a.message}</p>
+                          </div>
+                          <span className="flex-shrink-0 text-xs text-texte-3">{ilYa(a.created_at, donnees.heure)}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </Panneau>
+          </div>
+        )}
+        {f.role === 'exploitation' && (<>
+            {/* Indicateurs du jour */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4">
+              <Tuile
+                teinte="border-attention-point/30 bg-attention-doux/60"
+                icone={<Mountain className="h-9 w-9 text-attention-texte" />}
+                titre="Tonnes livrées (jour, non définitif)"
+                valeur={valeurKpi('tonnes_livrees')}
+                pied={<><BadgeVerite niveau="provisoire" libelle="Provisoire, non facturé" className="mr-2" /><Variation valeur={ecartVeille('tonnes_livrees')} /><MentionKpi i={k('tonnes_livrees')} /></>}
+                droite={<Anneau pourcentage={calculs.pourcentagePlan} legende="du plan" />}
+              />
+              <Tuile
+                teinte="border-info-point/30 bg-info-doux/60"
+                icone={<Truck className="h-9 w-9 text-info-texte" />}
+                titre="Voyages livrés"
+                valeur={valeurKpi('voyages_livres')}
+                pied={<><Variation valeur={ecartVeille('voyages_livres')} /><MentionKpi i={k('voyages_livres')} /></>}
+              />
+              <Tuile
+                teinte="border-succes-point/30 bg-succes-doux/60"
+                icone={<Truck className="h-9 w-9 text-succes-texte" />}
+                titre="Engins en service"
+                valeur={valeurKpi('engins_actifs')}
+                pied={<>
+                  <span className="text-sm text-texte-2">Immobilisations en cours : <b className="text-texte">{valeurKpi('immobilisations_ouvertes')}</b></span>
+                  <MentionKpi i={k('engins_actifs')} />
+                </>}
+              />
+              <Tuile
+                teinte="border-danger-point/30 bg-danger-doux/60"
+                icone={<Fuel className="h-9 w-9 text-danger-texte" />}
+                titre="Carburant distribué"
+                valeur={valeurKpi('litres_distribues')}
+                pied={<>
+                  <span className="text-sm text-texte-2">{k('litres_par_tonne')?.valeur == null ? 'L/T : sans données' : `${formatNombre(k('litres_par_tonne')!.valeur!, 2)} L/T (non définitif)`}</span>
+                  <MentionKpi i={k('litres_distribues')} />
+                </>}
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-texte-3">{mentionsKpi.join(' · ')}{donnees.kpi === null ? ' · indicateurs indisponibles' : ''}</p>
+              <div className="flex gap-2 text-sm">
+                <button disabled={!donnees.kpi?.length} onClick={exporterKpi} className="flex items-center gap-1 rounded-lg border border-bordure bg-surface px-3 py-1.5 disabled:opacity-50"><Download className="h-4 w-4" /> Exporter les indicateurs</button>
+                <button disabled={!donnees.kpi?.length} onClick={imprimerKpi} className="flex items-center gap-1 rounded-lg border border-bordure bg-surface px-3 py-1.5 disabled:opacity-50"><Printer className="h-4 w-4" /> Imprimer</button>
+              </div>
+            </div>
+            <PanneauCyclesFlotte siteId={siteId || null} />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+              <Panneau titre="Production & Réalisation" className="xl:col-span-12" action={<span className="rounded-lg border border-bordure px-3 py-1.5 text-sm font-medium text-texte-2">Aujourd'hui</span>}>
+                <div className="flex flex-col gap-4 lg:flex-row">
+                  <div className="h-64 flex-1">
+                    {calculs.serie.length === 0 ? (
+                      <SansDonnees detail="Aucun voyage terminé aujourd'hui. Les barres apparaissent dès la première arrivée enregistrée." />
+                    ) : (
+                      <BarresProduction serie={calculs.serie} objectifParHeure={calculs.objectifParHeure} />
+                    )}
+                  </div>
+                  <div className="flex flex-row gap-3 lg:w-44 lg:flex-col">
+                    <div className="flex-1 rounded-xl border border-bordure p-3">
+                      <p className="flex items-center gap-1.5 text-xs text-texte-3"><Target className="h-4 w-4 text-orange-600" />Objectif jour</p>
+                      {calculs.plan
+                        ? <p className="mt-1 text-xl font-black text-texte">{formatNombre(calculs.plan.cible)} T</p>
+                        : <p className="mt-1 text-sm font-semibold text-texte-3">Non défini</p>}
+                    </div>
+                    <div className="flex-1 rounded-xl border border-bordure p-3">
+                      <p className="flex items-center gap-1.5 text-xs text-texte-3"><CheckCircle2 className="h-4 w-4 text-green-600" />Réalisé</p>
+                      <p className="mt-1 text-xl font-black text-texte">{formatNombre(calculs.plan ? calculs.plan.realise : jour.tonnes)} T</p>
+                    </div>
+                    <div className="flex-1 rounded-xl border border-bordure p-3">
+                      <p className="text-xs text-texte-3">Écart</p>
+                      {calculs.plan
+                        ? <p className={`mt-1 text-xl font-black ${calculs.plan.realise >= calculs.plan.cible ? 'text-succes-texte' : 'text-attention-texte'}`}>{calculs.plan.realise >= calculs.plan.cible ? '+' : ''}{formatNombre(calculs.plan.realise - calculs.plan.cible)} T</p>
+                        : <p className="mt-1 text-sm font-semibold text-texte-3">—</p>}
+                    </div>
+                  </div>
+                </div>
+                <Provenance source={`voyages terminés aujourd'hui${jour.voyagesSansPoids ? ` (${jour.voyagesSansPoids} sans poids saisi)` : ''}${calculs.plan ? ' ; objectif et réalisé : planification du jour (voyages livrés partis des sites planifiés)' : ' ; aucun objectif planifié pour ce jour'}`} heure={donnees.heure} />
+              </Panneau>
+          </div>
+        </>)}
+        {f.role === 'dispatch' && (<>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+              <Panneau titre="Suivi temps réel de la flotte" className="xl:col-span-12">
+                <div className="relative h-64 overflow-hidden rounded-xl">
+                  <Suspense fallback={<div className="h-full w-full animate-pulse rounded-xl bg-surface-2" aria-label="Chargement de la carte" />}>
+                    <CarteFlotte positions={calculs.positions} />
+                  </Suspense>
+                  {calculs.positions.length === 0 && (
+                    <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-white/90 px-3 py-2 text-center text-sm text-texte-2 shadow">
+                      Sans données : aucune position visible avec vos droits
+                    </div>
+                  )}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-texte-2">
+                  <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-green-600" />En mouvement ({calculs.enMouvement})</span>
+                  <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-yellow-500" />À l'arrêt ({calculs.aLArret})</span>
+                  {calculs.nonQualifiees > 0 && <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-red-600" />Position non qualifiée ({calculs.nonQualifiees})</span>}
+                  <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-blue-500" />Voyages en cours ({flotte.enMission})</span>
+                  {calculs.anciennes > 0 && <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-stone-400" />Position ancienne ({calculs.anciennes})</span>}
+                </div>
+                <Provenance source="v_dernieres_positions (heure de capture ; une position ancienne est grisée, jamais présentée comme en direct)" heure={donnees.heure} />
+              </Panneau>
+          </div>
+            <PanneauCyclesFlotte siteId={siteId || null} />
+        </>)}
+        {f.role === 'production' && (<>
+            <Panneau titre="Tonnage du jour : provisoire et retenu"><TonnageProvisoireRetenu debut={jourTexte} fin={jourTexte} site={siteId || ''} /></Panneau>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+              <DerniersVoyages className="xl:col-span-12" debut={f.debut} fin={f.fin} site={f.site} engin={f.engin} page={f.page}
+                onPage={(page) => changer({ page })} nomSite={nomSite} />
+          </div>
+        </>)}
+        {f.role === 'parc' && (
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+              <Panneau titre="État de la flotte" className="xl:col-span-5">
+                {donnees.vehicules === null || flotte.total === 0 ? (
+                  <SansDonnees detail="Aucun véhicule enregistré pour ce périmètre." />
+                ) : (
+                  <div className="flex flex-col items-center gap-6 sm:flex-row">
+                    <Donut
+                      total={flotte.total}
+                      libelleTotal="Véhicules"
+                      segments={[
+                        { libelle: 'En mission', valeur: flotte.enMission, couleur: 'rgb(var(--succes-point))' },
+                        { libelle: 'Disponibles', valeur: flotte.disponibles, couleur: 'rgb(var(--info-point))' },
+                        { libelle: 'En maintenance', valeur: flotte.maintenance, couleur: 'rgb(var(--neutre-point))' },
+                        { libelle: 'Immobilisés', valeur: flotte.immobilises, couleur: 'rgb(var(--danger-point))' },
+                      ]}
+                    />
+                    <ul className="w-full space-y-2.5 text-sm">
+                      {[
+                        ['En mission', flotte.enMission, 'bg-succes-point'],
+                        ['Disponibles', flotte.disponibles, 'bg-info-point'],
+                        ['En maintenance', flotte.maintenance, 'bg-neutre-point'],
+                        ['Immobilisés', flotte.immobilises, 'bg-danger-point'],
+                      ].map(([libelle, n, couleur]) => (
+                        <li key={libelle as string} className="flex items-center gap-2">
+                          <span className={`h-3 w-3 rounded-full ${couleur}`} />
+                          <span className="flex-1 text-texte-2">{libelle}</span>
+                          <b className="text-texte">{n}</b>
+                          <span className="w-12 text-right text-texte-3">{formatNombre(((n as number) / flotte.total) * 100)} %</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <p className="mt-2"><BadgeVerite niveau="calcule" libelle="Disponibilité calculée" /></p>
+                <Provenance source="statut des véhicules et voyages en cours" heure={donnees.heure} />
+              </Panneau>
+              <Panneau titre="Suivi temps réel de la flotte" className="xl:col-span-7">
+                <div className="relative h-64 overflow-hidden rounded-xl">
+                  <Suspense fallback={<div className="h-full w-full animate-pulse rounded-xl bg-surface-2" aria-label="Chargement de la carte" />}>
+                    <CarteFlotte positions={calculs.positions} />
+                  </Suspense>
+                  {calculs.positions.length === 0 && (
+                    <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[400] rounded-lg bg-white/90 px-3 py-2 text-center text-sm text-texte-2 shadow">
+                      Sans données : aucune position visible avec vos droits
+                    </div>
+                  )}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-texte-2">
+                  <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-green-600" />En mouvement ({calculs.enMouvement})</span>
+                  <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-yellow-500" />À l'arrêt ({calculs.aLArret})</span>
+                  {calculs.nonQualifiees > 0 && <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-red-600" />Position non qualifiée ({calculs.nonQualifiees})</span>}
+                  <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-blue-500" />Voyages en cours ({flotte.enMission})</span>
+                  {calculs.anciennes > 0 && <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-stone-400" />Position ancienne ({calculs.anciennes})</span>}
+                </div>
+                <Provenance source="v_dernieres_positions (heure de capture ; une position ancienne est grisée, jamais présentée comme en direct)" heure={donnees.heure} />
+              </Panneau>
+          </div>
+        )}
+      </div>} />
     </div>
   );
 };
