@@ -6,7 +6,7 @@ import { Panneau, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
 import { SANS_SITE } from '../ui/referentiels';
 import { naviguer, useRoute } from '../ui/routeur';
 import {
-  comparerIndicateurs, FIABILITE, jourIso, lignesExport, lignesExportComparaison, PRUDENCE, TONNAGE_NON_DEFINITIF, type Indicateur,
+  comparerIndicateurs, COULEURS_FLOTTE, FIABILITE, STATUTS_FLOTTE, jourIso, lignesExport, lignesExportComparaison, PRUDENCE, TONNAGE_NON_DEFINITIF, type Indicateur,
 } from './pilotage';
 import { TonnageProvisoireRetenu } from './TonnageProvisoireRetenu';
 import { ChaineIntegree, TraceabiliteIndicateur } from './ChaineIntegree';
@@ -35,15 +35,8 @@ const valeurTexte = (i: Indicateur | null) => (!i || i.valeur === null ? 'Sans d
 const CHAMP = 'ml-1 rounded-lg border border-bordure bg-surface px-2 py-1.5 text-sm text-texte';
 const FILTRE = 'rounded-lg border border-bordure bg-surface px-3 py-2 text-sm text-texte shadow-sm';
 const BOUTON = 'flex items-center gap-1.5 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm font-semibold text-texte shadow-sm hover:border-action/50 disabled:opacity-50';
-const COULEURS_FLOTTE: Record<string, string> = {
-  disponible: '#16a34a', en_mission: '#2563eb', en_maintenance: '#f59e0b', immobilise: '#dc2626', suspendu: '#78716c',
-};
 interface PerfSite { site: string; nom: string; voyages: number; retenues: number | null; provisoires: number | null; objectif: number | null }
 const horsAcces = (i: Indicateur) => i.valeur === null && i.detail === 'Non visible avec vos droits de lecture';
-const STATUTS_FLOTTE = {
-  disponible: 'Disponibles', en_mission: 'En mission', en_maintenance: 'En maintenance',
-  immobilise: 'Immobilisés', suspendu: 'Suspendus',
-};
 
 export const CentrePilotageView = () => {
   // Filtres dans l'adresse (D-223 proposee) : partageables, conserves au

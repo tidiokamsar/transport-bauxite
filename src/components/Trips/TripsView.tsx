@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
-import { Download, FileText, Plus, Printer, Search } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { AlertTriangle, ArrowDownToLine, CalendarClock, CheckCircle2, Download, FileText, Package, Plus, Printer, Search, Truck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { lireImmatriculations } from '../../lib/immatriculations';
 import { useAuth } from '../../contexts/AuthContext';
@@ -33,6 +33,16 @@ import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { CELLULE, ENTETE_COLONNE, LIGNE_OUVRABLE, LIGNE_TABLEAU, TABLEAU, ligneOuvrable } from '../ui/tableau';
 import { AideEcran } from '../ui/AideEcran';
 import { TexteErreur } from '../ui/Etats';
+import { TEINTES_CARTE, type TeinteCarte } from '../ui/CarteIndicateur';
+
+const TUILE_PHASE: Record<Phase, { teinte: TeinteCarte; icone: ReactNode }> = {
+  prevu: { teinte: 'gris', icone: <CalendarClock className="h-5 w-5" /> },
+  chargement: { teinte: 'orange', icone: <Package className="h-5 w-5" /> },
+  route: { teinte: 'bleu', icone: <Truck className="h-5 w-5" /> },
+  dechargement: { teinte: 'violet', icone: <ArrowDownToLine className="h-5 w-5" /> },
+  livre: { teinte: 'vert', icone: <CheckCircle2 className="h-5 w-5" /> },
+  exception: { teinte: 'rouge', icone: <AlertTriangle className="h-5 w-5" /> },
+};
 import { TitreModule } from '../ui/TitreModule';
 
 // Voyages & Rotations (etape 2 de la reprise, CDC 12). Les voyages du jour
@@ -259,19 +269,26 @@ const CentreVoyages = () => {
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-7">
       <button
         onClick={() => choisirPhase('toutes')}
-        className={`rounded-2xl border p-4 text-left shadow-carte transition ${phase === 'toutes' ? 'border-action bg-action-doux' : 'border-bordure bg-surface hover:border-action/40'}`}
+        aria-pressed={phase === 'toutes'}
+        className={`flex items-center gap-3 rounded-2xl border p-4 text-left shadow-carte transition ${TEINTES_CARTE.bleu.fond} ${phase === 'toutes' ? 'border-action ring-2 ring-action/40' : 'border-bordure hover:border-bordure-forte'}`}
       >
-        <p className="text-sm text-texte-3">Tous</p>
-        <p className="text-2xl font-black text-texte">{voyages?.length ?? '—'}</p>
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${TEINTES_CARTE.bleu.pastille} ${TEINTES_CARTE.bleu.icone}`} aria-hidden="true"><Truck className="h-5 w-5" /></span>
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-texte">Tous les voyages</span>
+          <span className="block text-2xl font-extrabold tabular-nums text-texte">{voyages?.length ?? '—'}</span>
+        </span>
       </button>
       {(Object.keys(PHASES) as Phase[]).map((p) => (
         <button
           key={p}
           onClick={() => choisirPhase(p)}
-          className={`rounded-2xl border p-4 text-left shadow-carte transition ${phase === p ? 'border-action bg-action-doux' : 'border-bordure bg-surface hover:border-action/40'}`}
+          aria-pressed={phase === p}
+          className={`flex items-center gap-3 rounded-2xl border p-4 text-left shadow-carte transition ${TEINTES_CARTE[TUILE_PHASE[p].teinte].fond} ${phase === p ? 'border-action ring-2 ring-action/40' : 'border-bordure hover:border-bordure-forte'}`}
         >
-          <p className="text-sm text-texte-3">{PHASES[p].libelle}</p>
-          <p className="text-2xl font-black text-texte">{voyages ? parPhase.compte[p] : '—'}</p>
+          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${TEINTES_CARTE[TUILE_PHASE[p].teinte].pastille} ${TEINTES_CARTE[TUILE_PHASE[p].teinte].icone}`} aria-hidden="true">{TUILE_PHASE[p].icone}</span>
+          <span className="min-w-0">
+          <span className="block text-sm font-semibold text-texte">{PHASES[p].libelle}</span>
+          <span className="block text-2xl font-extrabold tabular-nums text-texte">{voyages ? parPhase.compte[p] : '—'}</span>
           {p === 'livre' && voyages && (
             <p className="flex flex-wrap gap-1 text-xs">
               {parPhase.tonnes.retenu !== null && <TonnageVerite valeur={parPhase.tonnes.retenu} nature="retenu" decimales={0} />}
@@ -279,6 +296,7 @@ const CentreVoyages = () => {
               {parPhase.tonnes.retenu === null && parPhase.tonnes.provisoire === null && parPhase.compte.livre > 0 && <span className="text-texte-3">sans tonnage</span>}
             </p>
           )}
+          </span>
         </button>
       ))}
     </div>
@@ -354,7 +372,7 @@ const CentreVoyages = () => {
         {ONGLETS_VOYAGES.map(([id, texte]) => (
           <a key={id} id={`onglet-voyages-${id}`} role="tab" aria-selected={onglet === id} aria-controls="panneau-voyages"
             tabIndex={onglet === id ? 0 : -1} href={adresseOnglet(id)}
-            className={`rounded-lg px-3 py-2 text-sm font-semibold ${onglet === id ? 'bg-action text-action-texte' : 'border border-bordure bg-surface text-texte-2 hover:bg-surface-2'}`}>{texte}</a>
+            className={`rounded-xl px-4 py-2 text-sm font-semibold shadow-carte ${onglet === id ? 'bg-action text-action-texte' : 'border border-bordure bg-surface text-texte-2 hover:bg-surface-2'}`}>{texte}</a>
         ))}
       </nav>
 

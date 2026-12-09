@@ -99,3 +99,12 @@ export const TONNAGE_NON_DEFINITIF: Record<string, string> = {
   tonnes_acceptees: 'Tonnage accepté saisi sur le voyage, pas la décision de rapprochement. Voir la colonne « Retenu ».',
   litres_par_tonne: 'Ratio non définitif : litres validés divisés par des tonnes livrées mêlées.',
 };
+
+/** Statuts operationnels des engins (v_vehicules), libelles et couleurs communs. */
+export const COULEURS_FLOTTE: Record<string, string> = {
+  disponible: '#16a34a', en_mission: '#2563eb', en_maintenance: '#f59e0b', immobilise: '#dc2626', suspendu: '#78716c',
+};
+export const STATUTS_FLOTTE = {
+  disponible: 'Disponibles', en_mission: 'En mission', en_maintenance: 'En maintenance',
+  immobilise: 'Immobilisés', suspendu: 'Suspendus',
+};

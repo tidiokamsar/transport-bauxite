@@ -193,6 +193,10 @@ export const VueEnsembleVoyages = ({
     const livres = (voyages ?? []).filter((v) => estLivre(v.etat)).length;
     return { prevus, livres, taux: prevus > 0 ? (livres / prevus) * 100 : null };
   }, [voyages]);
+  const chiffres = useMemo(() => {
+    const t = (voyages ?? []).filter((v) => estLivre(v.etat)).map(tonnageVoyage).filter((x): x is { valeur: number; nature: string } => x !== null);
+    return { voyages: t.length, tonnes: t.reduce((a, x) => a + x.valeur, 0) };
+  }, [voyages]);
   const enCours = useMemo(() => [...new Set((voyages ?? [])
     .filter((v) => ['chargement', 'route', 'dechargement'].includes(phaseDe(v.etat)) && v.vehicle_id)
     .map((v) => v.vehicle_id as string))].sort(), [voyages]);
@@ -208,7 +212,7 @@ export const VueEnsembleVoyages = ({
             <SansDonnees message="Aucun voyage" detail="Aucun voyage prévu à cette date pour ce périmètre." />
           ) : (
             <div className="overflow-x-auto">
-              <table className={TABLEAU} aria-label="Derniers voyages du jour">
+              <table className={`${TABLEAU} whitespace-nowrap text-xs`} aria-label="Derniers voyages du jour">
                 <thead>
                   <tr className="border-b border-bordure text-left text-texte-3">
                     <th className={ENTETE_COLONNE}>Voyage</th>
@@ -285,7 +289,7 @@ export const VueEnsembleVoyages = ({
       {voyages !== null && <ChaineDuJour voyages={voyages} date={date} vers={adresseOnglet('tickets')} relu={heure} />}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <Panneau titre="Réalisation du jour">
+        <Panneau titre="Performance des rotations">
           {voyages === null ? <p className="text-sm text-texte-3">Lecture…</p> : realisation.prevus === 0 ? (
             <SansDonnees message="Aucun voyage prévu" detail="Le taux se calcule sur les voyages du jour, hors annulés." />
           ) : (
@@ -299,7 +303,26 @@ export const VueEnsembleVoyages = ({
           )}
           <Provenance source={`voyages du ${dateCourte(date)} : livrés, acceptés, clôturés ou en litige, sur les voyages non annulés`} heure={heure} />
         </Panneau>
-        <Panneau className="xl:col-span-2" titre="Évolution du tonnage (7 derniers jours)">
+        <Panneau titre="Chiffres clés du jour">
+          {voyages === null ? <p className="text-sm text-texte-3">Lecture…</p> : (
+            <dl className="divide-y divide-bordure text-sm" data-testid="chiffres-cles-voyages">
+              {([
+                ['Rotations réalisées', realisation.prevus > 0 ? `${realisation.livres} / ${realisation.prevus}` : null],
+                ['Voyages en cours', String(enCours.length)],
+                ['Exceptions', String(exceptions.length)],
+                ['Rotations à contrôler', erreurStatuts ? null : String(aControler.length)],
+                ['Tonnage des voyages livrés', chiffres.voyages > 0 ? `${tonnes.format(chiffres.tonnes)} t` : null],
+              ] as [string, string | null][]).map(([l, v]) => (
+                <div key={l} className="flex items-center justify-between py-2">
+                  <dt className="text-texte-2">{l}</dt>
+                  <dd className={v === null ? 'text-texte-3' : 'font-bold tabular-nums text-texte'}>{v ?? 'Sans données'}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <Provenance source={`voyages du ${dateCourte(date)} ; tonnage : retenu, accepté ou reçu selon la source unique (D-192), sur ${chiffres.voyages} voyage(s) livré(s) qui en portent un`} heure={heure} />
+        </Panneau>
+        <Panneau titre="Évolution du tonnage (7 derniers jours)">
           <Suspense fallback={<div className="h-48 animate-pulse rounded-xl bg-surface-2" aria-label="Chargement de la tendance" />}>
             <TendanceTonnage debut={decaler(date, -6)} fin={date} site={site} engin="" objectifJour={null} />
           </Suspense>

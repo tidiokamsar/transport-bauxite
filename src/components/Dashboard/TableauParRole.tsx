@@ -1,10 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Download, Info, Minus, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Download, Info, Minus, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { exportToCSV } from '../../lib/exports';
 import { useSite } from '../../contexts/SiteContext';
 import { Panneau, SansDonnees } from '../ui/Panneau';
-import { CarteIndicateur } from '../ui/CarteIndicateur';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
+import { NIVEAUX_VERITE, type NiveauVerite } from '../ui/niveauxVerite';
+import { Donut } from './Graphiques';
+import { COULEURS_FLOTTE, STATUTS_FLOTTE } from '../Pilotage/pilotage';
 import { classesBouton } from '../ui/classesBouton';
 import { useAuth } from '../../contexts/AuthContext';
 import { ecrireRoute, routeListe } from '../ui/routeur';
@@ -40,46 +43,80 @@ const CarteKpi = ({ carte, periode }: { carte: Carte; periode: string }) => {
   const t = carte.tendance;
   const Fleche = !t || t.ecart === 0 ? Minus : t.ecart > 0 ? ArrowUpRight : ArrowDownRight;
   const teinteTendance = !t || t.favorable === null ? 'text-texte-2' : t.favorable ? 'text-succes-texte' : 'text-danger-texte';
-  const detail = (
-    <div className="space-y-1">
-      {valeur === null ? (
-        i?.detail === 'Non visible avec vos droits de lecture' ? <p className="text-texte-3">{i.detail}</p> : (
-          <details className="group">
-            <summary className="cursor-pointer list-none font-semibold text-lien [&::-webkit-details-marker]:hidden">Comment l'alimenter ?</summary>
-            <p className="mt-1 text-texte-2">{i?.detail ?? "Indicateur indisponible : le serveur ne l'a pas renvoyé."}</p>
-            <p className="mt-1">
-              <span className="font-semibold text-texte-2">À saisir : </span>{carte.def.aSaisir}.{' '}
-              <a href={routeListe(carte.def.vueSaisie)} className="font-semibold text-lien underline underline-offset-2">Ouvrir l'écran de saisie</a>
-            </p>
-          </details>
-        )
-      ) : (
-        <>
-          {i?.detail && <p className="text-texte-2">{i.detail}</p>}
-          <p className={`flex items-center gap-1 font-semibold ${teinteTendance}`}>
-            <Fleche className="h-3.5 w-3.5" aria-hidden="true" />
-            {t
-              ? <>{t.ecart > 0 ? '+' : ''}{t.ecart.toLocaleString('fr-FR')}{i?.unite ? ` ${i.unite}` : ''}{t.ecartPct === null ? '' : ` (${t.ecartPct > 0 ? '+' : ''}${t.ecartPct.toLocaleString('fr-FR')} %)`}
-                <span className="font-normal text-texte-3"> vs période précédente</span></>
-              : <span className="font-normal text-texte-3">{carte.sansTendance}</span>}
-          </p>
-          {carte.def.objectif && (
-            <p className="text-texte-2">
-              {carte.objectifPct === null ? 'Objectif : non défini ou sans données' : <>Objectif atteint à <b className="text-texte">{carte.objectifPct.toLocaleString('fr-FR')} %</b></>}
-            </p>
-          )}
-        </>
-      )}
-      <a href={routeListe(carte.def.vue)} className="inline-flex items-center gap-1 font-semibold text-lien">Détail <ArrowRight className="h-3 w-3" aria-hidden="true" /></a>
-    </div>
+  const fiab = i ? FIABILITE[i.fiabilite]?.texte ?? i.fiabilite : null;
+  const verite = i?.verite ? NIVEAUX_VERITE[i.verite as NiveauVerite]?.libelle ?? i.verite : null;
+  const horsDroits = i?.detail === 'Non visible avec vos droits de lecture';
+  const lien = 'font-semibold text-lien underline underline-offset-2';
+  const detail = valeur === null ? (
+    <span className="mt-0.5 block space-y-0.5">
+      <span className="block">{i?.detail ?? "Indicateur indisponible : le serveur ne l'a pas renvoyé."}</span>
+      {!horsDroits && <span className="block"><span className="font-semibold">À saisir : </span>{carte.def.aSaisir}. <a href={routeListe(carte.def.vueSaisie)} className={lien}>Ouvrir l'écran de saisie</a></span>}
+    </span>
+  ) : (
+    <span className="mt-0.5 block space-y-0.5">
+      <span className="flex flex-wrap items-center gap-x-1.5">
+        {t ? <span className={`inline-flex items-center gap-0.5 font-semibold ${teinteTendance}`}><Fleche className="h-3 w-3" aria-hidden="true" />{t.ecart > 0 ? '+' : ''}{t.ecart.toLocaleString('fr-FR')}{i?.unite ? ` ${i.unite}` : ''}{t.ecartPct === null ? '' : ` (${t.ecartPct > 0 ? '+' : ''}${t.ecartPct.toLocaleString('fr-FR')} %)`}</span>
+          : <span>{carte.sansTendance}</span>}
+      </span>
+      {i?.detail && <span className="block">{i.detail}</span>}
+      {carte.def.objectif && <span className="block">{carte.objectifPct === null ? 'Objectif : non défini ou sans données' : `Objectif atteint à ${carte.objectifPct.toLocaleString('fr-FR')} %`}</span>}
+      <span className="block">{[verite, fiab].filter(Boolean).join(' · ')}</span>
+      <span className="block truncate" title={i?.source ?? ''}>Source : {i?.source ?? '—'}</span>
+      <span className="block">{i?.nature === 'instantane' ? 'À l’heure du calcul' : `Période : ${periode}`}{i ? ` · lu à ${new Date(i.calcule_le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+      <a href={routeListe(carte.def.vue)} className={lien}>Détail</a>
+    </span>
   );
+  return <TuileIndicateur testId={`carte-${carte.code}`} libelle={i?.libelle ?? carte.def.titre} valeur={valeur} detail={detail} />;
+};
+
+/** Situation operationnelle des engins (v_vehicules, hors reformes) : etat present, pas la periode. */
+const SituationOperationnelle = ({ site, engin, relu }: { site: string; engin: string; relu: string | null }) => {
+  const [flotte, setFlotte] = useState<string[] | null | undefined>(undefined);
+  const [heure, setHeure] = useState<Date | null>(null);
+  useEffect(() => {
+    let actif = true;
+    let q = supabase.from('v_vehicules').select('statut_operationnel', { count: 'exact' }).neq('statut_operationnel', 'reforme');
+    if (site) q = q.eq('site_id', site);
+    if (engin) q = q.eq('id', engin);
+    q.then(({ data, error, count }) => {
+      if (!actif) return;
+      setFlotte(error || !data || count !== data.length ? null : data.map((e) => e.statut_operationnel as string));
+      setHeure(new Date());
+    });
+    return () => { actif = false; };
+  }, [site, engin, relu]);
+  const total = flotte?.length ?? 0;
   return (
-    <CarteIndicateur testId={`carte-${carte.code}`} libelle={i?.libelle ?? carte.def.titre} valeur={valeur}
-      periode={i?.nature === 'instantane' ? 'À l\'heure du calcul' : `Période : ${periode}`}
-      source={i?.source ?? (carte.def.metier ? 'tableau_de_bord_metiers' : 'tableau_de_bord_indicateurs')} heure={i ? new Date(i.calcule_le) : null}
-      fiabilite={i?.verite ?? 'absent'} detail={detail} />
+    <section aria-label="Situation opérationnelle" className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
+      <h3 className="mb-1 text-base font-bold text-texte">Situation opérationnelle</h3>
+      <p className="mb-3 text-xs text-texte-3">État présent des engins, hors réformés</p>
+      {flotte === undefined ? <div className="h-44 animate-pulse rounded-xl bg-surface-2" role="status" aria-label="Lecture en cours" />
+        : !flotte || total === 0 ? <SansDonnees message="Sans données" detail="Aucun engin lisible dans le périmètre." /> : (
+          <div className="flex flex-col items-center gap-3">
+            <Donut total={total} libelleTotal="engins" segments={Object.keys(STATUTS_FLOTTE).map((k) => ({
+              libelle: STATUTS_FLOTTE[k as keyof typeof STATUTS_FLOTTE], valeur: flotte.filter((c) => c === k).length, couleur: COULEURS_FLOTTE[k] }))} />
+            <ul className="w-full space-y-1.5 text-sm">
+              {Object.entries(STATUTS_FLOTTE).map(([k, libelle]) => {
+                const n = flotte.filter((c) => c === k).length;
+                return (
+                  <li key={k} className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 text-texte-2"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: COULEURS_FLOTTE[k] }} aria-hidden="true" />{libelle}</span>
+                    <b className="tabular-nums text-texte">{n} ({Math.round((n / total) * 1000) / 10} %)</b>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      <p className="mt-2 text-[11px] text-texte-3">Source : v_vehicules · état à {heure ? heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}</p>
+    </section>
   );
 };
+
+// Blocs de la tour de controle par vue : courbe de production pour les vues
+// qui pilotent le tonnage, situation des engins pour celles qui pilotent le parc.
+const AVEC_COURBE = new Set<RoleTdb>(['dg', 'exploitation', 'production']);
+const AVEC_FLOTTE = new Set<RoleTdb>(['dg', 'exploitation', 'parc', 'dispatch', 'maintenance', 'supervision']);
 
 // Acces par profil (decision du proprietaire, 2026-12-03) : un onglet du
 // tableau de bord n'est visible que si le compte a le module associe (au
@@ -151,6 +188,8 @@ export const TableauParRole = () => {
   const cartes = lu.courants && !lu.echec ? cartesDuRole(f.role, lu.courants, lu.precedents) : [];
   const alertes = lu.courants && !lu.echec ? alertesActionnables(lu.courants, f.role) : [];
   const heure = lu.courants ? heureCalcul(lu.courants) : null;
+  // Courbe : au moins sept jours, finissant a la fin de la periode choisie.
+  const debutCourbe = dureeJours(f.debut, f.fin) >= 7 ? f.debut : (() => { const d = new Date(`${f.fin}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - 6); return d.toISOString().slice(0, 10); })();
   const periode = f.debut === f.fin ? jourFr(f.debut) : `${jourFr(f.debut)} au ${jourFr(f.fin)}`;
   const objectif = lu.courants?.find((i) => i.code === 'objectif')?.valeur ?? null;
   const nomSite = f.site ? sites.find((s) => s.id === f.site)?.name ?? 'site filtré' : 'tous les sites visibles';
@@ -215,17 +254,31 @@ export const TableauParRole = () => {
           {Array.from({ length: 8 }, (_, k) => <div key={k} className="h-40 animate-pulse rounded-xl bg-surface-2" />)}
         </div>
       ) : (
-        <div className="grid gap-4 2xl:grid-cols-[1fr_320px]">
-          <div className={`grid content-start gap-3 sm:grid-cols-2 xl:grid-cols-3 ${chargement ? 'opacity-60' : ''}`} aria-busy={chargement}>
+        <>
+          <h3 className="mb-2 text-sm font-bold text-texte">Résumé exécutif</h3>
+          <div className={`grid content-start gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 ${chargement ? 'opacity-60' : ''}`} aria-busy={chargement}>
             {lu.echec && (
-              <div className="sm:col-span-2 xl:col-span-3">
+              <div className="sm:col-span-2 lg:col-span-3 2xl:col-span-6">
                 <SansDonnees message="Indicateurs indisponibles" detail="La lecture a échoué : aucun chiffre n'est affiché plutôt qu'un chiffre faux. Actualiser, ou voir le message ci-dessus." />
               </div>
             )}
             {cartes.map((c) => <CarteKpi key={`${c.def.code}-${c.code}`} carte={c} periode={periode} />)}
           </div>
-          <section aria-label="Alertes à traiter" className="rounded-xl border border-bordure bg-surface-2/50 p-3">
-            <h3 className="mb-2 text-sm font-bold text-texte">À traiter ({alertes.length})</h3>
+          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+            {AVEC_COURBE.has(f.role) && (
+            <section aria-label="Production journalière" className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte xl:col-span-2">
+              <h3 className="mb-1 text-base font-bold text-texte">Production journalière : objectif et réalisé</h3>
+              <p className="mb-2 text-xs text-texte-3">Tonnage retenu et provisoire, jour par jour, du {jourFr(debutCourbe)} au {jourFr(f.fin)}
+                {debutCourbe !== f.debut && ' (sept derniers jours ; objectif tracé seulement sur une période de sept jours ou plus)'}</p>
+              <Suspense fallback={<div className="h-48 animate-pulse rounded-xl bg-surface-2" />}>
+                <TendanceTonnage debut={debutCourbe} fin={f.fin} site={f.site} engin={f.engin}
+                  objectifJour={objectif !== null && !f.engin && debutCourbe === f.debut ? objectif / dureeJours(f.debut, f.fin) : null} />
+              </Suspense>
+            </section>
+            )}
+            {AVEC_FLOTTE.has(f.role) && <SituationOperationnelle site={f.site} engin={f.engin} relu={heure} />}
+          <section aria-label="Alertes à traiter" className={`rounded-2xl border border-bordure bg-surface p-4 shadow-carte ${AVEC_FLOTTE.has(f.role) && !AVEC_COURBE.has(f.role) ? 'xl:col-span-2' : AVEC_COURBE.has(f.role) && !AVEC_FLOTTE.has(f.role) ? 'xl:col-span-1' : 'xl:col-span-3'}`}>
+            <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-texte"><AlertTriangle className="h-5 w-5 text-action" aria-hidden="true" />Priorités de décision ({alertes.length})</h3>
             {lu.echec ? (
               <SansDonnees message="Alertes indisponibles" detail="La lecture des indicateurs a échoué : aucune alerte ne peut être affirmée ni exclue. Voir le message en tête du tableau." />
             ) : alertes.length === 0 ? (
@@ -233,7 +286,7 @@ export const TableauParRole = () => {
                 ? 'Les alertes de cette vue naissent de ses compteurs non nuls (voir les cartes) ; un compteur sans données ne déclenche aucune alerte.'
                 : 'Les alertes naissent des compteurs non nuls : voyages sans ticket, écarts CBG, factures en retard, contrôles Neemba, immobilisations.'} />
             ) : (
-              <ul className="space-y-2">
+              <ul className="grid gap-2 md:grid-cols-2">
                 {alertes.map((a) => (
                   <li key={a.code} className="flex gap-2 rounded-lg bg-surface p-2 text-sm">
                     {a.gravite === 'info' ? <Info className="mt-0.5 h-4 w-4 shrink-0 text-info-texte" aria-hidden="true" />
@@ -248,17 +301,8 @@ export const TableauParRole = () => {
             )}
             <p className="mt-2 text-[11px] text-texte-3">Période : {periode} · source : tableau_de_bord_indicateurs{metiers ? ', tableau_de_bord_metiers' : ''}</p>
           </section>
-        </div>
-      )}
-
-      {(f.role === 'dg' || f.role === 'exploitation' || f.role === 'production') && dureeJours(f.debut, f.fin) > 1 && (
-        <div className="mt-4">
-          <h3 className="mb-2 text-sm font-bold text-texte">Tonnage jour par jour : retenu et provisoire</h3>
-          <Suspense fallback={<div className="h-48 animate-pulse rounded-xl bg-surface-2" />}>
-            <TendanceTonnage debut={f.debut} fin={f.fin} site={f.site} engin={f.engin}
-              objectifJour={objectif !== null && !f.engin ? objectif / dureeJours(f.debut, f.fin) : null} />
-          </Suspense>
-        </div>
+          </div>
+        </>
       )}
     </Panneau>
   );
