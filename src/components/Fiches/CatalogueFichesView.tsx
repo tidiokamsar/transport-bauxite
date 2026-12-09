@@ -7,6 +7,7 @@ import { DocumentImprimable, type Payload } from '../Documents/DocumentImprimabl
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
 import { TitreModule } from '../ui/TitreModule';
+import { ConstructeurFiche } from './ConstructeurFiche';
 
 // Catalogue versionne des fiches (D-104, T2 ; catalogue de reference D-144) :
 // source documentaire unique, lisible par le web et le mobile. Les fonctions
@@ -46,6 +47,7 @@ const COLONNES = 'code, version, nom, objectif, module_proprietaire, modules_con
 
 export const CatalogueFichesView = () => {
   const { profile } = useAuth();
+  const [configuration, setConfiguration] = useState(false);
   const [fiches, setFiches] = useState<FicheCatalogue[] | null>(null);
   const [choisie, setChoisie] = useState<string | null>(null);
   const [erreur, setErreur] = useState('');
@@ -94,6 +96,12 @@ export const CatalogueFichesView = () => {
       <div>
         <TitreModule titre="Catalogue des fiches" sousTitre={<>Catalogue de référence : champs, règles, profils et rattachements aux modules. L’état affiché est l’intégration réelle dans l’application ; les fonctions serveur font autorité.</>} />
       </div>
+      {profile?.role === 'admin' && <button type="button" aria-expanded={configuration}
+        className="rounded-lg border border-bordure bg-surface px-3 py-2 text-sm font-semibold"
+        onClick={() => setConfiguration(!configuration)}>
+        {configuration ? 'Masquer la configuration' : 'Configurer une fiche'}
+      </button>}
+      {profile?.role === 'admin' && <div hidden={!configuration}><ConstructeurFiche /></div>}
       {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       {fiches === null ? <div className="h-16" /> : fiches.length === 0 ? (
         <p className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">Aucune fiche au catalogue.</p>

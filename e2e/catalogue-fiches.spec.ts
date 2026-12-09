@@ -18,6 +18,20 @@ const FICHES = [
 ];
 
 test.describe('Catalogue des fiches', () => {
+  test('configure un brouillon et vérifie son aperçu mobile', async ({ page }) => {
+    await simulerApi(page, { profiles: PROFIL });
+    await page.goto('/#/catalogue-fiches');
+    await page.getByRole('button', { name: 'Configurer une fiche' }).click();
+    await page.getByLabel('Nom de la fiche').fill('Inspection terrain');
+    await page.getByRole('button', { name: 'Ajouter une question' }).click();
+    const question = page.getByRole('group', { name: 'Question 1', exact: true });
+    await question.getByLabel('Libellé').fill('Compteur');
+    await question.getByLabel('Type', { exact: true }).selectOption('entier');
+    await page.getByLabel('Format').selectOption('mobile');
+    await page.getByRole('button', { name: 'Vérifier le brouillon' }).click();
+    await expect(page.getByText('Brouillon valide pour l’aperçu.')).toBeVisible();
+    await expect(page.getByRole('spinbutton', { name: 'Compteur' })).toBeVisible();
+  });
   test('les familles se lisent avec leur etat d\'integration reel', async ({ page }) => {
     await simulerApi(page, { profiles: PROFIL, v_fiches_catalogue_actives: FICHES, fiches_catalogue: [], v_documents_modeles_courants: [] });
     await page.setViewportSize({ width: 1600, height: 1200 });
