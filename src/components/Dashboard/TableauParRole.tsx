@@ -1,5 +1,7 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Download, Info, Minus, RefreshCw } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
+import {
+  AlertTriangle, ArrowDownRight, ArrowUpRight, Download, Factory, Fuel, Info, LayoutDashboard, Minus, RefreshCw, Route, ShieldCheck, Truck, Wallet, Workflow,
+} from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { exportToCSV } from '../../lib/exports';
 import { useSite } from '../../contexts/SiteContext';
@@ -29,6 +31,30 @@ import {
 // calcul ; une carte vide dit quoi saisir et ou.
 
 const TendanceTonnage = lazy(() => import('./TendanceTonnage'));
+const ProductionParDestination = lazy(() => import('./espaces/EspaceDirection').then((m) => ({ default: m.ProductionParDestination })));
+const InstantaneActivite = lazy(() => import('./espaces/EspaceDirection').then((m) => ({ default: m.InstantaneActivite })));
+const OuSeFormeEcart = lazy(() => import('./espaces/EspaceDirection').then((m) => ({ default: m.OuSeFormeEcart })));
+const EtapesCycle = lazy(() => import('./espaces/EspaceExploitation').then((m) => ({ default: m.EtapesCycle })));
+const SuiviShifts = lazy(() => import('./espaces/EspaceExploitation').then((m) => ({ default: m.SuiviShifts })));
+const ChaineVerite = lazy(() => import('./espaces/EspaceProduction').then((m) => ({ default: m.ChaineVerite })));
+const DestinationsTonnage = lazy(() => import('./espaces/EspaceProduction').then((m) => ({ default: m.DestinationsTonnage })));
+
+// Espaces de la tour de controle (maquette « Control Tower », D-286) : huit
+// espaces de decision poses sur les vues existantes (identifiants inchanges :
+// adresse, droits par onglet et role par defaut en dependent) ; les autres
+// vues metier restent accessibles dans une seconde rangee.
+const ESPACES: { id: RoleTdb; libelle: string; sousTitre: string; icone: ReactNode }[] = [
+  { id: 'dg', libelle: 'Direction générale', sousTitre: "La situation de l'exploitation, les écarts à traiter et les décisions à prendre.", icone: <LayoutDashboard className="h-4 w-4" /> },
+  { id: 'exploitation', libelle: 'Exploitation & shifts', sousTitre: 'Rythme de production, étapes du cycle et suivi des shifts.', icone: <Factory className="h-4 w-4" /> },
+  { id: 'dispatch', libelle: 'Dispatch & ressources', sousTitre: 'Affectation des ressources, files et missions à décider.', icone: <Workflow className="h-4 w-4" /> },
+  { id: 'production', libelle: 'Production & CBG', sousTitre: 'Déclaré, pesé, rapproché et retenu : ne pas confondre les tonnages.', icone: <Route className="h-4 w-4" /> },
+  { id: 'parc', libelle: 'Flotte & maintenance', sousTitre: 'Disponibilité, utilisation et fiabilité des engins.', icone: <Truck className="h-4 w-4" /> },
+  { id: 'hse', libelle: 'HSE & conformité', sousTitre: 'Contrôles obligatoires, événements et actions correctives.', icone: <ShieldCheck className="h-4 w-4" /> },
+  { id: 'carburant', libelle: 'Carburant & stocks', sousTitre: 'Flux physique du carburant, stocks et contrôles.', icone: <Fuel className="h-4 w-4" /> },
+  { id: 'finances', libelle: 'Performance économique', sousTitre: 'Facturation, coûts et fiabilité du calcul, par devise.', icone: <Wallet className="h-4 w-4" /> },
+];
+const IDS_ESPACES = new Set(ESPACES.map((e) => e.id));
+const Repli = () => <div className="h-48 animate-pulse rounded-2xl bg-surface-2" />;
 
 const jourFr = (j: string) => j.split('-').reverse().join('/');
 
@@ -138,7 +164,8 @@ const ACCES_ONGLET_TDB: Record<RoleTdb, { modules: string[]; roles?: string[] }>
   supervision: { modules: ['trips'], roles: ['operations_manager', 'admin', 'director'] },
 };
 
-export const TableauParRole = () => {
+/** complement : blocs propres a la page hote, places sous l'espace choisi. */
+export const TableauParRole = ({ complement }: { complement?: ReactNode } = {}) => {
   const { hasPermission, profile } = useAuth();
   const { f, changer, aujourdhui } = useFiltresTdb();
   const { sites } = useSite();
@@ -202,23 +229,33 @@ export const TableauParRole = () => {
   })), `tableau_de_bord_${f.role}_${f.debut}_${f.fin}`);
 
   const champ = 'rounded-lg border border-bordure-forte bg-surface px-2 py-1.5 text-sm text-texte';
+  const espace = ESPACES.find((e) => e.id === role.id);
+  const fe = { debut: f.debut, fin: f.fin, site: f.site, engin: f.engin, relu: heure };
   return (
-    <Panneau titre={`Tableau de bord : ${role.libelle}`} action={
+    <Panneau titre={<span>Tour de contrôle : {espace?.libelle ?? role.libelle}<span className="mt-0.5 block text-xs font-normal text-texte-3">{espace?.sousTitre ?? 'Vue métier : indicateurs de la période et alertes de ses compteurs.'}</span></span>} action={
       <div className="flex gap-2">
         <button type="button" onClick={charger} className={classesBouton('secondaire', 'sm')}><RefreshCw className="h-4 w-4" aria-hidden="true" /> Actualiser</button>
         <button type="button" onClick={exporter} disabled={!cartes.length} className={classesBouton('secondaire', 'sm')}><Download className="h-4 w-4" aria-hidden="true" /> Exporter</button>
       </div>
     }>
       <nav aria-label="Vue par rôle" className="mb-3 space-y-2">
-        {[{ titre: 'Direction et fonctions', metier: false }, { titre: 'Métiers', metier: true }].map((g) => (
-          <div key={g.titre} className="flex flex-wrap items-center gap-2">
-            <span className="w-full text-xs font-semibold uppercase tracking-wide text-texte-3 sm:w-44">{g.titre}</span>
-            {ROLES_TDB.filter((r) => ROLES_METIERS.has(r.id) === g.metier && ongletVisible(r.id)).map((r) => (
+        <div className="flex flex-wrap gap-2">
+          {ESPACES.filter((e) => ongletVisible(e.id)).map((e) => (
+            <button key={e.id} type="button" aria-pressed={e.id === f.role} onClick={() => changer({ role: e.id })}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold shadow-carte transition ${e.id === f.role ? 'bg-action text-action-texte' : 'border border-bordure bg-surface text-texte-2 hover:bg-surface-2'}`}>
+              {e.icone}{e.libelle}
+            </button>
+          ))}
+        </div>
+        {ROLES_TDB.some((r) => !IDS_ESPACES.has(r.id) && ongletVisible(r.id)) && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-texte-3">Autres vues métier</span>
+            {ROLES_TDB.filter((r) => !IDS_ESPACES.has(r.id) && ongletVisible(r.id)).map((r) => (
               <button key={r.id} type="button" aria-pressed={r.id === f.role} onClick={() => changer({ role: r.id })}
                 className={classesBouton(r.id === f.role ? 'principal' : 'secondaire', 'sm')}>{r.libelle}</button>
             ))}
           </div>
-        ))}
+        )}
       </nav>
       <div className="mb-3 flex flex-wrap items-end gap-2 text-sm text-texte-2" role="group" aria-label="Filtres du tableau de bord">
         {RACCOURCIS.map((r) => {
@@ -302,6 +339,21 @@ export const TableauParRole = () => {
             <p className="mt-2 text-[11px] text-texte-3">Période : {periode} · source : tableau_de_bord_indicateurs{metiers ? ', tableau_de_bord_metiers' : ''}</p>
           </section>
           </div>
+          <Suspense fallback={<Repli />}>
+            {role.id === 'dg' && (
+              <div className="mt-4 space-y-4">
+                <div className="grid gap-4 xl:grid-cols-2"><ProductionParDestination f={fe} /><InstantaneActivite f={fe} /></div>
+                <OuSeFormeEcart f={fe} />
+              </div>
+            )}
+            {role.id === 'exploitation' && (
+              <div className="mt-4 grid gap-4 xl:grid-cols-3"><EtapesCycle f={fe} /><div className="xl:col-span-2"><SuiviShifts f={fe} /></div></div>
+            )}
+            {role.id === 'production' && (
+              <div className="mt-4 grid gap-4 xl:grid-cols-2"><ChaineVerite f={fe} /><DestinationsTonnage f={fe} /></div>
+            )}
+          </Suspense>
+          {complement}
         </>
       )}
     </Panneau>

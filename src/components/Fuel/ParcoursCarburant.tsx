@@ -1,6 +1,7 @@
-import { ChevronRight, ClipboardCheck, FileText, Droplets, FileCheck2, Fuel, Layers, PackageCheck, Truck } from 'lucide-react';
+import { ChevronRight, ClipboardCheck, FileText, LayoutGrid, Droplets, FileCheck2, Fuel, Layers, PackageCheck, Truck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { allerA } from '../ui/navigation';
+import { ecrireRoute } from '../ui/routeur';
 
 // Rappel du parcours d'un litre de carburant (demande du proprietaire du
 // 2026-11-16) : affiche sous le titre de chaque ecran du menu Carburant,
@@ -8,8 +9,9 @@ import { allerA } from '../ui/navigation';
 // « Tableau de bord carburant ») : onglets du module en pastilles, etapes a
 // icone reliees par des chevrons, etape courante encadree.
 
-const ONGLETS_CARBURANT: { vue: string; libelle: string; icone: ReactNode }[] = [
-  { vue: 'fuel', libelle: "Vue d'ensemble et distributions", icone: <Fuel className="h-4 w-4" /> },
+const ONGLETS_CARBURANT: { vue: string; onglet?: string; libelle: string; icone: ReactNode }[] = [
+  { vue: 'fuel', libelle: "Vue d'ensemble", icone: <LayoutGrid className="h-4 w-4" /> },
+  { vue: 'fuel', onglet: 'distributions', libelle: 'Distributions', icone: <Fuel className="h-4 w-4" /> },
   { vue: 'livraisons-cbg', libelle: 'Livraisons CBG', icone: <Truck className="h-4 w-4" /> },
   { vue: 'fuel-stocks', libelle: 'Cuves & Inventaire', icone: <Layers className="h-4 w-4" /> },
   { vue: 'fuel-citernes', libelle: 'Citernes', icone: <Droplets className="h-4 w-4" /> },
@@ -27,13 +29,13 @@ const ETAPES_CARBURANT = [
   { numero: 6, titre: 'Contrôle facture CBG', detail: 'facture contre livraisons', vue: 'livraisons-cbg', Icone: FileCheck2 },
 ] as const;
 
-export const ParcoursCarburant = ({ vue }: { vue: string }) => (
+export const ParcoursCarburant = ({ vue, onglet }: { vue: string; onglet?: string }) => (
   <div className="space-y-4">
     <nav aria-label="Écrans du carburant" className="flex flex-wrap gap-2">
       {ONGLETS_CARBURANT.map((o) => {
-        const ici = o.vue === vue;
+        const ici = o.vue === vue && (o.onglet ?? '') === (onglet ?? '');
         return (
-          <a key={o.vue} href={`#/${o.vue}`} aria-current={ici ? 'page' : undefined}
+          <a key={`${o.vue}-${o.onglet ?? ''}`} href={ecrireRoute({ vue: o.vue, mode: 'liste', requete: o.onglet ? { onglet: o.onglet } : {} })} aria-current={ici ? 'page' : undefined}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold shadow-sm transition ${ici ? 'bg-action text-action-texte' : 'border border-bordure bg-surface text-texte-2 hover:bg-surface-2'}`}>
             {o.icone}{o.libelle}
           </a>
