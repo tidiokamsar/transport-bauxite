@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Archive, Download, Lock, Printer, RefreshCw } from 'lucide-react';
+import { Archive, CalendarDays, ChevronRight, Coins, Download, Lock, Printer, RefreshCw, Scale, Truck, Zap } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { exportToCSV, exportToPDF, imprimerTableau } from '../../lib/exports';
@@ -13,6 +13,15 @@ import { TonnageProvisoireRetenu } from '../Pilotage/TonnageProvisoireRetenu';
 import { AideEcran } from '../ui/AideEcran';
 import { TexteErreur } from '../ui/Etats';
 import { TitreModule } from '../ui/TitreModule';
+
+// Maquette « Rapports » (D-286) : raccourcis vers les rapports standard les plus utilises.
+const RAPIDES: { type: TypeRapport; Icone: typeof CalendarDays; detail: string }[] = [
+  { type: 'journalier', Icone: CalendarDays, detail: 'Voyages, tonnage, rotations, incidents' },
+  { type: 'mensuel', Icone: CalendarDays, detail: 'Indicateurs du mois, jour par jour' },
+  { type: 'client', Icone: Scale, detail: 'Tonnes livrées et acceptées, tickets, écarts' },
+  { type: 'couts', Icone: Coins, detail: 'Coûts par engin, nature et devise' },
+  { type: 'disponibilite', Icone: Truck, detail: 'Disponibilité mécanique et opérationnelle' },
+];
 
 // Rapports standard (D-058) : chaque rapport est calcule par une fonction
 // serveur sur les donnees reelles, avec les droits et le perimetre du
@@ -165,13 +174,27 @@ export const ReportsView = () => {
     ? f.periode_debut.split('-').reverse().join('/') : `${f.periode_debut.split('-').reverse().join('/')} au ${f.periode_fin.split('-').reverse().join('/')}`}`;
 
   return <div className="space-y-5">
-    <header className="flex flex-wrap items-center justify-between gap-3">
+    <header className="flex flex-wrap items-start justify-between gap-3">
       <div><TitreModule titre="Rapports" sousTitre={<>Rapports calculés sur les données enregistrées, selon vos droits et votre périmètre. Une donnée absente est signalée, jamais estimée.</>} />
         <AideEcran vue="reports" className="mt-2" /></div>
-      <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+      <button onClick={charger} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-semibold text-texte shadow-sm hover:bg-surface-2"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+
+    <Panneau titre="Rapports rapides" icone={<Zap />}>
+      <p className="-mt-2 mb-3 text-sm text-texte-3">Accédez aux rapports les plus utilisés.</p>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {RAPIDES.map(({ type: t, Icone, detail }) => (
+          <button key={t} type="button" onClick={() => setType(t)} aria-pressed={type === t}
+            className={`flex items-start gap-3 rounded-xl border p-3 text-left shadow-sm transition hover:border-action/50 ${type === t ? 'border-action bg-action-doux' : 'border-bordure bg-surface'}`}>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-action-doux text-action" aria-hidden="true"><Icone className="h-5 w-5" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-texte">{RAPPORTS[t].libelle}</span><span className="block text-xs text-texte-3">{detail}</span></span>
+            <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-texte-3" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+    </Panneau>
 
     <Panneau titre="Paramètres">
       <div role="form" aria-label="Paramètres du rapport" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

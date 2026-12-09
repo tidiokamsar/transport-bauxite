@@ -64,7 +64,7 @@ test.describe('Base vide (référentiels non saisis)', () => {
     const suspects = surveiller(page);
     await page.setViewportSize({ width: 1600, height: 1200 });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Paramètres', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Accueil', exact: true }).waitFor();
 
     await ouvrir(page, null, 'Planification', 'Planification');
     await expect(page.getByRole('status').filter({ hasText: SANS_SITE })).toBeVisible();

@@ -64,6 +64,8 @@ test.describe('Dispatch Control Center (D-087)', () => {
 
     // Indicateurs : valeur, source, « sans données » si absent.
     const tableau = page.getByRole('region', { name: 'Tableau de bord du dispatch' });
+    // Maquette D-286 : les indicateurs secondaires sont dans un bloc repliable.
+    await tableau.getByText('Tous les indicateurs du shift').click();
     await expect(tableau.getByRole('button', { name: 'Tonnes validees (releve CBG rapproche) : sans données' })).toBeVisible();
     await page.screenshot({ path: 'test-results/dispatch-control-center.png', fullPage: true });
 

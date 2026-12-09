@@ -13,7 +13,7 @@ const ENGIN = { id: 'v1', registration: 'RC-1234-A', brand_model: 'Sinotruk Howo
 const aller = async (page: Page, groupe: string | null, vue: string) => {
   await page.setViewportSize({ width: 1600, height: 1200 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Paramètres', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Accueil', exact: true }).waitFor();
   // Menu par niveaux (lot S1) : menuLateral deplie le niveau de l'entree.
   await menuLateral(page, vue);
 };
