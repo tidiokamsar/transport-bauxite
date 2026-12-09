@@ -17,6 +17,7 @@ import {
 } from './socle';
 import { MentionFiche } from '../Fiches/socle/RenvoiFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
+import { TitreModule } from '../ui/TitreModule';
 
 const LIEN = 'font-semibold text-action-doux-texte hover:underline';
 const BOUTON = 'inline-flex items-center gap-2 rounded-xl border border-bordure-forte bg-surface px-3 py-2 text-sm font-medium hover:bg-surface-2';
@@ -25,7 +26,7 @@ const BOUTON_PRINCIPAL = 'inline-flex items-center gap-2 rounded-xl bg-action ho
 const Titre = ({ titre, sousTitre, children }: { titre: string; sousTitre?: string; children?: ReactNode }) => (
   <div className="flex flex-wrap items-end justify-between gap-3">
     <div>
-      <h1 className="text-2xl font-black text-texte">{titre}</h1>
+      <TitreModule balise="h1" titre={<>{titre}</>} />
       {sousTitre && <p className="text-texte-3">{sousTitre}</p>}
     </div>
     {children}

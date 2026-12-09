@@ -11,6 +11,7 @@ import { TYPES_VEHICULE, VUE_VEHICULES } from '../Vehicles/flotte';
 import { DefautsOuverts } from '../Vehicles/DefautsVehicule';
 import { CATEGORIES_POINT, RESULTATS_CONTROLE, libelleTypesPoint, type PointControle, type ResultatPoint } from './hse';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Controle avant depart (D-054) : liste de points tenue par
 // l'administrateur, resultat calcule par le serveur. Quand le controle est
@@ -103,8 +104,7 @@ export const ControlesDepartView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Contrôles avant départ</h2>
-        <p className="text-sm text-texte-3">Inspection pré-opérationnelle (HSEC 2) : chaque engin est contrôlé avant son premier départ. Résultat : apte, apte avec réserves, ou immobilisé (un point bloquant non conforme bloque l'engin jusqu'à la levée motivée du défaut).</p></div>
+      <div><TitreModule titre="Contrôles avant départ" sousTitre={<>Inspection pré-opérationnelle (HSEC 2) : chaque engin est contrôlé avant son premier départ. Résultat : apte, apte avec réserves, ou immobilisé (un point bloquant non conforme bloque l'engin jusqu'à la levée motivée du défaut).</>} /></div>
       <div className="flex gap-2">
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>

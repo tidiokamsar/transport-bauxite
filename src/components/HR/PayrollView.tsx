@@ -1,4 +1,5 @@
 import { BandeauNonRepris } from '../ui/Panneau';
+import { TitreModule } from '../ui/TitreModule';
 
 // Paie : non reprise (D-191, T0-07). L'ancien ecran appelait une fonction
 // retiree aux comptes et ecrivait payroll_records sans regle serveur ni
@@ -6,7 +7,7 @@ import { BandeauNonRepris } from '../ui/Panneau';
 // joignable pour ne casser aucun lien, sans lecture ni ecriture.
 export const PayrollView = () => (
   <div className="space-y-4">
-    <h1 className="text-2xl font-bold text-texte">Paie</h1>
+    <TitreModule balise="h1" titre="Paie" />
     <BandeauNonRepris>
       La paie n'est pas reprise dans SIGTB. Aucune donnée de paie n'est lue ni écrite ici.
       Les présences du poste restent disponibles dans « Présences ».

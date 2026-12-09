@@ -13,6 +13,7 @@ import { PRIORITES_CENTRE, ROLES_CENTRE, VUE_CENTRE, type Priorite } from './cen
 import {
   ACTIONS_REGLES, erreursRegle, regleVersSaisie, routeRegles, saisieVersRegle, SAISIE_VIDE, type Regle, type SaisieRegle,
 } from './reglesCentre';
+import { TitreModule } from '../ui/TitreModule';
 
 // Regles du centre de controle (D-160, D-161), pages standard D-090 :
 //   #/alerts/regles                         liste (recherche, filtres, export)
@@ -93,9 +94,8 @@ const ListeRegles = () => {
       <FilAriane elements={arianeModule(VUE_CENTRE, MODULE, { libelle: REFERENCE })} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-texte">Règles et notifications du centre de contrôle</h1>
-          <p className="mt-1 text-sm text-texte-2">Délais, escalade, clôture et courriel par priorité : décisions du propriétaire du 2026-11-22.
-            Chaque enregistrement est journalisé ; une règle ne se supprime pas, elle se désactive avec un motif.</p>
+          <TitreModule balise="h1" titre="Règles et notifications du centre de contrôle" sousTitre={<>Délais, escalade, clôture et courriel par priorité : décisions du propriétaire du 2026-11-22.
+            Chaque enregistrement est journalisé ; une règle ne se supprime pas, elle se désactive avec un motif.</>} />
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={exporter} disabled={!lignes?.length} className="rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm font-medium text-texte-2 disabled:opacity-50">Exporter</button>

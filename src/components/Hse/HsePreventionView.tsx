@@ -10,6 +10,7 @@ import { TexteErreur } from '../ui/Etats';
 import {
   criticite, ETATS_PLAN, ETATS_RESTITUTION, etatEcheanceEpi, GRAVITES_CONSTAT, STATUTS_DOTATION, STATUTS_INSPECTION, TYPES_EPI,
 } from './hse';
+import { TitreModule } from '../ui/TitreModule';
 
 // Prevention HSE (D-068) : EPI, registre des risques, plans de prevention et
 // inspections planifiees. Tout s'ecrit par des fonctions serveur (droit
@@ -321,8 +322,7 @@ export const HsePreventionView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Prévention HSE</h2>
-        <p className="text-sm text-texte-3">Équipements de protection, registre des risques, plans de prévention des entreprises extérieures et inspections planifiées.</p></div>
+      <div><TitreModule titre="Prévention HSE" sousTitre={<>Équipements de protection, registre des risques, plans de prévention des entreprises extérieures et inspections planifiées.</>} /></div>
       <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     <nav className="flex flex-wrap gap-2" aria-label="Rubriques HSE">{ONGLETS.map((o) => <button key={o.id} onClick={() => { setOnglet(o.id); vider(); }}

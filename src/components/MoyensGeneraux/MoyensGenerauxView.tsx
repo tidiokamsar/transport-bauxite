@@ -11,6 +11,7 @@ import {
 } from './moyensGeneraux';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Moyens generaux et patrimoine (D-060) : registre des biens, cycle par
 // journal (fonctions serveur), annulation motivee de la derniere operation,
@@ -218,8 +219,7 @@ export const MoyensGenerauxView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Moyens généraux et patrimoine</h2>
-        <p className="text-sm text-texte-3">Registre des biens (matériel, mobilier, équipements, outillage, véhicules administratifs), affectations, inventaires physiques et réformes.</p></div>
+      <div><TitreModule titre="Moyens généraux et patrimoine" sousTitre={<>Registre des biens (matériel, mobilier, équipements, outillage, véhicules administratifs), affectations, inventaires physiques et réformes.</>} /></div>
       <div className="flex gap-2">
         {peutEcrire && onglet === 'registre' && <button onClick={() => { setSaisie('bien'); setAction(null); setChamps({}); }} className="flex items-center gap-2 rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte"><Plus className="h-4 w-4" /> Bien</button>}
         {peutEcrire && onglet === 'inventaires' && <button onClick={() => { setSaisie('inventaire'); setChamps({}); }} className="flex items-center gap-2 rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte"><Plus className="h-4 w-4" /> Campagne</button>}

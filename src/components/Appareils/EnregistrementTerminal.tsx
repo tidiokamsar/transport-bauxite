@@ -9,6 +9,7 @@ import { SansDonnees } from '../ui/Panneau';
 import { arianeModule } from '../ui/pages';
 import { naviguer, poserAnnonce, routeDetail, routeListe } from '../ui/routeur';
 import { VUE_APPAREILS, identifiantTerminalValide } from './appareils';
+import { TitreModule } from '../ui/TitreModule';
 
 // Enregistrement d'un boitier GPS ou d'un traceur relie par une passerelle
 // (Traccar, R5, D-282) : il ne saisit pas de code d'invitation. Le
@@ -113,7 +114,7 @@ export const EnregistrementTerminal = () => {
   return (
     <div className="max-w-3xl space-y-5">
       <FilAriane elements={arianeModule(VUE_APPAREILS, 'Appareils', { libelle: 'Terminal relié par Traccar' })} />
-      <h1 className="text-2xl font-black text-texte">Enregistrer un terminal relié par Traccar</h1>
+      <TitreModule balise="h1" titre="Enregistrer un terminal relié par Traccar" />
       {contenu()}
     </div>
   );

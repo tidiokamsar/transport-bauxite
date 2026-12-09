@@ -29,6 +29,7 @@ import { EtiquettesStock } from './EtiquettesStock';
 import { BoutonScanner } from '../Scan/Scanner';
 import { routeEtiquettesArticles } from '../Scan/codesScan';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Registre des stocks magasin (D-044, D-067) au standard des pages (D-090) :
 // listes des articles, mouvements, reservations et depots (onglets), lots et
@@ -282,8 +283,7 @@ const ListeStock = ({ requete }: { requete: Record<string, string> }) => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-texte">Stocks magasin</h1>
-          <p className="text-texte-3">{commun.sousTitre}</p>
+          <TitreModule balise="h1" titre="Stocks magasin" sousTitre={<>{commun.sousTitre}</>} />
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={charger} className={BOUTON}><RefreshCw className="h-4 w-4" /> Actualiser</button>

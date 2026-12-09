@@ -13,6 +13,7 @@ import {
   type ActionIntervention, type Piece, type StatutIntervention,
 } from './interventions';
 import { routeImpressionRemise, routeSaisieRemise } from './fret';
+import { TitreModule } from '../ui/TitreModule';
 
 // Actions d'une intervention du loueur en pleine page (D-049, D-090,
 // remplacent les window.prompt et les formulaires en ligne) :
@@ -67,8 +68,7 @@ export const ActionInterventionVue = ({ id, action }: { id: string; action: stri
   if (a === 'valider') {
     return (
       <div className="space-y-3">
-        <h1 className="text-2xl font-black text-texte">Remise en service</h1>
-        <p className="text-sm text-texte-2">La remise en service se constate sur la fiche de remise en service (FRET) : l'imprimer, la faire remplir par le technicien Neemba et viser par le chef de maintenance, la saisir, puis la faire valider par le chef d'exploitation. Cette validation vaut validation de la remise en service de l'intervention.</p>
+        <TitreModule balise="h1" titre="Remise en service" sousTitre={<>La remise en service se constate sur la fiche de remise en service (FRET) : l'imprimer, la faire remplir par le technicien Neemba et viser par le chef de maintenance, la saisir, puis la faire valider par le chef d'exploitation. Cette validation vaut validation de la remise en service de l'intervention.</>} />
         {intervention && (
           <div className="flex flex-wrap gap-2">
             <a href={routeImpressionRemise(intervention.immobilisation_id)} className="rounded-lg bg-action-survol px-3 py-2 text-sm font-semibold text-action-texte">Imprimer la fiche de remise en service</a>

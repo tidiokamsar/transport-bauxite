@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { TexteErreur } from '../ui/Etats';
 import { etatDerogation, LIBELLES_ETAT_DEROGATION, refusDerogation, type Derogation } from './derogations';
+import { TitreModule } from '../ui/TitreModule';
 
 // Derogations HSE de distribution de carburant (D-280, kit 07). Un camion
 // charge ou bloque HSE n'est servi par la citerne mobile que sous une
@@ -92,7 +93,7 @@ export const DerogationsCarburantView = () => {
   if (droits === null) return <p>Chargement…</p>;
   if (!droits.lire) {
     return <div className="space-y-3">
-      <h2 className="text-2xl font-black text-texte">Dérogations de distribution carburant</h2>
+      <TitreModule titre="Dérogations de distribution carburant" />
       {erreur
         ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>
         : <p className="rounded-lg bg-action-doux p-3 text-sm text-action-doux-texte">Lecture réservée aux comptes qui ont le droit HSE ou carburant (Administration &gt; Utilisateurs).</p>}
@@ -101,8 +102,7 @@ export const DerogationsCarburantView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Dérogations de distribution carburant</h2>
-        <p className="text-sm text-texte-3">Un camion chargé ou bloqué HSE n'est servi par la citerne mobile que sous une dérogation accordée avant le plein par l'HSE, jamais par le pompiste lui-même. Un camion en mouvement est toujours refusé.</p></div>
+      <div><TitreModule titre="Dérogations de distribution carburant" sousTitre={<>Un camion chargé ou bloqué HSE n'est servi par la citerne mobile que sous une dérogation accordée avant le plein par l'HSE, jamais par le pompiste lui-même. Un camion en mouvement est toujours refusé.</>} /></div>
       <button onClick={() => { void lireDroits().then(charger); }} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}

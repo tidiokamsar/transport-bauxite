@@ -6,6 +6,7 @@ import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { buildCSV } from '../../lib/exports';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TitreModule } from '../ui/TitreModule';
 
 // Analyse carburant sur donnees reelles (D-030) : pleins saisis (fiches
 // carburant, transactions), tonnes livrees, heures pointees. Remplace le
@@ -69,17 +70,16 @@ export const AnalyseCarburantView = () => {
 
   return (
     <div className="space-y-6">
-      <ParcoursCarburant vue="fuel-dashboard" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-texte">Analyse carburant</h2>
-          <p className="text-texte-3">Consommation par engin rapportée aux tonnes livrées et aux heures pointées</p>
+          <TitreModule titre="Analyse carburant" sousTitre={<>Consommation par engin rapportée aux tonnes livrées et aux heures pointées</>} />
         </div>
         <div className="flex gap-2">
           <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
           <button onClick={exporter} disabled={!lignes?.length} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm disabled:opacity-50"><Download className="h-4 w-4" /> Exporter</button>
         </div>
       </div>
+      <ParcoursCarburant vue="fuel-dashboard" />
       {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Synthèse carburant">
         {[

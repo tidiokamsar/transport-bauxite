@@ -14,6 +14,7 @@ import {
 import { FormulaireOrdre } from './FormulaireOrdre';
 import { DetailOrdre } from './DetailOrdre';
 import { ActionOrdreVue } from './ActionOrdre';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 
 // Ordres de travail (D-061) au standard des pages (D-090). Numero attribue
 // par le serveur ; une erreur ne se supprime pas : l'ordre s'annule avec un
@@ -115,7 +116,7 @@ const ListeOrdres = () => {
           <p className="rounded-lg border border-bordure bg-surface-2 p-3 text-xs text-texte-2">Les engins loués relèvent de Neemba : leurs pannes se suivent dans Immobilisations et Interventions Neemba.</p>
           <div className="grid gap-3 sm:grid-cols-4">
             {([['Ouverts', 'open'], ['En cours', 'in_progress'], ['Terminés', 'completed'], ['Annulés', 'cancelled']] as const).map(([l, s]) => (
-              <div key={s} className="rounded-2xl border border-bordure bg-surface p-4"><p className="text-xs text-texte-3">{l}</p><p className="text-2xl font-black">{ordres === null ? '—' : compte(s)}</p></div>
+              <TuileIndicateur key={s} libelle={`Ordres ${l.toLowerCase()}`} valeur={ordres === null ? null : compte(s)} />
             ))}
           </div>
         </div>

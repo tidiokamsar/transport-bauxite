@@ -12,6 +12,8 @@ import {
 import { BadgeVerite, Verite } from '../ui/Verite';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 
 // Analyses de flotte sur donnees reelles (D-030). Remplacent les maquettes
 // Bolt (maintenance predictive, comportement, sante de flotte, cout de
@@ -28,13 +30,13 @@ const PERIODES = [{ jours: 30, libelle: '30 jours' }, { jours: 90, libelle: '90 
 
 const Entete = ({ titre, sousTitre, children }: { titre: string; sousTitre: string; children?: ReactNode }) => (
   <div className="flex flex-wrap items-end justify-between gap-4">
-    <div><h2 className="text-2xl font-black text-texte">{titre}</h2><p className="text-texte-3">{sousTitre}</p></div>
+    <div><TitreModule titre={<>{titre}</>} sousTitre={<>{sousTitre}</>} /></div>
     {children}
   </div>
 );
 const Tuiles = ({ valeurs }: { valeurs: [string, string][] }) => (
   <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Synthèse">
-    {valeurs.map(([l, v]) => <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte"><p className="text-sm text-texte-3">{l}</p><p className="text-2xl font-black text-texte">{v}</p></div>)}
+    {valeurs.map(([l, v], i) => <TuileIndicateur key={l} libelle={l} valeur={v === '—' ? null : v} teinte={(['bleu', 'vert', 'orange', 'violet', 'ambre', 'rouge'] as const)[i % 6]} />)}
   </section>
 );
 const Chargement = () => <div className="flex h-24 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-action/30 border-t-orange-600" /></div>;

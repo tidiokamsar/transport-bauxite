@@ -16,6 +16,7 @@ import type { DefinitionServeur } from '../ui/listeServeur';
 import { requetePaginee } from '../ui/requeteListe';
 import type { EvenementHistorique } from '../ui/evenements';
 import { AideEcran } from '../ui/AideEcran';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 
 // Evenements terrain (D-159) sous Exploitation : lecture seule des
 // declarations des tablettes et des detections GPS (v_evenements_operationnels :
@@ -176,10 +177,7 @@ const ListeEvenements = () => {
         ['Critiques à qualifier', comptes?.[2] ?? null],
         ['Conditions ouvertes', comptes?.[3] ?? null],
       ] as [string, number | null][]).map(([l, v]) => (
-        <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
-          <p className="text-sm text-texte-3">{l}</p>
-          <p className="text-2xl font-black text-texte">{v === null ? '—' : v.toLocaleString('fr-FR')}</p>
-        </div>
+        <TuileIndicateur key={l} libelle={l} valeur={v === null ? null : v.toLocaleString('fr-FR')} />
       ))}
     </section>
   );

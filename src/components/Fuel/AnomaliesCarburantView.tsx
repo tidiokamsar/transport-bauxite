@@ -3,6 +3,7 @@ import { ParcoursCarburant } from './ParcoursCarburant';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
+import { TitreModule } from '../ui/TitreModule';
 
 // Pleins a examiner (D-030), calcules sur les donnees reelles par des
 // regles affichees. Le seuil de surconsommation est saisi : sans seuil,
@@ -45,11 +46,9 @@ export const AnomaliesCarburantView = () => {
 
   return (
     <div className="space-y-6">
-      <ParcoursCarburant vue="fuel-anomalies" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-texte">Anomalies carburant</h2>
-          <p className="text-texte-3">Pleins à examiner, selon des règles explicites appliquées aux données saisies</p>
+          <TitreModule titre="Anomalies carburant" sousTitre={<>Pleins à examiner, selon des règles explicites appliquées aux données saisies</>} />
         </div>
         <div className="flex flex-wrap items-end gap-2 text-sm">
           <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-bordure bg-surface px-3 py-2 font-medium shadow-sm" />
@@ -58,6 +57,7 @@ export const AnomaliesCarburantView = () => {
           </label>
         </div>
       </div>
+      <ParcoursCarburant vue="fuel-anomalies" />
       {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       <Panneau titre={`Pleins à examiner (${liste?.length ?? 0})`}>
         {liste === null ? (

@@ -14,6 +14,7 @@ import { classesBouton } from '../ui/classesBouton';
 import { useEnLigne } from '../ui/horsConnexion';
 import { effacerAnnonce, lireAnnonce, routeDetail, useRoute } from '../ui/routeur';
 import { CorrectionSaisieView } from './CorrectionSaisieView';
+import { TitreModule } from '../ui/TitreModule';
 
 // Saisies hors connexion du compte connecte (T6-07, doc 22 section 11) :
 // file locale de CE compte seulement (TD-13), etat de chaque saisie, motif du
@@ -114,10 +115,9 @@ const JournalSaisies = () => {
     <div className="max-w-5xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-texte">Saisies hors connexion</h1>
-          <p className="text-texte-3">
+          <TitreModule balise="h1" titre="Saisies hors connexion" sousTitre={<>
             Saisies de votre compte enregistrées sur ce poste. Une saisie n'est enregistrée qu'après l'accusé « accepté » du serveur ; elle quitte alors cette liste.
-          </p>
+          </>} />
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={exporter} disabled={journal.length === 0} className={BOUTON}>

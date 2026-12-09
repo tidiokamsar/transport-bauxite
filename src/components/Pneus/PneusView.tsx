@@ -25,6 +25,9 @@ import { BoutonScanner } from '../Scan/Scanner';
 import { routeEtiquettesPneus } from '../Scan/codesScan';
 import { classesBouton } from '../ui/classesBouton';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
+import type { TeinteCarte } from '../ui/CarteIndicateur';
 
 // Gestion des pneus (D-052, D-091) au standard des pages (D-090) : dix
 // espaces sous l'entree de menu Pneus (#/tires?espace=...), fiche du pneu
@@ -78,10 +81,7 @@ const EspacesPneus = ({ requete }: { requete: Record<string, string> }) => {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-black text-texte"><CircleDot className="h-6 w-6 text-lien" /> Pneus</h1>
-          <p className="text-sm text-texte-3">État du parc, interventions, coûts et durée de vie.</p>
-        </div>
+        <TitreModule balise="h1" titre="Pneus" icone={<CircleDot />} sousTitre="Gestion du parc pneumatique : état, interventions, coûts et durée de vie." />
         <BoutonsFichesPneus />
       </div>
       <nav aria-label="Espaces du module Pneus" className="flex flex-wrap gap-1 border-b border-bordure">
@@ -99,12 +99,13 @@ const EspacesPneus = ({ requete }: { requete: Record<string, string> }) => {
 
 // ---------------------------------------------------------------- 1. tableau de bord
 
+const TEINTE_TUILE: Record<string, TeinteCarte> = {
+  Parc: 'bleu', Montés: 'vert', Disponibles: 'bleu', 'À décider': 'orange', 'En intervention': 'bleu', Réformés: 'violet',
+  'À surveiller': 'ambre', Immobilisants: 'rouge', 'Inspections en retard': 'bleu',
+};
 const Tuile = ({ libelle, valeur, detail, vers, alerte }: { libelle: string; valeur: ReactNode; detail?: string; vers: string; alerte?: boolean }) => (
-  <a href={vers} className={`block rounded-2xl border p-3 shadow-carte hover:border-orange-400 ${alerte ? 'border-action/50 bg-attention-doux' : 'border-bordure/70 bg-surface'}`}>
-    <p className="text-xs font-semibold uppercase tracking-wide text-texte-3">{libelle}</p>
-    <p className={`mt-1 font-black text-texte ${valeur === 'Données insuffisantes' ? 'text-sm' : 'text-2xl'}`}>{valeur}</p>
-    {detail && <p className="mt-1 text-xs text-texte-3">{detail}</p>}
-  </a>
+  <TuileIndicateur libelle={libelle} valeur={valeur} detail={detail} vers={vers} icone={<CircleDot className="h-5 w-5" />}
+    teinte={alerte ? 'rouge' : TEINTE_TUILE[libelle] ?? (/co[uû]t/i.test(libelle) ? 'vert' : 'bleu')} />
 );
 
 const TableauDeBord = ({ droits }: { droits: ReturnType<typeof droitsPneus> }) => {

@@ -12,6 +12,7 @@ import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { TonnageProvisoireRetenu } from '../Pilotage/TonnageProvisoireRetenu';
 import { AideEcran } from '../ui/AideEcran';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Rapports standard (D-058) : chaque rapport est calcule par une fonction
 // serveur sur les donnees reelles, avec les droits et le perimetre du
@@ -165,8 +166,7 @@ export const ReportsView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-stone-900">Rapports</h2>
-        <p className="text-sm text-stone-500">Rapports calculés sur les données enregistrées, selon vos droits et votre périmètre. Une donnée absente est signalée, jamais estimée.</p>
+      <div><TitreModule titre="Rapports" sousTitre={<>Rapports calculés sur les données enregistrées, selon vos droits et votre périmètre. Une donnée absente est signalée, jamais estimée.</>} />
         <AideEcran vue="reports" className="mt-2" /></div>
       <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>

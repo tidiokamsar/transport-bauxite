@@ -16,6 +16,7 @@ import {
   ACTIONS_FACTURE_F, MODES_REGUL, MODULE_FACTURES_NEEMBA, VUE_FACTURES_NEEMBA, actionFactureFInterdite, nombre, quantite,
   type ActionFactureF, type ContratLoueur, type FactureF, type LigneF, type RegulF,
 } from './facturesNeemba';
+import { TitreModule } from '../ui/TitreModule';
 
 // Actions d'une facture du loueur en pleine page (D-032, D-090, remplacent
 // le window.prompt, la fenetre de regularisation et la lettre en
@@ -180,7 +181,7 @@ const LettreNotification = ({ id }: { id: string }) => {
       <div className="pas-imprime space-y-3">
         <FilAriane elements={arianeModule(VUE_FACTURES_NEEMBA, MODULE_FACTURES_NEEMBA, { libelle: reference, vers: routeDetail(VUE_FACTURES_NEEMBA, id) }, { libelle: 'Notification d\'écart' })} />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-black text-texte">Notification d'écart</h1>
+          <TitreModule balise="h1" titre="Notification d'écart" />
           <div className="flex gap-2">
             <a href={routeDetail(VUE_FACTURES_NEEMBA, id)} className={BOUTON_SECONDAIRE}>Retour à la fiche</a>
             {facture && !interdit && (

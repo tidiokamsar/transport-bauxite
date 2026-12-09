@@ -9,6 +9,7 @@ import { LIBELLE_STATUT_POSTE, VUE_POSTES, type StatutPoste } from './postes';
 import { FICHES_POSTE, estTypeFichePoste, type TypeFichePoste } from './typesFichesPoste';
 import { adresseCanonique } from '../ui/routeur';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Fiches du poste (D-174, socle D-138) : FPR (feuille de presence) et FCS
 // (cloture et passation) s'impriment depuis le poste, preremplies (site,
@@ -68,8 +69,7 @@ export const ImpressionFichePoste = ({ posteInitial = '', typeInitial = '' }: { 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-texte">Imprimer une fiche de poste</h1>
-        <p className="text-texte-3">Feuille de présence (FPR) ou clôture et passation (FCS), préremplie depuis le poste : site, date, shift et chef de poste.</p>
+        <TitreModule balise="h1" titre="Imprimer une fiche de poste" sousTitre={<>Feuille de présence (FPR) ou clôture et passation (FCS), préremplie depuis le poste : site, date, shift et chef de poste.</>} />
         <a href={adresseCanonique(`#/${VUE_POSTES}`)} className="text-sm font-medium text-texte-2 hover:underline">Retour au module</a>
       </div>
       {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}

@@ -1,25 +1,20 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, LayoutGrid, Layers, MapPin, PanelLeftClose, PanelLeftOpen, Search, Settings2, X } from 'lucide-react';
+import { ChevronDown, LayoutGrid, MapPin, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
 import { iconeDeVue, resoudreVue } from './menu';
 import { libelleDeVue, routeDeVue } from '../../routes/catalogue';
-import { LIBELLES_NIVEAU, VUE_TOUS_LES_MODULES, menuParNiveaux, type GroupeNiveau } from '../../routes/niveaux';
+import { SECTIONS_REPLIEES_PAR_DEFAUT, VUE_TOUS_LES_MODULES, menuParSections, type GroupeNiveau } from '../../routes/niveaux';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
 import { Embleme, NOM_PRODUIT, SOUS_TITRE_PRODUIT } from '../Brand/Marque';
 import { versionAffichee } from '../../lib/versionAffichee';
 
-// Menu lateral (refonte visuelle, D-222 proposee). Lot S1 (D-260 proposee) :
-// trois niveaux classes par role dans src/routes/niveaux.ts. Niveau 1 « Mon
-// travail » et les ecrans quotidiens du role, en tete et toujours visibles ;
-// niveau 2 « Suivi et contrôle » regroupe par processus, replie ; niveau 3
-// « Administration et avancé », replie, en bas ; le lien « Tous les modules »
-// ouvre la liste complete des ecrans autorises. Un niveau s'ouvre de lui-meme
-// quand l'ecran courant y est. Entree active marquee par une barre orange,
-// aria-current et le texte en gras (jamais la couleur seule). Sur ordinateur
-// (>= 1024 px), le menu se replie en rail d'icones ; sous 1024 px, c'est un
-// tiroir ouvert par l'en-tete, ferme apres navigation, par le fond ou Echap.
-// Aucun droit n'est decide ici : une entree s'affiche si le compte lit
-// l'ecran (voitEcran : canAccessModule, ecrans editeur aux comptes editeur).
+// Menu lateral (refonte D-286 sur les maquettes du proprietaire) : sections
+// metier repliables (src/routes/niveaux.ts, SECTIONS_MENU), etat replie garde
+// dans le navigateur, entree active pleine en orange avec aria-current et
+// texte en gras (jamais la couleur seule). Sur ordinateur (>= 1024 px), le
+// menu se replie en rail d'icones ; sous 1024 px, c'est un tiroir ouvert par
+// l'en-tete, ferme apres navigation, par le fond ou Echap. Aucun droit n'est
+// decide ici : une entree s'affiche si le compte lit l'ecran (voitEcran).
 
 interface SidebarProps {
   currentView: string;
@@ -33,34 +28,39 @@ interface SidebarProps {
   onRecherche?: () => void;
 }
 
-type NiveauRepliable = 2 | 3;
+const CLE_SECTIONS = 'sigtb.menu.sections-repliees';
+
+const lireRepliees = (): Set<string> => {
+  try {
+    const brut = window.localStorage.getItem(CLE_SECTIONS);
+    if (brut) return new Set(JSON.parse(brut) as string[]);
+  } catch { /* stockage indisponible : valeur par defaut */ }
+  return new Set(SECTIONS_REPLIEES_PAR_DEFAUT);
+};
 
 export const Sidebar = ({
   currentView: vueCourante, onViewChange, ouvert: tiroirOuvert = false, onFermer, replie = false, onBasculerReplie, onRecherche,
 }: SidebarProps) => {
   const { profile, voitEcran } = useAuth();
   const { sites, siteId, choisirSite } = useSite();
-  const menu = menuParNiveaux(profile?.role, (id) => id === 'dashboard' || voitEcran(resoudreVue(id)));
-  const auMenu = (vue: string) => menu.niveau1.includes(vue) || [...menu.niveau2, ...menu.niveau3].some((g) => g.vues.includes(vue));
-  // Sous-page (Administration, Dispatch, Mon poste) : l'entree parente reste
-  // en evidence, sauf si la sous-page est elle-meme au menu de ce role.
+  const sections = menuParSections(profile?.role, (id) => id === 'dashboard' || voitEcran(resoudreVue(id)));
+  const auMenu = (vue: string) => sections.some((g) => g.vues.includes(vue));
+  // Sous-page : l'entree parente reste en evidence, sauf si la sous-page est elle-meme au menu.
   const parent = routeDeVue(vueCourante)?.parent;
   const currentView = parent && !auMenu(vueCourante) ? parent : vueCourante;
-  const niveauDeLEcran: NiveauRepliable | null = menu.niveau2.some((g) => g.vues.includes(currentView)) ? 2
-    : menu.niveau3.some((g) => g.vues.includes(currentView)) ? 3 : null;
-  // Niveaux 2 et 3 replies a l'arrivee ; celui de l'ecran courant s'ouvre.
-  const [ouverts, setOuverts] = useState<Set<NiveauRepliable>>(() => new Set(niveauDeLEcran ? [niveauDeLEcran] : []));
-  // Le rail ne s'applique qu'au menu fixe ; le tiroir est toujours deplie.
+  const sectionCourante = sections.find((g) => g.vues.includes(currentView))?.id ?? null;
+  const [repliees, setRepliees] = useState<Set<string>>(lireRepliees);
   const rail = replie && !tiroirOuvert;
   const version = versionAffichee();
-  const nombre: Record<NiveauRepliable, number> = {
-    2: menu.niveau2.reduce((n, g) => n + g.vues.length, 0),
-    3: menu.niveau3.reduce((n, g) => n + g.vues.length, 0),
-  };
+
+  // La section de l'ecran courant s'ouvre d'elle-meme.
+  useEffect(() => {
+    if (sectionCourante) setRepliees((r) => { if (!r.has(sectionCourante)) return r; const s2 = new Set(r); s2.delete(sectionCourante); return s2; });
+  }, [sectionCourante]);
 
   useEffect(() => {
-    if (niveauDeLEcran) setOuverts((o) => (o.has(niveauDeLEcran) ? o : new Set(o).add(niveauDeLEcran)));
-  }, [niveauDeLEcran]);
+    try { window.localStorage.setItem(CLE_SECTIONS, JSON.stringify([...repliees])); } catch { /* sans effet */ }
+  }, [repliees]);
 
   useEffect(() => {
     if (!tiroirOuvert) return undefined;
@@ -74,19 +74,11 @@ export const Sidebar = ({
     onFermer?.();
   };
 
-  const basculer = (n: NiveauRepliable) =>
-    setOuverts((o) => {
-      const suite = new Set(o);
-      if (suite.has(n)) suite.delete(n);
-      else suite.add(n);
-      return suite;
-    });
-
-  // Rail d'icones : un niveau replie s'ouvre en depliant le menu.
-  const ouvrirDepuisRail = (n: NiveauRepliable) => {
-    setOuverts((o) => new Set(o).add(n));
-    onBasculerReplie?.();
-  };
+  const basculer = (id: string) => setRepliees((r) => {
+    const s2 = new Set(r);
+    if (s2.has(id)) s2.delete(id); else s2.add(id);
+    return s2;
+  });
 
   const entree = (vue: string) => {
     const Icone = iconeDeVue(vue);
@@ -101,62 +93,41 @@ export const Sidebar = ({
           aria-label={rail ? libelle : undefined}
           title={rail ? libelle : undefined}
           data-vue={vue}
-          className={`group relative flex cible-tactile w-full items-center gap-3 rounded-md text-left text-sm transition-colors ${
+          className={`group relative flex cible-tactile w-full items-center gap-3 rounded-lg text-left text-sm transition-colors ${
             rail ? 'justify-center px-0 py-2.5' : 'px-3 py-2'
           } ${
             actif
-              ? 'bg-menu-survol font-semibold text-white before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:rounded-r before:bg-menu-accent'
+              ? 'bg-action font-semibold text-white shadow-sm'
               : 'text-menu-texte hover:bg-menu-survol/70 hover:text-white'
           }`}
         >
-          <Icone className={`h-[18px] w-[18px] shrink-0 ${actif ? 'text-menu-accent' : 'text-menu-texte-2 group-hover:text-menu-texte'}`} strokeWidth={1.8} aria-hidden="true" />
+          <Icone className={`h-[18px] w-[18px] shrink-0 ${actif ? 'text-white' : 'text-menu-texte-2 group-hover:text-menu-texte'}`} strokeWidth={1.8} aria-hidden="true" />
           {!rail && <span className="min-w-0 flex-1 truncate">{libelle}</span>}
         </button>
       </li>
     );
   };
 
-  const groupe = (g: GroupeNiveau) => (
-    <div key={g.id} role="group" aria-labelledby={`groupe-menu-${g.id}`}>
-      <p id={`groupe-menu-${g.id}`} className="px-3 pb-1 pt-2 text-xs font-medium text-menu-texte-2">{g.libelle}</p>
-      <ul className="space-y-0.5">{g.vues.map(entree)}</ul>
-    </div>
-  );
-
-  const niveauRepliable = (n: NiveauRepliable, groupes: GroupeNiveau[]) => {
-    if (groupes.length === 0) return null;
-    const ouvert = ouverts.has(n);
-    const contientActif = niveauDeLEcran === n;
-    const Icone = n === 2 ? Layers : Settings2;
-    if (rail) {
-      return (
-        <div className="border-t border-white/5 pt-2">
-          <button type="button" onClick={() => ouvrirDepuisRail(n)} aria-label={`${LIBELLES_NIVEAU[n]} (${nombre[n]} écrans) : déplier le menu`}
-            title={`${LIBELLES_NIVEAU[n]} (${nombre[n]} écrans)`}
-            className="relative flex cible-tactile w-full items-center justify-center rounded-md py-2.5 text-menu-texte-2 hover:bg-menu-survol/70 hover:text-white">
-            <Icone className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
-            {contientActif && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-menu-accent" aria-hidden="true" />}
-          </button>
-        </div>
-      );
-    }
+  const section = (g: GroupeNiveau) => {
+    const ouverte = rail || !repliees.has(g.id);
     return (
-      <div data-niveau={n} className="border-t border-white/5 pt-2">
-        <button
-          type="button"
-          onClick={() => basculer(n)}
-          aria-expanded={ouvert}
-          aria-controls={`niveau-menu-${n}`}
-          className="flex cible-tactile w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-semibold text-menu-texte-2 transition-colors hover:text-menu-texte"
-        >
-          <Icone className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 flex-1 leading-tight">{LIBELLES_NIVEAU[n]}</span>
-          <span className="text-xs font-normal" aria-label={`${nombre[n]} écrans`}>{nombre[n]}</span>
-          {!ouvert && contientActif && <span className="h-1.5 w-1.5 rounded-full bg-menu-accent" aria-hidden="true" />}
-          <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${ouvert ? '' : '-rotate-90'}`} aria-hidden="true" />
-        </button>
-        {/* Contenu rendu mais masque (hidden) tant que le niveau est replie : absent de l'arbre accessible et de la tabulation. */}
-        <div id={`niveau-menu-${n}`} hidden={!ouvert} className="space-y-1">{groupes.map(groupe)}</div>
+      <div key={g.id} data-section={g.id} role="group" aria-labelledby={`section-menu-${g.id}`} className={rail ? 'border-t border-white/5 pt-2 first:border-0 first:pt-0' : ''}>
+        {!rail && (
+          <button
+            type="button"
+            id={`section-menu-${g.id}`}
+            onClick={() => basculer(g.id)}
+            aria-expanded={ouverte}
+            aria-controls={`section-liste-${g.id}`}
+            className="flex w-full items-center gap-2 rounded-md px-3 pb-1.5 pt-3 text-left text-[11px] font-bold uppercase tracking-wider text-menu-texte-2 hover:text-menu-texte"
+          >
+            <span className="min-w-0 flex-1">{g.libelle}</span>
+            {!ouverte && sectionCourante === g.id && <span className="h-1.5 w-1.5 rounded-full bg-menu-accent" aria-hidden="true" />}
+            <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${ouverte ? '' : '-rotate-90'}`} aria-hidden="true" />
+          </button>
+        )}
+        {rail && <span id={`section-menu-${g.id}`} className="sr-only">{g.libelle}</span>}
+        <ul id={`section-liste-${g.id}`} hidden={!ouverte} className="space-y-0.5">{g.vues.map(entree)}</ul>
       </div>
     );
   };
@@ -169,8 +140,8 @@ export const Sidebar = ({
       aria-current={catalogueActif ? 'page' : undefined}
       aria-label={rail ? 'Tous les modules' : undefined}
       title={rail ? 'Tous les modules' : 'Liste complète des écrans autorisés, avec un filtre'}
-      className={`flex cible-tactile w-full items-center gap-3 rounded-md text-left text-sm transition-colors ${rail ? 'justify-center px-0 py-2.5' : 'px-3 py-2'} ${
-        catalogueActif ? 'bg-menu-survol font-semibold text-white' : 'text-menu-texte-2 hover:bg-menu-survol/70 hover:text-white'
+      className={`flex cible-tactile w-full items-center gap-3 rounded-lg text-left text-sm transition-colors ${rail ? 'justify-center px-0 py-2.5' : 'px-3 py-2'} ${
+        catalogueActif ? 'bg-action font-semibold text-white' : 'text-menu-texte-2 hover:bg-menu-survol/70 hover:text-white'
       }`}
     >
       <LayoutGrid className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
@@ -231,13 +202,9 @@ export const Sidebar = ({
           </label>
         </div>
 
-        <nav aria-label="Sections" className={`scrollbar-thin flex-1 space-y-2 overflow-y-auto py-3 ${rail ? 'px-2' : 'px-3'}`}>
-          <div data-niveau="1" role="group" aria-label={LIBELLES_NIVEAU[1]}>
-            <ul className="space-y-0.5">{menu.niveau1.map(entree)}</ul>
-            <div className="mt-1">{lienCatalogue}</div>
-          </div>
-          {niveauRepliable(2, menu.niveau2)}
-          {niveauRepliable(3, menu.niveau3)}
+        <nav aria-label="Sections" className={`scrollbar-thin flex-1 space-y-1 overflow-y-auto py-2 ${rail ? 'px-2' : 'px-3'}`}>
+          {sections.map(section)}
+          <div className="border-t border-white/5 pt-2">{lienCatalogue}</div>
         </nav>
 
         <div className={`flex shrink-0 items-center gap-2 border-t border-white/5 py-2 ${rail ? 'flex-col px-2' : 'px-3'}`}>

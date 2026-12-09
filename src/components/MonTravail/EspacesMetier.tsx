@@ -6,6 +6,7 @@ import { espaceDuRole } from '../../routes/niveaux';
 import { Provenance } from '../ui/Panneau';
 import { ecrireRoute, naviguer, useRoute } from '../ui/routeur';
 import { BoutonScanner } from '../Scan/Scanner';
+import { TEINTES_CARTE, styleCarte } from '../ui/CarteIndicateur';
 import {
   choisirEspace, espacesDisponibles, lireEspaceDefaut, memoriserEspaceDefaut, routeTableauMetier, tuilesVisibles,
   type DefCompteur, type DefPremier, type Droits, type Espace, type Tuile,
@@ -19,7 +20,14 @@ import { compter, lirePremier, type Compte } from './compteurs';
 // proposee). Chaque tuile ouvre l'ecran existant ; « Affecter un camion »
 // ouvre le Dispatch sur le premier voyage du jour a affecter.
 
-const CARTE = 'flex min-h-[72px] w-full items-center gap-3 rounded-2xl border border-bordure bg-surface p-4 text-left shadow-sm hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-action';
+const CARTE = 'flex min-h-[72px] w-full items-center gap-3 rounded-2xl border border-bordure p-4 text-left shadow-carte transition hover:border-bordure-forte hover:shadow-flottant focus:outline-none focus-visible:ring-2 focus-visible:ring-action';
+
+// Maquette « Mon travail » (D-286) : tuile teintee, icone ronde a gauche, deduites du libelle.
+const pastille = (libelle: string) => {
+  const st = styleCarte(libelle);
+  const t = TEINTES_CARTE[st.teinte];
+  return { fond: t.fond, icone: <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${t.pastille} ${t.icone}`} aria-hidden="true"><st.Icone className="h-5 w-5" /></span> };
+};
 
 const Compteur = ({ t, compte, validations }: { t: Tuile; compte?: Compte; validations: number | null }) => {
   if (t.compteur === 'validations') {
@@ -37,15 +45,17 @@ const Compteur = ({ t, compte, validations }: { t: Tuile; compte?: Compte; valid
 };
 
 const CarteTuile = ({ t, compte, validations, vers }: { t: Tuile; compte?: Compte; validations: number | null; vers?: string }) => {
-  const corps = (
+  const p = pastille(t.libelle);
+  const corps = (<>
+    {p.icone}
     <span className="min-w-0 flex-1">
       <span className="block text-base font-bold text-texte">{t.libelle}</span>
       <span className="block text-xs text-texte-3">{t.compteur && t.compteur !== 'validations' ? t.compteur.libelle : t.aide}</span>
     </span>
-  );
+  </>);
   if (t.scanner) {
     return (
-      <li className={`${CARTE} hover:bg-surface`} data-tuile={t.id}>
+      <li className={`${CARTE} ${p.fond}`} data-tuile={t.id}>
         {corps}
         <BoutonScanner contexte={t.scanner} />
         <Compteur t={t} compte={compte} validations={validations} />
@@ -54,7 +64,7 @@ const CarteTuile = ({ t, compte, validations, vers }: { t: Tuile; compte?: Compt
   }
   return (
     <li data-tuile={t.id}>
-      <a href={vers ?? t.vers} className={CARTE}>
+      <a href={vers ?? t.vers} className={`${CARTE} ${p.fond}`}>
         {corps}
         <Compteur t={t} compte={compte} validations={validations} />
         <ChevronRight className="h-5 w-5 shrink-0 text-texte-3" aria-hidden="true" />
@@ -110,7 +120,8 @@ export const EspacesMetier = ({ validations }: { validations: number | null }) =
         <nav aria-label="Choisir un espace" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {dispo.map((e) => (
             <button key={e.id} type="button" onClick={() => changer(e)} aria-pressed={e.id === espace.id}
-              className={`min-h-[48px] shrink-0 rounded-full border px-4 text-sm font-semibold ${e.id === espace.id ? 'border-action bg-action text-action-texte' : 'border-bordure bg-surface text-texte-2 hover:bg-surface-2'}`}>
+              className={`inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl border px-5 text-sm font-semibold shadow-sm ${e.id === espace.id ? 'border-action bg-action text-action-texte' : 'border-bordure bg-surface text-texte-2 hover:bg-surface-2'}`}>
+              {(() => { const I = styleCarte(e.libelle).Icone; return <I className="h-5 w-5" aria-hidden="true" />; })()}
               {e.libelle}{e.id === defaut ? ' ★' : ''}
             </button>
           ))}
@@ -118,7 +129,7 @@ export const EspacesMetier = ({ validations }: { validations: number | null }) =
       )}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 id="titre-espace" className="text-xl font-black text-texte">Espace {espace.libelle}</h2>
+          <h2 id="titre-espace" className="text-xl font-extrabold text-texte">Espace {espace.libelle}</h2>
           <p className="text-sm text-texte-3">{espace.description}</p>
         </div>
         {dispo.length > 1 && espace.id !== defaut && (

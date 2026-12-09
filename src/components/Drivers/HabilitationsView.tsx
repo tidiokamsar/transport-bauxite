@@ -7,6 +7,7 @@ import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { TYPES_HABILITATION, etatHabilitation, type Habilitation } from './habilitations';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Habilitations des chauffeurs (D-051) : visite medicale, formation,
 // habilitation engin, acces site. Les types exiges par l'administrateur
@@ -83,8 +84,7 @@ export const HabilitationsView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Habilitations des chauffeurs</h2>
-        <p className="text-sm text-texte-3">Visites médicales, formations, habilitations engins et accès sites ; contrôlées au dispatch quand elles sont exigées.</p></div>
+      <div><TitreModule titre="Habilitations des chauffeurs" sousTitre={<>Visites médicales, formations, habilitations engins et accès sites ; contrôlées au dispatch quand elles sont exigées.</>} /></div>
       <div className="flex gap-2">
         {peutEcrire && <button onClick={() => { setOuvert(true); setChamps({ type: 'visite_medicale' }); }} className="flex items-center gap-2 rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte"><Plus className="h-4 w-4" /> Habilitation</button>}
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>

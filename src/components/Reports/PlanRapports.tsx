@@ -8,6 +8,7 @@ import { routeDetail } from '../ui/routeur';
 import { STATUTS_DOCUMENT, type StatutDocument } from '../Documents/documents';
 import { ETATS_PLAN, FAMILLES_PLAN, compterEtats, type LignePlan } from './rapportsAProduire';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Rapports a produire (D-253) : liste calculee par le serveur
 // (rapports_a_produire) des rapports attendus sur la periode et de leur
@@ -55,8 +56,7 @@ export const PlanRapports = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-stone-900">Rapports à produire</h2>
-        <p className="text-sm text-stone-500">Rapports attendus sur la période et leur état, calculés par le serveur selon vos droits et votre périmètre. Aucun envoi externe ; chaque rapport se génère depuis son onglet.</p></div>
+      <div><TitreModule titre="Rapports à produire" sousTitre={<>Rapports attendus sur la période et leur état, calculés par le serveur selon vos droits et votre périmètre. Aucun envoi externe ; chaque rapport se génère depuis son onglet.</>} /></div>
       <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}

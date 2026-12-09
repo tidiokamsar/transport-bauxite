@@ -9,6 +9,7 @@ import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { NIVEAUX_RELANCE, VUE_RECOUVREMENT, montant } from './facturation';
 import { COLONNES_CREANCE, type Creance } from './creances';
 import { ActionCreance, DetailCreance, LettreRelance } from './DetailCreance';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 
 // Recouvrement des factures clients (phase 4, D-031) au standard des pages
 // (D-090) : creances, encaissements (saisis par la comptabilite ou le
@@ -78,9 +79,9 @@ const ListeCreances = () => {
 
   const synthese = (
     <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Synthèse des créances">
-      <div className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte"><p className="text-sm text-texte-3">Factures non soldées</p><p className="text-2xl font-black">{creances ? totaux.nombre : '—'}</p></div>
-      <div className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte"><p className="text-sm text-texte-3">Reste dû</p><p className="text-lg font-black">{[...totaux.parDevise].map(([d, t]) => montant(t.reste, d)).join(' · ') || '—'}</p></div>
-      <div className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte"><p className="text-sm text-texte-3">En retard ({totaux.enRetard})</p><p className="text-lg font-black text-danger-texte">{[...totaux.parDevise].filter(([, t]) => t.retard > 0).map(([d, t]) => montant(t.retard, d)).join(' · ') || '—'}</p></div>
+      <TuileIndicateur libelle="Factures non soldées" valeur={creances ? totaux.nombre : null} teinte="violet" />
+      <TuileIndicateur libelle="Reste dû" valeur={creances ? ([...totaux.parDevise].map(([d, t]) => montant(t.reste, d)).join(' · ') || '0') : null} teinte="orange" />
+      <TuileIndicateur libelle={`En retard (${totaux.enRetard})`} valeur={creances ? ([...totaux.parDevise].filter(([, t]) => t.retard > 0).map(([d, t]) => montant(t.retard, d)).join(' · ') || '0') : null} teinte="rouge" />
     </section>
   );
 

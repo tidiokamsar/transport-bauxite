@@ -14,6 +14,7 @@ import { DetailAppareil } from './DetailAppareil';
 import { ActionAppareilPage } from './ActionAppareil';
 import { InvitationAppareil } from './InvitationAppareil';
 import { EnregistrementTerminal } from './EnregistrementTerminal';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 
 // Appareils (D-152) sous Flotte : liste, fiche, invitation d'enregistrement
 // et actions (associer, dissocier, suspendre, reactiver, revoquer,
@@ -77,10 +78,7 @@ const ListeAppareils = () => {
         ['En attente', String(liste.filter((a) => a.statut === 'en_attente').length)],
         ['Suspendus ou révoqués', String(liste.filter((a) => a.statut === 'suspendu' || a.statut === 'revoque').length)],
       ] as [string, string][]).map(([l, v]) => (
-        <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
-          <p className="text-sm text-texte-3">{l}</p>
-          <p className="text-2xl font-black text-texte">{appareils ? v : '—'}</p>
-        </div>
+        <TuileIndicateur key={l} libelle={l} valeur={appareils ? v : null} />
       ))}
     </section>
   );

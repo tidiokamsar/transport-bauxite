@@ -23,6 +23,7 @@ import { ImpressionFicheDemandeNeemba } from './DemandeNeemba';
 import { DocumentOfficielPeriode } from '../Documents/DocumentOfficielPeriode';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { AideEcran } from '../ui/AideEcran';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 
 // Immobilisations des engins loues (D-022, D-025) aux pages standard
 // (D-090) : liste du mois (arrets, duree, imputation), synthese, fiche avec
@@ -199,10 +200,7 @@ const ListeImmobilisations = () => {
           ['Disponibilité du mois', dispo === null ? '—' : `${formatNombre(dispo, 1)} %`],
           ...IMPUTATIONS_ORDRE.map((k) => [TUILES_IMPUTATION[k], liste ? `${formatNombre(totaux[k], 1)} h` : '—']),
         ].map(([l, v]) => (
-          <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
-            <p className="text-sm text-texte-3">{l}</p>
-            <p className="text-2xl font-black text-texte">{v}</p>
-          </div>
+          <TuileIndicateur key={l} libelle={l} valeur={v} />
         ))}
       </section>
       {totaux.a_determiner > 0 && (

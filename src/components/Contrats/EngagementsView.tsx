@@ -12,6 +12,7 @@ import {
   VUE_ENGAGEMENTS, bornesMoisRapport, jourRapport, libelleMois, moisOuDefaut, moisPrecedent, remiseInterdite, routeListeEngagements,
   type ContratRapport, type LigneEngagement, type RapportPerformance,
 } from './rapportsPerformance';
+import { TitreModule } from '../ui/TitreModule';
 
 // Engagements de l'avenant compares au realise, et rapport de performance
 // mensuel (phase 4, D-031). Les mesures viennent du terrain (voyages,
@@ -82,7 +83,7 @@ const Engagements = ({ requete }: { requete: Record<string, string> }) => {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h2 className="text-2xl font-black text-texte">Engagements et rapport de performance</h2><p className="text-texte-3">Engagements de l'avenant comparés au réalisé du mois, rapport mensuel figé puis remis</p></div>
+        <div><TitreModule titre="Engagements et rapport de performance" sousTitre={<>Engagements de l'avenant comparés au réalisé du mois, rapport mensuel figé puis remis</>} /></div>
         <div className="flex flex-wrap gap-2">
           <select value={contrat} onChange={(e) => choisir(e.target.value, mois)} aria-label="Contrat" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm">
             {contrats.length === 0 && <option value="">Aucun contrat</option>}

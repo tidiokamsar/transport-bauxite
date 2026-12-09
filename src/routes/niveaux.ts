@@ -175,3 +175,39 @@ export const ROLES_EXPLOITATION: RoleConnu[] = ['operations_manager'];
 
 /** Espace « Direction » : vue d'ensemble proposee a la direction et a l'administrateur. */
 export const ROLES_DIRECTION: RoleConnu[] = ['admin', 'director'];
+
+/**
+ * Menu par sections (D-286, maquettes du proprietaire du 2026-12-08) : le
+ * menu lateral est classe en sections metier (Accueil, Pilotage, Operations,
+ * Flotte, Maintenance...), chacune repliable. Comme les niveaux, il ne donne
+ * aucun droit : une entree n'apparait que si le compte lit l'ecran. Un ecran
+ * hors menu (horsMenu: 'cache') n'apparait que s'il est au quotidien du role
+ * (D-260) ; les ecrans retires par D-269 restent dans « Tous les modules ».
+ */
+export const SECTIONS_MENU: GroupeNiveau[] = [
+  { id: 'accueil', libelle: 'Accueil', vues: ['mon-travail', 'dashboard', 'mes-validations', 'saisies-rapides'] },
+  { id: 'pilotage', libelle: 'Pilotage', vues: ['centre-pilotage', 'alerts', 'reports', 'fleet-health', 'tco-analysis', 'cycles', 'jumeau-numerique', 'previsions'] },
+  { id: 'operations', libelle: 'Opérations', vues: ['planification', 'postes', 'mon-poste-chef', 'dispatch', 'trips', 'kilometrage', 'tickets-cbg', 'evenements-terrain', 'carte-evenements', 'operations-controles', 'operations-anomalies', 'operations-charge', 'operations-messages'] },
+  { id: 'flotte', libelle: 'Flotte', vues: ['vehicles', 'drivers', 'habilitations', 'documents', 'tires', 'terrain-pneus', 'gps-tracking'] },
+  { id: 'maintenance', libelle: 'Maintenance', vues: ['immobilisations', 'interventions-loueur', 'maintenance', 'demandes-atelier', 'preventive'] },
+  { id: 'carburant', libelle: 'Carburant et stocks', vues: ['fuel', 'livraisons-cbg', 'fuel-stocks', 'fuel-citernes', 'fuel-dashboard', 'fuel-anomalies', 'terrain-carburant', 'stock', 'terrain-magasin'] },
+  { id: 'facturation', libelle: 'Facturation et coûts', vues: ['reconciliation', 'invoices', 'recouvrement', 'manque-a-gagner', 'paiements', 'factures-neemba', 'tarifs-couts', 'costs', 'engagements', 'comites', 'evaluation-loueur'] },
+  { id: 'hse', libelle: 'HSE et personnel', vues: ['prises-poste', 'controles-depart', 'hse-prevention', 'derogations-carburant', 'incidents', 'hr-employees', 'hr-attendance'] },
+  { id: 'administration', libelle: 'Administration', vues: ['settings', 'sites', 'shifts', 'infrastructures', 'plans-site', 'appareils', 'suppliers', 'delais', 'versions-application', 'operations-journal', 'route-history', 'fleet-intelligence', 'geofencing', 'editeur-licences', 'editeur-catalogue', 'editeur-support'] },
+];
+
+/** Sections repliees a l'arrivee (l'administration, en bas). */
+export const SECTIONS_REPLIEES_PAR_DEFAUT = ['administration'];
+
+export const menuParSections = (role: string | null | undefined, voit: (vue: string) => boolean): GroupeNiveau[] => {
+  const quotidien = new Set(quotidienDuRole(role));
+  const affichable = (v: string) => {
+    const r = routeDeVue(v);
+    if (!r || !voit(v)) return false;
+    if (v === VUE_ACCUEIL) return true;
+    return !r.horsMenu || (r.horsMenu === 'cache' && quotidien.has(v));
+  };
+  return SECTIONS_MENU
+    .map((g) => ({ ...g, vues: g.vues.filter(affichable) }))
+    .filter((g) => g.vues.length > 0);
+};

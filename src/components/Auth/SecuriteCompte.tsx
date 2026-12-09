@@ -7,6 +7,7 @@ import { Panneau, Puce } from '../ui/Panneau';
 import { codeValide, nettoyerCode, urlQrCode } from './mfa';
 import { Delegations } from '../Settings/Delegations';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Securite du compte (D-045) : inscription d'un facteur TOTP, liste et
 // retrait des facteurs. L'administrateur active ensuite l'exigence aal2 pour
@@ -84,8 +85,7 @@ export const SecuriteCompte = () => {
 
   return <div className="space-y-5">
     <header>
-      <h2 className="text-2xl font-black text-texte">Sécurité du compte</h2>
-      <p className="text-sm text-texte-3">Double authentification par application (Google Authenticator, Microsoft Authenticator, Authy…).</p>
+      <TitreModule titre="Sécurité du compte" sousTitre={<>Double authentification par application (Google Authenticator, Microsoft Authenticator, Authy…).</>} />
     </header>
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { BarChart3, Coins, FileText, PieChart, Plus, PlusCircle, Zap } from 'lucide-react';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
+import { Donut } from '../Dashboard/Graphiques';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { bornesMois, repartitionParCategorie, totauxParDevise } from '../../lib/rapports';
@@ -76,27 +78,57 @@ const ListeCouts = () => {
     { id: 'statut', libelle: 'Statut', options: [{ valeur: 'enregistre', libelle: 'Enregistrées' }, { valeur: 'annule', libelle: 'Annulées' }], correspond: (c, v) => c.statut === v },
   ], []);
 
+  const principale = totaux.length ? [...totaux].sort((x, y) => y.nombre - x.nombre)[0].devise : null;
+  const parts = repartition.filter((r) => r.devise === principale);
+  const totalPrincipal = parts.reduce((t, r) => t + r.montant, 0);
+  const COULEURS = ['#2563eb', '#f97316', '#a855f7', '#10b981', '#94a3b8', '#e11d48', '#eab308'];
+
   const synthese = (
-    <div className="grid gap-5 lg:grid-cols-3">
-      <Panneau titre="Mois">
-        <label className="block text-sm">Mois des dépenses
-          <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} className="mt-1 w-full rounded border border-bordure-forte px-3 py-2 text-sm" />
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-bordure bg-surface p-3 shadow-carte">
+        <label className="text-sm font-semibold text-texte-2">Période
+          <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} className="ml-2 rounded-xl border border-bordure-forte bg-surface px-3 py-2 text-sm" />
         </label>
-      </Panneau>
-      <Panneau titre="Total par devise" className="lg:col-span-2">
-        {totaux.length === 0 ? <SansDonnees message="Aucune dépense enregistrée" /> :
-          <ul className="space-y-2 text-sm">{totaux.map((t) => <li key={t.devise} className="flex justify-between"><span>{t.devise} · {t.nombre} dépense(s)</span><b>{nombre.format(t.montant)} {t.devise}</b></li>)}</ul>}
-        {repartition.length > 0 && <><h3 className="mt-4 text-sm font-bold text-texte-2">Par catégorie</h3>
-          <ul className="mt-1 space-y-1 text-sm">{repartition.map((r) => <li key={`${r.categorie}-${r.devise}`} className="flex justify-between"><span>{r.categorie}</span><span>{nombre.format(r.montant)} {r.devise}</span></li>)}</ul></>}
-        <Provenance source="costs (dépenses non annulées du mois)" heure={heure} />
-      </Panneau>
+      </div>
+      <section aria-label="Synthèse des dépenses" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {couts === null ? <TuileIndicateur libelle="Dépenses totales" valeur={null} teinte="bleu" icone={<Coins className="h-5 w-5" />} />
+          : totaux.length === 0 ? <TuileIndicateur libelle="Dépenses totales" valeur="0" detail="Aucune dépense ce mois" teinte="bleu" icone={<Coins className="h-5 w-5" />} />
+          : totaux.map((t) => <TuileIndicateur key={t.devise} libelle={`Dépenses totales (${t.devise})`} valeur={nombre.format(t.montant)} unite={t.devise} detail={`${t.nombre} dépense(s) enregistrée(s)`} teinte="bleu" icone={<Coins className="h-5 w-5" />} />)}
+        {parts.slice(0, 3).map((r, k) => <TuileIndicateur key={r.categorie} libelle={r.categorie} valeur={nombre.format(r.montant)} unite={r.devise}
+          detail={totalPrincipal > 0 ? `${(r.montant / totalPrincipal * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} % du total` : undefined}
+          teinte={(['vert', 'orange', 'violet'] as const)[k]} />)}
+      </section>
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Panneau titre="Répartition des coûts par nature" icone={<PieChart className="h-5 w-5" />} className="lg:col-span-2">
+          {parts.length === 0 ? <SansDonnees message="Aucune dépense enregistrée" /> :
+            <div className="flex flex-wrap items-center gap-6">
+              <Donut total={Math.round(totalPrincipal)} libelleTotal={principale ?? ''}
+                segments={parts.map((r, k) => ({ libelle: r.categorie, valeur: r.montant, couleur: COULEURS[k % COULEURS.length] }))} />
+              <ul className="min-w-48 flex-1 space-y-2 text-sm">{parts.map((r, k) => <li key={r.categorie} className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: COULEURS[k % COULEURS.length] }} />
+                <span className="flex-1">{r.categorie}</span>
+                <b className="tabular-nums">{nombre.format(r.montant)} {r.devise}</b>
+                <span className="w-14 text-right text-texte-3">{(r.montant / totalPrincipal * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</span>
+              </li>)}</ul>
+            </div>}
+          {totaux.length > 1 && <p className="mt-3 text-xs text-texte-3">Répartition en {principale} ; les autres devises ne sont pas additionnées.</p>}
+          <Provenance source="costs (dépenses non annulées du mois)" heure={heure} />
+        </Panneau>
+        <Panneau titre="Actions rapides" icone={<Zap className="h-5 w-5" />}>
+          <div className="grid gap-2">
+            {peutSaisir && <a href={routeNouveau(VUE_COUTS)} className="flex items-center gap-3 rounded-xl border border-bordure px-3 py-2.5 text-sm font-semibold hover:bg-surface-2"><PlusCircle className="h-5 w-5 text-succes-texte" /> Saisir une dépense</a>}
+            <a href="#/tco-analysis" className="flex items-center gap-3 rounded-xl border border-bordure px-3 py-2.5 text-sm font-semibold hover:bg-surface-2"><BarChart3 className="h-5 w-5 text-controle-texte" /> Consulter le coût par engin</a>
+            <a href="#/reports" className="flex items-center gap-3 rounded-xl border border-bordure px-3 py-2.5 text-sm font-semibold hover:bg-surface-2"><FileText className="h-5 w-5 text-controle-texte" /> Rapports</a>
+          </div>
+        </Panneau>
+      </div>
     </div>
   );
 
   return (
     <PageListe
       vue={VUE_COUTS}
-      titre="Coûts directs"
+      titre="Coûts"
       sousTitre="Dépenses d'exploitation saisies dans SIGTB (hors location des engins). Une dépense ne se supprime pas : elle s'annule avec un motif."
       aide={<AideEcran vue="costs" />}
       lignes={couts}

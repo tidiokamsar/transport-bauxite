@@ -14,6 +14,7 @@ import {
 } from './simulationServeur';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Ecran Simulation du Dispatch (D-165, lot 15) : scenarios, hypotheses,
 // lancement, resultats SIMULATED stockes et compares. Rien n'est ecrit dans
@@ -420,8 +421,7 @@ export const PageScenario = ({ id, sites, shifts }: { id: string; sites: Site[];
     <div className="space-y-4">
       <FilAriane elements={arianeModule('dispatch', 'Dispatch', { libelle: 'Simulation', vers: routeListe('dispatch-simulation') }, { libelle: scenario.nom })} />
       <div>
-        <h1 className="text-2xl font-black text-texte">{scenario.nom}</h1>
-        <p className="text-sm text-texte-3">{nomSite.get(scenario.site_id) ?? 'Site'} · {scenario.date_base} · {scenario.shift_id ? shifts.find((s) => s.id === scenario.shift_id)?.display_name ?? 'Shift' : 'Journée'} · projection depuis {dateHeure(scenario.instant_base)}{scenario.description ? ` · ${scenario.description}` : ''}</p>
+        <TitreModule balise="h1" titre={<>{scenario.nom}</>} sousTitre={<>{nomSite.get(scenario.site_id) ?? 'Site'} · {scenario.date_base} · {scenario.shift_id ? shifts.find((s) => s.id === scenario.shift_id)?.display_name ?? 'Shift' : 'Journée'} · projection depuis {dateHeure(scenario.instant_base)}{scenario.description ? ` · ${scenario.description}` : ''}</>} />
       </div>
       <BandeauSimulation />
       {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}

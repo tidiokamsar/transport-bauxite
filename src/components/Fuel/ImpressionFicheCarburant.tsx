@@ -12,6 +12,7 @@ import { adresseCanonique } from '../ui/routeur';
 import { TexteErreur } from '../ui/Etats';
 import { useContexteSaisie } from '../ui/contexteSaisie';
 import { LIBELLE_ORIGINE } from '../../lib/contexteSaisie';
+import { TitreModule } from '../ui/TitreModule';
 
 // « Imprimer une fiche de distribution » (D-140, geste 1 du socle D-138) :
 // une feuille FC numerotee par cuve et par poste, preremplie (cuve, site,
@@ -74,8 +75,7 @@ export const ImpressionFicheCarburant = ({ cuveInitiale = '' }: { cuveInitiale?:
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-stone-900">Imprimer une fiche de distribution</h1>
-        <p className="text-stone-500">Une feuille numérotée par cuve et par poste. Le pompiste y note chaque plein, chaque bénéficiaire signe sa ligne, le chef de poste vise.</p>
+        <TitreModule balise="h1" titre="Imprimer une fiche de distribution" sousTitre={<>Une feuille numérotée par cuve et par poste. Le pompiste y note chaque plein, chaque bénéficiaire signe sa ligne, le chef de poste vise.</>} />
         <a href={adresseCanonique(`#/${VUE_PLEINS}`)} className="text-sm font-medium text-stone-600 hover:underline">Retour à la distribution aux engins</a>
       </div>
       {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}

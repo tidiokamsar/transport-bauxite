@@ -5,6 +5,7 @@ import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { TexteErreur } from '../ui/Etats';
 import { ParcoursCarburant } from './ParcoursCarburant';
 import { positionOuverte, refusSortieAire, refusStationnement, type Aire, type Citerne, type PositionCiterne } from './citernes';
+import { TitreModule } from '../ui/TitreModule';
 
 // Citernes mobiles et aires de distribution (D-280, kit 07). La citerne ne
 // distribue que stationnee dans une aire de distribution autorisee et en
@@ -87,19 +88,18 @@ export const CiternesView = () => {
   if (droits === null) return <p>Chargement…</p>;
   if (!droits.lire) {
     return <div className="space-y-3">
-      <h2 className="text-2xl font-black text-texte">Citernes et aires de distribution</h2>
+      <TitreModule titre="Citernes et aires de distribution" />
       {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>
         : <p className="rounded-lg bg-action-doux p-3 text-sm text-action-doux-texte">Lecture réservée aux comptes qui ont le droit carburant.</p>}
     </div>;
   }
 
   return <div className="space-y-5">
-    <ParcoursCarburant vue="fuel-citernes" />
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Citernes et aires de distribution</h2>
-        <p className="text-sm text-texte-3">La citerne mobile ne sert un camion que stationnée dans une aire de distribution autorisée, en service, du site. Le serveur refuse toute distribution hors aire, à un camion en mouvement, ou à un camion chargé ou bloqué HSE sans dérogation.</p></div>
+      <div><TitreModule titre="Citernes et aires de distribution" sousTitre={<>La citerne mobile ne sert un camion que stationnée dans une aire de distribution autorisée, en service, du site. Le serveur refuse toute distribution hors aire, à un camion en mouvement, ou à un camion chargé ou bloqué HSE sans dérogation.</>} /></div>
       <button onClick={() => { void lireDroits().then(charger); }} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
+    <ParcoursCarburant vue="fuel-citernes" />
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 

@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bell, CheckCheck, Inbox, RefreshCw } from 'lucide-react';
+import { Bell, CheckCheck, Hourglass, Inbox, ListChecks, RefreshCw, UserCheck, Zap } from 'lucide-react';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
+import { libelleRole } from '../../routes/niveaux';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { libelleAge, lienAction, regrouperParCategorie, teinteAge, type ElementValidation } from './validations';
 import { EtapesDeclarees } from '../Trips/EtapesDeclarees';
 import { useAuth } from '../../contexts/AuthContext';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Mes validations et notifications (D-056, lot T3). La file est calculee par
 // la fonction serveur mes_validations a chaque lecture, selon les droits, le
@@ -22,7 +25,7 @@ interface Notification { id: string; notification_type: string; title: string; m
 const quand = (v: string | null) => (v ? new Date(v).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'date inconnue');
 
 export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => void }) => {
-  const { hasPermission } = useAuth();
+  const { hasPermission, profile } = useAuth();
   const [elements, setElements] = useState<ElementValidation[] | null>(null);
   const [notifications, setNotifications] = useState<Notification[] | null>(null);
   const [erreur, setErreur] = useState('');
@@ -50,46 +53,80 @@ export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => vo
   const nonLues = (notifications ?? []).filter((n) => !n.read);
   const groupes = useMemo(() => regrouperParCategorie(elements ?? []), [elements]);
 
+  const [categorie, setCategorie] = useState('');
+  const visibles = (elements ?? []).filter((e) => !categorie || e.categorie === categorie);
+  const enRetard = (elements ?? []).filter((e) => (e.age_heures ?? 0) > 48).length;
+  const CELLULE = 'px-3 py-2.5';
+
   return <div className="space-y-5">
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Mes validations</h2>
-        <p className="text-sm text-texte-3">Ce qui attend votre décision selon vos droits, et les décisions qui vous concernent.</p></div>
-      <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <TitreModule balise="h1" titre="Mes validations" sousTitre={<>Ce qui attend votre décision selon vos droits, et les décisions qui vous concernent.</>} />
+      <button onClick={charger} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
 
-    {groupes.length > 0 && <nav aria-label="Catégories à traiter" className="flex flex-wrap gap-2">
-      {groupes.map((g) => <a key={g.categorie} href={`#categorie-${encodeURIComponent(g.categorie)}`}
-        onClick={(ev) => { ev.preventDefault(); document.getElementById(`categorie-${g.categorie}`)?.scrollIntoView({ behavior: 'smooth' }); }}
-        className="rounded-full border border-bordure bg-surface px-3 py-1 text-xs font-semibold text-texte-2">{g.categorie} ({g.elements.length})</a>)}
-    </nav>}
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0 space-y-5">
+        <section aria-label="Synthèse des validations" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <TuileIndicateur libelle="À traiter" valeur={elements ? elements.length : null} teinte="orange" icone={<ListChecks className="h-5 w-5" />} />
+          <TuileIndicateur libelle="En attente depuis plus de 48 h" valeur={elements ? enRetard : null} teinte={enRetard > 0 ? 'rouge' : 'vert'} icone={<Hourglass className="h-5 w-5" />} />
+          <TuileIndicateur libelle="Catégories concernées" valeur={elements ? groupes.length : null} teinte="violet" icone={<Inbox className="h-5 w-5" />} />
+          <TuileIndicateur libelle="Notifications non lues" valeur={notifications ? nonLues.length : null} teinte="bleu" icone={<Bell className="h-5 w-5" />} />
+        </section>
 
-    <Panneau titre={`À traiter (${elements?.length ?? 0})`}>
-      {elements === null ? <p>Chargement…</p> : elements.length === 0 ? <SansDonnees message="Rien n'attend votre décision" /> :
-        <div className="space-y-4">{groupes.map((g) => <section key={g.categorie} id={`categorie-${g.categorie}`} aria-label={`${g.categorie} (${g.elements.length})`}>
-          <h3 className="mb-1 text-sm font-bold text-texte-2">{g.categorie} <span className="font-normal text-texte-3">({g.elements.length})</span></h3>
-          <ul className="divide-y divide-bordure text-sm">{g.elements.map((e, i) => {
-            const lien = lienAction(e);
-            const libelle = `Traiter ${e.objet} ${e.reference ?? ''}`.trim();
-            return <li key={`${e.objet}-${e.objet_id ?? e.reference}-${i}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span className="min-w-0"><Inbox className="mr-1 inline h-4 w-4" /><b>{e.objet}</b>{e.reference && ` · ${e.reference}`}{e.detail && <span className="text-texte-2"> · {e.detail}</span>}
-                <span className="block text-xs text-texte-3">
-                  Depuis le {quand(e.depuis)}{' '}<Puce teinte={teinteAge(e.age_heures)}>{libelleAge(e.age_heures)}</Puce>
-                  {e.role_attendu && <> · Attendu : {e.role_attendu}</>}
-                </span></span>
-              {lien
-                ? <a href={lien} aria-label={libelle} className="rounded border border-bordure-forte px-2 py-1 text-xs">Ouvrir</a>
-                : <button onClick={() => onAllerA(e.ecran)} aria-label={libelle} className="rounded border border-bordure-forte px-2 py-1 text-xs">Ouvrir l'écran</button>}
-            </li>;
-          })}</ul>
-        </section>)}</div>}
-      <Provenance source="mes_validations (droits, périmètre de site et séparation des tâches appliqués par le serveur), lecture seule" heure={heure} />
-    </Panneau>
+        <Panneau titre={`À traiter (${elements?.length ?? 0})`} icone={<ListChecks className="h-5 w-5" />}>
+          {groupes.length > 0 && <nav aria-label="Catégories à traiter" className="-mt-1 mb-3 flex flex-wrap gap-1 border-b border-bordure">
+            {[{ categorie: '', n: elements?.length ?? 0, libelle: 'Toutes' }, ...groupes.map((g) => ({ categorie: g.categorie, n: g.elements.length, libelle: g.categorie }))].map((g) => (
+              <button key={g.libelle} type="button" onClick={() => setCategorie(g.categorie)} aria-pressed={categorie === g.categorie}
+                className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold ${categorie === g.categorie ? 'border-action text-action-doux-texte' : 'border-transparent text-texte-3 hover:text-texte'}`}>
+                {g.libelle} ({g.n})
+              </button>))}
+          </nav>}
+          {elements === null ? <p>Chargement…</p> : elements.length === 0 ? <SansDonnees message="Rien n'attend votre décision" /> :
+            <div className="overflow-x-auto rounded-xl border border-bordure">
+              <table className="w-full text-sm">
+                <thead className="bg-surface-2 text-left text-xs font-semibold uppercase tracking-wide text-texte-3">
+                  <tr><th className={CELLULE}>Demande</th><th className={CELLULE}>Type</th><th className={CELLULE}>Référence</th><th className={CELLULE}>Depuis</th><th className={CELLULE}>Ancienneté</th><th className={CELLULE}>Attendu</th><th className={`${CELLULE} text-right`}>Action</th></tr>
+                </thead>
+                <tbody className="divide-y divide-bordure">{visibles.map((e, i) => {
+                  const lien = lienAction(e);
+                  const libelle = `Traiter ${e.objet} ${e.reference ?? ''}`.trim();
+                  return <tr key={`${e.objet}-${e.objet_id ?? e.reference}-${i}`} className="hover:bg-surface-2/60">
+                    <td className={CELLULE}><b className="text-texte">{e.objet}</b>{e.detail && <span className="block text-xs text-texte-3">{e.detail}</span>}</td>
+                    <td className={CELLULE}><Puce teinte="bleu">{e.categorie}</Puce></td>
+                    <td className={`${CELLULE} font-medium`}>{e.reference ?? '—'}</td>
+                    <td className={`${CELLULE} whitespace-nowrap text-texte-2`}>{quand(e.depuis)}</td>
+                    <td className={CELLULE}><Puce teinte={teinteAge(e.age_heures)}>{libelleAge(e.age_heures)}</Puce></td>
+                    <td className={`${CELLULE} text-texte-2`}>{e.role_attendu ?? '—'}</td>
+                    <td className={`${CELLULE} text-right`}>{lien
+                      ? <a href={lien} aria-label={libelle} className="inline-flex rounded-lg border border-bordure-forte bg-surface px-3 py-1 text-xs font-semibold hover:bg-surface-2">Ouvrir</a>
+                      : <button onClick={() => onAllerA(e.ecran)} aria-label={libelle} className="rounded-lg border border-bordure-forte bg-surface px-3 py-1 text-xs font-semibold hover:bg-surface-2">Ouvrir l'écran</button>}</td>
+                  </tr>;
+                })}</tbody>
+              </table>
+            </div>}
+          <Provenance source="mes_validations (droits, périmètre de site et séparation des tâches appliqués par le serveur), lecture seule" heure={heure} />
+        </Panneau>
+      </div>
+      <aside className="space-y-5">
+        <Panneau titre="Mon rôle de validation" icone={<UserCheck className="h-5 w-5" />}>
+          <p><Puce teinte="orange">{libelleRole(profile?.role)}</Puce></p>
+          <p className="mt-2 text-xs text-texte-3">La file applique vos droits, votre périmètre de site et la séparation des tâches : vous ne validez jamais votre propre saisie.</p>
+        </Panneau>
+        <Panneau titre="Actions rapides" icone={<Zap className="h-5 w-5" />}>
+          <div className="grid gap-2">
+            <button type="button" onClick={charger} className="flex items-center gap-3 rounded-xl border border-bordure px-3 py-2.5 text-left text-sm font-semibold hover:bg-surface-2"><RefreshCw className="h-4 w-4 text-info-texte" /> Actualiser la file</button>
+            {nonLues.length > 0 && <button type="button" onClick={() => marquer(null)} className="flex items-center gap-3 rounded-xl border border-bordure px-3 py-2.5 text-left text-sm font-semibold hover:bg-surface-2"><CheckCheck className="h-4 w-4 text-succes-texte" /> Tout marquer comme lu</button>}
+            <button type="button" onClick={() => onAllerA('alerts')} className="flex items-center gap-3 rounded-xl border border-bordure px-3 py-2.5 text-left text-sm font-semibold hover:bg-surface-2"><Bell className="h-4 w-4 text-danger-texte" /> Centre des décisions</button>
+          </div>
+        </Panneau>
+      </aside>
+    </div>
 
     {/* D-213 : etapes de rotation declarees par les tablettes, confirmees ici en un clic. */}
     {hasPermission('trips', 'view') && <EtapesDeclarees masquerSiVide={!(hasPermission('trips', 'edit') || hasPermission('trips', 'create'))} />}
 
-    <Panneau titre={`Notifications (${nonLues.length} non lue${nonLues.length > 1 ? 's' : ''})`}>
+    <Panneau icone={<Bell className="h-5 w-5" />} titre={`Notifications (${nonLues.length} non lue${nonLues.length > 1 ? 's' : ''})`}>
       {erreurNotifications && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreurNotifications}</TexteErreur></p>}
       {nonLues.length > 0 && <button onClick={() => marquer(null)} className="mb-3 flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><CheckCheck className="h-3 w-3" /> Tout marquer comme lu</button>}
       {notifications === null ? <p>Chargement…</p> : notifications.length === 0 ? <SansDonnees message="Aucune notification" /> :

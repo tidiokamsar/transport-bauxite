@@ -10,6 +10,7 @@ import { TexteErreur } from '../ui/Etats';
 import { ecrireRoute, routeDetail } from '../ui/routeur';
 import { lignesTarifs, prixMoyenCarburant, type Livraison } from './tarifsCouts';
 import { COLONNES_CONTRAT, STATUTS, UNITES_TARIF, VUE_CONTRATS, libelleVersion, type Contrat, type Tarif, type Version } from './types';
+import { TitreModule } from '../ui/TitreModule';
 
 // Tarifs et couts (kit 08, D-269) : vue consolidee en lecture des prix
 // applicables. Revenu = tarifs des contrats clients ; couts = tarifs des
@@ -75,8 +76,7 @@ export const TarifsCoutsView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Tarifs et coûts</h2>
-        <p className="text-sm text-texte-3">Prix applicables à une date : tarifs des contrats clients (revenu) et de location (coût), prix du litre de chaque livraison CBG, coût moyen par cuve. Une modification passe par un avenant du dossier contractuel ; le passé n'est jamais recalculé. Chaque devise à part, sans conversion.</p></div>
+      <div><TitreModule titre="Tarifs et coûts" sousTitre={<>Prix applicables à une date : tarifs des contrats clients (revenu) et de location (coût), prix du litre de chaque livraison CBG, coût moyen par cuve. Une modification passe par un avenant du dossier contractuel ; le passé n'est jamais recalculé. Chaque devise à part, sans conversion.</>} /></div>
       <button onClick={() => { void charger(); }} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}

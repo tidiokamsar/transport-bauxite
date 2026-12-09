@@ -37,6 +37,7 @@ import { SANCTIONS_CONDUITE, SELECTION_SANCTIONS_CONDUITE, sanctionsConduiteParC
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { AideEcran } from '../ui/AideEcran';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Dispatch Control Center (D-087, etend D-024 et D-066). Le systeme
 // recommande selon des regles fixes et affichees ; le dispatcher accepte,
@@ -460,8 +461,7 @@ export const DispatchView = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-texte">Dispatch</h2>
-          <p className="text-texte-3">Centre de contrôle : le système recommande, le dispatcher décide ; chaque décision est historisée</p>
+          <TitreModule titre="Dispatch" sousTitre={<>Centre de contrôle : le système recommande, le dispatcher décide ; chaque décision est historisée</>} />
           <AideEcran vue="dispatch" className="mt-2" />
         </div>
         <div className="flex flex-wrap items-center gap-2">

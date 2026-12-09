@@ -11,6 +11,7 @@ import { VUE_LIVRAISONS, VUE_STOCKS } from './carburant';
 import { FICHES_CUVE, routeImpressionFicheCuve, routeSaisieFicheCuve, type CodeFicheCuve } from './fichesCuve';
 import { adresseCanonique } from '../ui/routeur';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Fiches de cuve du Carburant (D-173, socle D-138, moteur D-170), geste 1 :
 // FCL (livraison CBG et reception en cuve, une feuille par livraison), FJC
@@ -67,8 +68,7 @@ export const ImpressionFicheCuve = ({ code, cuveInitiale = '' }: { code: CodeFic
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-stone-900">{def.titre}</h1>
-        <p className="text-stone-500">{def.description}</p>
+        <TitreModule balise="h1" titre={<>{def.titre}</>} sousTitre={<>{def.description}</>} />
         <a href={adresseCanonique(`#/${VUE_STOCKS}`)} className="text-sm font-medium text-stone-600 hover:underline">Retour aux réceptions, cuves et inventaires</a>
       </div>
       {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}

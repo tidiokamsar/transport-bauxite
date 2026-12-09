@@ -11,6 +11,7 @@ import {
 import { LIBELLES_ZONE_FILE, formaterDureeCycle, type FileAttente } from '../Cycles/cycles';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { routeDetail } from '../ui/routeur';
+import { TitreModule } from '../ui/TitreModule';
 
 // Jumeau numerique 2D (lot 11, D-162, CDC directeur 5.10 et 8) : une vue
 // coherente des donnees existantes, sans nouveau stockage ni ressource
@@ -120,8 +121,7 @@ export const JumeauView = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <div>
-          <h1 className="text-2xl font-black text-texte">Jumeau numérique</h1>
-          <p className="text-sm text-texte-3">Carte 2D de l'exploitation reconstituée des données enregistrées ; aucune ressource fictive.</p>
+          <TitreModule balise="h1" titre="Jumeau numérique" sousTitre={<>Carte 2D de l'exploitation reconstituée des données enregistrées ; aucune ressource fictive.</>} />
         </div>
         <button onClick={charger} className="ml-auto flex items-center gap-1 rounded-lg border border-bordure bg-surface px-3 py-1.5 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>
