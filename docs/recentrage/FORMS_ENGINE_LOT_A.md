@@ -27,6 +27,12 @@ Référence du dépôt : `d4e20fe`. Les états ci-dessous décrivent les raccord
 
 Sur la base locale reconstruite par le script de rejeu, les 36 assertions du fichier pgTAP 252 ont passé. Les assertions 21 et 22 vérifient un seul mouvement physique et un seul crédit de 8 000 litres après rejeu. Le test exerce la fonction de réception terrain et le registre de la cuve. La persistance sur une tablette et la validation d'une fiche FC de distribution restent à qualifier.
 
+## Distribution FC et synchronisation — preuves serveur
+
+Le test pgTAP 71 a passé ses 111 assertions sur la base locale. Il vérifie l'absence de sortie avant validation et la protection du stock lors d'une validation répétée ou d'une ressaisie. Sa portée est le cycle serveur de la fiche. La file Android, les preuves locales et la reprise après perte de réseau restent à qualifier sur appareil.
+
+Sur la même base, les tests de synchronisation serveur (75, 20 assertions), de compteurs carburant (244, 25 assertions) et du parcours agents Android côté serveur (335, 29 assertions) ont également passé.
+
 ## Préparation du constructeur
 
 Trois options examinées : moteur parallèle, écriture directe par un constructeur, ou constructeur versionné adossé aux fonctions métier existantes. La troisième préserve les registres et leurs validations. Pour la première tranche, limiter la configuration aux champs, règles déclaratives et destinations autorisées. Une nouvelle intégration doit disposer d'un contrat d'entrée et d'un test de transaction. Les versions publiées restent identifiables pendant les reprises hors connexion.
