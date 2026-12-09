@@ -11,6 +11,7 @@ import { DetailChauffeur } from './DetailChauffeur';
 import { FormulaireChauffeur } from './FormulaireChauffeur';
 import { ActionChauffeurPage } from './ActionChauffeur';
 import { COLONNES_NOTE, LIBELLES_NOTE, etatNote, lireNoteExigee, lireVersionEnVigueur, noteActive, type EtatNote, type NoteGeoloc } from './noteGeoloc';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 
 // Registre des chauffeurs au standard des pages (D-090) : liste, fiche
 // (informations, voyages, habilitations, infractions, historique),
@@ -97,7 +98,7 @@ const ListeChauffeurs = () => {
         ['Suspendus', liste.filter((d) => d.status === 'suspended').length],
         ['Permis à renouveler (30 j)', liste.filter((d) => { const n = joursAvant(d.license_expiry, aujourdhui); return n >= 0 && n <= 30; }).length],
       ] as [string, number][]).map(([l, n]) => (
-        <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte"><p className="text-sm text-texte-3">{l}</p><p className="text-2xl font-black text-texte">{chauffeurs ? n : '—'}</p></div>
+        <TuileIndicateur key={l} libelle={l} valeur={chauffeurs ? n : null} teinte={/suspend|renouvel/i.test(l) ? 'rouge' : 'violet'} />
       ))}
       {erreurNotes && <p className="col-span-2 rounded-lg bg-danger-doux p-2 text-sm text-danger-texte lg:col-span-4">{erreurNotes}</p>}
       {notes && chauffeurs && noteExigee !== false && (() => {

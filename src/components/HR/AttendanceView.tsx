@@ -7,6 +7,7 @@ import { Panneau, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { CELLULE, ENTETE_COLONNE, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
 import { TitreModule } from '../ui/TitreModule';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 
 // Presences (D-061) : saisie par fonction serveur. Une erreur se corrige par
 // une nouvelle saisie qui remplace l'ancienne (motif) ou par une annulation
@@ -154,7 +155,7 @@ export const AttendanceView = () => {
 
     <div className="grid gap-3 sm:grid-cols-4">
       {[['Saisies en vigueur', stats.saisies], ['Présents', stats.presents], ['Retards', stats.retards], ['Absences et congés', stats.absences]].map(([l, v]) => (
-        <div key={l as string} className="rounded-2xl border border-bordure bg-surface p-4"><p className="text-xs text-texte-3">{l}</p><p className="text-2xl font-black">{lignes === null ? '—' : v}</p></div>
+        <TuileIndicateur key={l as string} libelle={l as string} valeur={lignes === null ? null : v} teinte="violet" />
       ))}
     </div>
 

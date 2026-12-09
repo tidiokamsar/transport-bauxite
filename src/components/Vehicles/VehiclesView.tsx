@@ -24,6 +24,7 @@ import { SaisieFiche } from '../Fiches/socle/SaisieFiche';
 import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { FICHES_FLOTTE, estCodeFicheFlotte, routeImpressionFicheFlotte } from './fichesFlotte';
 import { AideEcran } from '../ui/AideEcran';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 
 // Registre de la flotte (D-062) au standard des pages (D-090) : liste,
 // fiche consolidee, creation et modification en pleine page, actions de
@@ -116,7 +117,7 @@ const ListeVehicules = () => {
         ['Propriété non renseignée', (vehicules ?? []).filter((v) => v.propriete === null && v.statut_operationnel !== 'reforme').length],
         ['Sans tare validée', tares === null ? null : (vehicules ?? []).filter((v) => v.statut_operationnel !== 'reforme' && !tares.has(v.id)).length],
       ] as [string, number | null][]).map(([l, n]) => (
-        <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte"><p className="text-sm text-texte-3">{l}</p><p className={`text-2xl font-black ${n ? 'text-action-doux-texte' : 'text-texte'}`}>{vehicules ? (n ?? '—') : '—'}</p></div>
+        <TuileIndicateur key={l} libelle={l} valeur={vehicules ? n : null} />
       ))}
     </section>
   );

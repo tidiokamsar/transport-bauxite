@@ -10,6 +10,7 @@ import { COLONNES_SITE, VUE_SITES, libelleTypeSite, siteCorrespond, type SiteSai
 import { DetailSite } from './DetailSite';
 import { FormulaireSite } from './FormulaireSite';
 import { ActionSite } from './ActionSite';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 
 // Referentiel des sites (D-079) au standard des pages (D-090) : liste,
 // fiche, creation et modification en pleine page, desactivation et
@@ -70,10 +71,7 @@ const ListeSites = () => {
         ['Dépôts et entrepôts', String(liste.filter((s) => s.type === 'warehouse' || s.type === 'depot').length)],
         ['Capacité déclarée', `${liste.reduce((n, s) => n + (s.capacity ?? 0), 0).toLocaleString('fr-FR')} t${sansCapacite ? ` (${sansCapacite} sans capacité)` : ''}`],
       ] as [string, string][]).map(([l, v]) => (
-        <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
-          <p className="text-sm text-texte-3">{l}</p>
-          <p className="text-2xl font-black text-texte">{sites ? v : '—'}</p>
-        </div>
+        <TuileIndicateur key={l} libelle={l} valeur={sites ? v : null} />
       ))}
     </section>
   );

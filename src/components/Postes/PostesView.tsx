@@ -19,6 +19,7 @@ import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { ImpressionFichePoste } from './FichesPoste';
 import { routeImpressionFichePoste } from './typesFichesPoste';
 import { AideEcran } from '../ui/AideEcran';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 
 // Postes de travail (D-048) au standard des pages (D-090) : liste, fiche
 // (consignes, equipe, evenements, historique), ouverture en pleine page et
@@ -154,9 +155,7 @@ const ListePostes = () => {
             ['Postes actifs', postes.filter((p) => posteExploitable(p.statut)).length],
             ['Postes en cours', postes.filter((p) => p.statut === 'en_cours').length],
             ['Postes clôturés', postes.filter((p) => p.cloture_le != null).length],
-          ].map(([titre, valeur]) => <div className="rounded-xl border border-bordure bg-surface p-4" key={titre}>
-            <p className="text-sm text-texte-3">{titre}</p><p className="text-2xl font-bold">{valeur}</p>
-          </div>)}
+          ].map(([titre, valeur]) => <TuileIndicateur key={titre} libelle={String(titre)} valeur={valeur} teinte={titre === 'Postes actifs' ? 'bleu' : titre === 'Postes en cours' ? 'orange' : 'vert'} />)}
         </section>}
         {postes && <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
           <BarresTableauDeBord titre="Ouvertures de postes par jour"

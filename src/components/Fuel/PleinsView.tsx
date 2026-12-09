@@ -20,6 +20,7 @@ import { ValeurVerite } from '../ui/Verite';
 import { natureCarburantFiche, veriteCarburant } from '../ui/niveauxVerite';
 import { COLONNES_PLEIN, FichePlein, type Plein } from './PagesPlein';
 import { AideEcran } from '../ui/AideEcran';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 
 // Pleins et remplissages de cuve (D-030, D-062) au standard des pages
 // (D-090) : liste du mois, fiche d'un plein (mouvement de cuve lie,
@@ -187,10 +188,8 @@ const ListePleins = () => {
               ['Coût des distributions', totaux.cout === null || totaux.cout === 0 ? '—' : formatNombre(totaux.cout)],
               ['Litres reçus en cuve', `${formatNombre(totaux.cuves)} L`],
             ].map(([l, v, note]) => (
-              <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
-                <p className="text-sm text-texte-3">{l}</p><p className="text-2xl font-black text-texte">{pleins ? v : '—'}</p>
-                {pleins && note && <p className="mt-1 text-xs font-medium text-attention-texte">{note}</p>}
-              </div>
+              <TuileIndicateur key={l} libelle={l ?? ""} valeur={pleins ? v : null} teinte="ambre"
+                detail={pleins && note ? <span className="font-medium text-attention-texte">{note}</span> : undefined} />
             ))}
           </section>
         )}

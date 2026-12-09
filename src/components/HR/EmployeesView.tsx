@@ -11,6 +11,7 @@ import { STATUTS_EMPLOYE, VUE_EMPLOYES, nomEmploye, type Employe } from './emplo
 import { DetailEmploye } from './DetailEmploye';
 import { FormulaireEmploye } from './FormulaireEmploye';
 import { ActionEmployePage } from './ActionEmploye';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 
 // Registre des employes au standard des pages (D-094, remplace
 // EmployeeModal et EmployeeDetailsModal) : liste, fiche, creation et
@@ -78,7 +79,7 @@ const ListeEmployes = () => {
         ['Suspendus ou en congé', liste.filter((e) => e.status === 'suspended' || e.status === 'on_leave').length],
         ['Désactivés', liste.filter((e) => e.status === 'terminated').length],
       ] as [string, number][]).map(([l, n]) => (
-        <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte"><p className="text-sm text-texte-3">{l}</p><p className="text-2xl font-black text-texte">{employes ? n : '—'}</p></div>
+        <TuileIndicateur key={l} libelle={l} valeur={employes ? n : null} teinte="violet" />
       ))}
     </section>
   );

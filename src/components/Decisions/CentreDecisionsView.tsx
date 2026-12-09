@@ -19,6 +19,7 @@ import {
   type ActionDossier, type Capacite, type Dossier, type Priorite,
 } from './centreControle';
 import { OPTIONS_IMPUTATION } from '../Maintenance/immobilisations';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 
 // Centre des decisions = poste de commandement (D-068, D-160). File unique
 // des dossiers (evenements terrain D-159 et alertes D-068) triee par
@@ -109,10 +110,7 @@ const FileControle = ({ onAllerA }: { onAllerA: (vue: string) => void }) => {
   const synthese = (
     <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7" aria-label="Compteurs du centre de contrôle">
       {compteurs.map(([l, v, k]) => (
-        <div key={k} className={`rounded-2xl border bg-surface p-3 shadow-carte ${k === 'critique' && v > 0 ? 'border-danger-point/50' : k === 'delai' && v > 0 ? 'border-action/50' : 'border-bordure'}`}>
-          <p className="text-xs text-texte-3">{l}</p>
-          <p className="text-2xl font-black text-texte">{lignes ? v : '—'}</p>
-        </div>
+        <TuileIndicateur key={k} libelle={l} valeur={lignes ? v : null} teinte={k === 'critique' ? 'rouge' : k === 'delai' ? 'orange' : undefined} />
       ))}
     </section>
   );
