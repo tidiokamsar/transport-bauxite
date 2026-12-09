@@ -548,3 +548,9 @@ Release web et dépôt 3a1fc5b (r3-r4-recette). Sauvegarde préalable sigtb-2026
 
 Ordre du proprietaire en conversation (D-285), sans purge. Lance a 21:25:07Z, termine a 21:35:20Z par `SIGTB_CIBLE=23d97a4 bash deploy/vps/r0/deployer.sh` depuis une copie propre a `23d97a4` (version repetee en recette le meme jour), sortie 0. Etat verifie avant : release `3a1fc5b`, 215 versions, aucun deploiement en cours. Sauvegarde `sigtb-20261208T212644Z.dump` (7,5 Mo, empreinte et sommaire verifies). Matrice des roles deja enregistree. Deux migrations appliquees (20270121090000, 20270122090000), 217 versions ; 154 fichiers pgTAP verts sur 154. Fonctions Edge copiees, copie precedente `/opt/sigtb/functions-avant-20261208T213414Z`, trois routes a 401 sans cle. Tache `/etc/cron.d/sigtb-gps-bruts` installee. Release `23d97a4` en ligne, `3a1fc5b` conservee ; point d'entree servi identique a la compilation (`assets/index-lrLjeUMl.js`), HTTP 200. Controle independant apres : `current` sur `23d97a4`, conteneurs sains. Retour arriere de l'interface : relier `/opt/sigtb/web/current` a `releases/3a1fc5b` ; base : restauration de la sauvegarde ci-dessus (les deux migrations sont additives).
 
+
+## Mise en production du 2026-12-09 — R7-11 à R7-15
+
+La release `91c08ce` a remplacé `23d97a4`, conservée pour le retour arrière. Sauvegarde `sigtb-20261209T000758Z.dump` vérifiée par empreinte et lecture du sommaire. Aucune migration appliquée, 154 fichiers pgTAP verts. Les trois fonctions Edge contrôlées renvoient HTTP 401 sans clé. Le site renvoie HTTP 200 et sert l’index, le service worker et le point d’entrée `assets/index-CJbWWtxw.js` identiques à la compilation.
+
+La livraison contient les améliorations disponibles pour Réconciliation mensuelle, Postes de travail, Centre de pilotage, Pneus et Immobilisations. La validation complète des maquettes reste ouverte.
