@@ -92,7 +92,7 @@ export const GPSTrackingView = () => {
 
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setFiltre('tous')}
-          className={`rounded-full border px-3 py-1 text-sm ${filtre === 'tous' ? 'border-texte bg-texte text-surface' : 'border-bordure-forte'}`}>
+          className={`rounded-full border px-3 py-1 text-sm ${filtre === 'tous' ? 'border-action bg-action text-action-texte' : 'border-bordure-forte'}`}>
           Tous ({positions?.length ?? 0})
         </button>
         {ETATS.map((e) => (

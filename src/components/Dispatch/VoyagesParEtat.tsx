@@ -31,10 +31,10 @@ export const VoyagesParEtat = ({
     <Panneau titre="Voyages du shift par état">
       <div role="tablist" aria-label="Vues des voyages" className="mb-3 flex flex-wrap gap-1.5">
         <button role="tab" aria-selected={vue === 'tous'} onClick={() => setVue('tous')}
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${vue === 'tous' ? 'bg-texte text-surface' : 'bg-surface-2 text-texte-2'}`}>Tous ({voyages.length})</button>
+          className={`rounded-full px-3 py-1 text-xs font-semibold ${vue === 'tous' ? 'bg-action text-action-texte' : 'bg-surface-2 text-texte-2'}`}>Tous ({voyages.length})</button>
         {VUES_VOYAGES.map((x) => (
           <button key={x.cle} role="tab" aria-selected={vue === x.cle} onClick={() => setVue(x.cle)}
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${vue === x.cle ? 'bg-texte text-surface' : 'bg-surface-2 text-texte-2'}`}>
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${vue === x.cle ? 'bg-action text-action-texte' : 'bg-surface-2 text-texte-2'}`}>
             {x.libelle} ({compte(x.cle)})
           </button>
         ))}

@@ -354,7 +354,7 @@ const CentreVoyages = () => {
         {ONGLETS_VOYAGES.map(([id, texte]) => (
           <a key={id} id={`onglet-voyages-${id}`} role="tab" aria-selected={onglet === id} aria-controls="panneau-voyages"
             tabIndex={onglet === id ? 0 : -1} href={adresseOnglet(id)}
-            className={`rounded-lg px-3 py-2 text-sm font-semibold ${onglet === id ? 'bg-texte text-surface' : 'border border-bordure bg-surface text-texte-2 hover:bg-surface-2'}`}>{texte}</a>
+            className={`rounded-lg px-3 py-2 text-sm font-semibold ${onglet === id ? 'bg-action text-action-texte' : 'border border-bordure bg-surface text-texte-2 hover:bg-surface-2'}`}>{texte}</a>
         ))}
       </nav>
 
