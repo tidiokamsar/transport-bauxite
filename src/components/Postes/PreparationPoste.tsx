@@ -3,6 +3,7 @@ import { AlertTriangle, LogIn, LogOut, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Preparation du poste et pointages de base vie (D-280, lot R3) : les neuf
 // compteurs du kit, sortie et retour de la base vie (autorisation serveur,
@@ -208,7 +209,7 @@ export const PreparationPoste = () => {
   if (droits === null) return <p>Chargement…</p>;
   if (!peutLire) {
     return <div className="space-y-3">
-      <h2 className="text-2xl font-black text-texte">Préparation du poste</h2>
+      <TitreModule titre="Préparation du poste" />
       {erreur
         ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>
         : <p className="rounded-lg bg-action-doux p-3 text-sm text-action-doux-texte">La préparation affiche les neuf compteurs du poste et les pointages de la base vie : il faut le droit d'exploitation, donné par l'administrateur.</p>}
@@ -217,8 +218,7 @@ export const PreparationPoste = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Préparation du poste</h2>
-        <p className="text-sm text-texte-3">Les neuf compteurs avant ouverture ; sortie et retour de la base vie pointés, jamais automatiques. Un camion sorti sans retour reste en exception, attribuée.</p></div>
+      <div><TitreModule titre="Préparation du poste" sousTitre={<>Les neuf compteurs avant ouverture ; sortie et retour de la base vie pointés, jamais automatiques. Un camion sorti sans retour reste en exception, attribuée.</>} /></div>
       <button onClick={() => { void lireDroits().then(charger); }} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     <div className="flex flex-wrap gap-3 text-sm">

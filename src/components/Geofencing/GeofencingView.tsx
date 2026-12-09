@@ -16,6 +16,7 @@ import { AvisLimite } from '../ui/AvisLimite';
 import { routeDetail } from '../ui/routeur';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Georeperage (D-158, lot 7) : un seul referentiel geographique, celui des
 // Sites et infrastructures (v_zones_site). Zones et voies saisies par liste
@@ -197,8 +198,7 @@ export default function GeofencingView() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-texte">Géorepérage</h1>
-          <p className="text-sm text-texte-3">Zones et voies du référentiel des sites ; entrées et sorties calculées par le serveur sur les positions qualifiées, à l’heure de capture. Un événement est un indice, jamais la preuve d’un chargement ou d’un déchargement.</p>
+          <TitreModule balise="h1" titre="Géorepérage" sousTitre={<>Zones et voies du référentiel des sites ; entrées et sorties calculées par le serveur sur les positions qualifiées, à l’heure de capture. Un événement est un indice, jamais la preuve d’un chargement ou d’un déchargement.</>} />
         </div>
         <div className="flex flex-wrap gap-2">
           {peutEcrire && <button onClick={() => ouvrir()} className="inline-flex items-center gap-1 rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte"><Plus className="h-4 w-4" /> Zone ou voie</button>}

@@ -7,6 +7,7 @@ import {
   ALCOOLEMIE, APTITUDES, STUPEFIANTS, refusPrisePoste,
   type Alcoolemie, type Aptitude, type SaisiePrisePoste, type Stupefiants,
 } from './hse';
+import { TitreModule } from '../ui/TitreModule';
 
 // Prise de poste du conducteur (HSEC 1, D-279). Saisie directe par l'agent HSE
 // (bureau ou tablette), jamais imprimer puis ressaisir. Le serveur applique les
@@ -131,7 +132,7 @@ export const PrisesPosteView = () => {
   if (droits === null) return <p>Chargement…</p>;
   if (!peutLire) {
     return <div className="space-y-3">
-      <h2 className="text-2xl font-black text-texte">Prises de poste HSE</h2>
+      <TitreModule titre="Prises de poste HSE" />
       {erreur
         ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>
         : <p className="rounded-lg bg-action-doux p-3 text-sm text-action-doux-texte">Le détail des prises de poste est confidentiel : il faut le droit HSE, donné compte par compte par l'administrateur (Administration &gt; Utilisateurs). Le Dispatch voit seulement apte, inapte ou en attente.</p>}
@@ -140,8 +141,7 @@ export const PrisesPosteView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Prises de poste HSE</h2>
-        <p className="text-sm text-texte-3">HSEC 1 : EPI, alcoolémie, dépistage et vigilance de chaque conducteur, avant le premier départ du quart. Un chauffeur inapte est refusé à l'affectation et au départ.</p>
+      <div><TitreModule titre="Prises de poste HSE" sousTitre={<>HSEC 1 : EPI, alcoolémie, dépistage et vigilance de chaque conducteur, avant le premier départ du quart. Un chauffeur inapte est refusé à l'affectation et au départ.</>} />
         <p role="note" className="text-xs text-texte-3">Détail confidentiel : le serveur ne le montre et n'accepte la saisie qu'avec le droit HSE donné au compte, administrateur compris.</p></div>
       <button onClick={() => { void lireDroits().then(charger); }} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>

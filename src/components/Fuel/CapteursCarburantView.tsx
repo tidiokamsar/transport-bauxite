@@ -4,6 +4,7 @@ import { Gauge, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { formatNombre, FRAICHEUR_POSITION_MINUTES } from '../Dashboard/indicateurs';
+import { TitreModule } from '../ui/TitreModule';
 
 // Jauges carburant connectees (D-030) : boitiers declares (iot_devices,
 // type fuel_sensor) et derniere lecture recue. Sans lecture : « sans
@@ -58,8 +59,7 @@ export const CapteursCarburantView = () => {
       <ParcoursCarburant vue="fuel-sensors" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-texte">Jauges carburant</h2>
-          <p className="text-texte-3">Dernière lecture des boîtiers connectés, avec son âge</p>
+          <TitreModule titre="Jauges carburant" sousTitre={<>Dernière lecture des boîtiers connectés, avec son âge</>} />
         </div>
         <button onClick={charger} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </div>

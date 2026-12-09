@@ -20,6 +20,7 @@ import { veriteKilometrage } from '../ui/niveauxVerite';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { AideEcran } from '../ui/AideEcran';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Kilometrage des voyages (D-043) : releves d'odometre saisis depuis les
 // fiches, distance mesuree, distance de reference, distance validee par une
@@ -160,8 +161,7 @@ const KilometrageVoyages = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Kilométrage des voyages</h2>
-        <p className="text-sm text-texte-3">Relevés d'odomètre, distance mesurée, distance de référence et distance validée. Aucune distance n'est estimée.</p>
+      <div><TitreModule titre="Kilométrage des voyages" sousTitre={<>Relevés d'odomètre, distance mesurée, distance de référence et distance validée. Aucune distance n'est estimée.</>} />
         <AideEcran vue="kilometrage" className="mt-2" /></div>
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-xs text-texte-2">Du<input type="date" value={du} onChange={(e) => setDu(e.target.value)} className={CHAMP} /></label>

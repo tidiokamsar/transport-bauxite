@@ -8,6 +8,7 @@ import { ApercuFeuilles } from '../Fiches/socle/ApercuFeuilles';
 import { LienFiche } from '../Fiches/socle/LienFiche';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Fiche FER, ecart de rotation (D-179, catalogue D-144, socle D-138) :
 // impression preremplie depuis un voyage, ecarts traces apres validation de
@@ -62,8 +63,7 @@ export const ImpressionFicheEcartVoyage = ({ tripId }: { tripId: string }) => {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-texte">Signaler un écart de rotation (FER)</h1>
-        <p className="text-texte-3">Feuille préremplie depuis le voyage : référence, camion, chauffeur, origine et destination connus de SIGTB. L'agent note chaque écart constaté, le chef d'exploitation vise.</p>
+        <TitreModule balise="h1" titre="Signaler un écart de rotation (FER)" sousTitre={<>Feuille préremplie depuis le voyage : référence, camion, chauffeur, origine et destination connus de SIGTB. L'agent note chaque écart constaté, le chef d'exploitation vise.</>} />
         <a href={routeDetail('trips', tripId)} className="text-sm font-medium text-texte-2 hover:underline">Retour au voyage</a>
       </div>
       {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}

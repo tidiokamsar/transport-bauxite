@@ -13,6 +13,7 @@ import {
   COLONNES_APPAREIL, REQUETE_REVOQUES, VUE_APPAREILS, libelleReenregistrement, libelleType, refusReenregistrement, statutAppareil,
   type Appareil,
 } from './appareils';
+import { TitreModule } from '../ui/TitreModule';
 
 // Invitation d'enregistrement (D-152) : le serveur cree un code a usage
 // unique, valable peu de temps, et n'en garde que le hachage. Le code est
@@ -175,7 +176,7 @@ export const InvitationAppareil = ({ appareilId }: { appareilId?: string } = {})
   return (
     <div className="max-w-3xl space-y-5">
       <FilAriane elements={ariane} />
-      <h1 className="text-2xl font-black text-texte">{titre}</h1>
+      <TitreModule balise="h1" titre={<>{titre}</>} />
       {contenu()}
     </div>
   );

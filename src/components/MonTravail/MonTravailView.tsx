@@ -14,6 +14,7 @@ import { libelleAge, lienAction, teinteAge, type ElementValidation } from '../No
 import { routeDeVue } from '../../routes/catalogue';
 import { MonPosteView } from '../Contrats/MonPosteView';
 import { EspacesMetier } from './EspacesMetier';
+import { TitreModule } from '../ui/TitreModule';
 
 // Espace « Mon travail » (lot T4, T4-08, doc 16) : page d'arrivee de chaque
 // profil. Le travail vient a la personne : la file serveur mes_validations
@@ -137,10 +138,9 @@ export const MonTravailView = ({ onAllerA }: { onAllerA: (vue: string) => void }
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-texte">Mon travail</h1>
-        <p className="mt-1 text-sm text-texte-3">
+        <TitreModule balise="h1" titre="Mon travail" sousTitre={<>
           Ce qui vous attend, ce qui est en cours, ce qui est fini aujourd'hui et ce qui demande attention. Profil : {libelleRole(profile?.role)}.
-        </p>
+        </>} />
       </div>
 
       {quotidienDuRole(profile?.role).includes('saisies-rapides') && <BoutonsSaisieRapide />}

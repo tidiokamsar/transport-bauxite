@@ -12,6 +12,7 @@ import { BadgeVerite, Verite } from '../ui/Verite';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { OrigineChiffre } from '../ui/InfoBulle';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Cycles et files d'attente (lot 12, D-162, CDC directeur 5.8) : indicateurs
 // calcules cote serveur (`indicateurs_cycles`) a partir des phases
@@ -93,8 +94,7 @@ export const CyclesView = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <h1 className="text-2xl font-black text-texte">Cycles et files d'attente</h1>
-          <p className="text-sm text-texte-3">Phases reconstituées à partir des états du voyage, des indices GPS, des déclarations et des tickets CBG.</p>
+          <TitreModule balise="h1" titre="Cycles et files d'attente" sousTitre={<>Phases reconstituées à partir des états du voyage, des indices GPS, des déclarations et des tickets CBG.</>} />
         </div>
         <div className="ml-auto flex flex-wrap items-end gap-2 text-sm">
           <label className="flex flex-col">Du<input type="date" value={debut} onChange={(e) => setDebut(e.target.value)} className="rounded-lg border border-bordure px-2 py-1" /></label>

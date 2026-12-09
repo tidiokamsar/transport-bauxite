@@ -9,6 +9,7 @@ import { PageDocumentVehicule, type DocumentVehicule } from './PageDocumentVehic
 import { naviguer, routeModifier, routeNouveau, useRoute } from '../ui/routeur';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Documents des vehicules (D-062) : assurances, cartes grises, visites
 // techniques. Les alertes d'expiration (expires ou sous 30 jours) viennent
@@ -81,8 +82,7 @@ export const VehicleDocumentsView = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-texte">Documents des véhicules</h2>
-          <p className="text-texte-3">Assurances, cartes grises, visites techniques et autorisations ; alertes d'expiration à 30 jours</p>
+          <TitreModule titre="Documents des véhicules" sousTitre={<>Assurances, cartes grises, visites techniques et autorisations ; alertes d'expiration à 30 jours</>} />
         </div>
         <div className="flex gap-2">
           <button onClick={charger} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>

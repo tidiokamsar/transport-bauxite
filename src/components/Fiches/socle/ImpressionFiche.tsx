@@ -9,6 +9,7 @@ import { ApercuFeuilles } from './ApercuFeuilles';
 import { imprimerFiche } from './socle';
 import { adresseCanonique } from '../../ui/routeur';
 import { TexteErreur } from '../../ui/Etats';
+import { TitreModule } from '../../ui/TitreModule';
 
 // « Imprimer une fiche » commun aux fiches du moteur generique (D-170,
 // geste 1 du socle D-138), place dans le module proprietaire de la fiche :
@@ -94,8 +95,7 @@ export const ImpressionFiche = ({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-stone-900">{titre}</h1>
-        <p className="text-stone-500">{description}</p>
+        <TitreModule balise="h1" titre={<>{titre}</>} sousTitre={<>{description}</>} />
         <a href={adresseCanonique(`#/${vue}`)} className="text-sm font-medium text-stone-600 hover:underline">Retour au module</a>
       </div>
       {erreur && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><TexteErreur>{erreur}</TexteErreur></p>}

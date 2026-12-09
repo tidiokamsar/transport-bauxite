@@ -12,6 +12,7 @@ import {
 import { BadgeVerite, Verite } from '../ui/Verite';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Analyses de flotte sur donnees reelles (D-030). Remplacent les maquettes
 // Bolt (maintenance predictive, comportement, sante de flotte, cout de
@@ -28,7 +29,7 @@ const PERIODES = [{ jours: 30, libelle: '30 jours' }, { jours: 90, libelle: '90 
 
 const Entete = ({ titre, sousTitre, children }: { titre: string; sousTitre: string; children?: ReactNode }) => (
   <div className="flex flex-wrap items-end justify-between gap-4">
-    <div><h2 className="text-2xl font-black text-texte">{titre}</h2><p className="text-texte-3">{sousTitre}</p></div>
+    <div><TitreModule titre={<>{titre}</>} sousTitre={<>{sousTitre}</>} /></div>
     {children}
   </div>
 );

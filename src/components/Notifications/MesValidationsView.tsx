@@ -6,6 +6,7 @@ import { libelleAge, lienAction, regrouperParCategorie, teinteAge, type ElementV
 import { EtapesDeclarees } from '../Trips/EtapesDeclarees';
 import { useAuth } from '../../contexts/AuthContext';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Mes validations et notifications (D-056, lot T3). La file est calculee par
 // la fonction serveur mes_validations a chaque lecture, selon les droits, le
@@ -52,8 +53,7 @@ export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => vo
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Mes validations</h2>
-        <p className="text-sm text-texte-3">Ce qui attend votre décision selon vos droits, et les décisions qui vous concernent.</p></div>
+      <div><TitreModule titre="Mes validations" sousTitre={<>Ce qui attend votre décision selon vos droits, et les décisions qui vous concernent.</>} /></div>
       <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}

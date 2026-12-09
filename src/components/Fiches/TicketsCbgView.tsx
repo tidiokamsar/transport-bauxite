@@ -20,6 +20,7 @@ import { adresseCanonique, naviguer, useRoute } from '../ui/routeur';
 import { BadgeVerite } from '../ui/Verite';
 import { AideEcran } from '../ui/AideEcran';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Pesee CBG a deux sources (D-081). CBG fait la pesee officielle (source A :
 // releve CBG importe) ; l'agent KOGON releve ce qu'il observe sur sa fiche
@@ -84,8 +85,7 @@ export const TicketsCbgView = () => {
     const ref = route.requete.ref ?? 'relevé';
     return <div className="space-y-4">
       <FilAriane elements={arianeModule('tickets-cbg', 'Pesée CBG', { libelle: `Relevé ${ref}`, vers: adresseCanonique('#/tickets-cbg/releves') }, { libelle: 'Pièces' })} />
-      <h1 className="text-2xl font-black text-texte">Pièces du relevé CBG {ref}</h1>
-      <p className="text-sm text-texte-3">Fichier original et justificatifs du relevé officiel : jamais supprimés, une annulation est motivée et conservée.</p>
+      <TitreModule balise="h1" titre={<>Pièces du relevé CBG {ref}</>} sousTitre={<>Fichier original et justificatifs du relevé officiel : jamais supprimés, une annulation est motivée et conservée.</>} />
       {releveChoisi ? <ListePieces objetType="releve_cbg" objetId={releveChoisi} peutDeposer={ctx?.peutEcrire ?? false} />
         : <SansDonnees message="Relevé non précisé" detail="Ouvrir les pièces depuis la liste des relevés." />}
       <a href={adresseCanonique('#/tickets-cbg/releves')} className="inline-block text-sm font-medium text-texte-2 hover:underline">Retour aux relevés</a>
@@ -97,7 +97,7 @@ export const TicketsCbgView = () => {
   if (enPesee && route.mode === 'detail' && route.id === 'ocr') {
     return <div className="space-y-4">
       <FilAriane elements={arianeModule('tickets-cbg', 'Pesée CBG', { libelle: 'Lire un ticket (photo)' })} />
-      <h1 className="text-2xl font-black text-texte">Lire un ticket CBG (photo)</h1>
+      <TitreModule balise="h1" titre="Lire un ticket CBG (photo)" />
       {!ctx ? <p className="text-sm text-texte-3">Chargement des référentiels…</p>
         : <LectureTicketOcr voyages={ctx.voyages} engins={ctx.engins} peutEcrire={ctx.peutEcrire} voyageInitial={route.requete.voyage ?? null} />}
       <a href={adresseCanonique('#/tickets-cbg/releves')} className="inline-block text-sm font-medium text-texte-2 hover:underline">Retour à la pesée CBG</a>
@@ -106,8 +106,7 @@ export const TicketsCbgView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><p className="text-xs font-semibold uppercase tracking-wide text-texte-3">Contrôle de production · Source officielle CBG</p><h2 className="text-2xl font-black text-texte">Pesée CBG &amp; rapprochement</h2>
-        <p className="text-sm text-texte-3">CBG pèse au dépôt (relevé officiel, source 1) ; l'agent KOGON relève chaque pesée sur sa fiche (source 2), il ne pèse pas. Deux sources conservées, rapprochées, chaque écart décidé par une personne.</p>
+      <div><p className="text-xs font-semibold uppercase tracking-wide text-texte-3">Contrôle de production · Source officielle CBG</p><TitreModule titre={<>Pesée CBG &amp; rapprochement</>} sousTitre={<>CBG pèse au dépôt (relevé officiel, source 1) ; l'agent KOGON relève chaque pesée sur sa fiche (source 2), il ne pèse pas. Deux sources conservées, rapprochées, chaque écart décidé par une personne.</>} />
         <AideEcran vue="tickets-cbg" className="mt-2" /></div>
       <div className="flex flex-wrap gap-2">
         {ctx?.peutEcrire && <a href={adresseCanonique('#/tickets-cbg/ocr')} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm font-semibold text-lien"><Camera className="h-4 w-4" /> Lire un ticket (photo)</a>}

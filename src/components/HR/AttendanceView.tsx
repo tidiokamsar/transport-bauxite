@@ -6,6 +6,7 @@ import { exportToCSV } from '../../lib/exports';
 import { Panneau, Puce, SansDonnees, type TeintePuce } from '../ui/Panneau';
 import { CELLULE, ENTETE_COLONNE, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Presences (D-061) : saisie par fonction serveur. Une erreur se corrige par
 // une nouvelle saisie qui remplace l'ancienne (motif) ou par une annulation
@@ -119,8 +120,7 @@ export const AttendanceView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Présences et absences</h2>
-        <p className="text-sm text-texte-3">Une erreur se corrige par une nouvelle saisie ou une annulation motivée ; l'historique est conservé.</p></div>
+      <div><TitreModule titre="Présences et absences" sousTitre={<>Une erreur se corrige par une nouvelle saisie ou une annulation motivée ; l'historique est conservé.</>} /></div>
       <div className="flex flex-wrap gap-2">
         {peutEcrire && <button onClick={() => ouvrir()} className="flex items-center gap-2 rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte"><Plus className="h-4 w-4" /> Saisir une présence</button>}
         <button onClick={exporter} className="flex items-center gap-2 rounded-lg border border-bordure-forte bg-surface px-3 py-2 text-sm"><Download className="h-4 w-4" /> Exporter CSV</button>

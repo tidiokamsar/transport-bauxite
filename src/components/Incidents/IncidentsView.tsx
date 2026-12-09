@@ -9,6 +9,7 @@ import { useRoute } from '../ui/routeur';
 import { BoutonsFichesHse, PageFicheHse } from './FichesHse';
 import { VUE_INCIDENTS } from './routesHse';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Incidents HSE (D-054) : declaration rattachee a un voyage, un engin ou
 // un site ; analyse (cause), actions correctives avec responsable et
@@ -118,8 +119,7 @@ const RegistreIncidents = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Incidents HSE</h2>
-        <p className="text-sm text-texte-3">Déclaration, analyse de la cause, actions correctives suivies jusqu'à la clôture.</p></div>
+      <div><TitreModule titre="Incidents HSE" sousTitre={<>Déclaration, analyse de la cause, actions correctives suivies jusqu'à la clôture.</>} /></div>
       <BoutonsFichesHse />
       <div className="flex gap-2">
         {peutEcrire && <button onClick={() => { setSaisie(true); setChamps({ gravite: 'minor', type: 'presque_accident' }); }} className="flex items-center gap-2 rounded-lg bg-action px-3 py-2 text-sm font-bold text-action-texte"><Plus className="h-4 w-4" /> Déclarer un incident</button>}

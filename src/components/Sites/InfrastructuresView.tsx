@@ -10,6 +10,7 @@ import { COULEURS_DEFAUT, LIBELLES_TYPES_ZONE, pointsDe } from '../Carte/carte';
 import { TYPES_INFRASTRUCTURE, fermetureActive, type Fermeture } from './infrastructures';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Infrastructures de site et fermetures temporaires (D-047). Une fermeture
 // du site entier bloque les affectations du dispatch a la date du voyage
@@ -92,8 +93,7 @@ export const InfrastructuresView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-texte">Infrastructures et fermetures</h2>
-        <p className="text-sm text-texte-3">Points de chargement, dépôts, ponts-bascules, stations ; fermetures temporaires prises en compte par le dispatch.</p></div>
+      <div><TitreModule titre="Infrastructures et fermetures" sousTitre={<>Points de chargement, dépôts, ponts-bascules, stations ; fermetures temporaires prises en compte par le dispatch.</>} /></div>
       <div className="flex flex-wrap gap-2">
         {peutEcrire && <>
           <button onClick={() => { setFormulaire('fermeture'); setChamps({ debut: versLocal(new Date()) }); }} className="flex items-center gap-2 rounded-lg bg-danger px-3 py-2 text-sm font-bold text-white"><DoorClosed className="h-4 w-4" /> Déclarer une fermeture</button>

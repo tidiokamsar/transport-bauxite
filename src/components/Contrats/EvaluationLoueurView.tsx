@@ -5,6 +5,7 @@ import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { bornesMois } from '../Finance/finance';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Evaluation periodique du loueur (D-065) sur la grille D-059 reutilisee
 // (grille « loueur ») : criteres et poids saisis par l'administrateur, notes
@@ -101,7 +102,7 @@ export const EvaluationLoueurView = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h2 className="text-2xl font-black text-texte">Évaluation du loueur</h2><p className="text-texte-3">Grille pondérée saisie par l'administrateur, notes à côté des indicateurs mesurés</p></div>
+        <div><TitreModule titre="Évaluation du loueur" sousTitre={<>Grille pondérée saisie par l'administrateur, notes à côté des indicateurs mesurés</>} /></div>
         <div className="flex flex-wrap gap-2">
           <select value={contrat} onChange={(e) => setContrat(e.target.value)} aria-label="Contrat de location" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm">
             {contrats.length === 0 && <option value="">Aucun contrat de location</option>}

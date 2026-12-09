@@ -5,6 +5,7 @@ import { naviguer, routeModifier, routeNouveau, useRoute } from '../ui/routeur';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
+import { TitreModule } from '../ui/TitreModule';
 
 // Comites de contrat (phase 4, D-031) : date, objet, ordre du jour,
 // participants, proces-verbal, actions avec responsable et echeance.
@@ -77,7 +78,7 @@ export const ComitesView = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h2 className="text-2xl font-black text-texte">Comités de contrat</h2><p className="text-texte-3">Préparation, procès-verbal et suivi des actions</p></div>
+        <div><TitreModule titre="Comités de contrat" sousTitre={<>Préparation, procès-verbal et suivi des actions</>} /></div>
         {peutEcrire && <button onClick={() => naviguer(routeNouveau('comites'))} disabled={contrats.length === 0} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white disabled:opacity-50"><Plus className="h-4 w-4" /> Nouveau comité</button>}
       </div>
       {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}

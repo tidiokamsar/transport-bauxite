@@ -7,6 +7,7 @@ import { Bandeau, Chargement, MessageErreur } from '../ui/Etats';
 import { BOUTON_PRINCIPAL, CHAMP_FENETRE } from '../ui/Fenetre';
 import { ETAPES_DELAI, groupeParFamille, lireHeures, type DelaiFiche, type EntreeJournalDelai } from './delais';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TitreModule } from '../ui/TitreModule';
 
 // Delais des fiches par famille et par etape (lot T3, T3-09, D-196 (5),
 // KD-07). Lecture `v_delais_fiches`, ecriture `definir_delai_fiche`
@@ -69,8 +70,7 @@ export const DelaisView = () => {
     <div className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-black text-texte">Délais des fiches</h2>
-          <p className="text-sm text-texte-3">Délai de retour, de saisie et de validation par famille de fiche. Un dépassement ouvre un dossier au centre des décisions (priorité moyenne).</p>
+          <TitreModule titre="Délais des fiches" sousTitre={<>Délai de retour, de saisie et de validation par famille de fiche. Un dépassement ouvre un dossier au centre des décisions (priorité moyenne).</>} />
         </div>
         <button onClick={charger} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
       </header>

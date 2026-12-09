@@ -15,6 +15,7 @@ import { OrigineChiffre } from '../ui/InfoBulle';
 import { AideEcran } from '../ui/AideEcran';
 import { TexteErreur } from '../ui/Etats';
 import { cumuler, jourFr, lireTonnage } from './tonnage';
+import { TitreModule } from '../ui/TitreModule';
 
 // Centre de pilotage (D-057, D-068) : indicateurs de reference calcules par
 // le serveur, chacun avec sa source, sa periode, sa fiabilite et son heure de
@@ -153,8 +154,7 @@ export const CentrePilotageView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-end justify-between gap-3">
-      <div><h2 className="text-2xl font-black text-stone-900">Centre de pilotage</h2>
-        <p className="text-sm text-stone-500">Indicateurs de référence : chaque valeur indique sa source, sa période, sa fiabilité et son heure de calcul.</p>
+      <div><TitreModule titre="Centre de pilotage" sousTitre={<>Indicateurs de référence : chaque valeur indique sa source, sa période, sa fiabilité et son heure de calcul.</>} />
         <AideEcran vue="centre-pilotage" className="mt-2" /></div>
       <div className="flex flex-wrap items-end gap-2 text-sm">
         <label>Du<input type="date" aria-label="Début de période" value={debut} onChange={(e) => setDebut(e.target.value)} className={CHAMP} /></label>

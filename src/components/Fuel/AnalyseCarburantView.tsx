@@ -6,6 +6,7 @@ import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { buildCSV } from '../../lib/exports';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TitreModule } from '../ui/TitreModule';
 
 // Analyse carburant sur donnees reelles (D-030) : pleins saisis (fiches
 // carburant, transactions), tonnes livrees, heures pointees. Remplace le
@@ -72,8 +73,7 @@ export const AnalyseCarburantView = () => {
       <ParcoursCarburant vue="fuel-dashboard" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-texte">Analyse carburant</h2>
-          <p className="text-texte-3">Consommation par engin rapportée aux tonnes livrées et aux heures pointées</p>
+          <TitreModule titre="Analyse carburant" sousTitre={<>Consommation par engin rapportée aux tonnes livrées et aux heures pointées</>} />
         </div>
         <div className="flex gap-2">
           <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />

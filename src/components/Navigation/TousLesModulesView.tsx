@@ -7,6 +7,7 @@ import { iconeDePilier, iconeDeVue } from '../Layout/menu';
 import { routeListe } from '../ui/routeur';
 import { SansDonnees } from '../ui/Panneau';
 import { filtrerEcrans } from './catalogueEcrans';
+import { TitreModule } from '../ui/TitreModule';
 
 // « Tous les modules » (lot S1, D-260 proposee) : la liste complete des
 // ecrans que le compte peut ouvrir, menu compris et ecrans ouverts depuis Mon
@@ -30,10 +31,9 @@ export const TousLesModulesView = () => {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-texte">Tous les modules</h1>
-        <p className="mt-1 text-sm text-texte-3">
+        <TitreModule balise="h1" titre="Tous les modules" sousTitre={<>
           Les {ecrans.length} écrans que votre profil peut ouvrir, y compris ceux qui ne sont pas dans le menu.
-        </p>
+        </>} />
       </div>
 
       <label className="flex min-h-12 max-w-xl items-center gap-2 rounded-xl border border-bordure bg-surface px-3 focus-within:ring-2 focus-within:ring-action">

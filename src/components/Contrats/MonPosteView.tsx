@@ -3,6 +3,7 @@ import { CheckCircle2, Circle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
+import { TitreModule } from '../ui/TitreModule';
 
 // Tableau de bord du charge de contrats et facturation (phase 4, D-031) :
 // les six indicateurs de sa fiche de poste (12 derniers mois) et la
@@ -59,7 +60,7 @@ export const MonPosteView = () => {
 
   return (
     <div className="space-y-6">
-      <div><h2 className="text-2xl font-black text-texte">Mon tableau de bord</h2><p className="text-texte-3">Indicateurs de la fiche de poste « Chargé de contrats et facturation » (12 derniers mois)</p></div>
+      <div><TitreModule titre="Mon tableau de bord" sousTitre={<>Indicateurs de la fiche de poste « Chargé de contrats et facturation » (12 derniers mois)</>} /></div>
       {ind && (ind.factures_a_signer > 0 || ind.creances_en_retard > 0) && (
         <p className="rounded-lg bg-action-doux p-3 text-sm text-action-doux-texte">
           {ind.factures_a_signer > 0 && `${ind.factures_a_signer} facture(s) attendent la signature du DG. `}

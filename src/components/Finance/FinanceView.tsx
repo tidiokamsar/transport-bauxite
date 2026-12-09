@@ -13,6 +13,7 @@ import { DetailBudget } from './DetailBudget';
 import { FormulaireBudget } from './FormulaireBudget';
 import { ActionBudget } from './ActionBudget';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
+import { TitreModule } from '../ui/TitreModule';
 
 // Budgets, engagements budgetaires, dettes et export comptable (D-065).
 // Budget TTC. Engage = bons approuves ou recus en partie (commande HT + taxes)
@@ -170,8 +171,7 @@ const Finance = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-black text-texte">Budgets et comptabilité</h2>
-        <p className="text-texte-3">Budget, engagé, réalisé et disponible ; dettes fournisseurs ; export des écritures de gestion</p>
+        <TitreModule titre="Budgets et comptabilité" sousTitre={<>Budget, engagé, réalisé et disponible ; dettes fournisseurs ; export des écritures de gestion</>} />
       </div>
       <nav className="flex flex-wrap gap-2" aria-label="Onglets finance">
         {ongletsVisibles.map((o) => (

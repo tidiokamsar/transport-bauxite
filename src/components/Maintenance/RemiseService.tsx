@@ -11,6 +11,7 @@ import { routeDetail } from '../ui/routeur';
 import { CAUSES, VUE_IMMOBILISATIONS } from './immobilisations';
 import { lireRemises, routeSaisieRemise, type RemiseService } from './fret';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Fiche de remise en service FRET (D-143, pilote 3 du socle D-138) : seule
 // porte de cloture d'une immobilisation depuis l'ecran. Geste 1 : imprimer
@@ -95,8 +96,7 @@ export const ImpressionFicheRemise = ({ immobilisationId }: { immobilisationId: 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-texte">Fiche de remise en service (FRET)</h1>
-        <p className="text-texte-3">Remplie par le technicien Neemba et le chef de maintenance, visée par le chef de maintenance, validée dans SIGTB par le chef d'exploitation. L'immobilisation n'est clôturée qu'à cette validation.</p>
+        <TitreModule balise="h1" titre="Fiche de remise en service (FRET)" sousTitre={<>Remplie par le technicien Neemba et le chef de maintenance, visée par le chef de maintenance, validée dans SIGTB par le chef d'exploitation. L'immobilisation n'est clôturée qu'à cette validation.</>} />
         <a href={routeDetail(VUE_IMMOBILISATIONS, immobilisationId)} className="text-sm font-medium text-texte-2 hover:underline">Retour à l'immobilisation</a>
       </div>
       {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}

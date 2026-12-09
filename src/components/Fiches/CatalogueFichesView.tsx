@@ -6,6 +6,7 @@ import { CachetsAdmin } from '../Documents/CachetsAdmin';
 import { DocumentImprimable, type Payload } from '../Documents/DocumentImprimable';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Catalogue versionne des fiches (D-104, T2 ; catalogue de reference D-144) :
 // source documentaire unique, lisible par le web et le mobile. Les fonctions
@@ -91,8 +92,7 @@ export const CatalogueFichesView = () => {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-2xl font-black text-texte">Catalogue des fiches</h2>
-        <p className="text-texte-3">Catalogue de référence : champs, règles, profils et rattachements aux modules. L’état affiché est l’intégration réelle dans l’application ; les fonctions serveur font autorité.</p>
+        <TitreModule titre="Catalogue des fiches" sousTitre={<>Catalogue de référence : champs, règles, profils et rattachements aux modules. L’état affiché est l’intégration réelle dans l’application ; les fonctions serveur font autorité.</>} />
       </div>
       {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       {fiches === null ? <div className="h-16" /> : fiches.length === 0 ? (

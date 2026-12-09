@@ -1,4 +1,5 @@
 import { Printer, ScanLine } from 'lucide-react';
+import { TitreModule } from '../../ui/TitreModule';
 
 // Saisie par fiche seulement (D-180) : les operations couvertes par une
 // fiche ne se saisissent plus directement dans les ecrans. Cette mention dit
@@ -34,7 +35,7 @@ export const RenvoiFiche = ({ titre, texte, imprimer, saisir, retour }: {
 }) => (
   <div className="space-y-4">
     {retour && <a href={retour.vers} className="text-sm font-semibold text-action-doux-texte hover:underline">← {retour.libelle}</a>}
-    <h1 className="text-2xl font-black text-texte">{titre}</h1>
+    <TitreModule balise="h1" titre={<>{titre}</>} />
     <MentionFiche texte={texte} imprimer={imprimer} saisir={saisir} />
   </div>
 );

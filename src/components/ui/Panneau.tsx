@@ -6,21 +6,30 @@ import { OrigineChiffre } from './InfoBulle';
 // Briques d'interface de la charte SIGTB (maquettes du 2026-11-09 ; tokens
 // du lot T4, docs/SIGTB_CHARTE_GRAPHIQUE.md).
 
+// Maquettes D-286 : panneau blanc arrondi, titre en gras precede d'une icone orange.
 export const Panneau = ({
   titre,
   action,
+  icone,
   children,
   className = '',
 }: {
   titre?: ReactNode;
   action?: ReactNode;
+  /** Icone orange devant le titre. */
+  icone?: ReactNode;
   children: ReactNode;
   className?: string;
 }) => (
-  <section className={`min-w-0 rounded-xl border border-bordure bg-surface p-4 shadow-carte sm:p-5 ${className}`}>
+  <section className={`min-w-0 rounded-2xl border border-bordure bg-surface p-4 shadow-carte sm:p-5 ${className}`}>
     {(titre || action) && (
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        {titre && <h2 className="text-base font-semibold tracking-tight text-texte">{titre}</h2>}
+        {titre && (
+          <h2 className="flex items-center gap-2 text-base font-bold tracking-tight text-texte sm:text-lg">
+            {icone && <span className="text-action [&>svg]:h-5 [&>svg]:w-5" aria-hidden="true">{icone}</span>}
+            {titre}
+          </h2>
+        )}
         {action}
       </header>
     )}

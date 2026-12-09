@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { ElementAriane } from './pages';
+import { useRoute } from './routeur';
+import { iconeDeVue } from '../Layout/menu';
 
 // En-tete de page commun (refonte visuelle, D-222 proposee) : fil d'Ariane,
 // titre (un seul h1 par page), sous-titre, statut et actions alignees a
@@ -38,19 +40,20 @@ export const EnTetePage = ({ titre, sousTitre, aide, ariane, actions, icone, sta
   /** Contenu entre le fil d'Ariane et le titre (lien de retour). */
   avant?: ReactNode;
   className?: string;
-}) => (
+}) => {
+  // Maquettes D-286 : pastille orange avec l'icone du module, a defaut d'icone fournie.
+  const IconeVue = iconeDeVue(useRoute().vue);
+  return (
   <header className={`space-y-3 ${className}`}>
     {ariane && ariane.length > 0 && <FilAriane elements={ariane} />}
     {avant}
-    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-bordure pb-4">
-      <div className="flex min-w-0 items-start gap-3">
-        {icone && (
-          <span className="mt-0.5 hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-action-doux text-action sm:flex" aria-hidden="true">
-            {icone}
-          </span>
-        )}
+    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 pb-2">
+      <div className="flex min-w-0 items-center gap-4">
+        <span className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-action-doux text-action shadow-sm ring-1 ring-action/15 sm:flex [&>svg]:h-7 [&>svg]:w-7" aria-hidden="true">
+          {icone ?? <IconeVue className="h-7 w-7" strokeWidth={2} />}
+        </span>
         <div className="min-w-0">
-          <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 break-words text-xl font-bold tracking-tight text-texte sm:text-2xl">
+          <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 break-words text-2xl font-extrabold tracking-tight text-texte sm:text-[1.7rem]">
             {titre}
             {statut}
           </h1>
@@ -61,4 +64,5 @@ export const EnTetePage = ({ titre, sousTitre, aide, ariane, actions, icone, sta
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   </header>
-);
+  );
+};

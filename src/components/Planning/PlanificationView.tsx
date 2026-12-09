@@ -15,6 +15,7 @@ import { ClotureProduction } from './ClotureProduction';
 import { ComparaisonShifts } from './ComparaisonShifts';
 import { PREFIXE_CLOTURE, VUE_PLANIFICATION, requeteScenario } from './objectifs';
 import { ActionCloture, ActionObjectif, DetailCloture, DetailObjectif, FormulaireObjectif, RegistreObjectifs } from './PagesObjectif';
+import { TitreModule } from '../ui/TitreModule';
 
 // Planification v1 (etape 3 de la reprise, CDC 6, D-023) : objectifs de
 // production par date, site de chargement et shift, compares aux voyages
@@ -176,8 +177,7 @@ const TableauPlanification = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-texte">Planification</h2>
-          <p className="text-texte-3">Objectifs de production par site et par shift, comparés aux voyages livrés</p>
+          <TitreModule titre="Planification" sousTitre={<>Objectifs de production par site et par shift, comparés aux voyages livrés</>} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input

@@ -33,6 +33,7 @@ import { routeSaisieFiche } from '../Fiches/socle/socle';
 import { CELLULE, ENTETE_COLONNE, LIGNE_OUVRABLE, LIGNE_TABLEAU, TABLEAU, ligneOuvrable } from '../ui/tableau';
 import { AideEcran } from '../ui/AideEcran';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Voyages & Rotations (etape 2 de la reprise, CDC 12). Les voyages du jour
 // choisi, par phase du cycle ; chaque changement d'etat passe par la fiche
@@ -315,8 +316,7 @@ const CentreVoyages = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-texte">Voyages & Rotations</h2>
-          <p className="text-texte-3">Cycle de chaque voyage, de l'affectation à l'acceptation des tonnes</p>
+          <TitreModule titre={<>Voyages & Rotations</>} sousTitre={<>Cycle de chaque voyage, de l'affectation à l'acceptation des tonnes</>} />
           <AideEcran vue="trips" className="mt-2" />
         </div>
         <div className="flex flex-wrap items-center gap-2">

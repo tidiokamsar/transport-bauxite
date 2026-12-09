@@ -14,6 +14,7 @@ import {
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { AideEcran } from '../ui/AideEcran';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Espace « Operations transport » (D-088) : vue generale du jour, journal
 // des evenements, anomalies, controles et clotures. Lecture seule des tables
@@ -87,8 +88,7 @@ export const VueGeneraleOperations = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-black text-texte">Opérations du jour</h2>
-          <p className="text-sm text-texte-3">Dispatch décide et affecte ; Voyages & Rotations suit l'exécution ; la fiche validée fait foi ; les tickets CBG justifient.</p>
+          <TitreModule titre="Opérations du jour" sousTitre={<>Dispatch décide et affecte ; Voyages & Rotations suit l'exécution ; la fiche validée fait foi ; les tickets CBG justifient.</>} />
         </div>
         <ChoixDate date={date} setDate={setDate} />
       </div>
@@ -241,8 +241,7 @@ const ControlesOperations = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-texte">Contrôles et clôtures</h1>
-          <p className="text-sm text-texte-3">Constats calculés par le système sur les voyages du jour ; le système signale, l'humain décide.</p>
+          <TitreModule balise="h1" titre="Contrôles et clôtures" sousTitre={<>Constats calculés par le système sur les voyages du jour ; le système signale, l'humain décide.</>} />
           <AideEcran vue="operations-controles" className="mt-2" />
         </div>
         <div className="flex gap-2">

@@ -11,6 +11,7 @@ import { ImportZonesPanel } from './ImportZonesPanel';
 import { PistesDistances } from './PistesDistances';
 import { CELLULE, ENTETE_COLONNE, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Plans de site (D-206 proposee) : plans recales (image privee, calage
 // affine, validation par une autre personne), pistes et distances de
@@ -89,8 +90,7 @@ export const PlansSiteView = () => {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-2xl font-bold text-texte">Plans de site</h1>
-        <p className="text-sm text-texte-2">Plans (CBG, exploitation) recalés sur la carte, pistes dessinées et noms de zones à valider. Le serveur calcule le calage et les longueurs ; un plan ou une distance n’est en vigueur qu’après validation par une autre personne.</p>
+        <TitreModule balise="h1" titre="Plans de site" sousTitre={<>Plans (CBG, exploitation) recalés sur la carte, pistes dessinées et noms de zones à valider. Le serveur calcule le calage et les longueurs ; un plan ou une distance n’est en vigueur qu’après validation par une autre personne.</>} />
       </header>
       <div role="tablist" aria-label="Plans de site" className="flex flex-wrap gap-2">
         {ONGLETS.map((o) => (

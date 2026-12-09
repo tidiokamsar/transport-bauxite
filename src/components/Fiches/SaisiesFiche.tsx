@@ -17,6 +17,7 @@ import {
 } from './cycleFiche';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Saisies au retour des fiches FP et FC (D-089, D-088 suite), brouillon
 // (enregistrer_brouillon_fiche, controle de version) et actions groupees
@@ -209,7 +210,7 @@ const PageLot = ({ titre, children, onExecuter, pret, libelle }: {
   return (
     <div className="space-y-5">
       <FilAriane elements={arianeModule(VUE_FICHES, MODULE, { libelle: titre })} />
-      <h1 className="text-2xl font-black text-texte">{titre}</h1>
+      <TitreModule balise="h1" titre={<>{titre}</>} />
       <form aria-label={titre} onSubmit={envoyer} className="space-y-4 rounded-2xl border border-bordure/70 bg-surface p-5 shadow-carte">
         {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">Action refusée par le serveur : {erreur}</p>}
         {children}

@@ -13,6 +13,7 @@ import { COLONNES_CONSULTATION, LIENS_RUBRIQUES, type Consultation } from './don
 import { MODULE_FOURNISSEURS, VUE_FOURNISSEURS, routeConsultation, routeConsultations, routeNouvelleConsultation, routeReferentiels } from './routes';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
+import { TitreModule } from '../ui/TitreModule';
 
 // Liste des consultations de prix (D-059, D-090). La vue du menu est
 // celle des fournisseurs : la liste vit a l'adresse #/suppliers/consultations
@@ -65,8 +66,7 @@ export const ListeConsultations = () => {
       <FilAriane elements={arianeModule(VUE_FOURNISSEURS, MODULE_FOURNISSEURS, { libelle: 'Consultations' })} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-texte">Consultations de prix</h1>
-          <p className="text-texte-3">Demandes de cotation, offres, comparaison et sélection motivée qui prépare le bon de commande</p>
+          <TitreModule balise="h1" titre="Consultations de prix" sousTitre={<>Demandes de cotation, offres, comparaison et sélection motivée qui prépare le bon de commande</>} />
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => exportToCSV(lignesExport(resultat, colonnes), 'consultations-fournisseurs')} disabled={!resultat.length} className={LIENS_RUBRIQUES}>

@@ -17,6 +17,7 @@ import { TexteErreur } from '../../ui/Etats';
 import {
   LIBELLE_UNITE, etatCompteur, messageCompteurManquant, placerEngin, rangsSansCompteur, uniteCompteur, type UniteCompteur,
 } from '../../Fuel/compteurCarburant';
+import { TitreModule } from '../../ui/TitreModule';
 
 /** Camion scanne sur une ligne FC (D-233) : dernier compteur connu lu au serveur. */
 interface EnginScanne {
@@ -357,8 +358,7 @@ export const SaisieFiche = ({ vue, numeroInitial = '' }: { vue: string; numeroIn
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-texte">Saisir une fiche</h1>
-        <p className="text-texte-3">Taper ou scanner le numéro imprimé sur la feuille. L'écran reprend les cases du papier.</p>
+        <TitreModule balise="h1" titre="Saisir une fiche" sousTitre={<>Taper ou scanner le numéro imprimé sur la feuille. L'écran reprend les cases du papier.</>} />
         <a href={adresseCanonique(`#/${vue}`)} className="text-sm font-medium text-texte-2 hover:underline">Retour au module</a>
       </div>
       <form onSubmit={(e) => { e.preventDefault(); ouvrir(numero); }} className="flex flex-wrap items-end gap-2">
