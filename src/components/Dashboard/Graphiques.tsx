@@ -118,7 +118,7 @@ export const Donut = ({ segments, total, libelleTotal }: { segments: Segment[]; 
           })}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-3xl font-black text-stone-900">{total}</span>
+        <span className="text-3xl font-black text-stone-900">{formatNombre(total, Number.isInteger(total) ? 0 : 1)}</span>
         <span className="text-sm text-stone-500">{libelleTotal}</span>
       </div>
     </div>

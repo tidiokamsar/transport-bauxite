@@ -64,6 +64,15 @@ describe('immobilisations', () => {
     expect(p.get('b')).toEqual({ loueur: 2, exploitant: 0, cbg: 0, partagee: 0, a_determiner: 0 });
   });
 
+  it('compte une seule fois deux arrêts simultanés du même engin', () => {
+    const liste = [
+      immo(h(3, 6), h(3, 12), 'loueur'),
+      immo(h(3, 9), h(3, 15), 'exploitant'),
+      { ...immo(h(3, 9), h(3, 11), 'loueur'), vehicle_id: 'autre' },
+    ];
+    expect(heuresArret(liste, du, au, h(4, 0))).toBe(11);
+  });
+
   it('disponibilite de la flotte sur les heures ecoulees', () => {
     // 2 engins, 24 h ecoulees, 12 h d'immobilisation : 75 %
     expect(disponibilite(12, 2, h(1, 0), h(30, 0), h(2, 0))).toBe(75);

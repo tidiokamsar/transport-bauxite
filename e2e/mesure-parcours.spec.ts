@@ -901,7 +901,7 @@ const PARCOURS: Parcours[] = [
       { nom: 'Activités facturables : ouvrir la réconciliation du mois, onglet Lignes', faire: async (page) => {
         await page.getByRole('button', { name: /^Réconciliation CBG-2026-01/ }).click();
         await expect(page).toHaveURL(/\/finance\/rapprochements\/r1/);
-        await page.getByRole('tab', { name: /Lignes/ }).click();
+        await page.getByRole('tab', { name: /Voyages à rapprocher/ }).click();
       } },
       parMenu('Pesée CBG', /\/operations\/pesee/),
       { nom: 'Justificatifs : espace E. Dossier de pesée', faire: async (page) => {
@@ -929,7 +929,7 @@ const PARCOURS: Parcours[] = [
       { nom: 'Activités facturables : ouvrir la réconciliation du mois, onglet Lignes', faire: async (page) => {
         await page.getByRole('button', { name: /^Réconciliation CBG-2026-01/ }).click();
         await expect(page).toHaveURL(/\/finance\/rapprochements\/r1/);
-        await page.getByRole('tab', { name: /Lignes/ }).click();
+        await page.getByRole('tab', { name: /Voyages à rapprocher/ }).click();
       } },
       retourMonTravail,
       tuile(/^Justificatifs de pesée/, /\/operations\/pesee\/dossier/, 'Aucune tuile de Mon travail n\'ouvre le dossier de pesée.'),

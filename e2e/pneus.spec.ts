@@ -32,6 +32,10 @@ test.describe('Pneus', () => {
       await page.route(`**/rest/v1/rpc/${fonction}`, (route) => { appels.push({ fonction, corps: route.request().postDataJSON() }); return repondre(route, 'ok'); });
     }
     await page.setViewportSize({ width: 1600, height: 1200 });
+    await page.goto('/#/tires?espace=tableau');
+    await expect(page.getByRole('heading', { name: 'État des pneus du parc' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Évolution des dépenses de pneus' })).toBeVisible();
+    await page.screenshot({ path: 'test-results/pneus-tableau.png', fullPage: true });
     await page.goto('/#/tires?espace=registre');
     await expect(page.getByRole('heading', { name: 'Registre des pneus' })).toBeVisible();
     const monte = page.getByRole('row').filter({ hasText: 'PN-002' });

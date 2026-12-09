@@ -3,6 +3,7 @@ import { Printer } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
+import { BarresTableauDeBord } from '../ui/BarresTableauDeBord';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { adresseCanonique, routeAction, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
@@ -149,6 +150,13 @@ const ListeImmobilisations = () => {
   const nbArretes = new Set((arretsOuverts ?? []).filter((id) => flotte.has(id))).size;
   const heuresPhysiques = useMemo(() => heuresArretParEngin(liste ?? [], du, au, maintenant), [liste, du, au, maintenant]);
   const totaux = totalParImputation(liste ?? [], du, au, maintenant);
+  const arretsParJour = Array.from({ length: new Date(du.getFullYear(), du.getMonth() + 1, 0).getDate() }, (_, index) => {
+    const debut = new Date(du.getFullYear(), du.getMonth(), index + 1);
+    const fin = new Date(du.getFullYear(), du.getMonth(), index + 2);
+    const valeurs = heuresArretParEngin(liste ?? [], debut, fin, maintenant);
+    return { libelle: new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(debut),
+      valeur: [...valeurs.values()].reduce((total, heures) => total + heures, 0) };
+  }).filter(({ valeur }) => valeur > 0);
   // D-278 : toutes les heures d'arret (CBG et partagees comprises) reduisent la disponibilite.
   const arretParc = [...flotte].reduce((total, id) => total + (heuresPhysiques.get(id) ?? 0), 0);
   const dispo = liste && engins ? disponibilite(arretParc, flotte.size, du, au, maintenant) : null;
@@ -207,6 +215,25 @@ const ListeImmobilisations = () => {
           {formatNombre(totaux.partagee, 1)} h d'arrêt à imputation partagée : jamais comptées au loueur ; la part de chacun se décide au rapprochement des heures avec Neemba.
         </p>
       )}
+      <div className="grid gap-3 xl:grid-cols-3">
+      <BarresTableauDeBord titre="Répartition des heures déclarées" unite="h" anneau
+        valeurs={liste?.length ? IMPUTATIONS_ORDRE.map((k) => ({ libelle: IMPUTATIONS[k].court, valeur: totaux[k] })) : []} />
+      <BarresTableauDeBord titre="Évolution des heures d’immobilisation" unite="h" valeurs={arretsParJour} />
+      <Panneau titre="Causes d’immobilisation du mois">
+        <p className="mb-2 text-xs text-texte-3">Un même arrêt peut relever de plusieurs causes.</p>
+        {!liste?.length ? <SansDonnees message="Aucune durée disponible" /> : (
+          <ul className="divide-y divide-bordure">
+            {Object.entries(CAUSES).map(([cause, libelle]) => {
+              const heures = [...heuresArretParEngin(liste.filter((i) => i.cause === cause), du, au, maintenant).values()]
+                .reduce((total, duree) => total + duree, 0);
+              return <li key={cause} className="flex justify-between gap-3 py-2 text-sm">
+                <span>{libelle}</span><strong className="whitespace-nowrap">{formatNombre(heures, 1)} h</strong>
+              </li>;
+            })}
+          </ul>
+        )}
+      </Panneau>
+      </div>
       <Panneau titre="Heures par engin">
         <p className="mb-2 text-xs text-texte-3">La durée physique compte les chevauchements une seule fois. Les colonnes d’imputation détaillent les heures déclarées par dossier.</p>
         {parEngin.length === 0 ? <SansDonnees message="Sans données" /> : (

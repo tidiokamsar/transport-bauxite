@@ -3,6 +3,7 @@ import { Download, Printer, RefreshCw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { exportToCSV, imprimerTableau } from '../../lib/exports';
 import { Panneau, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
+import { BarresTableauDeBord } from '../ui/BarresTableauDeBord';
 import { SANS_SITE } from '../ui/referentiels';
 import { naviguer, useRoute } from '../ui/routeur';
 import {
@@ -13,6 +14,7 @@ import { ChaineIntegree, TraceabiliteIndicateur } from './ChaineIntegree';
 import { OrigineChiffre } from '../ui/InfoBulle';
 import { AideEcran } from '../ui/AideEcran';
 import { TexteErreur } from '../ui/Etats';
+import { cumuler, jourFr, lireTonnage } from './tonnage';
 
 // Centre de pilotage (D-057, D-068) : indicateurs de reference calcules par
 // le serveur, chacun avec sa source, sa periode, sa fiabilite et son heure de
@@ -25,6 +27,11 @@ interface Lib { id: string; libelle: string }
 const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
 const valeurTexte = (i: Indicateur | null) => (!i || i.valeur === null ? 'Sans données' : `${nombre.format(i.valeur)} ${i.unite}`);
 const CHAMP = 'ml-1 rounded border border-stone-300 px-2 py-1';
+const horsAcces = (i: Indicateur) => i.valeur === null && i.detail === 'Non visible avec vos droits de lecture';
+const STATUTS_FLOTTE = {
+  disponible: 'Disponibles', en_mission: 'En mission', en_maintenance: 'En maintenance',
+  immobilise: 'Immobilisés', suspendu: 'Suspendus',
+};
 
 export const CentrePilotageView = () => {
   // Filtres dans l'adresse (D-223 proposee) : partageables, conserves au
@@ -69,18 +76,46 @@ export const CentrePilotageView = () => {
   const [erreurFiltres, setErreurFiltres] = useState('');
   const [espace, setEspace] = useState('');
   const [detail, setDetail] = useState<Indicateur | null>(null);
+  const [flotte, setFlotte] = useState<string[] | null>(null);
+  const [production, setProduction] = useState<{ libelle: string; valeur: number }[]>([]);
+  const [objectifs, setObjectifs] = useState<{ libelle: string; valeur: number }[]>([]);
 
   const charger = useCallback(async () => {
     setErreur('');
     const filtres = { p_site: site || null, p_shift: shift || null, p_vehicule: vehicule || null, p_partenaire: partenaire || null };
-    const [b, a] = await Promise.all([
+    setFlotte(null);
+    let parc = supabase.from('v_vehicules').select('statut_operationnel', { count: 'exact' }).neq('statut_operationnel', 'reforme');
+    if (site) parc = parc.eq('site_id', site);
+    if (vehicule) parc = parc.eq('id', vehicule);
+    setProduction([]);
+    setObjectifs([]);
+    let plans = supabase.from('objectifs_production').select('date_plan, tonnes_cible', { count: 'exact' })
+      .eq('statut', 'actif').gte('date_plan', debut).lte('date_plan', fin);
+    if (site) plans = plans.eq('site_id', site);
+    plans = shift ? plans.eq('shift_id', shift) : plans.is('shift_id', null);
+    const [b, a, v, prod, plan] = await Promise.all([
       supabase.rpc('indicateurs_pilotage', { p_debut: debut, p_fin: fin, ...filtres }),
       comparer ? supabase.rpc('indicateurs_pilotage', { p_debut: debutA, p_fin: finA, ...filtres }) : Promise.resolve({ data: null, error: null }),
+      shift || partenaire || comparer ? Promise.resolve({ data: null, error: null }) : parc,
+      partenaire || vehicule || comparer ? Promise.resolve({ lignes: null, erreur: '' })
+        : lireTonnage(debut, fin, site, [shift ? 'poste' : 'total']),
+      partenaire || vehicule || comparer ? Promise.resolve(null) : plans,
     ]);
     const e = b.error ?? a.error;
     if (e) setErreur(e.message);
     setIndicateurs(b.error ? [] : ((b.data ?? []) as Indicateur[]));
     setReference(comparer && !a.error ? ((a.data ?? []) as Indicateur[]) : null);
+    setFlotte(v.error || !v.data || !('count' in v) || v.count !== v.data.length
+      ? null : v.data.map((e) => e.statut_operationnel as string));
+    const periodes = cumuler((prod.lignes ?? []).filter((l) => !shift || l.cle === shift), (l) => l.jour, (l) => jourFr(l.jour));
+    setProduction(periodes.flatMap((j) => j.retenuLisible && j.retenues !== null ? [{ libelle: j.libelle, valeur: j.retenues }] : []));
+    if (plan?.data && plan.count === plan.data.length) {
+      const parJour = new Map<string, number>();
+      for (const ligne of plan.data) {
+        parJour.set(ligne.date_plan, (parJour.get(ligne.date_plan) ?? 0) + Number(ligne.tonnes_cible));
+      }
+      setObjectifs([...parJour].sort(([a], [b]) => a.localeCompare(b)).map(([date, valeur]) => ({ libelle: jourFr(date), valeur })));
+    }
   }, [debut, fin, debutA, finA, comparer, site, shift, vehicule, partenaire]);
   useEffect(() => { charger(); }, [charger]);
   useEffect(() => {
@@ -147,10 +182,11 @@ export const CentrePilotageView = () => {
     {(shift || vehicule || partenaire) && <p className="text-xs text-orange-800">Un indicateur sans la dimension filtrée (shift, véhicule ou partenaire) est rendu « sans données » avec son motif, jamais avec une valeur non filtrée.</p>}
 
     {indicateurs && indicateurs.length > 0 && <Panneau titre="Synthèse de direction">
-      <dl className="grid gap-3 sm:grid-cols-3">
+      <dl className="grid gap-3 sm:grid-cols-4">
         {[{ nom: 'Mesurés', nombre: indicateurs.filter((i) => i.valeur !== null && i.fiabilite === 'mesure').length },
           { nom: 'À confirmer', nombre: indicateurs.filter((i) => i.valeur !== null && i.fiabilite === 'partielle').length },
-          { nom: 'Non calculables ou hors accès', nombre: indicateurs.filter((i) => i.valeur === null).length }]
+          { nom: 'Non calculables', nombre: indicateurs.filter((i) => i.valeur === null && !horsAcces(i)).length },
+          { nom: 'Non accessibles', nombre: indicateurs.filter(horsAcces).length }]
           .map(({ nom, nombre: total }) => <div key={nom} className="rounded-lg border border-bordure p-3">
             <dt className="text-sm text-texte-3">{nom}</dt><dd className="text-2xl font-black text-texte">{total}</dd>
           </div>)}
@@ -163,6 +199,14 @@ export const CentrePilotageView = () => {
         </select>
       </label>}
     </Panneau>}
+    {!comparer && <div className="grid gap-3 xl:grid-cols-2">
+    <BarresTableauDeBord titre="Production retenue par jour" unite="t" valeurs={production} />
+    <BarresTableauDeBord titre="Objectifs de production par jour" unite="t" valeurs={objectifs} />
+    {!shift && !partenaire && <BarresTableauDeBord titre="Situation opérationnelle actuelle des engins" anneau
+      valeurs={flotte?.length ? Object.entries(STATUTS_FLOTTE).map(([statut, libelle]) => ({
+        libelle, valeur: flotte.filter((code) => code === statut).length,
+      })) : []} />}
+    </div>}
     {indicateurs === null ? <p>Chargement…</p> : lignes ? <Panneau titre="Comparaison de périodes">
       <div className="overflow-x-auto"><table className="w-full text-sm" aria-label="Comparaison de périodes">
         <thead><tr className="border-b border-stone-200 text-left text-stone-500"><th className="py-2">Indicateur</th><th>A ({debutA} au {finA})</th><th>B ({debut} au {fin})</th><th>Écart B - A</th><th>Lecture</th></tr></thead>
@@ -187,7 +231,7 @@ export const CentrePilotageView = () => {
         <summary className="cursor-pointer text-sm font-semibold">Indicateurs indisponibles dans ce domaine</summary>
         <ul className="mt-2 space-y-2 text-sm">
           {indicateurs.filter((i) => i.domaine === d && i.valeur === null).map((i) => <li key={i.code} data-testid={`kpi-${i.code}`}>
-            <b>{i.libelle}</b> · {i.detail || 'Non calculable avec les données disponibles.'}
+            <b>{i.libelle}</b> · {FIABILITE[i.fiabilite].texte} · {i.detail || 'Non calculable avec les données disponibles.'}
             <button type="button" className="ml-2 text-lien underline" onClick={() => setDetail(i)}>Détail et traçabilité</button>
           </li>)}
         </ul>

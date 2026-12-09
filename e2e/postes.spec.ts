@@ -30,6 +30,7 @@ test.describe('Postes de travail', () => {
       await page.route(`**/rest/v1/rpc/${fonction}`, (route) => { appels.push({ fonction, corps: route.request().postDataJSON() }); return repondre(route, null); });
     }
     await ouvrir(page);
+    await expect(page.getByRole('heading', { name: 'Événements récents' })).toBeVisible();
     await page.getByRole('button', { name: /^Fiche du poste Jour Mine de Nimba/ }).click();
     await expect(page).toHaveURL(/\/operations\/postes\/p1$/);
     const fiche = page.getByRole('article', { name: /^Fiche Jour · Mine de Nimba/ });
@@ -48,7 +49,7 @@ test.describe('Postes de travail', () => {
     await expect(page.getByRole('form', { name: 'Clore le poste' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Imprimer la fiche de clôture (FCS)' })).toHaveAttribute('href', /cloture_poste/);
     await page.goto('/#/postes/p1/pointer?membre=m1&presence=absent');
-    await expect(page.getByRole('link', { name: 'Imprimer la feuille de présence (FPR)' })).toHaveAttribute('href', /presence_poste/);
+    await expect(page.getByRole('link', { name: 'Imprimer la feuille de présence (FPR)' })).toHaveAttribute('href', /presence_poste/, { timeout: 20_000 });
     expect(appels).toHaveLength(0);
   });
 

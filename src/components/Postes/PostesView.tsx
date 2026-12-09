@@ -3,12 +3,13 @@ import { ClipboardList, Plus, Printer, ScanLine } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
-import { Provenance, Puce, ReferentielVide } from '../ui/Panneau';
+import { Panneau, Provenance, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
+import { BarresTableauDeBord } from '../ui/BarresTableauDeBord';
 import { SANS_SHIFT, SANS_SITE } from '../ui/referentiels';
 import { LienVue } from '../ui/LienVue';
-import { routeAction, routeNouveau, useRoute } from '../ui/routeur';
+import { routeAction, routeDetail, routeNouveau, useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
-import { COLONNES_POSTE, LIBELLE_STATUT_POSTE, VUE_POSTES, teintePoste, type Poste } from './postes';
+import { COLONNES_POSTE, LIBELLE_STATUT_POSTE, VUE_POSTES, posteExploitable, teintePoste, type Poste } from './postes';
 import { DetailPoste } from './DetailPoste';
 import { PreparationPoste } from './PreparationPoste';
 import { FormulairePoste } from './FormulairePoste';
@@ -43,6 +44,7 @@ export const PostesView = () => {
 };
 
 interface Lib { id: string; libelle: string }
+interface EvenementRecent { id: string; poste_id: string; survenu_le: string; description: string }
 
 const jour = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR');
 
@@ -56,16 +58,20 @@ const ListePostes = () => {
   const [vides, setVides] = useState({ site: false, shift: false, chauffeur: false });
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
+  const [posteChoisi, setPosteChoisi] = useState('');
+  const [evenements, setEvenements] = useState<EvenementRecent[] | null>(null);
 
   const charger = useCallback(async () => {
-    const [p, sh, si, ch] = await Promise.all([
+    const [p, sh, si, ch, ev] = await Promise.all([
       supabase.from('postes').select(COLONNES_POSTE).order('date_poste', { ascending: false }).order('ouvert_le').limit(500),
       supabase.from('work_shifts').select('id, display_name').eq('is_active', true).order('shift_order'),
       supabase.from('sites').select('id, name').order('name'),
       supabase.from('drivers').select('id').eq('status', 'active').limit(1),
+      supabase.from('postes_evenements').select('id, poste_id, survenu_le, description').order('survenu_le', { ascending: false }).limit(5),
     ]);
     setErreur(p.error ? `Postes indisponibles : ${p.error.message}` : sh.error?.message ?? si.error?.message ?? ch.error?.message ?? '');
     setPostes(p.error ? null : ((p.data ?? []) as Poste[]));
+    setEvenements(ev.error ? null : (ev.data ?? []) as EvenementRecent[]);
     setShifts((sh.data ?? []).map((x) => ({ id: x.id as string, libelle: x.display_name as string })));
     setSites((si.data ?? []).map((x) => ({ id: x.id as string, libelle: x.name as string })));
     setVides({ site: !si.error && (si.data ?? []).length === 0, shift: !sh.error && (sh.data ?? []).length === 0, chauffeur: !ch.error && (ch.data ?? []).length === 0 });
@@ -97,6 +103,9 @@ const ListePostes = () => {
   ], [postes, sites, shifts]);
 
   const ouvrable = peutExploiter && !vides.site && !vides.shift;
+  const poste = postes?.find((p) => p.id === posteChoisi) ?? postes?.[0];
+  const ouvertures = new Map<string, number>();
+  for (const p of postes ?? []) ouvertures.set(p.date_poste, (ouvertures.get(p.date_poste) ?? 0) + 1);
   const synthese = (vides.site || vides.shift || vides.chauffeur) ? (
     <div className="space-y-2">
       {vides.site && <ReferentielVide>{SANS_SITE} Un poste s'ouvre pour un shift et un site.</ReferentielVide>}
@@ -142,13 +151,36 @@ const ListePostes = () => {
       synthese={<div className="space-y-3">
         {postes && <section aria-label="Vue d’ensemble des postes" className="grid gap-3 sm:grid-cols-3">
           {[
-            ['Postes visibles', postes.length],
+            ['Postes actifs', postes.filter((p) => posteExploitable(p.statut)).length],
             ['Postes en cours', postes.filter((p) => p.statut === 'en_cours').length],
             ['Postes clôturés', postes.filter((p) => p.cloture_le != null).length],
           ].map(([titre, valeur]) => <div className="rounded-xl border border-bordure bg-surface p-4" key={titre}>
             <p className="text-sm text-texte-3">{titre}</p><p className="text-2xl font-bold">{valeur}</p>
           </div>)}
         </section>}
+        {postes && <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
+          <BarresTableauDeBord titre="Ouvertures de postes par jour"
+            valeurs={[...ouvertures].slice(0, 7).reverse().map(([date, valeur]) => ({ libelle: jour(date), valeur }))} />
+          <BarresTableauDeBord titre="Répartition des postes par statut" anneau valeurs={Object.entries(LIBELLE_STATUT_POSTE)
+            .map(([statut, libelle]) => ({ libelle, valeur: postes.filter((p) => p.statut === statut).length }))} />
+          <Panneau titre="Événements récents">
+            {evenements?.length ? <ul className="divide-y divide-bordure">{evenements.map((e) => (
+              <li key={e.id} className="py-2 text-sm">
+                <time dateTime={e.survenu_le} className="block text-xs text-texte-3">{new Date(e.survenu_le).toLocaleString('fr-FR')}</time>
+                <a href={routeDetail(VUE_POSTES, e.poste_id)} className="text-lien underline">{e.description || 'Voir le poste'}</a>
+              </li>
+            ))}</ul> : <SansDonnees message={evenements ? 'Aucun événement récent' : 'Événements indisponibles'} />}
+          </Panneau>
+          {poste && <Panneau titre="Détail du poste sélectionné">
+            <label className="block text-sm">Poste
+              <select className="mt-1 block w-full rounded-lg border border-bordure bg-surface p-2" value={poste.id} onChange={(e) => setPosteChoisi(e.target.value)}>
+                {postes.map((p) => <option key={p.id} value={p.id}>{nomSite.get(p.site_id) ?? 'Site'} · {nomShift.get(p.shift_id) ?? 'Shift'} · {jour(p.date_poste)}</option>)}
+              </select>
+            </label>
+            <p className="my-3"><Puce teinte={teintePoste(poste.statut)}>{LIBELLE_STATUT_POSTE[poste.statut]}</Puce></p>
+            <a href={routeDetail(VUE_POSTES, poste.id)} className="text-sm font-semibold text-lien underline">Voir la fiche du poste</a>
+          </Panneau>}
+        </div>}
         {synthese}
       </div>}
       nomExport="postes-de-travail"

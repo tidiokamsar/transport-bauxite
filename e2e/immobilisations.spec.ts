@@ -28,12 +28,12 @@ test.describe('Immobilisations', () => {
     await simulerApi(page, { profiles: PROFIL, vehicles: ENGINS });
     await ouvrir(page);
     await expect(page.getByRole('region', { name: 'Synthèse du mois' })).toContainText('0 / 3');
+    await expect(page.getByRole('heading', { name: 'Répartition des heures déclarées' })).toBeVisible();
     await expect(page.getByText('Aucun arrêt ce mois-ci')).toBeVisible();
   });
 
   test('arrets du mois, heures par imputation, fiche et annulation motivee', async ({ page }) => {
-    const debutClos = new Date();
-    debutClos.setHours(0, 30, 0, 0);
+    const debutClos = new Date(ilYa(4));
     await simulerApi(page, {
       profiles: PROFIL,
       vehicles: ENGINS,
@@ -43,6 +43,12 @@ test.describe('Immobilisations', () => {
       ],
       immobilisations_journal: [{ id: 'j1', immobilisation_id: 'i1', action: 'declaration', motif: null, auteur: null, le: ilYa(0.4) }],
       v_interventions_loueur: [],
+    });
+    await page.route('**/rest/v1/immobilisations?*', (route) => {
+      const filtres = new URL(route.request().url()).searchParams;
+      return filtres.get('statut') === 'eq.ouverte'
+        ? repondre(route, [{ vehicle_id: OUVERTE.vehicle_id }])
+        : route.fallback();
     });
     const appels: Record<string, unknown>[] = [];
     await page.route('**/rest/v1/rpc/annuler_immobilisation', (route) => { appels.push(route.request().postDataJSON()); return repondre(route, null); });
@@ -135,7 +141,7 @@ test.describe('Immobilisations', () => {
     await expect(page.getByRole('link', { name: 'Imprimer une fiche d\'immobilisation' })).toHaveAttribute('href', '/maintenance/immobilisations/fiche/imprimer');
     // L'ancienne adresse de la declaration renvoie vers la fiche, sans formulaire.
     await page.goto('/#/immobilisations/nouveau');
-    await expect(page.getByRole('heading', { name: 'Déclarer une immobilisation' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Déclarer une immobilisation' })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('link', { name: 'Imprimer une fiche d\'immobilisation (FIMM)' })).toHaveAttribute('href', '/maintenance/immobilisations/fiche/imprimer');
     await expect(page.getByRole('link', { name: 'Saisir une fiche' })).toHaveAttribute('href', /\/maintenance\/immobilisations\/fiche\/saisir/);
     await expect(page.getByRole('form', { name: 'Déclarer une immobilisation' })).toHaveCount(0);

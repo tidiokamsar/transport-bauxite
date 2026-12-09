@@ -49,9 +49,10 @@ test.describe('Réconciliation et facturation', () => {
     const decisions = await capturer(page, 'decider_ligne_reconciliation');
     await ficheReconciliation(page);
     await expect(page.getByText('40,00 t', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tonnage officiel CBG par jour' })).toBeVisible();
     await expect(page.getByText(/Clôture impossible : 1 ligne\(s\) à examiner/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'Clôturer' })).toHaveCount(0);
-    await page.getByRole('tab', { name: /Lignes/ }).click();
+    await page.getByRole('tab', { name: /Voyages à rapprocher/ }).click();
     await expect(page.getByText('Écart chargé / reçu hors tolérance')).toBeVisible();
     await page.screenshot({ path: 'test-results/reconciliation.png', fullPage: true });
     await page.getByRole('link', { name: 'Facturer VYG-002' }).click();
@@ -71,7 +72,7 @@ test.describe('Réconciliation et facturation', () => {
     });
     const decisions = await capturer(page, 'decider_ligne_reconciliation');
     await ficheReconciliation(page);
-    await page.getByRole('tab', { name: /Lignes/ }).click();
+    await page.getByRole('tab', { name: /Voyages à rapprocher/ }).click();
     await expect(page.getByText('Ticket CBG rectifié (décision d\'un approbateur distinct)')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Facturer VYG-003' })).toHaveCount(0);
     await page.getByRole('link', { name: 'Approuver la facturation VYG-003' }).click();
@@ -90,7 +91,7 @@ test.describe('Réconciliation et facturation', () => {
       reconciliation_lignes: [ligne('3', 'VYG-003', ['ticket_rectifie'], 39)],
     });
     await ficheReconciliation(page);
-    await page.getByRole('tab', { name: /Lignes/ }).click();
+    await page.getByRole('tab', { name: /Voyages à rapprocher/ }).click();
     await expect(page.getByText('Facturation : approbateur')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Approuver la facturation VYG-003' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Exclure VYG-003' })).toBeVisible();

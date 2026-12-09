@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { buildCSV } from '../../lib/exports';
 import { formatNombre } from '../Dashboard/indicateurs';
+import { BarresTableauDeBord } from '../ui/BarresTableauDeBord';
 import { Historique } from '../ui/Historique';
 import { Informations, OngletPieces, PageDetail, Relation } from '../ui/PageDetail';
 import { Panneau, Puce, SansDonnees } from '../ui/Panneau';
@@ -29,9 +30,10 @@ import { TexteErreur } from '../ui/Etats';
 
 interface Contrat { id: string; reference: string; contrepartie: string; devise: string }
 interface Rectification { id: string; ticket_id: string; ancien_ticket: string; nouveau_ticket: string; ancien_net: number; nouveau_net: number; motif: string; corrige_par: string | null; corrige_le: string }
+interface DistanceValidee { trip_id: string; validee_charge_km: number | null }
 
 const attente = <T,>(): Lecture<T> => ({ lignes: null, erreur: '' });
-const t = (v: number | null) => (v === null ? '—' : formatNombre(Number(v), 2));
+const t = (v: number | null | undefined) => (v == null || !Number.isFinite(Number(v)) ? '—' : formatNombre(Number(v), 2));
 const jour = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('fr-FR');
 
 export const DetailReconciliation = ({ id }: { id: string }) => {
@@ -44,6 +46,27 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
   const [lignes, setLignes] = useState<Lecture<LigneReconciliation>>(attente);
   const [factures, setFactures] = useState<Lecture<Facture>>(attente);
   const [rectifications, setRectifications] = useState<Lecture<Rectification>>(attente);
+  const [distances, setDistances] = useState<Map<string, number>>(new Map());
+
+  useEffect(() => {
+    let actif = true;
+    setDistances(new Map());
+    const ids = [...new Set((lignes.lignes ?? []).filter((l) => l.reconciliation_id === id).map((l) => l.trip_id))];
+    const charger = async () => {
+      const toutes = new Map<string, number>();
+      for (let i = 0; i < ids.length; i += 100) {
+        const lot = ids.slice(i, i + 100);
+        const r = await supabase.from('v_distances_voyage').select('trip_id, validee_charge_km').in('trip_id', lot);
+        if (!actif || r.error) return;
+        for (const d of (r.data ?? []) as DistanceValidee[]) {
+          if (d.validee_charge_km != null && lot.includes(d.trip_id)) toutes.set(d.trip_id, Number(d.validee_charge_km));
+        }
+      }
+      if (actif) setDistances(toutes);
+    };
+    if (ids.length) void charger();
+    return () => { actif = false; };
+  }, [id, lignes.lignes]);
 
   useEffect(() => {
     lire<Reconciliation>(supabase.from('reconciliations').select('*').eq('id', id), 'réconciliation').then(async (r) => {
@@ -76,6 +99,12 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
   const filtre = (FILTRES_LIGNES as string[]).includes(route.requete.statut ?? '') ? route.requete.statut as StatutLigne | 'toutes' : 'a_examiner';
   const visibles = (lignes.lignes ?? []).filter((l) => filtre === 'toutes' || statutLigne(l.decision, l.anomalies) === filtre);
   const anomalies = (lignes.lignes ?? []).filter((l) => l.anomalies.length > 0);
+  const tonnageJournalier = new Map<string, number>();
+  for (const ligne of lignes.lignes ?? []) {
+    const poids = ligne.net_cbg ?? ligne.tonnage_cbg;
+    if (poids == null || !Number.isFinite(Number(poids))) continue;
+    tonnageJournalier.set(ligne.date_voyage, (tonnageJournalier.get(ligne.date_voyage) ?? 0) + Number(poids));
+  }
   const controles = [
     { libelle: 'Ticket CBG absent', verifier: (l: LigneReconciliation) => !l.ticket },
     { libelle: 'Tonnage officiel absent', verifier: (l: LigneReconciliation) => l.net_cbg == null && l.tonnage_cbg == null },
@@ -91,6 +120,7 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
   const exporter = () => {
     const csv = buildCSV((lignes.lignes ?? []).map((l) => ({
       Voyage: l.reference, Date: l.date_voyage, Etat: l.etat ?? '', Charge_t: l.tonnage_charge ?? '', Recu_t: l.tonnage_recu ?? '',
+      Km_valides_en_charge: distances.get(l.trip_id) ?? '',
       Accepte_t: l.tonnage_accepte ?? '', Kogon_t: l.tonnage_kogon ?? '', CBG_t: l.tonnage_cbg ?? '', Net_CBG_t: l.net_cbg ?? '', Net_SIGTB_t: l.net_sigtb ?? '', Ecart_net_t: l.ecart_net_sigtb_t ?? '', Statut_net_SIGTB: l.statut_net_sigtb ? STATUTS_NET_SIGTB[l.statut_net_sigtb] : '', Base_t: l.tonnage_base ?? '', Ticket: l.ticket ?? '', Fiche: l.fiche ?? '',
       Anomalies: l.anomalies.map((a) => ANOMALIES[a]?.libelle ?? a).join(' ; '), Statut: STATUTS_LIGNE[statutLigne(l.decision, l.anomalies)].libelle,
       Motif: l.motif_decision ?? '',
@@ -136,11 +166,14 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
       onglets={!r ? [] : [
         { id: 'informations', libelle: 'Vue d’ensemble', contenu: (
           <div className="space-y-4">
-            <section aria-label="Synthèse des lignes" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <section aria-label="Synthèse des lignes" className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
               {([
                 ['Facturable', `${t(comptes.tonnes)} t`, `${comptes.facturable} voyage(s)`, 'valide', 'Retenu'],
                 ['À examiner', String(comptes.a_examiner), comptes.a_examiner > 0 ? 'décision motivée attendue avant la clôture' : 'aucune ligne en attente', null, null],
                 ['Exclues', String(comptes.exclue), 'décisions motivées', null, null],
+                ['Voyages traités', String(comptes.facturable + comptes.exclue), 'facturables ou exclus', null, null],
+                ['Km validés en charge', distances.size ? `${t([...distances.values()].reduce((s, km) => s + km, 0))} km` : '—',
+                  `${distances.size} voyage(s) avec distance validée`, null, null],
                 ['Figé à la clôture', r.tonnage_facturable === null ? '—' : `${t(r.tonnage_facturable)} t`, r.voyages_facturables === null ? 'non clôturée' : `${r.voyages_facturables} voyage(s)`,
                   r.tonnage_facturable === null ? 'absent' : 'officiel', r.tonnage_facturable === null ? 'Non clôturé' : 'Figé'],
               ] as [string, string, string, NiveauVerite | null, string | null][]).map(([l, v, d, niveau, libelle]) => (
@@ -149,7 +182,16 @@ export const DetailReconciliation = ({ id }: { id: string }) => {
                 </div>
               ))}
             </section>
-            {comptes.a_examiner > 0 && ouverte && <p className="rounded-lg bg-attention-doux p-3 text-sm text-action-doux-texte">Clôture impossible : {comptes.a_examiner} ligne(s) à examiner (onglet Lignes).</p>}
+            <div className="grid gap-3 lg:grid-cols-2">
+              <BarresTableauDeBord titre="Tonnage officiel CBG par jour" unite="t"
+                valeurs={[...tonnageJournalier].sort(([a], [b]) => a.localeCompare(b)).map(([date, valeur]) => ({ libelle: jour(date), valeur }))} />
+              <BarresTableauDeBord titre="Statut de la réconciliation" valeurs={lignes.lignes?.length ? [
+                { libelle: 'Facturables', valeur: comptes.facturable },
+                { libelle: 'À examiner', valeur: comptes.a_examiner },
+                { libelle: 'Exclues', valeur: comptes.exclue },
+              ] : []} />
+            </div>
+            {comptes.a_examiner > 0 && ouverte && <p className="rounded-lg bg-attention-doux p-3 text-sm text-action-doux-texte">Clôture impossible : {comptes.a_examiner} ligne(s) à examiner dans l’onglet Voyages à rapprocher.</p>}
             <Informations groupes={[
               { titre: 'Paramètres', champs: [['Contrat', contrat ? `${contrat.reference} · ${contrat.contrepartie}` : null], ['Base de tonnage', BASES[r.base_tonnage] ?? r.base_tonnage],
                 ['Tolérance d\'écart', `${formatNombre(Number(r.tolerance_ecart_pct), 1)} %`],

@@ -3,7 +3,8 @@ import { CircleDot, Plus, QrCode } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { PageListe } from '../ui/PageListe';
-import { Provenance, Puce } from '../ui/Panneau';
+import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
+import { BarresTableauDeBord } from '../ui/BarresTableauDeBord';
 import { useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { ETATS_PNEU, etatAffiche, texteKm, type EtatPneu } from './pneus';
@@ -62,7 +63,7 @@ const EspacesPneus = ({ requete }: { requete: Record<string, string> }) => {
   useEffect(() => { dernierEspace = espace; }, [espace]);
 
   const contenu: Record<EspacePneus, ReactNode> = {
-    tableau: <TableauDeBord />,
+    tableau: <TableauDeBord droits={droits} />,
     registre: <Registre droits={droits} />,
     montage: <EspaceMontage droits={droits} engin={requete.engin} />,
     inspections: <EspaceInspections droits={droits} />,
@@ -76,7 +77,13 @@ const EspacesPneus = ({ requete }: { requete: Record<string, string> }) => {
 
   return (
     <div className="space-y-5">
-      <BoutonsFichesPneus />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-black text-texte"><CircleDot className="h-6 w-6 text-lien" /> Pneus</h1>
+          <p className="text-sm text-texte-3">État du parc, interventions, coûts et durée de vie.</p>
+        </div>
+        <BoutonsFichesPneus />
+      </div>
       <nav aria-label="Espaces du module Pneus" className="flex flex-wrap gap-1 border-b border-bordure">
         {ESPACES_PNEUS.map(([e, libelle]) => (
           <a key={e} href={routeEspace(e)} aria-current={e === espace ? 'page' : undefined} onClick={() => setEspace(e)}
@@ -93,16 +100,17 @@ const EspacesPneus = ({ requete }: { requete: Record<string, string> }) => {
 // ---------------------------------------------------------------- 1. tableau de bord
 
 const Tuile = ({ libelle, valeur, detail, vers, alerte }: { libelle: string; valeur: ReactNode; detail?: string; vers: string; alerte?: boolean }) => (
-  <a href={vers} className={`block rounded-2xl border bg-surface p-4 shadow-carte hover:border-orange-400 ${alerte ? 'border-action/50' : 'border-bordure/70'}`}>
+  <a href={vers} className={`block rounded-2xl border p-3 shadow-carte hover:border-orange-400 ${alerte ? 'border-action/50 bg-attention-doux' : 'border-bordure/70 bg-surface'}`}>
     <p className="text-xs font-semibold uppercase tracking-wide text-texte-3">{libelle}</p>
-    <p className="mt-1 text-2xl font-black text-texte">{valeur}</p>
+    <p className={`mt-1 font-black text-texte ${valeur === 'Données insuffisantes' ? 'text-sm' : 'text-2xl'}`}>{valeur}</p>
     {detail && <p className="mt-1 text-xs text-texte-3">{detail}</p>}
   </a>
 );
 
-const TableauDeBord = () => {
+const TableauDeBord = ({ droits }: { droits: ReturnType<typeof droitsPneus> }) => {
   const r = useRegistre();
-  const couts = useLecture<{ montant: number | null }>(() => supabase.from('v_pneus_couts').select('montant'), 'coûts des pneus');
+  const couts = useLecture<{ montant: number | null; date_cout: string | null }>(
+    () => supabase.from('v_pneus_couts').select('montant, date_cout'), 'coûts des pneus');
   const ind = useLecture<{ cout_total: number | null; km: number | null; heures: number | null; tonnes: number | null; cout_km: number | null; cout_heure: number | null; cout_tonne: number | null }>(
     () => supabase.from('v_pneus_indicateurs').select('cout_total, km, heures, tonnes, cout_km, cout_heure, cout_tonne'), 'indicateurs des pneus');
   const p = r.pneus.lignes;
@@ -116,6 +124,13 @@ const TableauDeBord = () => {
   const immobilisants = reels.filter((x) => r.proposes.has(x.id) || (r.alertesParPneu.get(x.id) ?? []).some((a) => a.regle === 'pneu_defaut_critique')).length;
   const connus = (couts.lignes ?? []).filter((c) => c.montant !== null);
   const inconnus = (couts.lignes ?? []).length - connus.length;
+  const coutsMensuels = new Map<string, number>();
+  for (const { date_cout, montant } of connus) {
+    if (date_cout == null || !Number.isFinite(Number(montant))) continue;
+    const mois = date_cout.slice(0, 7);
+    coutsMensuels.set(mois, (coutsMensuels.get(mois) ?? 0) + Number(montant));
+  }
+  const alertes = [...r.alertesParPneu.values()].flat();
   // Ratio flotte sur les seuls pneus dont l'indicateur est calcule par le serveur.
   const ratio = (cle: 'km' | 'heures' | 'tonnes', indic: 'cout_km' | 'cout_heure' | 'cout_tonne', unite: string) => {
     const l = (ind.lignes ?? []).filter((x) => x[indic] !== null && x.cout_total !== null && (x[cle] ?? 0) > 0);
@@ -131,10 +146,6 @@ const TableauDeBord = () => {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-black text-texte"><CircleDot className="h-6 w-6 text-lien" /> Pneus : tableau de bord</h1>
-          <p className="text-texte-3">Chaque indicateur ouvre la liste correspondante.</p>
-        </div>
         <div className="flex flex-wrap items-center gap-2">
           <Douchette />
           <BoutonScanner contexte="pneu" />
@@ -155,8 +166,39 @@ const TableauDeBord = () => {
           detail={inconnus ? `${inconnus} coût${inconnus > 1 ? 's' : ''} non renseigné${inconnus > 1 ? 's' : ''}` : 'Montants renseignés dans le registre des coûts pneus'} vers={routeEspace('couts')} />
         <Tuile libelle="Coût / km" valeur={ind.lignes ? km.valeur : '…'} detail={km.detail} vers={routeEspace('couts')} />
         <Tuile libelle="Coût / heure" valeur={ind.lignes ? h.valeur : '…'} detail={h.detail} vers={routeEspace('couts')} />
-        <Tuile libelle="Coût / tonne" valeur={ind.lignes ? t.valeur : '…'} detail={t.detail} vers={routeEspace('couts')} />
       </div>
+      <div className="grid gap-3 xl:grid-cols-3">
+        <BarresTableauDeBord titre="État des pneus du parc" anneau valeurs={Object.entries(ETATS_PNEU)
+          .map(([etat, statut]) => ({ libelle: statut.texte, valeur: compte(etat as EtatPneu) }))} />
+        <BarresTableauDeBord titre="Évolution des dépenses de pneus" unite="GNF"
+          valeurs={[...coutsMensuels].sort(([a], [b]) => a.localeCompare(b)).slice(-6).map(([mois, valeur]) => ({ libelle: mois, valeur }))} />
+        <Panneau titre="Durée de vie et performance">
+          <dl className="space-y-3 text-sm">
+            {[['Coût / km', km.valeur], ['Coût / heure', h.valeur], ['Coût / tonne', t.valeur]].map(([libelle, valeur]) => (
+              <div key={libelle} className="flex justify-between gap-3"><dt>{libelle}</dt><dd className="font-semibold">{valeur}</dd></div>
+            ))}
+          </dl>
+          <a href={routeEspace('performance')} className="mt-3 inline-block text-sm font-semibold text-lien underline">Consulter les indicateurs par pneu</a>
+        </Panneau>
+      </div>
+      <Panneau titre="Alertes et actions à traiter">
+        {!r.alertes ? <SansDonnees message="Alertes indisponibles" /> : alertes.length === 0 ? <SansDonnees message="Aucune alerte active" /> : (
+          <ul className="divide-y divide-bordure">{alertes.slice(0, 5).map((a) => <li key={a.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
+            <span>{a.title}</span><span>{a.vehicle_id ? r.nomEngin.get(a.vehicle_id) : '—'}</span>
+          </li>)}</ul>
+        )}
+        <a href={routeEspace('anomalies')} className="mt-3 inline-block text-sm font-semibold text-lien underline">Voir les anomalies et les actions</a>
+      </Panneau>
+      <Panneau titre="Actions rapides">
+        <div className="flex flex-wrap gap-2 text-sm">
+          {(droits.ecriture ? [
+            ['Montages et démontages', 'montage'], ['Inspections', 'inspections'], ['Interventions', 'maintenance'],
+            ['Stocks et mouvements', 'stocks'], ['Consulter le registre', 'registre'],
+          ] as const : [['Consulter le registre', 'registre']] as const).map(([libelle, cible]) => (
+            <a key={cible} href={routeEspace(cible)} className="rounded-xl border border-bordure px-3 py-2 font-semibold text-lien">{libelle}</a>
+          ))}
+        </div>
+      </Panneau>
       {(couts.erreur || ind.erreur) && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{couts.erreur} {ind.erreur}</p>}
       <Provenance source="v_pneus, v_pneus_couts, v_pneus_indicateurs, alerts (règles D-091), pneus_propositions_immobilisation" heure={new Date()} />
     </div>

@@ -20,6 +20,7 @@ test.describe('Centre de pilotage', () => {
     await page.goto('/');
     await menuLateral(page, 'Centre de pilotage');
     const tonnes = page.getByTestId('kpi-tonnes_livrees');
+    await expect(page.getByRole('heading', { name: 'Production retenue par jour' })).toBeVisible();
     await expect(tonnes).toContainText('Partiel');
     await expect(tonnes).toContainText('sans poids');
     await expect(page.getByTestId('kpi-realisation')).toContainText('Sans données');
