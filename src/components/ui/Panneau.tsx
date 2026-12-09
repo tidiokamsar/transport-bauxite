@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Inbox } from 'lucide-react';
 import { Badge, type TeinteStatut } from './Badge';
 import { OrigineChiffre } from './InfoBulle';
+import { styleCarte } from './CarteIndicateur';
 
 // Briques d'interface de la charte SIGTB (maquettes du 2026-11-09 ; tokens
 // du lot T4, docs/SIGTB_CHARTE_GRAPHIQUE.md).
@@ -20,13 +21,16 @@ export const Panneau = ({
   icone?: ReactNode;
   children: ReactNode;
   className?: string;
-}) => (
+}) => {
+  // Sans icone fournie, une icone deduite du titre (meme regle que les cartes).
+  const IconeAuto = !icone && typeof titre === 'string' ? styleCarte(titre).Icone : null;
+  return (
   <section className={`min-w-0 rounded-2xl border border-bordure bg-surface p-4 shadow-carte sm:p-5 ${className}`}>
     {(titre || action) && (
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         {titre && (
           <h2 className="flex items-center gap-2 text-base font-bold tracking-tight text-texte sm:text-lg">
-            {icone && <span className="text-action [&>svg]:h-5 [&>svg]:w-5" aria-hidden="true">{icone}</span>}
+            {(icone || IconeAuto) && <span className="text-action [&>svg]:h-5 [&>svg]:w-5" aria-hidden="true">{icone ?? (IconeAuto && <IconeAuto />)}</span>}
             {titre}
           </h2>
         )}
@@ -35,7 +39,8 @@ export const Panneau = ({
     )}
     {children}
   </section>
-);
+  );
+};
 
 /**
  * Mention obligatoire d'un indicateur (CDC 8) : source et heure. L'heure
