@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { supabase } from '../../lib/supabase';
+import { TexteErreur } from '../ui/Etats';
 import { Panneau } from '../ui/Panneau';
 import { TYPES_CHAMP_FICHE, deplacerChamp, optionsChamp, verifierDefinition, type ChampDefinitionFiche } from './definitionFiche';
 
@@ -9,7 +11,23 @@ const nouveauChamp = (): ChampDefinitionFiche => ({
   id: crypto.randomUUID(), libelle: '', type: 'texte', aide: '', section: '', obligatoire: false, options: '',
 });
 
+interface Definition {
+  code: string;
+  version: number;
+  revision: string;
+  nom: string;
+  champs: ChampDefinitionFiche[];
+}
+
 export function ConstructeurFiche() {
+  const [code, setCode] = useState('');
+  const [revision, setRevision] = useState<string | null>(null);
+  const [contenuEnregistre, setContenuEnregistre] = useState('');
+  const [versions, setVersions] = useState<Definition[]>([]);
+  const [version, setVersion] = useState('');
+  const [occupation, setOccupation] = useState(false);
+  const [message, setMessage] = useState('');
+  const [erreur, setErreur] = useState('');
   const [nom, setNom] = useState('');
   const [champs, setChamps] = useState<ChampDefinitionFiche[]>([]);
   const [format, setFormat] = useState('ordinateur');
@@ -17,10 +35,75 @@ export function ConstructeurFiche() {
   const erreurs = verifier ? verifierDefinition(nom, champs) : [];
   const modifier = (id: string, modification: Partial<ChampDefinitionFiche>) =>
     setChamps((courants) => courants.map((champ) => champ.id === id ? { ...champ, ...modification } : champ));
+  const codeNormalise = code.trim().toUpperCase();
+  const codeValide = /^[A-Z][A-Z0-9_-]{1,39}$/.test(codeNormalise);
+  const contenu = JSON.stringify([nom, champs]);
+
+  const charger = async () => {
+    setOccupation(true);
+    setErreur('');
+    setMessage('');
+    try {
+      const r = await supabase.from('definitions_fiches').select('code, version, revision, nom, champs')
+        .eq('code', codeNormalise).order('version', { ascending: false });
+      if (r.error) throw r.error;
+      const lignes = (r.data ?? []) as Definition[];
+      const brouillon = lignes.find((ligne) => ligne.version === 0);
+      const publiees = lignes.filter((ligne) => ligne.version > 0);
+      const source = brouillon ?? publiees[0];
+      setRevision(brouillon?.revision ?? null);
+      setContenuEnregistre(brouillon ? JSON.stringify([brouillon.nom, brouillon.champs]) : '');
+      setVersions(publiees);
+      setVersion('');
+      setNom(source?.nom ?? '');
+      setChamps(source?.champs ?? []);
+      setMessage(brouillon ? 'Brouillon rouvert.' : source ? 'Dernière version copiée dans l’éditeur.' : 'Nouveau code de fiche.');
+    } catch (cause) {
+      setErreur((cause as { message: string }).message);
+    } finally {
+      setOccupation(false);
+    }
+  };
+
+  const enregistrer = async (publier: boolean) => {
+    setOccupation(true);
+    setErreur('');
+    setMessage('');
+    try {
+      const r = await supabase.rpc('enregistrer_definition_fiche', {
+        p_code: codeNormalise, p_nom: nom, p_champs: champs, p_revision: revision, p_publier: publier,
+      });
+      if (r.error) throw r.error;
+      const ligne = r.data as Definition;
+      setRevision(publier ? null : ligne.revision);
+      setContenuEnregistre(publier ? '' : contenu);
+      if (publier) setVersions((courantes) => [ligne, ...courantes]);
+      setMessage(publier ? `Version ${ligne.version} publiée dans le constructeur.` : 'Brouillon enregistré.');
+    } catch (cause) {
+      setErreur((cause as { message: string }).message);
+    } finally {
+      setOccupation(false);
+    }
+  };
+
+  const historique = versions.find((ligne) => String(ligne.version) === version);
+  const apercu = historique?.champs ?? champs;
 
   return <div className="grid gap-4 xl:grid-cols-2">
     <Panneau titre="Constructeur de fiches">
-      <p className="mb-3 text-sm text-texte-3">Brouillon de session. Les modifications sont perdues à la fermeture de cette page.</p>
+      <p className="mb-3 text-sm text-texte-3">La publication conserve une version du formulaire. Son raccordement à un registre métier est une étape distincte.</p>
+      <fieldset disabled={occupation} className="space-y-3">
+      <label>Code de la fiche<input maxLength={40} className={CHAMP} value={code} onChange={(e) => {
+        setCode(e.target.value); setRevision(null); setContenuEnregistre(''); setVersions([]); setVersion(''); setMessage(''); setErreur('');
+      }} /></label>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={BOUTON} disabled={!codeValide} onClick={charger}>Rouvrir par code</button>
+        <button type="button" className={BOUTON} disabled={!codeValide} onClick={() => enregistrer(false)}>Enregistrer le brouillon</button>
+        <button type="button" className={BOUTON} disabled={!revision || !codeValide || contenu !== contenuEnregistre || verifierDefinition(nom, champs).length > 0}
+          onClick={() => enregistrer(true)}>Publier la version enregistrée</button>
+      </div>
+      {erreur && <p role="alert"><TexteErreur>{erreur}</TexteErreur></p>}
+      {message && <p role="status">{message}</p>}
       <label>Nom de la fiche<input className={CHAMP} value={nom} onChange={(e) => setNom(e.target.value)} /></label>
       {champs.map((champ, index) => <fieldset key={champ.id} className="my-3 space-y-2 rounded-lg border border-bordure p-3">
         <legend>Question {index + 1}</legend>
@@ -47,15 +130,20 @@ export function ConstructeurFiche() {
       {verifier && <div role="status" className="mt-3">
         {erreurs.length ? <ul className="list-disc pl-5">{erreurs.map((e) => <li key={e}>{e}</li>)}</ul> : 'Brouillon valide pour l’aperçu.'}
       </div>}
+      </fieldset>
     </Panneau>
     <Panneau titre="Aperçu">
+      {versions.length > 0 && <label>Version affichée<select className={CHAMP} value={version} onChange={(e) => setVersion(e.target.value)}>
+        <option value="">Brouillon courant</option>
+        {versions.map((ligne) => <option key={ligne.version} value={ligne.version}>Version {ligne.version}</option>)}
+      </select></label>}
       <label>Format<select className={CHAMP} value={format} onChange={(e) => setFormat(e.target.value)}>
         <option value="ordinateur">Ordinateur</option><option value="tablette">Tablette</option><option value="mobile">Mobile</option>
       </select></label>
       <div className={`mx-auto mt-4 space-y-3 ${format === 'mobile' ? 'max-w-xs' : format === 'tablette' ? 'max-w-lg' : ''}`}>
-        <h3 className="text-lg font-bold">{nom.trim() || 'Fiche sans nom'}</h3>
-        {champs.map((champ, index) => <div key={champ.id}>
-          {champ.section.trim() && champ.section !== champs[index - 1]?.section && <h4 className="mb-2 font-semibold">{champ.section}</h4>}
+        <h3 className="text-lg font-bold">{(historique?.nom ?? nom).trim() || 'Fiche sans nom'}</h3>
+        {apercu.map((champ, index) => <div key={champ.id}>
+          {champ.section.trim() && champ.section !== apercu[index - 1]?.section && <h4 className="mb-2 font-semibold">{champ.section}</h4>}
           <label key={JSON.stringify([champ.type, champ.valeurDefaut])}>{champ.libelle.trim() || `Question ${index + 1}`}{champ.obligatoire && ' *'}
             {champ.type === 'paragraphe' ? <textarea className={CHAMP} defaultValue={champ.valeurDefaut} />
               : champ.type === 'choix' || champ.type === 'booleen' ? <select className={CHAMP} defaultValue={champ.valeurDefaut ?? ''}>

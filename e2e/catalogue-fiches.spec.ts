@@ -32,6 +32,39 @@ test.describe('Catalogue des fiches', () => {
     await expect(page.getByText('Brouillon valide pour l’aperçu.')).toBeVisible();
     await expect(page.getByRole('spinbutton', { name: 'Compteur' })).toBeVisible();
   });
+
+  test('enregistre, rouvre et publie une définition', async ({ page }) => {
+    await simulerApi(page, { profiles: PROFIL });
+    let brouillon: Record<string, unknown> | null = null;
+    await page.route('**/rest/v1/definitions_fiches?*', async (route) => {
+      await route.fulfill({ json: brouillon ? [brouillon] : [] });
+    });
+    await page.route('**/rest/v1/rpc/enregistrer_definition_fiche', async (route) => {
+      const args = route.request().postDataJSON();
+      const revision = '00000000-0000-4000-8336-000000000010';
+      if (args.p_publier) expect(args.p_revision).toBe(revision);
+      const ligne = { code: args.p_code, version: args.p_publier ? 1 : 0, revision, nom: args.p_nom, champs: args.p_champs };
+      brouillon = args.p_publier ? null : ligne;
+      await route.fulfill({ json: ligne });
+    });
+    await page.goto('/#/catalogue-fiches');
+    await page.getByRole('button', { name: 'Configurer une fiche' }).click();
+    await page.getByLabel('Code de la fiche').fill('INSPECTION');
+    await page.getByLabel('Nom de la fiche').fill('Inspection terrain');
+    await page.getByRole('button', { name: 'Ajouter une question' }).click();
+    await page.getByRole('group', { name: 'Question 1' }).getByLabel('Libellé').fill('Compteur');
+    await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
+    await expect(page.getByText('Brouillon enregistré.')).toBeVisible();
+    await page.reload();
+    await page.getByRole('button', { name: 'Configurer une fiche' }).click();
+    await page.getByLabel('Code de la fiche').fill('INSPECTION');
+    await page.getByRole('button', { name: 'Rouvrir par code' }).click();
+    await expect(page.getByLabel('Nom de la fiche')).toHaveValue('Inspection terrain');
+    await page.getByRole('button', { name: 'Publier la version enregistrée' }).click();
+    await expect(page.getByText('Version 1 publiée dans le constructeur.')).toBeVisible();
+    await page.getByRole('combobox', { name: /^Version affichée/ }).selectOption('1');
+    await expect(page.getByRole('textbox', { name: 'Compteur' })).toBeVisible();
+  });
   test('les familles se lisent avec leur etat d\'integration reel', async ({ page }) => {
     await simulerApi(page, { profiles: PROFIL, v_fiches_catalogue_actives: FICHES, fiches_catalogue: [], v_documents_modeles_courants: [] });
     await page.setViewportSize({ width: 1600, height: 1200 });
