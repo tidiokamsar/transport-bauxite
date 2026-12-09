@@ -2,6 +2,12 @@
 
 ## Mise en production du 2026-12-09, 06:38Z : `15fb74e` (refonte du front sur les maquettes, D-286)
 
+> Erratum du 2026-12-09 (regle D-070) : la liste « pages refaites sur leur maquette » ci-dessous surestime le travail. Repartition exacte a 06:38Z :
+> - refaites sur leur maquette (disposition, onglets, graphiques ou colonne d'actions) : Centre de pilotage, Cycles et files d'attente, Planification, Carburant (onglets et parcours), Couts, Mes validations, Mon travail, Pneus (en-tete et tuiles), Voyages et Rotations (R7-2) ;
+> - composants communs et tuiles seulement (onglets, graphiques et colonne d'actions des maquettes non faits) : Postes de travail, Cout par engin, Reconciliation mensuelle, Facturation, Kilometrage, Immobilisations ;
+> - pas encore comparees a leur maquette : Dispatch, Rapports (vue, laissee telle quelle), Tableau de bord, Connexion, Pesee CBG (maquette HTML), Voyages et Rotations (recontrole).
+> L'aide d'ecran repliee est une derogation a D-261, consignee en D-287.
+
 Mise en production sur ordre du proprietaire (D-285, D-286), sans purge ni migration (aucun changement de `supabase/` ni de `deploy/` depuis `91c08ce`) :
 - interface `15fb74e` en ligne, release precedente `91c08ce` conservee ; sauvegarde `sigtb-20261209T062721Z.dump` verifiee (somme et sommaire) ; 0 migration appliquee, 154 fichiers pgTAP verts sur la base du serveur ; fonctions Edge recopiees (copie precedente conservee), trois routes a 401 sans cle ; point d'entree servi identique a la compilation (`assets/index-DgaEtk6M.js`), HTTP 200.
 
@@ -17,7 +23,8 @@ Regle tenue : chaque chiffre affiche vient d'une source reelle ou s'affiche « S
 Non verifie a ce jour (revues, tests et rejeu apres la mise en production, ordre du proprietaire) :
 - revue independante de la refonte ;
 - tests unitaires et E2E : les tests du menu (`niveaux.test.ts`, parcours E2E du menu lateral) et ceux qui lisent les textes d'aide ou des titres modifies (« Couts directs » devenu « Couts ») sont a reprendre ;
-- verification de chaque page en mode sombre et sur telephone ;
+- verification de chaque page en mode sombre et sur telephone, et du menu pour les roles autres qu'administrateur ;
+- cliquet des avertissements lint (seules les erreurs ont ete controlees : 0) ;
 - pages sans maquette : restylees par les composants communs seulement.
 
 ## Mise en production du 2026-12-08, 21:35Z : `23d97a4` (R5, R6, R7-1, D-269)
