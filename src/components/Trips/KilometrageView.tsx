@@ -21,6 +21,8 @@ import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { AideEcran } from '../ui/AideEcran';
 import { TexteErreur } from '../ui/Etats';
 import { TitreModule } from '../ui/TitreModule';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
+import { AlertTriangle, Route, Truck } from 'lucide-react';
 
 // Kilometrage des voyages (D-043) : releves d'odometre saisis depuis les
 // fiches, distance mesuree, distance de reference, distance validee par une
@@ -97,6 +99,11 @@ const KilometrageVoyages = () => {
   const referenceDe = (v: Voyage) => references.find((r) => r.site_depart_id === v.departure_site_id && r.site_arrivee_id === v.arrival_site_id);
   const livres = (voyages ?? []).filter((v) => v.etat && ETATS_LIVRES.includes(v.etat));
   const aValider = livres.filter((v) => !distanceDe(v.id)).length;
+  // Tuiles de la maquette (D-286) : distance validee = charge + retour quand le retour est valide ; aucune estimation.
+  const kmValides = livres.map((v) => distanceDe(v.id)).filter((d): d is Distance => !!d)
+    .map((d) => Number(d.validee_charge_km) + Number(d.validee_retour_km ?? 0));
+  const totalKm = kmValides.reduce((t, x) => t + x, 0);
+  const fmt = (x: number, c = 0) => x.toLocaleString('fr-FR', { maximumFractionDigits: c });
 
   const executer = async (action: () => PromiseLike<{ error: { message: string } | null }>, succes: string) => {
     setBusy(true); setErreur(''); setMessage('');
@@ -181,6 +188,13 @@ const KilometrageVoyages = () => {
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     <AvisLimite nombre={voyages?.length} limite={300} quoi="voyages de la période" />
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
+    {voyages && <section aria-label="Synthèse du kilométrage" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <TuileIndicateur libelle="Voyages livrés" valeur={fmt(livres.length)} teinte="bleu" icone={<Truck className="h-5 w-5" />} />
+      <TuileIndicateur libelle="Kilométrage validé" valeur={kmValides.length ? fmt(totalKm, 1) : null} unite="km" teinte="vert" icone={<Route className="h-5 w-5" />} />
+      <TuileIndicateur libelle="Distance moyenne / voyage" valeur={kmValides.length ? fmt(totalKm / kmValides.length, 1) : null} unite="km" teinte="orange" icone={<Gauge className="h-5 w-5" />} />
+      <TuileIndicateur libelle="Taux de distances validées" valeur={livres.length ? fmt(kmValides.length / livres.length * 100, 1) : null} unite="%" teinte="violet" icone={<CheckCircle2 className="h-5 w-5" />} />
+      <TuileIndicateur libelle="À valider" valeur={fmt(aValider)} teinte={aValider > 0 ? 'rouge' : 'vert'} icone={<AlertTriangle className="h-5 w-5" />} />
+    </section>}
     {livres.length > 0 && <p className="text-sm text-texte-2">{livres.length} voyage(s) livré(s) sur la période, dont <b>{aValider}</b> sans distance validée (kilomètres non contrôlables tant qu'ils restent sans validation).</p>}
 
     {ouvert && v && <Panneau titre={`${ouvert.type === 'releves' ? 'Relevés' : 'Validation de la distance'} · ${v.reference} · ${nomEngin.get(v.vehicle_id ?? '') ?? ''}`}>
