@@ -539,3 +539,12 @@ sauvegarde verifiee et dans le meme passage que la release :
 Retour arriere : restaurer `/root/functions-avant-$TS` et
 `/etc/caddy/sigtb.caddy.avant-$TS` (validate puis reload). La migration est
 additive ; les PDF deja archives restent (preuves immuables).
+
+## Mise en production R0 à R4 — 8 décembre 2026
+
+Release web et dépôt 3a1fc5b (r3-r4-recette). Sauvegarde préalable sigtb-20261208T205733Z.dump, empreinte et sommaire vérifiés. Douze migrations appliquées, dernière version 20270120120000. Les 152 fichiers pgTAP passent. Le site répond en HTTP 200 et sert le HTML, le service worker et assets/index-Cm3dy8z3.js identiques à la compilation. La release précédente 71de0c1 est conservée. Le contrôle de la base confirme les prises de poste HSE, les pointages de base vie, le revenu admis et l’annuaire des engins. Une benne active sur douze reste sans tare applicable.
+
+## Mise en production R5, R6, R7-1 et D-269 : 8 decembre 2026 (Claude, D-285)
+
+Ordre du proprietaire en conversation (D-285), sans purge. Lance a 21:25:07Z, termine a 21:35:20Z par `SIGTB_CIBLE=23d97a4 bash deploy/vps/r0/deployer.sh` depuis une copie propre a `23d97a4` (version repetee en recette le meme jour), sortie 0. Etat verifie avant : release `3a1fc5b`, 215 versions, aucun deploiement en cours. Sauvegarde `sigtb-20261208T212644Z.dump` (7,5 Mo, empreinte et sommaire verifies). Matrice des roles deja enregistree. Deux migrations appliquees (20270121090000, 20270122090000), 217 versions ; 154 fichiers pgTAP verts sur 154. Fonctions Edge copiees, copie precedente `/opt/sigtb/functions-avant-20261208T213414Z`, trois routes a 401 sans cle. Tache `/etc/cron.d/sigtb-gps-bruts` installee. Release `23d97a4` en ligne, `3a1fc5b` conservee ; point d'entree servi identique a la compilation (`assets/index-lrLjeUMl.js`), HTTP 200. Controle independant apres : `current` sur `23d97a4`, conteneurs sains. Retour arriere de l'interface : relier `/opt/sigtb/web/current` a `releases/3a1fc5b` ; base : restauration de la sauvegarde ci-dessus (les deux migrations sont additives).
+
