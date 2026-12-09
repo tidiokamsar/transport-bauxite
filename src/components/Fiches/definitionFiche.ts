@@ -13,6 +13,7 @@ export interface ChampDefinitionFiche {
   obligatoire: boolean;
   options: string;
   valeurDefaut?: string;
+  afficherSi?: { source: string; valeur: string };
 }
 
 export function verifierDefinition(nom: string, champs: ChampDefinitionFiche[]): string[] {
@@ -20,6 +21,9 @@ export function verifierDefinition(nom: string, champs: ChampDefinitionFiche[]):
   if (!nom.trim()) erreurs.push('Le nom de la fiche est obligatoire.');
   if (!champs.length) erreurs.push('Ajoutez au moins une question.');
   for (const [index, champ] of champs.entries()) {
+    if (champ.afficherSi && (!champ.afficherSi.valeur.trim() || !champs.slice(0, index).some((c) => c.id === champ.afficherSi?.source))) {
+      erreurs.push(`Question ${index + 1} : choisissez une question précédente et une réponse.`);
+    }
     if (!champ.libelle.trim()) erreurs.push(`Question ${index + 1} : libellé obligatoire.`);
     if (champ.type === 'choix' && !optionsChamp(champ).length) {
       erreurs.push(`Question ${index + 1} : ajoutez au moins une option.`);
@@ -29,6 +33,16 @@ export function verifierDefinition(nom: string, champs: ChampDefinitionFiche[]):
     }
   }
   return erreurs;
+}
+
+export function champsVisibles(champs: ChampDefinitionFiche[], reponses: Record<string, string>) {
+  const visibles = new Map<string, string>();
+  return champs.filter((champ) => {
+    const condition = champ.afficherSi;
+    if (condition && visibles.get(condition.source) !== condition.valeur) return false;
+    visibles.set(champ.id, reponses[champ.id] ?? champ.valeurDefaut ?? '');
+    return true;
+  });
 }
 
 export const optionsChamp = (champ: ChampDefinitionFiche) =>

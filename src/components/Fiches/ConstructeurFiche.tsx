@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { TexteErreur } from '../ui/Etats';
 import { Panneau } from '../ui/Panneau';
-import { TYPES_CHAMP_FICHE, deplacerChamp, optionsChamp, verifierDefinition, type ChampDefinitionFiche } from './definitionFiche';
+import { TYPES_CHAMP_FICHE, champsVisibles, deplacerChamp, optionsChamp, verifierDefinition, type ChampDefinitionFiche } from './definitionFiche';
 
 const CHAMP = 'block w-full rounded-lg border border-bordure bg-surface px-3 py-2';
 const BOUTON = 'rounded-lg border border-bordure bg-surface px-3 py-2 text-sm disabled:opacity-50';
@@ -25,6 +25,7 @@ export function ConstructeurFiche() {
   const [contenuEnregistre, setContenuEnregistre] = useState('');
   const [versions, setVersions] = useState<Definition[]>([]);
   const [version, setVersion] = useState('');
+  const [reponses, setReponses] = useState<Record<string, string>>({});
   const [occupation, setOccupation] = useState(false);
   const [message, setMessage] = useState('');
   const [erreur, setErreur] = useState('');
@@ -55,6 +56,7 @@ export function ConstructeurFiche() {
       setContenuEnregistre(brouillon ? JSON.stringify([brouillon.nom, brouillon.champs]) : '');
       setVersions(publiees);
       setVersion('');
+      setReponses({});
       setNom(source?.nom ?? '');
       setChamps(source?.champs ?? []);
       setMessage(brouillon ? 'Brouillon rouvert.' : source ? 'Dernière version copiée dans l’éditeur.' : 'Nouveau code de fiche.');
@@ -87,7 +89,7 @@ export function ConstructeurFiche() {
   };
 
   const historique = versions.find((ligne) => String(ligne.version) === version);
-  const apercu = historique?.champs ?? champs;
+  const apercu = champsVisibles(historique?.champs ?? champs, reponses);
 
   return <div className="grid gap-4 xl:grid-cols-2">
     <Panneau titre="Constructeur de fiches">
@@ -116,6 +118,13 @@ export function ConstructeurFiche() {
         {champ.type === 'choix' && <label>Options, une par ligne<textarea className={CHAMP} value={champ.options} onChange={(e) => modifier(champ.id, { options: e.target.value })} /></label>}
         {champ.type !== 'booleen' && <label>Valeur par défaut<input className={CHAMP} value={champ.valeurDefaut ?? ''} onChange={(e) => modifier(champ.id, { valeurDefaut: e.target.value })} /></label>}
         <label className="flex gap-2"><input type="checkbox" checked={champ.obligatoire} onChange={(e) => modifier(champ.id, { obligatoire: e.target.checked })} /> Obligatoire</label>
+        {(index > 0 || champ.afficherSi) && <label>Afficher selon la réponse à<select className={CHAMP} value={champ.afficherSi?.source ?? ''}
+          onChange={(e) => modifier(champ.id, { afficherSi: e.target.value ? { source: e.target.value, valeur: '' } : undefined })}>
+          <option value="">Toujours afficher</option>
+          {champs.slice(0, index).map((c, i) => <option key={c.id} value={c.id}>{c.libelle || `Question ${i + 1}`}</option>)}
+        </select></label>}
+        {champ.afficherSi && <label>Réponse attendue<input className={CHAMP} value={champ.afficherSi.valeur}
+          onChange={(e) => modifier(champ.id, { afficherSi: { source: champ.afficherSi!.source, valeur: e.target.value } })} /></label>}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={BOUTON} disabled={index === 0} onClick={() => setChamps(deplacerChamp(champs, index, -1))}>Monter</button>
           <button type="button" className={BOUTON} disabled={index === champs.length - 1} onClick={() => setChamps(deplacerChamp(champs, index, 1))}>Descendre</button>
@@ -133,7 +142,7 @@ export function ConstructeurFiche() {
       </fieldset>
     </Panneau>
     <Panneau titre="Aperçu">
-      {versions.length > 0 && <label>Version affichée<select className={CHAMP} value={version} onChange={(e) => setVersion(e.target.value)}>
+      {versions.length > 0 && <label>Version affichée<select className={CHAMP} value={version} onChange={(e) => { setVersion(e.target.value); setReponses({}); }}>
         <option value="">Brouillon courant</option>
         {versions.map((ligne) => <option key={ligne.version} value={ligne.version}>Version {ligne.version}</option>)}
       </select></label>}
@@ -144,7 +153,10 @@ export function ConstructeurFiche() {
         <h3 className="text-lg font-bold">{(historique?.nom ?? nom).trim() || 'Fiche sans nom'}</h3>
         {apercu.map((champ, index) => <div key={champ.id}>
           {champ.section.trim() && champ.section !== apercu[index - 1]?.section && <h4 className="mb-2 font-semibold">{champ.section}</h4>}
-          <label key={JSON.stringify([champ.type, champ.valeurDefaut])}>{champ.libelle.trim() || `Question ${index + 1}`}{champ.obligatoire && ' *'}
+          <label key={JSON.stringify([champ.type, champ.valeurDefaut])} onChange={(e) => {
+            const champSaisi = e.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+            setReponses((courantes) => ({ ...courantes, [champ.id]: champSaisi.value }));
+          }}>{champ.libelle.trim() || `Question ${index + 1}`}{champ.obligatoire && ' *'}
             {champ.type === 'paragraphe' ? <textarea className={CHAMP} defaultValue={champ.valeurDefaut} />
               : champ.type === 'choix' || champ.type === 'booleen' ? <select className={CHAMP} defaultValue={champ.valeurDefaut ?? ''}>
                 <option value="">Sélectionner</option>

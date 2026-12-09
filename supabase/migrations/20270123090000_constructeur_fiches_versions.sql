@@ -46,6 +46,11 @@ BEGIN
       OR jsonb_typeof(champ->'options') IS DISTINCT FROM 'string'
       OR jsonb_typeof(champ->'obligatoire') IS DISTINCT FROM 'boolean'
       OR (champ ? 'valeurDefaut' AND jsonb_typeof(champ->'valeurDefaut') <> 'string')
+      OR (champ ? 'afficherSi' AND (
+        jsonb_typeof(champ->'afficherSi') IS DISTINCT FROM 'object'
+        OR jsonb_typeof(champ->'afficherSi'->'source') IS DISTINCT FROM 'string'
+        OR jsonb_typeof(champ->'afficherSi'->'valeur') IS DISTINCT FROM 'string'
+      ))
       OR NOT coalesce(champ->>'type' IN ('texte','paragraphe','entier','decimal','date','heure','booleen','choix'), false) THEN
       RAISE EXCEPTION 'Question invalide' USING ERRCODE = '22023';
     END IF;
@@ -65,8 +70,13 @@ BEGIN
       RAISE EXCEPTION 'Enregistrez le brouillon avant de publier' USING ERRCODE = '22023';
     END IF;
     IF btrim(p_nom) = '' OR jsonb_array_length(p_champs) = 0 OR EXISTS (
-      SELECT 1 FROM jsonb_array_elements(p_champs) AS q(champ)
-      WHERE btrim(q.champ->>'libelle') = '' OR (
+      SELECT 1 FROM jsonb_array_elements(p_champs) WITH ORDINALITY AS q(champ, position)
+      WHERE btrim(q.champ->>'libelle') = '' OR (q.champ ? 'afficherSi' AND (
+        btrim(q.champ->'afficherSi'->>'valeur') = '' OR NOT EXISTS (
+          SELECT 1 FROM jsonb_array_elements(p_champs) WITH ORDINALITY AS source(champ, position)
+          WHERE source.position < q.position AND source.champ->>'id' = q.champ->'afficherSi'->>'source'
+        )
+      )) OR (
         q.champ->>'type' = 'choix' AND (
           btrim(q.champ->>'options', E' \t\r\n') = '' OR
           (coalesce(q.champ->>'valeurDefaut', '') <> '' AND NOT EXISTS (
