@@ -20,7 +20,7 @@ import { ValeurVerite } from '../ui/Verite';
 import { natureCarburantFiche, veriteCarburant } from '../ui/niveauxVerite';
 import { COLONNES_PLEIN, FichePlein, type Plein } from './PagesPlein';
 import { AideEcran } from '../ui/AideEcran';
-import { TuileIndicateur } from '../ui/TuileIndicateur';
+import { VueEnsembleCarburant } from './VueEnsembleCarburant';
 
 // Pleins et remplissages de cuve (D-030, D-062) au standard des pages
 // (D-090) : liste du mois, fiche d'un plein (mouvement de cuve lie,
@@ -158,8 +158,8 @@ const ListePleins = () => {
     <div className="space-y-6">
       <PageListe
         vue={VUE_PLEINS}
-        titre="Distribution aux engins"
-        sousTitre="Chaque plein vient d'une fiche de distribution de carburant (FC) validée ; prix et factures suivis dans « Livraisons et factures CBG »"
+        titre="Carburant : distribution aux engins"
+        sousTitre="Gestion des distributions de carburant, du suivi des consommations et des validations ; chaque plein vient d'une fiche de distribution (FC) validée"
         aide={<AideEcran vue="fuel" />}
         lignes={pleins}
         erreur={erreur}
@@ -170,28 +170,23 @@ const ListePleins = () => {
         libelleOuverture={(x) => `Fiche ${x.reference}`}
         actions={<>
           <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
+          <a href={routeImpressionFicheCarburant()} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
+            <Printer className="h-4 w-4" /> Imprimer une fiche
+          </a>
           {peutEcrire && (
-            <a href={routeImpressionFicheCarburant()} className="flex items-center gap-2 rounded-xl bg-action hover:bg-action-survol px-4 py-2 text-sm font-bold text-white shadow">
-              <Printer className="h-4 w-4" /> Imprimer une fiche de distribution
+            <a href={routeSaisieFiche(VUE_PLEINS)} className="flex items-center gap-2 rounded-xl bg-action px-4 py-2 text-sm font-bold text-action-texte shadow hover:bg-action-survol">
+              <ScanLine className="h-4 w-4" /> Saisir une distribution
             </a>
           )}
-          <a href={routeSaisieFiche(VUE_PLEINS)} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
-            <ScanLine className="h-4 w-4" /> Saisir une fiche
-          </a>
         </>}
         synthese={(<div className="space-y-5">
           <ParcoursCarburant vue={VUE_PLEINS} />
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Synthèse des pleins">
-            {[
-              ['Litres distribués aux engins (validés)', `${formatNombre(totaux.litres)} L`,
-                totaux.litresAutres > 0 ? `Hors total : ${formatNombre(totaux.litresAutres)} L déclarés ou non validés` : null],
-              ['Coût des distributions', totaux.cout === null || totaux.cout === 0 ? '—' : formatNombre(totaux.cout)],
-              ['Litres reçus en cuve', `${formatNombre(totaux.cuves)} L`],
-            ].map(([l, v, note]) => (
-              <TuileIndicateur key={l} libelle={l ?? ""} valeur={pleins ? v : undefined} teinte="ambre"
-                detail={pleins && note ? <span className="font-medium text-attention-texte">{note}</span> : undefined} />
-            ))}
-          </section>
+          <VueEnsembleCarburant mois={mois} pleins={pleins} nature={nature} engins={engins} chauffeurs={chauffeurs}
+            numeroFiche={(x) => fiches.get(x.id)?.fiches_terrain?.numero ?? null} siteId={siteId} heure={heure} />
+          {totaux.litresAutres > 0 && (
+            <p className="text-xs text-attention-texte">Mois : {formatNombre(totaux.litres)} L validés ; hors total, {formatNombre(totaux.litresAutres)} L déclarés ou non validés ; {formatNombre(totaux.cuves)} L reçus en cuve.</p>
+          )}
+          <div id="liste-pleins" />
         </div>)}
         nomExport={`pleins-${mois}`}
         vide={{ message: 'Aucun mouvement ce mois-ci', detail: 'Imprimez une fiche de distribution, faites-la remplir, saisissez-la puis faites-la valider.' }}

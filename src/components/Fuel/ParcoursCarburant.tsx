@@ -1,4 +1,4 @@
-import { ChevronRight, ClipboardCheck, Droplets, FileCheck2, Fuel, Layers, PackageCheck, Truck } from 'lucide-react';
+import { ChevronRight, ClipboardCheck, FileText, Droplets, FileCheck2, Fuel, Layers, PackageCheck, Truck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { allerA } from '../ui/navigation';
 
@@ -9,12 +9,13 @@ import { allerA } from '../ui/navigation';
 // icone reliees par des chevrons, etape courante encadree.
 
 const ONGLETS_CARBURANT: { vue: string; libelle: string; icone: ReactNode }[] = [
-  { vue: 'fuel', libelle: 'Distributions', icone: <Fuel className="h-4 w-4" /> },
+  { vue: 'fuel', libelle: "Vue d'ensemble et distributions", icone: <Fuel className="h-4 w-4" /> },
   { vue: 'livraisons-cbg', libelle: 'Livraisons CBG', icone: <Truck className="h-4 w-4" /> },
   { vue: 'fuel-stocks', libelle: 'Cuves & Inventaire', icone: <Layers className="h-4 w-4" /> },
   { vue: 'fuel-citernes', libelle: 'Citernes', icone: <Droplets className="h-4 w-4" /> },
   { vue: 'fuel-dashboard', libelle: 'Analyse carburant', icone: <FileCheck2 className="h-4 w-4" /> },
   { vue: 'fuel-anomalies', libelle: 'Anomalies & Contrôles', icone: <ClipboardCheck className="h-4 w-4" /> },
+  { vue: 'reports', libelle: 'Rapports', icone: <FileText className="h-4 w-4" /> },
 ];
 
 const ETAPES_CARBURANT = [
