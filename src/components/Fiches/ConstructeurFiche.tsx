@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { TexteErreur } from '../ui/Etats';
 import { Panneau } from '../ui/Panneau';
-import { TYPES_CHAMP_FICHE, champsVisibles, deplacerChamp, optionsChamp, verifierDefinition, type ChampDefinitionFiche } from './definitionFiche';
+import { TYPES_CHAMP_FICHE, champsVisibles, deplacerChamp, optionsChamp, typeAvecOptions, typeNumerique, verifierDefinition, type ChampDefinitionFiche } from './definitionFiche';
 
 const CHAMP = 'block w-full rounded-lg border border-bordure bg-surface px-3 py-2';
 const BOUTON = 'rounded-lg border border-bordure bg-surface px-3 py-2 text-sm disabled:opacity-50';
@@ -10,6 +10,7 @@ const BOUTON = 'rounded-lg border border-bordure bg-surface px-3 py-2 text-sm di
 const nouveauChamp = (): ChampDefinitionFiche => ({
   id: crypto.randomUUID(), libelle: '', type: 'texte', aide: '', section: '', obligatoire: false, options: '',
 });
+const TYPES_ENTREE = { date: 'date', heure: 'time', dateHeure: 'datetime-local' } as const;
 
 interface Definition {
   code: string;
@@ -115,16 +116,22 @@ export function ConstructeurFiche() {
         </select></label>
         <label>Section<input className={CHAMP} value={champ.section} onChange={(e) => modifier(champ.id, { section: e.target.value })} /></label>
         <label>Aide<input className={CHAMP} value={champ.aide} onChange={(e) => modifier(champ.id, { aide: e.target.value })} /></label>
-        {champ.type === 'choix' && <label>Options, une par ligne<textarea className={CHAMP} value={champ.options} onChange={(e) => modifier(champ.id, { options: e.target.value })} /></label>}
-        {champ.type !== 'booleen' && <label>Valeur par défaut<input className={CHAMP} value={champ.valeurDefaut ?? ''} onChange={(e) => modifier(champ.id, { valeurDefaut: e.target.value })} /></label>}
+        {typeAvecOptions(champ.type) && <label>Options, une par ligne<textarea className={CHAMP} value={champ.options} onChange={(e) => modifier(champ.id, { options: e.target.value })} /></label>}
+        {!['booleen', 'photo', 'document', 'multiple'].includes(champ.type) && <label>Valeur par défaut<input className={CHAMP} value={champ.valeurDefaut ?? ''} onChange={(e) => modifier(champ.id, { valeurDefaut: e.target.value })} /></label>}
         <label className="flex gap-2"><input type="checkbox" checked={champ.obligatoire} onChange={(e) => modifier(champ.id, { obligatoire: e.target.checked })} /> Obligatoire</label>
         {(index > 0 || champ.afficherSi) && <label>Afficher selon la réponse à<select className={CHAMP} value={champ.afficherSi?.source ?? ''}
           onChange={(e) => modifier(champ.id, { afficherSi: e.target.value ? { source: e.target.value, valeur: '' } : undefined })}>
           <option value="">Toujours afficher</option>
           {champs.slice(0, index).map((c, i) => <option key={c.id} value={c.id}>{c.libelle || `Question ${i + 1}`}</option>)}
         </select></label>}
-        {champ.afficherSi && <label>Réponse attendue<input className={CHAMP} value={champ.afficherSi.valeur}
-          onChange={(e) => modifier(champ.id, { afficherSi: { source: champ.afficherSi!.source, valeur: e.target.value } })} /></label>}
+        {champ.afficherSi && <label>Comparaison<select className={CHAMP} value={champ.afficherSi.operateur ?? 'egal'}
+          onChange={(e) => modifier(champ.id, { afficherSi: { ...champ.afficherSi!, operateur: e.target.value as 'egal' | 'superieur' | 'renseigne' } })}>
+          <option value="egal">Égale à</option>
+          <option value="superieur">Supérieure à</option>
+          <option value="renseigne">Est renseignée</option>
+        </select></label>}
+        {champ.afficherSi && champ.afficherSi.operateur !== 'renseigne' && <label>Valeur de comparaison<input className={CHAMP} value={champ.afficherSi.valeur}
+          onChange={(e) => modifier(champ.id, { afficherSi: { ...champ.afficherSi!, valeur: e.target.value } })} /></label>}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={BOUTON} disabled={index === 0} onClick={() => setChamps(deplacerChamp(champs, index, -1))}>Monter</button>
           <button type="button" className={BOUTON} disabled={index === champs.length - 1} onClick={() => setChamps(deplacerChamp(champs, index, 1))}>Descendre</button>
@@ -155,13 +162,22 @@ export function ConstructeurFiche() {
           {champ.section.trim() && champ.section !== apercu[index - 1]?.section && <h4 className="mb-2 font-semibold">{champ.section}</h4>}
           <label key={JSON.stringify([champ.type, champ.valeurDefaut])} onChange={(e) => {
             const champSaisi = e.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-            setReponses((courantes) => ({ ...courantes, [champ.id]: champSaisi.value }));
+            const valeur = champSaisi instanceof HTMLSelectElement && champSaisi.multiple
+              ? [...champSaisi.selectedOptions].map((option) => option.value).join('\n') : champSaisi.value;
+            setReponses((courantes) => ({ ...courantes, [champ.id]: valeur }));
           }}>{champ.libelle.trim() || `Question ${index + 1}`}{champ.obligatoire && ' *'}
             {champ.type === 'paragraphe' ? <textarea className={CHAMP} defaultValue={champ.valeurDefaut} />
-              : champ.type === 'choix' || champ.type === 'booleen' ? <select className={CHAMP} defaultValue={champ.valeurDefaut ?? ''}>
+              : champ.type === 'multiple' ? <select className={CHAMP} multiple>
+                {optionsChamp(champ).map((option) => <option key={option}>{option}</option>)}
+              </select>
+              : champ.type === 'photo' || champ.type === 'document' ? <input className={CHAMP} type="file" accept={champ.type === 'photo' ? 'image/*' : undefined} />
+              : typeAvecOptions(champ.type) || champ.type === 'booleen' ? <select className={CHAMP} defaultValue={champ.valeurDefaut ?? ''}>
                 <option value="">Sélectionner</option>
                 {(champ.type === 'booleen' ? ['Oui', 'Non'] : optionsChamp(champ)).map((option) => <option key={option}>{option}</option>)}
-              </select> : <input className={CHAMP} defaultValue={champ.valeurDefaut} type={champ.type === 'date' ? 'date' : champ.type === 'heure' ? 'time' : ['entier', 'decimal'].includes(champ.type) ? 'number' : 'text'} step={champ.type === 'decimal' ? 'any' : undefined} />}
+              </select> : <input className={CHAMP} defaultValue={champ.valeurDefaut}
+                type={typeNumerique(champ.type) ? 'number' : TYPES_ENTREE[champ.type as keyof typeof TYPES_ENTREE] ?? 'text'}
+                min={['kilometres', 'heures'].includes(champ.type) ? 0 : undefined}
+                step={typeNumerique(champ.type) && champ.type !== 'entier' ? 'any' : undefined} />}
           </label>
           {champ.aide && <p className="text-sm text-texte-3">{champ.aide}</p>}
         </div>)}

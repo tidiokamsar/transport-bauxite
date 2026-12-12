@@ -50,8 +50,13 @@ BEGIN
         jsonb_typeof(champ->'afficherSi') IS DISTINCT FROM 'object'
         OR jsonb_typeof(champ->'afficherSi'->'source') IS DISTINCT FROM 'string'
         OR jsonb_typeof(champ->'afficherSi'->'valeur') IS DISTINCT FROM 'string'
+        OR ((champ->'afficherSi') ? 'operateur' AND (
+          jsonb_typeof(champ->'afficherSi'->'operateur') IS DISTINCT FROM 'string'
+          OR champ->'afficherSi'->>'operateur' NOT IN ('egal', 'superieur', 'renseigne')
+        ))
       ))
-      OR NOT coalesce(champ->>'type' IN ('texte','paragraphe','entier','decimal','date','heure','booleen','choix'), false) THEN
+      OR NOT coalesce(champ->>'type' IN ('texte','paragraphe','entier','decimal','date','heure','booleen','choix',
+        'multiple','dateHeure','photo','document','qr','codeBarres','kilometres','heures'), false) THEN
       RAISE EXCEPTION 'Question invalide' USING ERRCODE = '22023';
     END IF;
   END LOOP;
@@ -72,12 +77,17 @@ BEGIN
     IF btrim(p_nom) = '' OR jsonb_array_length(p_champs) = 0 OR EXISTS (
       SELECT 1 FROM jsonb_array_elements(p_champs) WITH ORDINALITY AS q(champ, position)
       WHERE btrim(q.champ->>'libelle') = '' OR (q.champ ? 'afficherSi' AND (
-        btrim(q.champ->'afficherSi'->>'valeur') = '' OR NOT EXISTS (
+        (coalesce(q.champ->'afficherSi'->>'operateur', 'egal') <> 'renseigne'
+          AND btrim(q.champ->'afficherSi'->>'valeur') = '') OR NOT EXISTS (
           SELECT 1 FROM jsonb_array_elements(p_champs) WITH ORDINALITY AS source(champ, position)
           WHERE source.position < q.position AND source.champ->>'id' = q.champ->'afficherSi'->>'source'
+            AND (q.champ->'afficherSi'->>'operateur' IS DISTINCT FROM 'superieur' OR (
+              source.champ->>'type' IN ('entier', 'decimal', 'kilometres', 'heures')
+              AND btrim(q.champ->'afficherSi'->>'valeur') ~ '^-?([0-9]+([.,][0-9]+)?|[.,][0-9]+)$'
+            ))
         )
       )) OR (
-        q.champ->>'type' = 'choix' AND (
+        q.champ->>'type' IN ('choix', 'multiple') AND (
           btrim(q.champ->>'options', E' \t\r\n') = '' OR
           (coalesce(q.champ->>'valeurDefaut', '') <> '' AND NOT EXISTS (
             SELECT 1 FROM regexp_split_to_table(q.champ->>'options', E'\n') AS o(option)

@@ -6,6 +6,14 @@ const champ: ChampDefinitionFiche = {
 };
 
 describe('Brouillon du constructeur de fiches', () => {
+  it('compare un seuil décimal et distingue zéro d’une réponse vide', () => {
+    const alerte = { ...champ, id: 'alerte', afficherSi: { source: champ.id, operateur: 'superieur' as const, valeur: '2,5' } };
+    const controle = { ...champ, id: 'controle', afficherSi: { source: champ.id, operateur: 'renseigne' as const, valeur: '' } };
+    expect(verifierDefinition('Inspection', [champ, alerte, controle])).toEqual([]);
+    expect(champsVisibles([champ, alerte, controle], { compteur: '0' })).toEqual([champ, controle]);
+    expect(champsVisibles([champ, alerte, controle], { compteur: '3' })).toEqual([champ, alerte, controle]);
+    expect(champsVisibles([champ, alerte, controle], { compteur: ' ' })).toEqual([champ]);
+  });
   it('applique les conditions en chaîne sans utiliser les réponses masquées', () => {
     const anomalie = { ...champ, id: 'anomalie', afficherSi: { source: champ.id, valeur: '100' } };
     const motif = { ...champ, id: 'motif', afficherSi: { source: anomalie.id, valeur: 'Oui' } };
