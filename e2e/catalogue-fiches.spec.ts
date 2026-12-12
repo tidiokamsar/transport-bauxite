@@ -78,5 +78,11 @@ test.describe('Catalogue des fiches', () => {
     await expect(page.getByRole('heading', { name: /FER · Evenement de rotation/ })).toBeVisible();
     await expect(page.getByText('Configuration seule').first()).toBeVisible();
     await expect(page.getByText('planning, trips')).toBeVisible();
+    await page.getByRole('textbox', { name: /Rechercher une fiche/ }).fill('Rotations camion');
+    const familles = page.getByRole('navigation', { name: 'Familles de fiches' });
+    await expect(familles.getByRole('button', { name: /FER/ })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'FR · Rotations camion (v3)' })).toBeVisible();
+    await page.getByRole('textbox', { name: /Rechercher une fiche/ }).fill('zz-introuvable');
+    await expect(page.getByText('Aucune fiche ne correspond aux filtres.')).toBeVisible();
   });
 });

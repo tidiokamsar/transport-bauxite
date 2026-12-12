@@ -8,6 +8,7 @@ import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TexteErreur } from '../ui/Etats';
 import { TitreModule } from '../ui/TitreModule';
 import { ConstructeurFiche } from './ConstructeurFiche';
+import { routeListe } from '../ui/routeur';
 
 // Catalogue versionne des fiches (D-104, T2 ; catalogue de reference D-144) :
 // source documentaire unique, lisible par le web et le mobile. Les fonctions
@@ -46,7 +47,10 @@ const NIVEAUX: Record<'T' | 'D', string> = { T: 'Terrain', D: 'Double contrôle'
 const COLONNES = 'code, version, nom, objectif, module_proprietaire, modules_consommateurs, profils, pieces, champs, regles_validation, niveau, domaine, etat_integration, note, remplace_par';
 
 export const CatalogueFichesView = () => {
-  const { profile } = useAuth();
+  const { profile, canAccessModule } = useAuth();
+  const [recherche, setRecherche] = useState('');
+  const [etat, setEtat] = useState('');
+  const [module, setModule] = useState('');
   const [configuration, setConfiguration] = useState(false);
   const [fiches, setFiches] = useState<FicheCatalogue[] | null>(null);
   const [choisie, setChoisie] = useState<string | null>(null);
@@ -89,12 +93,38 @@ export const CatalogueFichesView = () => {
   }, []);
   useEffect(() => { charger(); }, [charger]);
 
-  const fiche = fiches?.find((f) => f.code === choisie) ?? null;
+  const modules = [...new Set((fiches ?? []).map((f) => f.module_proprietaire))].sort();
+  const resultats = fiches?.filter((f) =>
+    (!etat || f.etat_integration === etat) && (!module || f.module_proprietaire === module) &&
+    [f.code, f.nom, f.objectif].join(' ').toLocaleLowerCase('fr').includes(recherche.trim().toLocaleLowerCase('fr')));
+  const fiche = resultats?.find((f) => f.code === choisie) ?? resultats?.[0] ?? null;
 
   return (
     <div className="space-y-4">
       <div>
         <TitreModule titre="Catalogue des fiches" sousTitre={<>Catalogue de référence : champs, règles, profils et rattachements aux modules. L’état affiché est l’intégration réelle dans l’application ; les fonctions serveur font autorité.</>} />
+      </div>
+      <nav aria-label="Parcours des fiches terrain" className="flex flex-wrap gap-3 text-sm">
+        {canAccessModule('saisies-rapides') && <a className="text-lien underline" href={routeListe('saisies-rapides')}>Saisies terrain</a>}
+        {canAccessModule('mes-validations') && <a className="text-lien underline" href={routeListe('mes-validations')}>À traiter et valider</a>}
+        <a className="text-lien underline" href={routeListe('saisies-hors-ligne')}>Synchronisation terrain</a>
+      </nav>
+      {fiches && <section aria-label="État du catalogue" className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+        <Panneau titre="Fiches au catalogue"><strong>{fiches.length}</strong></Panneau>
+        {Object.entries(ETATS).map(([cle, presentation]) => <Panneau key={cle} titre={presentation.l}>
+          <strong>{fiches.filter((f) => f.etat_integration === cle).length}</strong>
+        </Panneau>)}
+      </section>}
+      <div className="flex flex-wrap gap-3 text-sm">
+        <label>Rechercher une fiche <input className="rounded border border-bordure bg-surface p-2" value={recherche} onChange={(e) => setRecherche(e.target.value)} /></label>
+        <label>État d’intégration <select className="rounded border border-bordure bg-surface p-2" value={etat} onChange={(e) => setEtat(e.target.value)}>
+          <option value="">Tous les états</option>
+          {Object.entries(ETATS).map(([cle, presentation]) => <option key={cle} value={cle}>{presentation.l}</option>)}
+        </select></label>
+        <label>Module propriétaire <select className="rounded border border-bordure bg-surface p-2" value={module} onChange={(e) => setModule(e.target.value)}>
+          <option value="">Tous les modules</option>
+          {modules.map((cle) => <option key={cle}>{cle}</option>)}
+        </select></label>
       </div>
       {profile?.role === 'admin' && <button type="button" aria-expanded={configuration}
         className="rounded-lg border border-bordure bg-surface px-3 py-2 text-sm font-semibold"
@@ -103,14 +133,14 @@ export const CatalogueFichesView = () => {
       </button>}
       {profile?.role === 'admin' && <div hidden={!configuration}><ConstructeurFiche /></div>}
       {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
-      {fiches === null ? <div className="h-16" /> : fiches.length === 0 ? (
-        <p className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">Aucune fiche au catalogue.</p>
+      {!resultats ? <div className="h-16" /> : resultats.length === 0 ? (
+        <p className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">{fiches?.length ? 'Aucune fiche ne correspond aux filtres.' : 'Aucune fiche au catalogue.'}</p>
       ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           <nav className="space-y-2 xl:col-span-4" aria-label="Familles de fiches">
-            {fiches.map((f) => (
+            {resultats.map((f) => (
               <button key={f.code} onClick={() => setChoisie(f.code)}
-                className={`w-full rounded-2xl border p-3 text-left shadow-carte ${choisie === f.code ? 'border-orange-400 bg-action-doux' : 'border-bordure bg-surface'}`}>
+                className={`w-full rounded-2xl border p-3 text-left shadow-carte ${fiche?.code === f.code ? 'border-orange-400 bg-action-doux' : 'border-bordure bg-surface'}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono font-bold">{f.code}</span>
                   <Puce teinte={ETATS[f.etat_integration]?.t ?? 'gris'}>{ETATS[f.etat_integration]?.l ?? f.etat_integration}</Puce>
