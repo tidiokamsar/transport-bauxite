@@ -117,7 +117,7 @@ export function ConstructeurFiche() {
         <label>Section<input className={CHAMP} value={champ.section} onChange={(e) => modifier(champ.id, { section: e.target.value })} /></label>
         <label>Aide<input className={CHAMP} value={champ.aide} onChange={(e) => modifier(champ.id, { aide: e.target.value })} /></label>
         {typeAvecOptions(champ.type) && <label>Options, une par ligne<textarea className={CHAMP} value={champ.options} onChange={(e) => modifier(champ.id, { options: e.target.value })} /></label>}
-        {!['booleen', 'photo', 'document', 'multiple'].includes(champ.type) && <label>Valeur par défaut<input className={CHAMP} value={champ.valeurDefaut ?? ''} onChange={(e) => modifier(champ.id, { valeurDefaut: e.target.value })} /></label>}
+        {!['booleen', 'photo', 'document', 'multiple', 'cases'].includes(champ.type) && <label>Valeur par défaut<input className={CHAMP} value={champ.valeurDefaut ?? ''} onChange={(e) => modifier(champ.id, { valeurDefaut: e.target.value })} /></label>}
         <label className="flex gap-2"><input type="checkbox" checked={champ.obligatoire} onChange={(e) => modifier(champ.id, { obligatoire: e.target.checked })} /> Obligatoire</label>
         {(index > 0 || champ.afficherSi) && <label>Afficher selon la réponse à<select className={CHAMP} value={champ.afficherSi?.source ?? ''}
           onChange={(e) => modifier(champ.id, { afficherSi: e.target.value ? { source: e.target.value, valeur: '' } : undefined })}>
@@ -160,7 +160,28 @@ export function ConstructeurFiche() {
         <h3 className="text-lg font-bold">{(historique?.nom ?? nom).trim() || 'Fiche sans nom'}</h3>
         {apercu.map((champ, index) => <div key={champ.id}>
           {champ.section.trim() && champ.section !== apercu[index - 1]?.section && <h4 className="mb-2 font-semibold">{champ.section}</h4>}
-          <label key={JSON.stringify([champ.type, champ.valeurDefaut])} onChange={(e) => {
+          {champ.type === 'radio' || champ.type === 'cases' ? (
+            <fieldset className="space-y-1">
+              <legend>{champ.libelle.trim() || `Question ${index + 1}`}{champ.obligatoire && ' *'}</legend>
+              {optionsChamp(champ).map((option) => {
+                const radio = champ.type === 'radio';
+                const selection = (reponses[champ.id] ?? champ.valeurDefaut ?? '').split('\n');
+                return <label key={option} className="flex items-center gap-2">
+                  <input type={radio ? 'radio' : 'checkbox'} name={champ.id} value={option}
+                    checked={selection.includes(option)} onChange={(e) => {
+                      const coche = e.currentTarget.checked;
+                      setReponses((courantes) => {
+                        const valeurs = (courantes[champ.id] ?? champ.valeurDefaut ?? '').split('\n');
+                        const valeur = radio ? option : optionsChamp(champ)
+                          .filter((choix) => choix === option ? coche : valeurs.includes(choix)).join('\n');
+                        return { ...courantes, [champ.id]: valeur };
+                      });
+                    }} />
+                  {option}
+                </label>;
+              })}
+            </fieldset>
+          ) : <label key={JSON.stringify([champ.type, champ.valeurDefaut])} onChange={(e) => {
             const champSaisi = e.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
             const valeur = champSaisi instanceof HTMLSelectElement && champSaisi.multiple
               ? [...champSaisi.selectedOptions].map((option) => option.value).join('\n') : champSaisi.value;
@@ -178,7 +199,7 @@ export function ConstructeurFiche() {
                 type={typeNumerique(champ.type) ? 'number' : TYPES_ENTREE[champ.type as keyof typeof TYPES_ENTREE] ?? 'text'}
                 min={['kilometres', 'heures'].includes(champ.type) ? 0 : undefined}
                 step={typeNumerique(champ.type) && champ.type !== 'entier' ? 'any' : undefined} />}
-          </label>
+          </label>}
           {champ.aide && <p className="text-sm text-texte-3">{champ.aide}</p>}
         </div>)}
       </div>

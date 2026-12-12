@@ -1,12 +1,12 @@
 export const TYPES_CHAMP_FICHE = {
   texte: 'Texte court', paragraphe: 'Texte long', entier: 'Entier',
   decimal: 'Décimal', date: 'Date', heure: 'Heure', booleen: 'Oui / Non',
-  choix: 'Liste simple', multiple: 'Liste multiple',
+  choix: 'Liste simple', multiple: 'Liste multiple', radio: 'Boutons radio', cases: 'Cases à cocher',
   dateHeure: 'Date et heure', photo: 'Photo', document: 'Document',
   qr: 'Code QR', codeBarres: 'Code-barres', kilometres: 'Compteur kilométrique', heures: 'Compteur horaire',
 } as const;
 
-export const typeAvecOptions = (type: keyof typeof TYPES_CHAMP_FICHE) => type === 'choix' || type === 'multiple';
+export const typeAvecOptions = (type: keyof typeof TYPES_CHAMP_FICHE) => ['choix', 'multiple', 'radio', 'cases'].includes(type);
 export const typeNumerique = (type: keyof typeof TYPES_CHAMP_FICHE) => ['entier', 'decimal', 'kilometres', 'heures'].includes(type);
 
 export interface ChampDefinitionFiche {
@@ -51,22 +51,25 @@ export function verifierDefinition(nom: string, champs: ChampDefinitionFiche[]):
 }
 
 export function champsVisibles(champs: ChampDefinitionFiche[], reponses: Record<string, string>) {
-  const visibles = new Map<string, string>();
+  const visibles = new Map<string, { reponse: string; type: ChampDefinitionFiche['type'] }>();
   return champs.filter((champ) => {
     const condition = champ.afficherSi;
     if (condition) {
-      const reponse = visibles.get(condition.source);
-      if (reponse === undefined) return false;
+      const source = visibles.get(condition.source);
+      if (!source) return false;
+      const { reponse, type } = source;
       switch (condition.operateur ?? 'egal') {
         case 'renseigne': if (!reponse.trim()) return false; break;
         case 'superieur':
           if (!nombreValide(reponse) || !nombreValide(condition.valeur) ||
             Number(reponse.replace(',', '.')) <= Number(condition.valeur.replace(',', '.'))) return false;
           break;
-        case 'egal': if (reponse !== condition.valeur) return false;
+        case 'egal':
+          if (type === 'cases' ? !reponse.split('\n').includes(condition.valeur) : reponse !== condition.valeur) return false;
+          break;
       }
     }
-    visibles.set(champ.id, reponses[champ.id] ?? champ.valeurDefaut ?? '');
+    visibles.set(champ.id, { reponse: reponses[champ.id] ?? champ.valeurDefaut ?? '', type: champ.type });
     return true;
   });
 }

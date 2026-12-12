@@ -6,6 +6,15 @@ const champ: ChampDefinitionFiche = {
 };
 
 describe('Brouillon du constructeur de fiches', () => {
+  it('valide les options et utilise le choix coché dans les conditions', () => {
+    const cases = { ...champ, type: 'cases' as const, options: 'Freins\nPneus' };
+    const radio = { ...champ, id: 'decision', type: 'radio' as const, options: 'Oui\nNon', valeurDefaut: 'Oui' };
+    const condition = { ...champ, id: 'note', afficherSi: { source: champ.id, valeur: 'Pneus' } };
+    expect(verifierDefinition('Inspection', [cases, radio, condition])).toEqual([]);
+    expect(verifierDefinition('Inspection', [{ ...cases, options: '' }, { ...radio, valeurDefaut: 'Autre' }])).toHaveLength(2);
+    expect(champsVisibles([cases, radio, condition], { compteur: 'Freins\nPneus' })).toEqual([cases, radio, condition]);
+    expect(champsVisibles([cases, radio, condition], { compteur: 'Freins' })).toEqual([cases, radio]);
+  });
   it('compare un seuil décimal et distingue zéro d’une réponse vide', () => {
     const alerte = { ...champ, id: 'alerte', afficherSi: { source: champ.id, operateur: 'superieur' as const, valeur: '2,5' } };
     const controle = { ...champ, id: 'controle', afficherSi: { source: champ.id, operateur: 'renseigne' as const, valeur: '' } };

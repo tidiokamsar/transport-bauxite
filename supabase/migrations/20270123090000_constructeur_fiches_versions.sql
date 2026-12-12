@@ -56,7 +56,7 @@ BEGIN
         ))
       ))
       OR NOT coalesce(champ->>'type' IN ('texte','paragraphe','entier','decimal','date','heure','booleen','choix',
-        'multiple','dateHeure','photo','document','qr','codeBarres','kilometres','heures'), false) THEN
+        'multiple','radio','cases','dateHeure','photo','document','qr','codeBarres','kilometres','heures'), false) THEN
       RAISE EXCEPTION 'Question invalide' USING ERRCODE = '22023';
     END IF;
   END LOOP;
@@ -87,7 +87,7 @@ BEGIN
             ))
         )
       )) OR (
-        q.champ->>'type' IN ('choix', 'multiple') AND (
+        q.champ->>'type' IN ('choix', 'multiple', 'radio', 'cases') AND (
           btrim(q.champ->>'options', E' \t\r\n') = '' OR
           (coalesce(q.champ->>'valeurDefaut', '') <> '' AND NOT EXISTS (
             SELECT 1 FROM regexp_split_to_table(q.champ->>'options', E'\n') AS o(option)
