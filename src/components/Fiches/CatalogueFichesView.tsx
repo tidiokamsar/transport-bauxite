@@ -9,6 +9,7 @@ import { TexteErreur } from '../ui/Etats';
 import { TitreModule } from '../ui/TitreModule';
 import { ConstructeurFiche } from './ConstructeurFiche';
 import { routeListe } from '../ui/routeur';
+import { routeOperation } from '../OperationsRapides/operationsRapides';
 
 // Catalogue versionne des fiches (D-104, T2 ; catalogue de reference D-144) :
 // source documentaire unique, lisible par le web et le mobile. Les fonctions
@@ -132,6 +133,8 @@ export const CatalogueFichesView = () => {
         {configuration ? 'Masquer la configuration' : 'Configurer une fiche'}
       </button>}
       {profile?.role === 'admin' && <div hidden={!configuration}><ConstructeurFiche /></div>}
+      {configuration && profile?.role === 'admin' && <a className="inline-block text-sm text-lien underline"
+        href={routeOperation('releve-km', { fiche: 'FKM-VOYAGE' })}>Ouvrir le pilote kilométrique après publication</a>}
       {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       {!resultats ? <div className="h-16" /> : resultats.length === 0 ? (
         <p className="rounded-lg bg-surface-2 p-3 text-sm text-texte-2">{fiches?.length ? 'Aucune fiche ne correspond aux filtres.' : 'Aucune fiche au catalogue.'}</p>

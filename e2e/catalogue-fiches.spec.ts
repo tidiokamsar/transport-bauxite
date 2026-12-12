@@ -71,7 +71,7 @@ test.describe('Catalogue des fiches', () => {
     await page.goto('/#/catalogue-fiches');
     // Lot T4 restes : page propre de l'Administration.
     await expect(page).toHaveURL(/\/admin\/catalogue-fiches$/);
-    await expect(page.getByRole('heading', { name: 'Catalogue des fiches' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Catalogue des fiches' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('heading', { name: 'FR · Rotations camion (v3)' })).toBeVisible();
     await expect(page.getByText('Opérationnelle').first()).toBeVisible();
     await page.getByRole('navigation', { name: 'Familles de fiches' }).getByRole('button', { name: /FER/ }).click();

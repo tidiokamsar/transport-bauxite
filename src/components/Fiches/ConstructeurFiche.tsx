@@ -11,6 +11,13 @@ const nouveauChamp = (): ChampDefinitionFiche => ({
   id: crypto.randomUUID(), libelle: '', type: 'texte', aide: '', section: '', obligatoire: false, options: '',
 });
 const TYPES_ENTREE = { date: 'date', heure: 'time', dateHeure: 'datetime-local' } as const;
+const MODELE_FKM: ChampDefinitionFiche[] = [
+  { ...{ section: 'Voyage', aide: '', obligatoire: true, options: '' }, id: 'vehicle_id', libelle: 'Identifiant de l’engin', type: 'texte' },
+  { ...{ section: 'Voyage', aide: '', obligatoire: true, options: '' }, id: 'trip_id', libelle: 'Identifiant du voyage', type: 'texte' },
+  { ...{ section: 'Relevé', aide: '', obligatoire: true }, id: 'moment', libelle: 'Moment du relevé', type: 'choix', options: 'depart_charge\narrivee_depot\nfin_rotation' },
+  { ...{ section: 'Relevé', aide: '', obligatoire: true, options: '' }, id: 'valeur_km', libelle: 'Compteur kilométrique', type: 'kilometres' },
+  { ...{ section: 'Relevé', aide: '', obligatoire: true, options: '' }, id: 'quand', libelle: 'Date et heure du relevé', type: 'dateHeure' },
+];
 
 interface Definition {
   code: string;
@@ -100,6 +107,10 @@ export function ConstructeurFiche() {
         setCode(e.target.value); setRevision(null); setContenuEnregistre(''); setVersions([]); setVersion(''); setMessage(''); setErreur('');
       }} /></label>
       <div className="flex flex-wrap gap-2">
+        {!nom && champs.length === 0 && !revision && <button type="button" className={BOUTON} onClick={() => {
+          setCode('FKM-VOYAGE'); setNom('Relevé kilométrique de voyage'); setChamps(MODELE_FKM);
+          setVersions([]); setVersion(''); setMessage(''); setErreur(''); setReponses({});
+        }}>Charger le modèle kilométrique</button>}
         <button type="button" className={BOUTON} disabled={!codeValide} onClick={charger}>Rouvrir par code</button>
         <button type="button" className={BOUTON} disabled={!codeValide} onClick={() => enregistrer(false)}>Enregistrer le brouillon</button>
         <button type="button" className={BOUTON} disabled={!revision || !codeValide || contenu !== contenuEnregistre || verifierDefinition(nom, champs).length > 0}
