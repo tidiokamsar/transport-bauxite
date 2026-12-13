@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(15);
+SELECT plan(18);
 
 INSERT INTO auth.users (id,email) VALUES ('00000000-0000-4000-8337-000000000001','admin.fkm@exemple.invalid');
 INSERT INTO public.profiles (id,role,full_name,status) VALUES ('00000000-0000-4000-8337-000000000001','admin','Admin FKM','active')
@@ -53,8 +53,17 @@ SELECT is((SELECT count(*) FROM public.releves_compteur WHERE trip_id = '0000000
 DELETE FROM public.droits_utilisateur WHERE utilisateur = '00000000-0000-4000-8337-000000000001' AND module = 'trips';
 INSERT INTO public.definitions_fiches (code,version,nom,champs,auteur)
 SELECT code,2,nom,champs,auteur FROM public.definitions_fiches WHERE code = 'FKM-VOYAGE' AND version = 1;
+INSERT INTO public.definitions_fiches (code,version,nom,champs,auteur)
+SELECT code,3,nom,champs - 0,auteur FROM public.definitions_fiches WHERE code = 'FKM-VOYAGE' AND version = 1;
 SET LOCAL ROLE authenticated;
 SELECT is((SELECT max(v) FROM public.versions_fkm_compatibles() AS v), 2, 'dernière version compatible visible');
+SELECT throws_ok($$SELECT public.soumettre_fiche_fkm_voyage(3,'00000000-0000-4000-8337-000000000009',
+  '00000000-0000-4000-8337-000000000004','00000000-0000-4000-8337-000000000005',
+  'fin_rotation',1030,'2001-09-05 08:00+00')$$,'22023',NULL,'version publiée incompatible refusée');
+SELECT ok(NOT has_table_privilege('authenticated','public.recus_fiche_fkm_voyage','SELECT'),
+  'les reçus restent privés');
+SELECT ok(NOT has_function_privilege('anon','public.soumettre_fiche_fkm_voyage(integer,uuid,uuid,uuid,text,numeric,timestamptz)','EXECUTE'),
+  'la soumission exige un compte');
 SELECT set_config('test.lot', jsonb_build_array(jsonb_build_object(
   'client_id','fkm-test-sync-v2','fonction','soumettre_fiche_fkm_voyage','capture_le',now(),
   'args',jsonb_build_object('p_version',2,'p_client_id','00000000-0000-4000-8337-000000000008',
