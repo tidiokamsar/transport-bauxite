@@ -121,7 +121,8 @@ export const moyenneCycleDispatch = (
     .map((ligne) => Number(ligne.cycle_min))
     .filter((duree) => Number.isFinite(duree) && duree > 0);
   if (!durees.length) return null;
-  return Math.round(durees.reduce((total, duree) => total + duree, 0) / durees.length);
+  const moyenne = durees.reduce((total, duree) => total + duree, 0) / durees.length;
+  return Math.round(moyenne) || moyenne;
 };
 const ANNULES = ['CANCELLED', 'REJECTED'];
 export const A_AFFECTER = ['DRAFT', 'PLANNED'];

@@ -62,6 +62,11 @@ const capturer = async (page: Page, fonction: string) => {
 test.describe('Dispatch', () => {
   test('recommandations expliquees et acceptation de toutes', async ({ page }) => {
     await simulerApi(page, JEU);
+    await page.route('**/rest/v1/rpc/durees_voyages', (route) => repondre(route, [
+      { departure_site_id: SITE_MINE, shift_id: SHIFT, cycle_min: 40 },
+      { departure_site_id: SITE_MINE, shift_id: SHIFT, cycle_min: -10 },
+      { departure_site_id: SITE_DEPOT, shift_id: SHIFT, cycle_min: 100 },
+    ]));
     // D-066 : « Tout accepter » passe par affecter_en_groupe (une operation,
     // decider_affectation par voyage cote serveur).
     const groupes = await capturer(page, 'affecter_en_groupe');
@@ -76,7 +81,7 @@ test.describe('Dispatch', () => {
     expect(decisions).toHaveLength(2);
     expect(decisions[0]).toMatchObject({ voyage: 't1', camion: 'v1', chauffeur: 'c1', engin: 'l1' });
     expect(decisions[1]).toMatchObject({ voyage: 't2', camion: 'v2', chauffeur: 'c2' });
-    expect(decisions[0].recommandation).toMatchObject({ camion: 'RC-1001', chauffeur: 'Alpha Test' });
+    expect(decisions[0].recommandation).toMatchObject({ camion: 'RC-1001', chauffeur: 'Alpha Test', duree_estimee_min: 40 });
   });
 
   test('panne : voyage a reaffecter, reaffectation motivee', async ({ page }) => {
