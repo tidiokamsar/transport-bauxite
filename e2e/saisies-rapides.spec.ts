@@ -126,6 +126,34 @@ test.describe('Saisies rapides (S3)', () => {
     await expect(page.getByRole('region', { name: '3. Photo du compteur' }).getByLabel('Fichier à joindre')).toBeVisible();
   });
 
+  test('FKM versionné : saisie hors ligne et envoi au retour du réseau', async ({ page, context }) => {
+    const fonction = 'soumettre_fiche_fkm_voyage';
+    await preparer(page, 'operations_manager', { v_releves_compteur: [], sync_operations_autorisees: [{ fonction }] });
+    await page.route('**/rest/v1/rpc/versions_fkm_compatibles', (route) => repondre(route, [2, 1]));
+    const operations: Record<string, unknown>[] = [];
+    await page.route('**/rest/v1/rpc/synchroniser_saisies_mobile', (route) => {
+      const lot = route.request().postDataJSON().p_operations;
+      operations.push(...lot);
+      return repondre(route, lot.map((op: { client_id: string }) => ({
+        client_id: op.client_id, accuse: 'accepte', resultat: 'r1',
+      })));
+    });
+    await aller(page, '/saisie-rapide/releve-km?camion=v2&fiche=FKM-VOYAGE');
+    await expect(page.getByRole('button', { name: 'Départ chargé' })).toHaveAttribute('aria-pressed', 'true', { timeout: 60_000 });
+    const compteur = page.getByLabel('Compteur (km) *');
+    await compteur.fill('120450');
+    await context.setOffline(true);
+    await page.getByRole('button', { name: 'Enregistrer le relevé' }).click();
+    await expect(page.getByText(/Relevé gardé sur ce poste/)).toBeVisible();
+    expect(operations).toHaveLength(0);
+    await context.setOffline(false);
+    await expect.poll(() => operations.length).toBe(1);
+    await page.reload();
+    expect(operations).toEqual([expect.objectContaining({
+      fonction, args: expect.objectContaining({ p_version: 2, p_client_id: expect.any(String), p_trip_id: 't2', p_valeur: 120450 }),
+    })]);
+  });
+
   test('signaler une panne : camion du contexte, categorie et gravite en un toucher, photo ensuite', async ({ page }) => {
     await preparer(page, 'driver');
     const appels = await capturer(page, 'creer_demande_atelier', 'd1');
