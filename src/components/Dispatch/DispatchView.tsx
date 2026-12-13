@@ -12,7 +12,7 @@ import { arianeModule } from '../ui/pages';
 import { avecContexte, contexteDepuisRequete, correspondRessources, dateDuContexte } from '../Operations/journal';
 import { BandeauContexte } from '../Operations/BandeauContexte';
 import {
-  A_AFFECTER, TYPES_CAMION, TYPES_ENGIN, camionDisponible, chauffeurDisponible, instantane, raisonReaffectation, recommander,
+  A_AFFECTER, TYPES_CAMION, TYPES_ENGIN, camionDisponible, chauffeurDisponible, instantane, moyenneCycleDispatch, raisonReaffectation, recommander,
   type Chauffeur, type Engin, type Recommandation,
 } from './recommandation';
 import { libelleEtatOperationnel, libelleMotifEtat, type EtatCalcule } from '../Carte/carte';
@@ -195,9 +195,7 @@ export const DispatchView = () => {
       : new Map((rHab.data as { driver_id: string; manquant: string }[]).map((h) => [h.driver_id, h.manquant])));
     setEngagesAilleurs(new Map(((rE.data ?? []) as { vehicle_id: string | null; driver_id: string; shift_id: string | null }[])
       .filter((t) => t.shift_id !== shift && t.vehicle_id).map((t) => [t.driver_id, t.vehicle_id as string])));
-    const cycles = (Array.isArray(rC.data) ? rC.data as { departure_site_id: string | null; shift_id: string | null; cycle_min: number | null }[] : [])
-      .filter((d) => d.departure_site_id === site && d.shift_id === shift && d.cycle_min !== null).map((d) => Number(d.cycle_min));
-    setCycleMin(cycles.length > 0 ? Math.round(cycles.reduce((a, b) => a + b, 0) / cycles.length) : null);
+    setCycleMin(rC.error || !Array.isArray(rC.data) ? null : moyenneCycleDispatch(rC.data, site, shift));
     // Chauffeur habituel : le plus frequent sur chaque camion (14 jours).
     const comptes = new Map<string, Map<string, number>>();
     for (const t of (rH.data ?? []) as { vehicle_id: string; driver_id: string }[]) {

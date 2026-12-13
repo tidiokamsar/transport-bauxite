@@ -109,6 +109,20 @@ export const evaluerConfiance = (q: { chauffeurConnu: boolean; cycleConnu: boole
 
 export const TYPES_CAMION = ['tipper', 'flatbed'];
 export const TYPES_ENGIN = ['loader', 'excavator'];
+
+/** Estimation à partir des seuls cycles mesurés sur le site et le shift. */
+export const moyenneCycleDispatch = (
+  lignes: { departure_site_id: string | null; shift_id: string | null; cycle_min: number | string | null }[],
+  site: string,
+  shift: string,
+): number | null => {
+  const durees = lignes
+    .filter((ligne) => ligne.departure_site_id === site && ligne.shift_id === shift)
+    .map((ligne) => Number(ligne.cycle_min))
+    .filter((duree) => Number.isFinite(duree) && duree > 0);
+  if (!durees.length) return null;
+  return Math.round(durees.reduce((total, duree) => total + duree, 0) / durees.length);
+};
 const ANNULES = ['CANCELLED', 'REJECTED'];
 export const A_AFFECTER = ['DRAFT', 'PLANNED'];
 

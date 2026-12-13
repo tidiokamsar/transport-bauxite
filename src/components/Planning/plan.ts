@@ -14,17 +14,15 @@ export interface Fenetre {
   fin: Date;
 }
 
-const aHeure = (date: string, heure: string) => {
-  const [a, m, j] = date.split('-').map(Number);
-  const [h, min] = heure.split(':').map(Number);
-  return new Date(a, m - 1, j, h, min, 0, 0);
-};
+// Les horaires stockés sont ceux de Conakry (UTC+0), comme dans les calculs serveur.
+const aHeure = (date: string, heure: string) =>
+  new Date(`${date}T${heure}Z`);
 
 /** Fenetre d'un shift a une date ; un shift de nuit finit le lendemain. */
 export const fenetreShift = (date: string, shift: Pick<ShiftHoraire, 'start_time' | 'end_time'>): Fenetre => {
   const debut = aHeure(date, shift.start_time);
   const fin = aHeure(date, shift.end_time);
-  if (fin <= debut) fin.setDate(fin.getDate() + 1);
+  if (fin <= debut) fin.setUTCDate(fin.getUTCDate() + 1);
   return { debut, fin };
 };
 
@@ -36,7 +34,7 @@ export const fenetreJournee = (date: string, shifts: Pick<ShiftHoraire, 'start_t
   if (shifts.length === 0) {
     const debut = aHeure(date, '00:00');
     const fin = new Date(debut);
-    fin.setDate(fin.getDate() + 1);
+    fin.setUTCDate(fin.getUTCDate() + 1);
     return { debut, fin };
   }
   const fenetres = shifts.map((s) => fenetreShift(date, s));

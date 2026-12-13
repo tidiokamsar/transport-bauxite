@@ -41,6 +41,31 @@ export const lireNombre = (v: string): number | null => {
 export const monnaie = (x: number | null, devise: string | null = 'GNF') =>
   (x === null ? '—' : `${formatNombre(Number(x), 2)} ${devise ?? '(devise inconnue)'}`);
 
+export const syntheseConsommation = (lignes: readonly {
+  litres: number; cout: number | null; tonnes: number | null; pleins: number;
+}[]) => {
+  let litres = 0;
+  let cout = 0;
+  let coutComplet = lignes.length > 0;
+  let tonnes: number | null = null;
+  let litresAvecTonnes = 0;
+  let pleins = 0;
+  for (const ligne of lignes) {
+    litres += Number(ligne.litres);
+    pleins += Number(ligne.pleins);
+    if (ligne.cout == null) coutComplet = false;
+    else cout += Number(ligne.cout);
+    if (ligne.tonnes != null) {
+      tonnes = (tonnes ?? 0) + Number(ligne.tonnes);
+      if (Number(ligne.tonnes) > 0) litresAvecTonnes += Number(ligne.litres);
+    }
+  }
+  return {
+    litres, cout: coutComplet ? cout : null, tonnes, pleins,
+    litresParTonne: tonnes !== null && tonnes > 0 ? litresAvecTonnes / tonnes : null,
+  };
+};
+
 const positif = (v: string) => { const n = lireNombre(v); return n !== null && n > 0; };
 const aujourdhuiIso = () => new Date().toISOString().slice(0, 10);
 

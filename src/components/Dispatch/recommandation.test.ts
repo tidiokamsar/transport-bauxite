@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { camionRefuseParServeur, enginRefuseParServeur, raisonReaffectation, recommander, voyagesAPreparer, type Chauffeur, type Engin, type VoyageShift } from './recommandation';
+import { camionRefuseParServeur, enginRefuseParServeur, moyenneCycleDispatch, raisonReaffectation, recommander, voyagesAPreparer, type Chauffeur, type Engin, type VoyageShift } from './recommandation';
 
 const DATE = '2026-11-10';
 const MINE = 'mine';
@@ -11,6 +11,15 @@ const voyage = (id: string, extra: Partial<VoyageShift> = {}): VoyageShift => ({
 });
 
 describe('recommandation du dispatch', () => {
+  it('estime le cycle avec les mesures positives et finies du périmètre demandé', () => {
+    const ligne = { departure_site_id: MINE, shift_id: 'jour' };
+    const invalides = [null, 'inconnu', 0, -8, Infinity].map((cycle_min) => ({ ...ligne, cycle_min }));
+    expect(moyenneCycleDispatch(invalides, MINE, 'jour')).toBeNull();
+    expect(moyenneCycleDispatch([
+      ...invalides, { ...ligne, cycle_min: 40 }, { ...ligne, cycle_min: '50' },
+      { ...ligne, shift_id: 'nuit', cycle_min: 100 }, { ...ligne, departure_site_id: 'autre', cycle_min: 100 },
+    ], MINE, 'jour')).toBe(45);
+  });
   it('repartit les voyages sur les camions les moins charges, avec un chauffeur par camion', () => {
     const voyages = [voyage('1'), voyage('2'), voyage('3')];
     const r = recommander({

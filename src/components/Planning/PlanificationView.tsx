@@ -155,7 +155,7 @@ const TableauPlanification = () => {
 
   const horaire = (o: Realisation) => {
     const f = fenetreDe(o);
-    const h = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const h = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Conakry' });
     const lendemain = f.fin.getDate() !== f.debut.getDate() ? ' (lendemain)' : '';
     return `${h(f.debut)} – ${h(f.fin)}${lendemain}${o.shift_id ? '' : ' · tous les shifts'}`;
   };

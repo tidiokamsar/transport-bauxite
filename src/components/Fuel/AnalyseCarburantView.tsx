@@ -7,6 +7,7 @@ import { formatNombre } from '../Dashboard/indicateurs';
 import { buildCSV } from '../../lib/exports';
 import { CELLULE, ENTETE_COLONNE, LIGNE_TABLEAU, TABLEAU } from '../ui/tableau';
 import { TitreModule } from '../ui/TitreModule';
+import { syntheseConsommation } from './carburant';
 
 // Analyse carburant sur donnees reelles (D-030) : pleins saisis (fiches
 // carburant, transactions), tonnes livrees, heures pointees. Remplace le
@@ -45,15 +46,7 @@ export const AnalyseCarburantView = () => {
   }, [mois]);
   useEffect(() => { charger(); }, [charger]);
 
-  const total = useMemo(() => {
-    const l = lignes ?? [];
-    const litres = l.reduce((s, x) => s + Number(x.litres), 0);
-    const cout = l.reduce((s, x) => s + Number(x.cout ?? 0), 0);
-    const tonnes = l.reduce((s, x) => s + Number(x.tonnes ?? 0), 0);
-    const avecTonnes = l.filter((x) => x.tonnes !== null && Number(x.tonnes) > 0);
-    const litresAvecTonnes = avecTonnes.reduce((s, x) => s + Number(x.litres), 0);
-    return { litres, cout, tonnes, litresParTonne: tonnes > 0 ? litresAvecTonnes / tonnes : null, pleins: l.reduce((s, x) => s + x.pleins, 0) };
-  }, [lignes]);
+  const total = useMemo(() => syntheseConsommation(lignes ?? []), [lignes]);
 
   const exporter = () => {
     const csv = buildCSV((lignes ?? []).map((x) => ({
@@ -84,8 +77,9 @@ export const AnalyseCarburantView = () => {
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Synthèse carburant">
         {[
           ['Litres distribués', lignes ? `${n(total.litres)} L` : '—', `${total.pleins} plein(s)`],
-          ['Coût des pleins', lignes && total.cout > 0 ? n(total.cout) : '—', 'prix moyen pondéré des livraisons CBG'],
-          ['Tonnes livrées', lignes ? `${n(total.tonnes, 1)} t` : '—', 'engins ayant reçu du carburant'],
+          ['Coût des pleins', n(total.cout), total.cout === null && lignes?.length
+            ? 'valorisation incomplète' : 'prix moyen pondéré des livraisons CBG'],
+          ['Tonnes livrées', total.tonnes === null ? '—' : `${n(total.tonnes, 1)} t`, 'tonnages renseignés des engins ravitaillés'],
           ['Litres par tonne', total.litresParTonne === null ? '—' : `${n(total.litresParTonne, 3)} L/t`, 'camions avec tonnage livré'],
         ].map(([l, v, d]) => (
           <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">

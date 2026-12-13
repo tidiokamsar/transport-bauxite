@@ -3,7 +3,7 @@ import { camionsNecessaires, fenetreJournee, fenetreShift, suivre, totalJournee 
 
 const JOUR = { start_time: '06:00:00', end_time: '18:00:00' };
 const NUIT = { start_time: '18:00:00', end_time: '06:00:00' };
-const heure = (h: number, m = 0, j = 10) => new Date(2026, 10, j, h, m);
+const heure = (h: number, m = 0, j = 10) => new Date(Date.UTC(2026, 10, j, h, m));
 
 describe('planification', () => {
   it('fenetres de shift, y compris la nuit qui finit le lendemain', () => {
@@ -11,6 +11,12 @@ describe('planification', () => {
     expect(fenetreShift('2026-11-10', NUIT)).toEqual({ debut: heure(18), fin: heure(6, 0, 11) });
     expect(fenetreJournee('2026-11-10', [JOUR, NUIT])).toEqual({ debut: heure(6), fin: heure(6, 0, 11) });
     expect(fenetreJournee('2026-11-10', [])).toEqual({ debut: heure(0), fin: heure(0, 0, 11) });
+  });
+
+  it('conserve les heures de Conakry et les secondes à la frontière du mois', () => {
+    const fenetre = fenetreShift('2026-10-31', { start_time: '23:00:30', end_time: '06:00' });
+    expect(fenetre.debut.toISOString()).toBe('2026-10-31T23:00:30.000Z');
+    expect(fenetre.fin.toISOString()).toBe('2026-11-01T06:00:00.000Z');
   });
 
   it('suivi : pourcentage, ecart, projection au rythme constate, rythme requis', () => {

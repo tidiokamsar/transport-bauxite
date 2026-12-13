@@ -1,8 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
   actionInventaireInterdite, actionMouvementInterdite, controleFactureInterdit, erreursFactureCbg, erreursInventaire, erreursLivraison,
-  erreursPlein, erreursReception, erreursStockage, erreursTransfert, idRoute, lireIdRoute, lireNombre,
+  erreursPlein, erreursReception, erreursStockage, erreursTransfert, idRoute, lireIdRoute, lireNombre, syntheseConsommation,
 } from './carburant';
+
+describe('synthèse de consommation', () => {
+  it('ne présente pas un coût partiel comme total et distingue les tonnes absentes de zéro', () => {
+    const releve = { litres: 30, cout: 60, tonnes: null, pleins: 1 };
+    expect(syntheseConsommation([releve, { ...releve, cout: null }])).toEqual({
+      litres: 60, cout: null, tonnes: null, pleins: 2, litresParTonne: null,
+    });
+    expect(syntheseConsommation([{ ...releve, tonnes: 0, cout: 0 }])).toMatchObject({ tonnes: 0, cout: 0 });
+  });
+
+  it('rapporte aux tonnes les seuls litres des engins ayant un tonnage positif', () => {
+    expect(syntheseConsommation([
+      { litres: 30, cout: 60, tonnes: 10, pleins: 1 },
+      { litres: 50, cout: 100, tonnes: null, pleins: 2 },
+    ])).toEqual({ litres: 80, cout: 160, tonnes: 10, pleins: 3, litresParTonne: 3 });
+  });
+});
 
 describe('identifiant de route (D-090)', () => {
   it('objet principal sans prefixe, objets secondaires prefixes', () => {
