@@ -25,6 +25,15 @@ Références : [plan maître](../SIGTB_MASTER_EXECUTION_PLAN.md), [plan de conti
 
 ## Point de reprise — 13 décembre 2026
 
+### Vague d’exécution parallèle
+
+Six agents ont été mobilisés pour l’intégrité FKM, les validations, la planification, le Dispatch et le carburant. Les changements intégrés restent en développement.
+
+- **A/G/H — FKM** : une correction admissible reçoit une clé métier distincte et conserve son lien vers l’envoi initial (`c054f1f`). Suite de file locale : 16 tests réussis. Suite serveur 337 : 21 assertions réussies. Validation intégrée de recette toujours en attente.
+- **B — Validations** : recherche et filtre d’ancienneté sur la file autorisée par le serveur (`4ba1b59`). Trois parcours Chromium avec API simulée réussis.
+- **C/D/I — Planification, Dispatch, carburant** : heures de Conakry, exclusion des mesures de cycle hors périmètre ou invalides et présentation des coûts et tonnages incomplets (`926bc4b`). Les suites ciblées ont passé. Développé, à qualifier en recette.
+- **D/E/N — Chaîne métier** : 251 assertions serveur locales réussies (15, 49, 65, 86, 92, 329). La preuve du parcours continu reste ouverte. La suite 97 initialise des voyages déjà livrés et ne démontre pas le passage par les transitions réelles du Dispatch.
+
 Les quatre commits FKM (`8205234`, `07f1748`, `297e48a`, `862ffa5`) sont présents. Le point de contrôle `6b97c8f` ne change que le registre et le test 337. Les 18 assertions ont été rejouées sur une base locale restaurée.
 
 La recette documentée exige `SIGTB_RECETTE_URL`, absente de la session. Le contrôle SSH avec vérification stricte de l’hôte échoue avant authentification. Aucun résultat Chromium avec API simulée ne valide cette recette.
