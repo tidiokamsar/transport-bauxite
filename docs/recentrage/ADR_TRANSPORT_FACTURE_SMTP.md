@@ -21,6 +21,10 @@ Exécuter python -B -m unittest discover -s deploy/vps. Les tests utilisent un s
 
 ## Exécution ponctuelle
 
+FACTURE_SMTP_RECIPIENTS est obligatoire. Fournir un objet JSON non vide associant chaque UUID canonique de facture à une adresse unique, par exemple `{"70000000-0000-4000-8000-000000000001":"client@example.invalid"}`. Un responsable indépendant doit vérifier le rattachement et l’adresse auprès du client par un canal établi, documenter l’accord, puis retirer les autorisations périmées. Ne jamais produire cette liste à partir de la saisie de la file. Une liste globale permettrait de confondre deux clients. Une liste par contrat étendrait l’accord aux factures futures. Le contrôle par facture limite chaque accord au prix d’une gestion manuelle adaptée aux petits volumes.
+
+Le processus lit cette liste au démarrage. Il ignore les tentatives déjà réservées, puis compare exactement l’adresse approuvée et celle de la file avant tout accès au PDF. Un désaccord est enregistré en échec pour libérer la file. Une nouvelle mise en file manuelle reste possible après vérification. Le worker ne vérifie pas lui-même la propriété de la boîte.
+
 Après validation en recette, exécuter python3 deploy/vps/facture_worker.py dans un compte serveur dédié. Le processus exige FACTURE_SMTP_ENABLED=1, SUPABASE_URL (origine HTTPS de confiance), SUPABASE_SERVICE_ROLE_KEY (JWT privilégié) et les variables SMTP indiquées ci-dessus. Injecter les secrets dans un environnement protégé. Retirer le drapeau pour désactiver les prochaines exécutions. Aucun cron installé.
 
 Chaque passage sélectionne au plus dix lignes email queued de transmissions_facture, réserve chaque identifiant avec reserver_transmission_facture, charge uniquement le chemin canonique document/<uuid>/original-<uuid>.pdf du bucket pieces (10 Mio maximum), puis transmet le jeton au RPC constater_transmission_facture. Le contrat SQL exige des champs document_id, chemin, sha256 et destinataire immuables et une réservation exclusive. L’expéditeur vient de la configuration, à maintenir stable entre tentatives. Le traitement ne remet jamais une ligne en file lui-même.

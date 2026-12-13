@@ -41,12 +41,30 @@ class Backend:
             conn.close()
 
 
-def process(api, row, sender, connect):
+def approved_recipients(pairs):
+    approved = {}
+    for key, address in pairs:
+        if (str(UUID(key)) != key or key in approved
+                or not isinstance(address, str) or not address):
+            raise ValueError("Liste des destinataires invalide")
+        approved[key] = address
+    return approved
+
+
+def process(api, row, sender, connect, approved):
     tid = str(UUID(row["id"]))
     rpc = "/rest/v1/rpc/"
-    token = str(UUID(json.loads(api.request(rpc + "reserver_transmission_facture", {"p_id": tid}))))
+    claim = json.loads(api.request(rpc + "reserver_transmission_facture", {"p_id": tid}))
+    if claim is None:
+        return False
+    token = str(UUID(claim))
     result = dict(p_id=tid, p_tentative=token, p_statut="failed",
                   p_preuve="Archive inaccessible ou invalide", p_reprise_autorisee=False)
+    recipient = approved.get(row["facture_id"])
+    if not recipient or recipient != row["destinataire"]:
+        result.update(p_preuve="Destinataire non approuvé", p_reprise_autorisee=True)
+        api.request(rpc + "constater_transmission_facture", result)
+        return False
     try:
         path = row["chemin"]
         doc = UUID(row["document_id"])
@@ -59,7 +77,7 @@ def process(api, row, sender, connect):
         pass  # Le constat conserve une preuve générique sans données privées.
     else:
         try:
-            receipt = send(connect, sender=sender, recipient=row["destinataire"],
+            receipt = send(connect, sender=sender, recipient=recipient,
                            transmission_id=tid, pdf=pdf, expected_sha256=row["sha256"])
         except ValueError:
             result["p_preuve"] = "Validation refusée ou résultat indéterminé"
@@ -74,6 +92,9 @@ def process(api, row, sender, connect):
 def main(env):
     if env.get("FACTURE_SMTP_ENABLED") != "1":
         return 0
+    approved = json.loads(env["FACTURE_SMTP_RECIPIENTS"], object_pairs_hook=approved_recipients)
+    if not isinstance(approved, dict) or not approved:
+        raise ValueError("Liste des destinataires nécessaire")
     api = Backend(env["SUPABASE_URL"], env["SUPABASE_SERVICE_ROLE_KEY"])
     host, port = env["SMTP_HOST"], int(env["SMTP_PORT"])
     user, password, sender = env["SMTP_USER"], env["SMTP_PASS"], env["SMTP_ADMIN_EMAIL"]
@@ -81,12 +102,12 @@ def main(env):
         raise ValueError("Configuration SMTP incomplète")
     connect = partial(smtp_connection, host, port, user, password)
     rows = json.loads(api.request("/rest/v1/transmissions_facture?canal=eq.email&statut=eq.queued"
-                                  "&select=id,document_id,chemin,sha256,destinataire"
+                                  "&tentative=is.null&select=id,facture_id,document_id,chemin,sha256,destinataire"
                                   "&order=cree_le.asc,id.asc&limit=10"))
     errors = 0
     for row in rows:
         try:
-            if process(api, row, sender, connect):
+            if process(api, row, sender, connect, approved):
                 continue
         except Exception:
             pass  # Une tentative sans constat reste réservée pour rapprochement manuel.

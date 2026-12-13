@@ -15,6 +15,8 @@ class Queue(unittest.TestCase):
         self.row = dict(id=str(uuid4()), document_id=doc, destinataire="test@example.invalid",
                         chemin=f"document/{doc}/original-{uuid4()}.pdf",
                         sha256=hashlib.sha256(pdf).hexdigest())
+        self.row["facture_id"] = str(uuid4())
+        self.approved = {self.row["facture_id"]: self.row["destinataire"]}
         self.api = Mock()
         self.replies = [json.dumps(self.token), pdf, b""]
         self.connect = Mock()
@@ -23,7 +25,43 @@ class Queue(unittest.TestCase):
 
     def submit(self):
         self.api.request.side_effect = self.replies
-        return process(self.api, self.row, "sender@example.invalid", self.connect)
+        return process(self.api, self.row, "sender@example.invalid", self.connect, self.approved)
+
+    def test_other_invoice(self):
+        self.row["facture_id"] = str(uuid4())
+        self.assertFalse(self.submit())
+        self.assertEqual(self.api.request.call_args.args[1]["p_statut"], "failed")
+        self.assertEqual(self.api.request.call_count, 2)
+        self.connect.assert_not_called()
+
+    def test_changed_address(self):
+        self.row["destinataire"] = "another@example.invalid"
+        self.assertFalse(self.submit())
+        self.assertEqual(self.api.request.call_count, 2)
+        self.connect.assert_not_called()
+
+    def test_null_claim(self):
+        self.replies[0] = "null"
+        self.assertFalse(self.submit())
+        self.api.request.assert_called_once()
+        self.connect.assert_not_called()
+
+    @patch("facture_worker.Backend")
+    def test_requires_approval_and_skips_reserved_rows(self, backend):
+        env = dict(FACTURE_SMTP_ENABLED="1", SUPABASE_URL="https://example.invalid",
+                   SUPABASE_SERVICE_ROLE_KEY="fixture", SMTP_HOST="example.invalid",
+                   SMTP_PORT="465", SMTP_USER="fixture", SMTP_PASS="fixture",
+                   SMTP_ADMIN_EMAIL="sender@example.invalid")
+        with self.assertRaises(KeyError):
+            main(env)
+        env["FACTURE_SMTP_RECIPIENTS"] = "{}"
+        with self.assertRaises(ValueError):
+            main(env)
+        backend.assert_not_called()
+        env["FACTURE_SMTP_RECIPIENTS"] = json.dumps(self.approved)
+        backend.return_value.request.return_value = "[]"
+        self.assertEqual(main(env), 0)
+        self.assertIn("&tentative=is.null&", backend.return_value.request.call_args.args[0])
 
     def test_disabled(self):
         self.assertEqual(main({}), 0)
