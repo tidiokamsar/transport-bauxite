@@ -11,6 +11,40 @@ const ELEMENTS = [
 ];
 
 test.describe('Mes validations', () => {
+  test('distingue les pannes partielles des listes vides après actualisation', async ({ page }) => {
+    await simulerApi(page, { profiles: PROFIL });
+    let panne = 'notifications';
+    const refus = { status: 400, contentType: 'application/json', body: JSON.stringify({ message: 'Lecture interrompue' }) };
+    await page.route('**/rest/v1/rpc/mes_validations', (route) =>
+      panne === 'file' ? route.fulfill(refus) : repondre(route, panne ? ELEMENTS : []));
+    await page.route('**/rest/v1/notifications?*', (route) =>
+      panne === 'notifications' ? route.fulfill(refus) : repondre(route, []));
+    await page.goto('/#/mes-validations');
+    const absentes = page.getByRole('region', { name: 'Synthèse des validations' }).getByText('Sans données');
+    const actualiser = page.getByRole('button', { name: 'Actualiser la file' });
+    const alerte = page.getByRole('alert').filter({ hasText: /indisponible/ });
+    const vide = page.getByText("Rien n'attend votre décision");
+    await expect(alerte).toContainText('Notifications indisponibles');
+    await expect(page.getByText('Aucune notification', { exact: true })).toHaveCount(0);
+    await expect(absentes).toHaveCount(1);
+    await expect(page.getByRole('heading', { name: 'À traiter (2)' })).toBeVisible();
+
+    panne = 'file';
+    await actualiser.click();
+    await expect(alerte).toContainText('File de validations indisponible');
+    await expect(absentes).toHaveCount(3);
+    await expect(vide).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'À traiter', exact: true })).toBeVisible();
+    await expect(page.getByText('Aucune notification', { exact: true })).toBeVisible();
+
+    panne = '';
+    await actualiser.click();
+    await expect(vide).toBeVisible();
+    await expect(alerte).toHaveCount(0);
+    await expect(absentes).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'À traiter (0)' })).toBeVisible();
+  });
+
   test('boite calculee, compteur, ouverture de l\'ecran cible, notification lue', async ({ page }) => {
     await simulerApi(page, {
       profiles: PROFIL,

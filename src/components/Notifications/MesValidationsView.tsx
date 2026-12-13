@@ -38,10 +38,10 @@ export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => vo
       supabase.from('notifications').select('id, notification_type, title, message, read, created_at').order('created_at', { ascending: false }).limit(100),
     ]);
     setErreur(v.error ? `File de validations indisponible : ${v.error.message}` : '');
-    setElements(v.error ? [] : ((v.data ?? []) as ElementValidation[]));
+    setElements(v.error ? null : ((v.data ?? []) as ElementValidation[]));
     setErreurNotifications(n.error ? `Notifications indisponibles : ${n.error.message}` : '');
-    setNotifications(n.error ? [] : (n.data ?? []) as Notification[]);
-    setHeure(new Date());
+    setNotifications(n.error ? null : (n.data ?? []) as Notification[]);
+    setHeure(v.error ? null : new Date());
   }, []);
   useEffect(() => { charger(); }, [charger]);
 
@@ -71,18 +71,18 @@ export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => vo
       <TitreModule balise="h1" titre="Mes validations" sousTitre={<>Ce qui attend votre décision selon vos droits, et les décisions qui vous concernent.</>} />
       <button onClick={charger} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
-    {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
 
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-5">
         <section aria-label="Synthèse des validations" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <TuileIndicateur libelle="À traiter" valeur={elements ? elements.length : undefined} teinte="orange" icone={<ListChecks className="h-5 w-5" />} />
-          <TuileIndicateur libelle="En attente depuis plus de 48 h" valeur={elements ? enRetard : undefined} teinte={enRetard > 0 ? 'rouge' : 'vert'} icone={<Hourglass className="h-5 w-5" />} />
-          <TuileIndicateur libelle="Catégories concernées" valeur={elements ? groupes.length : undefined} teinte="violet" icone={<Inbox className="h-5 w-5" />} />
-          <TuileIndicateur libelle="Notifications non lues" valeur={notifications ? nonLues.length : undefined} teinte="bleu" icone={<Bell className="h-5 w-5" />} />
+          <TuileIndicateur libelle="À traiter" valeur={elements ? elements.length : erreur ? null : undefined} teinte="orange" icone={<ListChecks className="h-5 w-5" />} />
+          <TuileIndicateur libelle="En attente depuis plus de 48 h" valeur={elements ? enRetard : erreur ? null : undefined} teinte={enRetard > 0 ? 'rouge' : 'vert'} icone={<Hourglass className="h-5 w-5" />} />
+          <TuileIndicateur libelle="Catégories concernées" valeur={elements ? groupes.length : erreur ? null : undefined} teinte="violet" icone={<Inbox className="h-5 w-5" />} />
+          <TuileIndicateur libelle="Notifications non lues" valeur={notifications ? nonLues.length : erreurNotifications ? null : undefined} teinte="bleu" icone={<Bell className="h-5 w-5" />} />
         </section>
 
-        <Panneau titre={`À traiter (${elements?.length ?? 0})`} icone={<ListChecks className="h-5 w-5" />}>
+        <Panneau titre={elements ? `À traiter (${elements.length})` : 'À traiter'} icone={<ListChecks className="h-5 w-5" />}>
+          {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
           {groupes.length > 0 && <nav aria-label="Catégories à traiter" className="-mt-1 mb-3 flex flex-wrap gap-1 border-b border-bordure">
             {[{ categorie: '', n: elements?.length ?? 0, libelle: 'Toutes' }, ...groupes.map((g) => ({ categorie: g.categorie, n: g.elements.length, libelle: g.categorie }))].map((g) => (
               <button key={g.libelle} type="button" onClick={() => setCategorie(g.categorie)} aria-pressed={categorieActive === g.categorie}
@@ -101,7 +101,7 @@ export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => vo
             </label>
             <p role="status" className="py-2 text-texte-3">{visibles.length} sur {elements.length} à traiter</p>
           </div>}
-          {elements === null ? <p>Chargement…</p> : elements.length === 0 ? <SansDonnees message="Rien n'attend votre décision" /> :
+          {elements === null ? (erreur ? null : <p>Chargement…</p>) : elements.length === 0 ? <SansDonnees message="Rien n'attend votre décision" /> :
             visibles.length === 0 ? <SansDonnees message="Aucune validation ne correspond aux filtres." /> :
             <div className="overflow-x-auto rounded-xl border border-bordure">
               <table className="w-full text-sm">
@@ -146,10 +146,10 @@ export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => vo
     {/* D-213 : etapes de rotation declarees par les tablettes, confirmees ici en un clic. */}
     {hasPermission('trips', 'view') && <EtapesDeclarees masquerSiVide={!(hasPermission('trips', 'edit') || hasPermission('trips', 'create'))} />}
 
-    <Panneau icone={<Bell className="h-5 w-5" />} titre={`Notifications (${nonLues.length} non lue${nonLues.length > 1 ? 's' : ''})`}>
+    <Panneau icone={<Bell className="h-5 w-5" />} titre={notifications ? `Notifications (${nonLues.length} non lue${nonLues.length > 1 ? 's' : ''})` : 'Notifications'}>
       {erreurNotifications && <p role="alert" className="mb-2 rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreurNotifications}</TexteErreur></p>}
       {nonLues.length > 0 && <button onClick={() => marquer(null)} className="mb-3 flex items-center gap-1 rounded border border-bordure-forte px-2 py-1 text-xs"><CheckCheck className="h-3 w-3" /> Tout marquer comme lu</button>}
-      {notifications === null ? <p>Chargement…</p> : notifications.length === 0 ? <SansDonnees message="Aucune notification" /> :
+      {notifications === null ? (erreurNotifications ? null : <p>Chargement…</p>) : notifications.length === 0 ? <SansDonnees message="Aucune notification" /> :
         <ul className="divide-y divide-bordure text-sm">{notifications.map((n) => <li key={n.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${n.read ? 'text-texte-3' : ''}`}>
           <span><Bell className="mr-1 inline h-4 w-4" /><b>{n.title}</b>{!n.read && <> <Puce teinte="bleu">Nouveau</Puce></>}{n.message && <span className="block text-xs">{n.message}</span>}
             <span className="block text-xs text-texte-3">{quand(n.created_at)}</span></span>
