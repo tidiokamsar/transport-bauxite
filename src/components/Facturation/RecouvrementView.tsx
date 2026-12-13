@@ -7,6 +7,8 @@ import { Provenance, Puce } from '../ui/Panneau';
 import { useRoute } from '../ui/routeur';
 import type { ColonneListe, FiltreListe } from '../ui/liste';
 import { NIVEAUX_RELANCE, VUE_RECOUVREMENT, montant } from './facturation';
+import { lireTout } from '../ui/listeServeur';
+import { paginable } from '../ui/requeteListe';
 import { COLONNES_CREANCE, type Creance } from './creances';
 import { ActionCreance, DetailCreance, LettreRelance } from './DetailCreance';
 import { TuileIndicateur } from '../ui/TuileIndicateur';
@@ -35,11 +37,12 @@ const ListeCreances = () => {
 
   const charger = useCallback(async () => {
     const [c, k] = await Promise.all([
-      supabase.from('v_creances').select(COLONNES_CREANCE).order('date_echeance'),
+      lireTout(() => paginable<Creance>(supabase.from('v_creances').select(COLONNES_CREANCE).order('date_echeance'))),
       supabase.from('contrats').select('id, contrepartie'),
     ]);
-    setErreur(c.error ? `Créances indisponibles : ${c.error.message}` : '');
-    setCreances(c.error ? null : ((c.data ?? []) as Creance[]));
+    const erreurLecture = c.erreur || (c.plafonne ? 'Le plafond de lecture est atteint. Les totaux sont indisponibles.' : '');
+    setErreur(erreurLecture ? `Créances indisponibles : ${erreurLecture}` : '');
+    setCreances(erreurLecture ? null : c.lignes);
     setClients(new Map(((k.data ?? []) as { id: string; contrepartie: string }[]).map((x) => [x.id, x.contrepartie])));
     setHeure(new Date());
   }, []);
@@ -91,6 +94,7 @@ const ListeCreances = () => {
       titre="Recouvrement"
       sousTitre="Créances clients, encaissements et relances après l'échéance"
       lignes={creances}
+      limite={0}
       erreur={erreur}
       colonnes={colonnes}
       filtres={filtres}

@@ -25,6 +25,12 @@ Références : [plan maître](../SIGTB_MASTER_EXECUTION_PLAN.md), [plan de conti
 
 ## Point de reprise — 13 décembre 2026
 
+### Facturation et recouvrement
+
+Le test 343 suit le même voyage jusqu’à son encaissement intégral (`ba92074`). Les 21 assertions PostgreSQL passent dans une transaction annulée. Le tarif est celui de la date du voyage. La préparation et la signature sont distinctes. Les versements de 75 et 125 soldent une créance de 200 et un dépassement du solde est refusé.
+
+Les suites serveur 18 et 216 ont passé 31 assertions sur le recouvrement et les avoirs. Deux parcours Chromium avec API simulée ont passé sur la relance et l’encaissement. La transmission réelle au client et la validation intégrée en recette restent à vérifier.
+
 ### Vague d’exécution parallèle
 
 Six agents ont été mobilisés pour l’intégrité FKM, les validations, la planification, le Dispatch et le carburant. Les changements intégrés restent en développement.
