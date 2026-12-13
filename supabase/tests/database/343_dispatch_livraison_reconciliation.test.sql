@@ -11,12 +11,15 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(9);
+SELECT plan(21);
 
 -- Donnees de reference ---------------------------------------------------
-INSERT INTO auth.users (id, email) VALUES ('00000000-0000-4000-b643-000000000001', 'exploitation.t643@exemple.invalid');
+INSERT INTO auth.users (id, email) VALUES
+  ('00000000-0000-4000-b643-000000000001', 'exploitation.t643@exemple.invalid'),
+  ('00000000-0000-4000-b643-000000000002', 'direction.t643@exemple.invalid');
 INSERT INTO public.profiles (id, role, full_name, status) VALUES
-  ('00000000-0000-4000-b643-000000000001', 'operations_manager', 'Exploitation T643', 'active')
+  ('00000000-0000-4000-b643-000000000001', 'operations_manager', 'Exploitation T643', 'active'),
+  ('00000000-0000-4000-b643-000000000002', 'director', 'Direction T643', 'active')
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = NULL;
 INSERT INTO public.droits_utilisateur (utilisateur, module, niveau)
 SELECT '00000000-0000-4000-b643-000000000001', m, 'ecriture' FROM unnest(ARRAY['trips', 'invoices', 'contracts']) m
@@ -28,6 +31,12 @@ INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, veh
   ('00000000-0000-4000-b643-0000000000b1', 'T643-0001-A', 'Test', 60, 'tipper');
 INSERT INTO public.contrats (id, reference, intitule, nature, contrepartie, devise, date_debut, statut, delai_paiement_jours) VALUES
   ('00000000-0000-4000-b643-0000000000c1', 'TEST-T643-CBG', 'Transport T643', 'client', 'CBG', 'USD', '2001-01-01', 'actif', 30);
+INSERT INTO public.contrat_versions (id, contrat_id, numero, intitule, date_effet) VALUES
+  ('00000000-0000-4000-b643-0000000000e0', '00000000-0000-4000-b643-0000000000c1', 0, 'Tarif initial', '2001-01-01'),
+  ('00000000-0000-4000-b643-0000000000e1', '00000000-0000-4000-b643-0000000000c1', 1, 'Tarif futur', current_date + 1);
+INSERT INTO public.contrat_tarifs (version_id, libelle, unite, prix, ordre) VALUES
+  ('00000000-0000-4000-b643-0000000000e0', 'Transport bauxite', 'tonne', 5, 1),
+  ('00000000-0000-4000-b643-0000000000e1', 'Transport bauxite', 'tonne', 6, 1);
 
 INSERT INTO public.drivers (id,name,license_number,license_category,license_expiry,hire_date,status)
 VALUES ('00000000-0000-4000-b643-0000000000d1','Conducteur T643','TEST-T643','C',current_date+30,current_date-30,'active');
@@ -69,6 +78,30 @@ SELECT is((SELECT count(*) FROM public.reconciliation_lignes WHERE reconciliatio
   AND trip_id = (SELECT id FROM v643) AND tonnage_base = 40 AND releve_cbg_ligne_id IS NOT NULL
   AND public.statut_ligne(decision,anomalies) = 'facturable'),1::bigint,'la réconciliation rattache le même voyage au tonnage officiel');
 SELECT lives_ok($$SELECT public.cloturer_reconciliation((SELECT id FROM r643))$$,'le voyage livré permet de clôturer la réconciliation');
+
+-- Le même dossier alimente la facture puis le registre des encaissements.
+CREATE TEMP TABLE f643 AS SELECT public.generer_facture((SELECT id FROM r643),0) AS id;
+SELECT is((SELECT count(*) FROM public.facture_lignes WHERE facture_id = (SELECT id FROM f643)
+  AND contrat_version_id = '00000000-0000-4000-b643-0000000000e0' AND quantite = 40
+  AND prix_unitaire = 5 AND montant = 200),1::bigint,'la facture utilise le tonnage retenu et le tarif à la date du voyage');
+SELECT is((SELECT reconciliation_id FROM public.factures WHERE id = (SELECT id FROM f643)),
+  (SELECT id FROM r643),'le justificatif remonte à la réconciliation du même voyage');
+SELECT throws_ok($$SELECT public.generer_facture((SELECT id FROM r643),0)$$,'23505',NULL,
+  'une seule facture active pour la réconciliation');
+SELECT is(public.avancer_facture((SELECT id FROM f643),'soumettre'),'a_signer','la préparation soumet la facture à la direction');
+SELECT pg_temp.se_connecter('00000000-0000-4000-b643-000000000002');
+SELECT is(public.avancer_facture((SELECT id FROM f643),'signer'),'signee','la direction signe la facture');
+SELECT pg_temp.se_connecter('00000000-0000-4000-b643-000000000001');
+SELECT is(public.avancer_facture((SELECT id FROM f643),'emettre',NULL,current_date),'emise','la facture signée est émise');
+SELECT is((SELECT reste FROM public.v_creances WHERE id = (SELECT id FROM f643)),200::numeric,'la créance reprend le total de la facture');
+SELECT lives_ok($$SELECT public.enregistrer_encaissement((SELECT id FROM f643),current_date,75,'virement','TEST-T643-P1')$$,
+  'le premier versement est affecté à la facture');
+SELECT is((SELECT reste FROM public.v_creances WHERE id = (SELECT id FROM f643)),125::numeric,'le premier versement réduit le solde');
+SELECT throws_ok($$SELECT public.enregistrer_encaissement((SELECT id FROM f643),current_date,126,'virement','TEST-T643-EXCEDENT')$$,
+  '22023',NULL,'un versement supérieur au solde est refusé');
+SELECT lives_ok($$SELECT public.enregistrer_encaissement((SELECT id FROM f643),current_date,125,'virement','TEST-T643-P2')$$,
+  'le second versement est affecté à la facture');
+SELECT is((SELECT reste FROM public.v_creances WHERE id = (SELECT id FROM f643)),0::numeric,'la créance est soldée');
 
 SELECT * FROM finish();
 ROLLBACK;
