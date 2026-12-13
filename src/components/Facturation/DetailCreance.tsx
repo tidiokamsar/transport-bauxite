@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, BellRing, FileText, Printer, Wallet } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -116,6 +116,7 @@ export const ActionCreance = ({ id, action }: { id: string; action: string }) =>
   const { creance, c } = useCreance(id);
   const [f, setF] = useState({ date: new Date().toISOString().slice(0, 10), montant: '', mode: 'virement', reference: '', canal: 'email', note: '' });
   const [initialise, setInitialise] = useState(false);
+  const clesEncaissement = useRef(new Map<string, string>());
   useEffect(() => {
     if (c && !initialise) { setF((x) => ({ ...x, montant: String(c.reste) })); setInitialise(true); }
   }, [c, initialise]);
@@ -141,9 +142,13 @@ export const ActionCreance = ({ id, action }: { id: string; action: string }) =>
         pret={Boolean(f.date) && valeur !== null && valeur > 0}
         messageSucces={`Encaissement enregistré sur ${c?.numero ?? 'la facture'}.`}
         onExecuter={async () => {
-          const { error } = await supabase.rpc('enregistrer_encaissement', {
+          const donnees = {
             p_facture_id: id, p_date: f.date, p_montant: valeur, p_mode: f.mode, p_reference: f.reference.trim() || null, p_note: f.note.trim() || null,
-          });
+          };
+          const contenu = JSON.stringify(donnees);
+          const cle = clesEncaissement.current.get(contenu) ?? crypto.randomUUID();
+          clesEncaissement.current.set(contenu, cle);
+          const { error } = await supabase.rpc('enregistrer_encaissement_idempotent', { ...donnees, p_cle_client: cle });
           return error ? error.message : null;
         }}
       >
