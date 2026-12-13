@@ -1,0 +1,74 @@
+-- Le voyage, le ticket et la réconciliation sont créés par les fonctions métier.
+BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SET LOCAL search_path = public, extensions;
+
+CREATE FUNCTION pg_temp.se_connecter(p_id uuid) RETURNS void
+LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claim.sub', coalesce(p_id::text, ''), true),
+         set_config('request.jwt.claims',
+           CASE WHEN p_id IS NULL THEN '{}'
+                ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
+$$;
+
+SELECT plan(9);
+
+-- Donnees de reference ---------------------------------------------------
+INSERT INTO auth.users (id, email) VALUES ('00000000-0000-4000-b643-000000000001', 'exploitation.t643@exemple.invalid');
+INSERT INTO public.profiles (id, role, full_name, status) VALUES
+  ('00000000-0000-4000-b643-000000000001', 'operations_manager', 'Exploitation T643', 'active')
+ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status, site_id = NULL;
+INSERT INTO public.droits_utilisateur (utilisateur, module, niveau)
+SELECT '00000000-0000-4000-b643-000000000001', m, 'ecriture' FROM unnest(ARRAY['trips', 'invoices', 'contracts']) m
+ON CONFLICT (utilisateur, module) DO UPDATE SET niveau = EXCLUDED.niveau;
+INSERT INTO public.sites (id, name, type) VALUES
+  ('00000000-0000-4000-b643-0000000000a1', 'Mine T643', 'mine'),
+  ('00000000-0000-4000-b643-0000000000a2', 'Port CBG T643', 'depot');
+INSERT INTO public.vehicles (id, registration, brand_model, capacity_tonnes, vehicle_type) VALUES
+  ('00000000-0000-4000-b643-0000000000b1', 'T643-0001-A', 'Test', 60, 'tipper');
+INSERT INTO public.contrats (id, reference, intitule, nature, contrepartie, devise, date_debut, statut, delai_paiement_jours) VALUES
+  ('00000000-0000-4000-b643-0000000000c1', 'TEST-T643-CBG', 'Transport T643', 'client', 'CBG', 'USD', '2001-01-01', 'actif', 30);
+
+INSERT INTO public.drivers (id,name,license_number,license_category,license_expiry,hire_date,status)
+VALUES ('00000000-0000-4000-b643-0000000000d1','Conducteur T643','TEST-T643','C',current_date+30,current_date-30,'active');
+INSERT INTO public.tare_references (vehicle_id,tare_tonnes,statut,motif,valide_par,valide_le)
+VALUES ('00000000-0000-4000-b643-0000000000b1',20,'validee','Tare de test','00000000-0000-4000-b643-000000000001',now()-interval '1 day');
+
+SELECT pg_temp.se_connecter('00000000-0000-4000-b643-000000000001');
+SET LOCAL ROLE authenticated;
+SELECT is(public.preparer_voyages(current_date,'00000000-0000-4000-b643-0000000000a1',
+  '00000000-0000-4000-b643-0000000000a2',NULL,1),1,'le Dispatch prépare le voyage');
+CREATE TEMP TABLE v643 AS SELECT id FROM public.trips WHERE departure_site_id = '00000000-0000-4000-b643-0000000000a1';
+SELECT is((SELECT etat FROM public.trips WHERE id = (SELECT id FROM v643)),'PLANNED','le voyage commence planifié');
+SELECT lives_ok($$SELECT public.decider_affectation((SELECT id FROM v643),'acceptee',
+  '00000000-0000-4000-b643-0000000000b1','00000000-0000-4000-b643-0000000000d1',NULL)$$,'le Dispatch affecte le camion et le conducteur');
+CREATE TEMP TABLE fr643 AS SELECT public.preparer_fiche('rotations',current_date,'00000000-0000-4000-b643-0000000000a1',NULL,
+  '00000000-0000-4000-b643-0000000000b1','00000000-0000-4000-b643-0000000000d1',NULL,'{"pesee":"arrivee"}') AS id;
+SELECT is(public.saisir_rotation((SELECT id FROM fr643),(SELECT id FROM v643),jsonb_build_array(
+  jsonb_build_object('etat','AT_LOADING','quand',now()),
+  jsonb_build_object('etat','LOADING','quand',now()),
+  jsonb_build_object('etat','LOADED','quand',now()),
+  jsonb_build_object('etat','IN_TRANSIT','quand',now()),
+  jsonb_build_object('etat','AT_DESTINATION','quand',now()),
+  jsonb_build_object('etat','UNLOADING','quand',now()),
+  jsonb_build_object('etat','WEIGHED_IN','quand',now(),'donnees',jsonb_build_object('brut',60,'tare',20,'ticket','T643-K1')),
+  jsonb_build_object('etat','DELIVERED','quand',now())
+)),'DELIVERED','la fiche suit le cycle jusqu’à la livraison');
+SELECT is((SELECT etat FROM public.trips WHERE id = (SELECT id FROM v643)),'DELIVERED','la livraison est enregistrée dans le voyage');
+SELECT is((SELECT count(*) FROM public.tickets_pesee_cbg WHERE trip_id = (SELECT id FROM v643) AND net = 40),
+  1::bigint,'le ticket de livraison est enregistré pour ce voyage');
+CREATE TEMP TABLE imp643 AS
+SELECT public.importer_releve_cbg_v2('CBG-T643',current_date,current_date,'00000000-0000-4000-b643-0000000000a2',
+  'releve-t643.csv',repeat('9',64), jsonb_build_array(jsonb_build_object('ticket','T643-K1',
+    'date',current_date,'immatriculation','T643-0001-A','net','40'))) AS rapport;
+SELECT is((SELECT string_agg(classe || '=' || nombre,',') FROM public.rapprocher_pesees((SELECT (rapport->>'releve_id')::uuid FROM imp643))),
+  'concordant=1','le relevé officiel CBG confirme le ticket terrain');
+CREATE TEMP TABLE r643 AS SELECT public.ouvrir_reconciliation('00000000-0000-4000-b643-0000000000c1',current_date,current_date,
+  'recu',2,'00000000-0000-4000-b643-0000000000a1',NULL) AS id;
+SELECT is((SELECT count(*) FROM public.reconciliation_lignes WHERE reconciliation_id = (SELECT id FROM r643)
+  AND trip_id = (SELECT id FROM v643) AND tonnage_base = 40 AND releve_cbg_ligne_id IS NOT NULL
+  AND public.statut_ligne(decision,anomalies) = 'facturable'),1::bigint,'la réconciliation rattache le même voyage au tonnage officiel');
+SELECT lives_ok($$SELECT public.cloturer_reconciliation((SELECT id FROM r643))$$,'le voyage livré permet de clôturer la réconciliation');
+
+SELECT * FROM finish();
+ROLLBACK;
