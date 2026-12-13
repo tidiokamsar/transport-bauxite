@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(10);
+SELECT plan(15);
 
 INSERT INTO auth.users (id,email) VALUES ('00000000-0000-4000-8337-000000000001','admin.fkm@exemple.invalid');
 INSERT INTO public.profiles (id,role,full_name,status) VALUES ('00000000-0000-4000-8337-000000000001','admin','Admin FKM','active')
@@ -50,5 +50,21 @@ SELECT throws_ok($$SELECT pg_temp.fkm('00000000-0000-4000-8337-000000000006')$$,
 RESET ROLE;
 SELECT is((SELECT count(*) FROM public.recus_fiche_fkm_voyage WHERE auteur = '00000000-0000-4000-8337-000000000001'),1::bigint,'un seul reçu');
 SELECT is((SELECT count(*) FROM public.releves_compteur WHERE trip_id = '00000000-0000-4000-8337-000000000005'),1::bigint,'un seul effet métier');
+DELETE FROM public.droits_utilisateur WHERE utilisateur = '00000000-0000-4000-8337-000000000001' AND module = 'trips';
+INSERT INTO public.definitions_fiches (code,version,nom,champs,auteur)
+SELECT code,2,nom,champs,auteur FROM public.definitions_fiches WHERE code = 'FKM-VOYAGE' AND version = 1;
+SET LOCAL ROLE authenticated;
+SELECT is((SELECT max(v) FROM public.versions_fkm_compatibles() AS v), 2, 'dernière version compatible visible');
+SELECT set_config('test.lot', jsonb_build_array(jsonb_build_object(
+  'client_id','fkm-test-sync-v2','fonction','soumettre_fiche_fkm_voyage','capture_le',now(),
+  'args',jsonb_build_object('p_version',2,'p_client_id','00000000-0000-4000-8337-000000000008',
+    'p_vehicle_id','00000000-0000-4000-8337-000000000004','p_trip_id','00000000-0000-4000-8337-000000000005',
+    'p_moment','arrivee_depot','p_valeur',1020,'p_quand','2001-09-05 07:00+00')))::text,true);
+SELECT is(public.synchroniser_saisies_mobile(current_setting('test.lot')::jsonb)->0->>'accuse','accepte','version 2 acceptée via la file');
+SELECT is(public.synchroniser_saisies_mobile(current_setting('test.lot')::jsonb)->0->>'accuse','deja_recu','lot rejoué avec le même accusé');
+RESET ROLE;
+SELECT is((SELECT count(*) FROM public.recus_fiche_fkm_voyage WHERE version = 2),1::bigint,'un seul reçu version 2');
+SELECT is((SELECT count(*) FROM public.v_releves_compteur WHERE trip_id = '00000000-0000-4000-8337-000000000005'
+  AND moment = 'arrivee_depot'),1::bigint,'un seul relevé synchronisé dans la vue Web');
 SELECT * FROM finish();
 ROLLBACK;

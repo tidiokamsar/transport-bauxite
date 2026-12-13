@@ -44,6 +44,16 @@ export const ReleveKmRapide = () => {
   const [recu, setRecu] = useState<{ id: string | null; message: string } | null>(null);
   const [tente, setTente] = useState(false);
   const [envoi, setEnvoi] = useState<{ id: string; contenu: string } | null>(null);
+  const [versionFkm, setVersionFkm] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!ficheVersionnee) return;
+    let actif = true;
+    void supabase.rpc('versions_fkm_compatibles').then(({ data, error }) => {
+      if (actif && !error) setVersionFkm((data as number[] | null)?.[0] ?? null);
+    });
+    return () => { actif = false; };
+  }, [ficheVersionnee]);
 
   useEffect(() => {
     let actif = true;
@@ -99,6 +109,7 @@ export const ReleveKmRapide = () => {
     ...(!peutEcrire ? ['Droit d\'écriture sur les voyages requis.'] : []),
     ...(!moment ? ['Choisir le moment du relevé.'] : []),
     ...(ficheVersionnee && moment === 'autre' ? ['Un moment du voyage est requis pour cette fiche.'] : []),
+    ...(ficheVersionnee && versionFkm === null ? ['Une version compatible doit être chargée en ligne avant la saisie.'] : []),
     ...(moment && moment !== 'autre' && !voyage ? ['Pas de voyage aujourd\'hui pour ce camion : choisissez « Hors rotation ».'] : []),
     ...(moment && moment !== 'autre' && dejaSaisis.includes(moment) ? ['Relevé déjà saisi pour ce moment du voyage : corrigez-le dans Kilométrage.'] : []),
     ...(n === null ? ['Indiquer le compteur (km), en chiffres.'] : []),
@@ -113,11 +124,11 @@ export const ReleveKmRapide = () => {
       p_vehicle_id: camion, p_trip_id: moment === 'autre' ? null : voyage?.id ?? null, p_moment: moment, p_valeur: n,
       p_quand: new Date(quand).toISOString(),
     };
-    const contenu = JSON.stringify(donnees);
+    const contenu = JSON.stringify([versionFkm, donnees]);
     const id = !ficheVersionnee ? '' : envoi?.contenu === contenu ? envoi.id : crypto.randomUUID();
     if (ficheVersionnee) setEnvoi({ id, contenu });
     const r = ficheVersionnee
-      ? { ...(await supabase.rpc('soumettre_fiche_fkm_voyage', { ...donnees, p_version: 1, p_client_id: id })), file: false, clientId: id }
+      ? await saisirHorsLigne('soumettre_fiche_fkm_voyage', { ...donnees, p_version: versionFkm, p_client_id: id })
       : await saisirHorsLigne('saisir_releve_compteur', { ...donnees, p_source: 'saisie', p_reference: null });
     setEnCours(false);
     if (r.file) { setRecu({ id: null, message: `Relevé gardé sur ce poste, en attente d'envoi : NON REÇU par le système (identifiant ${r.clientId ?? 'inconnu'}). La photo se joint une fois le relevé reçu.` }); return; }

@@ -101,6 +101,7 @@ export const LISTE_BLANCHE_INITIALE: readonly string[] = [
   'saisir_fiche_generique',
   'saisir_fiche_pesee_agent',
   'saisir_releve_compteur',
+  'soumettre_fiche_fkm_voyage',
   'inspecter_pneu_detail',
   // D-231 : debut ou fin d'arret declare par un compte.
   'declarer_arret_compte',

@@ -24,6 +24,21 @@ const fabriquer = (options: Partial<DependancesFile> & { magasinPret?: MagasinFi
 };
 
 describe('FileHorsLigne : enregistrement (T6-04, TD-13)', () => {
+  it('reprend le relevé FKM versionné depuis le stockage après réouverture', async () => {
+    const initiale = fabriquer();
+    await initiale.file.definirCompte(A);
+    const args = { p_version: 2, p_client_id: 'fkm-stable', p_valeur: 1020 };
+    const saisie = await initiale.file.fileRpc('soumettre_fiche_fkm_voyage', args);
+    const reprise = fabriquer({ magasinPret: initiale.magasin });
+    await reprise.file.definirCompte(A);
+    reprise.file.definirEnLigne(true);
+    await reprise.file.syncQueue();
+    expect(reprise.envoyerLot).toHaveBeenCalledTimes(1);
+    expect(reprise.envoyerLot).toHaveBeenCalledWith([expect.objectContaining({
+      client_id: saisie.clientId, fonction: 'soumettre_fiche_fkm_voyage', args,
+    })]);
+    expect(await reprise.magasin.lireTout()).toHaveLength(0);
+  });
   it('refuse une fonction hors liste blanche', async () => {
     const { file } = fabriquer();
     await file.definirCompte(A);
