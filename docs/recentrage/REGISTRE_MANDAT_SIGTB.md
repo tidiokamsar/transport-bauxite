@@ -4,10 +4,10 @@ Ce registre suit le mandat général de Kogon Mining SARL. Les références exis
 
 | ID | Chantier et priorité | État et preuve | Dépendance ou blocage | Responsable technique | Critère d’acceptation et prochaine action |
 | --- | --- | --- | --- | --- | --- |
-| A | Socle et intégrité · P0 | En cours de test. 259 assertions locales sur profils, droits, périmètres site/finance et isolation organisation (01, 08, 20, 22, 23, 29, 58, 99, 230, 231). Trois vérifications FKM supplémentaires sur la compatibilité, l’accès aux reçus et l’API anonyme | Accès à la recette et restauration à vérifier | Socle | Vérifier les routes sur la recette et rejouer une restauration isolée |
-| B | Mon travail et validations · P1 | En cours de test. 62 assertions locales réussies sur validations, notifications, séparation et délégation (39, 59, 112) | Matrice des droits et circuits métier | Workflow | Vérifier les décisions, rejets et compléments depuis l’interface pour chaque rôle |
+| A | Socle et intégrité · P0 | En cours de test. 259 assertions locales sur profils, droits, périmètres et isolation. Restauration locale et rejeu d’un reçu FKM confirmés | Accès à la recette indisponible lors du contrôle | Socle | Vérifier les routes et politiques avec les comptes de recette, puis qualifier la restauration de leurs pièces |
+| B | Mon travail et validations · P1 | En cours de test. 62 assertions serveur locales (39, 59, 112) et deux parcours Chromium avec API simulée : compteurs, notification lue, cible, rôle attendu et ancienneté | Matrice des droits et circuits métier | Workflow | Vérifier les décisions, rejets et compléments depuis l’interface pour chaque rôle |
 | C | Planification et postes · P2 | Parcours existants, conformité à la maquette ouverte | Sites, postes, shifts et objectifs | Exploitation | Vérifier ouverture, affectations, passation, clôture et rapport du même shift |
-| D | Dispatch · P1 | Affectations et contrôles existants, propositions à qualifier | Parc, habilitations HSE et objectifs | Exploitation | Vérifier la recommandation expliquée et la décision autorisée |
+| D | Dispatch · P1 | En cours de test. Trois parcours Chromium avec API simulée réussis : supervision, clôture motivée, conflit de version et fraîcheur GPS | Parc, habilitations HSE et objectifs | Exploitation | Vérifier la recommandation expliquée et la décision autorisée |
 | E | Voyages, rotations et files · P2 | Cycle existant, couverture des événements à qualifier | Horodatages terrain et rapprochement | Exploitation | Reconstituer un voyage et calculer les temps avec couverture explicite |
 | F | Flotte et GPS · P1 | Passerelle documentée, flux fournisseur à confirmer | Accès fournisseur et IMEI associés aux camions | Flotte et SIG | Vérifier une position réelle attribuée au bon camion puis l’historique et les zones |
 | G | Kilométrage · P1 | En cours de test. FKM testé localement : Chromium avec API simulée, 18 assertions PostgreSQL | Recette intégrée en attente : connexion SSH à l’hôte configuré expirée avant authentification. Une version compatible et le contexte voyage doivent être chargés avant la coupure | Flotte et Forms Engine | Confirmer la version servie et les migrations de recette, puis rejouer Chromium avec API réelle et vérifier le relevé unique dans la vue Web |
@@ -22,3 +22,11 @@ Ce registre suit le mandat général de Kogon Mining SARL. Les références exis
 | P | Jumeau numérique · P4 | Cartographie et sources partielles à qualifier | Flux GPS, zones et événements fiables | SIG | Animer une situation réelle et isoler les simulations explicables |
 
 Références : [plan maître](../SIGTB_MASTER_EXECUTION_PLAN.md), [plan de continuité](PLAN_DE_CONTINUITE.md) et [preuves Forms Engine](FORMS_ENGINE_LOT_A.md).
+
+## Point de reprise — 13 décembre 2026
+
+Les quatre commits FKM (`8205234`, `07f1748`, `297e48a`, `862ffa5`) sont présents. Le point de contrôle `6b97c8f` ne change que le registre et le test 337. Les 18 assertions ont été rejouées sur une base locale restaurée.
+
+La recette documentée exige `SIGTB_RECETTE_URL`, absente de la session. Le contrôle SSH avec vérification stricte de l’hôte échoue avant authentification. Aucun résultat Chromium avec API simulée ne valide cette recette.
+
+La restauration utilise un dump complet d’une base locale et une cible neuve sans réseau. Un essai de restauration sur cible déjà peuplée a échoué avec `out of shared memory`, transaction annulée. Sur la cible neuve, le dump contenant un reçu FKM version 2 a été restauré sans erreur. Le rejeu a renvoyé `deja_recu`, avec un seul reçu et un seul relevé dans `v_releves_compteur`.

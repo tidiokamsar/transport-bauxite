@@ -57,7 +57,8 @@ test.describe('Mes validations, categories du lot T3', () => {
     const categories = page.getByRole('navigation', { name: 'Catégories à traiter' });
     await expect(categories.getByText('Fiches (1)')).toBeVisible();
     await expect(categories.getByText('Pesée (1)')).toBeVisible();
-    await expect(page.getByText('Attendu : Administrateur KOGON, autre personne que le proposant')).toBeVisible();
+    const tare = page.getByRole('row', { name: /Tare de référence à valider.*RC-1001/ });
+    await expect(tare.getByRole('cell', { name: 'Administrateur KOGON, autre personne que le proposant', exact: true })).toBeVisible();
     await expect(page.getByText('4 j')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Traiter Document à signer FACT-CBG-2026-00001' })).toHaveAttribute('href', '/pilotage/rapports/d1');
     await expect(page.getByRole('button', { name: '4 validations en attente' })).toHaveAttribute('title', /Fiches 1/);
