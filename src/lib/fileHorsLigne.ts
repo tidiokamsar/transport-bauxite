@@ -483,8 +483,10 @@ export class FileHorsLigne {
     if (!this.listeBlanche.has(t.fonction)) return { ok: false, motif: `Saisie hors ligne non autorisee : ${t.fonction}` };
     if (this.enEnvoi) return { ok: false, motif: "Envoi en cours : reessayez a la fin de l'envoi." };
     const clientId = this.nouvelId();
+    const argumentsCorrection = JSON.parse(JSON.stringify(args)) as Record<string, unknown>;
+    if (t.fonction === 'soumettre_fiche_fkm_voyage') argumentsCorrection.p_client_id = clientId;
     const correction: OfflineTransaction = {
-      id: clientId, clientId, timestamp: this.maintenant(), fonction: t.fonction, args: JSON.parse(JSON.stringify(args)) as Record<string, unknown>,
+      id: clientId, clientId, timestamp: this.maintenant(), fonction: t.fonction, args: argumentsCorrection,
       status: 'en_attente', retryCount: 0, compte: t.compte, corrigeDe: t.clientId,
     };
     const m = await this.deps.magasin;

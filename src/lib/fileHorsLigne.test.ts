@@ -24,6 +24,17 @@ const fabriquer = (options: Partial<DependancesFile> & { magasinPret?: MagasinFi
 };
 
 describe('FileHorsLigne : enregistrement (T6-04, TD-13)', () => {
+  it('attribue une identité métier neuve à une correction FKM', async () => {
+    const magasinPret = magasinMemoire([{ id: 'original', clientId: 'original', timestamp: 1,
+      fonction: 'soumettre_fiche_fkm_voyage', args: { p_client_id: 'recu-original' },
+      compte: A, status: 'a_arbitrer', retryCount: 0 }]);
+    const { file } = fabriquer({ magasinPret });
+    await file.definirCompte(A);
+    expect((await file.corriger('original', { p_client_id: 'recu-original', p_valeur: 1020 })).ok).toBe(true);
+    expect(await magasinPret.lireTout()).toContainEqual(expect.objectContaining({
+      clientId: 'id-1', corrigeDe: 'original', args: { p_client_id: 'id-1', p_valeur: 1020 },
+    }));
+  });
   it('reprend le relevé FKM versionné depuis le stockage après réouverture', async () => {
     const initiale = fabriquer();
     await initiale.file.definirCompte(A);

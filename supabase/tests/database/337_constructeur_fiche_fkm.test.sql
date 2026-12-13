@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(18);
+SELECT plan(21);
 
 INSERT INTO auth.users (id,email) VALUES ('00000000-0000-4000-8337-000000000001','admin.fkm@exemple.invalid');
 INSERT INTO public.profiles (id,role,full_name,status) VALUES ('00000000-0000-4000-8337-000000000001','admin','Admin FKM','active')
@@ -55,11 +55,31 @@ INSERT INTO public.definitions_fiches (code,version,nom,champs,auteur)
 SELECT code,2,nom,champs,auteur FROM public.definitions_fiches WHERE code = 'FKM-VOYAGE' AND version = 1;
 INSERT INTO public.definitions_fiches (code,version,nom,champs,auteur)
 SELECT code,3,nom,champs - 0,auteur FROM public.definitions_fiches WHERE code = 'FKM-VOYAGE' AND version = 1;
+-- Ces définitions comportent cinq questions, mais modifient le contrat de saisie.
+INSERT INTO public.definitions_fiches (code,version,nom,champs,auteur)
+SELECT d.code, variantes.version, d.nom,
+  (SELECT jsonb_agg(CASE WHEN champ->>'id' = variantes.id THEN champ || variantes.modification ELSE champ END)
+   FROM jsonb_array_elements(d.champs) AS champ), d.auteur
+FROM public.definitions_fiches d CROSS JOIN (VALUES
+  (4, 'moment', '{"options":"autre"}'::jsonb),
+  (5, 'valeur_km', '{"valeurDefaut":"1000"}'::jsonb),
+  (6, 'quand', '{"afficherSi":{"source":"moment","valeur":"depart_charge"}}'::jsonb)
+) AS variantes(version,id,modification)
+WHERE d.code = 'FKM-VOYAGE' AND d.version = 1;
 SET LOCAL ROLE authenticated;
-SELECT is((SELECT max(v) FROM public.versions_fkm_compatibles() AS v), 2, 'dernière version compatible visible');
+SELECT is((SELECT array_agg(v ORDER BY v) FROM public.versions_fkm_compatibles() AS v), ARRAY[1,2],
+  'seules les versions compatibles sont proposées');
 SELECT throws_ok($$SELECT public.soumettre_fiche_fkm_voyage(3,'00000000-0000-4000-8337-000000000009',
   '00000000-0000-4000-8337-000000000004','00000000-0000-4000-8337-000000000005',
   'fin_rotation',1030,'2001-09-05 08:00+00')$$,'22023',NULL,'version publiée incompatible refusée');
+SELECT throws_ok(format(
+  'SELECT public.soumettre_fiche_fkm_voyage(%s,%L,%L,%L,%L,1030,%L)', variante.version,
+  '00000000-0000-4000-8337-000000000009','00000000-0000-4000-8337-000000000004',
+  '00000000-0000-4000-8337-000000000005','fin_rotation','2001-09-05 08:00+00'
+), '22023', 'Définition FKM-VOYAGE publiée et compatible requise', variante.description)
+FROM (VALUES (4, 'options du moment modifiées : soumission refusée'),
+  (5, 'compteur prérempli : soumission refusée'),
+  (6, 'horodatage conditionnel : soumission refusée')) AS variante(version, description);
 SELECT ok(NOT has_table_privilege('authenticated','public.recus_fiche_fkm_voyage','SELECT'),
   'les reçus restent privés');
 SELECT ok(NOT has_function_privilege('anon','public.soumettre_fiche_fkm_voyage(integer,uuid,uuid,uuid,text,numeric,timestamptz)','EXECUTE'),
