@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { soumissionEncaissement } from './soumissionEncaissement';
 import { ArrowLeft, BellRing, FileText, Printer, Wallet } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -111,12 +112,11 @@ export const DetailCreance = ({ id }: { id: string }) => {
 };
 
 export const ActionCreance = ({ id, action }: { id: string; action: string }) => {
-  const { hasPermission } = useAuth();
+  const { hasPermission, user } = useAuth();
   const ecrire = hasPermission('invoices', 'create') || hasPermission('invoices', 'edit');
   const { creance, c } = useCreance(id);
   const [f, setF] = useState({ date: new Date().toISOString().slice(0, 10), montant: '', mode: 'virement', reference: '', canal: 'email', note: '' });
   const [initialise, setInitialise] = useState(false);
-  const clesEncaissement = useRef(new Map<string, string>());
   useEffect(() => {
     if (c && !initialise) { setF((x) => ({ ...x, montant: String(c.reste) })); setInitialise(true); }
   }, [c, initialise]);
@@ -145,11 +145,15 @@ export const ActionCreance = ({ id, action }: { id: string; action: string }) =>
           const donnees = {
             p_facture_id: id, p_date: f.date, p_montant: valeur, p_mode: f.mode, p_reference: f.reference.trim() || null, p_note: f.note.trim() || null,
           };
-          const contenu = JSON.stringify(donnees);
-          const cle = clesEncaissement.current.get(contenu) ?? crypto.randomUUID();
-          clesEncaissement.current.set(contenu, cle);
-          const { error } = await supabase.rpc('enregistrer_encaissement_idempotent', { ...donnees, p_cle_client: cle });
-          return error ? error.message : null;
+          if (!user) return 'Reconnectez-vous avant de saisir cet encaissement.';
+          const demande = await soumissionEncaissement(user.id, JSON.stringify(donnees)).catch(() => null);
+          if (!demande) return 'Aucun envoi. Vérifiez la connexion sécurisée et le stockage du navigateur.';
+          const { data, error } = await supabase.rpc('enregistrer_encaissement_idempotent', { ...donnees, p_cle_client: demande.cle });
+          if (error || typeof data !== 'string' || !data) {
+            return (error?.message ?? 'Réponse incomplète.') + ' Vérifiez les encaissements avant de modifier la saisie ou de changer d’onglet.';
+          }
+          demande.confirmer();
+          return null;
         }}
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
