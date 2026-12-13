@@ -58,12 +58,7 @@ const lireJson = (stockage: StockageCleValeur, cle: string): unknown => {
 
 /** Repli `localStorage` (comportement anterieur a T6, conserve pour le retour arriere). */
 export function magasinLocalStorage(stockage: StockageCleValeur): MagasinFile {
-  const lire = (): OfflineTransaction[] => {
-    const v = lireJson(stockage, CLE_FILE_V3);
-    if (v === undefined) return [];
-    if (!Array.isArray(v)) throw new Error('Format de la file hors ligne invalide');
-    return v as OfflineTransaction[];
-  };
+  const lire = () => lireFileV3(stockage);
   const ecrireTout = (ts: OfflineTransaction[]) => stockage.setItem(CLE_FILE_V3, JSON.stringify(ts));
   const meta = (): Record<string, unknown> => {
     const v = lireJson(stockage, CLE_META_LOCALE);
@@ -139,7 +134,20 @@ export async function ouvrirMagasinIndexedDb(fabrique: IDBFactory = indexedDB): 
 
 const estTransaction = (t: unknown): t is OfflineTransaction => {
   const o = t as Partial<OfflineTransaction> | null;
-  return !!o && typeof o.id === 'string' && typeof o.clientId === 'string' && typeof o.fonction === 'string' && !!o.args;
+  return !!o && typeof o.id === 'string' && !!o.id.trim()
+    && typeof o.clientId === 'string' && !!o.clientId.trim()
+    && typeof o.fonction === 'string' && !!o.fonction.trim()
+    && !!o.args && typeof o.args === 'object' && !Array.isArray(o.args);
+};
+
+const lireFileV3 = (stockage: StockageCleValeur): OfflineTransaction[] => {
+  const file = lireJson(stockage, CLE_FILE_V3);
+  if (file === undefined) return [];
+  if (!Array.isArray(file) || !file.every(estTransaction)
+    || new Set(file.map((t) => t.id)).size !== file.length) {
+    throw new Error('Format de la file hors ligne v3 invalide');
+  }
+  return file;
 };
 
 /**
@@ -159,25 +167,28 @@ export async function reprendreFileLocalStorage(
 ): Promise<number> {
   // Repli localStorage : la cle v3 EST le magasin ; seule la v2 est reprise.
   const versLocal = cible.nature === 'localstorage';
-  const v3 = versLocal ? undefined : lireJson(stockage, CLE_FILE_V3);
+  const v3 = lireFileV3(stockage);
   const v2 = lireJson(stockage, CLE_FILE_V2);
-  if ((v3 !== undefined && !Array.isArray(v3)) || (v2 !== undefined && !Array.isArray(v2))) {
-    throw new Error('Format de la file hors ligne invalide');
+  if (v2 !== undefined && !Array.isArray(v2)) {
+    throw new Error('Format de la file hors ligne v2 invalide');
   }
-  const reprises: OfflineTransaction[] = [];
-  if (Array.isArray(v3)) {
-    v3.filter(estTransaction).forEach((t) => reprises.push({ ...t, compte: t.compte ?? compte ?? undefined }));
-  }
-  if (Array.isArray(v2)) {
-    // File D-100 : rien n'y avait ete confirme par la porte unique.
-    v2.filter((t) => !!t && typeof t.clientId === 'string' && typeof t.fonction === 'string' && !!t.args && t.status !== 'synced')
-      .forEach((t) => reprises.push({
-        id: String(t.id), clientId: String(t.clientId), timestamp: Number(t.timestamp) || Date.now(),
-        fonction: String(t.fonction), args: t.args as Record<string, unknown>,
-        status: t.status === 'a_arbitrer' ? 'a_arbitrer' : 'en_attente',
-        retryCount: 0, error: typeof t.error === 'string' ? t.error : undefined,
-        compte: compte ?? undefined,
-      }));
+  const reprises: OfflineTransaction[] = versLocal ? [] :
+    v3.map((t) => ({ ...t, compte: t.compte ?? compte ?? undefined }));
+  const ids = new Set(v3.map((t) => t.id));
+  for (const t of v2 ?? []) {
+    // Les anciennes files pouvaient employer des identifiants numeriques.
+    const id = Number.isFinite(t?.id) ? String(t.id) : t?.id;
+    if (!estTransaction({ ...t, id })) throw new Error('Operation hors ligne v2 invalide');
+    if (t.status === 'synced') continue;
+    if (ids.has(id)) throw new Error('Identifiant hors ligne en double');
+    ids.add(id);
+    reprises.push({
+      id, clientId: t.clientId, timestamp: Number(t.timestamp) || Date.now(),
+      fonction: t.fonction, args: t.args,
+      status: t.status === 'a_arbitrer' ? 'a_arbitrer' : 'en_attente',
+      retryCount: 0, error: typeof t.error === 'string' ? t.error : undefined,
+      compte: compte ?? undefined,
+    });
   }
   if (reprises.length > 0) await cible.ecrire(reprises);
   const liste = versLocal ? null : lireJson(stockage, CLE_LISTE_LOCALE);

@@ -16,7 +16,6 @@ const stockageFactice = (initial: Record<string, string> = {}): StockageCleValeu
 const v3 = [
   { id: 'a', clientId: 'a', timestamp: 1, fonction: 'saisir_ligne_rotation', args: { p_rang: 1 }, status: 'en_attente', retryCount: 0 },
   { id: 'b', clientId: 'b', timestamp: 2, fonction: 'saisir_ligne_carburant', args: {}, status: 'a_arbitrer', retryCount: 1, error: 'conflit' },
-  { pas: 'une operation' },
 ];
 
 describe('Reprise de la file localStorage (T6-04)', () => {
@@ -39,12 +38,12 @@ describe('Reprise de la file localStorage (T6-04)', () => {
     expect(ls.donnees.size).toBe(0);
   });
 
-  it('conserve les deux files si la v2 est illisible', async () => {
-    const ls = stockageFactice({ [CLE_FILE_V2]: 'null', [CLE_FILE_V3]: JSON.stringify(v3) });
+  it.each(['null', JSON.stringify([{ ...v3[0], id: 7 }, {}]), JSON.stringify([v3[0]])])('conserve les deux files si la reprise perdrait des donnees (%s)', async (brut) => {
+    const ls = stockageFactice({ [CLE_FILE_V2]: brut, [CLE_FILE_V3]: JSON.stringify(v3) });
     const cible = magasinMemoire();
     await expect(reprendreFileLocalStorage(ls, cible, null)).rejects.toThrow();
     expect(await cible.lireTout()).toEqual([]);
-    expect(ls.getItem(CLE_FILE_V2)).toBe('null');
+    expect(ls.getItem(CLE_FILE_V2)).toBe(brut);
     expect(ls.getItem(CLE_FILE_V3)).toBe(JSON.stringify(v3));
   });
 
@@ -64,17 +63,17 @@ describe('Reprise de la file localStorage (T6-04)', () => {
   it('repli localStorage : garde la cle v3 et y reprend la v2', async () => {
     const ls = stockageFactice({
       [CLE_FILE_V3]: JSON.stringify(v3.slice(0, 1)),
-      [CLE_FILE_V2]: JSON.stringify([{ id: 'c', clientId: 'c', timestamp: 3, fonction: 'saisir_pointage_fiche', args: {}, status: 'pending' }]),
+      [CLE_FILE_V2]: JSON.stringify([{ id: 7, clientId: 'c', timestamp: 3, fonction: 'saisir_pointage_fiche', args: {}, status: 'pending' }]),
     });
     const repli = magasinLocalStorage(ls);
     expect(await reprendreFileLocalStorage(ls, repli, null)).toBe(1);
-    expect((await repli.lireTout()).map((t) => t.id).sort()).toEqual(['a', 'c']);
+    expect((await repli.lireTout()).map((t) => t.id).sort()).toEqual(['7', 'a']);
     expect(ls.donnees.has(CLE_FILE_V2)).toBe(false);
   });
 });
 
 describe('Magasin localStorage de repli', () => {
-  it.each(['[', '{}', 'null', ''])('conserve une file illisible (%s) au rechargement', async (brut) => {
+  it.each(['[', '{}', 'null', '', JSON.stringify([...v3, {}]), JSON.stringify([...v3, v3[0]])])('conserve une file illisible (%s) au rechargement', async (brut) => {
     const ls = stockageFactice({ [CLE_FILE_V3]: brut });
     await expect(reprendreFileLocalStorage(ls, magasinMemoire(), null)).rejects.toThrow();
     await expect(magasinLocalStorage(ls).ecrire([])).rejects.toThrow();
