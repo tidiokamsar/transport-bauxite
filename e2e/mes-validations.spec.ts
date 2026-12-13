@@ -48,6 +48,22 @@ const ELEMENTS_T3 = [
 ];
 
 test.describe('Mes validations, categories du lot T3', () => {
+  test('combine recherche, ancienneté et catégorie', async ({ page }) => {
+    await simulerApi(page, { profiles: PROFIL, notifications: [] });
+    await page.route('**/rest/v1/rpc/mes_validations', (route) => repondre(route, ELEMENTS_T3));
+    await page.goto('/#/mes-validations');
+    const recherche = page.getByRole('searchbox', { name: 'Rechercher une validation' });
+    await recherche.fill(' rc-1001 ');
+    await expect(page.getByText('1 sur 4 à traiter')).toBeVisible();
+    await expect(page.getByRole('row', { name: /RC-1001/ })).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Plus de 48 h uniquement' }).check();
+    await page.getByRole('button', { name: 'Fiches (1)' }).click();
+    await expect(page.getByText('Aucune validation ne correspond aux filtres.')).toBeVisible();
+    await recherche.clear();
+    await expect(page.getByText('0 sur 4 à traiter')).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Plus de 48 h uniquement' }).uncheck();
+    await expect(page.getByRole('row', { name: /FR-T3-001/ })).toBeVisible();
+  });
   test('categories, role attendu, anciennete et lien vers la page d\'action', async ({ page }) => {
     await simulerApi(page, { profiles: PROFIL, notifications: [] });
     await page.route('**/rest/v1/rpc/mes_validations', (route) => repondre(route, ELEMENTS_T3));

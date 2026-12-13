@@ -54,7 +54,15 @@ export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => vo
   const groupes = useMemo(() => regrouperParCategorie(elements ?? []), [elements]);
 
   const [categorie, setCategorie] = useState('');
-  const visibles = (elements ?? []).filter((e) => !categorie || e.categorie === categorie);
+  const [recherche, setRecherche] = useState('');
+  const [retardSeulement, setRetardSeulement] = useState(false);
+  const categorieActive = groupes.some((g) => g.categorie === categorie) ? categorie : '';
+  const terme = recherche.trim().toLocaleLowerCase('fr');
+  const visibles = (elements ?? []).filter((e) =>
+    (!categorieActive || e.categorie === categorieActive) &&
+    (!retardSeulement || (e.age_heures ?? 0) > 48) &&
+    (!terme || [e.reference, e.objet, e.detail].some((v) => v?.toLocaleLowerCase('fr').includes(terme)))
+  );
   const enRetard = (elements ?? []).filter((e) => (e.age_heures ?? 0) > 48).length;
   const CELLULE = 'px-3 py-2.5';
 
@@ -77,12 +85,24 @@ export const MesValidationsView = ({ onAllerA }: { onAllerA: (vue: string) => vo
         <Panneau titre={`À traiter (${elements?.length ?? 0})`} icone={<ListChecks className="h-5 w-5" />}>
           {groupes.length > 0 && <nav aria-label="Catégories à traiter" className="-mt-1 mb-3 flex flex-wrap gap-1 border-b border-bordure">
             {[{ categorie: '', n: elements?.length ?? 0, libelle: 'Toutes' }, ...groupes.map((g) => ({ categorie: g.categorie, n: g.elements.length, libelle: g.categorie }))].map((g) => (
-              <button key={g.libelle} type="button" onClick={() => setCategorie(g.categorie)} aria-pressed={categorie === g.categorie}
-                className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold ${categorie === g.categorie ? 'border-action text-action-doux-texte' : 'border-transparent text-texte-3 hover:text-texte'}`}>
+              <button key={g.libelle} type="button" onClick={() => setCategorie(g.categorie)} aria-pressed={categorieActive === g.categorie}
+                className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold ${categorieActive === g.categorie ? 'border-action text-action-doux-texte' : 'border-transparent text-texte-3 hover:text-texte'}`}>
                 {g.libelle} ({g.n})
               </button>))}
           </nav>}
+          {elements && elements.length > 0 && <div className="mb-3 flex flex-wrap items-end gap-3 text-sm">
+            <label className="grid flex-1 gap-1">Rechercher une validation
+              <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)}
+                placeholder="Référence, objet ou détail" className="rounded-lg border border-bordure bg-surface px-3 py-2" />
+            </label>
+            <label className="flex items-center gap-2 py-2">
+              <input type="checkbox" checked={retardSeulement} onChange={(e) => setRetardSeulement(e.target.checked)} />
+              Plus de 48 h uniquement
+            </label>
+            <p role="status" className="py-2 text-texte-3">{visibles.length} sur {elements.length} à traiter</p>
+          </div>}
           {elements === null ? <p>Chargement…</p> : elements.length === 0 ? <SansDonnees message="Rien n'attend votre décision" /> :
+            visibles.length === 0 ? <SansDonnees message="Aucune validation ne correspond aux filtres." /> :
             <div className="overflow-x-auto rounded-xl border border-bordure">
               <table className="w-full text-sm">
                 <thead className="bg-surface-2 text-left text-xs font-semibold uppercase tracking-wide text-texte-3">
