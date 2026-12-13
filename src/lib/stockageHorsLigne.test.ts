@@ -39,6 +39,15 @@ describe('Reprise de la file localStorage (T6-04)', () => {
     expect(ls.donnees.size).toBe(0);
   });
 
+  it('conserve les deux files si la v2 est illisible', async () => {
+    const ls = stockageFactice({ [CLE_FILE_V2]: 'null', [CLE_FILE_V3]: JSON.stringify(v3) });
+    const cible = magasinMemoire();
+    await expect(reprendreFileLocalStorage(ls, cible, null)).rejects.toThrow();
+    expect(await cible.lireTout()).toEqual([]);
+    expect(ls.getItem(CLE_FILE_V2)).toBe('null');
+    expect(ls.getItem(CLE_FILE_V3)).toBe(JSON.stringify(v3));
+  });
+
   it('sans compte connu, les elements restent sans compte (rattaches plus tard)', async () => {
     const cible = magasinMemoire();
     await reprendreFileLocalStorage(stockageFactice({ [CLE_FILE_V3]: JSON.stringify(v3) }), cible, null);
@@ -65,6 +74,14 @@ describe('Reprise de la file localStorage (T6-04)', () => {
 });
 
 describe('Magasin localStorage de repli', () => {
+  it.each(['[', '{}', 'null', ''])('conserve une file illisible (%s) au rechargement', async (brut) => {
+    const ls = stockageFactice({ [CLE_FILE_V3]: brut });
+    await expect(reprendreFileLocalStorage(ls, magasinMemoire(), null)).rejects.toThrow();
+    await expect(magasinLocalStorage(ls).ecrire([])).rejects.toThrow();
+    await expect(magasinLocalStorage(ls).retirer(['a'])).rejects.toThrow();
+    expect(ls.getItem(CLE_FILE_V3)).toBe(brut);
+  });
+
   it('ecrit, remplace par identifiant et retire', async () => {
     const m = magasinLocalStorage(stockageFactice());
     await m.ecrire([{ id: 'a', clientId: 'a', timestamp: 1, fonction: 'f', args: {}, status: 'en_attente', retryCount: 0 }]);

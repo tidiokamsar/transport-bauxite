@@ -52,19 +52,17 @@ export interface StockageCleValeur {
 }
 
 const lireJson = (stockage: StockageCleValeur, cle: string): unknown => {
-  try {
-    const brut = stockage.getItem(cle);
-    return brut ? JSON.parse(brut) : null;
-  } catch {
-    return null;
-  }
+  const brut = stockage.getItem(cle);
+  return brut === null ? undefined : JSON.parse(brut);
 };
 
 /** Repli `localStorage` (comportement anterieur a T6, conserve pour le retour arriere). */
 export function magasinLocalStorage(stockage: StockageCleValeur): MagasinFile {
   const lire = (): OfflineTransaction[] => {
     const v = lireJson(stockage, CLE_FILE_V3);
-    return Array.isArray(v) ? (v as OfflineTransaction[]) : [];
+    if (v === undefined) return [];
+    if (!Array.isArray(v)) throw new Error('Format de la file hors ligne invalide');
+    return v as OfflineTransaction[];
   };
   const ecrireTout = (ts: OfflineTransaction[]) => stockage.setItem(CLE_FILE_V3, JSON.stringify(ts));
   const meta = (): Record<string, unknown> => {
@@ -161,8 +159,11 @@ export async function reprendreFileLocalStorage(
 ): Promise<number> {
   // Repli localStorage : la cle v3 EST le magasin ; seule la v2 est reprise.
   const versLocal = cible.nature === 'localstorage';
-  const v3 = versLocal ? null : lireJson(stockage, CLE_FILE_V3);
+  const v3 = versLocal ? undefined : lireJson(stockage, CLE_FILE_V3);
   const v2 = lireJson(stockage, CLE_FILE_V2);
+  if ((v3 !== undefined && !Array.isArray(v3)) || (v2 !== undefined && !Array.isArray(v2))) {
+    throw new Error('Format de la file hors ligne invalide');
+  }
   const reprises: OfflineTransaction[] = [];
   if (Array.isArray(v3)) {
     v3.filter(estTransaction).forEach((t) => reprises.push({ ...t, compte: t.compte ?? compte ?? undefined }));
