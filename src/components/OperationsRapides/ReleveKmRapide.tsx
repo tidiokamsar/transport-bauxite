@@ -180,7 +180,7 @@ export const ReleveKmRapide = () => {
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />{recu.message}
           </p>
           {recu.id && <ListePieces objetType="releve_compteur" objetId={recu.id} peutDeposer={peutEcrire} />}
-          <button type="button" onClick={() => { setCamion(''); setRecu(null); setQuand(maintenantLocal()); naviguer(routeOperation('releve-km'), { remplacer: true }); }} className={BOUTON_RAPIDE_SECONDAIRE}>Autre relevé</button>
+          <button type="button" onClick={() => { setCamion(''); setRecu(null); setQuand(maintenantLocal()); naviguer(routeOperation('releve-km', { fiche: ficheVersionnee ? 'FKM-VOYAGE' : undefined }), { remplacer: true }); }} className={BOUTON_RAPIDE_SECONDAIRE}>Autre relevé</button>
         </Bloc>
       )}
     </CadreRapide>

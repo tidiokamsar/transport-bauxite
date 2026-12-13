@@ -49,11 +49,12 @@ export const operationsPermises = (d: DroitsSaisie): OperationRapide[] =>
     && (!o.lecture || o.lecture.some((m) => d.peutLireModule(m))));
 
 /** Adresse d'une saisie rapide, camion (et voyage) du contexte en parametre. */
-export const routeOperation = (id: IdOperation, contexte: { camion?: string | null; voyage?: string | null; moment?: string | null } = {}): string => {
+export const routeOperation = (id: IdOperation, contexte: { camion?: string | null; voyage?: string | null; moment?: string | null; fiche?: 'FKM-VOYAGE' } = {}): string => {
   const requete: Record<string, string> = {};
   if (contexte.camion) requete.camion = contexte.camion;
   if (contexte.voyage) requete.voyage = contexte.voyage;
   if (contexte.moment) requete.moment = contexte.moment;
+  if (id === 'releve-km' && contexte.fiche) requete.fiche = contexte.fiche;
   return ecrireRoute({ vue: operation(id).vue, mode: 'liste', requete });
 };
 
