@@ -42,6 +42,7 @@ export const exportToCSV = (data: object[], filename: string) => {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 };
 
 const echapper = (v: unknown) => String(v ?? '')

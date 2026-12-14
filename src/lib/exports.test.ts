@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildCSV, documentImpression, exportToPDF, formatDataForExport } from './exports';
+import { buildCSV, documentImpression, exportToCSV, exportToPDF, formatDataForExport } from './exports';
 
 describe('documentImpression (D-068)', () => {
   it('echappe titre, mentions, en-tetes et valeurs ; valeur absente laissee vide', () => {
@@ -139,6 +139,50 @@ describe('exportToPDF et printDocument (C8)', () => {
     } finally {
       vi.useRealTimers();
       vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('CSV de téléchargement', () => {
+  it.each([
+    ['\tZone', "'\tZone"], ['\rZone', "\"'\rZone\""], ['\nZone', "\"'\nZone\""],
+    [' +Libellé', "' +Libellé"], ['-Zone', "'-Zone"], ['=Zone', "'=Zone"], ['@Zone', "'@Zone"],
+  ])('conserve comme texte le libellé %j en tête et en cellule', (libelle, attendu) => {
+    expect(buildCSV([{ [libelle]: libelle }])).toBe(attendu + '\n' + attendu);
+  });
+
+  it('conserve les décimales reçues sous forme de texte et le format des nombres', () => {
+    const csv = buildCSV([{ poids: -0.125, exact: '12345678901234567890.012300', local: '3,50', code: '00017' }]);
+    expect(csv).toBe('poids,exact,local,code\n-0.125,12345678901234567890.012300,"3,50",00017');
+  });
+
+  it('exporte dans l’ordre 50 000 lignes avec leur en-tête', () => {
+    const lignes = Array.from({ length: 50_000 }, (_, index) => ({ numero: index + 1 }));
+    expect(buildCSV(lignes).split('\n')).toEqual(['numero', ...lignes.map(l => String(l.numero))]);
+  });
+
+  it('télécharge un CSV UTF-8 avec un seul BOM et des libellés Unicode intacts', async () => {
+    const lien = { setAttribute: vi.fn(), style: {}, click: vi.fn() };
+    const body = { appendChild: vi.fn(), removeChild: vi.fn() };
+    const creerURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test-csv');
+    const libererURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    vi.stubGlobal('document', { createElement: () => lien, body });
+    vi.useFakeTimers();
+    try {
+      exportToCSV([{ 'Dépôt': 'Kamsar – 北京' }], 'rapport');
+      const blob = creerURL.mock.calls[0][0];
+      expect(new Uint8Array(await blob.arrayBuffer())).toEqual(new TextEncoder().encode('\uFEFFDépôt\nKamsar – 北京'));
+      expect(blob.type).toBe('text/csv;charset=utf-8;');
+      expect(lien.setAttribute).toHaveBeenCalledWith('download', expect.stringMatching(/^rapport_\d{4}-\d{2}-\d{2}\.csv$/));
+      expect(lien.setAttribute).toHaveBeenCalledWith('href', 'blob:test-csv');
+      expect(lien.click).toHaveBeenCalledOnce();
+      expect(body.removeChild).toHaveBeenCalledWith(lien);
+      vi.runAllTimers();
+      expect(libererURL).toHaveBeenCalledWith('blob:test-csv');
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
     }
   });
 });
