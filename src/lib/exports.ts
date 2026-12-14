@@ -1,4 +1,8 @@
 import { informer } from '../components/ui/confirmation';
+// Une colonne absente reste vide, y compris si son nom existe sur le prototype.
+const lireCellule = (ligne: Record<string, unknown>, cle: string) =>
+  Object.prototype.hasOwnProperty.call(ligne, cle) ? ligne[cle] : undefined;
+
 /**
  * Construit le contenu CSV (sans BOM) a partir de lignes homogenes.
  * Les en-tetes sont les cles de la premiere ligne. Fonction pure, testee
@@ -16,7 +20,7 @@ export const buildCSV = (data: Record<string, unknown>[]): string => {
   };
   return [
     headers.map(cellule).join(','),
-    ...data.map(row => headers.map(header => cellule(row[header])).join(',')),
+    ...data.map(row => headers.map(header => cellule(lireCellule(row, header))).join(',')),
   ].join('\n');
 };
 
@@ -56,7 +60,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid
 th{background:#f5f5f4}</style></head><body><h1>${echapper(titre)}</h1>
 ${mentions.map((m) => `<p>${echapper(m)}</p>`).join('')}
 ${lignes.length === 0 ? '<p>Sans données</p>' : `<table><thead><tr>${entetes.map((h) => `<th>${echapper(h)}</th>`).join('')}</tr></thead><tbody>
-${lignes.map((l) => `<tr>${entetes.map((h) => `<td>${echapper(l[h])}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
+${lignes.map((l) => `<tr>${entetes.map((h) => `<td>${echapper(lireCellule(l, h))}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
 </body></html>`;
 };
 
@@ -142,7 +146,7 @@ export const exportToPDF = (title: string, data: any[], _filename: string) => {
         <tbody>
           ${data.map(row => `
             <tr>
-              ${headers.map(h => `<td>${echapper(row[h] ?? '-')}</td>`).join('')}
+              ${headers.map(h => `<td>${echapper(lireCellule(row, h) ?? '-')}</td>`).join('')}
             </tr>
           `).join('')}
         </tbody>

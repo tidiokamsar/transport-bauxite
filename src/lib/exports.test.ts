@@ -48,6 +48,13 @@ describe('buildCSV', () => {
     expect(buildCSV([{ note: 'ligne 1\nligne 2' }])).toBe('note\n"ligne 1\nligne 2"');
   });
 
+  it('garde vides les colonnes héritées dans le CSV et le tableau imprimé', () => {
+    const heritee = Object.create({ Site: 'hors du rapport' });
+    const lignes = [{ Site: 'site autorisé' }, heritee];
+    expect(buildCSV(lignes)).toBe('Site\nsite autorisé\n');
+    expect(documentImpression('Rapport', [], lignes)).not.toContain('hors du rapport');
+  });
+
   it('ignore les cles absentes de la premiere ligne', () => {
     expect(buildCSV([{ a: 1 }, { a: 2, b: 3 }])).toBe('a\n1\n2');
   });
