@@ -205,3 +205,28 @@ test('transmission préparée puis en attente sans preuve de livraison', async (
   await expect(page.getByRole('heading', { name: /client@example.invalid · En attente/ })).toBeVisible();
   await expect(attente).toHaveCount(0);
 });
+
+test('transmission : la remise au serveur conserve son propre état dans le suivi et le journal', async ({ page }) => {
+  await simulerApi(page, {
+    profiles: PROFIL, factures: [{ ...FACTURE, statut: 'emise', numero: 'F-1' }], contrats: [CONTRAT],
+    transmissions_facture: [{
+      id: 't1', statut: 'destination_server', destinataire: 'client@example.invalid', sha256: 'empreinte',
+      evenements_transmission: [
+        { id: 1, statut: 'sending', cree_le: '2026-12-14T10:00:00Z', preuve: null },
+        { id: 2, statut: 'sent', cree_le: '2026-12-14T10:00:01Z', preuve: 'Relais de test' },
+        { id: 3, statut: 'destination_server', cree_le: '2026-12-14T10:00:30Z', preuve: 'Confirmation du serveur de test' },
+      ],
+    }],
+  });
+  await page.goto('/#/invoices/f1');
+  await page.getByRole('tab', { name: 'Transmission client' }).click();
+  const suivi = page.getByRole('region', { name: 'Transmission au client' });
+  await expect(suivi.getByRole('heading', { name: 'client@example.invalid · Remise au serveur de destination' })).toBeVisible();
+  await suivi.getByText('Historique des échanges').click();
+  const journal = suivi.getByRole('list');
+  await expect(journal.getByRole('listitem')).toHaveCount(3);
+  await expect(journal).toContainText('En cours d’envoi');
+  await expect(journal).toContainText('Confirmation du serveur de test');
+  await expect(journal).not.toContainText('Remise au destinataire');
+  await expect(journal).not.toContainText('Accusé de réception reçu');
+});
