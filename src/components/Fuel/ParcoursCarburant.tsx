@@ -8,8 +8,8 @@ import { ecrireRoute } from '../ui/routeur';
 // chaque etape ouvre l'ecran ou elle se fait. Refonte D-286, a l'identique de
 // l'image « Carburant – Distribution aux engins » : sept onglets de meme
 // largeur sur une ligne, puis le parcours deplie (six etapes a icone reliees
-// par des chevrons, etape courante encadree). Les citernes restent au menu,
-// sous Carburant.
+// par des chevrons, etape courante encadree). Les citernes sont au menu,
+// sous Carburant (src/routes/niveaux.ts, MENU_MAQUETTE).
 
 const ONGLETS_CARBURANT: { vue: string; onglet?: string; libelle: string; icone: ReactNode }[] = [
   { vue: 'fuel', libelle: "Vue d'ensemble", icone: <LayoutGrid /> },
@@ -44,8 +44,8 @@ export const ParcoursCarburant = ({ vue, onglet }: { vue: string; onglet?: strin
         );
       })}
     </nav>
-    <nav aria-label="Parcours du carburant" className="rounded-[14px] border border-[#f9d3bb] bg-gradient-to-r from-[#fdebdf] to-[#fff4ec] px-4 pb-2 pt-2">
-      <p className="text-[16px] font-bold text-[#9a3412]" title="Une erreur ne s'efface pas : elle s'annule par un contre-mouvement motivé, lui aussi validé. Le stock est la somme des mouvements validés, à partir d'un inventaire d'ouverture.">
+    <nav aria-label="Parcours du carburant" className="rounded-[14px] border border-[#f9d3bb] bg-gradient-to-r from-[#fdebdf] to-[#fff4ec] px-4 pb-2 pt-2 dark:border-bordure dark:from-action-doux dark:to-surface">
+      <p className="text-[16px] font-bold text-[#9a3412] dark:text-action-doux-texte" title="Une erreur ne s'efface pas : elle s'annule par un contre-mouvement motivé, lui aussi validé. Le stock est la somme des mouvements validés, à partir d'un inventaire d'ouverture.">
         Parcours de gestion d'un litre de carburant
       </p>
       <ol className="mt-1 flex flex-wrap items-center gap-1 xl:flex-nowrap">
@@ -54,8 +54,8 @@ export const ParcoursCarburant = ({ vue, onglet }: { vue: string; onglet?: strin
           return (
             <li key={e.numero} className={`flex min-w-[10rem] items-center gap-0.5 ${ici ? 'flex-[1.25]' : 'flex-1'}`}>
               <button type="button" onClick={() => allerA(e.vue)} aria-current={ici ? 'step' : undefined}
-                className={`flex h-full w-full items-center gap-2.5 rounded-[10px] border px-2.5 py-1.5 text-left tracking-[-0.01em] transition ${ici ? 'border-[#f5a46f] bg-white shadow-sm' : 'border-transparent hover:border-[#f5a46f]/60 hover:bg-white/60'}`}>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fde3d1] text-action" aria-hidden="true"><e.Icone className="h-[22px] w-[22px]" strokeWidth={1.8} /></span>
+                className={`flex h-full w-full items-center gap-2.5 rounded-[10px] border px-2.5 py-1.5 text-left tracking-[-0.01em] transition ${ici ? 'border-[#f5a46f] bg-white shadow-sm dark:bg-surface' : 'border-transparent hover:border-[#f5a46f]/60 hover:bg-white/60 dark:hover:bg-surface/60'}`}>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fde3d1] text-action dark:bg-action-doux" aria-hidden="true"><e.Icone className="h-[22px] w-[22px]" strokeWidth={1.8} /></span>
                 <span className="min-w-0"><span className="block text-[13.5px] font-bold leading-tight text-texte">{e.titre}</span><span className="block text-[13px] leading-tight text-texte-2">{e.detail}</span></span>
               </button>
               {i < ETAPES_CARBURANT.length - 1 && <ChevronRight className="hidden h-5 w-5 shrink-0 text-texte xl:block" strokeWidth={2.2} aria-hidden="true" />}

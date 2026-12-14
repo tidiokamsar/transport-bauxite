@@ -89,33 +89,33 @@ const GraphiqueConsommation = ({ serie, jour, prix, devise }: { serie: PointSeri
   const lb = Math.min(32, pas * 0.6);
   const xc = (i: number) => g + pas * i + pas / 2;
   return (
-    <svg viewBox={`0 0 ${L} ${H}`} className="h-auto w-full" role="img" aria-label="Litres distribués par jour sur sept jours, et coût calculé">
+    <svg viewBox={`0 0 ${L} ${H}`} className="h-auto w-full text-texte-2" role="img" aria-label="Litres distribués par jour sur sept jours, et coût calculé">
       <defs>
         <linearGradient id="barre-carburant" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#3b82f6" /><stop offset="1" stopColor="#1d64e0" /></linearGradient>
       </defs>
-      <g fontSize="10.5" fill="#374151">
+      <g fontSize="10.5" fill="currentColor">
         <rect x={g + largeurUtile / 2 - 120} y="6" width="14" height="8" rx="1.5" fill="url(#barre-carburant)" />
         <text x={g + largeurUtile / 2 - 102} y="13.5" fontSize="10.5">Litres distribués (L)</text>
         {prix ? (<>
           <line x1={g + largeurUtile / 2 + 6} x2={g + largeurUtile / 2 + 26} y1="10" y2="10" stroke="#ef7b2c" strokeWidth="2" />
           <circle cx={g + largeurUtile / 2 + 16} cy="10" r="3" fill="#fff" stroke="#ef7b2c" strokeWidth="1.6" />
           <text x={g + largeurUtile / 2 + 31} y="13.5">Coût ({prefixe}{devise}, calculé)</text>
-        </>) : <text x={g + largeurUtile / 2 + 6} y="13.5" fill="#6b7280">Coût : sans prix livré</text>}
+        </>) : <text x={g + largeurUtile / 2 + 6} y="13.5">Coût : sans prix livré</text>}
       </g>
       {Array.from({ length: n + 1 }, (_, i) => (
-        <g key={i} fontSize="9.5" fill="#374151">
-          <line x1={g} x2={g + largeurUtile} y1={y(i * pasL)} y2={y(i * pasL)} stroke="#e8ecf2" strokeWidth="1" />
+        <g key={i} fontSize="9.5" fill="currentColor">
+          <line x1={g} x2={g + largeurUtile} y1={y(i * pasL)} y2={y(i * pasL)} stroke="currentColor" strokeOpacity="0.14" strokeWidth="1" />
           <text x={g - 6} y={y(i * pasL) + 3.2} textAnchor="end">{formatNombre(i * pasL)}</text>
           {prix && <text x={g + largeurUtile + 6} y={y(i * pasL) + 3.2}>{(i * pasC).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</text>}
         </g>
       ))}
-      <line x1={g + largeurUtile} x2={g + largeurUtile} y1={haut} y2={haut + hauteurUtile} stroke="#cfd6e1" strokeWidth="1" />
-      <line x1={g} x2={g} y1={haut} y2={haut + hauteurUtile} stroke="#cfd6e1" strokeWidth="1" />
+      <line x1={g + largeurUtile} x2={g + largeurUtile} y1={haut} y2={haut + hauteurUtile} stroke="currentColor" strokeOpacity="0.3" strokeWidth="1" />
+      <line x1={g} x2={g} y1={haut} y2={haut + hauteurUtile} stroke="currentColor" strokeOpacity="0.3" strokeWidth="1" />
       {serie.map((p, i) => (
         <g key={p.jour}>
           {p.valides > 0 && <rect x={xc(i) - lb / 2} y={y(p.valides)} width={lb} height={y(0) - y(p.valides)} fill="url(#barre-carburant)"><title>{`${formatNombre(p.valides)} L validés`}</title></rect>}
           {p.autres > 0 && <rect x={xc(i) - lb / 2} y={y(p.valides + p.autres)} width={lb} height={y(0) - y(p.autres)} fill="#dbeafe" stroke="#3b82f6" strokeDasharray="3 2"><title>{`${formatNombre(p.autres)} L déclarés, non validés (hors total)`}</title></rect>}
-          <text x={xc(i)} y={H - 8} textAnchor="middle" fontSize="9.5" fill="#374151" fontWeight={p.jour === jour ? 700 : 400}>{jourCourt(p.jour)}</text>
+          <text x={xc(i)} y={H - 8} textAnchor="middle" fontSize="9.5" fill="currentColor" fontWeight={p.jour === jour ? 700 : 400}>{jourCourt(p.jour)}</text>
         </g>
       ))}
       {cout && (
@@ -209,7 +209,8 @@ export const VueEnsembleCarburant = ({ jour, pleins, nature, engins, chauffeurs,
   const pVeille = serie?.find((p) => p.jour === decaler(jour, -1)) ?? null;
   const ecartLitres = !poste && pVeille && pVeille.valides > 0 ? ((litresValides - pVeille.valides) / pVeille.valides) * 100 : null;
   const consoVeille = pVeille && pVeille.engins > 0 ? pVeille.valides / pVeille.engins : null;
-  const ecartConso = consoMoyenne !== null && consoVeille !== null && consoVeille > 0 ? ((consoMoyenne - consoVeille) / consoVeille) * 100 : null;
+  // Avec un shift choisi, la veille entiere n'est pas une reference comparable : pas d'ecart.
+  const ecartConso = !poste && consoMoyenne !== null && consoVeille !== null && consoVeille > 0 ? ((consoMoyenne - consoVeille) / consoVeille) * 100 : null;
   const moyenneJour = serie && serie.length ? serie.reduce((s, p) => s + p.valides, 0) / serie.length : null;
 
   const actifs = (stocks ?? []).filter((s) => s.actif);
@@ -281,7 +282,7 @@ export const VueEnsembleCarburant = ({ jour, pleins, nature, engins, chauffeurs,
           ) : (
             <div className="max-h-[214px] overflow-auto">
               <table className="w-full whitespace-nowrap text-[13px] tracking-[-0.01em]" aria-label="Distributions du jour">
-                <thead className="sticky top-0 z-10"><tr className="bg-[#f1f4f9] text-left text-[13px] font-semibold text-texte">
+                <thead className="sticky top-0 z-10"><tr className="bg-[#f1f4f9] text-left dark:bg-surface-2 text-[13px] font-semibold text-texte">
                   <th className="rounded-l-lg py-2 pl-2 pr-1.5">#</th><th className="py-2 pr-2">Engin</th><th className="py-2 pr-2">Chauffeur</th><th className="py-2 pr-2 text-right">Litres (L)</th>
                   <th className="py-2 pr-2 text-right">Compteur <span className="text-[10px] font-normal">(km/h)</span></th><th className="py-2 pr-2">Heure</th><th className="py-2 pr-2">Statut</th><th className="rounded-r-lg py-2 pr-2 text-center">Fiche</th>
                 </tr></thead>
@@ -302,7 +303,7 @@ export const VueEnsembleCarburant = ({ jour, pleins, nature, engins, chauffeurs,
                             ? <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-[#16a34a]" aria-hidden="true" />Validée</span>
                             : <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border-[3px] border-[#2563eb] bg-white" aria-hidden="true" />En attente</span>}
                         </td>
-                        <td className="py-[6px] pr-1 text-center">{o?.numero ? <span className="rounded-md border border-[#f5a46f] bg-[#fff3ea] px-1 py-px text-[11.5px] font-semibold tracking-[-0.02em] text-[#c2410c]">{o.numero}</span> : '—'}</td>
+                        <td className="py-[6px] pr-1 text-center">{o?.numero ? <span className="rounded-md border border-[#f5a46f] bg-[#fff3ea] px-1 py-px text-[11.5px] font-semibold tracking-[-0.02em] text-[#c2410c] dark:bg-action-doux dark:text-action-doux-texte">{o.numero}</span> : '—'}</td>
                       </tr>
                     );
                   })}
@@ -329,8 +330,8 @@ export const VueEnsembleCarburant = ({ jour, pleins, nature, engins, chauffeurs,
               <ul className="space-y-2">
                 {anomalies.slice(0, nonValides.length > 0 || enAttente > 0 ? 1 : 2).map((a, i) => (
                   <li key={`${a.type}-${a.reference}-${i}`}>
-                    <a href="#/fuel-anomalies" className="flex items-center gap-3 rounded-[10px] border-l-4 border-[#e5484d] bg-[#fdeeee] px-3 py-1">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#fbd9d9] text-[#dc2626]" aria-hidden="true"><Fuel className="h-5 w-5" /></span>
+                    <a href="#/fuel-anomalies" className="flex items-center gap-3 rounded-[10px] border-l-4 border-[#e5484d] bg-[#fdeeee] px-3 py-1 dark:bg-danger-doux">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#fbd9d9] text-[#dc2626] dark:bg-danger/25 dark:text-danger-texte" aria-hidden="true"><Fuel className="h-5 w-5" /></span>
                       <span className="min-w-0"><b className="block truncate text-[15px] text-texte">{LIBELLE_ANOMALIE[a.type] ?? a.type}{a.vehicle_id ? ` – ${engins.get(a.vehicle_id) ?? ''}` : ''}</b>
                         <span className="block truncate text-[13.5px] text-texte-2">{a.detail}</span></span>
                     </a>
@@ -338,8 +339,8 @@ export const VueEnsembleCarburant = ({ jour, pleins, nature, engins, chauffeurs,
                 ))}
                 {(nonValides.length > 0 || enAttente > 0) && (
                   <li>
-                    <a href={nonValides.length > 0 ? versListe : '#/fuel-stocks'} className="flex items-center gap-3 rounded-[10px] border-l-4 border-[#f59e0b] bg-[#fff6e8] px-3 py-1">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#fde9c8] text-[#d97706]" aria-hidden="true"><AlertTriangle className="h-5 w-5" /></span>
+                    <a href={nonValides.length > 0 ? versListe : '#/fuel-stocks'} className="flex items-center gap-3 rounded-[10px] border-l-4 border-[#f59e0b] bg-[#fff6e8] px-3 py-1 dark:bg-attention-doux">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#fde9c8] text-[#d97706] dark:bg-attention/25 dark:text-attention-texte" aria-hidden="true"><AlertTriangle className="h-5 w-5" /></span>
                       <span className="min-w-0">
                         <b className="block truncate text-[15px] text-texte">Validation en attente{nonValides.length === 1 && origine(nonValides[0])?.numero ? ` – ${origine(nonValides[0])?.numero}` : ''}</b>
                         <span className="block truncate text-[13.5px] text-texte-2">
@@ -363,8 +364,8 @@ export const VueEnsembleCarburant = ({ jour, pleins, nature, engins, chauffeurs,
                 ['#/fuel-stocks', <Layers key="c" />, 'Contrôler le stock'],
                 [routeImpressionFicheCarburant(), <Printer key="p" />, 'Imprimer une fiche'],
               ] as [string, ReactNode, string][]).map(([href, icone, texte]) => (
-                <a key={texte} href={href} className="flex flex-col items-center justify-center gap-1 rounded-[10px] border border-bordure bg-surface px-1 py-1.5 text-center text-[13px] leading-tight tracking-[-0.01em] text-texte shadow-carte hover:border-action">
-                  <span className="text-[#1f6fe5] [&>svg]:h-6 [&>svg]:w-6" aria-hidden="true">{icone}</span>{texte}
+                <a key={texte} href={href} className="flex flex-col items-center justify-center gap-1 rounded-[10px] border border-bordure bg-surface px-0.5 py-1.5 text-center text-[12.5px] leading-tight tracking-[-0.01em] text-texte shadow-carte hover:border-action">
+                  <span className="text-[#1f6fe5] dark:text-info-texte [&>svg]:h-6 [&>svg]:w-6" aria-hidden="true">{icone}</span>{texte}
                 </a>
               ))}
             </div>
@@ -375,7 +376,7 @@ export const VueEnsembleCarburant = ({ jour, pleins, nature, engins, chauffeurs,
         <Panneau icone={<BarChart3 />} titre="Performance carburant (jour)">
           <div className="flex flex-wrap items-start justify-between gap-1 2xl:flex-nowrap">
             <Jauge pct={parc ? (enginsServis / parc) * 100 : null} texte={parc ? `${Math.round((enginsServis / parc) * 100)} %` : '—'} legende="Taux de distribution (parc)" couleur="#16a34a" />
-            <Jauge pct={consoMoyenne !== null && consoVeille ? Math.min(100, (consoMoyenne / (2 * consoVeille)) * 100) : null}
+            <Jauge pct={!poste && consoMoyenne !== null && consoVeille ? Math.min(100, (consoMoyenne / (2 * consoVeille)) * 100) : null}
               texte={consoMoyenne === null ? '—' : `${formatNombre(consoMoyenne, 1)} L`} legende="Consommation moyenne / engin" couleur="#3b82f6" />
             <Jauge pct={ecartConso === null ? null : Math.min(100, Math.abs(ecartConso))} texte={ecartConso === null ? '—' : `${ecartConso > 0 ? '+' : ''}${formatNombre(ecartConso, 0)} %`}
               legende="Écart vs référence (veille)" couleur="#8b5cf6" />

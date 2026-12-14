@@ -86,9 +86,11 @@ export const CiternesView = () => {
     await charger();
   };
 
-  const piedCiterne = (texte: string, source: string) => (
-    <span className="block space-y-0.5"><span className="block">{texte}</span><span className="block text-[11px] text-texte-3">{source}{luLe ? ` · lu à ${luLe.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span></span>
-  );
+  // Provenance (CDC 8) en infobulle et pour les lecteurs d'ecran : la tuile garde la ligne de la maquette (D-286).
+  const piedCiterne = (texte: string, source: string) => {
+    const prov = `${source}${luLe ? ` · lu à ${luLe.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}`;
+    return <span title={prov}>{texte}<span className="sr-only"> · Source : {prov}</span></span>;
+  };
 
   if (droits === null) return <p>Chargement…</p>;
   if (!droits.lire) {

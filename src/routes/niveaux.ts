@@ -246,7 +246,7 @@ export const MENU_MAQUETTE: SectionMenu[] = [
   ] },
   { id: 'ressources', libelle: 'Ressources', entrees: [
     em('fuel', 'Carburant', 'fuel', ['livraisons-cbg', 'fuel-stocks', 'fuel-citernes', 'fuel-dashboard', 'fuel-anomalies', 'terrain-carburant'], undefined,
-      ['fuel', 'livraisons-cbg', 'fuel-stocks', 'fuel-dashboard', 'fuel-anomalies']),
+      ['fuel', 'livraisons-cbg', 'fuel-stocks', 'fuel-citernes', 'fuel-dashboard', 'fuel-anomalies']),
     em('tires', 'Pneus', 'tires', ['terrain-pneus']),
     em('maintenance', 'Maintenance', 'immobilisations', ['interventions-loueur', 'maintenance', 'preventive']),
     em('stock', 'Stocks & Achats', 'stock', ['purchases', 'suppliers', 'moyens-generaux', 'terrain-magasin']),

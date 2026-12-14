@@ -11,6 +11,7 @@ import { useRoute } from '../ui/routeur';
 import { useSite } from '../../contexts/SiteContext';
 import { versionAffichee } from '../../lib/versionAffichee';
 import { useCompteursEntete } from './compteursEntete';
+import { aideEcran } from '../../lib/aideEcrans';
 import OfflineIndicator from '../Offline/OfflineIndicator';
 import { libelleRole } from '../../routes/niveaux';
 
@@ -64,6 +65,7 @@ export const TopBar = ({
   const { sites, siteId, choisirSite } = useSite();
   const version = versionAffichee();
   const route = useRoute();
+  const aideCourante = aideEcran(route.vue || 'dashboard');
   const { language, setLanguage } = useLanguage();
   const [maintenant, setMaintenant] = useState(() => new Date());
   const [shifts, setShifts] = useState<Shift[] | null>([]);
@@ -252,6 +254,14 @@ export const TopBar = ({
         {menu === 'aide' && (
           <div className="absolute right-12 top-12 z-50 w-80 max-w-[calc(100vw-1rem)] rounded-lg border border-bordure bg-surface p-4 text-sm text-texte-2 shadow-flottant">
             <p className="font-semibold text-texte">Aide</p>
+            {/* Aide de l'ecran courant (D-261, D-287) : toujours joignable ici, y compris sur les pages
+                reproduites a l'identique des maquettes, qui n'ont pas de lien sous le titre (D-288). */}
+            {aideCourante && (
+              <div className="mt-2 space-y-1 rounded-md bg-surface-2 p-2.5" data-aide-entete={route.vue}>
+                <p><span className="font-semibold text-texte">À quoi sert cet écran :</span> {aideCourante.aQuoiSert}</p>
+                {aideCourante.prochaineEtape && <p><span className="font-semibold text-texte">Prochaine étape :</span> {aideCourante.prochaineEtape}</p>}
+              </div>
+            )}
             <a href={adresseAide(route.vue || 'dashboard')} target="_blank" rel="noopener" className="mt-2 block font-semibold text-lien underline underline-offset-2">
               {aGuide(route.vue || 'dashboard') ? `Guide : ${sousTitre}` : 'Centre d\'aide'}
             </a>

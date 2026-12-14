@@ -9,7 +9,7 @@ export const Jauge = ({ pct, texte, legende, couleur = '#16a34a' }: { pct: numbe
   return (
     <figure className="flex w-[132px] flex-col items-center text-center">
       <svg viewBox="0 0 100 58" className="h-[70px] w-[122px]" aria-hidden="true">
-        <path d="M 8 52 A 42 42 0 0 1 92 52" fill="none" strokeWidth="10" strokeLinecap="round" style={{ stroke: '#e6ebf2' }} />
+        <path d="M 8 52 A 42 42 0 0 1 92 52" fill="none" strokeWidth="10" strokeLinecap="round" className="stroke-[#e6ebf2] dark:stroke-surface-2" />
         {pct !== null && p > 0 && (
           <path d="M 8 52 A 42 42 0 0 1 92 52" fill="none" stroke={couleur} strokeWidth="10" strokeLinecap="round"
             strokeDasharray={`${(p / 100) * longueur} ${longueur}`} />

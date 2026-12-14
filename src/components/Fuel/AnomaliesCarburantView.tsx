@@ -48,9 +48,11 @@ export const AnomaliesCarburantView = () => {
 
   const compte = (type: string) => (liste ?? []).filter((x) => x.type === type).length;
   const litresConcernes = (liste ?? []).reduce((s, x) => s + Number(x.litres ?? 0), 0);
-  const pied = (texte: string) => (
-    <span className="block space-y-0.5"><span className="block">{texte}</span><span className="block text-[11px] text-texte-3">Règle explicite · anomalies_carburant{heure ? ` · lu à ${heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span></span>
-  );
+  // Provenance (CDC 8) en infobulle et pour les lecteurs d'ecran : la tuile garde la ligne de la maquette (D-286).
+  const pied = (texte: string) => {
+    const prov = `${'Règle explicite · anomalies_carburant'}${heure ? ` · lu à ${heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}`;
+    return <span title={prov}>{texte}<span className="sr-only"> · Source : {prov}</span></span>;
+  };
 
   return (
     <div className="space-y-6">

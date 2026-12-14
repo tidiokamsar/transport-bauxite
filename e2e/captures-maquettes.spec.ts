@@ -95,6 +95,7 @@ const JEU = {
   v_stocks_carburant: [{ id: 'st1', code: 'CUVE-T1', libelle: 'Cuve test', type: 'cuve_fixe', site_id: SITE_MINE, capacite_litres: 50000, seuil_alerte_litres: 5000, actif: true,
     solde_litres: 24580, en_attente_litres: 0, mouvements_en_attente: 0, dernier_mouvement: aJour(0, '10:17'), dernier_inventaire: aJour(7, '06:00'), dernier_ecart_inventaire: 0 }],
   mouvements_carburant: DISTRIB.map(([id, , , l, , h]) => ({ id: `m-${id}`, stockage_id: 'st1', variation: -l, date_mouvement: aJour(0, h), statut: 'valide' })),
+  alerts: [1, 2, 3].map((k) => ({ id: `al${k}`, title: `Alerte de test ${k}`, message: 'Alerte fictive du jeu de test', status: 'active', severity: 'high', alert_type: 'test', created_at: aJour(0, '05:00') })),
   livraisons_carburant_cbg: [{ id: 'lv1', volume_litres: 30000, prix_litre: 12000, devise: 'GNF', date_livraison: jourMoins(3), site_id: SITE_MINE }],
   work_shifts: [{ id: 's1', name: 'jour', display_name: 'Jour', start_time: '00:00:00', end_time: '23:59:00', shift_order: 1 }],
   v_production_tonnage: PROD,
