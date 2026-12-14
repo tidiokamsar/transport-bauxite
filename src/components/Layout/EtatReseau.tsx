@@ -4,7 +4,7 @@ import { offlineManager } from '../../lib/offline';
 import { etatReseau, type NiveauReseau } from '../../lib/etatReseau';
 import { routeListe } from '../ui/routeur';
 
-// Voyant reseau de l'en-tete (refonte visuelle) : en ligne, reseau lent
+// Voyant reseau de l'en-tete (refonte D-286 : pilule pleine verte « En ligne » de la maquette) : en ligne, reseau lent
 // (si le navigateur le signale), saisies en attente, hors connexion. Lien
 // vers « Saisies hors connexion » ; le detail de la file reste dans le
 // bouton flottant (OfflineIndicator).
@@ -13,10 +13,10 @@ interface ConnexionNavigateur { effectiveType?: string; saveData?: boolean; addE
 const connexionNavigateur = () => (navigator as Navigator & { connection?: ConnexionNavigateur }).connection;
 
 const STYLES: Record<NiveauReseau, { classes: string; point: string; Icone: typeof Wifi }> = {
-  en_ligne: { classes: 'text-succes-texte', point: 'bg-succes-point', Icone: Wifi },
-  lent: { classes: 'text-attention-texte', point: 'bg-attention-point', Icone: Signal },
-  file: { classes: 'text-attention-texte', point: 'bg-attention-point', Icone: UploadCloud },
-  hors_ligne: { classes: 'text-danger-texte', point: 'bg-danger-point', Icone: CloudOff },
+  en_ligne: { classes: 'bg-[#16a34a] hover:bg-[#15803d]', point: 'bg-white', Icone: Wifi },
+  lent: { classes: 'bg-[#b45309] hover:bg-[#92400e]', point: 'bg-white', Icone: Signal },
+  file: { classes: 'bg-[#b45309] hover:bg-[#92400e]', point: 'bg-white', Icone: UploadCloud },
+  hors_ligne: { classes: 'bg-[#dc2626] hover:bg-[#b91c1c]', point: 'bg-white', Icone: CloudOff },
 };
 
 const useEtatReseau = () => {
@@ -36,7 +36,7 @@ const useEtatReseau = () => {
 
 export const VoyantReseau = () => {
   const etat = useEtatReseau();
-  const { classes, point, Icone } = STYLES[etat.niveau];
+  const { classes, point } = STYLES[etat.niveau];
   return (
     <a
       href={routeListe('saisies-hors-ligne')}
@@ -44,13 +44,12 @@ export const VoyantReseau = () => {
       aria-label={`État du réseau : ${etat.libelle}`}
       data-testid="voyant-reseau"
       data-niveau={etat.niveau}
-      className={`inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-md px-2 text-sm font-semibold hover:bg-surface-2 sm:border sm:border-bordure lg:px-3 ${classes}`}
+      className={`inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-[10px] px-3 text-[15px] font-semibold text-white lg:px-4 ${classes}`}
     >
       <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
         {etat.niveau !== 'en_ligne' && <span className={`absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping ${point}`} />}
         <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${point}`} />
       </span>
-      <Icone className="hidden h-4 w-4 xl:block" aria-hidden="true" />
       <span className="hidden whitespace-nowrap lg:inline">{etat.libelle}</span>
     </a>
   );

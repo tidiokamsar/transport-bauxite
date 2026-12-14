@@ -13,6 +13,8 @@ const DOSSIER = process.env.CAPTURES_MAQUETTES ?? '';
 // LARGEUR_MAQUETTES (largeur en px), SOMBRE_MAQUETTES=1 (theme sombre).
 const ROLE = process.env.ROLE_MAQUETTES ?? '';
 const LARGEUR = Number(process.env.LARGEUR_MAQUETTES ?? 1600);
+// HAUTEUR_MAQUETTES : hauteur de la fenetre (941 = format des images du proprietaire, 1672 x 941).
+const HAUTEUR = process.env.HAUTEUR_MAQUETTES ? Number(process.env.HAUTEUR_MAQUETTES) : null;
 const SOMBRE = process.env.SOMBRE_MAQUETTES === '1';
 const CHEMIN_MATRICE = join(process.cwd(), 'docs', 'simplification', 'donnees', 'matrice-roles.json');
 const MATRICE = existsSync(CHEMIN_MATRICE) ? JSON.parse(readFileSync(CHEMIN_MATRICE, 'utf-8')) as { droits: { role: string }[] } : null;
@@ -49,15 +51,51 @@ const PROD = Array.from({ length: 8 }, (_, k) => ({
 const OBJ = Array.from({ length: 8 }, (_, k) => ({ date_plan: jourMoins(7 - k), tonnes_cible: 660, site_id: k % 2 ? SITE_MINE : SITE_DEPOT }));
 const PARC = Array.from({ length: 20 }, (_, k) => ({ statut_operationnel: k < 14 ? 'disponible' : k < 17 ? 'en_mission' : k < 19 ? 'immobilise' : 'en_maintenance' }));
 
+// Carburant (image u031) : cinq distributions du jour, une semaine de pleins,
+// une cuve, une livraison, deux anomalies. Valeurs fictives de test.
+const aJour = (n: number, h: string) => `${jourMoins(n)}T${h}:00+00:00`;
+const numFc = (n: number, k: number) => `FC-${jourMoins(n).slice(2).replace(/-/g, '')}-${String(k).padStart(3, '0')}`;
+const DISTRIB = [
+  ['f1', 'v1', 'c1', 420, 128540, '06:21', numFc(0, 1), 'validee'],
+  ['f2', 'v2', 'c2', 400, 97230, '07:05', numFc(0, 2), 'validee'],
+  ['f3', 'v3', 'c3', 420, 142902, '08:11', numFc(0, 3), 'validee'],
+  ['f4', 'v4', 'c4', 400, 118776, '09:03', numFc(0, 4), 'validee'],
+  ['f5', 'v5', 'c5', 420, 133064, '10:17', numFc(0, 5), 'soumise'],
+] as const;
+const SEMAINE = [3300, 4200, 4150, 4600, 5000, 5400];
+const PLEINS = [
+  ...DISTRIB.map(([id, v, c, l, km, h]) => ({ id, transaction_date: jourMoins(0), reference: `PL-${id}`, vehicle_id: v, driver_id: c, volume_liters: l, unit_price: null, total_cost: null,
+    transaction_type: 'refuel', supplier: null, site_id: SITE_MINE, odometer_reading: km, notes: null, created_at: aJour(0, h), created_by: null })),
+  ...SEMAINE.map((l, k) => ({ id: `fs${k}`, transaction_date: jourMoins(6 - k), reference: `PL-S${k}`, vehicle_id: 'v1', driver_id: 'c1', volume_liters: l, unit_price: null, total_cost: null,
+    transaction_type: 'refuel', supplier: null, site_id: SITE_MINE, odometer_reading: null, notes: null, created_at: aJour(6 - k, '12:00'), created_by: null })),
+];
+const LIGNES_FC = [
+  ...DISTRIB.map(([id, , , , , h, numero, etat]) => ({ fuel_transaction_id: id, fiche_id: `fi-${id}`, distribue_le: aJour(0, h), fiches_terrain: { numero, etat, shift_id: 's1' } })),
+  ...SEMAINE.map((_, k) => ({ fuel_transaction_id: `fs${k}`, fiche_id: `fi-s${k}`, distribue_le: aJour(6 - k, '12:00'), fiches_terrain: { numero: numFc(6 - k, 1), etat: 'validee', shift_id: 's1' } })),
+];
+RPC.anomalies_carburant = [
+  { type: 'surconsommation', vehicle_id: 'v5', jour: jourMoins(0), reference: numFc(0, 5), litres: 50, detail: '+50 L (déclaré vs référence) – à justifier' },
+  { type: 'pleins_meme_jour', vehicle_id: 'v2', jour: jourMoins(1), reference: numFc(1, 3), litres: 400, detail: 'Deux pleins le même jour' },
+];
+
 const JEU = {
   profiles: PROFIL,
   sites: [{ id: SITE_MINE, name: 'Mine (test)', type: 'mine' }, { id: SITE_DEPOT, name: 'Dépôt (test)', type: 'depot' }],
   vehicles: [
     { id: 'v1', registration: 'TEST-1001', vehicle_type: 'tipper', status: 'active' },
     { id: 'v2', registration: 'TEST-1002', vehicle_type: 'tipper', status: 'active' },
+    { id: 'v3', registration: 'TEST-1003', vehicle_type: 'tipper', status: 'active' },
+    { id: 'v4', registration: 'TEST-1004', vehicle_type: 'tipper', status: 'active' },
+    { id: 'v5', registration: 'TEST-1005', vehicle_type: 'tipper', status: 'active' },
     { id: 'l1', registration: 'TEST-CH-01', vehicle_type: 'loader', status: 'active' },
   ],
-  drivers: [{ id: 'c1', name: 'Agent Test 1', status: 'active' }, { id: 'c2', name: 'Agent Test 2', status: 'active' }],
+  drivers: ['Camara', 'Traoré', 'Diallo', 'Bangoura', 'Koné'].map((n, k) => ({ id: `c${k + 1}`, name: `Test ${n}`, status: 'active' })),
+  fuel_transactions: PLEINS,
+  fiches_carburant_lignes: LIGNES_FC,
+  v_stocks_carburant: [{ id: 'st1', code: 'CUVE-T1', libelle: 'Cuve test', type: 'cuve_fixe', site_id: SITE_MINE, capacite_litres: 50000, seuil_alerte_litres: 5000, actif: true,
+    solde_litres: 24580, en_attente_litres: 0, mouvements_en_attente: 0, dernier_mouvement: aJour(0, '10:17'), dernier_inventaire: aJour(7, '06:00'), dernier_ecart_inventaire: 0 }],
+  mouvements_carburant: DISTRIB.map(([id, , , l, , h]) => ({ id: `m-${id}`, stockage_id: 'st1', variation: -l, date_mouvement: aJour(0, h), statut: 'valide' })),
+  livraisons_carburant_cbg: [{ id: 'lv1', volume_litres: 30000, prix_litre: 12000, devise: 'GNF', date_livraison: jourMoins(3), site_id: SITE_MINE }],
   work_shifts: [{ id: 's1', name: 'jour', display_name: 'Jour', start_time: '00:00:00', end_time: '23:59:00', shift_order: 1 }],
   v_production_tonnage: PROD,
   objectifs_production: OBJ,
@@ -87,7 +125,7 @@ test.describe('Captures de comparaison aux maquettes', () => {
   test.skip(!DOSSIER, 'CAPTURES_MAQUETTES=<dossier> pour produire les captures');
   for (const adresse of ECRANS) {
     test(`capture ${adresse}`, async ({ page }) => {
-      await page.setViewportSize({ width: LARGEUR, height: LARGEUR < 768 ? 812 : 1000 });
+      await page.setViewportSize({ width: LARGEUR, height: HAUTEUR ?? (LARGEUR < 768 ? 812 : 1000) });
       if (SOMBRE) await page.addInitScript(() => { try { localStorage.setItem('sigtb.theme', 'sombre'); } catch { /* sans stockage */ } });
       await simulerApi(page, ROLE ? { ...JEU, profiles: [{ ...PROFIL[0], role: ROLE }], role_permissions: (MATRICE?.droits ?? []).filter((d) => d.role === ROLE) } : JEU);
       await page.route('**/rest/v1/rpc/**', (route) => {

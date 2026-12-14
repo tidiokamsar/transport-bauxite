@@ -43,15 +43,17 @@ export interface CarteIndicateurProps {
   testId?: string;
 }
 
-export type TeinteCarte = 'orange' | 'bleu' | 'vert' | 'violet' | 'rouge' | 'ambre' | 'gris';
+export type TeinteCarte = 'orange' | 'bleu' | 'vert' | 'violet' | 'rouge' | 'ambre' | 'ciel' | 'gris';
 
 export const TEINTES_CARTE: Record<TeinteCarte, { fond: string; pastille: string; icone: string }> = {
-  orange: { fond: 'bg-orange-50/80 dark:bg-surface', pastille: 'bg-orange-100 dark:bg-orange-500/15', icone: 'text-orange-600 dark:text-orange-400' },
-  bleu: { fond: 'bg-sky-50/80 dark:bg-surface', pastille: 'bg-sky-100 dark:bg-sky-500/15', icone: 'text-sky-600 dark:text-sky-400' },
-  vert: { fond: 'bg-emerald-50/80 dark:bg-surface', pastille: 'bg-emerald-100 dark:bg-emerald-500/15', icone: 'text-emerald-600 dark:text-emerald-400' },
-  violet: { fond: 'bg-violet-50/80 dark:bg-surface', pastille: 'bg-violet-100 dark:bg-violet-500/15', icone: 'text-violet-600 dark:text-violet-400' },
-  rouge: { fond: 'bg-rose-50/80 dark:bg-surface', pastille: 'bg-rose-100 dark:bg-rose-500/15', icone: 'text-rose-600 dark:text-rose-400' },
-  ambre: { fond: 'bg-amber-50/80 dark:bg-surface', pastille: 'bg-amber-100 dark:bg-amber-500/15', icone: 'text-amber-600 dark:text-amber-400' },
+  // Teintes echantillonnees sur les maquettes du proprietaire (D-286, image Carburant).
+  orange: { fond: 'bg-[#fff1e6] dark:bg-surface', pastille: 'bg-orange-100 dark:bg-orange-500/15', icone: 'text-[#ea6102] dark:text-orange-400' },
+  bleu: { fond: 'bg-[#e8f1fe] dark:bg-surface', pastille: 'bg-sky-100 dark:bg-sky-500/15', icone: 'text-[#1f6fe5] dark:text-sky-400' },
+  vert: { fond: 'bg-[#e5faec] dark:bg-surface', pastille: 'bg-emerald-100 dark:bg-emerald-500/15', icone: 'text-[#16a34a] dark:text-emerald-400' },
+  violet: { fond: 'bg-[#efeafd] dark:bg-surface', pastille: 'bg-violet-100 dark:bg-violet-500/15', icone: 'text-[#7c3aed] dark:text-violet-400' },
+  rouge: { fond: 'bg-[#feeceb] dark:bg-surface', pastille: 'bg-rose-100 dark:bg-rose-500/15', icone: 'text-[#dc2626] dark:text-rose-400' },
+  ambre: { fond: 'bg-[#fef4ea] dark:bg-surface', pastille: 'bg-amber-100 dark:bg-amber-500/15', icone: 'text-[#f59e0b] dark:text-amber-400' },
+  ciel: { fond: 'bg-[#ecf1fd] dark:bg-surface', pastille: 'bg-blue-100 dark:bg-blue-500/15', icone: 'text-[#1f6fe5] dark:text-blue-400' },
   gris: { fond: 'bg-surface', pastille: 'bg-surface-2', icone: 'text-texte-2' },
 };
 

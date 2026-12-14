@@ -26,13 +26,6 @@ import { VUE_ACCUEIL, routeDeVue } from './routes/catalogue';
 
 const LoadingFallback = () => <Chargement message="Chargement du module…" className="h-64" />;
 
-// Menu replie en rail d'icones : choix garde sur le poste (confort, jamais
-// une donnee metier ; stockage indisponible = menu deplie).
-const CLE_MENU_REPLIE = 'sigtb.menu.replie';
-const lireMenuReplie = () => {
-  try { return localStorage.getItem(CLE_MENU_REPLIE) === '1'; } catch { return false; }
-};
-
 const MainApp = () => {
   const { user, loading, signOut } = useAuth();
   // Ecran courant porte par l'adresse sans `#` (lot T4, table
@@ -52,11 +45,6 @@ const MainApp = () => {
   // Menu lateral en tiroir sur telephone et tablette (sous 1024 px).
   const [menuOuvert, setMenuOuvert] = useState(false);
   const fermerMenu = useCallback(() => setMenuOuvert(false), []);
-  const [menuReplie, setMenuReplie] = useState(lireMenuReplie);
-  const basculerReplie = useCallback(() => setMenuReplie((r) => {
-    try { localStorage.setItem(CLE_MENU_REPLIE, r ? '0' : '1'); } catch { /* stockage indisponible */ }
-    return !r;
-  }), []);
   // Recherche globale (D-061), ouverte par l'en-tete, le menu ou Ctrl K.
   const [recherche, setRecherche] = useState(false);
   const ouvrirRecherche = useCallback(() => setRecherche(true), []);
@@ -109,7 +97,7 @@ const MainApp = () => {
 
   return (
     <ErrorBoundary>
-      <div className="flex h-screen bg-fond">
+      <div className="flex h-screen bg-menu-haut">
         {/* Lien d'evitement (clavier) : un bouton, l'adresse etant portee par le routeur. */}
         <button type="button" onClick={() => principal.current?.focus()}
           className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[200] focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-texte focus:shadow-flottant">
@@ -120,11 +108,8 @@ const MainApp = () => {
           onViewChange={setCurrentView}
           ouvert={menuOuvert}
           onFermer={fermerMenu}
-          replie={menuReplie}
-          onBasculerReplie={basculerReplie}
-          onRecherche={ouvrirRecherche}
         />
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col bg-entete">
           <BandeauDemonstration />
           <TopBar
             sousTitre={routeDeVue(currentView)?.sousTitre ?? libelleVue(currentView)}
@@ -133,8 +118,8 @@ const MainApp = () => {
             onRecherche={ouvrirRecherche}
           />
           <BandeauMiseAJour />
-          <main id="contenu-principal" ref={principal} tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden focus:outline-none">
-            <div className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-6 sm:py-6 xl:px-8">
+          <main id="contenu-principal" ref={principal} tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-fond focus:outline-none lg:rounded-tl-[22px]">
+            <div className="mx-auto w-full max-w-[1760px] px-3 py-3 sm:px-4">
               <Suspense fallback={<LoadingFallback />}>
                 <div className="animate-fade-in">
                   <RouteurApp route={route} onAllerA={setCurrentView} />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, HelpCircle, Inbox, Languages, LogOut, MapPin, Menu, Monitor, Moon, Search, ShieldCheck, Sun } from 'lucide-react';
+import { Bell, ChevronDown, HelpCircle, Languages, LogOut, MapPin, Maximize, Menu, Minimize, Monitor, Moon, Search, Settings, ShieldCheck, Sun, Users } from 'lucide-react';
 import { LIBELLES_THEME, appliquerTheme, ecrireChoixTheme, lireChoixTheme, themeSuivant, type ChoixTheme } from '../../lib/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -10,7 +10,7 @@ import { adresseAide, aGuide, LIENS_AIDE } from '../Aide/aide';
 import { useRoute } from '../ui/routeur';
 import { useSite } from '../../contexts/SiteContext';
 import { versionAffichee } from '../../lib/versionAffichee';
-import { onMiseAJour } from '../../lib/miseAJour';
+import { useCompteursEntete } from './compteursEntete';
 import OfflineIndicator from '../Offline/OfflineIndicator';
 import { libelleRole } from '../../routes/niveaux';
 
@@ -25,6 +25,10 @@ import { libelleRole } from '../../routes/niveaux';
 // Lot S1 (D-260 proposee) : la cloche, la boite des validations et la puce du
 // shift ne menent qu'a un ecran que le compte peut ouvrir (canAccessModule) ;
 // sans droit, la cloche n'est pas affichee et les alertes ne sont pas lues.
+// Refonte D-286 (habillage des images Carburant/Voyages, 2026-12-14) : barre
+// bleu nuit a l'identique de la maquette : Site, Equipe (shift), En ligne,
+// date et heure, recherche, plein ecran, alertes, aide, parametres, compte.
+// Les validations sont au menu (pastille), la version sous le logo.
 
 interface Shift {
   id: string;
@@ -59,17 +63,13 @@ export const TopBar = ({
   const voitValidations = canAccessModule('mes-validations');
   const { sites, siteId, choisirSite } = useSite();
   const version = versionAffichee();
-  const [nouvelleVersion, setNouvelleVersion] = useState(false);
-  useEffect(() => onMiseAJour(setNouvelleVersion), []);
   const route = useRoute();
   const { language, setLanguage } = useLanguage();
   const [maintenant, setMaintenant] = useState(() => new Date());
   const [shifts, setShifts] = useState<Shift[] | null>([]);
   const [instance, setInstance] = useState<{ etat: EtatPoste; shift_id: string } | null>(null);
-  const [alertes, setAlertes] = useState<number | null>(null);
-  const [aTraiter, setATraiter] = useState<number | null>(null);
-  // Detail par categorie de la file (lot T3 : fiches, documents, pesee, kilometrage...).
-  const [parCategorie, setParCategorie] = useState('');
+  const { alertes } = useCompteursEntete(Boolean(user), voitAlertes, voitValidations);
+  const [pleinEcran, setPleinEcran] = useState(() => Boolean(document.fullscreenElement));
   const [menu, setMenu] = useState<'aide' | 'profil' | null>(null);
   const [deconnexion, setDeconnexion] = useState(false);
   const zoneMenu = useRef<HTMLDivElement>(null);
@@ -100,37 +100,20 @@ export const TopBar = ({
         const p = !error && Array.isArray(data) ? (data[0] as { statut: EtatPoste; shift_id: string } | undefined) : undefined;
         if (actif) setInstance(p ? { etat: p.statut, shift_id: p.shift_id } : null);
       });
-    // Les alertes sont calculees par le serveur a la lecture (D-068) :
-    // actualisation (sans effet si recente), puis comptage des actives.
-    const lireAlertes = () =>
-      supabase.rpc('actualiser_alertes').then(() => supabase
-        .from('alerts')
-        .select('id', { count: 'exact', head: true })
-        .in('status', ['active', 'acknowledged'])
-        .then(({ count, error }) => {
-          if (actif) setAlertes(error ? null : count ?? 0);
-        }));
-    // Elements en attente de decision (D-056), calcules par le serveur.
-    const lireValidations = () =>
-      supabase.rpc('mes_validations').then(({ data, error }) => {
-        if (!actif) return;
-        const lignes = error || !Array.isArray(data) ? null : (data as { categorie: string }[]);
-        setATraiter(lignes ? lignes.length : null);
-        const comptes = new Map<string, number>();
-        for (const l of lignes ?? []) comptes.set(l.categorie, (comptes.get(l.categorie) ?? 0) + 1);
-        setParCategorie([...comptes.entries()].map(([c, n]) => `${c} ${n}`).join(', '));
-      });
-    const lire = () => {
-      if (voitAlertes) lireAlertes();
-      if (voitValidations) lireValidations();
-    };
-    lire();
-    const minuterie = window.setInterval(lire, 60_000);
     return () => {
       actif = false;
-      window.clearInterval(minuterie);
     };
-  }, [user, voitAlertes, voitValidations]);
+  }, [user]);
+
+  useEffect(() => {
+    const suivre = () => setPleinEcran(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', suivre);
+    return () => document.removeEventListener('fullscreenchange', suivre);
+  }, []);
+  const basculerPleinEcran = () => {
+    if (document.fullscreenElement) void document.exitFullscreen?.();
+    else void document.documentElement.requestFullscreen?.().catch(() => undefined);
+  };
 
   useEffect(() => {
     const fermer = (e: MouseEvent) => {
@@ -150,104 +133,81 @@ export const TopBar = ({
   const IconeTheme = theme === 'sombre' ? Moon : theme === 'clair' ? Sun : Monitor;
   const libelleTheme = `Thème : ${LIBELLES_THEME[theme]} (choisir ${LIBELLES_THEME[themeSuivant(theme)].toLowerCase()})`;
 
-  const prenom = profile?.full_name?.trim().split(/\s+/)[0] || 'à vous';
   const shiftInstance = instance && shifts ? shifts.find((s) => s.id === instance.shift_id) : undefined;
   const puce = libelleShiftCourant(
     shifts ? shifts.map((s) => ({ ...s, display_name: s.display_name || s.name })) : null,
     instance && shiftInstance ? { etat: instance.etat, libelle: shiftInstance.display_name || shiftInstance.name } : null,
     maintenant,
   );
-  const reference = shiftInstance ?? null;
-  const jour = reference ? minutes(reference.start_time) < minutes(reference.end_time) : maintenant.getHours() >= 6 && maintenant.getHours() < 18;
-  const IconeShift = jour ? Sun : Moon;
-  const date = maintenant.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const icone = 'cible-telephone relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-texte-2 transition hover:bg-surface-2 hover:text-texte';
-  const pastille = 'absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold tabular-nums text-white ring-2 ring-surface';
+  // Plage horaire du shift affiche : celui de l'instance ouverte, sinon celui de l'heure.
+  const minutesJour = maintenant.getHours() * 60 + maintenant.getMinutes();
+  const reference = shiftInstance ?? (shifts ?? []).find((s) => {
+    const d = minutes(s.start_time); const f = minutes(s.end_time);
+    return d < f ? minutesJour >= d && minutesJour < f : minutesJour >= d || minutesJour < f;
+  });
+  const heureCourte = (hhmmss: string) => `${hhmmss.slice(0, 2)}h${hhmmss.slice(3, 5) === '00' ? '' : hhmmss.slice(3, 5)}`;
+  const plage = reference ? ` (${heureCourte(reference.start_time)} – ${heureCourte(reference.end_time)})` : '';
+  const texteEquipe = puce.titre.startsWith('Shift ') ? `${puce.titre}${plage}` : puce.titre;
+  const dateCourte = maintenant.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+  const date = dateCourte.charAt(0).toUpperCase() + dateCourte.slice(1);
+  const heure = maintenant.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const initiales = (() => {
+    const mots = (profile?.full_name ?? '').trim().split(/\s+/).filter(Boolean);
+    return mots.length ? (mots[0][0] + (mots.length > 1 ? mots[mots.length - 1][0] : '')).toUpperCase() : '?';
+  })();
+  const icone = 'cible-telephone relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white/90 transition hover:bg-white/10 hover:text-white';
+  const pilule = 'flex h-10 items-center gap-2 rounded-[10px] border border-white/10 bg-[#070b14] px-3 text-[15px] text-white';
+  const allerEquipe = canAccessModule('dispatch') ? 'dispatch' : canAccessModule('shifts') ? 'shifts' : null;
 
   return (
-    <header className="relative z-30 flex h-14 shrink-0 items-center gap-1.5 border-b border-bordure bg-surface px-2 sm:h-16 sm:gap-2 sm:px-4 lg:px-6">
+    <header className="relative z-30 flex h-14 shrink-0 items-center gap-2 bg-entete px-2 text-white sm:gap-3 sm:px-4">
       {onOuvrirMenu && (
         <button type="button" onClick={onOuvrirMenu} className={`${icone} lg:hidden`} aria-label="Ouvrir le menu">
           <Menu className="h-6 w-6" />
         </button>
       )}
-      <div className="min-w-[7rem] flex-1 px-1">
-        <h1 className="truncate text-base font-bold tracking-tight text-texte sm:text-lg">Bonjour, {prenom}</h1>
-        <p className="hidden truncate text-xs text-texte-3 sm:block">
-          {sousTitre}<span className="hidden lg:inline"> · <span className="capitalize">{date}</span></span>
-        </p>
-      </div>
+      <h1 className="sr-only">{sousTitre}</h1>
 
-      <div ref={zoneMenu} className="relative flex items-center gap-1 sm:gap-1.5">
-        {onRecherche && (
-          <button type="button" onClick={onRecherche}
-            className="hidden min-h-10 items-center gap-2 rounded-md border border-bordure bg-surface-2 px-3 text-sm text-texte-3 transition hover:border-bordure-forte hover:text-texte md:flex 2xl:w-64">
-            <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="sr-only 2xl:not-sr-only 2xl:flex-1 2xl:text-left">Rechercher...</span>
-            <kbd className="hidden rounded border border-bordure bg-surface px-1.5 py-0.5 font-sans text-xs text-texte-3 2xl:inline">Ctrl K</kbd>
-          </button>
-        )}
-
-        <label className="hidden min-h-10 items-center gap-1.5 rounded-md border border-bordure px-2 text-sm hover:border-bordure-forte sm:flex" title="Site courant : filtre les écrans et les indicateurs">
-          <MapPin className="h-4 w-4 shrink-0 text-lien" aria-hidden="true" />
-          <select
-            aria-label="Site courant"
-            value={siteId ?? ''}
-            onChange={(e) => choisirSite(e.target.value || null)}
-            className="max-w-[7rem] cursor-pointer appearance-none truncate bg-transparent py-2 pr-1 font-semibold text-texte focus:outline-none lg:max-w-[12rem]"
-          >
-            <option value="">Tous les sites</option>
-            {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-texte-3" aria-hidden="true" />
-        </label>
-
-        <OfflineIndicator variante="entete" />
-
-        <span className="hidden min-h-10 items-center gap-2 rounded-md border border-bordure px-2.5 lg:flex">
-          <IconeShift className={`h-5 w-5 ${puce.actif ? 'text-attention-point' : 'text-texte-3'}`} aria-hidden="true" />
-          {shifts && shifts.length > 0 ? (
-            canAccessModule('dispatch') ? (
-              <button type="button" onClick={() => onAllerA('dispatch')} className="text-left text-sm leading-tight" title="Le shift n'est en cours que s'il est ouvert (Dispatch, onglet Shift)">
-                <span className="block font-semibold text-texte">{puce.titre}</span>
-                <span className="hidden text-xs text-texte-3 xl:block">{puce.detail}</span>
-              </button>
-            ) : (
-              <span className="text-left text-sm leading-tight">
-                <span className="block font-semibold text-texte">{puce.titre}</span>
-                <span className="hidden text-xs text-texte-3 xl:block">{puce.detail}</span>
-              </span>
-            )
-          ) : canAccessModule('shifts') ? (
-            <button type="button" onClick={() => onAllerA('shifts')} className="text-sm text-texte-2 underline underline-offset-2 hover:text-texte">{puce.titre}</button>
-          ) : (
-            <span className="text-sm text-texte-2">{puce.titre}</span>
-          )}
-        </span>
-
-        <span
-          data-testid="version-entete"
-          title={nouvelleVersion ? `${version.detail}. Une nouvelle version est prête : voir le bandeau.` : version.detail}
-          className="relative hidden min-h-10 items-center whitespace-nowrap rounded-md px-2 font-mono text-xs text-texte-3 md:inline-flex"
+      <label className={`${pilule} hidden min-w-0 sm:flex`} title="Site courant : filtre les écrans et les indicateurs">
+        <MapPin className="h-5 w-5 shrink-0 text-action" aria-hidden="true" />
+        <span className="whitespace-nowrap">Site :</span>
+        <select
+          aria-label="Site courant"
+          value={siteId ?? ''}
+          onChange={(e) => choisirSite(e.target.value || null)}
+          className="min-w-0 max-w-[9rem] cursor-pointer appearance-none truncate bg-transparent pr-1 font-semibold text-white focus:outline-none xl:max-w-[12rem]"
         >
-          v{version.numero}<span className="hidden xl:inline">{version.commit ? ` · ${version.commit}` : ''}</span>
-          {nouvelleVersion && <span className="absolute right-0.5 top-1.5 h-2 w-2 rounded-full bg-action" aria-hidden="true" />}
-          {nouvelleVersion && <span className="sr-only"> (nouvelle version disponible)</span>}
-        </span>
+          <option value="" className="text-texte">Tous les sites</option>
+          {sites.map((s) => <option key={s.id} value={s.id} className="text-texte">{s.name}</option>)}
+        </select>
+        <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-white/80" aria-hidden="true" />
+      </label>
 
-        <span className="mx-0.5 hidden h-6 w-px bg-bordure sm:block" aria-hidden="true" />
+      <button type="button" disabled={!allerEquipe} onClick={() => allerEquipe && onAllerA(allerEquipe)}
+        className={`${pilule} hidden lg:flex`} title={`${puce.titre} : ${puce.detail}. Le shift n'est en cours que s'il est ouvert (Dispatch, onglet Shift).`}>
+        <Users className={`h-5 w-5 shrink-0 ${puce.actif ? 'text-action' : 'text-white/50'}`} aria-hidden="true" />
+        <span className="whitespace-nowrap">Équipe : <b className="font-semibold">{texteEquipe}</b></span>
+        <span className="sr-only">, {puce.detail}</span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-white/80" aria-hidden="true" />
+      </button>
 
-        {voitValidations && (
-          <button
-            onClick={() => onAllerA('mes-validations')}
-            className={icone}
-            aria-label={aTraiter ? `${aTraiter} validations en attente` : 'Validations en attente'}
-            title={aTraiter === null ? 'Validations indisponibles' : `${aTraiter} élément(s) à traiter${parCategorie ? ` : ${parCategorie}` : ''}`}
-          >
-            <Inbox className="h-5 w-5" />
-            {!!aTraiter && <span className={`${pastille} bg-action`}>{aTraiter > 99 ? '99+' : aTraiter}</span>}
+      <OfflineIndicator variante="entete" />
+
+      <div className="min-w-0 flex-1" />
+
+      <p className="hidden whitespace-nowrap text-[17px] text-white xl:block" aria-label={`${date}, ${heure}`}>
+        {date}<span className="mx-2.5 text-white/40">|</span>{heure}
+      </p>
+
+      <div ref={zoneMenu} className="relative flex items-center gap-0.5 sm:gap-1.5 xl:ml-6">
+        {onRecherche && (
+          <button type="button" onClick={onRecherche} className={icone} aria-label="Rechercher (Ctrl K)" title="Rechercher (Ctrl K)">
+            <Search className="h-[22px] w-[22px]" />
           </button>
         )}
+        <button type="button" onClick={basculerPleinEcran} className={`${icone} hidden md:flex`} aria-label={pleinEcran ? 'Quitter le plein écran' : 'Plein écran'} title={pleinEcran ? 'Quitter le plein écran' : 'Plein écran'}>
+          {pleinEcran ? <Minimize className="h-[22px] w-[22px]" /> : <Maximize className="h-[22px] w-[22px]" />}
+        </button>
 
         {voitAlertes && (
           <button
@@ -256,21 +216,10 @@ export const TopBar = ({
             aria-label={alertes ? `${alertes} alertes actives` : 'Alertes'}
             title={alertes === null ? 'Alertes indisponibles' : `${alertes} alerte(s) active(s)`}
           >
-            <Bell className="h-5 w-5" />
-            {!!alertes && <span className={`${pastille} bg-danger`}>{alertes > 99 ? '99+' : alertes}</span>}
+            <Bell className="h-[22px] w-[22px]" />
+            {!!alertes && <span className="absolute right-0.5 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e5322d] px-1 text-xs font-bold tabular-nums text-white">{alertes > 99 ? '99+' : alertes}</span>}
           </button>
         )}
-
-        <button
-          type="button"
-          onClick={changerTheme}
-          className={`${icone} hidden lg:flex`}
-          aria-label={libelleTheme}
-          title={libelleTheme}
-          data-testid="bascule-theme"
-        >
-          <IconeTheme className="h-5 w-5" />
-        </button>
 
         <button
           onClick={() => setMenu(menu === 'aide' ? null : 'aide')}
@@ -278,19 +227,26 @@ export const TopBar = ({
           aria-label="Aide"
           aria-expanded={menu === 'aide'}
         >
-          <HelpCircle className="h-5 w-5" />
+          <HelpCircle className="h-[22px] w-[22px]" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => (canAccessModule('settings') ? onAllerA('settings') : onAllerA('securite-compte'))}
+          className={`${icone} hidden sm:flex`}
+          aria-label={canAccessModule('settings') ? 'Paramètres' : 'Sécurité du compte'}
+          title={canAccessModule('settings') ? 'Paramètres' : 'Sécurité du compte'}
+        >
+          <Settings className="h-[22px] w-[22px]" />
         </button>
 
         <button
           onClick={() => setMenu(menu === 'profil' ? null : 'profil')}
-          className="ml-0.5 flex cible-tactile items-center gap-1.5 rounded-md p-0.5 pr-1 transition hover:bg-surface-2"
+          className="ml-1 flex h-10 w-10 items-center justify-center rounded-full bg-action text-sm font-bold text-white transition hover:bg-action-survol"
           aria-label="Menu utilisateur"
           aria-expanded={menu === 'profil'}
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-menu-haut text-sm font-bold text-white">
-            {(profile?.full_name?.trim().charAt(0) || '?').toUpperCase()}
-          </span>
-          <ChevronDown className="hidden h-4 w-4 text-texte-3 sm:block" />
+          {initiales}
         </button>
 
         {menu === 'aide' && (
@@ -335,7 +291,9 @@ export const TopBar = ({
             <button
               type="button"
               onClick={changerTheme}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left text-texte-2 hover:bg-surface-2 lg:hidden"
+              className="flex w-full items-center gap-3 px-4 py-3 text-left text-texte-2 hover:bg-surface-2"
+              data-testid="bascule-theme"
+              title={libelleTheme}
             >
               <IconeTheme className="h-5 w-5" /> Thème : {LIBELLES_THEME[theme]}
             </button>

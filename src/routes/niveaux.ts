@@ -211,3 +211,81 @@ export const menuParSections = (role: string | null | undefined, voit: (vue: str
     .map((g) => ({ ...g, vues: g.vues.filter(affichable) }))
     .filter((g) => g.vues.length > 0);
 };
+
+// Menu des maquettes (D-286, habillage des images Carburant/Voyages retenu par
+// le proprietaire le 2026-12-14) : quatre groupes (Accueil, Exploitation,
+// Ressources, Gestion) d'entrees de module, plus l'administration. Chaque
+// entree ouvre son ecran principal ; ses ecrans rattaches (membres) gardent
+// l'entree en evidence et s'affichent sous elle quand on y est. Aucun ecran
+// n'est perdu : tout ecran du catalogue est rattache a une entree ou reste
+// dans « Tous les modules ». Une entree n'apparait que si le compte voit au
+// moins un de ses ecrans (voitEcran), et elle ouvre le premier visible.
+
+export type BadgeMenu = 'validations' | 'alertes';
+export interface EntreeMenu { id: string; libelle: string; vue: string; membres: string[]; badge?: BadgeMenu; /** Ecrans listes sous l'entree (les autres membres n'apparaissent que s'ils sont ouverts). */ liste?: string[] }
+export interface SectionMenu { id: string; libelle: string; entrees: EntreeMenu[] }
+
+const em = (id: string, libelle: string, vue: string, membres: string[] = [], badge?: BadgeMenu, liste?: string[]): EntreeMenu => ({ id, libelle, vue, membres, badge, liste });
+
+export const MENU_MAQUETTE: SectionMenu[] = [
+  { id: 'accueil', libelle: 'Accueil', entrees: [
+    em('mon-travail', 'Mon travail', 'mon-travail', ['mon-poste-chef', 'saisies-rapides', 'quick-actions', 'saisies-hors-ligne']),
+    em('dashboard', 'Tableau de bord', 'dashboard'),
+    em('mes-validations', 'Mes validations', 'mes-validations', [], 'validations'),
+    em('notifications', 'Notifications', 'notifications', ['alerts'], 'alertes'),
+  ] },
+  { id: 'exploitation', libelle: 'Exploitation', entrees: [
+    em('planification', 'Planification', 'planification'),
+    em('postes', 'Postes de travail', 'postes'),
+    em('dispatch', 'Dispatch', 'dispatch', ['operations-charge', 'operations-messages']),
+    em('trips', 'Voyages & Rotations', 'trips', ['cycles', 'evenements-terrain', 'carte-evenements', 'operations-controles', 'operations-anomalies', 'operations-journal']),
+    em('kilometrage', 'Kilométrage', 'kilometrage'),
+    em('tickets-cbg', 'Pesée CBG', 'tickets-cbg'),
+    em('fiches', 'Fiches terrain', 'fiches'),
+    em('vehicles', 'Parc automobile', 'vehicles', ['drivers', 'habilitations', 'documents', 'appareils', 'gps-tracking', 'route-history', 'geofencing', 'fleet-intelligence']),
+  ] },
+  { id: 'ressources', libelle: 'Ressources', entrees: [
+    em('fuel', 'Carburant', 'fuel', ['livraisons-cbg', 'fuel-stocks', 'fuel-citernes', 'fuel-dashboard', 'fuel-anomalies', 'terrain-carburant'], undefined,
+      ['fuel', 'livraisons-cbg', 'fuel-stocks', 'fuel-dashboard', 'fuel-anomalies']),
+    em('tires', 'Pneus', 'tires', ['terrain-pneus']),
+    em('maintenance', 'Maintenance', 'immobilisations', ['interventions-loueur', 'maintenance', 'preventive']),
+    em('stock', 'Stocks & Achats', 'stock', ['purchases', 'suppliers', 'moyens-generaux', 'terrain-magasin']),
+    em('hse', 'HSE', 'incidents', ['prises-poste', 'controles-depart', 'derogations-carburant', 'hse-prevention', 'hr-employees', 'hr-attendance']),
+  ] },
+  { id: 'gestion', libelle: 'Gestion', entrees: [
+    em('finance', 'Contrats & Finance', 'invoices', ['contrats', 'engagements', 'comites', 'reconciliation', 'recouvrement', 'manque-a-gagner', 'tarifs-couts', 'factures-neemba', 'evaluation-loueur', 'paiements', 'budgets', 'costs']),
+    em('reporting', 'Reporting & Analyses', 'reports', ['fleet-health', 'tco-analysis', 'previsions', 'jumeau-numerique']),
+    em('centre-pilotage', 'Centre de pilotage', 'centre-pilotage'),
+  ] },
+  { id: 'administration', libelle: 'Administration', entrees: [
+    em('settings', 'Paramètres', 'settings', ['sites', 'shifts', 'infrastructures', 'plans-site', 'delais', 'versions-application', 'editeur-licences', 'editeur-catalogue', 'editeur-support', 'ma-licence']),
+    em('tous-les-modules', 'Tous les modules', VUE_TOUS_LES_MODULES),
+  ] },
+];
+
+export interface EntreeMenuVisible extends EntreeMenu { cible: string; visibles: string[] }
+export interface SectionMenuVisible { id: string; libelle: string; entrees: EntreeMenuVisible[] }
+
+/** Menu des maquettes filtre par les droits : une entree garde ses ecrans visibles. */
+export const menuMaquette = (voit: (vue: string) => boolean): SectionMenuVisible[] => {
+  const visible = (v: string) => v === VUE_TOUS_LES_MODULES || (Boolean(routeDeVue(v)) && voit(v));
+  return MENU_MAQUETTE
+    .map((s) => ({
+      id: s.id,
+      libelle: s.libelle,
+      entrees: s.entrees
+        .map((e) => { const visibles = [e.vue, ...e.membres].filter(visible); return { ...e, cible: visibles[0] ?? '', visibles }; })
+        .filter((e) => e.visibles.length > 0),
+    }))
+    .filter((s) => s.entrees.length > 0);
+};
+
+/** Entree du menu des maquettes qui porte un ecran (ou son parent), sinon null. */
+export const entreeDeVue = (vue: string): EntreeMenu | null => {
+  const parent = routeDeVue(vue)?.parent;
+  for (const s of MENU_MAQUETTE) {
+    for (const e of s.entrees) if (e.vue === vue || e.membres.includes(vue)) return e;
+  }
+  if (parent && parent !== vue) return entreeDeVue(parent);
+  return null;
+};

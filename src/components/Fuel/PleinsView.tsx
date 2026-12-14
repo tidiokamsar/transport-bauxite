@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Fuel, Layers, Plus, Printer, RefreshCw, Wallet } from 'lucide-react';
+import { ChevronDown, Fuel, Layers, Plus, Printer, Wallet } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
@@ -58,7 +58,8 @@ const SaisieDirecteRetiree = () => (
   </Panneau>
 );
 
-interface OrigineFiche { fuel_transaction_id: string; fiche_id: string; distribue_le: string | null; fiches_terrain: { numero: string; etat: string } | null }
+interface OrigineFiche { fuel_transaction_id: string; fiche_id: string; distribue_le: string | null; fiches_terrain: { numero: string; etat: string; shift_id: string | null } | null }
+interface Shift { id: string; name: string; display_name: string | null; start_time: string; end_time: string }
 
 const moisCourant = () => new Date().toISOString().slice(0, 7);
 const jourCourant = () => new Date().toISOString().slice(0, 10);
@@ -87,6 +88,13 @@ const ListePleins = () => {
   const [origineLue, setOrigineLue] = useState(true);
   const [erreur, setErreur] = useState('');
   const [heure, setHeure] = useState<Date | null>(null);
+  // Filtre « Tous les postes » (maquette) : le shift de la fiche FC d'origine.
+  const [shifts, setShifts] = useState<Shift[]>([]);
+  const [poste, setPoste] = useState('');
+  useEffect(() => {
+    void supabase.from('work_shifts').select('id, name, display_name, start_time, end_time').order('shift_order')
+      .then(({ data }) => setShifts((data ?? []) as Shift[]));
+  }, []);
 
   const charger = useCallback(async () => {
     if (!/^\d{4}-\d{2}$/.test(mois)) return;
@@ -106,7 +114,7 @@ const ListePleins = () => {
       supabase.from('vehicles').select('id, registration').order('registration'),
       supabase.from('drivers').select('id, name').order('name'),
       // Origine : ligne de fiche qui porte la transaction (D-140, LienFiche).
-      lireTout(() => paginable<OrigineFiche>(supabase.from('fiches_carburant_lignes').select('fuel_transaction_id, fiche_id, distribue_le, fiches_terrain(numero, etat)')
+      lireTout(() => paginable<OrigineFiche>(supabase.from('fiches_carburant_lignes').select('fuel_transaction_id, fiche_id, distribue_le, fiches_terrain(numero, etat, shift_id)')
         .not('fuel_transaction_id', 'is', null).gte('distribue_le', `${mois}-01T00:00:00Z`).lte('distribue_le', `${fin}T23:59:59Z`))),
     ]);
     setFiches(new Map(o.lignes.map((x) => [x.fuel_transaction_id, x])));
@@ -168,29 +176,31 @@ const ListePleins = () => {
 
   const origine = useCallback((x: Plein): OriginePlein | null => {
     const o = fiches.get(x.id);
-    return o ? { numero: o.fiches_terrain?.numero ?? null, heure: o.distribue_le } : null;
+    return o ? { numero: o.fiches_terrain?.numero ?? null, heure: o.distribue_le, shift: o.fiches_terrain?.shift_id ?? null } : null;
   }, [fiches]);
 
   if (!ongletListe) {
+    const shiftChoisi = shifts.find((x) => x.id === poste) ?? null;
     return (
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <TitreModule balise="h1" titre={<>Carburant <span className="font-semibold text-texte-2">– Distribution aux engins</span></>}
-              sousTitre="Gestion des distributions de carburant, du suivi des consommations et des validations." />
-            <div className="mt-1"><AideEcran vue="fuel" /></div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input type="date" value={jour} max={jourCourant()} onChange={(e) => setJour(e.target.value)} aria-label="Jour" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
-            <button type="button" onClick={charger} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
-              <RefreshCw className="h-4 w-4" /> Actualiser
-            </button>
-            <a href={routeImpressionFicheCarburant()} className="flex items-center gap-2 rounded-xl border border-bordure bg-surface px-4 py-2 text-sm font-semibold text-texte-2 shadow-sm hover:bg-surface-2">
-              <Printer className="h-4 w-4" /> Imprimer une fiche
-            </a>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <TitreModule balise="h1" titre={<>Carburant <span className="font-normal">– Distribution aux engins</span></>}
+            sousTitre="Gestion des distributions de carburant, du suivi des consommations et des validations." />
+          <div className="flex flex-wrap items-center gap-3">
+            <input type="date" value={jour} max={jourCourant()} onChange={(e) => setJour(e.target.value)} aria-label="Jour"
+              className="h-10 w-[170px] rounded-[10px] border border-bordure bg-surface px-3 text-[16px] font-medium text-texte shadow-carte" />
+            <label className="relative">
+              <span className="sr-only">Poste</span>
+              <select value={poste} onChange={(e) => setPoste(e.target.value)} title="Filtre sur le shift porté par la fiche de distribution (FC)"
+                className="h-10 w-[205px] appearance-none rounded-[10px] border border-bordure bg-surface pl-3.5 pr-9 text-[16px] text-texte shadow-carte">
+                <option value="">Tous les postes</option>
+                {shifts.map((x) => <option key={x.id} value={x.id}>{x.display_name || x.name} ({x.start_time.slice(0, 5)} – {x.end_time.slice(0, 5)})</option>)}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-texte" aria-hidden="true" />
+            </label>
             {peutEcrire && (
-              <a href={routeSaisieFiche(VUE_PLEINS)} className="flex items-center gap-2 rounded-xl bg-action px-4 py-2 text-sm font-bold text-action-texte shadow hover:bg-action-survol">
-                <Plus className="h-4 w-4" /> Saisir une distribution
+              <a href={routeSaisieFiche(VUE_PLEINS)} className="flex h-10 items-center gap-2.5 rounded-[10px] bg-action px-5 text-[16px] font-semibold text-white shadow-[0_6px_14px_rgba(234,97,2,0.3)] hover:bg-action-survol">
+                <Plus className="h-5 w-5" strokeWidth={2.4} /> Saisir une distribution
               </a>
             )}
           </div>
@@ -198,7 +208,8 @@ const ListePleins = () => {
         <ParcoursCarburant vue={VUE_PLEINS} />
         {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
         <VueEnsembleCarburant jour={jour} pleins={pleins} nature={nature} engins={engins} chauffeurs={chauffeurs}
-          origine={origine} siteId={siteId} heure={heure} />
+          origine={origine} siteId={siteId} heure={heure}
+          poste={shiftChoisi ? { id: shiftChoisi.id, libelle: shiftChoisi.display_name || shiftChoisi.name, debut: shiftChoisi.start_time, fin: shiftChoisi.end_time } : null} />
       </div>
     );
   }
