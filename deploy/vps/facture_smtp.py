@@ -18,14 +18,33 @@ class Receipt:
     retry_safe: bool
 
 
-def send(connect, *, sender, recipient, transmission_id, pdf, expected_sha256):
-    """Soumet une enveloppe unique. Aucun renvoi automatique après DATA ambigu."""
+def validate_addresses(*addresses):
     atom = r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+"
     label = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
-    for address in (sender, recipient):
+    for address in addresses:
         if (len(address) > 254 or len(address.partition("@")[0]) > 64
                 or not re.fullmatch(rf"{atom}(?:[.]{atom})*@{label}(?:[.]{label})+", address)):
             raise ValueError("Adresse SMTP invalide")
+
+
+def smtp_config(env):
+    fields = ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "SMTP_ADMIN_EMAIL")
+    missing = [key for key in fields if not env.get(key, "").strip()]
+    if missing:
+        raise ValueError("Variables manquantes " + ", ".join(missing))
+    host, raw_port, user, password, sender = (env[key] for key in fields)
+    if (not raw_port.isascii() or not raw_port.isdigit() or len(raw_port) > 5
+            or not 1 <= int(raw_port) <= 65535
+            or not re.fullmatch(r"[A-Za-z0-9.-]+", host)
+            or any(ord(c) < 32 or ord(c) == 127 for c in user + password)):
+        raise ValueError("Configuration SMTP invalide")
+    validate_addresses(sender)
+    return host, int(raw_port), user, password, sender
+
+
+def send(connect, *, sender, recipient, transmission_id, pdf, expected_sha256):
+    """Soumet une enveloppe unique. Aucun renvoi automatique après DATA ambigu."""
+    validate_addresses(sender, recipient)
     if (not isinstance(pdf, bytes) or not pdf.startswith(b"%PDF-")
             or sha256(pdf).hexdigest() != expected_sha256):
         raise ValueError("PDF différent du document archivé")

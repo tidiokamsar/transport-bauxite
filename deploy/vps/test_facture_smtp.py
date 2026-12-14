@@ -31,7 +31,20 @@ class Relay(socketserver.StreamRequestHandler):
 
 class Submission(unittest.TestCase):
     def setUp(self):
-        self.pdf = b"%PDF-1.4\nfixture"
+        # PDF synthétique d'une page vide avec table de références valide.
+        data = bytearray(b"%PDF-1.4\n")
+        offsets = []
+        for i, obj in enumerate((b"<</Type/Catalog/Pages 2 0 R>>",
+                                 b"<</Type/Pages/Count 1/Kids[3 0 R]>>",
+                                 b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]/Resources<<>>>>"), 1):
+            offsets.append(len(data))
+            data.extend(f"{i} 0 obj\n".encode() + obj + b"\nendobj\n")
+        start = len(data)
+        data.extend(b"xref\n0 4\n0000000000 65535 f \n")
+        for offset in offsets:
+            data.extend(f"{offset:010d} 00000 n \n".encode())
+        data.extend(f"trailer\n<</Root 1 0 R/Size 4>>\nstartxref\n{start}\n%%EOF\n".encode())
+        self.pdf = bytes(data)
         self.server = socketserver.TCPServer(("127.0.0.1", 0), Relay)
         self.server.messages = []
         self.server.disconnect = False

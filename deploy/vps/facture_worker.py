@@ -8,7 +8,7 @@ import sys
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from facture_smtp import send, smtp_connection
+from facture_smtp import send, smtp_config, smtp_connection
 
 
 class Backend:
@@ -96,10 +96,7 @@ def main(env):
     if not isinstance(approved, dict) or not approved:
         raise ValueError("Liste des destinataires nécessaire")
     api = Backend(env["SUPABASE_URL"], env["SUPABASE_SERVICE_ROLE_KEY"])
-    host, port = env["SMTP_HOST"], int(env["SMTP_PORT"])
-    user, password, sender = env["SMTP_USER"], env["SMTP_PASS"], env["SMTP_ADMIN_EMAIL"]
-    if not all((host, user, password, sender)) or not 1 <= port <= 65535:
-        raise ValueError("Configuration SMTP incomplète")
+    host, port, user, password, sender = smtp_config(env)
     connect = partial(smtp_connection, host, port, user, password)
     rows = json.loads(api.request("/rest/v1/transmissions_facture?canal=eq.email&statut=eq.queued"
                                   "&tentative=is.null&select=id,facture_id,document_id,chemin,sha256,destinataire"
