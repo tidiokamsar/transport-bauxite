@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import java.io.File
-import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.UUID
 import kotlin.math.max
@@ -38,10 +37,13 @@ object Photos {
                 decodeur.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
             val sortie = File(dossierFile(context), "${UUID.randomUUID()}.jpg")
-            FileOutputStream(sortie).use { bitmap.compress(Bitmap.CompressFormat.JPEG, QUALITE, it) }
-            bitmap.recycle()
-            brut.delete()
-            PhotoPrete(sortie, sha256(sortie), sortie.length())
+            try {
+                publierPhoto(brut, sortie, { bitmap.compress(Bitmap.CompressFormat.JPEG, QUALITE, it) }) {
+                    PhotoPrete(it, sha256(it), it.length())
+                }
+            } finally {
+                bitmap.recycle()
+            }
         } catch (e: Exception) {
             null
         }
