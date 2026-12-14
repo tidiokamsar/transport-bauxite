@@ -434,3 +434,7 @@ Mon travail et Postes de travail sur maquette ; fiches du kit (HSEC 1 et 2, poin
 ## Mise en production du 2026-12-09, 12:03Z : `b75cdd1` (quatrieme lot de la refonte D-286)
 
 Voyages et Rotations sur maquette (tuiles par phase, chiffres cles du jour, performance des rotations) ; tableau de bord en tour de controle (resume executif en tuiles avec source, periode, fiabilite et heure ; production journaliere ; situation operationnelle des engins ; priorites de decision). Sans migration. Sauvegarde sigtb-20261209T114805Z.dump, pgTAP 154/154, release precedente c36895f conservee. Non verifie : campagne E2E arretee a 9/28 sur ordre du proprietaire (tests apres conception) ; specs du tableau de bord non relancees apres la correction de la courbe.
+
+## Mise en production du 2026-12-09, 12:56Z : `d42ed11` (cinquieme lot de la refonte D-286)
+
+Carburant sur la maquette : vue d'ensemble d'un jour choisi (six tuiles avec source et heure, distributions du jour, consommation sur sept jours en litres valides et non valides empiles, alertes, actions rapides dont « Saisir une distribution », jauges de performance, stock de debut et de fin de journee) et onglet « Distributions » pour la liste du mois. Centre de controle en tour de controle a huit espaces ; espaces Direction generale, Exploitation et shifts, Production et CBG remplis ; blocs historiques ranges par espace. Sans migration. Sauvegarde sigtb-20261209T124045Z.dump, pgTAP 154/154, release precedente b75cdd1 conservee.
