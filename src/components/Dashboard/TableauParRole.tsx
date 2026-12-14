@@ -38,6 +38,11 @@ const EtapesCycle = lazy(() => import('./espaces/EspaceExploitation').then((m) =
 const SuiviShifts = lazy(() => import('./espaces/EspaceExploitation').then((m) => ({ default: m.SuiviShifts })));
 const ChaineVerite = lazy(() => import('./espaces/EspaceProduction').then((m) => ({ default: m.ChaineVerite })));
 const DestinationsTonnage = lazy(() => import('./espaces/EspaceProduction').then((m) => ({ default: m.DestinationsTonnage })));
+const CausesImmobilisation = lazy(() => import('./espaces/EspaceFlotte').then((m) => ({ default: m.CausesImmobilisation })));
+const EquipementsAction = lazy(() => import('./espaces/EspaceFlotte').then((m) => ({ default: m.EquipementsAction })));
+const EvenementsHse = lazy(() => import('./espaces/EspaceHse').then((m) => ({ default: m.EvenementsHse })));
+const ControlesHsec = lazy(() => import('./espaces/EspaceHse').then((m) => ({ default: m.ControlesHsec })));
+const ActionsCorrectives = lazy(() => import('./espaces/EspaceHse').then((m) => ({ default: m.ActionsCorrectives })));
 
 // Espaces de la tour de controle (maquette « Control Tower », D-286) : huit
 // espaces de decision poses sur les vues existantes (identifiants inchanges :
@@ -351,6 +356,15 @@ export const TableauParRole = ({ complement }: { complement?: ReactNode } = {}) 
             )}
             {role.id === 'production' && (
               <div className="mt-4 grid gap-4 xl:grid-cols-2"><ChaineVerite f={fe} /><DestinationsTonnage f={fe} /></div>
+            )}
+            {role.id === 'parc' && (
+              <div className="mt-4 grid gap-4 xl:grid-cols-5"><div className="xl:col-span-2"><CausesImmobilisation f={fe} /></div><div className="xl:col-span-3"><EquipementsAction f={fe} /></div></div>
+            )}
+            {role.id === 'hse' && (
+              <div className="mt-4 space-y-4">
+                <div className="grid gap-4 xl:grid-cols-2"><EvenementsHse f={fe} /><ControlesHsec f={fe} /></div>
+                <ActionsCorrectives f={fe} />
+              </div>
             )}
           </Suspense>
           {complement}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Plus, Printer, ScanLine } from 'lucide-react';
+import { AlertTriangle, ClipboardCheck, Download, Layers, Plus, Printer, ScanLine, Warehouse } from 'lucide-react';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
@@ -159,10 +160,42 @@ const ListeStockages = () => {
     variation_litres: m.variation, piece: m.reference_piece ?? '', statut: m.statut, note: m.note ?? '', motif_decision: m.motif_decision ?? '',
   })), 'registre-carburant');
 
+  const syntheseStock = useMemo(() => {
+    const actifs = (stocks ?? []).filter((x) => x.actif);
+    const comptes = actifs.filter((x) => x.solde_litres !== null);
+    return {
+      actifs: actifs.length,
+      sansInventaire: actifs.length - comptes.length,
+      total: comptes.length ? comptes.reduce((t, x) => t + Number(x.solde_litres), 0) : null,
+      capacite: actifs.reduce((t, x) => t + Number(x.capacite_litres), 0),
+      alertes: actifs.filter((x) => { const a = alerteStockage(x); return a !== null && a.teinte !== 'gris'; }).length,
+      attente: actifs.reduce((t, x) => t + Number(x.mouvements_en_attente ?? 0), 0),
+      attenteLitres: actifs.reduce((t, x) => t + Number(x.en_attente_litres ?? 0), 0),
+    };
+  }, [stocks]);
+  const piedStock = (texte: string, source: string) => (
+    <span className="block space-y-0.5"><span className="block">{texte}</span><span className="block text-[11px] text-texte-3">{source}{heure ? ` · lu à ${heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span></span>
+  );
+
   return (
     <div className="space-y-5">
       <PageListe
-        synthese={<div className="space-y-4"><ParcoursCarburant vue={VUE_STOCKS} /><MentionFiche texte={TEXTE_FICHES_CUVE} /></div>}
+        synthese={<div className="space-y-4"><ParcoursCarburant vue={VUE_STOCKS} />
+          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Synthèse des stockages">
+            <TuileIndicateur libelle="Stock en cuve" teinte="ambre" icone={<Layers className="h-5 w-5" />}
+              valeur={stocks === null ? (erreur ? null : undefined) : syntheseStock.total === null ? null : `${formatNombre(syntheseStock.total)} L`}
+              detail={piedStock(syntheseStock.sansInventaire > 0 ? `${syntheseStock.sansInventaire} stockage(s) sans inventaire d'ouverture, hors total` : 'Somme des mouvements validés', 'v_stocks_carburant')} />
+            <TuileIndicateur libelle="Stockages actifs" teinte="bleu" icone={<Warehouse className="h-5 w-5" />}
+              valeur={stocks === null ? (erreur ? null : undefined) : String(syntheseStock.actifs)}
+              detail={piedStock(syntheseStock.capacite > 0 ? `Capacité ${formatNombre(syntheseStock.capacite)} L` : 'Cuves fixes et citernes mobiles', 'stockages déclarés')} />
+            <TuileIndicateur libelle="Stockages en alerte" teinte="rouge" icone={<AlertTriangle className="h-5 w-5" />}
+              valeur={stocks === null ? (erreur ? null : undefined) : String(syntheseStock.alertes)}
+              detail={piedStock('Sous le seuil, solde négatif ou au-delà de la capacité', 'seuils saisis')} />
+            <TuileIndicateur libelle="Mouvements à valider" teinte="violet" icone={<ClipboardCheck className="h-5 w-5" />}
+              valeur={stocks === null ? (erreur ? null : undefined) : String(syntheseStock.attente)}
+              detail={piedStock(syntheseStock.attenteLitres !== 0 ? `${formatNombre(syntheseStock.attenteLitres)} L en attente, hors stock` : 'Validation par une autre personne', 'mouvements_carburant')} />
+          </section>
+          <MentionFiche texte={TEXTE_FICHES_CUVE} /></div>}
         vue={VUE_STOCKS}
         titre="Réceptions, cuves et inventaires"
         sousTitre="Stock calculé depuis les mouvements validés. Aucun solde ne se saisit ni ne se modifie."

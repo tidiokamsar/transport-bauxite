@@ -4,6 +4,8 @@ import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
 import { TitreModule } from '../ui/TitreModule';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
+import { AlertTriangle, CalendarClock, Fuel, Gauge, Truck } from 'lucide-react';
 
 // Pleins a examiner (D-030), calcules sur les donnees reelles par des
 // regles affichees. Le seuil de surconsommation est saisi : sans seuil,
@@ -44,11 +46,17 @@ export const AnomaliesCarburantView = () => {
   }, [mois, seuil]);
   useEffect(() => { charger(); }, [charger]);
 
+  const compte = (type: string) => (liste ?? []).filter((x) => x.type === type).length;
+  const litresConcernes = (liste ?? []).reduce((s, x) => s + Number(x.litres ?? 0), 0);
+  const pied = (texte: string) => (
+    <span className="block space-y-0.5"><span className="block">{texte}</span><span className="block text-[11px] text-texte-3">Règle explicite · anomalies_carburant{heure ? ` · lu à ${heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span></span>
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <TitreModule titre="Anomalies carburant" sousTitre={<>Pleins à examiner, selon des règles explicites appliquées aux données saisies</>} />
+          <TitreModule balise="h1" titre="Anomalies carburant" sousTitre={<>Pleins à examiner, selon des règles explicites appliquées aux données saisies</>} />
         </div>
         <div className="flex flex-wrap items-end gap-2 text-sm">
           <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-bordure bg-surface px-3 py-2 font-medium shadow-sm" />
@@ -59,6 +67,19 @@ export const AnomaliesCarburantView = () => {
       </div>
       <ParcoursCarburant vue="fuel-anomalies" />
       {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5" aria-label="Synthèse des contrôles">
+        <TuileIndicateur libelle="Pleins à examiner" teinte="rouge" icone={<AlertTriangle className="h-5 w-5" />}
+          valeur={liste === null ? undefined : erreur ? null : String(liste.length)} detail={pied(litresConcernes > 0 ? `${formatNombre(litresConcernes)} L concernés` : 'Toutes règles, mois choisi')} />
+        <TuileIndicateur libelle={REGLES.pleins_meme_jour.libelle} teinte="ambre" icone={<CalendarClock className="h-5 w-5" />}
+          valeur={liste === null ? undefined : erreur ? null : String(compte('pleins_meme_jour'))} detail={pied('Même engin, même date')} />
+        <TuileIndicateur libelle={REGLES.plein_sans_activite.libelle} teinte="violet" icone={<Truck className="h-5 w-5" />}
+          valeur={liste === null ? undefined : erreur ? null : String(compte('plein_sans_activite'))} detail={pied('Ni voyage ni pointage ce jour-là')} />
+        <TuileIndicateur libelle={REGLES.plein_sans_engin.libelle} teinte="bleu" icone={<Fuel className="h-5 w-5" />}
+          valeur={liste === null ? undefined : erreur ? null : String(compte('plein_sans_engin'))} detail={pied('Aucun engin désigné')} />
+        <TuileIndicateur libelle={REGLES.surconsommation.libelle} teinte="vert" icone={<Gauge className="h-5 w-5" />}
+          valeur={liste === null ? undefined : erreur || seuil.trim() === '' ? null : String(compte('surconsommation'))}
+          detail={pied(seuil.trim() === '' ? 'Règle non appliquée : saisir un seuil' : `Au-delà de la médiane + ${seuil} %`)} />
+      </section>
       <Panneau titre={`Pleins à examiner (${liste?.length ?? 0})`}>
         {liste === null ? (
           <div className="flex h-24 items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-action/30 border-t-orange-600" /></div>

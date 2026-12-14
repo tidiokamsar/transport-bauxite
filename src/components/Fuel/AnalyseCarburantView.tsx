@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ParcoursCarburant } from './ParcoursCarburant';
-import { Download } from 'lucide-react';
+import { Download, Fuel, Gauge, Scale, Wallet } from 'lucide-react';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, SansDonnees } from '../ui/Panneau';
 import { formatNombre } from '../Dashboard/indicateurs';
@@ -68,11 +69,15 @@ export const AnalyseCarburantView = () => {
     URL.revokeObjectURL(lien.href);
   };
 
+  const pied = (texte: string, source: string) => (
+    <span className="block space-y-0.5"><span className="block">{texte}</span><span className="block text-[11px] text-texte-3">{source}{heure ? ` · lu à ${heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span></span>
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <TitreModule titre="Analyse carburant" sousTitre={<>Consommation par engin rapportée aux tonnes livrées et aux heures pointées</>} />
+          <TitreModule balise="h1" titre="Analyse carburant" sousTitre={<>Consommation par engin rapportée aux tonnes livrées et aux heures pointées</>} />
         </div>
         <div className="flex gap-2">
           <input type="month" value={mois} onChange={(e) => setMois(e.target.value)} aria-label="Mois" className="rounded-xl border border-bordure bg-surface px-3 py-2 text-sm font-medium shadow-sm" />
@@ -82,16 +87,14 @@ export const AnalyseCarburantView = () => {
       <ParcoursCarburant vue="fuel-dashboard" />
       {erreur && <p className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte">{erreur}</p>}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Synthèse carburant">
-        {[
-          ['Litres distribués', lignes ? `${n(total.litres)} L` : '—', `${total.pleins} plein(s)`],
-          ['Coût des pleins', lignes && total.cout > 0 ? n(total.cout) : '—', 'prix moyen pondéré des livraisons CBG'],
-          ['Tonnes livrées', lignes ? `${n(total.tonnes, 1)} t` : '—', 'engins ayant reçu du carburant'],
-          ['Litres par tonne', total.litresParTonne === null ? '—' : `${n(total.litresParTonne, 3)} L/t`, 'camions avec tonnage livré'],
-        ].map(([l, v, d]) => (
-          <div key={l} className="rounded-2xl border border-bordure bg-surface p-4 shadow-carte">
-            <p className="text-sm text-texte-3">{l}</p><p className="text-2xl font-black text-texte">{v}</p><p className="text-xs text-texte-3">{d}</p>
-          </div>
-        ))}
+        <TuileIndicateur libelle="Litres distribués" teinte="bleu" icone={<Fuel className="h-5 w-5" />}
+          valeur={lignes === null ? undefined : `${n(total.litres)} L`} detail={pied(`${total.pleins} plein(s) du mois`, 'pleins des fiches carburant')} />
+        <TuileIndicateur libelle="Coût des pleins" teinte="violet" icone={<Wallet className="h-5 w-5" />}
+          valeur={lignes === null ? undefined : total.cout > 0 ? n(total.cout) : null} detail={pied('Prix moyen pondéré des livraisons CBG', 'livraisons CBG de la période')} />
+        <TuileIndicateur libelle="Tonnes livrées" teinte="ambre" icone={<Scale className="h-5 w-5" />}
+          valeur={lignes === null ? undefined : `${n(total.tonnes, 1)} t`} detail={pied('Engins ayant reçu du carburant', 'voyages livrés')} />
+        <TuileIndicateur libelle="Litres par tonne" teinte="vert" icone={<Gauge className="h-5 w-5" />}
+          valeur={lignes === null ? undefined : total.litresParTonne === null ? null : `${n(total.litresParTonne, 3)} L/t`} detail={pied('Camions avec tonnage livré', 'pleins et voyages livrés')} />
       </section>
       <Panneau titre="Consommation par engin">
         {lignes === null ? (
