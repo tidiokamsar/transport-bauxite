@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(13);
+SELECT plan(16);
 
 INSERT INTO auth.users (id, email) VALUES
  ('00000000-0000-4000-b647-000000000001','finance.t647@exemple.invalid'),
@@ -45,6 +45,7 @@ SELECT throws_ok($$SELECT reserver_transmission_facture(pg_temp.t())$$,'42501',N
 SELECT throws_ok($$SELECT constater_transmission_facture(pg_temp.t(),NULL,'sent','x')$$,'42501',NULL,'Preuves reservees');
 RESET ROLE;
 SET LOCAL ROLE service_role; SELECT reserver_transmission_facture(pg_temp.t()); RESET ROLE;
+SELECT is((SELECT statut FROM transmissions_facture WHERE id=pg_temp.t()),'sending','Reservation visible en vol');
 SELECT throws_ok($$SELECT reserver_transmission_facture(pg_temp.t())$$,'P0001',NULL,'Pas de double tentative');
 SELECT throws_ok($$SELECT constater_transmission_facture(pg_temp.t(),pg_temp.k(),'sent',' ')$$,'22023',NULL,'Preuve obligatoire');
 SAVEPOINT essai;
@@ -53,10 +54,13 @@ SELECT throws_ok($$SELECT avancer_transmission_facture(pg_temp.t(),'queued')$$,'
 ROLLBACK TO essai;
 SET LOCAL ROLE service_role; SELECT constater_transmission_facture(pg_temp.t(),pg_temp.k(),'sent','SMTP'); RESET ROLE;
 SELECT throws_ok($$SELECT constater_transmission_facture(pg_temp.t(),pg_temp.k(),'acknowledged','AR')$$,'P0001',NULL,'Livraison requise');
+SELECT constater_transmission_facture(pg_temp.t(),pg_temp.k(),'destination_server','DSN relais destinataire');
+SELECT is((SELECT statut FROM transmissions_facture WHERE id=pg_temp.t()),'destination_server','Serveur destinataire distinct de livraison');
+SELECT throws_ok($$SELECT constater_transmission_facture(pg_temp.t(),pg_temp.k(),'acknowledged','AR')$$,'P0001',NULL,'Pas d accuse sur seule remise serveur');
 SELECT constater_transmission_facture(pg_temp.t(),pg_temp.k(),'delivered','DSN');
 SELECT constater_transmission_facture(pg_temp.t(),pg_temp.k(),'acknowledged','AR');
 SET LOCAL ROLE authenticated;
-SELECT is((SELECT count(*) FROM evenements_transmission WHERE transmission_id=pg_temp.t()),6::bigint,'Historique complet');
+SELECT is((SELECT count(*) FROM evenements_transmission WHERE transmission_id=pg_temp.t()),7::bigint,'Historique complet');
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-b647-000000000003',true);
 SELECT throws_ok($$SELECT avancer_transmission_facture(pg_temp.t(),'queued')$$,'42501',NULL,'Lecture seule');
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-b647-000000000099',true);
