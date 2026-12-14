@@ -43,6 +43,12 @@ const EquipementsAction = lazy(() => import('./espaces/EspaceFlotte').then((m) =
 const EvenementsHse = lazy(() => import('./espaces/EspaceHse').then((m) => ({ default: m.EvenementsHse })));
 const ControlesHsec = lazy(() => import('./espaces/EspaceHse').then((m) => ({ default: m.ControlesHsec })));
 const ActionsCorrectives = lazy(() => import('./espaces/EspaceHse').then((m) => ({ default: m.ActionsCorrectives })));
+const FilesRotation = lazy(() => import('./espaces/EspaceDispatch').then((m) => ({ default: m.FilesRotation })));
+const RessourcesEngins = lazy(() => import('./espaces/EspaceDispatch').then((m) => ({ default: m.RessourcesEngins })));
+const NiveauxCuves = lazy(() => import('./espaces/EspaceCarburant').then((m) => ({ default: m.NiveauxCuves })));
+const JournalFlux = lazy(() => import('./espaces/EspaceCarburant').then((m) => ({ default: m.JournalFlux })));
+const StructureCouts = lazy(() => import('./espaces/EspaceEconomie').then((m) => ({ default: m.StructureCouts })));
+const FacturationEncaissement = lazy(() => import('./espaces/EspaceEconomie').then((m) => ({ default: m.FacturationEncaissement })));
 
 // Espaces de la tour de controle (maquette « Control Tower », D-286) : huit
 // espaces de decision poses sur les vues existantes (identifiants inchanges :
@@ -359,6 +365,15 @@ export const TableauParRole = ({ complement }: { complement?: ReactNode } = {}) 
             )}
             {role.id === 'parc' && (
               <div className="mt-4 grid gap-4 xl:grid-cols-5"><div className="xl:col-span-2"><CausesImmobilisation f={fe} /></div><div className="xl:col-span-3"><EquipementsAction f={fe} /></div></div>
+            )}
+            {role.id === 'dispatch' && (
+              <div className="mt-4 grid gap-4 xl:grid-cols-5"><div className="xl:col-span-3"><FilesRotation f={fe} /></div><div className="xl:col-span-2"><RessourcesEngins f={fe} /></div></div>
+            )}
+            {role.id === 'carburant' && (
+              <div className="mt-4 grid gap-4 xl:grid-cols-2"><NiveauxCuves f={fe} /><JournalFlux f={fe} /></div>
+            )}
+            {role.id === 'finances' && (
+              <div className="mt-4 grid gap-4 xl:grid-cols-2"><StructureCouts f={fe} /><FacturationEncaissement f={fe} /></div>
             )}
             {role.id === 'hse' && (
               <div className="mt-4 space-y-4">

@@ -96,7 +96,12 @@ test.describe('Captures de comparaison aux maquettes', () => {
       });
       await page.goto(adresse);
       await page.waitForTimeout(Number(process.env.ATTENTE_MAQUETTES ?? 2500));
-      const nom = (adresse.replace(/[^a-z0-9-]+/gi, '_').replace(/^_+|_+$/g, '') || 'accueil') + (SUFFIXE ? `-${SUFFIXE}` : '');
+      // CAPTURE_DEFILER=<px> : defile le conteneur principal avant la capture (bas de page).
+      if (process.env.CAPTURE_DEFILER) {
+        await page.evaluate((y) => { document.querySelectorAll('main, [data-defilement]').forEach((e) => e.scrollTo(0, y)); window.scrollTo(0, y); }, Number(process.env.CAPTURE_DEFILER));
+        await page.waitForTimeout(800);
+      }
+      const nom = (adresse.replace(/[^a-z0-9-]+/gi, '_').replace(/^_+|_+$/g, '') || 'accueil') + (SUFFIXE ? `-${SUFFIXE}` : '') + (process.env.CAPTURE_DEFILER ? `-bas${process.env.CAPTURE_DEFILER}` : '');
       await page.screenshot({ path: `${DOSSIER}/${nom}.png`, fullPage: false });
     });
   }
