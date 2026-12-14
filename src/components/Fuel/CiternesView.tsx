@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { MapPin, RefreshCw, Truck } from 'lucide-react';
+import { MapPin, MapPinOff, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 import { supabase } from '../../lib/supabase';
 import { Panneau, Provenance, Puce, SansDonnees } from '../ui/Panneau';
 import { TexteErreur } from '../ui/Etats';
@@ -85,10 +86,15 @@ export const CiternesView = () => {
     await charger();
   };
 
+  const piedCiterne = (texte: string, source: string) => (
+    <span className="block space-y-0.5"><span className="block">{texte}</span><span className="block text-[11px] text-texte-3">{source}{luLe ? ` · lu à ${luLe.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span></span>
+  );
+
   if (droits === null) return <p>Chargement…</p>;
   if (!droits.lire) {
     return <div className="space-y-3">
-      <TitreModule titre="Citernes et aires de distribution" />
+      <TitreModule balise="h1" titre="Citernes et aires de distribution" />
+      <ParcoursCarburant vue="fuel-citernes" />
       {erreur ? <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>
         : <p className="rounded-lg bg-action-doux p-3 text-sm text-action-doux-texte">Lecture réservée aux comptes qui ont le droit carburant.</p>}
     </div>;
@@ -96,10 +102,20 @@ export const CiternesView = () => {
 
   return <div className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><TitreModule titre="Citernes et aires de distribution" sousTitre={<>La citerne mobile ne sert un camion que stationnée dans une aire de distribution autorisée, en service, du site. Le serveur refuse toute distribution hors aire, à un camion en mouvement, ou à un camion chargé ou bloqué HSE sans dérogation.</>} /></div>
+      <div><TitreModule balise="h1" titre="Citernes et aires de distribution" sousTitre={<>La citerne mobile ne sert un camion que stationnée dans une aire de distribution autorisée, en service, du site. Le serveur refuse toute distribution hors aire, à un camion en mouvement, ou à un camion chargé ou bloqué HSE sans dérogation.</>} /></div>
       <button onClick={() => { void lireDroits().then(charger); }} className="flex items-center gap-2 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm"><RefreshCw className="h-4 w-4" /> Actualiser</button>
     </header>
     <ParcoursCarburant vue="fuel-citernes" />
+    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Synthèse des citernes">
+      <TuileIndicateur libelle="Citernes mobiles" teinte="bleu" icone={<Truck className="h-5 w-5" />}
+        valeur={citernes === null ? (erreur ? null : undefined) : String(citernes.length)} detail={piedCiterne('Déclarées dans les stockages', 'stockages_carburant')} />
+      <TuileIndicateur libelle="Dans une aire" teinte="vert" icone={<MapPin className="h-5 w-5" />}
+        valeur={citernes === null ? (erreur ? null : undefined) : String(citernes.filter((c) => positionOuverte(positions, c.id)).length)} detail={piedCiterne('Distribution possible', 'positions_citerne')} />
+      <TuileIndicateur libelle="Hors aire" teinte="rouge" icone={<MapPinOff className="h-5 w-5" />}
+        valeur={citernes === null ? (erreur ? null : undefined) : String(citernes.filter((c) => !positionOuverte(positions, c.id)).length)} detail={piedCiterne('Distribution refusée par le serveur', 'positions_citerne')} />
+      <TuileIndicateur libelle="Aires de distribution en service" teinte="violet" icone={<ShieldCheck className="h-5 w-5" />}
+        valeur={citernes === null ? (erreur ? null : undefined) : String(aires.filter((a) => a.aire_distribution && a.statut === 'en_service').length)} detail={piedCiterne('Autorisées par l\'HSE', 'zones du site')} />
+    </section>
     {erreur && <p role="alert" className="rounded-lg bg-danger-doux p-3 text-sm text-danger-texte"><TexteErreur>{erreur}</TexteErreur></p>}
     {message && <p role="status" className="rounded-lg bg-succes-doux p-3 text-sm text-succes-texte">{message}</p>}
 

@@ -7,7 +7,8 @@ import { ecrireRoute } from '../ui/routeur';
 // 2026-11-16) : affiche sous le titre de chaque ecran du menu Carburant,
 // chaque etape ouvre l'ecran ou elle se fait. Refonte D-286 (maquette
 // « Tableau de bord carburant ») : onglets du module en pastilles, etapes a
-// icone reliees par des chevrons, etape courante encadree.
+// icone reliees par des chevrons, etape courante encadree ; le parcours est
+// replie par defaut pour laisser la place aux chiffres, comme la maquette.
 
 const ONGLETS_CARBURANT: { vue: string; onglet?: string; libelle: string; icone: ReactNode }[] = [
   { vue: 'fuel', libelle: "Vue d'ensemble", icone: <LayoutGrid className="h-4 w-4" /> },
@@ -42,8 +43,11 @@ export const ParcoursCarburant = ({ vue, onglet }: { vue: string; onglet?: strin
         );
       })}
     </nav>
-    <nav aria-label="Parcours du carburant" className="rounded-2xl border border-action/25 bg-action-doux/50 p-4">
-      <p className="mb-3 text-sm font-bold text-action-doux-texte">Parcours de gestion d'un litre de carburant</p>
+    <details className="group rounded-2xl border border-action/25 bg-action-doux/50 px-4 py-2.5">
+      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-bold text-action-doux-texte">
+        <ChevronRight className="h-4 w-4 transition group-open:rotate-90" aria-hidden="true" />Parcours de gestion d'un litre de carburant (6 étapes)
+      </summary>
+      <nav aria-label="Parcours du carburant" className="pt-3">
       <ol className="flex flex-wrap items-stretch gap-1">
         {ETAPES_CARBURANT.map((e, i) => {
           const ici = e.vue === vue && ETAPES_CARBURANT.findIndex((x) => x.vue === vue) === i;
@@ -60,6 +64,7 @@ export const ParcoursCarburant = ({ vue, onglet }: { vue: string; onglet?: strin
         })}
       </ol>
       <p className="mt-2 text-xs text-texte-3">Une erreur ne s'efface pas : elle s'annule par un contre-mouvement motivé, lui aussi validé. Le stock est la somme des mouvements validés, à partir d'un inventaire d'ouverture.</p>
-    </nav>
+      </nav>
+    </details>
   </div>
 );

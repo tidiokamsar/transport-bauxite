@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FilePlus, Fuel, Plus } from 'lucide-react';
+import { AlertTriangle, FilePlus, FileText, Fuel, Plus, Truck, Wallet } from 'lucide-react';
+import { TuileIndicateur } from '../ui/TuileIndicateur';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatNombre } from '../Dashboard/indicateurs';
@@ -80,11 +81,40 @@ const ListeLivraisons = () => {
       correspond: (l, v) => (v === 'oui') === facturees.has(l.id) },
   ], [facturees]);
 
+  const moisCourant = new Date().toISOString().slice(0, 7);
+  const libelleMois = new Date(`${moisCourant}-01T00:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  const duMois = (livraisons ?? []).filter((l) => l.date_livraison.startsWith(moisCourant));
+  const litresMois = duMois.reduce((s, l) => s + Number(l.volume_litres), 0);
+  const devisesMois = new Set(duMois.map((l) => l.devise ?? 'inconnue'));
+  const deviseMois = devisesMois.size === 1 ? [...devisesMois][0] : null;
+  const prixMoyen = deviseMois && deviseMois !== 'inconnue' && litresMois > 0
+    ? duMois.reduce((s, l) => s + Number(l.prix_litre) * Number(l.volume_litres), 0) / litresMois : null;
+  const aFacturer = (livraisons ?? []).filter((l) => !facturees.has(l.id)).length;
+  const pied = (texte: string, source: string) => (
+    <span className="block space-y-0.5"><span className="block">{texte}</span><span className="block text-[11px] text-texte-3">{source}{heure ? ` · lu à ${heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span></span>
+  );
+
   return (
     <div className="space-y-5">
       {aucunSite && <ReferentielVide>{SANS_SITE} Chaque livraison CBG est rattachée au site livré.</ReferentielVide>}
       <PageListe
-        synthese={<ParcoursCarburant vue={VUE_LIVRAISONS} />}
+        synthese={(<div className="space-y-5">
+          <ParcoursCarburant vue={VUE_LIVRAISONS} />
+          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Synthèse des livraisons">
+            <TuileIndicateur libelle="Litres livrés (mois)" teinte="bleu" icone={<Truck className="h-5 w-5" />}
+              valeur={livraisons === null ? (erreur ? null : undefined) : `${formatNombre(litresMois, 2)} L`}
+              detail={pied(`${duMois.length} livraison(s) en ${libelleMois}`, 'bons de livraison saisis')} />
+            <TuileIndicateur libelle="Prix moyen livré (mois)" teinte="violet" icone={<Wallet className="h-5 w-5" />}
+              valeur={livraisons === null ? (erreur ? null : undefined) : prixMoyen === null ? null : monnaie(prixMoyen, deviseMois)}
+              detail={pied(devisesMois.size > 1 ? 'Plusieurs devises : pas de moyenne' : 'Pondéré par les volumes, par litre', 'prix saisi au bon')} />
+            <TuileIndicateur libelle="Livraisons à facturer" teinte="ambre" icone={<FileText className="h-5 w-5" />}
+              valeur={livraisons === null ? (erreur ? null : undefined) : String(aFacturer)}
+              detail={pied('Non rattachées à une facture CBG, toutes périodes', 'rattachements facture-livraison')} />
+            <TuileIndicateur libelle="Factures à examiner" teinte="rouge" icone={<AlertTriangle className="h-5 w-5" />}
+              valeur={factures === null ? (erreurFactures ? null : undefined) : String(factures.filter((f) => f.statut !== 'conforme').length)}
+              detail={pied(factures ? `${factures.filter((f) => f.statut === 'a_examiner').length} en écart, ${factures.filter((f) => f.statut === 'saisie').length} à contrôler` : 'Contrôle des factures', 'controler_facture_carburant_cbg')} />
+          </section>
+        </div>)}
         vue={VUE_LIVRAISONS}
         titre="Livraisons carburant CBG"
         sousTitre="Prix saisi à chaque livraison ; factures rapprochées aux livraisons sélectionnées."
