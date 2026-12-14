@@ -6,7 +6,7 @@ import { Panneau, Puce, ReferentielVide, SansDonnees } from '../ui/Panneau';
 import { SANS_SITE } from '../ui/referentiels';
 import { naviguer, useRoute } from '../ui/routeur';
 import {
-  comparerIndicateurs, COULEURS_FLOTTE, FIABILITE, STATUTS_FLOTTE, jourIso, lignesExport, lignesExportComparaison, PRUDENCE, TONNAGE_NON_DEFINITIF, type Indicateur,
+  resumerQualite, comparerIndicateurs, COULEURS_FLOTTE, FIABILITE, STATUTS_FLOTTE, jourIso, lignesExport, lignesExportComparaison, PRUDENCE, TONNAGE_NON_DEFINITIF, type Indicateur,
 } from './pilotage';
 import { TonnageProvisoireRetenu } from './TonnageProvisoireRetenu';
 import { ChaineIntegree, TraceabiliteIndicateur } from './ChaineIntegree';
@@ -36,7 +36,6 @@ const CHAMP = 'ml-1 rounded-lg border border-bordure bg-surface px-2 py-1.5 text
 const FILTRE = 'rounded-lg border border-bordure bg-surface px-3 py-2 text-sm text-texte shadow-sm';
 const BOUTON = 'flex items-center gap-1.5 rounded-lg border border-bordure bg-surface px-3 py-2 text-sm font-semibold text-texte shadow-sm hover:border-action/50 disabled:opacity-50';
 interface PerfSite { site: string; nom: string; voyages: number; retenues: number | null; provisoires: number | null; objectif: number | null }
-const horsAcces = (i: Indicateur) => i.valeur === null && i.detail === 'Non visible avec vos droits de lecture';
 
 export const CentrePilotageView = () => {
   // Filtres dans l'adresse (D-223 proposee) : partageables, conserves au
@@ -185,12 +184,7 @@ export const CentrePilotageView = () => {
   const parCode = new Map((indicateurs ?? []).map((i) => [i.code, i]));
   const kpi = (code: string) => parCode.get(code) ?? null;
   const periodeTexte = `${jourFr(debut).slice(0, 5)} au ${jourFr(fin)}`;
-  const qualite = indicateurs ? [
-    { nom: 'Mesuré', point: 'bg-succes-point', nombre: indicateurs.filter((i) => i.valeur !== null && i.fiabilite === 'mesure').length },
-    { nom: 'À confirmer', point: 'bg-attention-point', nombre: indicateurs.filter((i) => i.valeur !== null && i.fiabilite === 'partielle').length },
-    { nom: 'Non calculable', point: 'bg-texte-3', nombre: indicateurs.filter((i) => i.valeur === null && !horsAcces(i)).length },
-    { nom: 'Non accessible', point: 'bg-bordure-forte', nombre: indicateurs.filter(horsAcces).length },
-  ] : [];
+  const qualite = resumerQualite(indicateurs);
   const flotteTotal = flotte?.length ?? 0;
   const disponibles = flotte ? flotte.filter((c) => c === 'disponible').length : null;
   const carteKpi = (code: string, extra: Partial<Parameters<typeof CarteIndicateur>[0]> = {}) => {

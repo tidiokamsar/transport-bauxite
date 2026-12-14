@@ -19,6 +19,15 @@ export const FIABILITE: Record<Fiabilite, { texte: string; teinte: TeintePuce }>
   sans_donnees: { texte: 'Sans données', teinte: 'gris' },
 };
 
+const horsAcces = (i: Indicateur) => i.valeur === null && i.detail === 'Non visible avec vos droits de lecture';
+
+export const resumerQualite = (indicateurs: Indicateur[] | null) => indicateurs?.length ? [
+  { nom: 'Mesuré', point: 'bg-succes-point', nombre: indicateurs.filter((i) => i.valeur !== null && i.fiabilite === 'mesure').length },
+  { nom: 'À confirmer', point: 'bg-attention-point', nombre: indicateurs.filter((i) => i.valeur !== null && i.fiabilite === 'partielle').length },
+  { nom: 'Non calculable', point: 'bg-texte-3', nombre: indicateurs.filter((i) => i.valeur === null && !horsAcces(i)).length },
+  { nom: 'Non accessible', point: 'bg-bordure-forte', nombre: indicateurs.filter(horsAcces).length },
+] : [];
+
 export type Prudence = 'comparable' | 'prudence' | 'non_comparable';
 
 export interface LigneComparaison {

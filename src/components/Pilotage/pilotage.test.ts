@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comparerIndicateurs, lignesExportComparaison, type Indicateur } from './pilotage';
+import { resumerQualite, comparerIndicateurs, lignesExportComparaison, type Indicateur } from './pilotage';
 
 const ind = (o: Partial<Indicateur>): Indicateur => ({
   domaine: 'Production', code: 'tonnes_livrees', libelle: 'Tonnes livrées', valeur: 100, unite: 't', source: 'trips', fiabilite: 'mesure',
@@ -46,5 +46,24 @@ describe('comparerIndicateurs (D-068)', () => {
     expect(l[1].code).toBe('reste_a_payer_usd');
     expect(l[1].prudence).toBe('non_comparable');
     expect(lignesExportComparaison(l)[1].valeur_a).toBe('Sans données');
+  });
+});
+
+
+describe('qualité des indicateurs', () => {
+  it('masque les compteurs sans observations disponibles', () => {
+    expect(resumerQualite(null)).toEqual([]);
+    expect(resumerQualite([])).toEqual([]);
+  });
+
+  it('compte chaque observation selon sa fiabilité et ses droits de lecture', () => {
+    const mesures = [
+      ind({ valeur: 0 }), ind({ fiabilite: 'partielle' }),
+      ind({ valeur: null, fiabilite: 'sans_donnees' }),
+      ind({ valeur: null, fiabilite: 'sans_donnees', detail: 'Non visible avec vos droits de lecture' }),
+    ];
+    expect(resumerQualite(mesures).map(({ nom, nombre }) => [nom, nombre])).toEqual([
+      ['Mesuré', 1], ['À confirmer', 1], ['Non calculable', 1], ['Non accessible', 1],
+    ]);
   });
 });
