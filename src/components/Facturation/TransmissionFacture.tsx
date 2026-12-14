@@ -3,8 +3,8 @@ import { supabase } from '../../lib/supabase';
 import { TexteErreur } from '../ui/Etats';
 
 const etats = {
-  prepared: 'Préparée', queued: 'En attente', sent: 'Envoyée',
-  delivered: 'Remise au destinataire', acknowledged: 'Accusé de réception reçu', failed: 'Échec',
+  prepared: 'Préparée', queued: 'En attente', sending: 'En cours d’envoi', sent: 'Envoyée',
+  destination_server: 'Remise au serveur de destination', delivered: 'Remise au destinataire', acknowledged: 'Accusé de réception reçu', failed: 'Échec',
 };
 type Etat = keyof typeof etats;
 interface Evenement { id: number; statut: Etat; cree_le: string; preuve: string | null }
