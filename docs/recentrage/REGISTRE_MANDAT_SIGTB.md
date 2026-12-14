@@ -46,3 +46,17 @@ Les quatre commits FKM (`8205234`, `07f1748`, `297e48a`, `862ffa5`) sont présen
 La recette documentée exige `SIGTB_RECETTE_URL`, absente de la session. Le contrôle SSH avec vérification stricte de l’hôte échoue avant authentification. Aucun résultat Chromium avec API simulée ne valide cette recette.
 
 La restauration utilise un dump complet d’une base locale et une cible neuve sans réseau. Un essai de restauration sur cible déjà peuplée a échoué avec `out of shared memory`, transaction annulée. Sur la cible neuve, le dump contenant un reçu FKM version 2 a été restauré sans erreur. Le rejeu a renvoyé `deja_recu`, avec un seul reçu et un seul relevé dans `v_releves_compteur`.
+
+## Qualification locale du 14 décembre 2026
+
+| Chantier | Vérification observée | Qualification restante |
+|---|---|---|
+| B · Validations | Chromium avec API simulée distingue les listes vides des lectures en erreur. Parcours de notification et traitement vérifié. | Parcours avec API de recette et profils réels. |
+| G/H · Terrain | La reprise conserve les files illisibles ou mixtes. Les 30 tests ciblés passent. | Tablette et chaîne distante. |
+| I/M · Carburant et coûts | Test PostgreSQL 348, 10 assertions. Validation et rejeu d’une fiche, débit unique de 300 litres, coût de 3 000 GNF TTC. Réception initiale injectée. | Chaîne depuis la réception effective. |
+| K/D · Immobilisations et Dispatch | 122 assertions PostgreSQL dans les suites 12, 65 et 86. L’arrêt exclut le camion des affectations et des recommandations. | Recette fonctionnelle. |
+| N · Factures et paiements | Suites locales 343 et 344 rejouées indépendamment, 21 et 15 assertions. Suite 346, 9 assertions. Suite 349, 9 assertions. Sur une copie isolée, deux sessions rejouant la même clé obtiennent un seul versement. Deux versements distincts dépassant ensemble le disponible conduisent à un seul succès. | Rapprochement bancaire et contrôle de bout en bout des justificatifs. La clé de paiement du navigateur survit au rechargement du même onglet. |
+| N · Transmission client | Suite SQL 347, 13 assertions. Préparation et mise en attente accessibles sur la facture émise. PDF lié à son empreinte, historique et états distincts. Worker SMTP désactivé par défaut, 19 tests locaux. Le destinataire doit être autorisé pour la facture. | Qualification intégrée sur services réels, configuration du canal, preuves de remise et d’accusé de réception. Aucun envoi client. |
+| N · Recouvrement et impression | Chromium vérifie la somme sur 1 001 créances, le masquage du total si la deuxième page échoue, la reprise de paiement et le blocage d’impression d’une facture émise sans lignes visibles. | Les API Chromium sont simulées. |
+
+Première exécution Chromium ciblée : 17 réussites sur 20. Les trois échecs portaient sur les assertions de test (libellé ambigu et requêtes supplémentaires du tableau de bord). Les trois parcours corrigés ont réussi au rejeu. TypeScript a réussi sur les écrans financiers. Les changements restent locaux.

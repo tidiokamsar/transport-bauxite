@@ -57,8 +57,8 @@ test.describe('Mes validations', () => {
     await page.setViewportSize({ width: 1600, height: 1200 });
     await page.goto('/');
     await page.getByRole('button', { name: '2 validations en attente' }).click();
-    await expect(page.getByText('Bon de commande à approuver')).toBeVisible();
-    await expect(page.getByText('Paiement à contrôler a posteriori')).toBeVisible();
+    await expect(page.getByText('Bon de commande à approuver', { exact: true })).toBeVisible();
+    await expect(page.getByText('Paiement à contrôler a posteriori', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Marquer comme lu Bon de commande BC-2026-00008 approuvé' }).click();
     await expect.poll(() => lues.length).toBe(1);
     expect(lues[0]).toMatchObject({ p_ids: ['n1'] });

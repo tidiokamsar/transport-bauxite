@@ -32,7 +32,7 @@ const parDevise = (lignes: { montant_ttc: number | null; devise: string | null }
 export const FacturesView = () => {
   const route = useRoute();
   if (route.vue !== VUE_FACTURES || route.mode === 'liste' || route.mode === 'nouveau') return <ListeFactures />;
-  if (route.mode === 'action' && route.action === 'apercu') return <ApercuFacture id={route.id ?? ''} />;
+  if (route.mode === 'action' && route.action === 'apercu') return <ApercuFacture key={route.id} id={route.id ?? ''} />;
   if (route.mode === 'action' && route.action) return <ActionFactureVue id={route.id ?? ''} action={route.action} />;
   return <DetailFacture id={route.id ?? ''} />;
 };

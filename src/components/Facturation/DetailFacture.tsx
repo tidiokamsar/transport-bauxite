@@ -9,6 +9,7 @@ import { fusionnerHistoriques, type EvenementHistorique } from '../ui/evenements
 import { identifiantSur, lire, trouver, type Lecture } from '../ui/lecture';
 import { routeAction, routeDetail } from '../ui/routeur';
 import { formatNombre } from '../Dashboard/indicateurs';
+import { TransmissionFacture } from './TransmissionFacture';
 import { DossierFinancier } from './DossierFinancier';
 import { DocumentOfficielObjet } from '../Documents/DocumentOfficielObjet';
 import { ClotureRotations } from './ClotureRotations';
@@ -145,6 +146,8 @@ export const DetailFacture = ({ id }: { id: string }) => {
             ]} />
         ) },
         { id: 'dossier', libelle: 'Dossier financier', contenu: <DossierFinancier factureId={id} /> },
+        ...(f.type === 'facture' && f.statut === 'emise' ? [{ id: 'transmission', libelle: 'Transmission client',
+          contenu: <TransmissionFacture key={id} id={id} ecrire={droits.ecrire} /> }] : []),
         { id: 'document', libelle: 'Document officiel', contenu: (
           <DocumentOfficielObjet modele="FACT-CBG" objetType="facture" objetId={id} titre="Facture CBG (document officiel)"
             peutGenerer={droits.ecrire}

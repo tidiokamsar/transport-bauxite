@@ -166,3 +166,42 @@ test.describe('Réconciliation et facturation', () => {
     expect(avoirs[0]).toMatchObject({ p_facture_id: 'f1', p_montant_ht: 50, p_motif: 'Écart de tonnage reconnu' });
   });
 });
+test('facture émise sans lignes visibles : impression bloquée', async ({ page }) => {
+  await simulerApi(page, {
+    profiles: PROFIL, factures: [{ ...FACTURE, statut: 'emise', numero: 'F-1' }],
+    facture_lignes: [], contrats: [CONTRAT], societe: [{ raison_sociale: 'Kogon Mining SARL' }],
+  });
+  await page.goto('/#/invoices/f1/apercu');
+  await expect(page.getByRole('alert').filter({ hasText: 'Document incomplet' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Imprimer' })).toBeDisabled();
+  await expect(page.getByRole('article', { name: 'Document F-1' })).toHaveCount(0);
+});
+
+test('transmission préparée puis en attente sans preuve de livraison', async ({ page }) => {
+  await simulerApi(page, {
+    profiles: PROFIL, factures: [{ ...FACTURE, statut: 'emise', numero: 'F-1' }],
+    contrats: [CONTRAT], documents: [{ id: 'd1', document_number: 'PDF-1' }],
+  });
+  let statut = '';
+  await page.route('**/rest/v1/transmissions_facture?*', route => repondre(route, statut ? [{
+    id: 't1', statut, destinataire: 'client@example.invalid', sha256: 'empreinte', evenements_transmission: [],
+  }] : []));
+  await page.route('**/rpc/preparer_transmission_facture', route => {
+    expect(route.request().postDataJSON()).toEqual({ p_document_id: 'd1', p_canal: 'email', p_destinataire: 'client@example.invalid' });
+    statut = 'prepared';
+    return repondre(route, 't1');
+  });
+  await page.route('**/rpc/avancer_transmission_facture', route => {
+    expect(route.request().postDataJSON()).toEqual({ p_id: 't1', p_statut: 'queued' });
+    statut = 'queued';
+    return repondre(route, null);
+  });
+  await page.goto('/#/invoices/f1');
+  await page.getByRole('tab', { name: 'Transmission client' }).click();
+  await page.getByLabel('Adresse du client').fill('client@example.invalid');
+  await page.getByRole('button', { name: 'Préparer la transmission' }).click();
+  const attente = page.getByRole('button', { name: 'Mettre en attente' });
+  await attente.click();
+  await expect(page.getByRole('heading', { name: /client@example.invalid · En attente/ })).toBeVisible();
+  await expect(attente).toHaveCount(0);
+});

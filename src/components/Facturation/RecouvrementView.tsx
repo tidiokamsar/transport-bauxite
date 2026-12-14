@@ -38,12 +38,12 @@ const ListeCreances = () => {
   const charger = useCallback(async () => {
     const [c, k] = await Promise.all([
       lireTout(() => paginable<Creance>(supabase.from('v_creances').select(COLONNES_CREANCE).order('date_echeance'))),
-      supabase.from('contrats').select('id, contrepartie'),
+      lireTout(() => paginable<{ id: string; contrepartie: string }>(supabase.from('contrats').select('id, contrepartie'))),
     ]);
-    const erreurLecture = c.erreur || (c.plafonne ? 'Le plafond de lecture est atteint. Les totaux sont indisponibles.' : '');
+    const erreurLecture = c.erreur || k.erreur || (c.plafonne || k.plafonne ? 'Le plafond de lecture est atteint. Les totaux sont indisponibles.' : '');
     setErreur(erreurLecture ? `Créances indisponibles : ${erreurLecture}` : '');
     setCreances(erreurLecture ? null : c.lignes);
-    setClients(new Map(((k.data ?? []) as { id: string; contrepartie: string }[]).map((x) => [x.id, x.contrepartie])));
+    setClients(new Map(k.lignes.map((x) => [x.id, x.contrepartie])));
     setHeure(new Date());
   }, []);
   useEffect(() => { charger(); }, [charger]);
@@ -84,7 +84,7 @@ const ListeCreances = () => {
     <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Synthèse des créances">
       <TuileIndicateur libelle="Factures non soldées" valeur={creances ? totaux.nombre : undefined} teinte="violet" />
       <TuileIndicateur libelle="Reste dû" valeur={creances ? ([...totaux.parDevise].map(([d, t]) => montant(t.reste, d)).join(' · ') || '0') : undefined} teinte="orange" />
-      <TuileIndicateur libelle={`En retard (${totaux.enRetard})`} valeur={creances ? ([...totaux.parDevise].filter(([, t]) => t.retard > 0).map(([d, t]) => montant(t.retard, d)).join(' · ') || '0') : undefined} teinte="rouge" />
+      <TuileIndicateur libelle={creances ? `En retard (${totaux.enRetard})` : 'En retard'} valeur={creances ? ([...totaux.parDevise].filter(([, t]) => t.retard > 0).map(([d, t]) => montant(t.retard, d)).join(' · ') || '0') : undefined} teinte="rouge" />
     </section>
   );
 

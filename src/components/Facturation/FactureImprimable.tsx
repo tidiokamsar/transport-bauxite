@@ -3,6 +3,8 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { FilAriane } from '../ui/PageDetail';
 import { arianeModule } from '../ui/pages';
+import { lireTout } from '../ui/listeServeur';
+import { paginable } from '../ui/requeteListe';
 import { lire, trouver } from '../ui/lecture';
 import { routeDetail } from '../ui/routeur';
 import { VUE_FACTURES, libelleFacture, montant, type Facture } from './facturation';
@@ -110,18 +112,28 @@ export const ApercuFacture = ({ id }: { id: string }) => {
       if (!f) { setErreur(r.erreur || 'Facture introuvable ou non visible avec vos droits.'); return; }
       setReference(libelleFacture(f));
       const [l, c, s, o] = await Promise.all([
-        supabase.from('facture_lignes').select('*').eq('facture_id', id).order('ordre'),
+        lireTout(() => paginable<DonneesFacture['lignes'][number] & { facture_id: string }>(
+          supabase.from('facture_lignes').select('*').eq('facture_id', id).order('ordre'),
+        )),
         supabase.from('contrats').select('id, reference, contrepartie').eq('id', f.contrat_id),
         supabase.from('societe').select('*').eq('id', 1).maybeSingle(),
         f.facture_origine_id ? supabase.from('factures').select('id, numero').eq('id', f.facture_origine_id) : Promise.resolve({ data: [], error: null }),
       ]);
-      if (l.error) { setErreur(`Lecture impossible (lignes de la facture) : ${l.error.message}`); return; }
+      const erreurDocument = l.erreur || c.error?.message || s.error?.message || o.error?.message;
+      if (erreurDocument || l.plafonne) {
+        setErreur(erreurDocument || 'Le document dépasse le plafond de lecture des lignes.');
+        return;
+      }
       const contrat = ((c.data ?? []) as { id: string; reference: string; contrepartie: string }[]).find((x) => x.id === f.contrat_id);
       const origine = ((o.data ?? []) as { id: string; numero: string | null }[]).find((x) => x.id === f.facture_origine_id);
+      if (f.statut === 'emise' && (!s.data || !contrat || !l.lignes.length || (f.facture_origine_id && !origine))) {
+        setErreur('Document incomplet. Vérifiez la société, le contrat, les lignes et la facture d’origine.');
+        return;
+      }
       setSociete(s.data as Societe | null);
       setDonnees({
         ...f, client: contrat?.contrepartie ?? '', contrat: contrat?.reference ?? '', origine: origine?.numero ?? null,
-        lignes: ((l.data ?? []) as (DonneesFacture['lignes'][number] & { facture_id: string })[]).filter((x) => x.facture_id === id),
+        lignes: l.lignes.filter((x) => x.facture_id === id),
       });
     })();
   }, [id]);

@@ -88,9 +88,36 @@ test.describe('Suivi et recouvrement', () => {
     await page.screenshot({ path: 'test-results/lettre-relance.png', fullPage: true });
   });
 
+  for (const echec of [false, true]) {
+    test(`créances paginées : ${echec ? 'erreur sur la deuxième page' : 'synthèse complète'}`, async ({ page }) => {
+      await simulerApi(page, { profiles: PROFIL, contrats: [CONTRAT] });
+      const pages: number[] = [];
+      await page.route('**/rest/v1/v_creances?*', (route) => {
+        const debut = Number(new URL(route.request().url()).searchParams.get('offset') ?? 0);
+        pages.push(debut);
+        if (debut === 0) {
+          return repondre(route, Array.from({ length: 1000 }, (_, id) => ({
+            ...CREANCE, id: `f-${id}`, numero: `FAC-${id}`, reste: 1,
+          })));
+        }
+        if (echec) return route.fulfill({ status: 500, json: { message: 'Lecture interrompue' } });
+        return repondre(route, [{ ...CREANCE, id: 'f-suite', numero: 'FAC-SUITE', reste: 234 }]);
+      });
+      await aller(page, 'Recouvrement');
+      const synthese = page.getByRole('region', { name: 'Synthèse des créances' });
+      if (echec) {
+        await expect(page.getByText('Créances indisponibles : Lecture interrompue')).toBeVisible();
+        await expect(synthese).not.toContainText(/1[\s\u00a0\u202f]000,00 USD/);
+      } else {
+        await expect(synthese).toContainText(/1[\s\u00a0\u202f]234,00 USD/);
+      }
+      expect([...new Set(pages)]).toEqual([0, 1000]);
+    });
+  }
+
   test('encaissement : reste du propose, montant envoye', async ({ page }) => {
     await simulerApi(page, { profiles: PROFIL, v_creances: [CREANCE], contrats: [CONTRAT], encaissements: [], relances: [] });
-    const envois = await capturer(page, 'enregistrer_encaissement', 'e1');
+    const envois = await capturer(page, 'enregistrer_encaissement_idempotent', 'e1');
     await page.setViewportSize({ width: 1600, height: 1200 });
     await page.goto('/#/recouvrement/f1');
     await page.getByRole('link', { name: 'Encaisser' }).click();
@@ -100,6 +127,33 @@ test.describe('Suivi et recouvrement', () => {
     await f.getByRole('button', { name: 'Enregistrer l\'encaissement' }).click();
     await expect.poll(() => envois.length).toBe(1);
     expect(envois[0]).toMatchObject({ p_facture_id: 'f1', p_montant: 400, p_mode: 'virement', p_reference: 'VIR-2026-118' });
+  });
+
+  test('encaissement sans confirmation puis rechargement du même onglet', async ({ page }) => {
+    await simulerApi(page, { profiles: PROFIL, v_creances: [CREANCE], contrats: [CONTRAT], encaissements: [], relances: [] });
+    const envois: Record<string, unknown>[] = [];
+    await page.route('**/rest/v1/rpc/enregistrer_encaissement_idempotent', route => {
+      envois.push(route.request().postDataJSON());
+      return envois.length === 1 ? route.abort('failed') : repondre(route, 'e1');
+    });
+    await page.setViewportSize({ width: 1600, height: 1200 });
+    await page.goto('/#/recouvrement/f1');
+    await page.getByRole('link', { name: 'Encaisser' }).click();
+    const f = page.getByRole('form', { name: 'Encaissement · FAC-2026-0001' });
+    const envoyer = async () => {
+      await expect(f.getByLabel(/^Montant \*/)).toHaveValue('400');
+      await f.getByLabel('Référence bancaire').fill('VIR-REJEU');
+      await f.getByRole('button', { name: "Enregistrer l'encaissement" }).click();
+    };
+    await envoyer();
+    await expect(page.getByText(/Vérifiez les encaissements avant/)).toBeVisible();
+    await page.reload();
+    await envoyer();
+    await expect.poll(() => envois.length).toBe(2);
+    expect(envois[0].p_cle_client).toMatch(/^[a-f0-9-]{36}$/);
+    expect(envois[1]).toEqual(envois[0]);
+    await expect.poll(() => page.evaluate(() =>
+      Object.keys(sessionStorage).filter(nom => nom.startsWith('encaissement:')).length)).toBe(0);
   });
 
   test('tableau de bord du poste : indicateurs et phases a venir', async ({ page }) => {
