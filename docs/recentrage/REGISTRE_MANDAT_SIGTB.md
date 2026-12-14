@@ -60,3 +60,11 @@ La restauration utilise un dump complet d’une base locale et une cible neuve s
 | N · Recouvrement et impression | Chromium vérifie la somme sur 1 001 créances, le masquage du total si la deuxième page échoue, la reprise de paiement et le blocage d’impression d’une facture émise sans lignes visibles. | Les API Chromium sont simulées. |
 
 Première exécution Chromium ciblée : 17 réussites sur 20. Les trois échecs portaient sur les assertions de test (libellé ambigu et requêtes supplémentaires du tableau de bord). Les trois parcours corrigés ont réussi au rejeu. TypeScript a réussi sur les écrans financiers. Les changements restent locaux.
+
+## Sauvegarde GitHub vérifiée le 14 décembre 2026
+
+Remote origin vérifié sur https://github.com/tidiokamsar/transport-bauxite.git. Branche codex/forms-engine publiée sans force, SHA distant observé par git ls-remote égal au HEAD local 78bb651eaed415d2f8b5f76bf5fc162c8d8c430f. Les commits 82fb8c0, 77482ab, 1cb9800, 47129b2 et les quatre commits du pilote FKM sont ancêtres de cette version publiée. Le suivi local pointe désormais vers origin/codex/forms-engine.
+
+La branche main distante d42ed11f95968a116ece1c4927394cbe69e6bca7 contient cinq commits supplémentaires depuis la base commune. Leur intégration reste à qualifier. La branche de développement conserve ses 45 commits spécifiques. Les changements Android, pilotage, exports et un test Chromium en cours sont sauvegardés localement avec le patch et les fichiers nouveaux dans .codex/sigtb-backup-20261214. Le bundle history.bundle conserve toutes les références locales et distantes récupérées. Aucun conflit Git non résolu détecté. Ces modifications en cours restent à qualifier avant publication.
+
+Chaque lot validé doit être commité puis poussé sur la branche de développement et son SHA distant vérifié. La publication de cette branche constitue une sauvegarde de développement. La mise en production exige sa qualification distincte.
