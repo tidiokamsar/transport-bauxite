@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { buildCSV, documentImpression, formatDataForExport } from './exports';
+import { describe, expect, it, vi } from 'vitest';
+import { buildCSV, documentImpression, exportToPDF, formatDataForExport } from './exports';
 
 describe('documentImpression (D-068)', () => {
   it('echappe titre, mentions, en-tetes et valeurs ; valeur absente laissee vide', () => {
@@ -52,9 +52,9 @@ describe('buildCSV', () => {
     expect(buildCSV([{ a: 1 }, { a: 2, b: 3 }])).toBe('a\n1\n2');
   });
 
-  // Hors perimetre D-007 : protection contre l'injection de formules
-  // tableur (=, +, -, @ en tete de cellule), a traiter en vague E.
-  it.todo('neutralise les valeurs commencant par =, +, - ou @');
+  it('protège les textes et conserve les nombres négatifs', () => {
+    expect(buildCSV([{ '=Titre': '@test', nombre: -2 }])).toBe("'=Titre,nombre\n'@test,-2");
+  });
 });
 
 describe('formatDataForExport', () => {
@@ -119,8 +119,19 @@ describe('formatDataForExport', () => {
 });
 
 describe('exportToPDF et printDocument (C8)', () => {
-  // Constat C8 du plan de revue : les valeurs et le titre sont injectes
-  // sans echappement dans le HTML de la fenetre d'impression. Correction
-  // prevue en vague E ; ce test deviendra actif avec elle.
-  it.todo('echappe le HTML des valeurs, des en-tetes et du titre');
+  it('échappe les textes du tableau imprimé', () => {
+    const write = vi.fn();
+    vi.stubGlobal('window', { open: () => ({ document: { write, close: vi.fn() }, print: vi.fn() }) });
+    vi.useFakeTimers();
+    try {
+      exportToPDF('<titre>', [{ '<clé>': '<valeur>' }], 'rapport');
+      const html = write.mock.calls[0][0];
+      expect(html).toContain('<title>&lt;titre&gt;</title>');
+      expect(html).toContain('<th>&lt;clé&gt;</th>');
+      expect(html).toContain('<td>&lt;valeur&gt;</td>');
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
 });

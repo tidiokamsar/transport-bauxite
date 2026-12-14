@@ -8,19 +8,15 @@ export const buildCSV = (data: Record<string, unknown>[]): string => {
   if (data.length === 0) return '';
 
   const headers = Object.keys(data[0]);
+  const cellule = (valeur: unknown) => {
+    const texte = String(valeur ?? '');
+    const contenu = typeof valeur !== 'number' && (/^\s*[=+@-]/.test(texte) || /^[\t\r\n]/.test(texte))
+      ? "'" + texte : texte;
+    return /[",\r\n]/.test(contenu) ? '"' + contenu.replace(/"/g, '""') + '"' : contenu;
+  };
   return [
-    headers.join(','),
-    ...data.map(row =>
-      headers.map(header => {
-        const value = row[header];
-        if (value === null || value === undefined) return '';
-        const stringValue = String(value);
-        if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
-          return `"${stringValue.replace(/"/g, '""')}"`;
-        }
-        return stringValue;
-      }).join(',')
-    )
+    headers.map(cellule).join(','),
+    ...data.map(row => headers.map(header => cellule(row[header])).join(',')),
   ].join('\n');
 };
 
@@ -82,7 +78,7 @@ export const exportToPDF = (title: string, data: any[], _filename: string) => {
     <html>
     <head>
       <meta charset="utf-8">
-      <title>${title}</title>
+      <title>${echapper(title)}</title>
       <style>
         body {
           font-family: Arial, sans-serif;
@@ -132,7 +128,7 @@ export const exportToPDF = (title: string, data: any[], _filename: string) => {
       </style>
     </head>
     <body>
-      <h1>${title}</h1>
+      <h1>${echapper(title)}</h1>
       <div class="info">
         <strong>Date d'export:</strong> ${new Date().toLocaleString('fr-FR')}<br>
         <strong>Nombre d'enregistrements:</strong> ${data.length}
@@ -140,13 +136,13 @@ export const exportToPDF = (title: string, data: any[], _filename: string) => {
       <table>
         <thead>
           <tr>
-            ${headers.map(h => `<th>${h}</th>`).join('')}
+            ${headers.map(h => `<th>${echapper(h)}</th>`).join('')}
           </tr>
         </thead>
         <tbody>
           ${data.map(row => `
             <tr>
-              ${headers.map(h => `<td>${row[h] !== null && row[h] !== undefined ? row[h] : '-'}</td>`).join('')}
+              ${headers.map(h => `<td>${echapper(row[h] ?? '-')}</td>`).join('')}
             </tr>
           `).join('')}
         </tbody>
@@ -263,7 +259,7 @@ export const printDocument = (elementId: string, title: string) => {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>${title}</title>
+        <title>${echapper(title)}</title>
         <style>
           body { font-family: Arial, sans-serif; padding: 20px; }
           h1 { color: #2563eb; }
@@ -273,11 +269,11 @@ export const printDocument = (elementId: string, title: string) => {
         </style>
       </head>
       <body>
-        <h1>${title}</h1>
-        ${element.innerHTML}
+        <h1>${echapper(title)}</h1>
       </body>
       </html>
     `);
+    printWindow.document.body.appendChild(printWindow.document.importNode(element, true));
     printWindow.document.close();
     setTimeout(() => {
       printWindow.print();
