@@ -11,7 +11,7 @@ LANGUAGE sql AS $$
                 ELSE json_build_object('sub', p_id, 'role', 'authenticated')::text END, true);
 $$;
 
-SELECT plan(21);
+SELECT plan(25);
 
 -- Donnees de reference ---------------------------------------------------
 INSERT INTO auth.users (id, email) VALUES
@@ -103,5 +103,34 @@ SELECT lives_ok($$SELECT public.enregistrer_encaissement((SELECT id FROM f643),c
   'le second versement est affecté à la facture');
 SELECT is((SELECT reste FROM public.v_creances WHERE id = (SELECT id FROM f643)),0::numeric,'la créance est soldée');
 
+-- Meme facture issue du voyage. Les identites et le cachet sont des fixtures.
+RESET ROLE;
+INSERT INTO auth.users(id,email) VALUES('00000000-0000-4000-b643-000000000003','comptabilite.t643@exemple.invalid');
+INSERT INTO public.profiles(id,role,full_name,status) VALUES
+ ('00000000-0000-4000-b643-000000000003','accountant','Comptable T643','active')
+ ON CONFLICT(id) DO UPDATE SET role=excluded.role,status=excluded.status,site_id=NULL;
+UPDATE public.documents_cachets SET actif=true, types_documents=ARRAY['FACT-CBG'], valide_du=current_date, responsable='00000000-0000-4000-b643-000000000002'
+ WHERE libelle='Cachet physique - Direction generale' AND retire_le IS NULL;
+SET LOCAL ROLE authenticated;
+CREATE TEMP TABLE doc643 AS SELECT (public.generer_document('FACT-CBG',NULL,'facture',(SELECT id FROM f643))->>'id')::uuid AS id;
+SELECT is((SELECT reference_id FROM public.documents WHERE id=(SELECT id FROM doc643)),(SELECT id FROM f643),
+ 'le document officiel reference la facture de ce voyage');
+SELECT pg_temp.se_connecter('00000000-0000-4000-b643-000000000003');
+SELECT is(public.signer_document((SELECT id FROM doc643),'signe','visa_interne')->>'statut','en_signature','visa comptable du document');
+SELECT pg_temp.se_connecter('00000000-0000-4000-b643-000000000002');
+SELECT is(public.signer_document((SELECT id FROM doc643),'signe','signature_manuscrite_papier',NULL,
+ (SELECT id FROM public.documents_cachets WHERE libelle='Cachet physique - Direction generale' AND retire_le IS NULL))->>'statut',
+ 'attente_retour','signature direction du document');
+-- Metadonnees PDF de test injectees explicitement. Aucun octet PDF, stockage, SMTP ou accuse simule.
+RESET ROLE;
+INSERT INTO public.pieces_jointes(id,objet_type,objet_id,module,chemin,nom,type_mime,taille,statut,depose_par,confirme_le)
+ SELECT id,'document',id,'invoices','t643/original.pdf','original.pdf','application/pdf',1000,'deposee',auth.uid(),now() FROM doc643;
+INSERT INTO public.documents_pdf(document_id,reference,version_document,piece_id,sha256,taille,statut_document,hash_final,produit_par)
+ SELECT id,document_number,modele_version,id,repeat('a',64),1000,statut,hash_final,auth.uid() FROM public.documents WHERE id=(SELECT id FROM doc643);
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.se_connecter('00000000-0000-4000-b643-000000000001');
+CREATE TEMP TABLE transmission643 AS SELECT public.preparer_transmission_facture((SELECT id FROM doc643),'email','client@example.invalid') AS id;
+SELECT is((SELECT statut FROM public.transmissions_facture WHERE id=(SELECT id FROM transmission643) AND facture_id=(SELECT id FROM f643)),
+ 'prepared','preparation liee au meme original sans envoi');
 SELECT * FROM finish();
 ROLLBACK;
