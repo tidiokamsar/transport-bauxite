@@ -25,12 +25,12 @@ export const Panneau = ({
   // Sans icone fournie, une icone deduite du titre (meme regle que les cartes).
   const IconeAuto = !icone && typeof titre === 'string' ? styleCarte(titre).Icone : null;
   return (
-  <section className={`min-w-0 rounded-2xl border border-bordure bg-surface p-4 shadow-carte sm:p-5 ${className}`}>
+  <section className={`min-w-0 rounded-[14px] border border-bordure/70 bg-surface p-4 shadow-carte ${className}`}>
     {(titre || action) && (
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <header className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
         {titre && (
-          <h2 className="flex items-center gap-2 text-base font-bold tracking-tight text-texte sm:text-lg">
-            {(icone || IconeAuto) && <span className="text-action [&>svg]:h-5 [&>svg]:w-5" aria-hidden="true">{icone ?? (IconeAuto && <IconeAuto />)}</span>}
+          <h2 className="flex items-center gap-2.5 text-[18px] font-bold leading-tight tracking-tight text-texte">
+            {(icone || IconeAuto) && <span className="text-action [&>svg]:h-6 [&>svg]:w-6" aria-hidden="true">{icone ?? (IconeAuto && <IconeAuto />)}</span>}
             {titre}
           </h2>
         )}

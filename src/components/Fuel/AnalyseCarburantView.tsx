@@ -69,9 +69,11 @@ export const AnalyseCarburantView = () => {
     URL.revokeObjectURL(lien.href);
   };
 
-  const pied = (texte: string, source: string) => (
-    <span className="block space-y-0.5"><span className="block">{texte}</span><span className="block text-[11px] text-texte-3">{source}{heure ? ` · lu à ${heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span></span>
-  );
+  // Provenance (CDC 8) en infobulle et pour les lecteurs d'ecran : la tuile garde la ligne de la maquette (D-286).
+  const pied = (texte: string, source: string) => {
+    const prov = `${source}${heure ? ` · lu à ${heure.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}`;
+    return <span title={prov}>{texte}<span className="sr-only"> · Source : {prov}</span></span>;
+  };
 
   return (
     <div className="space-y-6">
